@@ -30,12 +30,13 @@ it('keeps schema selection and editing history independent across rule sessions'
 
 it('opens only built-in problem data and leaves answers empty on a playable board', () => {
   const cases = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
-  expect(cases).toHaveLength(18);
+  expect(cases).toHaveLength(24);
   for (const pid of cases) {
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');
     const state = store.getState();
-    if (pid !== 'kakuro') expect(state.useTopology).toBe(false);
+    if (!['kakuro', 'hitori', 'hashikake', 'shikaku', 'fillomino', 'tapa', 'nonogram'].includes(pid))
+      expect(state.useTopology).toBe(false);
     expect(state.currentSchemaId).toBe(pid);
     expect(state.showConstraintLayer).toBe(true);
     expect(state.grid.rows).toBeGreaterThan(0);

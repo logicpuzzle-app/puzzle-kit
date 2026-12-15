@@ -81,12 +81,26 @@ const presets: Preset[] = [
     ['rules', { type: 'noSquare', color: 'black' }, 'nurikabe.no-2x2-shade'],
   ]],
   ['rule-0009', 'heyawake', 'heyawake'],
+  ['rule-0010', 'hitori', 'hitori', [
+    ['actions', 'shade', 'hitori.shade-cells'],
+    ['tools', 'number', 'hitori.numbers'],
+    ['rules', { type: 'uniqueWhiteClues' }, 'hitori.no-duplicate-in-row-col'],
+    ['rules', { type: 'separate', neighbors: 'orthogonal' }, 'hitori.no-adjacent-shade'],
+    ['rules', { type: 'connected', color: 'white', nonempty: true }, 'hitori.unshade-connected'],
+  ]],
   ['rule-0012', 'lits', 'lits'],
   ['rule-0014', 'norinori', 'norinori', [
     ['actions', 'shade', 'norinori.shade-cells'],
     ['tools', 'region', 'norinori.rooms'],
     ['rules', { type: 'quota', groups: ['room'], count: 2 }, 'norinori.room-shade-max', 'norinori.room-shade-min', 'norinori.room-shade-required'],
     ['rules', { type: 'dominoes' }, 'norinori.shade-block-max', 'norinori.shade-block-min'],
+  ]],
+  ['rule-0017', 'hashiwokakero', 'hashikake'],
+  ['rule-0018', 'shikaku', 'shikaku', [
+    ['actions', 'rectangles', 'shikaku.rectangles', 'shikaku.rectangle-shape', 'shikaku.complete'],
+    ['tools', 'number', 'shikaku.area-numbers'],
+    ['tools', 'circle', 'shikaku.area-numbers'],
+    ['rules', { type: 'rectangleClue', measure: 'area' }, 'shikaku.one-number-per-rectangle', 'shikaku.area-match'],
   ]],
   ['rule-0020', 'akari', 'lightup', [
     ['actions', 'lamp', 'akari.place-lights'],
@@ -104,10 +118,20 @@ const presets: Preset[] = [
     ['rules', { type: 'allDifferent', groups: ['row', 'column', 'room'] }, 'sudoku.row-unique', 'sudoku.column-unique', 'sudoku.box-unique'],
   ]],
   ['rule-0022', 'kakuro', 'kakuro'],
+  ['rule-0023', 'fillomino', 'fillomino'],
+  ['rule-0026', null, 'tapa', [
+    ['actions', 'shade', 'tapa.shade-cells'],
+    ['tools', 'ring-runs', 'tapa.clue-numbers'],
+    ['rules', { type: 'whiteClues' }, 'tapa.clue-pattern'],
+    ['rules', { type: 'ringRuns' }, 'tapa.clue-pattern'],
+    ['rules', { type: 'connected', color: 'black' }, 'tapa.shade-connected'],
+    ['rules', { type: 'noSquare', color: 'black' }, 'tapa.no-2x2-shade'],
+  ]],
   ['rule-0047', 'nurimisaki', 'nurimisaki'],
   ['rule-0062', 'nanro', 'nanro'],
   ['rule-0071', null, 'ayeheya'],
   ['rule-0154', 'simple-gako', 'simplegako'],
+  ['rule-0162', 'nonogram', 'nonogram'],
   ['rule-0182', 'simple-loop', 'simpleloop', [
     loop('simpleloop', 'cellLoop', false),
     ['tools', 'unused', 'simpleloop.empty-cells'],
@@ -120,6 +144,9 @@ const presets: Preset[] = [
 // Individual genres have no clause references. Match their entire tool set
 // and answer layer before exposing any of the reviewed problem constraints.
 const individual = new Map<string, [layer: string, tools: Record<string, string | null>]>([
+  ['hashikake', ['line', { 'bridge-count': 'hashikake.island-numbers', circle: 'hashikake.island-numbers', question: 'hashikake.island-numbers' }]],
+  ['fillomino', ['border', { number: 'fillomino.clue-numbers', question: 'fillomino.clue-numbers', unused: 'fillomino.clue-numbers', region: 'fillomino.clue-numbers' }]],
+  ['nonogram', ['shade', { 'outside-runs': 'nonogram.row-clues' }]],
   ['numlin', ['line', { 'ingredient-number': 'numlin.numbers', question: 'numlin.numbers' }]],
   ['heyawake', ['shade', { region: 'heyawake.rooms', 'area-total': 'heyawake.room-number' }]],
   ['lits', ['shade', { region: 'lits.rooms' }]],

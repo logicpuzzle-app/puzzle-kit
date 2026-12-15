@@ -1,3 +1,4 @@
+import { lattice } from '../constraints/helpers/lattice';
 import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import type { ConstraintSchema } from '../constraints/types';
@@ -26,6 +27,37 @@ const examples = new Map([
   ['sudoku', 'sudoku/9/9/023456789406789123780123456234067891567801234891230567345678012678912305912345670'],
 ]);
 
+// Small original fixtures. The same component checks are used for the
+// default presets and independently named copies of an identical set.
+const compact = new Map<string, { cells?: (number | string | null)[]; rows?: string[]; cols?: string[] }>([
+  ['hitori', { cells: [1,1,1, 2,3,1, 2,2,2] }],
+  ['hashikake', { cells: [4,null,3, null,null,null, 3,null,2] }],
+  ['shikaku', { cells: [2,null,3, null,4,null, null,null,null] }],
+  ['fillomino', { cells: [3,null,null, 4,null,4, 4,2,2] }],
+  ['tapa', { cells: [1,null,2, null,null,null, null,3,null] }],
+  ['nonogram', { rows: ['1','3','1'], cols: ['1','3','1'] }],
+]);
+function compactExample(store: ReturnType<typeof createPuzzleStore>['useStore'], schema: ConstraintSchema, provider: string) {
+  const data = compact.get(provider)!;
+  store.getState().newPuzzle({ rows: 3, cols: 3, gridType: 'square' });
+  store.getState().setCurrentSchemaId(schema.pid);
+  store.getState().setActiveLayer('problem');
+  const state = store.getState();
+  const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+  if (!board) throw Error('Unavailable example');
+  data.cells?.forEach((value, i) => {
+    if (value === null) return;
+    const cell = board.cell(Math.floor(i / board.w), i % board.w);
+    if (!cell) throw Error('Unavailable example cell');
+    state.addNumber({ value: String(value), cellId: cell.id, layer: 'problem', color: '#000000', size: 'large', position: 'center' });
+  });
+  for (const [axis, clues] of [['row', data.rows], ['col', data.cols]] as const) {
+    clues?.forEach((value, i) => {
+      if (!state.setOutsideClue(axis, i, value)) throw Error('Unavailable outside clue');
+    });
+  }
+}
+
 function exampleData(pid: string) {
   const url = testCaseRegistry.getTestData(pid)?.url;
   // Dimension-only URLs and failchecks containing answers are not problems.
@@ -34,7 +66,7 @@ function exampleData(pid: string) {
 
 export function hasRuleExample(pid: string) {
   const provider = constraintCatalog.getProvider(pid);
-  return !!provider && (provider === 'kakuro' || !!exampleData(provider));
+  return !!provider && (provider === 'kakuro' || compact.has(provider) || !!exampleData(provider));
 }
 
 function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
@@ -57,7 +89,9 @@ export function createRuleSession(schema: ConstraintSchema, example = false) {
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
   const provider = constraintCatalog.getProvider(schema.pid);
-  if (example && provider === 'kakuro') {
+  if (example && provider && compact.has(provider)) {
+    compactExample(store, schema, provider);
+  } else if (example && provider === 'kakuro') {
     kakuroExample(store);
   } else if (example) {
     const data = provider && exampleData(provider);

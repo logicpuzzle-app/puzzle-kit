@@ -14,8 +14,8 @@ it('limits live connections to an explicit local development origin', () => {
 
 it('uses the live constraint catalog for offline work without creating accepted text', () => {
   const { rows } = localPresets();
-  expect(rows).toHaveLength(18);
-  expect(rows.filter(filters.kit)).toHaveLength(18);
+  expect(rows).toHaveLength(24);
+  expect(rows.filter(filters.kit)).toHaveLength(24);
   expect(rows.filter(filters.solver)).toHaveLength(14);
   expect(rows.every(row => !row.doc)).toBe(true);
   const index = searchIndex(rows.find(r => r.id === 'masyu')!, () => 'ましゅ');
@@ -41,7 +41,7 @@ it('separates missing tools from missing solvers and unregistered schemas', () =
   const rows = localPresets().rows;
   const gaps = rows.flatMap(row => row.changes);
   expect(gaps.filter(change => change.kind === 'solver').map(change => change.pid).sort())
-    .toEqual(['kakuro', 'numlin', 'simplegako', 'sudoku']);
+    .toEqual(['fillomino', 'hashikake', 'hitori', 'kakuro', 'nonogram', 'numlin', 'shikaku', 'simplegako', 'sudoku', 'tapa']);
   expect(gaps.filter(change => change.tool).map(change => [change.pid, change.tool])).toEqual([
     ['yajilin', 'unused'], ['nurikabe', 'sea'], ['sudoku', 'region'], ['sudoku', 'unused'], ['kakuro', 'outside-sum'],
   ]);
