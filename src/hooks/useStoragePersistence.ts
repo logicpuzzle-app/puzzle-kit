@@ -5,8 +5,9 @@ import { serializeTopology } from '../utils/serialization';
  * Automatically saves and loads settings from localStorage
  */
 
-import { useEffect, useRef, useCallback } from 'react';
-import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import { useMemo, useSyncExternalStore } from 'react';
+import { usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import type { PuzzleStore } from '../store/slices/types';
 import { restoreBoard } from '../utils/topologyPersistence';
 import {
   saveToolSettings,
@@ -14,7 +15,6 @@ import {
   saveGridConfig,
   loadGridConfig,
   saveUIPreferences,
-  loadUIPreferences,
   saveCanvasState,
   loadCanvasState,
   saveTopologyState,
@@ -28,182 +28,143 @@ import {
 const SAVE_DEBOUNCE_MS = 500;
 const TOPOLOGY_SAVE_DEBOUNCE_MS = 1000; // Longer debounce for topology (larger data)
 
-/**
- * Hook that automatically persists store state to localStorage
- * Should be called once at the app root level
- */
-export function useStoragePersistence() {
-  const {
-    toolSettings,
-    grid,
-    canvas,
-    topology,
-    useTopology,
-    topologyPreset,
-    topologyIntensity,
-    showProblemLayer,
-    showAnswerLayer,
-    currentSchemaId,
-    currentInputMode,
-    validationOverrides,
-    setToolSettings,
-    setCanvasState,
-    setCurrentSchemaId,
-    setInputMode,
-    setValidationOverride,
-  } = usePuzzleStore();
+type Store = ReturnType<typeof usePuzzleStoreApi>;
 
-  const hasInitialized = useRef(false);
-  const initialGrid = useRef(grid);
-  const store = usePuzzleStoreApi();
-  const toolSettingsSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const gridSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const canvasSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const topologySaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const constraintSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+function restorePreferences(store: Store, initialGrid: PuzzleStore['grid']) {
+  const { setToolSettings, setCanvasState, setCurrentSchemaId, setInputMode, setValidationOverride } = store.getState();
+  // Load persisted settings
+  const persistedToolSettings = loadToolSettings();
+  const persistedGridConfig = loadGridConfig();
+  const persistedCanvasState = loadCanvasState();
+  const persistedTopologyState = loadTopologyState();
+  const persistedConstraintState = loadConstraintState();
 
-  const scheduleSave = useCallback(
-    (ref: React.MutableRefObject<ReturnType<typeof setTimeout> | null>, fn: () => void, delay: number) => {
-      if (ref.current) {
-        clearTimeout(ref.current);
-      }
-      ref.current = setTimeout(fn, delay);
-      return () => {
-        if (ref.current) {
-          clearTimeout(ref.current);
-        }
-      };
-    },
-    []
-  );
+  // A child may already have loaded a complete native document. Its input
+  // modes and rule settings take precedence over independent preferences.
+  const documentRestored = store.getState().grid !== initialGrid;
+  if (!documentRestored) setToolSettings({ ...persistedToolSettings });
 
-  // Initialize from localStorage on mount
-  useEffect(() => {
-    if (hasInitialized.current || !isLocalStorageAvailable()) return;
+  // Child components may already have restored a native document. Preferences
+  // must not regenerate its graph after the document's IDs have been loaded.
+  if (!documentRestored) {
+    // Basic grid preferences omit structural edits. The saved graph's own
+    // configuration is authoritative for its shape and references.
+    const restoredGrid = { ...store.getState().grid, ...persistedGridConfig,
+      ...persistedTopologyState.deserializedTopology?.sourceConfig,
+    };
+    const settings = {
+      useTopology: persistedTopologyState.useTopology,
+      topologyPreset: persistedTopologyState.topologyPreset,
+      topologyIntensity: persistedTopologyState.topologyIntensity,
+    };
+    try {
+      const { topology, grid: loadedGrid } = restoreBoard(restoredGrid, { ...settings,
+        ...(persistedTopologyState.deserializedTopology && { topology: serializeTopology(persistedTopologyState.deserializedTopology) }),
+      });
+      store.setState({
+        grid: loadedGrid,
+        ...settings,
+        topologyPreset: settings.topologyPreset as PuzzleStore['topologyPreset'],
+        topology,
+      });
+    } catch {
+      // Grid and graph preferences are stored independently. A stale pair
+      // must not replace the current board or prevent the app from opening.
+      console.warn('Inconsistent topology preferences; keeping the current board');
+    }
+  }
 
-    // Load persisted settings
-    const persistedToolSettings = loadToolSettings();
-    const persistedGridConfig = loadGridConfig();
-    const persistedUIPrefs = loadUIPreferences();
-    const persistedCanvasState = loadCanvasState();
-    const persistedTopologyState = loadTopologyState();
-    const persistedConstraintState = loadConstraintState();
+  setCanvasState({
+    zoom: persistedCanvasState.zoom,
+  });
 
-    // A child may already have loaded a complete native document. Its input
-    // modes and rule settings take precedence over independent preferences.
-    const documentRestored = store.getState().grid !== initialGrid.current;
-    if (!documentRestored) setToolSettings({ ...persistedToolSettings });
-
-    // Child components may already have restored a native document. Preferences
-    // must not regenerate its graph after the document's IDs have been loaded.
-    if (!documentRestored) {
-      // Basic grid preferences omit structural edits. The saved graph's own
-      // configuration is authoritative for its shape and references.
-      const restoredGrid = { ...store.getState().grid, ...persistedGridConfig,
-        ...persistedTopologyState.deserializedTopology?.sourceConfig,
-      };
-      const settings = {
-        useTopology: persistedTopologyState.useTopology,
-        topologyPreset: persistedTopologyState.topologyPreset,
-        topologyIntensity: persistedTopologyState.topologyIntensity,
-      };
-      try {
-        const { topology, grid: loadedGrid } = restoreBoard(restoredGrid, { ...settings,
-          ...(persistedTopologyState.deserializedTopology && { topology: serializeTopology(persistedTopologyState.deserializedTopology) }),
-        });
-        store.setState({
-          grid: loadedGrid,
-          ...settings,
-          topologyPreset: settings.topologyPreset as typeof topologyPreset,
-          topology,
-        });
-      } catch {
-        // Grid and graph preferences are stored independently. A stale pair
-        // must not replace the current board or prevent the app from opening.
-        console.warn('Inconsistent topology preferences; keeping the current board');
+  // Apply constraint preferences only when no native document was restored.
+  if (!documentRestored) {
+    if (persistedConstraintState.currentSchemaId !== undefined) {
+      setCurrentSchemaId(persistedConstraintState.currentSchemaId);
+    }
+    if (persistedConstraintState.currentInputMode) {
+      // Cast to InputModeType - the stored value should always be valid
+      setInputMode(persistedConstraintState.currentInputMode as Parameters<typeof setInputMode>[0]);
+    }
+    if (persistedConstraintState.validationOverrides) {
+      for (const [ruleId, enabled] of Object.entries(persistedConstraintState.validationOverrides)) {
+        setValidationOverride(ruleId, enabled);
       }
     }
+  }
+}
 
-    setCanvasState({
-      zoom: persistedCanvasState.zoom,
-    });
+// Each group has its own timer. Moving the pointer must not keep postponing
+// a zoom change or the (more expensive) serialization of an edited board.
+function watchPreferences(store: Store) {
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  function schedule(key: string, save: () => void, delay = SAVE_DEBOUNCE_MS) {
+    clearTimeout(timers.get(key));
+    timers.set(key, setTimeout(() => {
+      timers.delete(key);
+      save();
+    }, delay));
+  }
 
-    // Apply constraint preferences only when no native document was restored.
-    if (!documentRestored) {
-      if (persistedConstraintState.currentSchemaId !== undefined) {
-        setCurrentSchemaId(persistedConstraintState.currentSchemaId);
-      }
-      if (persistedConstraintState.currentInputMode) {
-        // Cast to InputModeType - the stored value should always be valid
-        setInputMode(persistedConstraintState.currentInputMode as Parameters<typeof setInputMode>[0]);
-      }
-      if (persistedConstraintState.validationOverrides) {
-        for (const [ruleId, enabled] of Object.entries(persistedConstraintState.validationOverrides)) {
-          setValidationOverride(ruleId, enabled);
-        }
-      }
+  function check(state: PuzzleStore, previous?: PuzzleStore) {
+    const { toolSettings, grid, canvas: { zoom }, topology, useTopology, topologyPreset,
+      topologyIntensity, showProblemLayer, showAnswerLayer, currentSchemaId, currentInputMode,
+      validationOverrides } = state;
+
+    if (toolSettings !== previous?.toolSettings) schedule('tool', () => saveToolSettings(toolSettings));
+    if (grid !== previous?.grid) schedule('grid', () => saveGridConfig(grid));
+    if (zoom !== previous?.canvas.zoom) schedule('zoom', () => saveCanvasState({ zoom }));
+
+    if (!previous || topology !== previous.topology || useTopology !== previous.useTopology ||
+        topologyPreset !== previous.topologyPreset || topologyIntensity !== previous.topologyIntensity) {
+      schedule('topology', () => saveTopologyState(topology, useTopology, topologyPreset, topologyIntensity),
+        TOPOLOGY_SAVE_DEBOUNCE_MS);
     }
-
-    // Apply UI preferences
-    if (persistedUIPrefs.showProblemLayer !== undefined) {
-      // Would need toggleProblemLayer/toggleAnswerLayer if needed
+    if (showProblemLayer !== previous?.showProblemLayer || showAnswerLayer !== previous?.showAnswerLayer) {
+      saveUIPreferences({ showProblemLayer, showAnswerLayer });
     }
+    if (!previous || currentSchemaId !== previous.currentSchemaId || currentInputMode !== previous.currentInputMode ||
+        validationOverrides !== previous.validationOverrides) {
+      schedule('constraint', () => saveConstraintState(currentSchemaId, currentInputMode, validationOverrides));
+    }
+  }
 
-    hasInitialized.current = true;
-  }, [store, setToolSettings, setCanvasState, setCurrentSchemaId, setInputMode, setValidationOverride]);
-
-  // Save tool settings when they change (debounced)
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-    return scheduleSave(toolSettingsSaveTimeoutRef, () => saveToolSettings(toolSettings), SAVE_DEBOUNCE_MS);
-  }, [toolSettings]);
-
-  // Save grid config when it changes (debounced)
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-    return scheduleSave(gridSaveTimeoutRef, () => saveGridConfig(grid), SAVE_DEBOUNCE_MS);
-  }, [grid]);
-
-  // Save canvas state when it changes (debounced)
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-    return scheduleSave(canvasSaveTimeoutRef, () => saveCanvasState(canvas), SAVE_DEBOUNCE_MS);
-  }, [canvas.zoom]); // Only save on zoom change, not pan
-
-  // Save topology state when it changes (debounced with longer interval)
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-    return scheduleSave(
-      topologySaveTimeoutRef,
-      () => saveTopologyState(topology, useTopology, topologyPreset, topologyIntensity),
-      TOPOLOGY_SAVE_DEBOUNCE_MS
-    );
-  }, [topology, useTopology, topologyPreset, topologyIntensity]);
-
-  // Save UI preferences when they change
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-
-    saveUIPreferences({
-      showProblemLayer,
-      showAnswerLayer,
-    });
-  }, [showProblemLayer, showAnswerLayer]);
-
-  // Save constraint state when it changes (debounced)
-  useEffect(() => {
-    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
-    return scheduleSave(
-      constraintSaveTimeoutRef,
-      () => saveConstraintState(currentSchemaId, currentInputMode, validationOverrides),
-      SAVE_DEBOUNCE_MS
-    );
-  }, [currentSchemaId, currentInputMode, validationOverrides]);
-
-  return {
-    isInitialized: hasInitialized.current,
-    isLocalStorageAvailable: isLocalStorageAvailable(),
+  check(store.getState());
+  const unsubscribe = store.subscribe(check);
+  return () => {
+    unsubscribe();
+    timers.forEach(timer => clearTimeout(timer));
   };
+}
+
+const initialStatus = { isInitialized: false, isLocalStorageAvailable: false };
+
+function createSession(store: Store) {
+  // Capture the initial reference before child effects can import a document.
+  const initialGrid = store.getState().grid;
+  let status = initialStatus;
+  return {
+    getSnapshot: () => status,
+    subscribe(notify: () => void) {
+      if (!status.isInitialized) {
+        if (!isLocalStorageAvailable()) return () => {};
+        restorePreferences(store, initialGrid);
+        status = { isInitialized: true, isLocalStorageAvailable: true };
+        notify();
+      }
+      // React can replay a subscription. Hydrate only once, then watch the
+      // values actually in the store, including a document loaded by a child.
+      return watchPreferences(store);
+    },
+  };
+}
+
+/** Persist preferences once per editor root, independently of render frequency. */
+export function useStoragePersistence() {
+  const store = usePuzzleStoreApi();
+  const session = useMemo(() => createSession(store), [store]);
+  return useSyncExternalStore(session.subscribe, session.getSnapshot, () => initialStatus);
 }
 
 export default useStoragePersistence;

@@ -100,8 +100,10 @@ const DEFAULT_PERSISTED_TOOL_SETTINGS: PersistedToolSettings = {
 
 export function saveToolSettings(settings: ToolSettings): boolean {
   // Only persist color/style settings, not current tool
-  const { currentTool, currentCategory, ...rest } = settings;
-  return setItem(STORAGE_KEYS.TOOL_SETTINGS, rest);
+  const copy: Partial<ToolSettings> = { ...settings };
+  delete copy.currentTool;
+  delete copy.currentCategory;
+  return setItem(STORAGE_KEYS.TOOL_SETTINGS, copy);
 }
 
 export function loadToolSettings(): PersistedToolSettings {
@@ -249,7 +251,7 @@ const DEFAULT_PERSISTED_CANVAS_STATE: PersistedCanvasState = {
   zoom: 1,
 };
 
-export function saveCanvasState(state: CanvasState): boolean {
+export function saveCanvasState(state: PersistedCanvasState): boolean {
   // Only persist zoom, not pan position or selection
   return setItem(STORAGE_KEYS.CANVAS_STATE, { zoom: state.zoom });
 }
