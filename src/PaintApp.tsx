@@ -57,7 +57,7 @@ function PaintApp() {
   const paintInitRef = useRef(false);
   const [isExpanded, setIsExpanded] = useState(false);
   useKeyboardShortcuts({ allowLayerToggle: false });
-  useStoragePersistence();
+  useStoragePersistence({ layerVisibility: false });
 
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
 

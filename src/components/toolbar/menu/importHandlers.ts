@@ -16,6 +16,7 @@ import {
 import { syncCountersFromPuzzleState } from '../../../utils/idGenerator';
 import { restorePuzzle, type PuzzleDocument } from '../../../store/restorePuzzle';
 import { captureTopologySettings } from '../../../utils/topologyPersistence';
+import { loadLayerVisibility } from '../../../utils/storage';
 import { loadAutoSave, parseShareUrl } from '../../../utils/serialization';
 import { getDefaultStorageAdapter } from '../../../modules/storage';
 import type { GridConfig, PuzzleState } from '../../../types';
@@ -42,6 +43,7 @@ interface ImportHandlersOptions {
 export const loadPuzzleData = (
   store: PuzzleStoreHook,
   data: PuzzleDocument,
+  visibility: Partial<Pick<PuzzleStore, 'showProblemLayer' | 'showAnswerLayer'>> = {},
 ) => {
   const state = store.getState();
   const loaded = restorePuzzle(data);
@@ -49,6 +51,7 @@ export const loadPuzzleData = (
   store.setState({
     ...freshPuzzleSession(state),
     ...loaded,
+    ...visibility,
     toolSettings: { ...state.toolSettings, inputConstraint: 'none' },
   });
   if (loaded.showConstraintLayer && (state.activeLayer === 'problem' || state.activeLayer === 'answer')) {
@@ -60,7 +63,7 @@ export const loadPuzzleData = (
 /**
  * Load puzzle from URL parameters or auto-save
  */
-export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook) => {
+export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook, layerVisibility = false) => {
   const urlParams = new URLSearchParams(window.location.search);
 
   if (urlParams.has('p')) {
@@ -102,12 +105,15 @@ export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook) => {
   // Try to load auto-save
   const saved = loadAutoSave();
   if (saved) {
+    // The child can restore an autosave before the editor subscribes. Attach
+    // its local display flags atomically, only for a local editing session.
+    const visibility = layerVisibility && !store.getState().isPlayerMode ? loadLayerVisibility() : {};
     loadPuzzleData(store, {
       grid: saved.grid,
       state: saved.state,
       topologySettings: saved.topologySettings,
       constraintSettings: saved.constraintSettings,
-    });
+    }, visibility);
   }
 };
 
