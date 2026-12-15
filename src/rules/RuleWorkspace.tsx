@@ -7,12 +7,13 @@ import PlayerApp from '../PlayerApp';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { ModalStoreProvider } from '../store/modalStoreContext';
 import { ManualTools, ManualReview } from './ManualBoard';
-import type { DrawingSession, RuleSession } from '../rule-kit/session';
+import type { BoardSession } from '../rule-kit/session';
+import { ProgramGuide, ProgramTools } from './ProgramBoard';
 
 export type BoardMode = 'edit' | 'play';
 
 interface WorkspaceProps {
-  session: RuleSession | DrawingSession;
+  session: BoardSession;
   initialMode: BoardMode;
   onClose: () => void;
 }
@@ -21,9 +22,10 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
   const { t } = useTranslation();
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
-  const drawingTools = session.schema === null ? <ManualTools session={session} /> : undefined;
-  const active = useMemo(() => session.schema && session.program
-    ? { program: session.program, schemaId: session.schema.pid } : null, [session]);
+  const drawingTools = 'manual' in session ? <ManualTools session={session} /> :
+    'plan' in session ? <ProgramTools session={session} /> : undefined;
+  const active = useMemo(() => 'program' in session && session.program
+    ? { program: session.program, schemaId: session.schema?.pid ?? null } : null, [session]);
   useEffect(() => () => {
     const state = useBoard.getState();
     if (state.isSolving) cancelBoardSolve(state);
@@ -47,7 +49,7 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
         <button type="button" className="btn-office" disabled={solving} onClick={() => switchMode()}>
           <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}
         </button>
-        <strong>{session.schema === null ? session.manual.name : t(session.schema.nameKey, session.schema.name)}</strong>
+        <strong>{'plan' in session ? session.name : 'manual' in session ? session.manual.name : t(session.schema.nameKey, session.schema.name)}</strong>
         <span className="text-office-text-secondary text-xs">{t(session.example ? 'ruleDb.sample' : 'ruleDb.session')}</span>
         {current !== (schema?.pid ?? null) && (
           <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
@@ -61,7 +63,8 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
           ))}
         </div>
       </div>
-      {session.schema === null && <ManualReview session={session} />}
+      {'manual' in session && <ManualReview session={session} />}
+      {'plan' in session && <ProgramGuide session={session} />}
       <PuzzleStoreProvider store={useBoard}>
         <ModalStoreProvider store={modals}>
           <RuleSolverContext.Provider value={active}>

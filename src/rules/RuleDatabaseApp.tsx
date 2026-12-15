@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
-import { createDrawingSession, createRuleSession, type DrawingSession, type RuleSession } from '../rule-kit/session';
+import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
 import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
 import { VariantPanel } from './VariantPanel';
 import { useVariantTrees } from './useVariantTrees';
@@ -20,7 +20,7 @@ const requested = params.get('rule');
 function workspaceCache() {
   return {
     drafts: { current: new Map<string, RuntimeDraft>() },
-    sessions: new Map<string, RuleSession | DrawingSession>(),
+    sessions: new Map<string, BoardSession>(),
   };
 }
 
@@ -34,7 +34,7 @@ export default function RuleDatabaseApp() {
   const [category, setCategory] = useState('');
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
-  const [board, setBoard] = useState<{ session: RuleSession | DrawingSession; mode: BoardMode } | null>(null);
+  const [board, setBoard] = useState<{ session: BoardSession; mode: BoardMode } | null>(null);
   const [program, setProgram] = useState<ProgramStart | null>(null);
   // Keep the local workspace while a file is open. Separate imports may
   // describe identical rules but their work in progress belongs to each file.
@@ -136,10 +136,15 @@ export default function RuleDatabaseApp() {
     const { binding, doc } = selected;
     if (!binding && !doc) return;
     const native = binding?.solver === 'rule-engine' ? selected.program : undefined;
-    const key = binding ? JSON.stringify([binding.schema.pid, example, native && constraintSetKey(native.constraints)]) :
-      JSON.stringify([selected.key, lang, doc?.record?.corpusHash, doc?.ja, doc?.en]);
-    const session = sessions.get(key) ?? (binding ? createRuleSession(binding.schema, example, native) :
-      createDrawingSession(manualSet(doc!, lang)));
+    const direct = selected.board && selected.program;
+    const key = direct ? JSON.stringify(['program', selected.key, example, constraintSetKey(direct.constraints)]) :
+      binding ? JSON.stringify([binding.schema.pid, example, native && constraintSetKey(native.constraints)]) :
+        JSON.stringify([selected.key, lang, doc?.record?.corpusHash, doc?.ja, doc?.en]);
+    const cached = sessions.get(key) ?? (direct ? createProgramSession(direct, title(selected), example) :
+      binding ? createRuleSession(binding.schema, example, native) : createDrawingSession(manualSet(doc!, lang)));
+    // Keep the board when the catalog language changes. Use the selected
+    // document for text and the trusted program for the executable behavior.
+    const session = 'plan' in cached && doc ? { ...cached, name: title(selected), text: doc } : cached;
     sessions.set(key, session);
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });
@@ -247,7 +252,7 @@ export default function RuleDatabaseApp() {
                   <button type="button" aria-current={active || undefined} tabIndex={active || (!selected && row === hits[0]) ? 0 : -1}
                     onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
                     <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
-                    {(row.binding || row.program) && <small>{row.variantCount ? t('ruleDb.branchBadge', { count: row.variantCount }) : row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
+                    {(row.binding || row.program) && <small>{row.variantCount ? t('ruleDb.branchBadge', { count: row.variantCount }) : filters.builtin(row) ? 'Puzzle Kit' : t('ruleDb.setBadge')}</small>}
                     <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
                   </button>
                 </li>;
