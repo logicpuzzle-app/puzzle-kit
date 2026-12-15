@@ -1,3 +1,4 @@
+import { gridCellAt } from '../../utils/gridReferences';
 import React, { useMemo } from 'react';
 import { triangleColumns } from '../../utils/triangleLayout';
 import { GridConfig } from '../../types';
@@ -31,6 +32,8 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
+        const cell = gridCellAt(grid, row, col);
+        if (cell === undefined) continue;
         const vertices = getHexVertices(row, col, grid);
         const pathData = vertices
           .map((v, i) => `${i === 0 ? 'M' : 'L'} ${v.x} ${v.y}`)
@@ -38,7 +41,7 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
         elements.push(
           <path
-            key={`hex-${row}-${col}`}
+            key={cell}
             d={pathData}
             fill={backgroundColor}
             stroke={gridColor}
@@ -113,6 +116,8 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < triColsPerRow; col++) {
+        const cell = gridCellAt(grid, row, col);
+        if (cell === undefined) continue;
         const vertices = getTriangleVertices(row, col, grid);
         const pathData = vertices
           .map((v, i) => `${i === 0 ? 'M' : 'L'} ${v.x} ${v.y}`)
@@ -120,7 +125,7 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
         elements.push(
           <path
-            key={`tri-${row}-${col}`}
+            key={cell}
             d={pathData}
             fill={backgroundColor}
             stroke={gridColor}
@@ -192,6 +197,8 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
     for (let row = 0; row < rows; row++) {
       const colsInRow = getPyramidRowCols(row);
       for (let col = 0; col < colsInRow; col++) {
+        const cell = gridCellAt(grid, row, col);
+        if (cell === undefined) continue;
         const vertices = getPyramidVertices(row, col, grid);
         const pathData = vertices
           .map((v, i) => `${i === 0 ? 'M' : 'L'} ${v.x} ${v.y}`)
@@ -199,7 +206,7 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
         elements.push(
           <path
-            key={`pyr-${row}-${col}`}
+            key={cell}
             d={pathData}
             fill={backgroundColor}
             stroke={gridColor}

@@ -10,16 +10,10 @@ import { getCellCorners, getCellIndexById } from '../../../utils/gridUtils';
  * In other modes: shows only border lines between enabled and disabled cells
  */
 export const DisabledCellsOverlay: React.FC = () => {
-  const { grid, activeLayer, useTopology, topology } = useCanvasRenderState();
-
-  // Derived state: grid mode is when activeLayer is 'grid'
-  const isGridMode = activeLayer === 'grid';
+  const { grid, useTopology, topology } = useCanvasRenderState();
   const {
     cellSize,
-    outerPadding,
     gridType = 'square',
-    marginTop = 0,
-    marginLeft = 0,
     // Support both legacy disabledCells and new voidCells/outboardCells
     disabledCells,
     voidCells,
@@ -29,7 +23,6 @@ export const DisabledCellsOverlay: React.FC = () => {
     frameColor,
     frameStyle,
     disabledCellColor,
-    backgroundColor,
   } = grid;
 
   // useMemo must be called unconditionally (React Hooks rules)
@@ -228,7 +221,7 @@ export const DisabledCellsOverlay: React.FC = () => {
     });
 
     return { rects: rectElements, borderLines: lineElements };
-  }, [isGridMode, grid, gridType, disabledCells, voidCells, outboardCells, cellSize, outerPadding, marginTop, marginLeft, rows, cols, frameColor, frameStyle, disabledCellColor, backgroundColor, useTopology, topology]);
+  }, [grid, gridType, disabledCells, voidCells, outboardCells, cellSize, rows, cols, frameColor, frameStyle, disabledCellColor, useTopology, topology]);
 
   // Return null if no content to render
   if (rects.length === 0 && borderLines.length === 0) return null;
