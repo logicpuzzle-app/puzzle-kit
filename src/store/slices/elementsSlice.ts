@@ -1,3 +1,4 @@
+import { directionTarget } from '../../utils/directionSymbols';
 import { readRuns } from '../../constraints/helpers/runClues';
 import { givenShading, locksGivens, outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
 import { isBlackSurface } from '../../constraints/helpers/lattice';
@@ -81,6 +82,13 @@ import {
   type GeometryContext,
 } from './elements/helpers';
 
+type SymbolEdit =
+  | Pick<SymbolElement, 'size'>
+  | Pick<SymbolElement, 'rotation'>
+  | Pick<SymbolElement, 'color'>
+  | Pick<SymbolElement, 'symbolType' | 'objectKey'>
+  | Pick<SymbolElement, 'directions' | 'directionAngles'>;
+
 export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const canEditLayer = (layer: DataLayerType) => canEditDataLayer(layer, get().isPlayerMode);
   const editGroups = (layer: DataLayerType, groups: Record<string, LineGroup>,
@@ -97,7 +105,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
   };
   // Appearance edits replace one record in the editable layer, keeping its identity.
-  const editSymbol = (id: string, change: Pick<SymbolElement, 'size'> | Pick<SymbolElement, 'rotation'>) => {
+  const editSymbol = (id: string, change: SymbolEdit) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
@@ -107,14 +115,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
       if (!target || (layer === 'answer' && target.type === 'cell' && fixedCell(target.id))) return;
-    } else if (!isSymbolSize(change.size) || before.size === change.size) return;
+    } else if ('size' in change && (!isSymbolSize(change.size) || before.size === change.size)) return;
     const after = { ...before, ...change };
     set({ puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer],
       symbols: { ...state.puzzle[layer].symbols, [id]: after },
     } } });
     state.historyManager.addAction(createBatchAction([
       createRemoveSymbolAction(id, before), createAddSymbolAction(after),
-    ], 'rotation' in change ? 'Rotate symbol' : 'Resize symbol'));
+    ], 'rotation' in change ? 'Rotate symbol' : 'size' in change ? 'Resize symbol' : 'Edit arrow'));
   };
   const fixedNumber = (id: string) => {
     const { currentSchemaId, puzzle } = get();
@@ -508,6 +516,50 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   resizeSymbol: (id, size) => editSymbol(id, { size }),
   rotateSymbol: (id, rotation) => editSymbol(id, { rotation }),
+
+  editDirectionSymbol: change => {
+    const state = get();
+    const target = directionTarget(state);
+    if (!target) return;
+    const { cellId, layer, symbol, mode, symbolType } = target;
+    if (layer === 'answer' && fixedCell(cellId)) return;
+
+    // A tool or palette change is only an edit if an arrow already exists.
+    if (change.type === 'color') {
+      if (symbol && symbol.color !== change.color) editSymbol(symbol.id, { color: change.color });
+      return;
+    }
+    if (change.type === 'shape') {
+      if (symbol && symbol.symbolType !== symbolType) {
+        // A derived slot follows the shape. Preserve explicit slots from imports.
+        const slot = symbol.objectKey === symbol.symbolType ? { objectKey: symbolType } : {};
+        editSymbol(symbol.id, { symbolType, ...slot });
+      }
+      return;
+    }
+    const { color, symbolSize: size } = state.toolSettings;
+    const placement = { layer, cellId, pointType: 'cell' as const, symbolType, objectKey: symbolType, color, size };
+    if (change.type === 'angle') {
+      if (mode !== 'single' || !Number.isFinite(change.rotation)) return;
+      if (symbol) state.rotateSymbol(symbol.id, change.rotation);
+      else state.addSymbol({ ...placement, rotation: change.rotation });
+      return;
+    }
+
+    const { directions, directionAngles } = change;
+    if (mode !== 'multi' || directions.length !== directionAngles.length || !directionAngles.every(Number.isFinite)) return;
+    if (!directions.some(Boolean)) {
+      if (symbol) state.removeSymbol(symbol.id);
+      return;
+    }
+    const next = { directions: [...directions], directionAngles: [...directionAngles] };
+    if (!symbol) {
+      state.addSymbol({ ...placement, rotation: 0, ...next });
+    } else if (directions.length !== symbol.directions?.length || directionAngles.length !== symbol.directionAngles?.length ||
+        directions.some((value, i) => value !== symbol.directions?.[i] || directionAngles[i] !== symbol.directionAngles?.[i])) {
+      editSymbol(symbol.id, next);
+    }
+  },
 
   removeSymbol: (id) => {
     const state = get();

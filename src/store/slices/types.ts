@@ -1,3 +1,4 @@
+import type { DirectionEdit } from '../../utils/directionSymbols';
 import type { CellSelection, CellSelectionRequest } from '../../utils/cellSelection';
 import type { AnnotationSelection, AnnotationRef } from '../../utils/annotationSelection';
 /**
@@ -183,6 +184,7 @@ export interface ElementsSlice {
   removeSymbol: (id: string) => void;
   resizeSymbol: (id: string, size: SymbolElement['size']) => void;
   rotateSymbol: (id: string, rotation: number) => void;
+  editDirectionSymbol: (change: DirectionEdit) => void;
   addCage: (element: Omit<CageElement, 'id'>) => string;
   removeCage: (id: string) => void;
   addSpecial: (element: Omit<SpecialElement, 'id'>) => string;
