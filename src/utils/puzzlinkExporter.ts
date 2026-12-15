@@ -47,20 +47,6 @@ function encodeBlanks(count: number): string {
 }
 
 /**
- * Encode a single number for puzz.link decodeNumber16.
- */
-function encodeNumber(value: number): string {
-  if (value >= 0 && value <= 15) {
-    return value.toString(16);
-  }
-  if (value >= 16 && value <= 0xff) {
-    return `-${value.toString(16).padStart(2, '0')}`;
-  }
-  // 256 - 4095
-  return `+${value.toString(16).padStart(3, '0')}`;
-}
-
-/**
  * Encode 0-4 clues (with optional black cells) using encode4Cell format.
  * qnums: -1 = empty, -2 = black cell, 0-4 = number clue.
  */
