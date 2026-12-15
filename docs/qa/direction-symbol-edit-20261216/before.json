@@ -1,0 +1,47 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "initial": [
+    {
+      "cellId": "cell-4-4",
+      "pointType": "cell",
+      "symbolType": "arrow_N",
+      "size": 1.5,
+      "rotation": 90,
+      "color": "#C3352E",
+      "layer": "problem",
+      "objectKey": "arrow_N",
+      "id": "y0"
+    }
+  ],
+  "updated": [
+    {
+      "cellId": "cell-4-4",
+      "symbolType": "arrow_N",
+      "size": 1.5,
+      "rotation": 90,
+      "color": "#ff0000",
+      "layer": "problem",
+      "pointType": "cell",
+      "id": "y1"
+    }
+  ],
+  "undone": [],
+  "redone": [
+    {
+      "cellId": "cell-4-4",
+      "symbolType": "arrow_N",
+      "size": 1.5,
+      "rotation": 90,
+      "color": "#ff0000",
+      "layer": "problem",
+      "pointType": "cell",
+      "id": "y1"
+    }
+  ],
+  "errors": [],
+  "sha256": "0c349d0667fc8f5976e70df830f65d83b8df9690f24cb52a9dfe11fd72ad0ab2"
+}
