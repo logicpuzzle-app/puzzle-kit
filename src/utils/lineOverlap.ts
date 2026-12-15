@@ -49,14 +49,16 @@ export function mergeLineOverlaps(
     if (Math.abs(Math.min(project(a), project(b)) - low) < 1e-6 && Math.abs(Math.max(project(a), project(b)) - high) < 1e-6) return { line, removed };
   }
   if (low === 0 && high === length) return { line: incoming, removed };
-  const { edgeId: _edgeId, ...rest } = incoming;
   // Keep the orientation of the original stroke when extending an
   // undirected legacy segment. Key order has no geometric meaning.
   if (!incoming.fromType && !incoming.toType) {
     const [a, b] = resolveLinePoints(removed[0], context)!;
     if (project(a.position) > project(b.position)) [from, to] = [to, from];
   }
-  return { line: { ...rest, from: from.id, to: to.id, fromType: from.type, toType: to.type }, removed };
+  const extended = { ...incoming, from: from.id, to: to.id, fromType: from.type, toType: to.type };
+  // A new span cannot retain the single-edge reference of its source.
+  delete extended.edgeId;
+  return { line: extended, removed };
 }
 
 /** Repair legacy overlap on load without changing grouped/directed/freehand records. */
