@@ -66,6 +66,7 @@ it('keeps an annotated board and its history intact on an unrepresentable change
   state.setBoardRotation(25);
   const before = store.getState();
   before.setPreviewGrid({ rows: 2, cols: 2, gridType: 'hex' });
+  expect(store.getState().previewGrid?.gridType).toBe('hex');
   expect(store.getState().previewTopology).toBeNull();
   expect(store.getState().previewState).toBeNull();
   before.resizeGrid({ gridType: 'hex', rows: 3 });

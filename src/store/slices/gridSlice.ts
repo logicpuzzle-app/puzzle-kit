@@ -317,7 +317,9 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const extentPreview = extentEdit?.topology;
       const layout = layoutOnly && state.topology ? scaleTopologyLayout(state.topology, state.grid, previewGridConfig) : null;
       if (!extentPreview && !layout && requiresCorrespondence(state)) {
-        set({ previewTopology: null, previewGrid: null, previewState: null });
+        // Keep the requested configuration as the unsupported-preview signal.
+        // The renderer only adopts it together with a verified graph.
+        set({ previewTopology: null, previewGrid: previewGridConfig, previewState: null });
         return;
       }
       const previewTopo = extentPreview ?? (layout
