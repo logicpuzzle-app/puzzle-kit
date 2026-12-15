@@ -1125,11 +1125,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     set((state) => {
-      const { roomMap, ...rest } = state.puzzle.problem;
+      const problem = { ...state.puzzle.problem };
+      delete problem.roomMap;
       return {
         puzzle: {
           ...state.puzzle,
-          problem: rest as typeof state.puzzle.problem,
+          problem,
         },
       };
     });

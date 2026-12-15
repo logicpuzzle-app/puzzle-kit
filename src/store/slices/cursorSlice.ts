@@ -8,7 +8,7 @@
  */
 
 import type { SliceCreator } from './types';
-import type { ToolType, LayerType } from '../../types';
+import type { ToolType } from '../../types';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 

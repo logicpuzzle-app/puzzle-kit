@@ -6,7 +6,7 @@
 import { getEdgeBetweenVertices } from './gridTopology';
 import { getVertexIndexById } from './gridUtils';
 import type { ResolveContext } from './pointResolver';
-import type { LineStyle, LineThickness, DataLayerType } from '../types';
+import type { LineStyle, LineThickness } from '../types';
 
 /**
  * Action to take on a line element

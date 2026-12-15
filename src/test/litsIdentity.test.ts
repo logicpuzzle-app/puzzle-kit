@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/lits-opaque-board.json';
-import type { PuzzleExport } from '../types';
+import type { LineElement, PuzzleExport } from '../types';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { loadPuzzleData } from '../components/toolbar/menu/importHandlers';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
@@ -144,7 +144,8 @@ it('reports unavailable for missing targets or ambiguous geometry instead of rec
       const encoded = JSON.stringify(file.topologySettings!.topology)
         .replaceAll(JSON.stringify(top), JSON.stringify('A')).replaceAll(JSON.stringify(bottom), JSON.stringify('a'));
       topology = deserializeTopology(JSON.parse(encoded));
-      const { lineTarget: _target, ...untyped } = { id: 'bad', ...border('A', 'a') };
+      const untyped: LineElement = { id: 'bad', ...border('A', 'a') };
+      delete untyped.lineTarget;
       file.state.problem.lines.bad = untyped;
     }
     const result = runDataDrivenValidation(file.state, file.grid, schema, {}, mode === 'topology' ? null : topology, 'topology');

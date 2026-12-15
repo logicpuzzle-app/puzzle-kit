@@ -457,7 +457,7 @@ export function addLineGroupsWithDirections(
 ): PuzzleState {
   const existingGroups = puzzle[layer].lineGroups || {};
   const newGroups = { ...existingGroups };
-  let newLines = { ...puzzle[layer].lines };
+  const newLines = { ...puzzle[layer].lines };
 
   // Add groups
   for (const group of groups) {

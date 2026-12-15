@@ -73,8 +73,7 @@ export const toggleCellDisabled = (
 export const setCellDisabled = (
   state: PuzzleStore,
   cellId: string,
-  disabled: boolean,
-  skipTopologyRegeneration: boolean = false
+  disabled: boolean
 ): Partial<PuzzleStore> | typeof state => {
   const excludeMode = state.grid.excludeMode ?? 'void';
   const currentVoid = state.grid.voidCells || [];
@@ -116,7 +115,7 @@ export const setCellDisabled = (
   };
 
   // Visibility projection also works during a drag; no topology regeneration is
-  // required. Keep the legacy batching argument for callers of this API.
+  // required. The store still accepts the legacy batching argument.
   if (state.topology) {
     if (!state.useTopology) return { grid: newGrid, topology: applyGridCellExclusions(state.topology, newGrid) };
     const base = prepareExclusionBase(state.topology, state.grid, state.topologyPreset, state.topologyIntensity);
