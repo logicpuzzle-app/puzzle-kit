@@ -86,6 +86,8 @@ export const ja = {
   'ruleDb.tool.one-plus': '「1+」',
   'ruleDb.directRules': 'ルールを確認',
   'ruleDb.pickBorder': '境界に沿ってドラッグして、線を引いたり消したりします。',
+  'ruleDb.pickFixed': 'マスを押して印を置きます。もう一度押すと消えます。',
+  'ruleDb.tool.gray': '固定の白マス（灰色）',
   'ruleDb.pickClue': 'マスを選び、数字または記号を入力します。',
   'ruleDb.pickNumber': 'マスを選んで数字を入力します。',
   'ruleDb.tool.number-zero': '数字（０から）',
