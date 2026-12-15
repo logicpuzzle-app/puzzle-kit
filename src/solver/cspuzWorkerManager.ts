@@ -188,7 +188,7 @@ class CspuzWorkerManager {
    */
   cancelAll(): void {
     // Reject all pending requests with cancelled error
-    for (const [id, pending] of this.pendingRequests) {
+    for (const pending of this.pendingRequests.values()) {
       pending.reject(new CspuzSolverCancelledError());
     }
     this.pendingRequests.clear();
