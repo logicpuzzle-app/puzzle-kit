@@ -121,13 +121,26 @@ export function resolveRule(doc: RuleDocument, host: RuleHost): RuleBinding | nu
   if (!preset) return null;
   const [, genre, pid, links] = preset;
   if (doc.source !== (links ? 'elements' : genre ? 'native' : 'database')) return null;
+  return bindSchema(host, pid, links ?? [], doc.elements);
+}
+
+/** Discover the local presets even when no snapshot is available. This
+ * does not manufacture any database records or sentence references. */
+export function listRulePresets(host: RuleHost) {
+  return presets.flatMap(([recordId, id, pid]) => {
+    const binding = bindSchema(host, pid, [], []);
+    return binding ? [{ recordId, id, binding }] : [];
+  });
+}
+
+function bindSchema(host: RuleHost, pid: string, links: Link[], elements: RuleDocument['elements']): RuleBinding | null {
   const schema = host.catalog.getSchema(pid);
   if (schema?.pid !== pid) return null;
   const rules = [...schema.problem, ...schema.answer, ...schema.validation];
   const refs = new Map(rules.map(rule => [rule.id, [] as string[]]));
   const unmappedRefs: string[] = [];
-  const remaining = [...doc.elements];
-  for (const [group, value, ...ids] of links ?? []) {
+  const remaining = [...elements];
+  for (const [group, value, ...ids] of links) {
     const i = remaining.findIndex(e => e.group === group && sameElement(e.value, value));
     if (i < 0) return null;
     const [element] = remaining.splice(i, 1);
