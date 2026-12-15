@@ -28,10 +28,14 @@ export function lattice(ctx: LitsContext) {
 }
 export type Lattice = NonNullable<ReturnType<typeof lattice>>;
 const colors = new Set(['#000000', '#444444', '#808080', '#374151', '#000', 'black']);
+export function isBlackSurface(s: PuzzleElements['surfaces'][string]) {
+  return s.displayMode !== 'dot' && colors.has(s.color.toLowerCase());
+}
+
 export function blackCells(b: RectangularBoard, layer: PuzzleElements) {
   const cells = new Set<string>();
   for (const s of Object.values(layer.surfaces)) {
-    if (s.displayMode === 'dot' || !colors.has(s.color.toLowerCase()) || b.excluded.has(s.cellId)) continue;
+    if (!isBlackSurface(s) || b.excluded.has(s.cellId)) continue;
     if (!b.cells.has(s.cellId)) return null;
     cells.add(s.cellId);
   }

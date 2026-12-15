@@ -14,8 +14,6 @@ export const nurikabeSchema: ConstraintSchema = {
   gridStyle: 'normal', // Nurikabe uses normal grid style
   frameStyle: 'thick', // Nurikabe uses thick frame
 
-  // Shading constraint: prevent shading adjacent cells is NOT applied to nurikabe
-  // (nurikabe allows 2x2 shade blocks to form, unlike heyawake)
   noAdjacentShade: false,
 
   // Auto mode types based on pzprjs mouseinput_auto
@@ -26,19 +24,20 @@ export const nurikabeSchema: ConstraintSchema = {
 
   // Input modes from pzprjs/src/variety/nurikabe.js
   inputModes: {
-    edit: ['auto', 'number', 'clear', 'info-blk'],
+    edit: ['auto', 'number', 'shade', 'clear', 'info-blk'],
     play: ['auto', 'shade', 'unshade', 'info-blk'],
   },
 
   problem: [
     {
       id: 'nurikabe.island-numbers',
+      input: { shading: 'fixed' },
       scope: 'problem',
       title: 'constraint.nurikabe.islandNumbers.title',
       description: 'constraint.nurikabe.islandNumbers.description',
       targets: ['cell'],
       states: ['number', '?', 'none'],
-      toolPalette: ['number', 'clear'],
+      toolPalette: ['number', 'shade', 'clear'],
       pzpr: { pid: 'nurikabe' },
     },
   ],

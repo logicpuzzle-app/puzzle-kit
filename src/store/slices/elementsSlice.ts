@@ -1,5 +1,6 @@
 import { readRuns } from '../../constraints/helpers/runClues';
-import { outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
+import { givenShading, locksGivens, outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
+import { isBlackSurface } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
 import { findKakuroClue, isKakuroSum } from '../../utils/kakuro';
@@ -86,6 +87,16 @@ import {
 
 export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const canEditLayer = (layer: DataLayerType) => canEditDataLayer(layer, get().isPlayerMode);
+  const fixedCell = (id: string) => {
+    const { currentSchemaId, puzzle } = get();
+    return !!givenShading(currentSchemaId) &&
+      Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
+  };
+  const fixedNumber = (id: string) => {
+    const { currentSchemaId, puzzle } = get();
+    return fixedCell(id) || (locksGivens(currentSchemaId) &&
+      Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center'));
+  };
 
   return {
     puzzle: createEmptyState(),
@@ -120,6 +131,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
@@ -221,6 +233,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
 
     const state = get();
+    if (element.layer === 'answer' && !element.isFree && givenShading(state.currentSchemaId)) {
+      const points = resolveLinePoints(normalizedElement, state);
+      if (!points || points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+    }
     const merged = mergeLineOverlaps(normalizedElement, state.puzzle[element.layer].lines, state.grid, state.topology, state.puzzle[element.layer].lineGroups, state.useTopology);
     if (merged.removed.length === 1 && merged.line === merged.removed[0]) return merged.line.id;
     normalizedElement = merged.line;
@@ -378,7 +394,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Number operations
   addNumber: (element) => {
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
-    if (element.layer === 'answer' && !validAnswerNumber(get().currentSchemaId, element.value)) return '';
+    if (element.layer === 'answer' &&
+      (fixedNumber(element.cellId) || !validAnswerNumber(get().currentSchemaId, element.value))) return '';
     const id = generateNumberId();
     const fullElement: NumberElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
@@ -444,6 +461,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {
         ...element,
@@ -480,6 +498,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   addSymbol: (element) => {
     if (!canEditLayer(element.layer)) return '';
     const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
+    if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     // A scoped point has one editable text entry; other symbol kinds may coexist.
     const previous = element.symbolType.startsWith('text-')
       ? Object.values(get().puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId && pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, get())?.type === pointType && s.symbolType.startsWith('text-'))
