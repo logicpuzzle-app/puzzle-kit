@@ -30,6 +30,7 @@ export const ToolPropertiesPanel: React.FC = () => {
     puzzle,
     activeLayer,
     isPlayerMode,
+    historyManager,
     updateLine,
     setHighlightedLineIds,
     groupSelectedLinesByConnectivity,
@@ -75,16 +76,27 @@ export const ToolPropertiesPanel: React.FC = () => {
   }, [highlightedLineIds, lineGroups]);
   const hasGroupedLines = selectedLineGroups.size > 0;
 
+  // A property click can edit several segments and create or remove an arrow group.
+  const editSelection = (edit: () => void) => {
+    const ownGroup = !historyManager.isInGroup();
+    if (ownGroup) historyManager.startGroup();
+    try {
+      edit();
+    } finally {
+      if (ownGroup) historyManager.endGroup();
+    }
+  };
+
   // Handle ungroup - remove selected lines from their groups
-  const handleUngroup = () => {
+  const handleUngroup = () => editSelection(() => {
     if (!canEdit) return;
     selectedLineGroups.forEach(groupId => {
       removeLineGroup(groupId);
     });
-  };
+  });
 
   // Handle style change - update both toolSettings and selected lines
-  const handleStyleChange = (style: LineStyle) => {
+  const handleStyleChange = (style: LineStyle) => editSelection(() => {
     setToolSettings({ lineStyle: style });
     if (canEdit && hasSelectedLines) {
       highlightedLineIds.forEach(id => {
@@ -94,10 +106,10 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Handle thickness change - update both toolSettings and selected lines
-  const handleThicknessChange = (thickness: LineThickness) => {
+  const handleThicknessChange = (thickness: LineThickness) => editSelection(() => {
     setToolSettings({ lineThickness: thickness });
     if (canEdit && hasSelectedLines) {
       highlightedLineIds.forEach(id => {
@@ -107,11 +119,11 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Handle directed change - update both toolSettings and selected lines
   // When changing from undirected to directed, auto-group selected lines
-  const handleDirectedChange = (directed: 'endpoint' | 'midpoint' | 'both' | undefined) => {
+  const handleDirectedChange = (directed: 'endpoint' | 'midpoint' | 'both' | undefined) => editSelection(() => {
     setToolSettings({ lineDirected: directed });
 
     if (!canEdit) return;
@@ -151,10 +163,10 @@ export const ToolPropertiesPanel: React.FC = () => {
         updateLine(lineId, { arrowDirection: 'forward' });
       }
     }
-  };
+  });
 
   // Flip arrow direction for each selected line individually
-  const handleFlipArrowDirection = () => {
+  const handleFlipArrowDirection = () => editSelection(() => {
     // Flip toolSettings direction
     const newToolDirection = toolSettings.lineArrowDirection === 'backward' ? 'forward' : 'backward';
     setToolSettings({ lineArrowDirection: newToolDirection });
@@ -170,7 +182,7 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Line style/thickness visual configs
   const lineStyles: { value: LineStyle; dashArray?: string; isDouble?: boolean }[] = [
