@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, FileDown, FileUp, Folder, GitBranch, Plus } from 'lucide-react';
+import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import {
   putVariant, readVariantFile, removeVariant, runtimeFamily, structuralKey, variantBranches, variantFile,
@@ -60,8 +61,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
   const children = useMemo(() => variantBranches(nodes), [nodes]);
   const selected = nodes.find(n => n.id === active);
   const link = !record.draft && !transfer && selected && databaseUrl(root, selected.id);
-  const target = selected?.target && rows.find(r => r.key === selected.target ||
-    (r.id !== 'custom' && r.id === selected.target)) || undefined;
+  const target = selected?.target && rows.find(r => refersToRule(r, selected.target)) || undefined;
   const program = target?.program;
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);

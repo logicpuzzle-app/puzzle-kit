@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRuleCatalog, resolveRule, selectRuleSolver, type RuleValue } from '../lib/rule-kit';
+import { parseRuleCatalog, readRuleRuntime, resolveRule, selectRuleSolver, type RuleValue } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
 const record = (id: string) => ({
@@ -102,6 +102,14 @@ describe('Puzzle Kit rule bridge', () => {
     expect(() => parseRuleCatalog({ ...a, solver: { ...a.solver, constraints: undefined } })).toThrow('solver.genre');
     expect(() => parseRuleCatalog({ ...a, solver: { ...a.solver, constraints: b.solver.constraints } })).toThrow('constraints');
     expect(resolveRule(catalog[0], puzzleKitHost)).toBeNull();
+    const runtime = (target: string) => readRuleRuntime({
+      format: 'puzzle-engine/rule-kit', version: 1, examples: 3,
+      records: [a, b].map((d, i) => ({ ...d, record: undefined, examples: { base: i + 1, variants: 0 } })),
+      variantTrees: [{ root: a.recordId, nodes: [{ id: 'rv-b', name: 'B', target, examples: [2] }] }],
+    }, puzzleKitHost);
+    expect(runtime(b.recordId).variantTrees).toHaveLength(1);
+    expect(() => runtime('custom')).toThrow('runtime.variant');
+    expect(() => runtime(a.recordId)).toThrow('runtime.variant');
   });
 
   it('retains the two text origins and references without mutating a global preset', () => {

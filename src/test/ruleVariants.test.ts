@@ -82,3 +82,11 @@ it('rejects cycles through aliases and out-of-range examples while allowing exte
   expect(() => checkVariantLinks(records, rows,
     { root, nodes: [{ ...n, target: 'uninstalled' }] })).not.toThrow();
 });
+
+it('keeps the common implementation out of reverse links to specific database records', () => {
+  const { records } = variantRecords(snapshot([{ ...a, target: 'custom' }, group]), []);
+  expect(variantParents(records, row('rule-0021', 'custom'))).toEqual([]);
+  const { records: linked } = variantRecords(snapshot([{ ...a, target: 'rule-0021' }, group]), []);
+  expect(variantParents(linked, row('rule-0021', 'custom'))).toHaveLength(1);
+  expect(variantParents(linked, row('rule-0022', 'custom'))).toEqual([]);
+});

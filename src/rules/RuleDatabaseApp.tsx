@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createRuleSession, type DrawingSession, type RuleSession } from '../rule-kit/session';
@@ -51,9 +52,9 @@ export default function RuleDatabaseApp() {
       (filter !== 'tapa' || !category || row.program?.collection?.category === category) &&
       words.every(word => terms.includes(word))).map(entry => entry.row);
   }, [index, query, filter, category]);
-  const selected = hits.find(row => row.key === selection || row.id === selection) ?? hits[0];
-  const missing = requested && requested === selection && !busy &&
-    !rows.some(row => row.key === requested || row.id === requested);
+  const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
+    !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
+  const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
 
   useEffect(() => {
     document.title = t('ruleDb.title') + ' · Puzzle Kit';
@@ -121,6 +122,7 @@ export default function RuleDatabaseApp() {
     }
   }
   function openBoard(mode: BoardMode, example = false) {
+    if (!selected) return;
     const { binding, doc } = selected;
     if (!binding && !doc) return;
     const native = binding?.solver === 'rule-engine' ? selected.program : undefined;
@@ -193,7 +195,6 @@ export default function RuleDatabaseApp() {
         <button className="btn-office" onClick={trees.discard}>{t('ruleDb.closePreview')}</button>
       </p>}
       {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
-      {!report && missing && <p className="rule-db-error" role="alert">{t('ruleDb.missing')}</p>}
       {report ? <RuleChangeReport rows={rows} title={title} onSelect={select} /> :
       <main className="rule-catalog" aria-busy={busy}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
@@ -233,7 +234,7 @@ export default function RuleDatabaseApp() {
               {hits.map(row => {
                 const active = row === selected;
                 return <li key={row.key}>
-                  <button type="button" aria-current={active || undefined} tabIndex={active ? 0 : -1}
+                  <button type="button" aria-current={active || undefined} tabIndex={active || (!selected && row === hits[0]) ? 0 : -1}
                     onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
                     <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
                     {(row.binding || row.program) && <small>{row.variantCount ? t('ruleDb.branchBadge', { count: row.variantCount }) : row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
@@ -247,12 +248,14 @@ export default function RuleDatabaseApp() {
         {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
           branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram}
-            branch={route.get('rule') === selected.key && route.has('branch') ? route.get('branch')! :
+            branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
           : <div className="rule-empty">
-            <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>
-            {!!rows.length && <button type="button" className="btn-office" onClick={clear}>{t('ruleDb.clear')}</button>}
+            {missing ? (!busy && <p role="alert">{t('ruleDb.missing')}</p>) : <>
+              <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>
+              {!!rows.length && <button type="button" className="btn-office" onClick={clear}>{t('ruleDb.clear')}</button>}
+            </>}
           </div>}
       </main>}
     </div>

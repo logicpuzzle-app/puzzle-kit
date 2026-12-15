@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { readSavedSets, savedSetsKey, variantSubtree, type RuleVariant } from '../lib/rule-kit';
 import type { RuleRow } from './database';
@@ -28,7 +29,7 @@ export function VariantForm({ node, nodes, rows, title, busy, cancel, submit }: 
   const [numbers, setNumbers] = useState(node.examples?.join(', ') ?? '');
   const [error, setError] = useState('');
   const excluded = variantSubtree(nodes, node.id);
-  const row = rows.find(r => r.key === target || (r.id !== 'custom' && r.id === target));
+  const row = rows.find(r => refersToRule(r, target));
   const examples = row?.program?.examples;
   const max = examples && examples.base + examples.variants;
   const save = (event: FormEvent<HTMLFormElement>) => {

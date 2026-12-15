@@ -2,6 +2,7 @@ import {
   readVariantFile, structuralKey, variantDraft, variantFile,
   type RuleVariant, type VariantFile, type VariantTree,
 } from '../lib/rule-kit';
+import { refersToRule, ruleKeys } from '../rule-kit/identity';
 import type { RuleRow, RuleSnapshot } from './database';
 
 export interface VariantRecord extends VariantTree {
@@ -45,7 +46,7 @@ export function variantParents(records: Map<string, VariantRecord>, row: RuleRow
   const parents = [];
   for (const record of records.values()) {
     if (record.root === row.variantRoot) continue;
-    for (const n of record.nodes) if (n.target === row.key || n.target === row.id) parents.push({ root: record.root, node: n });
+    for (const n of record.nodes) if (refersToRule(row, n.target)) parents.push({ root: record.root, node: n });
   }
   return parents;
 }
@@ -55,8 +56,7 @@ export function variantParents(records: Map<string, VariantRecord>, row: RuleRow
 export function checkVariantLinks(records: Map<string, VariantRecord>, rows: RuleRow[], next: VariantTree) {
   const roots = new Map<string, RuleRow>();
   for (const row of rows) {
-    roots.set(row.key, row);
-    if (row.id && row.id !== 'custom') roots.set(row.id, row);
+    for (const key of ruleKeys(row)) roots.set(key, row);
   }
   const active = new Set<string>(), seen = new Set<string>();
   function visit(root: string) {

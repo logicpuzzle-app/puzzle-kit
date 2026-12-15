@@ -1,3 +1,4 @@
+import { refersToRule, ruleKeys } from './identity.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
 import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
@@ -71,7 +72,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
   const trees = readVariantTrees(data.variantTrees ?? []);
   for (const tree of trees) for (const node of tree.nodes) {
     if (!node.target) continue;
-    const preset = programs.find(p => p.doc.id === node.target || p.doc.key === node.target);
+    const preset = programs.find(p => refersToRule(p.doc, node.target));
     if (!preset || node.examples?.some(n => n > preset.examples.base + preset.examples.variants))
       throw Error('Invalid rule data (runtime.variant)');
   }
@@ -82,8 +83,10 @@ function createRuntime(programs: InstalledProgram[], host: RuleHost, variantTree
   const index = new ConstraintIndex<InstalledProgram>();
   const names = new Set<string>();
   for (const program of programs) {
-    if (names.has(program.doc.key)) throw Error('Invalid rule data (runtime.key)');
-    names.add(program.doc.key);
+    for (const key of ruleKeys(program.doc)) {
+      if (names.has(key)) throw Error('Invalid rule data (runtime.key)');
+      names.add(key);
+    }
     index.register(program.constraints, program);
   }
   return { programs, variantTrees, index, adapters: createRuleAdapters(programs.map(p => p.doc), host) };

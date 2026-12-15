@@ -128,3 +128,17 @@ test('the Kit editor solves native samples using only the installed constraint p
     await expect(page.locator('#puzzle-canvas [class*="solver"] *')).toHaveCount(0);
   }
 });
+
+test('an unresolved rule does not open an unrelated editor or a shared implementation', async ({ page }) => {
+  await open(page, 'custom');
+  await expect(page.getByText('The requested rule is unavailable in this catalog.')).toBeVisible();
+  await expect(page.locator('#rule-heading')).toHaveCount(0);
+  await expect(page.locator('.rule-results [aria-current=true]')).toHaveCount(0);
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+  const first = page.locator('.rule-results button').first();
+  await expect(first).toHaveAttribute('tabindex', '0');
+  await first.click();
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(page).not.toHaveURL(/rule=custom/);
+});
