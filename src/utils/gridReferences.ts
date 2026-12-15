@@ -39,3 +39,17 @@ export function gridEndpoints(grid: GridConfig, edgeId: string, kind: 'cell' | '
   const b = kind === 'vertex' ? gridVertexAt(grid, h ? row : row+1, h ? col+1 : col) : gridCellAt(grid, r, c);
   return a === undefined || b === undefined ? null : [a, b];
 }
+
+/** A rectangular file or worker supplies positions. Resolve each within
+ * the one target Grid, aborting the import if any slot is unavailable. */
+export function gridSlots(grid: GridConfig) {
+  function required(key: string | undefined): string {
+    if (key === undefined) throw new Error('Position outside the target grid');
+    return key;
+  }
+  return {
+    cell: (r: number, c: number) => required(gridCellAt(grid, r, c)),
+    vertex: (r: number, c: number) => required(gridVertexAt(grid, r, c)),
+    edge: (kind: 'h' | 'v', r: number, c: number) => required(gridEdgeAt(grid, kind, r, c)),
+  };
+}

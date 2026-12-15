@@ -13,6 +13,7 @@
  * - Nurikabe: pzprv3/nurikabe/5/5/. 5 # # # /. # 2 + # /.../
  */
 
+import { gridSlots } from './gridReferences';
 import type { GridConfig, PuzzleState, PuzzleElements } from '../types';
 import {
   mergeDirectionalCluesIntoNumbers,
@@ -79,29 +80,6 @@ function createEmptyElements(): PuzzleElementsWithDirectionalClues {
     boxLines: {},
     directionalClues: {},
   };
-}
-
-function normalizeLineTargets(puzzle: PuzzleState): void {
-  const normalizeLayer = (elements: PuzzleElements) => {
-    const nextLines: PuzzleElements['lines'] = {};
-    for (const [id, line] of Object.entries(elements.lines)) {
-      let lineTarget = line.lineTarget;
-      if (!lineTarget) {
-        if (line.from?.startsWith('cell-')) {
-          lineTarget = 'cell';
-        } else if (line.from?.startsWith('vertex-')) {
-          lineTarget = 'edge';
-        } else if (line.edgeId) {
-          lineTarget = 'edge';
-        }
-      }
-      nextLines[id] = lineTarget ? { ...line, lineTarget } : line;
-    }
-    elements.lines = nextLines;
-  };
-
-  normalizeLayer(puzzle.problem);
-  normalizeLayer(puzzle.answer);
 }
 
 /**
@@ -173,32 +151,30 @@ const gridStyleMap: Record<string, { gridStyle: string; frameStyle: string }> = 
 
     switch (pid) {
       case 'slither':
-        parseSlitherlink(puzzle, rows, cols, remainingParts);
+        parseSlitherlink(puzzle, grid, remainingParts);
         break;
       case 'mashu':
-        parseMashu(puzzle, rows, cols, remainingParts);
+        parseMashu(puzzle, grid, remainingParts);
         break;
       case 'numlin':
-        parseNumlin(puzzle, rows, cols, remainingParts);
+        parseNumlin(puzzle, grid, remainingParts);
         break;
       case 'simpleloop':
-        parseSimpleloop(puzzle, rows, cols, remainingParts);
+        parseSimpleloop(puzzle, grid, remainingParts);
         break;
       case 'nurikabe':
-        parseNurikabe(puzzle, rows, cols, remainingParts);
+        parseNurikabe(puzzle, grid, remainingParts);
         break;
       case 'yajirin':
-        parseYajilin(puzzle, rows, cols, remainingParts);
+        parseYajilin(puzzle, grid, remainingParts);
         break;
       case 'heyawake':
       case 'akichi':
-        parseHeyawake(puzzle, rows, cols, remainingParts);
+        parseHeyawake(puzzle, grid, remainingParts);
         break;
       default:
         return { success: false, error: `Unsupported puzzle type: ${pid}` };
     }
-
-    normalizeLineTargets(puzzle);
 
     const normalizedPuzzle = mergeDirectionalCluesIntoNumbers(puzzle);
     return {
@@ -228,7 +204,9 @@ function parseRowData(rowStr: string): string[] {
  * Parse Slitherlink puzzle
  * Format: rows of clues (0-3 or .), then horizontal lines, then vertical lines
  */
-function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseSlitherlink(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let partIndex = 0;
 
   // Parse clue cells (rows x cols)
@@ -237,7 +215,7 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
       if (val !== '.' && val !== '-') {
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         const id = `num-${cellId}`;
         puzzle.problem.numbers[id] = {
           id,
@@ -261,16 +239,16 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
     for (let c = 0; c <= cols && c < rowData.length; c++) {
       const val = parseInt(rowData[c], 10);
       if (val === 1) {
-        const edgeId = `edge-v-${r}-${c}`;
-        const fromVertex = `vertex-${r}-${c}`;
-        const toVertex = `vertex-${r + 1}-${c}`;
+        const edgeId = slots.edge('v', r, c);
+        const fromVertex = slots.vertex(r, c);
+        const toVertex = slots.vertex(r + 1, c);
         const id = `edge-${edgeId}`;
         puzzle.answer.lines[id] = {
           id,
           from: fromVertex,
           to: toVertex,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           style: 'solid',
           thickness: 'normal',
           color: '#00A000',
@@ -280,7 +258,7 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
         const symId = `sym-edge-v-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `edge-v-${r}-${c}`,
+          cellId: slots.edge('v', r, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -300,16 +278,16 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = parseInt(rowData[c], 10);
       if (val === 1) {
-        const edgeId = `edge-h-${r}-${c}`;
-        const fromVertex = `vertex-${r}-${c}`;
-        const toVertex = `vertex-${r}-${c + 1}`;
+        const edgeId = slots.edge('h', r, c);
+        const fromVertex = slots.vertex(r, c);
+        const toVertex = slots.vertex(r, c + 1);
         const id = `edge-${edgeId}`;
         puzzle.answer.lines[id] = {
           id,
           from: fromVertex,
           to: toVertex,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           style: 'solid',
           thickness: 'normal',
           color: '#00A000',
@@ -319,7 +297,7 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
         const symId = `sym-edge-h-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `edge-h-${r}-${c}`,
+          cellId: slots.edge('h', r, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -335,7 +313,9 @@ function parseSlitherlink(puzzle: PuzzleState, rows: number, cols: number, parts
  * Parse Mashu puzzle
  * Format: rows of circle clues (1=white, 2=black, .=empty), then horizontal lines, then vertical lines
  */
-function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseMashu(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let partIndex = 0;
 
   // Parse circle cells (rows x cols)
@@ -345,7 +325,7 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
       const val = rowData[c];
       if (val === '1') {
         // White circle (pearl)
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         const symId = `sym-${cellId}`;
         puzzle.problem.symbols[symId] = {
           id: symId,
@@ -358,7 +338,7 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
         };
       } else if (val === '2') {
         // Black circle (pearl)
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         const symId = `sym-${cellId}`;
         puzzle.problem.symbols[symId] = {
           id: symId,
@@ -381,10 +361,11 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
       if (val === 1) {
         // Line exists (cell to cell) - horizontal line
         const lineId = `line-${r}-${c}-${r}-${c + 1}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r}-${c + 1}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r, c + 1);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -397,7 +378,7 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
         const symId = `sym-line-h-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-h-${r}-${c}`,
+          cellId: slots.edge('v', r, c + 1), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -416,10 +397,11 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
       if (val === 1) {
         // Line exists (cell to cell) - vertical line
         const lineId = `line-${r}-${c}-${r + 1}-${c}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r + 1}-${c}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r + 1, c);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -432,7 +414,7 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
         const symId = `sym-line-v-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-v-${r}-${c}`,
+          cellId: slots.edge('h', r + 1, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -451,7 +433,9 @@ function parseMashu(puzzle: PuzzleState, rows: number, cols: number, parts: stri
  *   2. Horizontal lines (rows x (cols-1)): 1=line, -1=X, 0=empty
  *   3. Vertical lines ((rows-1) x cols): 1=line, -1=X, 0=empty
  */
-function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseNumlin(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let partIndex = 0;
 
   // Parse numbers (rows x cols)
@@ -460,7 +444,7 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
       if (val !== '.' && val !== '-') {
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         const id = `num-${cellId}`;
         puzzle.problem.numbers[id] = {
           id,
@@ -482,10 +466,11 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
       const val = parseInt(rowData[c], 10);
       if (val === 1) {
         const lineId = `line-${r}-${c}-${r}-${c + 1}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r}-${c + 1}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r, c + 1);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -497,7 +482,7 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
         const symId = `sym-line-h-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-h-${r}-${c}`,
+          cellId: slots.edge('v', r, c + 1), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -515,10 +500,11 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
       const val = parseInt(rowData[c], 10);
       if (val === 1) {
         const lineId = `line-${r}-${c}-${r + 1}-${c}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r + 1}-${c}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r + 1, c);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -530,7 +516,7 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
         const symId = `sym-line-v-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-v-${r}-${c}`,
+          cellId: slots.edge('h', r + 1, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -549,7 +535,9 @@ function parseNumlin(puzzle: PuzzleState, rows: number, cols: number, parts: str
  *   2. Horizontal lines (rows x (cols-1)): 1=line, -1=X, 0=empty
  *   3. Vertical lines ((rows-1) x cols): 1=line, -1=X, 0=empty
  */
-function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseSimpleloop(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let partIndex = 0;
 
   // Parse empty cells (rows x cols)
@@ -558,7 +546,7 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
       if (val === '*') {
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         const id = `surface-empty-${cellId}`;
         puzzle.problem.surfaces[id] = {
           id,
@@ -580,8 +568,9 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
         const lineId = `line-${r}-${c}-${r}-${c + 1}`;
         puzzle.answer.lines[lineId] = {
           id: lineId,
-          from: `cell-${r}-${c}`,
-          to: `cell-${r}-${c + 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
+          from: slots.cell(r, c),
+          to: slots.cell(r, c + 1),
           style: 'solid',
           thickness: 'normal',
           color: '#00A000',
@@ -591,7 +580,7 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
         const symId = `sym-line-h-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-h-${r}-${c}`,
+          cellId: slots.edge('v', r, c + 1), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -611,8 +600,9 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
         const lineId = `line-${r}-${c}-${r + 1}-${c}`;
         puzzle.answer.lines[lineId] = {
           id: lineId,
-          from: `cell-${r}-${c}`,
-          to: `cell-${r + 1}-${c}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
+          from: slots.cell(r, c),
+          to: slots.cell(r + 1, c),
           style: 'solid',
           thickness: 'normal',
           color: '#00A000',
@@ -622,7 +612,7 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
         const symId = `sym-line-v-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-v-${r}-${c}`,
+          cellId: slots.edge('h', r + 1, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -638,12 +628,14 @@ function parseSimpleloop(puzzle: PuzzleState, rows: number, cols: number, parts:
  * Parse Nurikabe puzzle
  * Format: rows of cell data (numbers, '#' for shaded, '+' for unshaded, '.' for empty)
  */
-function parseNurikabe(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseNurikabe(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   for (let r = 0; r < rows && r < parts.length; r++) {
     const rowData = parseRowData(parts[r]);
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
-      const cellId = `cell-${r}-${c}`;
+      const cellId = slots.cell(r, c);
 
       if (val === '#') {
         // Shaded cell
@@ -689,11 +681,9 @@ function parseNurikabe(puzzle: PuzzleState, rows: number, cols: number, parts: s
  *   4. Vertical lines ((rows-1) x cols): 1=line, -1=X, 0=empty
  */
 function parseYajilin(
-  puzzle: PuzzleStateWithDirectionalClues,
-  rows: number,
-  cols: number,
-  parts: string[]
-): void {
+  puzzle: PuzzleStateWithDirectionalClues, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let partIndex = 0;
 
   // Section 1: Parse clue cells (rows x cols)
@@ -701,7 +691,7 @@ function parseYajilin(
     const rowData = parseRowData(parts[partIndex++]);
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
-      const cellId = `cell-${r}-${c}`;
+      const cellId = slots.cell(r, c);
 
       if (val.includes(',')) {
         // Directional number "dir,val"
@@ -743,7 +733,7 @@ function parseYajilin(
     const rowData = parseRowData(parts[partIndex++]);
     for (let c = 0; c < cols && c < rowData.length; c++) {
       const val = rowData[c];
-      const cellId = `cell-${r}-${c}`;
+      const cellId = slots.cell(r, c);
 
       if (val === '#') {
         // Shaded cell (answer)
@@ -775,10 +765,11 @@ function parseYajilin(
       if (val === 1) {
         // Line exists (cell to cell) - horizontal line
         const lineId = `line-${r}-${c}-${r}-${c + 1}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r}-${c + 1}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r, c + 1);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -791,7 +782,7 @@ function parseYajilin(
         const symId = `sym-line-h-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-h-${r}-${c}`,
+          cellId: slots.edge('v', r, c + 1), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -810,10 +801,11 @@ function parseYajilin(
       if (val === 1) {
         // Line exists (cell to cell) - vertical line
         const lineId = `line-${r}-${c}-${r + 1}-${c}`;
-        const fromPoint = `cell-${r}-${c}`;
-        const toPoint = `cell-${r + 1}-${c}`;
+        const fromPoint = slots.cell(r, c);
+        const toPoint = slots.cell(r + 1, c);
         puzzle.answer.lines[lineId] = {
           id: lineId,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromPoint,
           to: toPoint,
           style: 'solid',
@@ -826,7 +818,7 @@ function parseYajilin(
         const symId = `sym-line-v-${r}-${c}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
-          cellId: `line-v-${r}-${c}`,
+          cellId: slots.edge('h', r + 1, c), pointType: 'edge',
           symbolType: 'cross',
           size: 'small',
           color: '#007F00',
@@ -846,7 +838,9 @@ function parseYajilin(
  *   3) Clue grid (rows lines of numbers or '.')
  *   4+) One or more grids of cell states (#=shade, +=unshade) for answer
  */
-function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: string[]): void {
+function parseHeyawake(puzzle: PuzzleState, grid: GridConfig, parts: string[]): void {
+  const { rows, cols } = grid;
+  const slots = gridSlots(grid);
   let idx = 0;
 
   // Skip variant flags (e.g., "x") if present
@@ -869,7 +863,7 @@ function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: s
         if (val !== '.' && val !== '-') {
           const roomId = parseInt(val, 10);
           if (!isNaN(roomId)) {
-            const cellId = `cell-${r}-${c}`;
+            const cellId = slots.cell(r, c);
             roomMap[cellId] = roomId;
           }
         }
@@ -883,23 +877,23 @@ function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: s
   // Add edge wherever two adjacent cells have different room IDs
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const cellId = `cell-${r}-${c}`;
+      const cellId = slots.cell(r, c);
       const roomId = roomMap[cellId];
 
       // Check right neighbor
       if (c + 1 < cols) {
-        const rightCellId = `cell-${r}-${c + 1}`;
+        const rightCellId = slots.cell(r, c + 1);
         const rightRoomId = roomMap[rightCellId];
         if (roomId !== rightRoomId) {
           // Vertical edge between (r, c) and (r, c+1)
-          const edgeId = `edge-v-${r}-${c + 1}`;
+          const edgeId = slots.edge('v', r, c + 1);
           const id = `edge-${edgeId}`;
           puzzle.problem.lines[id] = {
             id,
-            from: `vertex-${r}-${c + 1}`,
-            to: `vertex-${r + 1}-${c + 1}`,
+            from: slots.vertex(r, c + 1),
+            to: slots.vertex(r + 1, c + 1),
             edgeId,
-            lineTarget: 'edge',
+            lineTarget: 'wall', fromType: 'vertex', toType: 'vertex',
             style: 'solid',
             thickness: 'normal',
             color: '#000000',
@@ -910,18 +904,18 @@ function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: s
 
       // Check bottom neighbor
       if (r + 1 < rows) {
-        const bottomCellId = `cell-${r + 1}-${c}`;
+        const bottomCellId = slots.cell(r + 1, c);
         const bottomRoomId = roomMap[bottomCellId];
         if (roomId !== bottomRoomId) {
           // Horizontal edge between (r, c) and (r+1, c)
-          const edgeId = `edge-h-${r + 1}-${c}`;
+          const edgeId = slots.edge('h', r + 1, c);
           const id = `edge-${edgeId}`;
           puzzle.problem.lines[id] = {
             id,
-            from: `vertex-${r + 1}-${c}`,
-            to: `vertex-${r + 1}-${c + 1}`,
+            from: slots.vertex(r + 1, c),
+            to: slots.vertex(r + 1, c + 1),
             edgeId,
-            lineTarget: 'edge',
+            lineTarget: 'wall', fromType: 'vertex', toType: 'vertex',
             style: 'solid',
             thickness: 'normal',
             color: '#000000',
@@ -939,7 +933,7 @@ function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: s
       for (let c = 0; c < cols && c < rowData.length; c++) {
         const val = rowData[c];
         if (val !== '.' && val !== '-') {
-          const cellId = `cell-${r}-${c}`;
+          const cellId = slots.cell(r, c);
           const id = `num-${cellId}`;
           puzzle.problem.numbers[id] = {
             id,
@@ -962,7 +956,7 @@ function parseHeyawake(puzzle: PuzzleState, rows: number, cols: number, parts: s
       const rowData = parseRowData(parts[idx + r]);
       for (let c = 0; c < cols && c < rowData.length; c++) {
         const val = rowData[c];
-        const cellId = `cell-${r}-${c}`;
+        const cellId = slots.cell(r, c);
         if (val === '#') {
           const surfaceId = `surface-${cellId}`;
           puzzle.answer.surfaces[surfaceId] = {
