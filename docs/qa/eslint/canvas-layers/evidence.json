@@ -1,0 +1,260 @@
+{
+  "issue": 190,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/canvas/BoxLineLayer.tsx",
+    "src/components/canvas/CageLayer.tsx",
+    "src/components/canvas/CanvasCursors.tsx",
+    "src/components/canvas/DirectionalClueLayer.tsx",
+    "src/components/canvas/HexGrid.tsx",
+    "src/components/canvas/HighlightLayer.tsx",
+    "src/components/canvas/ThermoArrowLayer.tsx",
+    "src/components/canvas/TopologyGrid.tsx",
+    "src/components/canvas/TrialStackLayer.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/canvas/BoxLineLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 100,
+            "column": 9,
+            "severity": 1,
+            "message": "The 'boxLinesData' logical expression could make the dependencies of useMemo Hook (at line 204) change on every render. Move it inside the useMemo callback. Alternatively, wrap the initialization of 'boxLinesData' in its own useMemo() Hook."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/CageLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 11,
+            "column": 27,
+            "severity": 2,
+            "message": "'Point' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 12,
+            "column": 21,
+            "severity": 2,
+            "message": "'PointUse' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 27,
+            "column": 10,
+            "severity": 2,
+            "message": "'calculateCageBoundary' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/CanvasCursors.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 22,
+            "column": 7,
+            "severity": 2,
+            "message": "'CURSOR_FILL' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 24,
+            "column": 7,
+            "severity": 2,
+            "message": "'CURSOR_STROKE_STRONG' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/DirectionalClueLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 262,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has an unnecessary dependency: 'arrowStyle'. Either exclude it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/HexGrid.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 20,
+            "column": 5,
+            "severity": 2,
+            "message": "'outerPadding' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 102,
+            "column": 5,
+            "severity": 2,
+            "message": "'cols' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/HighlightLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 16,
+            "column": 9,
+            "severity": 1,
+            "message": "The 'fills' logical expression could make the dependencies of useMemo Hook (at line 20) change on every render. Move it inside the useMemo callback. Alternatively, wrap the initialization of 'fills' in its own useMemo() Hook."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/ThermoArrowLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 13,
+            "column": 10,
+            "severity": 2,
+            "message": "'PointType' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/TopologyGrid.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 3,
+            "column": 29,
+            "severity": 2,
+            "message": "'TopologyCell' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 110,
+            "column": 29,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 110,
+            "column": 29,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 174,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has missing dependencies: 'isOutboardBoundaryEdge' and 'isOutboardOnlyEdge'. Either include them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 177,
+            "column": 30,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 177,
+            "column": 30,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 177,
+            "column": 30,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 177,
+            "column": 30,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 276,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has missing dependencies: 'isOutboardBoundaryEdge' and 'isOutboardOnlyEdge'. Either include them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/canvas/TrialStackLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 180,
+            "column": 9,
+            "severity": 2,
+            "message": "'totalLayers' is assigned a value but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 16,
+    "warnings": 5,
+    "sha256": "a858b483db55167c0aa40ade04c8c3a83d969453b6a266aaee4e99d4be69e1b4"
+  },
+  "after": {
+    "commit": "eb042123281979638a80a6601c3d97d63a1c97c9",
+    "entries": [
+      {
+        "file": "src/components/canvas/BoxLineLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/CageLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/CanvasCursors.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/DirectionalClueLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/HexGrid.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/HighlightLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/ThermoArrowLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/TopologyGrid.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/TrialStackLayer.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "8aa093dcf9ef40fce09755af5c3c85e3670423c9441c8a29a5344d31d714539e"
+  },
+  "browser": "159.0.8154.59"
+}
