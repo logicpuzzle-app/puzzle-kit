@@ -1,4 +1,4 @@
-import { useCallback, useState, useRef, useEffect } from 'react';
+import { useCallback, useState, useRef, useLayoutEffect } from 'react';
 import type { TextClickInfo } from '../components/canvas';
 import type { TextInputType } from '../components/dialogs';
 import type { SymbolElement, ToolSettings, GridConfig } from '../types';
@@ -21,38 +21,41 @@ export function useTextSymbolDialog({
   toolSettings,
   activeLayer, grid, topology, useTopology,
 }: UseTextSymbolDialogOptions) {
-  const [existingText, setExistingText] = useState<SymbolElement>();
-  const [textDialogOpen, setTextDialogOpen] = useState(false);
-  const [textDialogCellId, setTextDialogCellId] = useState('');
-  const [textDialogInitialValue, setTextDialogInitialValue] = useState('');
-  const [textDialogType, setTextDialogType] = useState<TextInputType>('alphabet');
+  type Session = Pick<UseTextSymbolDialogOptions, 'grid' | 'topology' | 'useTopology' | 'activeLayer'> & {
+    info: TextClickInfo;
+  };
+  const [session, setSession] = useState<Session | null>(null);
+  const active = useRef<Session | null>(null);
+  if (session && (session.grid !== grid || session.topology !== topology ||
+    session.useTopology !== useTopology || session.activeLayer !== activeLayer)) {
+    setSession(null);
+  }
 
-  const pendingScope = useRef<{ grid: typeof grid; topology: typeof topology; useTopology: typeof useTopology; activeLayer: typeof activeLayer } | undefined>(undefined);
-  useEffect(() => { setTextDialogOpen(false); pendingScope.current = undefined; }, [grid, topology, useTopology, activeLayer]);
+  // A submit or close callback can outlive its dialog, even on the same cell.
+  useLayoutEffect(() => {
+    active.current = session;
+    return () => { active.current = null; };
+  }, [session]);
 
   const handleTextClick = useCallback((info: TextClickInfo) => {
-    pendingScope.current = { grid, topology, useTopology, activeLayer };
-    setTextDialogCellId(info.cellId);
-    setExistingText(info.existingText ?? undefined);
-    const existingValue = getTextSymbolValue(info.existingText?.symbolType ?? '');
-    setTextDialogInitialValue(existingValue);
-    // The selected tool controls new entries, not the kind of existing text.
-    const existingType = info.existingText?.symbolType.split(':', 1)[0].slice(5);
-    setTextDialogType((existingType && ['alphabet', 'hiragana', 'katakana', 'free'].includes(existingType)
-      ? existingType : info.textType) as TextInputType);
-    setTextDialogOpen(true);
+    active.current = null;
+    setSession({ info, grid, topology, useTopology, activeLayer });
   }, [grid, topology, useTopology, activeLayer]);
+
+  const { existingText, cellId = '', textType = 'alphabet' } = session?.info ?? {};
+  const existingType = existingText?.symbolType.split(':', 1)[0].slice(5);
+  const type = existingType && ['alphabet', 'hiragana', 'katakana', 'free'].includes(existingType)
+    ? existingType : textType;
 
   const handleTextSubmit = useCallback(
     (data: { value: string; textType: TextInputType }) => {
-      const scope = pendingScope.current;
-      if (!scope || scope.grid !== grid || scope.topology !== topology || scope.useTopology !== useTopology || scope.activeLayer !== activeLayer) return;
+      if (!session || session !== active.current) return;
       if (existingText && !data.value) {
         removeSymbol(existingText.id);
-      } else if (textDialogCellId && data.value) {
+      } else if (cellId && data.value) {
         addSymbol({
           ...existingText,
-          cellId: textDialogCellId,
+          cellId,
           pointType: 'cell',
           symbolType: `text-${data.textType}:${data.value}`,
           size: existingText?.size ?? toolSettings.symbolSize,
@@ -62,17 +65,21 @@ export function useTextSymbolDialog({
         });
       }
     },
-    [activeLayer, addSymbol, removeSymbol, existingText, textDialogCellId, toolSettings.color, toolSettings.symbolSize, grid, topology, useTopology]
+    [activeLayer, addSymbol, removeSymbol, existingText, cellId, toolSettings.color, toolSettings.symbolSize, session]
   );
 
   return {
     handleTextClick,
     dialogProps: {
-      isOpen: textDialogOpen,
-      onClose: () => setTextDialogOpen(false),
-      cellId: textDialogCellId,
-      initialValue: textDialogInitialValue,
-      textType: textDialogType,
+      isOpen: session !== null,
+      onClose: () => {
+        if (session !== active.current) return;
+        active.current = null;
+        setSession(null);
+      },
+      cellId,
+      initialValue: getTextSymbolValue(existingText?.symbolType ?? ''),
+      textType: type as TextInputType,
       onSubmit: handleTextSubmit,
     },
   };
