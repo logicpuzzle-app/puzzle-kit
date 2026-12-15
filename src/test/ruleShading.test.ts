@@ -132,7 +132,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0;
+  let count = 0, rooms = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -155,6 +155,8 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const changed = { ...state, puzzle: { ...state.puzzle, answer: { ...answer, surfaces } } };
     expect(run(shadingRequest(cs, changed, 'judge')), name).toMatchObject({ solved: false });
     count++;
+    if (program.board.region) rooms++;
   }
-  expect(count).toBeGreaterThanOrEqual(15);
+  expect(rooms).toBeGreaterThanOrEqual(15);
+  expect(count).toBeGreaterThanOrEqual(30);
 }, 120000);
