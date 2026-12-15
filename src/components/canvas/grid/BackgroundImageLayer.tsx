@@ -12,26 +12,70 @@ interface BackgroundImageLayerProps {
 /**
  * BackgroundImageLayer - Renders background image with various fit modes and tiling
  */
-export const BackgroundImageLayer: React.FC<BackgroundImageLayerProps> = ({
-  gridConfig,
-  gridX,
-  gridY,
-  gridWidth,
-  gridHeight,
-}) => {
-  const {
-    backgroundImage,
-    backgroundOpacity = 0.5,
-    backgroundFit = 'contain',
-    backgroundScale = 1,
-    backgroundTile = false,
-    backgroundOffsetX = 0,
-    backgroundOffsetY = 0,
-    backgroundClip = true,
-  } = gridConfig;
-
+export const BackgroundImageLayer: React.FC<BackgroundImageLayerProps> = props => {
+  const { backgroundImage, backgroundTile } = props.gridConfig;
   if (!backgroundImage) return null;
 
+  if (backgroundTile) return <TiledImage {...props} />;
+  // A different image must never use the preceding image's measured size.
+  return <PlacedImage key={backgroundImage} {...props} source={backgroundImage} />;
+};
+
+function TiledImage({ gridConfig, gridX, gridY, gridWidth, gridHeight }: BackgroundImageLayerProps) {
+  const { backgroundImage, backgroundScale = 1, backgroundOpacity = 0.5,
+    backgroundOffsetX = 0, backgroundOffsetY = 0 } = gridConfig;
+  const patternId = 'bg-pattern-' + React.useId();
+
+  // Calculate tile size based on scale
+  // We'll use a base size and apply scale
+  const baseTileSize = Math.min(gridWidth, gridHeight) * 0.5;
+  const tileWidth = baseTileSize * backgroundScale;
+  const tileHeight = baseTileSize * backgroundScale;
+
+  return (
+    <g className="background-image-layer">
+      <rect
+        x={gridX}
+        y={gridY}
+        width={gridWidth}
+        height={gridHeight}
+        fill="#ffffff"
+      />
+      <defs>
+        <pattern
+          id={patternId}
+          patternUnits="userSpaceOnUse"
+          width={tileWidth}
+          height={tileHeight}
+          x={gridX + backgroundOffsetX}
+          y={gridY + backgroundOffsetY}
+        >
+          <image
+            href={backgroundImage}
+            width={tileWidth}
+            height={tileHeight}
+            preserveAspectRatio="xMidYMid meet"
+          />
+        </pattern>
+      </defs>
+      <rect
+        x={gridX}
+        y={gridY}
+        width={gridWidth}
+        height={gridHeight}
+        fill={`url(#${patternId})`}
+        opacity={backgroundOpacity}
+      />
+    </g>
+  );
+}
+
+function PlacedImage({
+  gridConfig, gridX, gridY, gridWidth, gridHeight, source: backgroundImage,
+}: BackgroundImageLayerProps & { source: string }) {
+  const { backgroundOpacity = 0.5, backgroundFit = 'contain', backgroundScale = 1,
+    backgroundOffsetX = 0, backgroundOffsetY = 0, backgroundClip = true } = gridConfig;
+  const patternId = 'bg-pattern-' + React.useId();
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
@@ -56,55 +100,6 @@ export const BackgroundImageLayer: React.FC<BackgroundImageLayerProps> = ({
       cancelled = true;
     };
   }, [backgroundImage]);
-
-  // Generate unique pattern ID for tiling
-  const patternId = useMemo(() => `bg-pattern-${Math.random().toString(36).substr(2, 9)}`, []);
-
-  // For tiling mode
-  if (backgroundTile) {
-    // Calculate tile size based on scale
-    // We'll use a base size and apply scale
-    const baseTileSize = Math.min(gridWidth, gridHeight) * 0.5;
-    const tileWidth = baseTileSize * backgroundScale;
-    const tileHeight = baseTileSize * backgroundScale;
-
-    return (
-      <g className="background-image-layer">
-        <rect
-          x={gridX}
-          y={gridY}
-          width={gridWidth}
-          height={gridHeight}
-          fill="#ffffff"
-        />
-        <defs>
-          <pattern
-            id={patternId}
-            patternUnits="userSpaceOnUse"
-            width={tileWidth}
-            height={tileHeight}
-            x={gridX + backgroundOffsetX}
-            y={gridY + backgroundOffsetY}
-          >
-            <image
-              href={backgroundImage}
-              width={tileWidth}
-              height={tileHeight}
-              preserveAspectRatio="xMidYMid meet"
-            />
-          </pattern>
-        </defs>
-        <rect
-          x={gridX}
-          y={gridY}
-          width={gridWidth}
-          height={gridHeight}
-          fill={`url(#${patternId})`}
-          opacity={backgroundOpacity}
-        />
-      </g>
-    );
-  }
 
   // For non-tiling modes
   let imageX = gridX;
@@ -195,4 +190,4 @@ export const BackgroundImageLayer: React.FC<BackgroundImageLayerProps> = ({
       />
     </g>
   );
-};
+}

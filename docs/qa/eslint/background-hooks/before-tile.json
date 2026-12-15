@@ -1,0 +1,14 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "visible": false,
+  "patterns": 0,
+  "errors": [
+    "Rendered fewer hooks than expected. This may be caused by an accidental early return statement."
+  ],
+  "original": "1673de86bd45a53721598fd1b0c3b3d4828504a556ce6fdac40f6f5ea78d555b",
+  "tiled": "d27c7fdfe906a36eac64f118b8785c968405d93a3827752e617494df63c74a08"
+}
