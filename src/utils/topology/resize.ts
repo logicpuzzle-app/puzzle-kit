@@ -60,8 +60,14 @@ export function resizeTopology(
   const cellIdMapping = new Map<string, string>();
 
   // Get old and new cell IDs
-  const oldCellIds = new Set(oldTopology.cells.keys());
-  const newCellIds = new Set(newTopology.cells.keys());
+  const oldCellIds = new Set((oldTopology.exclusionBase ?? oldTopology).cells.keys());
+  const newCellIds = new Set((newTopology.exclusionBase ?? newTopology).cells.keys());
+
+  // Independently generated graphs have no implied survivors, even if a
+  // generator happens to reuse a spelling. Hidden cells on a retained graph
+  // still belong to that graph.
+  if (!retained) return { topology: newTopology, addedCells: [...newCellIds],
+    removedCells: [...oldCellIds], cellIdMapping };
 
   // Find added cells (in new but not in old)
   for (const cellId of newCellIds) {
@@ -280,58 +286,76 @@ export function getBoundaryCells(
 }
 
 /**
- * Remap puzzle elements after a topology resize.
- *
- * This function takes a mapping of old cell IDs to new cell IDs and
- * updates all puzzle elements that reference those cells.
- *
- * @param elements Object containing puzzle elements (surfaces, numbers, etc.)
- * @param cellIdMapping Mapping from old cell ID to new cell ID
- * @param removedCells Cell IDs that were removed (elements on these should be deleted)
- * @returns New elements object with updated cell references
+ * Apply an explicit cell map to a layer. The keys of annotation collections
+ * are annotation IDs. Only roomMap uses actual cell IDs as its keys. A map
+ * for cells cannot establish the identity of any vertices or edges.
  */
-export function remapPuzzleElements<T extends Record<string, unknown>>(
-  elements: T,
-  cellIdMapping: Map<string, string>,
-  removedCells: string[]
+export function remapPuzzleElements<T extends object>(
+  elements: T, cellIdMapping: ReadonlyMap<string, string>, removedCells: readonly string[],
 ): T {
-  const removedSet = new Set(removedCells);
-  const result = {} as T;
-
-  for (const [key, value] of Object.entries(elements)) {
-    if (value && typeof value === 'object') {
-      const newSubElements: Record<string, unknown> = {};
-
-      for (const [subKey, subValue] of Object.entries(value as Record<string, unknown>)) {
-        // Check if this element is on a removed cell
-        if (subValue && typeof subValue === 'object' && 'cell' in subValue) {
-          const cellId = (subValue as { cell: number }).cell;
-          const cellIdStr = `cell-${Math.floor(cellId / 100)}-${cellId % 100}`;
-
-          if (removedSet.has(cellIdStr)) {
-            continue; // Skip elements on removed cells
-          }
-        }
-
-        // Check if element ID contains a removed cell reference
-        let shouldSkip = false;
-        for (const removedId of removedCells) {
-          if (subKey.includes(removedId.replace('cell-', ''))) {
-            shouldSkip = true;
-            break;
-          }
-        }
-
-        if (!shouldSkip) {
-          newSubElements[subKey] = subValue;
-        }
-      }
-
-      (result as Record<string, unknown>)[key] = newSubElements;
-    } else {
-      (result as Record<string, unknown>)[key] = value;
-    }
+  const removed = new Set(removedCells);
+  const reverse = new Map<string, string>();
+  const reference = (id: string): string | null => {
+    if (removed.has(id)) return null;
+    const target = cellIdMapping.get(id) ?? id;
+    if (reverse.has(target) && reverse.get(target) !== id) throw Error('Ambiguous cell mapping');
+    reverse.set(target, id);
+    return target;
+  };
+  for (const key of cellIdMapping.keys()) {
+    if (removed.has(key)) throw Error('Removed cell cannot survive');
+    reference(key);
   }
-
-  return result;
+  const field = (value: unknown, kind: unknown) => {
+    if (typeof value !== 'string') return value;
+    if (kind === 'cell') return reference(value);
+    if (kind !== 'edge' && kind !== 'vertex' &&
+        (removed.has(value) || cellIdMapping.has(value) && cellIdMapping.get(value) !== value))
+      throw Error('Reference kind required for cell migration');
+    return value;
+  };
+  type Item = Record<string, unknown>;
+  const migrate = (collection: string, value: Item) => {
+    const item = { ...value };
+    if (typeof item.cellId === 'string') {
+      const next = field(item.cellId, collection === 'symbols' ? item.pointType : 'cell');
+      if (next === null) return null;
+      item.cellId = next;
+    }
+    if (collection === 'lines' || collection === 'walls' || collection === 'edges') {
+      if (item.isFree) return item;
+      const kind = item.lineTarget === 'cell' ? 'cell'
+        : item.lineTarget === 'edge' || item.lineTarget === 'wall' || collection !== 'lines' ? 'vertex' : undefined;
+      for (const key of ['from', 'to']) if (typeof item[key] === 'string') {
+        item[key] = field(item[key], item[key + 'Type'] ?? kind);
+        if (item[key] === null) return null;
+      }
+    }
+    for (const key of ['cells', 'points']) if (Array.isArray(item[key])) {
+      const ids = item[key].map(id => field(id, 'cell'));
+      if (ids.includes(null)) return null;
+      item[key] = ids;
+    }
+    return item;
+  };
+  const layer: Item = { ...elements } as Item;
+  for (const name of ['surfaces', 'lines', 'edges', 'walls', 'numbers', 'symbols', 'cages', 'specials', 'boxLines',
+    'clueCells', 'tapaClues', 'multicolorSurfaces']) {
+    const collection = layer[name];
+    if (!collection || typeof collection !== 'object') continue;
+    layer[name] = Object.fromEntries(Object.entries(collection).flatMap(([key, item]) => {
+      const next = migrate(name, item);
+      return next === null ? [] : [[key, next]];
+    }));
+  }
+  if (layer.roomMap) layer.roomMap = Object.fromEntries(Object.entries(layer.roomMap).flatMap(([key, label]) => {
+    const next = reference(key);
+    return next === null ? [] : [[next, label]];
+  }));
+  if (layer.lineGroups && layer.lines) layer.lineGroups = Object.fromEntries(Object.entries(layer.lineGroups)
+    .flatMap(([id, group]) => {
+      const lineIds = group.lineIds.filter((key: string) => Object.hasOwn(layer.lines as object, key));
+      return lineIds.length ? [[id, { ...group, lineIds }]] : [];
+    }));
+  return layer as T;
 }
