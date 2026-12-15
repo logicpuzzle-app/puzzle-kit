@@ -14,7 +14,7 @@
  */
 
 import { gridSlots } from './gridReferences';
-import type { GridConfig, PuzzleState, PuzzleElements } from '../types';
+import type { GridConfig, PuzzleState } from '../types';
 import {
   mergeDirectionalCluesIntoNumbers,
   type PuzzleElementsWithDirectionalClues,
@@ -255,7 +255,7 @@ function parseSlitherlink(puzzle: PuzzleState, grid: GridConfig, parts: string[]
           layer: 'answer',
         };
       } else if (val === -1) {
-        const symId = `sym-edge-v-${r}-${c}`;
+        const symId = `sym-${slots.edge('v', r, c)}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
           cellId: slots.edge('v', r, c), pointType: 'edge',
@@ -294,7 +294,7 @@ function parseSlitherlink(puzzle: PuzzleState, grid: GridConfig, parts: string[]
           layer: 'answer',
         };
       } else if (val === -1) {
-        const symId = `sym-edge-h-${r}-${c}`;
+        const symId = `sym-${slots.edge('h', r, c)}`;
         puzzle.answer.symbols[symId] = {
           id: symId,
           cellId: slots.edge('h', r, c), pointType: 'edge',
