@@ -1,3 +1,4 @@
+import type { ShadingPlan } from '../rule-kit/shadingPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
 import { runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
@@ -10,6 +11,7 @@ export interface RuleRow {
   doc: RuleDocument | null;
   changes: RuleKitChange[];
   program?: InstalledProgram;
+  board?: ShadingPlan;
   variantRoot?: string;
   variantCount?: number;
 }
@@ -43,10 +45,13 @@ export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 
   return readRuleRuntime(await response.json(), puzzleKitHost, family);
 }
 
-function installedBinding(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {
-  const binding = resolveRule(doc, puzzleKitHost, runtime.adapters);
-  if (!binding || runtimeFamily(program.constraints) !== 'engine' || !nativeShape(program.constraints)) return binding;
-  return { ...binding, solver: 'rule-engine' as const, solverChecked: true };
+function installedBoard(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {
+  const preset = resolveRule(doc, puzzleKitHost, runtime.adapters);
+  const canRun = runtimeFamily(program.constraints) === 'engine' && !!nativeShape(program.constraints);
+  const binding = preset && canRun ? { ...preset, solver: 'rule-engine' as const, solverChecked: true } : preset;
+  const board = !binding && canRun ? program.board : undefined;
+  const changes = board ? [] : ruleKitChanges(doc.key, doc.id, binding, doc, true);
+  return { binding, board, changes, program };
 }
 
 /** An explicit file import remains a view of that file. The normal catalog
@@ -60,21 +65,25 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       ? runtime.index.resolve(doc.solver.constraints) : !doc ? installed.get(row.key) : undefined;
     if (!program || doc?.puzzleSpecific || doc?.variants.length) return row;
     const resolved = doc ?? program.doc;
-    const binding = installedBinding(resolved, program, runtime);
     const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
       structuralKey([program.constraints, program.doc.ja, program.doc.en]);
     const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
-    return { ...row, binding, doc: { ...resolved, constraintRefs, examples: program.examples }, program,
-      changes: ruleKitChanges(row.key, row.id, binding, resolved, true) };
+    return { ...row, ...installedBoard(resolved, program, runtime),
+      doc: { ...resolved, constraintRefs, examples: program.examples } };
   });
   if (snapshot.source !== 'file') {
     const keys = new Set(rows.map(row => row.key));
     for (const program of runtime.programs) {
       const { doc } = program;
       if (keys.has(doc.key)) continue;
-      const binding = installedBinding(doc, program, runtime);
-      rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding, doc, true) });
+      rows.push({ key: doc.key, id: doc.id, doc, ...installedBoard(doc, program, runtime) });
     }
+  }
+  // A palette can be reused even by sets whose other operations still need
+  // the embedded workspace. Only advertise tools installed in this runtime.
+  const covered = new Set(rows.flatMap(row => row.board ? [row.board.number, ...row.board.marks] : []));
+  for (const row of rows) if (row.program && !row.binding) {
+    row.changes = row.changes.filter(c => c.kind !== 'tool' || !c.tool || !covered.has(c.tool));
   }
   return { ...snapshot, source: snapshot.source === 'local' ? 'bundle' : snapshot.source, runtime, rows };
 }
@@ -128,7 +137,7 @@ export const filters = {
   program: (row: RuleRow) => !!row.program,
   tapa: (row: RuleRow) => !!row.program?.collection,
   withVariants: (row: RuleRow) => !!row.variantCount,
-  builtin: (row: RuleRow) => !!row.binding,
+  builtin: (row: RuleRow) => !!row.binding || !!row.board,
   solver: (row: RuleRow) => !!row.program || !!row.binding?.solver,
   changes: (row: RuleRow) => !!row.changes.length,
   engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding && !row.program,

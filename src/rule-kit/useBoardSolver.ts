@@ -10,10 +10,12 @@ import type { InstalledProgram } from './runtime';
 import { solveProgram } from './worker';
 import { solverBoard } from './solverBoard';
 
-type ActiveProgram = { schemaId: string; program: InstalledProgram };
+type ActiveProgram = { schemaId: string | null; program: InstalledProgram };
 export const RuleSolverContext = createContext<ActiveProgram | null>(null);
 
 function selection(schema: string | null, active: ActiveProgram | null) {
+  if (active?.schemaId === null && schema !== null)
+    return { provider: undefined, program: undefined, backend: null };
   const provider = puzzleKitHost.catalog.getProvider(schema);
   const program = active && active.schemaId === schema ? active.program : undefined;
   const backend = selectRuleSolver(provider ?? null, puzzleKitHost.solvers, !!program);

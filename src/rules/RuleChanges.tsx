@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RuleKitChange } from '../lib/rule-kit';
-import { searchable, type RuleRow } from './database';
+import { filters, searchable, type RuleRow } from './database';
 
 type Kind = RuleKitChange['kind'];
 const kinds: Kind[] = ['tool', 'solver', 'validation', 'binding', 'program', 'manual'];
@@ -61,13 +61,13 @@ export function RuleChangeReport({ rows, title, onSelect }: ReportProps) {
       ...(change.checks ?? []), ...(change.tool ? [] : row.doc?.editor?.tools ?? [])].join(' '));
     return words.every(word => text.includes(word));
   }) : [];
-  const native = rows.filter(row => row.binding);
-  const available = native.filter(row => row.binding?.solver);
+  const native = rows.filter(filters.builtin);
+  const available = native.filter(row => row.binding?.solver || row.board);
   return <main className="rule-report">
     <div>
       <h2>{t('ruleDb.changeTitle')}</h2>
       <p>{t('ruleDb.scope', { total: rows.length, native: native.length, solvers: available.length,
-        embedded: rows.filter(row => row.program && !row.binding).length })}</p>
+        embedded: rows.filter(row => row.program && !filters.builtin(row)).length })}</p>
       <div className="rule-gap-tabs" role="group" aria-label={t('ruleDb.filter')}>
         {kinds.map(group => {
           const list = report.groups.get(group);

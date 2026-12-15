@@ -10,8 +10,21 @@ export async function solveProgram(constraints: readonly Constraint[], grid: Gri
   signal.throwIfAborted();
   const view = prepareRuleBoard(constraints, grid, problem);
   const started = performance.now();
+  try {
+    const data = await requestProgram(view.request, signal, timeoutMs);
+    return { ...view.result(data), time: Math.round(performance.now() - started) };
+  } catch (error) {
+    if (error instanceof ProgramTimeout) return { success: false, status: 'timeout', time: Math.round(performance.now() - started) };
+    throw error;
+  }
+}
+
+class ProgramTimeout extends Error {}
+
+export function requestProgram(request: object, signal: AbortSignal, timeoutMs = 30000): Promise<unknown> {
+  signal.throwIfAborted();
   const worker = new Worker('/rule-engine/js/solver.worker.js', { type: 'module' });
-  return new Promise<SolveResult>((resolve, reject) => {
+  return new Promise<unknown>((resolve, reject) => {
     let settled = false;
     function finish(action: () => void) {
       if (settled) return;
@@ -21,19 +34,18 @@ export async function solveProgram(constraints: readonly Constraint[], grid: Gri
       worker.terminate();
       try { action(); } catch (error) { reject(error); }
     }
-    const elapsed = () => Math.round(performance.now() - started);
     const abort = () => finish(() => reject(signal.reason));
-    const timer = setTimeout(() => finish(() => resolve({ success: false, status: 'timeout', time: elapsed() })), timeoutMs);
+    const timer = setTimeout(() => finish(() => reject(new ProgramTimeout('Solver timeout'))), timeoutMs);
     signal.addEventListener('abort', abort, { once: true });
     worker.onmessage = ({ data }) => {
       if (data?.progress !== undefined && data?.facts === undefined && !data.error) return;
-      finish(() => resolve({ ...view.result(data), time: elapsed() }));
+      finish(() => resolve(data));
     };
     worker.onerror = event => {
       event.preventDefault();
       finish(() => reject(new Error(event.message || 'Rule solver unavailable')));
     };
     worker.onmessageerror = () => finish(() => reject(new Error('Unreadable rule solver response')));
-    try { worker.postMessage(view.request); } catch (error) { finish(() => reject(error)); }
+    try { worker.postMessage(request); } catch (error) { finish(() => reject(error)); }
   });
 }

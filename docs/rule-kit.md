@@ -7,12 +7,20 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
 | Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
-| Kit with matching Engine and Tapa programs | The same 24 presets use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | All 24 can run from the Kit board. The embedded workspace handles analysis for additional programs. |
+| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of shading rules use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed engine can solve all 24 presets and each additional set supported by the Kit board. The embedded workspace handles analysis for the remaining programs. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
 Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
+
+## Using a shading rule set
+
+Open a rule and look for **Open in Puzzle Kit**. Use **Editor** to select a cell and enter a number or an allowed mark. **Play example** opens a separate board when the installed pack contains a compatible example. **Check progress** asks if the marks still admit a solution. Mark white cells explicitly with **White** to include them in this check. **Submit answer** counts untouched cells as white. An edit clears the previous check. To inspect a solution without replacing your marks, switch to the editor and choose **Solve**.
+
+The local board uses the complete installed set. The current palette supports one `shade` action and layer, one numeric tool (`number`, `number-zero`, `neighbor-count` or `side-count`), and optional `question` and `one-plus` clues on a rectangular board. The same constraints supply the worker with rules for solving, checking and submission. The entry needs no global preset or per-puzzle switch. Renaming or reordering a set preserves its behavior. An unsupported tool or extra layer keeps the embedded workspace available.
+
+The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. An unresolved, duplicate or ambiguous placement fails the request.
 
 ## Local data
 
@@ -74,4 +82,4 @@ A name is a label. The index compares the entire set of constraints, ignoring me
 
 ## Verification
 
-Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.
+Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.

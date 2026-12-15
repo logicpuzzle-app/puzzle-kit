@@ -245,6 +245,12 @@
   .program-pager > button { padding-inline: 7px; }
 }
 
+.rule-board-tools { @apply flex flex-wrap items-center justify-center gap-1.5 text-xs; }
+.rule-board-tools button { @apply inline-flex min-h-8 items-center gap-1 px-2; }
+.rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
+.rule-board-tools span { @apply px-1 text-office-text-secondary; }
+.rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
+.rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
 .manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
 .manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
 .manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }

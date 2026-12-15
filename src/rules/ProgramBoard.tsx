@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Check, Circle, Square } from 'lucide-react';
+import type { ProgramSession } from '../rule-kit/session';
+import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
+import { clueText } from '../rule-kit/shadingPlan';
+import { resolveCellSelection } from '../utils/cellSelection';
+import { sameSolverInput } from '../store/slices/solverSlice';
+
+type Props = { session: ProgramSession };
+
+export function ProgramGuide({ session }: Props) {
+  const { i18n, t } = useTranslation();
+  const doc = session.text;
+  const lang = (i18n.language.startsWith('ja') && doc.ja.length) || !doc.en.length ? 'ja' : 'en';
+  return <details className="manual-review">
+    <summary>{t('ruleDb.directRules')}<span>{t('ruleDb.directStatus')}</span></summary>
+    <ol lang={lang}>{doc[lang].map((line, index) => <li key={index}>{line}</li>)}</ol>
+  </details>;
+}
+
+function ClueTools({ session }: Props) {
+  const { t } = useTranslation();
+  const { store: useBoard, plan } = session;
+  const cursor = useBoard(s => s.numberSelection);
+  const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  function select() {
+    const state = useBoard.getState();
+    state.setToolSettings({ color: '#000000', numberPosition: 'center', numberInputMode: 'number' });
+    state.setTool('number-normal', 'number');
+  }
+  function place(mark: string) {
+    const state = useBoard.getState();
+    const selection = resolveCellSelection(state, state.numberSelection);
+    const value = clueText(mark);
+    if (!value || !selection || state.activeLayer !== 'problem') return;
+    const { cellId } = selection;
+    const matches = Object.entries(state.puzzle.problem.numbers).filter(([, n]) => n.cellId === cellId && n.position === 'center');
+    if (matches.length > 1) return;
+    if (!matches.length) state.addNumber({ cellId, value, position: 'center', layer: 'problem', size: 'large', color: '#000000' });
+    else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
+    else state.updateNumber(matches[0][0], value);
+  }
+  return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
+    <button type="button" className="btn-office" aria-pressed={number} onClick={select}>{t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}</button>
+    {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
+      onClick={() => place(mark)}>{clueText(mark)}</button>)}
+    <span>{t(plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
+  </div>;
+}
+
+type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError';
+
+function AnswerTools({ session }: Props) {
+  const { t } = useTranslation();
+  const { store: useBoard, program } = session;
+  const current = useBoard(s => s.toolSettings.currentTool);
+  const [message, setMessage] = useState<Result>();
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const unsubscribe = useBoard.subscribe((next, last) => {
+      if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
+      pending.current?.abort();
+      setMessage(undefined);
+    });
+    return () => { unsubscribe(); pending.current?.abort(); };
+  }, [useBoard]);
+
+  function choose(dot: boolean) {
+    const state = useBoard.getState();
+    state.setToolSettings({ surfaceTarget: 'cell', color: '#000000', secondaryColor: '#CFCFCF' });
+    state.setTool(dot ? 'surface-dot' : 'surface-fill', 'surface');
+  }
+  async function check(op: CheckMode) {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setMessage('checking');
+    try {
+      const ok = await checkProgram(program.constraints, useBoard.getState(), op, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
+    } catch {
+      if (!controller.signal.aborted) setMessage('checkError');
+    } finally {
+      if (controller === pending.current) pending.current = null;
+    }
+  }
+
+  return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+    <button type="button" className="btn-office" aria-pressed={current === 'surface-fill'} onClick={() => choose(false)}>
+      <Square size={13} fill="currentColor" />{t('ruleDb.ink')}
+    </button>
+    <button type="button" className="btn-office" aria-pressed={current === 'surface-dot'} onClick={() => choose(true)}>
+      <Circle size={7} fill="currentColor" />{t('ruleDb.whiteDot')}
+    </button>
+    <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>
+      {t('ruleDb.partial')}
+    </button>
+    <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
+      <Check size={14} />{t('ruleDb.submit')}
+    </button>
+    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? 'blankWhite'))}</span>
+  </div>;
+}
+
+export function ProgramTools({ session }: Props) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const layer = useBoard(state => state.activeLayer);
+  const available = useBoard(s => s.currentSchemaId === null && !s.isSolverMode && !s.isSolving);
+  if (!available) return null;
+  if (layer === 'problem') return <ClueTools session={session} />;
+  if (layer === 'answer') return <AnswerTools session={session} />;
+  return <span>{t('ruleDb.restore')}</span>;
+}

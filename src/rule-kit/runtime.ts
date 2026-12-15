@@ -1,3 +1,4 @@
+import { shadingPlan, type ShadingPlan } from './shadingPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
@@ -26,6 +27,7 @@ export interface InstalledProgram extends NamedConstraintSet {
   examples: { base: number; variants: number };
   doc: RuleDocument;
   collection?: CollectionEntry;
+  board?: ShadingPlan;
 }
 export interface RuleRuntime {
   variantTrees: VariantTree[];
@@ -41,7 +43,8 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
   if (data?.format !== 'puzzle-engine/rule-kit' || data.version !== 1 ||
       !Array.isArray(data.records) || !data.records.length) throw Error('Invalid rule data (runtime)');
   if ((data.family ?? 'engine') !== family) throw Error('Invalid rule data (runtime.family)');
-  const docs = parseRuleCatalog(data.records);
+  const records = data.records;
+  const docs = parseRuleCatalog(records);
   const collection = new Map<string, CollectionEntry>();
   if (family === 'tapa') {
     if (!Array.isArray(data.collection) || data.collection.length !== docs.length)
@@ -58,13 +61,17 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     }
   }
   let total = 0;
-  const programs = docs.map(doc => {
+  const programs = docs.map((doc, index) => {
     const constraints = doc.solver?.constraints;
     if (!constraints || !doc.examples || !doc.id || doc.record || doc.variants.length || doc.puzzleSpecific)
       throw Error('Invalid rule data (runtime.program)');
     if (runtimeFamily(constraints) !== family || family === 'tapa' && !collection.has(doc.id))
       throw Error('Invalid rule data (runtime.provider)');
-    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id) };
+    // parseRuleCatalog validates these exact records without reordering them.
+    // Never read a board preview from a file selected in the database view.
+    const board = family === 'engine' && doc.source === 'elements'
+      ? shadingPlan(constraints, doc.examples.base > 0 ? records[index].boardSample : undefined) : undefined;
+    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });

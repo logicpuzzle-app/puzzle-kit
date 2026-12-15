@@ -4,7 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const tapa = process.argv[2] === '--tapa';
@@ -29,6 +30,31 @@ function verify(directory) {
   }
 }
 
+// Add a small, data-only preview to this local installation. Some providers
+// have several programs called "custom". Match each record and its complete
+// constraint program before copying any clues. Never copy an answer or hash.
+async function includeBoardSamples(directory) {
+  const file = path.join(directory, marker);
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const catalog = JSON.parse(fs.readFileSync(path.join(directory, 'data/genres.json'), 'utf8'));
+  if (!Array.isArray(catalog)) return;
+  const definitions = path.join(directory, 'js/rules/collections.js');
+  if (fs.existsSync(definitions)) {
+    const { collections } = await import(pathToFileURL(definitions).href);
+    if (Array.isArray(collections)) catalog.push(...collections);
+  }
+  for (const row of manifest.records) {
+    if (row.source !== 'elements' || !row.examples?.base) continue;
+    const matches = catalog.filter(g => g?.id === row.id &&
+      (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
+      isDeepStrictEqual(g.constraints, row.solver.constraints));
+    if (matches.length !== 1 || !matches[0].sample) continue;
+    const { h, w, cells, borders, outside, vertexClues } = matches[0].sample;
+    row.boardSample = { h, w, cells, borders, outside, vertexClues };
+  }
+  fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
+}
+
 const exists = fs.existsSync(target);
 if (exists) verify(target);
 const temp = path.join(project, 'artifacts');
@@ -39,6 +65,7 @@ const previous = path.join(staging, 'previous');
 try {
   execFileSync(process.execPath, [exporter, next], { stdio: 'inherit' });
   verify(next);
+  if (!tapa) await includeBoardSamples(next);
   if (exists) fs.renameSync(target, previous);
   try {
     fs.renameSync(next, target);

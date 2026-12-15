@@ -403,7 +403,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
                 {t('trial.stage')}: {trialStage}
               </span>
             )}
-            <button
+            {!drawingTools && <button
               className={`btn-office ${isConstraintEnabled ? 'bg-office-accent text-white border-office-accent' : ''}`}
               onClick={() => toggleConstraintLayer()}
               disabled={!isConstraintAvailable}
@@ -412,7 +412,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
               {isConstraintAvailable
                 ? (isConstraintEnabled ? t('constraint.enabled') : t('constraint.disabled'))
                 : t('constraint.noPreset')}
-            </button>
+            </button>}
             <button className="btn-office" onClick={() => clearLayer('answer')}>
               {t('edit.clearAnswer')}
             </button>

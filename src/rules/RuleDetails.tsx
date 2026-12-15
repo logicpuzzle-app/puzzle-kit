@@ -47,7 +47,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   });
   const record = doc?.record;
   const schema = binding?.schema;
-  const example = schema && hasRuleExample(schema.pid);
+  const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
   const [active, setActive] = useState<{ key: string; refs: string[] } | null>(null);
   const collection = program?.collection;
   const engineId = !collection && engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
@@ -100,8 +100,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
         </button>
       </div> : null}
     </div>
-    {binding && <div className="rule-builtin">
-      <span>{t('ruleDb.builtin')}</span>
+    {(binding || row.board) && <div className="rule-builtin">
+      <span>{t(row.board ? 'ruleDb.direct' : 'ruleDb.builtin')}</span>
       <div className="rule-buttons">
         <button type="button" className="btn-office-primary" onClick={() => onOpen('edit')}>
           <Pencil size={15} aria-hidden />{t('ruleDb.edit')}
@@ -166,6 +166,24 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             </button>;
           })}
           {program && <p className="rule-note">{t('ruleDb.exampleCount', program.examples)}</p>}
+        </section>}
+        {row.board && program && <section className="rule-section" data-source="kit">
+          <h3>{t('ruleDb.kitRules')}</h3>
+          {cs.map((constraint, i) => {
+            if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
+            const tool = constraint.type === 'tool' ? constraint.tool : undefined;
+            const label = tool ? t(tool === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool, tool) :
+              [t('ruleDb.ink'), t('ruleDb.whiteDot')].join(' / ');
+            const key = 'kit' + i;
+            return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
+              data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, memberRefs[i])}>
+              <span>{t(tool ? 'ruleDb.problem' : 'ruleDb.answer')}</span>
+              <code>{label}</code>
+              <span>{memberLabels[i]}</span>
+            </button>;
+          })}
+          <h4>{t('ruleDb.validation')}<span>{t('ruleDb.partial')} / {t('ruleDb.submit')}</span></h4>
+          <h4>{t('ruleDb.analyzer')}<span>rule-engine</span></h4>
         </section>}
         {binding && schema && <section className="rule-section" data-source="kit">
           <h3>{t('ruleDb.kitRules')}</h3>

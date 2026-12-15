@@ -549,7 +549,7 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
             <IconButton title={t('edit.clearProblem', 'Clear problem')} onClick={() => clearLayer('problem')}>
               <TrashIcon size={16} />
             </IconButton>
-            <button
+            {!drawingTools && <button
               className={`btn-office ${isConstraintEnabled ? 'bg-office-accent text-white border-office-accent' : ''}`}
               onClick={() => toggleConstraintLayer()}
               disabled={!isConstraintAvailable}
@@ -558,7 +558,7 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
               {isConstraintAvailable
                 ? (isConstraintEnabled ? t('constraint.enabled') : t('constraint.disabled'))
                 : t('constraint.noPreset')}
-            </button>
+            </button>}
             {hasSolver && (activeLayer === 'problem' || isSolving) && (
               isSolving ? (
                 <button
@@ -573,7 +573,6 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
                   className="h-7 px-2 text-xs border rounded-sm transition-colors bg-blue-600 text-white border-blue-700 hover:bg-blue-700"
                   onClick={handleSolve}
                   title={t('solver.solve')}
-                  disabled={!currentSchemaId}
                 >
                   {t('solver.solve')}
                 </button>
