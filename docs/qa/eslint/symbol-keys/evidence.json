@@ -1,0 +1,139 @@
+{
+  "issue": 203,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/hooks/canvasInput/useSymbolArrowInput.ts",
+    "src/hooks/useNumberKeyboard.ts",
+    "src/test/arrowFlick.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/hooks/canvasInput/useSymbolArrowInput.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 171,
+            "column": 10,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 171,
+            "column": 35,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 174,
+            "column": 10,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 175,
+            "column": 10,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 177,
+            "column": 17,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 183,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has an unnecessary dependency: 'toolSettings.symbolRotation'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 194,
+            "column": 10,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 199,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useNumberKeyboard.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 249,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'removeDirectionalClue'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 312,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'removeNumber'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 329,
+            "column": 5,
+            "severity": 2,
+            "message": "'_isSingleCharInput' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 544,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer', 'isPlayerMode', 'resolveSelection', and 'store'. Either exclude them or remove the dependency array."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 623,
+            "column": 18,
+            "severity": 2,
+            "message": "'key' is defined but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 9,
+    "warnings": 4,
+    "sha256": "c29315ad49ce6c2d2d400af85f86f205ff4ac19feed63d245833b152756c38a7"
+  },
+  "after": {
+    "commit": "9c03b85c733430287eccb5cf4d66f3aa07023fbb",
+    "entries": [
+      {
+        "file": "src/hooks/canvasInput/useSymbolArrowInput.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useNumberKeyboard.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/arrowFlick.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "3eb005f44c42a8edaf22a250f1902698fb2dc1424f2df260b17e7f43639111df"
+  },
+  "browser": "159.0.8154.59"
+}
