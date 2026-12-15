@@ -1,0 +1,66 @@
+{
+  "issue": 189,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/canvas/grid/BackgroundImageLayer.tsx",
+    "src/test/backgroundImageLayer.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/canvas/grid/BackgroundImageLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/rules-of-hooks",
+            "line": 35,
+            "column": 41,
+            "severity": 2,
+            "message": "React Hook \"useState\" is called conditionally. React Hooks must be called in the exact same order in every component render."
+          },
+          {
+            "ruleId": "react-hooks/rules-of-hooks",
+            "line": 37,
+            "column": 3,
+            "severity": 2,
+            "message": "React Hook \"useEffect\" is called conditionally. React Hooks must be called in the exact same order in every component render."
+          },
+          {
+            "ruleId": "react-hooks/rules-of-hooks",
+            "line": 61,
+            "column": 21,
+            "severity": 2,
+            "message": "React Hook \"useMemo\" is called conditionally. React Hooks must be called in the exact same order in every component render."
+          },
+          {
+            "ruleId": "react-hooks/rules-of-hooks",
+            "line": 141,
+            "column": 26,
+            "severity": 2,
+            "message": "React Hook \"useMemo\" is called conditionally. React Hooks must be called in the exact same order in every component render. Did you accidentally call a React Hook after an early return?"
+          }
+        ]
+      }
+    ],
+    "errors": 4,
+    "warnings": 0,
+    "sha256": "1148bbf000b9c54c0de616acffd0d6c0c5eadabd887d3eb9c0d9acbb13f797ce"
+  },
+  "after": {
+    "commit": "60eb714c9951d8786a9e0bb08bf6da477f677349",
+    "entries": [
+      {
+        "file": "src/components/canvas/grid/BackgroundImageLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/backgroundImageLayer.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "c3501ec797e4bd44e02c95b2ac1d72f920a3cba4247a08145eaad5b40f024b5a"
+  },
+  "browser": "159.0.8154.59"
+}
