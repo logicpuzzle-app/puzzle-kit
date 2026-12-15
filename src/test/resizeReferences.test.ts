@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { remapPuzzleElements, resizeTopology } from '../utils/topology/resize';
 import { createPuzzleStore } from '../store/puzzleStore';
 import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { resolveGridIdToPosition, resolveVertexId, buildEdgeGridToTopologyMap, buildVertexGridToTopologyMap } from '../utils/gridIds';
+import { gridCellAt, gridEndpoints, gridEdgeAt } from '../utils/gridReferences';
 
 function load() {
   const store = createPuzzleStore().useStore;
@@ -46,18 +46,12 @@ describe('cell reference migration', () => {
   });
 });
 
-it('keeps Grid compatibility separate from Topology and resolves only by unique incidence', () => {
-  const { grid, topology } = load().getState();
-  expect(resolveGridIdToPosition('a|b', grid, topology)).toBeNull();
-  expect(resolveGridIdToPosition('cell-1-1', grid, topology)).toBeNull();
-  expect(resolveVertexId('vertex-0-0', grid, topology)).toBeNull();
-  expect(resolveVertexId('a|b', grid, topology)?.position).toEqual({ x: 20, y: 20 });
-  expect(resolveGridIdToPosition('cell-1-1', grid)).toEqual({ x: 116, y: 116 });
-  expect(buildEdgeGridToTopologyMap(topology!, grid).get('edge-h-0-0')?.id).toBe('a|b');
-  const graph = { ...topology!, vertices: new Map(topology!.vertices) };
-  graph.vertices.set('clone', { ...graph.vertices.get('a|b')!, id: 'clone' });
-  expect(buildVertexGridToTopologyMap(graph, grid).has('vertex-0-0')).toBe(false);
-  expect(buildEdgeGridToTopologyMap(graph, grid).has('edge-h-0-0')).toBe(false);
+it('distinguishes margin cells from points beyond the outer perimeter', () => {
+  const grid = { ...load().getState().grid, marginLeft: 1, marginTop: 2 };
+  const shared = gridEdgeAt(grid, 'v', 2, 2)!;
+  expect(gridEndpoints(grid, shared, 'cell')).toEqual([gridCellAt(grid, 0, 0), gridCellAt(grid, 0, 1)]);
+  expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 1)!, 'cell')).toEqual([gridCellAt(grid, 0, -1), gridCellAt(grid, 0, 0)]);
+  expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 0)!, 'cell')).toBeNull();
 });
 
 it('keeps an annotated board and its history intact on an unrepresentable change of tiling', () => {

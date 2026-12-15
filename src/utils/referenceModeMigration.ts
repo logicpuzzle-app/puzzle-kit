@@ -1,8 +1,7 @@
 import type { GridConfig, LineElement, LineGridPoint, Point, PuzzleElements, PuzzleState } from '../types';
 import type { GridTopology } from './gridTopology';
 import { gridConfigToTopology, applyTopologyPreset } from './gridTopology';
-import { getCellIndexMap, getCellIndexById, getCellCenter, getCellCorners, getVertexIndexMap, getVertexPosition, getEdgeIndexMap } from './gridUtils';
-import { gridEndpoints } from './gridReferences';
+import { getCellIndexMap, getCellIndexById, getCellCenter, getCellCorners, getVertexIndexMap, getVertexPosition, getEdgeIndexMap, getVertexId } from './gridUtils';
 import { resolveBoardPoint, resolveLinePoints } from './lineReferences';
 import type { PuzzleStore } from '../store/slices/types';
 import { normalizeTriangleColumns } from './triangleLayout';
@@ -18,7 +17,7 @@ function fail(reason: string): never { throw new Error(reason); }
  * retained graph against the explicitly selected Grid geometry before mapping.
  * Temporary spatial buckets only narrow candidates; incidence and uniqueness
  * are checked too. No persisted ID is parsed or replaced on the topology. */
-export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology): Maps {
+function createMaps(grid: GridConfig, topology: GridTopology): Maps {
   if (grid.mergedCells?.length || grid.splitLines?.length || grid.sculptOperations?.length) {
     fail('Structural edits cannot be represented in Grid mode.');
   }
@@ -96,11 +95,9 @@ export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology
     maps.cell.set(id, cell.id);
   }
   for (const [id, p] of getVertexIndexMap(grid)) maps.vertex.set(id, findVertex(getVertexPosition(p.row, p.col, grid)));
-  for (const id of getEdgeIndexMap(grid).keys()) {
-    const ends = gridEndpoints(grid, id, 'vertex');
-    if (!ends) fail('A Grid edge has unresolved endpoints.');
-    const a = maps.vertex.get(ends[0]);
-    const b = maps.vertex.get(ends[1]);
+  for (const [id, p] of getEdgeIndexMap(grid)) {
+    const a = maps.vertex.get(getVertexId(p.row, p.col));
+    const b = maps.vertex.get(getVertexId(p.row + (p.type === 'v' ? 1 : 0), p.col + (p.type === 'h' ? 1 : 0)));
     const edge = a === undefined || b === undefined ? undefined : byEndpoints.get(pair(a, b));
     if (edge === undefined) fail('A Grid edge has no retained counterpart.');
     maps.edge.set(id, edge);
@@ -115,7 +112,7 @@ export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): 
   const topology = state.topology!;
   const full = topology.exclusionBase ?? topology;
   const sourceGrid = normalizeTriangleColumns(state.grid, state.useTopology);
-  const maps = createGridReferenceMaps(sourceGrid, topology);
+  const maps = createMaps(sourceGrid, topology);
   const topologyToGridCells = new Map([...maps.cell].map(([a, b]) => [b, a]));
   // Current corner/side number rendering uses boundary offsets. Do not move a
   // clue to another corner on a custom reordered polygon during conversion.
