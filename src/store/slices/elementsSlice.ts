@@ -32,6 +32,7 @@ import type {
   BoxLineElement,
   LineGroup,
 } from '../../types';
+import { applyLineEdit, lineGroupEdit, withoutMember } from '../lineGroupHistory';
 import { withLitsRoomHistory } from '../litsRoomSync';
 import { getVertexSurfaceRegion } from '../../utils/vertexSurfaces';
 import { isSymbolSize } from '../../utils/symbolSize';
@@ -77,12 +78,19 @@ import {
   groupAndNormalizeByCollinearity,
   normalizeLineGroupWithExisting,
   createLineGroupRecords,
-  applyArrowDirections,
   type GeometryContext,
 } from './elements/helpers';
 
 export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const canEditLayer = (layer: DataLayerType) => canEditDataLayer(layer, get().isPlayerMode);
+  const editGroups = (layer: DataLayerType, groups: Record<string, LineGroup>,
+    directions?: ReadonlyMap<string, 'forward' | 'backward'>) => {
+    const { puzzle, historyManager } = get();
+    const action = lineGroupEdit(puzzle, layer, groups, directions);
+    if (!action) return;
+    set({ puzzle: applyLineEdit(puzzle, action) });
+    historyManager.addAction(action);
+  };
   const fixedCell = (id: string) => {
     const { currentSchemaId, puzzle } = get();
     return !!givenShading(currentSchemaId) &&
@@ -228,23 +236,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const lineElement = state.puzzle[layer].lines[id];
 
-    if (lineElement) {
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        const newLines = { ...state.puzzle[dataLayer].lines };
-        delete newLines[id];
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lines: newLines,
-            },
-          },
-        };
-      });
-      get().historyManager.addAction(withLitsRoomHistory(createRemoveLineAction(id, lineElement), state.puzzle, get().puzzle));
-    }
+    if (lineElement?.id !== id || lineElement.layer !== layer) return;
+    const { lineGroups, lines } = state.puzzle[layer];
+    const remaining = { ...lines };
+    delete remaining[id];
+    const removal = createRemoveLineAction(id, lineElement);
+    const groupEdit = lineGroups && lineGroupEdit(state.puzzle, layer, withoutMember(lineGroups, id));
+    const next = groupEdit ? applyLineEdit(state.puzzle, groupEdit) : state.puzzle;
+    const action = groupEdit ? createBatchAction([groupEdit, removal], 'Remove grouped line') : removal;
+    set({ puzzle: { ...next, [layer]: { ...next[layer], lines: remaining } } });
+    state.historyManager.addAction(withLitsRoomHistory(action, state.puzzle, get().puzzle));
   },
 
   updateLine: (id, updates) => {
@@ -254,8 +255,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].lines[id];
-    if (element) {
-      const newElement: LineElement = { ...element, ...updates };
+    if (element?.id === id && element.layer === layer) {
+      const newElement: LineElement = { ...element, ...updates, id, layer };
+      if ((Object.keys(updates) as (keyof LineElement)[]).every(key => newElement[key] === element[key])) return;
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
         return {
@@ -756,30 +758,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
+    if (lineIds.length < 2 || new Set(lineIds).size !== lineIds.length) return '';
     const groupLines = buildLinesWithPosition(lineIds, lines, context);
+    if (groupLines.length !== lineIds.length) return '';
 
     // Normalize and get arrow directions using helper
     const { id, lineIds: normalizedIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines);
-    const newGroup = { id, lineIds: normalizedIds, groupType, layer };
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: {
-              ...(state.puzzle[dataLayer].lineGroups || {}),
-              [id]: newGroup,
-            },
-          },
-        },
-      };
-    });
+    editGroups(layer, {
+      ...state.puzzle[layer].lineGroups,
+      [id]: { id, lineIds: normalizedIds, groupType, layer },
+    }, arrowDirections);
     return id;
   },
 
@@ -799,97 +787,37 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Build LineWithPosition array and normalize to get correct arrow directions
     const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
     const { arrowDirections } = normalizeLineGroupWithExisting(groupLines);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-      delete newGroups[groupId];
-
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: newGroups,
-          },
-        },
-      };
-    });
+    const remaining = { ...groups };
+    delete remaining[groupId];
+    editGroups(layer, remaining, arrowDirections);
   },
 
   addLinesToGroup: (groupId, lineIds) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer) {
-      return;
-    }
-    const groups = state.puzzle[layer].lineGroups || {};
-    const group = groups[groupId];
-    if (group) {
-      const newLineIds = [...new Set([...group.lineIds, ...lineIds])];
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lineGroups: {
-                ...(state.puzzle[dataLayer].lineGroups || {}),
-                [groupId]: { ...group, lineIds: newLineIds },
-              },
-            },
-          },
-        };
-      });
-    }
+    if (!layer) return;
+    const { lineGroups: groups, lines } = state.puzzle[layer];
+    const group = groups?.[groupId];
+    if (group?.id !== groupId || group.layer !== layer) return;
+    const members = [...new Set([...group.lineIds, ...lineIds])];
+    if (members.length === group.lineIds.length ||
+        buildLinesWithPosition(members, lines, state).length !== members.length) return;
+    editGroups(layer, { ...groups, [groupId]: { ...group, lineIds: members } });
   },
 
   removeLinesFromGroup: (groupId, lineIds) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer) {
-      return;
-    }
-    const groups = state.puzzle[layer].lineGroups || {};
-    const group = groups[groupId];
-    if (group) {
-      const lineIdSet = new Set(lineIds);
-      const newLineIds = group.lineIds.filter(id => !lineIdSet.has(id));
-
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        // If group becomes empty or has only 1 line, remove it entirely
-        if (newLineIds.length <= 1) {
-          const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-          delete newGroups[groupId];
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [dataLayer]: {
-                ...state.puzzle[dataLayer],
-                lineGroups: newGroups,
-              },
-            },
-          };
-        }
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lineGroups: {
-                ...(state.puzzle[dataLayer].lineGroups || {}),
-                [groupId]: { ...group, lineIds: newLineIds },
-              },
-            },
-          },
-        };
-      });
-    }
+    if (!layer) return;
+    const groups = state.puzzle[layer].lineGroups;
+    const group = groups?.[groupId];
+    if (group?.id !== groupId || group.layer !== layer) return;
+    const removed = new Set(lineIds);
+    const remaining = group.lineIds.filter(id => !removed.has(id));
+    const updated = { ...groups };
+    if (remaining.length < 2) delete updated[groupId];
+    else updated[groupId] = { ...group, lineIds: remaining };
+    editGroups(layer, updated);
   },
 
   getLineGroup: (lineId) => {
@@ -908,7 +836,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const groups = state.puzzle[layer].lineGroups || {};
     const group = groups[groupId];
 
-    if (!group) {
+    if (group?.id !== groupId || group.layer !== layer || !group.lineIds.includes(splitAtLineId)) {
       return { group1: null, group2: null };
     }
 
@@ -920,7 +848,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Normalize the chain first
     const normalizedChain = normalizeChain(groupLines);
-    if (!normalizedChain) {
+    if (!normalizedChain || groupLines.length !== group.lineIds.length) {
       return { group1: null, group2: null };
     }
 
@@ -929,48 +857,35 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     let newGroup1: LineGroup | null = null;
     let newGroup2: LineGroup | null = null;
+    const newGroups = { ...groups };
 
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
+    // Remove the original group
+    delete newGroups[groupId];
 
-      // Remove the original group
-      delete newGroups[groupId];
-
-      // Create new groups if they have 2+ lines
-      if (splitResult.before && splitResult.before.lineIds.length >= 2) {
-        const id1 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        newGroup1 = {
-          id: id1,
-          lineIds: splitResult.before.lineIds,
-          groupType: group.groupType,
-          layer: group.layer,
-        };
-        newGroups[id1] = newGroup1;
-      }
-
-      if (splitResult.after && splitResult.after.lineIds.length >= 2) {
-        const id2 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-2`;
-        newGroup2 = {
-          id: id2,
-          lineIds: splitResult.after.lineIds,
-          groupType: group.groupType,
-          layer: group.layer,
-        };
-        newGroups[id2] = newGroup2;
-      }
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lineGroups: newGroups,
-          },
-        },
+    // Create new groups if they have 2+ lines
+    if (splitResult.before && splitResult.before.lineIds.length >= 2) {
+      const id1 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      newGroup1 = {
+        id: id1,
+        lineIds: splitResult.before.lineIds,
+        groupType: group.groupType,
+        layer: group.layer,
       };
-    });
+      newGroups[id1] = newGroup1;
+    }
 
+    if (splitResult.after && splitResult.after.lineIds.length >= 2) {
+      const id2 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-2`;
+      newGroup2 = {
+        id: id2,
+        lineIds: splitResult.after.lineIds,
+        groupType: group.groupType,
+        layer: group.layer,
+      };
+      newGroups[id2] = newGroup2;
+    }
+
+    editGroups(layer, newGroups);
     return { group1: newGroup1, group2: newGroup2 };
   },
 
@@ -990,30 +905,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Build LineWithPosition array and normalize using helpers
     const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
-    const { lineIds: normalizedIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines, groupId);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-      const currentGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-
-      // Update group lineIds order
-      currentGroups[groupId] = {
-        ...group,
-        lineIds: normalizedIds,
-      };
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: currentGroups,
-          },
-        },
-      };
-    });
+    if (groupLines.length !== group.lineIds.length) return;
+    const { lineIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines, groupId);
+    editGroups(layer, { ...groups, [groupId]: { ...group, lineIds } }, arrowDirections);
   },
 
   groupSelectedLinesByConnectivity: (lineIds) => {
@@ -1027,7 +921,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Build LineWithPosition array using helper
     const selectedLines = buildLinesWithPosition(lineIds, lines, context);
-    if (selectedLines.length === 0) return [];
+    if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group and normalize using helper
     const { groups, allArrowDirections } = groupAndNormalizeByConnectivity(selectedLines);
@@ -1039,24 +933,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Create LineGroup records
     const lineGroupRecords = createLineGroupRecords(groups, layer);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const existingGroups = state.puzzle[dataLayer].lineGroups || {};
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, allArrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: { ...existingGroups, ...lineGroupRecords },
-          },
-        },
-      };
-    });
-
+    editGroups(layer, { ...state.puzzle[layer].lineGroups, ...lineGroupRecords }, allArrowDirections);
     return createdGroupIds;
   },
 
@@ -1071,7 +948,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Build LineWithPosition array using helper
     const selectedLines = buildLinesWithPosition(lineIds, lines, context);
-    if (selectedLines.length === 0) return [];
+    if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group by collinearity and normalize using helper
     const { groups, allArrowDirections } = groupAndNormalizeByCollinearity(selectedLines);
@@ -1083,24 +960,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Create LineGroup records
     const lineGroupRecords = createLineGroupRecords(groups, layer);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const existingGroups = state.puzzle[dataLayer].lineGroups || {};
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, allArrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: { ...existingGroups, ...lineGroupRecords },
-          },
-        },
-      };
-    });
-
+    editGroups(layer, { ...state.puzzle[layer].lineGroups, ...lineGroupRecords }, allArrowDirections);
     return createdGroupIds;
   },
 

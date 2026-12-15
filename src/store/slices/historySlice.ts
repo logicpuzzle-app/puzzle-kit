@@ -1,3 +1,4 @@
+import { applyLineEdit } from '../lineGroupHistory';
 /**
  * History Slice - Undo/Redo functionality
  */
@@ -78,6 +79,9 @@ export const applyActionToState = (
         },
       };
     }
+    case 'EDIT_LINE_GROUPS':
+    case 'UPDATE_LINE':
+      return { puzzle: applyLineEdit(state.puzzle, action) };
     case 'ADD_LINE': {
       const layer = action.element.layer;
       return {
