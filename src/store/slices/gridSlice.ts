@@ -348,9 +348,9 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
   toggleCellDisabled: (cellId) =>
     set((state) => recordGeometryEdit(state, toggleCellDisabled(state, cellId), 'Toggle cell exclusion')),
 
-  setCellDisabled: (cellId, disabled, skipTopologyRegeneration = false) =>
+  setCellDisabled: (cellId, disabled) =>
     set((state) => {
-      const result = setCellDisabled(state, cellId, disabled, skipTopologyRegeneration);
+      const result = setCellDisabled(state, cellId, disabled);
       return recordGeometryEdit(state, result, disabled ? 'Exclude cell' : 'Restore cell');
     }),
 
