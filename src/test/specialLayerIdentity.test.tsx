@@ -24,11 +24,12 @@ it('draws the cage of two cells with arbitrary keys and skips their shared bound
   const view = display(['a|b', 'A'], ['a|b', 'A']);
   expect(view.querySelectorAll('line')).toHaveLength(6);
   expect(view.querySelector('text')?.textContent).toBe('A');
+  expect(view.querySelector('path')?.getAttribute('d')).toBe('M 52 52 L 52 116');
 });
 
-it('never draws a partial cage across a missing target', () => {
+it('never draws a partial cage or reconnects points across a missing target', () => {
   const view = display(['cell-0-0', 'cell-1-1'], ['A', 'cell-1-1', 'a|b']);
-  expect(view.querySelectorAll('line, text')).toHaveLength(0);
+  expect(view.querySelectorAll('line, path, text, circle')).toHaveLength(0);
 });
 
 it('only accepts unique board-to-Penpa correspondences, even for numeric-looking keys', () => {

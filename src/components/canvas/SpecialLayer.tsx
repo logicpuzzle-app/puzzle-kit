@@ -1,8 +1,8 @@
 import { getEditableDataLayer } from '../../utils/editPolicy';
-import { resolveGridIdToPosition } from '../../utils/gridIds';
+import { resolveCellPath } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
-import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
+import { getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { CageElement, SpecialElement, LayerType, GridConfig } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 
@@ -200,19 +200,7 @@ const ThermoRenderer: React.FC<{
   const { cellSize } = grid;
 
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const index = getCellIndexById(pointId, grid);
-        if (!index) return null;
-        return getCellCenter(index.row, index.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 2) return null;
@@ -258,19 +246,7 @@ const ArrowRenderer: React.FC<{
   const { cellSize } = grid;
 
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const index = getCellIndexById(pointId, grid);
-        if (!index) return null;
-        return getCellCenter(index.row, index.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 2) return null;
@@ -343,19 +319,7 @@ const PolygonRenderer: React.FC<{
   topology?: GridTopology | null;
 }> = ({ special, grid, useTopology = false, topology = null }) => {
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const index = getCellIndexById(pointId, grid);
-        if (!index) return null;
-        return getCellCenter(index.row, index.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 3) return null;
@@ -417,7 +381,7 @@ export const SpecialLayer: React.FC<SpecialLayerProps> = ({ layer }) => {
         selectedElements.map(id => {
           const special = puzzle[layer].specials[id];
           if (!special || `special-${special.type}` !== toolSettings.currentTool) return null;
-          const points = special.points.map(id => resolveGridIdToPosition(id, grid, useTopology ? topology : null)).filter((p): p is { x: number; y: number } => p !== null);
+          const points = resolveCellPath(special.points, { grid, useTopology, topology });
           if (points.length < 2) return null;
           const tip = points[points.length - 1];
           return <g key={id} className={`special-selection-${layer}`} data-preview="true" pointerEvents="none" aria-hidden="true">

@@ -86,3 +86,15 @@ export function findLineByReferences(lines: Record<string, LineElement>, candida
     return candidate.edgeId !== undefined && line.edgeId === candidate.edgeId;
   });
 }
+
+/** Special tools store ordered cell references. A missing waypoint must not
+ * create a new segment between its previous and next neighbors. */
+export function resolveCellPath(ids: readonly string[], context: ResolveContext): Point[] {
+  const points: Point[] = [];
+  for (const id of ids) {
+    const target = resolveBoardPoint(id, 'cell', context);
+    if (!target) return [];
+    points.push(target.position);
+  }
+  return points;
+}
