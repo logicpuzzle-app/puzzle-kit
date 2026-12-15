@@ -1,3 +1,4 @@
+import { gridCellAt, gridVertexAt, gridEdgeAt } from './gridReferences';
 import type { ResolvedBoardPoint } from './lineReferences';
 import type { Point, GridConfig, LineGridPoint } from '../types';
 import type { GridTopology, TopologyCell } from './gridTopology';
@@ -5,11 +6,7 @@ import {
   findNearestCell,
   findNearestVertex,
   findNearestEdge,
-  getCellId,
   getCellCenter,
-  getVertexId,
-  getEdgeHId,
-  getEdgeVId,
   getVertexPosition,
   getEdgePosition,
   isPointInGrid,
@@ -106,10 +103,12 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
     };
   }
 
-  const cell = findNearestCell(point, grid);
+  const cell = findNearestCell(point, grid, allowOutboard);
   if (!cell) return null;
+  const cellId = gridCellAt(grid, cell.row, cell.col);
+  if (cellId === undefined) return null;
   return {
-    cellId: getCellId(cell.row, cell.col, grid.gridType),
+    cellId,
     row: cell.row,
     col: cell.col,
     center: getCellCenter(cell.row, cell.col, grid),
@@ -141,8 +140,10 @@ export function resolveVertex(point: Point, ctx: ResolveContext, options: Resolv
   if (!vertex) return null;
   const pos = getVertexPosition(vertex.row, vertex.col, grid);
   const dist = distance(point, pos);
+  const id = gridVertexAt(grid, vertex.row, vertex.col);
+  if (id === undefined) return null;
   return {
-    id: getVertexId(vertex.row, vertex.col),
+    id,
     type: 'vertex',
     distance: dist,
     position: pos,
@@ -174,7 +175,8 @@ export function resolveEdge(point: Point, ctx: ResolveContext, options: ResolveO
   if (!edge) return null;
   const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
   const dist = distance(point, pos);
-  const id = edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
+  const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
+  if (id === undefined) return null;
   return {
     id,
     type: 'edge',
@@ -296,12 +298,14 @@ export function resolveGridPoint(
   }
 
   if (allowedTypes.includes('cell')) {
-    const cell = findNearestCell(point, grid);
+    const cell = findNearestCell(point, grid, allowOutboard);
     if (cell) {
       const center = getCellCenter(cell.row, cell.col, grid);
       const dist = distance(point, center);
       if (dist < threshold && dist < bestDistance) {
-        bestId = getCellId(cell.row, cell.col, grid.gridType);
+        const id = gridCellAt(grid, cell.row, cell.col);
+        if (id === undefined) return null;
+        bestId = id;
         bestType = 'cell';
         bestPosition = center;
         bestDistance = dist;
@@ -315,7 +319,9 @@ export function resolveGridPoint(
       const pos = getVertexPosition(vertex.row, vertex.col, grid);
       const dist = distance(point, pos);
       if (dist < threshold && dist < bestDistance) {
-        bestId = getVertexId(vertex.row, vertex.col);
+        const id = gridVertexAt(grid, vertex.row, vertex.col);
+        if (id === undefined) return null;
+        bestId = id;
         bestType = 'vertex';
         bestPosition = pos;
         bestDistance = dist;
@@ -329,7 +335,9 @@ export function resolveGridPoint(
       const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
       const dist = distance(point, pos);
       if (dist < threshold && dist < bestDistance) {
-        bestId = edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
+        const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
+        if (id === undefined) return null;
+        bestId = id;
         bestType = 'edge';
         bestPosition = pos;
         bestDistance = dist;

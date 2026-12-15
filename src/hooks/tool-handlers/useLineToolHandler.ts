@@ -17,7 +17,8 @@ import {
 import { useGridPointUtils } from '../useGridPointUtils';
 import type { Point, LineTargetType, LineElement, LineDirection } from '../../types';
 import { resolveEdge } from '../../utils/pointResolver';
-import { getVertexId, getVertexIndexById } from '../../utils/gridUtils';
+import { gridVertexAt } from '../../utils/gridReferences';
+import { getVertexIndexById } from '../../utils/gridUtils';
 import { getEditableDataLayer } from '../../utils/editPolicy';
 
 interface UseLineToolHandlerOptions {
@@ -193,7 +194,9 @@ export function useLineToolHandler({
       while (currentKey !== startKey) {
         const row = Math.floor(currentKey / totalCols);
         const col = currentKey % totalCols;
-        path.push(getVertexId(row, col));
+        const id = gridVertexAt(grid, row, col);
+        if (id === undefined) return null;
+        path.push(id);
         const nextKey = parent.get(currentKey);
         if (nextKey === undefined) return null;
         currentKey = nextKey;
@@ -407,7 +410,9 @@ export function useLineToolHandler({
           if (startIndex && endIndex && startIndex.row !== endIndex.row && startIndex.col !== endIndex.col) {
             const dx = point.x - resolvedStart.position.x, dy = point.y - resolvedStart.position.y;
             const horizontal = Math.abs(dx) >= Math.abs(dy);
-            const snapped = { id: getVertexId(horizontal ? startIndex.row : endIndex.row, horizontal ? endIndex.col : startIndex.col), type: 'vertex' as const };
+            const id = gridVertexAt(grid, horizontal ? startIndex.row : endIndex.row, horizontal ? endIndex.col : startIndex.col);
+            if (id === undefined) return;
+            const snapped = { id, type: 'vertex' as const };
             const snappedPath = getInterpolatedPointPath(resolvedStart, snapped, ['orthogonal'], false);
             if (snappedPath) { target = snapped; path = snappedPath; }
           }

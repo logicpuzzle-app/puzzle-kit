@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../../hooks/useCanvasRenderState';
 import type { TopologyVertex } from '../../../utils/gridTopology';
-import { getCellCorners, getCellId, getCellIndexById } from '../../../utils/gridUtils';
+import { gridCellAt } from '../../../utils/gridReferences';
+import { getCellCorners, getCellIndexById } from '../../../utils/gridUtils';
 
 /**
  * DisabledCellsOverlay - Renders disabled cells overlay and border lines
@@ -46,7 +47,7 @@ export const DisabledCellsOverlay: React.FC = () => {
     }
 
     // For non-square grids without topology, return empty
-    if (gridType !== 'square' && !useTopology) {
+    if ((useTopology && !topology) || (gridType !== 'square' && !useTopology)) {
       return { rects: [], borderLines: [] };
     }
     const rectElements: React.ReactElement[] = [];
@@ -63,7 +64,10 @@ export const DisabledCellsOverlay: React.FC = () => {
     const isInBounds = (r: number, c: number) => r >= 0 && r < rows && c >= 0 && c < cols;
 
     // Helper to check if a cell is disabled (by ID)
-    const isDisabledByIndex = (r: number, c: number) => disabledSet.has(getCellId(r, c, gridType));
+    const isDisabledByIndex = (r: number, c: number) => {
+      const id = gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     // Helper to check if adjacent cell is enabled (in bounds and not disabled)
     const isAdjacentEnabled = (r: number, c: number) => isInBounds(r, c) && !isDisabledByIndex(r, c);
@@ -224,7 +228,7 @@ export const DisabledCellsOverlay: React.FC = () => {
     });
 
     return { rects: rectElements, borderLines: lineElements };
-  }, [isGridMode, gridType, disabledCells, voidCells, outboardCells, cellSize, outerPadding, marginTop, marginLeft, rows, cols, frameColor, frameStyle, disabledCellColor, backgroundColor, useTopology, topology]);
+  }, [isGridMode, grid, gridType, disabledCells, voidCells, outboardCells, cellSize, outerPadding, marginTop, marginLeft, rows, cols, frameColor, frameStyle, disabledCellColor, backgroundColor, useTopology, topology]);
 
   // Return null if no content to render
   if (rects.length === 0 && borderLines.length === 0) return null;

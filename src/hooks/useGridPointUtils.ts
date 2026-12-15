@@ -1,3 +1,4 @@
+import { gridCellAt, gridVertexAt, gridEdgeAt } from '../utils/gridReferences';
 import { useCallback } from 'react';
 import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from '../utils/gridUtils';
 import type { Point, LineGridPoint, LineDirection, GridConfig } from '../types';
@@ -33,42 +34,37 @@ export function useGridPointUtils(grid: GridConfig) {
     [grid, useTopology, topology]
   );
 
-  // Compatibility lookup used only in explicit Grid mode.
-  const parsePointId = useCallback((id: string): { row: number; col: number; type: string } | null => {
+  // Normalize the Grid format's outer vertex / edge origin to the playable
+  // cell origin for half-segment adjacency. Topology has a separate path API.
+  const lookupPoint = useCallback((id: string) => {
     if (useTopology) return null;
-    if (id.startsWith('cell-')) {
-      const index = getCellIndexById(id, grid);
-      return index ? { row: index.row, col: index.col, type: 'cell' } : null;
-    }
-    if (id.startsWith('vertex-')) {
-      const index = getVertexIndexById(id, grid);
-      return index ? { row: index.row, col: index.col, type: 'vertex' } : null;
-    }
-    if (id.startsWith('edge-')) {
-      const edge = getEdgeIndexById(id, grid);
-      return edge ? { row: edge.row, col: edge.col, type: edge.type === 'h' ? 'edge-h' : 'edge-v' } : null;
-    }
-    return null;
+    const cell = getCellIndexById(id, grid), vertex = getVertexIndexById(id, grid), edge = getEdgeIndexById(id, grid);
+    if ([cell, vertex, edge].filter(Boolean).length !== 1) return null;
+    if (cell) return { ...cell, type: 'cell' };
+    const point = vertex ?? edge;
+    if (!point) return null;
+    return { row: point.row - (grid.marginTop ?? 0), col: point.col - (grid.marginLeft ?? 0),
+      type: vertex ? 'vertex' : edge?.type === 'h' ? 'edge-h' : 'edge-v' };
   }, [grid, useTopology]);
 
-  // Build ID from row/col and type
-  const buildPointId = useCallback((row: number, col: number, type: string): string => {
+  const lookupId = useCallback((row: number, col: number, type: string) => {
+    if (useTopology) return undefined;
+    const r = row + (grid.marginTop ?? 0), c = col + (grid.marginLeft ?? 0);
     switch (type) {
-      case 'cell': return `cell-${row}-${col}`;
-      case 'vertex': return `vertex-${row}-${col}`;
-      case 'edge-h': return `edge-h-${row}-${col}`;
-      case 'edge-v': return `edge-v-${row}-${col}`;
-      default: return `cell-${row}-${col}`;
+      case 'cell': return gridCellAt(grid, row, col);
+      case 'vertex': return gridVertexAt(grid, r, c);
+      case 'edge-h': return gridEdgeAt(grid, 'h', r, c);
+      case 'edge-v': return gridEdgeAt(grid, 'v', r, c);
     }
-  }, []);
+  }, [grid, useTopology]);
 
   /**
    * Check if a line between two points is allowed based on direction settings
    */
   const isLineDirectionAllowed = useCallback(
     (fromId: string, toId: string, allowedDirections: LineDirection[]): boolean => {
-      const from = parsePointId(fromId);
-      const to = parsePointId(toId);
+      const from = lookupPoint(fromId);
+      const to = lookupPoint(toId);
       if (useTopology) {
         if (!topology) return false;
         const ctx = { grid, topology, useTopology };
@@ -96,7 +92,7 @@ export function useGridPointUtils(grid: GridConfig) {
 
       return false;
     },
-    [parsePointId, grid, topology, useTopology]
+    [lookupPoint, grid, topology, useTopology]
   );
 
   /**
@@ -118,7 +114,7 @@ export function useGridPointUtils(grid: GridConfig) {
         const a = resolveBoardPoint(fromId, undefined, ctx), b = resolveBoardPoint(toId, undefined, ctx);
         return a && b ? resolveTopologyPointPath(topology, a, b, allowedDirections, halfMode)?.map(p => p.id) ?? null : null;
       }
-      const from = parsePointId(fromId), to = parsePointId(toId);
+      const from = lookupPoint(fromId), to = lookupPoint(toId);
       if (!from || !to) return null;
 
       const fromIsCell = from.type === 'cell';
@@ -255,7 +251,9 @@ export function useGridPointUtils(grid: GridConfig) {
           const path: string[] = [];
           const step = dCol > 0 ? 1 : -1;
           for (let c = from.col + step; ; c += step) {
-            path.push(buildPointId(from.row, c, from.type));
+            const id = lookupId(from.row, c, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (c === to.col) break;
           }
           return path;
@@ -264,7 +262,9 @@ export function useGridPointUtils(grid: GridConfig) {
           const path: string[] = [];
           const step = dRow > 0 ? 1 : -1;
           for (let r = from.row + step; ; r += step) {
-            path.push(buildPointId(r, from.col, from.type));
+            const id = lookupId(r, from.col, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (r === to.row) break;
           }
           return path;
@@ -278,7 +278,9 @@ export function useGridPointUtils(grid: GridConfig) {
           let r = from.row + stepR;
           let c = from.col + stepC;
           while (true) {
-            path.push(buildPointId(r, c, from.type));
+            const id = lookupId(r, c, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (r === to.row && c === to.col) break;
             r += stepR;
             c += stepC;
@@ -290,7 +292,7 @@ export function useGridPointUtils(grid: GridConfig) {
       // Not a valid path
       return null;
     },
-    [parsePointId, buildPointId, useTopology, topology, grid]
+    [lookupPoint, lookupId, useTopology, topology, grid]
   );
 
   const getInterpolatedPointPath = useCallback((from: BoardPointRef, to: BoardPointRef, directions: LineDirection[], halfMode = false): BoardPointRef[] | null => {
@@ -305,8 +307,8 @@ export function useGridPointUtils(grid: GridConfig) {
 
   return {
     findNearestGridPoint,
-    parsePointId,
-    buildPointId,
+    parsePointId: lookupPoint,
+    buildPointId: lookupId,
     isLineDirectionAllowed,
     getInterpolatedPath,
     getInterpolatedPointPath,
