@@ -1,3 +1,5 @@
+import { solverCell, solverEdge, solverSlots } from '../solver/gridSlots';
+import { gridVertexAt } from '../utils/gridReferences';
 import { expect, it } from 'vitest';
 import type { GridConfig, PuzzleState } from '../types';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -41,4 +43,17 @@ it('exports moved clues at the location owned by the current graph and refuses m
   const expected = { ...problem, numbers: { n0: { ...problem.numbers.n0, cellId: gridCellAt(view.grid, 0, 1)! } } };
   expect(generatePuzzlinkUrl('slither', view.grid, view.problem)).toBe(generatePuzzlinkUrl('slither', view.grid, expected));
   expect(() => generatePuzzlinkUrl('slither', view.grid, problem)).toThrow();
+});
+
+it('round-trips solver cells and edges without accepting margins as solution slots', () => {
+  const slots = solverSlots(grid);
+  expect(solverCell(slots.cell(1, 2), grid)).toEqual({ row: 1, col: 2 });
+  expect(slots.vertex(0, 0)).toBe(gridVertexAt(grid, grid.marginTop, grid.marginLeft));
+  for (const type of ['h', 'v'] as const) {
+    expect(solverEdge(slots.edge(type, 0, 0), grid)).toEqual({ type, row: 0, col: 0 });
+    expect(() => slots.edge(type, grid.rows, grid.cols)).toThrow();
+  }
+  expect(() => slots.cell(-1, 0)).toThrow();
+  expect(() => solverCell(gridCellAt(grid, -1, 0)!, grid)).toThrow();
+  expect(() => slots.vertex(0.5, 2)).toThrow();
 });

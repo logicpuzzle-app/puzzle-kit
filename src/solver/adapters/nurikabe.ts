@@ -1,3 +1,4 @@
+import { solverSlots, solverCell } from '../gridSlots';
 /**
  * Nurikabe Solver Adapter
  *
@@ -7,7 +8,6 @@
 import { NurikabeField, NurikabeSolver, CellState, SolveStatus } from '../solverKit';
 import type { SolverAdapter, SolveResult } from '../types';
 import type { PuzzleState, GridConfig } from '../../types';
-import { getCellIndexById } from '../../utils/gridUtils';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from '../../utils/numberEntries';
 
 // Parse numeric clue value (supports hex/letters for 10+)
@@ -41,17 +41,7 @@ export const nurikabeSolverAdapter: SolverAdapter = {
       const directionalNumbers = getDirectionalCluesFromElements(problem);
       if (directionalNumbers.length > 0) {
         for (const clue of directionalNumbers) {
-          // Use cell index if available, otherwise parse from cellId
-          let row: number, col: number;
-          if (clue.cell !== undefined) {
-            row = Math.floor(clue.cell / grid.cols);
-            col = clue.cell % grid.cols;
-          } else {
-            const index = getCellIndexById(clue.cellId, grid);
-            if (!index) continue;
-            row = index.row;
-            col = index.col;
-          }
+          const { row, col } = solverCell(clue.cellId, grid);
           const v = parseClueValue(clue.value);
           if (v && v > 0) {
             clues.push({ row, col, value: v });
@@ -63,8 +53,7 @@ export const nurikabeSolverAdapter: SolverAdapter = {
       if (problem.numbers) {
         for (const num of Object.values(problem.numbers)) {
           if (isDirectionalNumber(num)) continue;
-          const index = getCellIndexById(num.cellId, grid);
-          if (!index) continue;
+          const index = solverCell(num.cellId, grid);
           const v = parseClueValue(num.value);
           if (v && v > 0) {
             clues.push({ row: index.row, col: index.col, value: v });
@@ -75,8 +64,7 @@ export const nurikabeSolverAdapter: SolverAdapter = {
       // Symbols fallback (numeric symbolType)
       if (problem.symbols) {
         for (const sym of Object.values(problem.symbols)) {
-          const index = getCellIndexById(sym.cellId, grid);
-          if (!index) continue;
+          const index = solverCell(sym.cellId, grid);
           const v = parseClueValue(sym.symbolType);
           if (v && v > 0) {
             clues.push({ row: index.row, col: index.col, value: v });
@@ -168,6 +156,7 @@ function convertNurikabeSolutionToAnswer(
   state: NurikabeField,
   transposed: boolean
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -189,7 +178,7 @@ function convertNurikabeSolutionToAnswer(
       const sc = transposed ? row : col;
       const cell = state.getCell(sr, sc);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,

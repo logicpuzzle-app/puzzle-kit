@@ -1,3 +1,4 @@
+import { solverSlots } from '../gridSlots';
 /**
  * Heyawake Solver Adapter
  *
@@ -30,8 +31,7 @@ export const heyawakeSolverAdapter: SolverAdapter = {
 
       // Build rooms from roomMap
       const { rooms, horizontalWalls, verticalWalls } = buildRoomsFromRoomMap(
-        grid.rows,
-        grid.cols,
+        grid,
         roomMap,
         problem
       );
@@ -88,8 +88,7 @@ export const heyawakeSolverAdapter: SolverAdapter = {
  * Build rooms and wall data from roomMap
  */
 function buildRoomsFromRoomMap(
-  rows: number,
-  cols: number,
+  grid: GridConfig,
   roomMap: RoomMap,
   problem: PuzzleState['problem']
 ): {
@@ -97,12 +96,14 @@ function buildRoomsFromRoomMap(
   horizontalWalls: boolean[][];
   verticalWalls: boolean[][];
 } {
+  const slots = solverSlots(grid);
+  const { rows, cols } = grid;
   // Collect cells by room ID
   const roomCells = new Map<number, { row: number; col: number }[]>();
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const cellId = `cell-${r}-${c}`;
+      const cellId = slots.cell(r, c);
       const roomId = roomMap[cellId];
       if (roomId !== undefined) {
         if (!roomCells.has(roomId)) {
@@ -120,7 +121,6 @@ function buildRoomsFromRoomMap(
   const directionalNumbers = getDirectionalCluesFromElements(problem);
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
-      // Use cellId directly (already in "cell-row-col" format)
       const roomId = roomMap[clue.cellId];
       if (roomId !== undefined && clue.value >= 0) {
         roomNumbers.set(roomId, clue.value);
@@ -166,8 +166,8 @@ function buildRoomsFromRoomMap(
     for (let c = 0; c < cols; c++) {
       // Horizontal wall (between col and col+1)
       if (c < cols - 1) {
-        const cellId = `cell-${r}-${c}`;
-        const rightCellId = `cell-${r}-${c + 1}`;
+        const cellId = slots.cell(r, c);
+        const rightCellId = slots.cell(r, c + 1);
         const roomId = roomMap[cellId];
         const rightRoomId = roomMap[rightCellId];
         horizontalWalls[r][c] = roomId !== rightRoomId;
@@ -177,8 +177,8 @@ function buildRoomsFromRoomMap(
 
       // Vertical wall (between row and row+1)
       if (r < rows - 1) {
-        const cellId = `cell-${r}-${c}`;
-        const bottomCellId = `cell-${r + 1}-${c}`;
+        const cellId = slots.cell(r, c);
+        const bottomCellId = slots.cell(r + 1, c);
         const roomId = roomMap[cellId];
         const bottomRoomId = roomMap[bottomCellId];
         verticalWalls[r][c] = roomId !== bottomRoomId;
@@ -198,6 +198,7 @@ function convertHeyawakeSolutionToAnswer(
   grid: GridConfig,
   state: ReturnType<typeof HeyawakeSolver.fromRooms> extends { getField: () => infer T } ? T : never
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -216,7 +217,7 @@ function convertHeyawakeSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const cell = state.getCell(row, col);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
