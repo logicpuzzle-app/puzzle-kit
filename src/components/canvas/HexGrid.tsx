@@ -11,17 +11,28 @@ import {
 
 interface NonSquareGridProps {
   grid: GridConfig;
+  children?: React.ReactNode;
 }
 
-export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
+/** Reuse the same paths for the fill and stroke when an image separates them. */
+function CellPaths({ grid, cells, children }: NonSquareGridProps & { cells: React.ReactNode }) {
+  if (!children) return <g fill={grid.backgroundColor} stroke={grid.gridColor}>{cells}</g>;
+  return (
+    <>
+      <g fill={grid.backgroundColor} stroke="none">{cells}</g>
+      {children}
+      <g fill="none" stroke={grid.gridColor}>{cells}</g>
+    </>
+  );
+}
+
+export const HexGrid: React.FC<NonSquareGridProps> = ({ grid, children }) => {
   const {
     rows,
     cols,
     showGrid,
     frameStyle,
     frameColor,
-    gridColor,
-    backgroundColor,
   } = grid;
 
   const cells = useMemo(() => {
@@ -42,8 +53,6 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
           <path
             key={cell}
             d={pathData}
-            fill={backgroundColor}
-            stroke={gridColor}
             strokeWidth={1}
           />
         );
@@ -51,7 +60,7 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
     }
 
     return elements;
-  }, [rows, cols, grid, showGrid, gridColor, backgroundColor]);
+  }, [rows, cols, grid, showGrid]);
 
   // Outer frame for hex grid
   const outerFrame = useMemo(() => {
@@ -89,20 +98,18 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
   return (
     <g className="grid-layer hex-grid">
-      {cells}
+      <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
       {outerFrame}
     </g>
   );
 };
 
-export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
+export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid, children }) => {
   const {
     rows,
     showGrid,
     frameStyle,
     frameColor,
-    gridColor,
-    backgroundColor,
   } = grid;
 
   const triColsPerRow = triangleColumns(grid, 'pair');
@@ -125,8 +132,6 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
           <path
             key={cell}
             d={pathData}
-            fill={backgroundColor}
-            stroke={gridColor}
             strokeWidth={1}
           />
         );
@@ -134,7 +139,7 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
     }
 
     return elements;
-  }, [rows, triColsPerRow, grid, showGrid, gridColor, backgroundColor]);
+  }, [rows, triColsPerRow, grid, showGrid]);
 
   // Outer frame
   const outerFrame = useMemo(() => {
@@ -171,20 +176,18 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
   return (
     <g className="grid-layer triangle-grid">
-      {cells}
+      <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
       {outerFrame}
     </g>
   );
 };
 
-export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
+export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid, children }) => {
   const {
     rows,
     showGrid,
     frameStyle,
     frameColor,
-    gridColor,
-    backgroundColor,
   } = grid;
 
   const cells = useMemo(() => {
@@ -206,8 +209,6 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
           <path
             key={cell}
             d={pathData}
-            fill={backgroundColor}
-            stroke={gridColor}
             strokeWidth={1}
           />
         );
@@ -215,7 +216,7 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
     }
 
     return elements;
-  }, [rows, grid, showGrid, gridColor, backgroundColor]);
+  }, [rows, grid, showGrid]);
 
   // Outer frame - triangular shape
   const outerFrame = useMemo(() => {
@@ -253,7 +254,7 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 
   return (
     <g className="grid-layer pyramid-grid">
-      {cells}
+      <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
       {outerFrame}
     </g>
   );

@@ -78,7 +78,7 @@ export const GridLines: React.FC = () => {
 /**
  * Grid - Full grid component (background + lines + frame)
  */
-export const Grid: React.FC = () => {
+export const Grid: React.FC<GridBackgroundProps> = ({ children }) => {
   const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
@@ -92,18 +92,18 @@ export const Grid: React.FC = () => {
 
   // Prefer topology-based rendering when enabled and topology available
   if (topologyPreferred && effectiveTopology) {
-    const content = <TopologyGrid topology={effectiveTopology} grid={effectiveGrid} />;
+    const content = <TopologyGrid topology={effectiveTopology} grid={effectiveGrid}>{children}</TopologyGrid>;
     return isPreview ? <g opacity={PREVIEW_OPACITY}>{content}</g> : content;
   }
 
   // Render non-square grid types
   let content: React.ReactElement;
   if (gridType === 'hex') {
-    content = <HexGrid grid={effectiveGrid} />;
+    content = <HexGrid grid={effectiveGrid}>{children}</HexGrid>;
   } else if (gridType === 'triangle') {
-    content = <TriangleGrid grid={effectiveGrid} />;
+    content = <TriangleGrid grid={effectiveGrid}>{children}</TriangleGrid>;
   } else if (gridType === 'pyramid') {
-    content = <PyramidGrid grid={effectiveGrid} />;
+    content = <PyramidGrid grid={effectiveGrid}>{children}</PyramidGrid>;
   } else {
     // Use square grid
     content = <SquareGrid />;
