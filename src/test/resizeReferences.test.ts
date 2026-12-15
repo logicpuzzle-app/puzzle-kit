@@ -46,9 +46,10 @@ describe('cell reference migration', () => {
   });
 });
 
-it('looks up playable neighbors using the current margins, excluding external cells', () => {
+it('distinguishes margin cells from points beyond the outer perimeter', () => {
   const grid = { ...load().getState().grid, marginLeft: 1, marginTop: 2 };
   const shared = gridEdgeAt(grid, 'v', 2, 2)!;
   expect(gridEndpoints(grid, shared, 'cell')).toEqual([gridCellAt(grid, 0, 0), gridCellAt(grid, 0, 1)]);
-  expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 1)!, 'cell')).toBeNull();
+  expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 1)!, 'cell')).toEqual([gridCellAt(grid, 0, -1), gridCellAt(grid, 0, 0)]);
+  expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 0)!, 'cell')).toBeNull();
 });
