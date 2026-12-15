@@ -37,6 +37,12 @@ test('bundled Nurikabe rejects adjacent single-cell islands', async () => {
   expect((await solve('nurikabe/2/2/1111')).status).toBe('unsolvable');
 });
 
+test('the numeric-only solver never silently drops an island of unspecified size', async () => {
+  const result = await solve('nurikabe/3/3/1g1i1g.');
+  expect(result.status).toBe('error');
+  expect(result.error).toMatch(/cspuz/);
+});
+
 test('bundled Heyawake respects canonical room walls', async () => {
   // Vertical split in both rows, horizontal split in the right column: counts 0, 1, 0.
   const legacy = await solve('heyawake/2/2/o8010');

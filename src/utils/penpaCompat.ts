@@ -1593,9 +1593,9 @@ function parseNurikabeData(
       // Actually in decodeNumber16: letters skip cells
       const skip = char.charCodeAt(0) - 'f'.charCodeAt(0);
       cellIndex += skip;
-    } else if (char >= '0' && char <= '9') {
-      // Single digit number
-      const value = parseInt(char, 10);
+    } else if ((char >= '0' && char <= '9') || char === '.') {
+      // In number16 a dot is a clue of unknown size, not an empty cell.
+      const value = char === '.' ? -2 : parseInt(char, 10);
       const row = Math.floor(cellIndex / width);
       const col = cellIndex % width;
 
@@ -1674,9 +1674,6 @@ function parseNurikabeData(
         value: value,
         layer: 'problem',
       };
-      cellIndex++;
-    } else if (char === '.') {
-      // Question mark - skip for now
       cellIndex++;
     }
 

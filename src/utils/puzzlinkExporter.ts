@@ -135,7 +135,7 @@ function collectNumberClues(grid: GridConfig, problem: PuzzleState['problem']): 
   const directionalNumbers = getDirectionalCluesFromElements(problem);
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
-      if (typeof clue.value !== 'number' || clue.value < 0) continue;
+      if (typeof clue.value !== 'number' || (clue.value < 0 && clue.value !== -2)) continue;
       let cellIndex: number;
       if (clue.cell !== undefined) {
         cellIndex = clue.cell;

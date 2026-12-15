@@ -37,7 +37,7 @@ export const nurikabeSchema: ConstraintSchema = {
       title: 'constraint.nurikabe.islandNumbers.title',
       description: 'constraint.nurikabe.islandNumbers.description',
       targets: ['cell'],
-      states: ['number', 'none'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'nurikabe' },
     },

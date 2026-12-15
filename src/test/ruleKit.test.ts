@@ -70,7 +70,9 @@ describe('Puzzle Kit rule bridge', () => {
       if (pid === 'nurikabe') {
         const check = binding!.constraints.find(c => c.rule.id === 'nurikabe.shade-connected');
         expect(check?.refs).toEqual(['/rules/2']);
-        expect(binding!.unmappedRefs).toEqual(['/tools/1', '/tools/2']);
+        expect(binding!.constraints.find(c => c.rule.id === 'nurikabe.island-numbers')?.refs)
+          .toEqual(['/tools/0', '/tools/1']);
+        expect(binding!.unmappedRefs).toEqual(['/tools/2']);
         expect(binding!.solver).toBe('cspuz');
       }
       if (pid === 'sudoku') expect(binding!.solver).toBeNull();

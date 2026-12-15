@@ -30,6 +30,7 @@ import type { PuzzleState, GridConfig } from '../types';
 import type { SolveResult } from './types';
 import { getCellIndexById, getEdgeIndexById } from '../utils/gridUtils';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from '../utils/numberEntries';
+import { unsupportedNurikabeClue } from './nurikabeClues';
 
 // Message types
 export interface SolverWorkerRequest {
@@ -800,6 +801,8 @@ function convertHeyawakeSolutionToAnswer(
  * Solve Nurikabe puzzle
  */
 function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): SolveResult {
+  const unsupported = unsupportedNurikabeClue(problem);
+  if (unsupported) return unsupported;
   const startTime = performance.now();
 
   // Parse numeric clue value (supports hex/letters for 10+)

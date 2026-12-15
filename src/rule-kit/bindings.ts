@@ -70,7 +70,7 @@ const presets: Preset[] = [
   ['rule-0008', 'nurikabe', 'nurikabe', [
     ['actions', 'shade', 'nurikabe.shade-cells'],
     ['tools', 'number', 'nurikabe.island-numbers'],
-    ['tools', 'question'],
+    ['tools', 'question', 'nurikabe.island-numbers'],
     ['tools', 'sea'],
     ['rules', { type: 'islands', target: 'white' }, 'nurikabe.island-has-number', 'nurikabe.one-number-per-island', 'nurikabe.island-size'],
     ['rules', { type: 'connected', color: 'black' }, 'nurikabe.shade-connected'],

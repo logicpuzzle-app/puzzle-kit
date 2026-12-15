@@ -34,6 +34,7 @@ export const numlinSchema: ConstraintSchema = {
       title: 'constraint.numlin.numbers.title',
       description: 'constraint.numlin.numbers.description',
       targets: ['cell'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'numlin' },
     },
