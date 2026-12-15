@@ -29,7 +29,7 @@ export function localPresets(): RuleSnapshot {
 export function importRows(input: unknown): RuleRow[] {
   return parseRuleCatalog(input).map(doc => {
     const binding = resolveRule(doc, puzzleKitHost);
-    const changes = doc.source === 'variant' || doc.puzzleSpecific ? [] : ruleKitChanges(doc.key, doc.id, binding);
+    const changes = ruleKitChanges(doc.key, doc.id, binding, doc);
     return { key: doc.key, id: doc.id, doc, binding, changes };
   });
 }
@@ -65,7 +65,7 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       structuralKey([program.constraints, program.doc.ja, program.doc.en]);
     const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
     return { ...row, binding, doc: { ...resolved, constraintRefs, examples: program.examples }, program,
-      changes: ruleKitChanges(row.key, row.id, binding) };
+      changes: ruleKitChanges(row.key, row.id, binding, resolved, true) };
   });
   if (snapshot.source !== 'file') {
     const keys = new Set(rows.map(row => row.key));
@@ -73,7 +73,7 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       const { doc } = program;
       if (keys.has(doc.key)) continue;
       const binding = installedBinding(doc, program, runtime);
-      rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding) });
+      rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding, doc, true) });
     }
   }
   return { ...snapshot, source: snapshot.source === 'local' ? 'bundle' : snapshot.source, runtime, rows };
@@ -117,7 +117,7 @@ export function searchIndex({ doc, binding, key, id, changes, program }: RuleRow
     ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
     binding?.schema.pid, binding?.schema.name, binding && translate(binding.schema.nameKey),
     ...binding?.tools.flatMap(({ tool }) => [tool, translate('ruleDb.tool.' + tool)]) ?? [],
-    ...changes.flatMap(change => [change.pid, change.tool, translate('ruleDb.change.' + change.kind)]),
+    ...changes.flatMap(change => [change.pid, change.tool, ...change.checks ?? [], translate('ruleDb.change.' + change.kind)]),
     ...(binding?.constraints.flatMap(({ rule }) => [rule.id, translate(rule.title), ...rule.pzpr?.checklist ?? []]) ?? []),
   ].filter(Boolean).join(' '));
 }

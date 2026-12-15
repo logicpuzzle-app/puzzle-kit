@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { ruleKitChanges } from '../rule-kit/changes';
 import { engineOrigin, fetchRules, filters, importRows, localPresets, searchIndex, searchable } from '../rules/database';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -37,16 +38,39 @@ it('loads only rule mappings and handles missing snapshots without exposing cred
   expect(() => importRows({ records: {} })).toThrow();
 });
 
-it('separates missing tools from missing solvers and unregistered schemas', () => {
+it('separates missing tools from missing solvers and definitions without a matching adapter', () => {
   const rows = localPresets().rows;
   const gaps = rows.flatMap(row => row.changes);
   expect(gaps.filter(change => change.kind === 'solver').map(change => change.pid).sort())
     .toEqual(['fillomino', 'hashikake', 'hitori', 'kakuro', 'nonogram', 'numlin', 'shikaku', 'simplegako', 'sudoku', 'tapa']);
-  expect(gaps.filter(change => change.tool).map(change => [change.pid, change.tool])).toEqual([
-    ['yajilin', 'unused'], ['nurikabe', 'sea'], ['sudoku', 'region'], ['sudoku', 'unused'], ['kakuro', 'outside-sum'],
-  ]);
+  expect(gaps.filter(change => change.tool)).toEqual([]);
+  for (const [pid, tool, expected] of [
+    ['yajilin', 'unused', 'yajilin.arrow-number'],
+    ['nurikabe', 'sea', 'nurikabe.island-numbers'],
+    ['sudoku', 'region', 'sudoku.given-numbers'],
+    ['sudoku', 'unused', 'sudoku.given-numbers'],
+    ['kakuro', 'outside-sum', 'kakuro.clue-cells'],
+  ]) {
+    const binding = rows.find(row => row.binding?.schema.pid === pid)!.binding!;
+    expect(binding.tools.find(t => t.tool === tool)?.targets).toEqual([expected]);
+  }
   const [shikaku] = importRows({ source: 'native', id: 'shikaku', recordId: 'rule-0018', ja: ['例'], en: [],
     editor: { tools: ['number'] }, player: { layers: ['border'] }, solver: { genre: 'shikaku' } });
   expect(shikaku.binding).toBeNull();
-  expect(shikaku.changes[0]).toMatchObject({ pid: 'shikaku', kind: 'register' });
+  expect(shikaku.changes[0]).toMatchObject({ pid: 'shikaku', kind: 'binding' });
+});
+
+it('reports embedded inputs, legacy data and missing checks without guessing from names', () => {
+  const [unknown] = importRows({ source: 'native', id: 'unknown', recordId: 'rule-9999', ja: ['例'], en: [],
+    editor: { tools: ['number', 'new-tool'] }, player: { layers: ['border'] }, solver: { genre: 'unknown' } });
+  const changes = ruleKitChanges(unknown.key, unknown.id, null, unknown.doc!, true);
+  expect(changes.map(c => c.kind)).toEqual(['program', 'tool']);
+  expect(changes[1].tool).toBe('new-tool');
+  expect(changes[1].pid).toBeUndefined();
+  expect(ruleKitChanges(unknown.key, null, null, { ...unknown.doc!, solver: null, editor: null })[0].kind).toBe('manual');
+  const native = localPresets().rows[0].binding!;
+  const invalid = { ...native, constraints: [{ ...native.constraints[0], missingChecks: ['requiredCheck'] }] };
+  expect(ruleKitChanges('unrelated', null, invalid)).toContainEqual(expect.objectContaining({
+    kind: 'validation', checks: ['requiredCheck'],
+  }));
 });

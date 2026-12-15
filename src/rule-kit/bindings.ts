@@ -66,7 +66,7 @@ const presets: Preset[] = [
     ['actions', 'shade', 'yajilin.shade-cells'],
     loop('yajilin', 'cellLoop', false),
     ['tools', 'arrow-number', 'yajilin.arrow-number'],
-    ['tools', 'unused'],
+    ['tools', 'unused', 'yajilin.arrow-number'],
     ['rules', { type: 'visit', cells: 'unshaded' }, 'yajilin.no-line-on-shade', 'yajilin.no-empty-cell'],
     ['rules', { type: 'arrowCount' }, 'yajilin.arrow-count'],
     ['rules', { type: 'separate', neighbors: 'orthogonal' }, 'yajilin.no-adjacent-shade'],
@@ -76,7 +76,7 @@ const presets: Preset[] = [
     ['actions', 'shade', 'nurikabe.shade-cells'],
     ['tools', 'number', 'nurikabe.island-numbers'],
     ['tools', 'question', 'nurikabe.island-numbers'],
-    ['tools', 'sea'],
+    ['tools', 'sea', 'nurikabe.island-numbers'],
     ['rules', { type: 'islands', target: 'white' }, 'nurikabe.island-has-number', 'nurikabe.one-number-per-island', 'nurikabe.island-size'],
     ['rules', { type: 'connected', color: 'black' }, 'nurikabe.shade-connected'],
     ['rules', { type: 'noSquare', color: 'black' }, 'nurikabe.no-2x2-shade'],
@@ -113,8 +113,8 @@ const presets: Preset[] = [
   ['rule-0021', 'sudoku', 'sudoku', [
     ['actions', 'number', 'sudoku.fill-numbers', 'sudoku.complete'],
     ['tools', 'number', 'sudoku.given-numbers'],
-    ['tools', 'region'],
-    ['tools', 'unused'],
+    ['tools', 'region', 'sudoku.given-numbers'],
+    ['tools', 'unused', 'sudoku.given-numbers'],
     ['rules', { type: 'numberRange', max: 'sudoku' }, 'sudoku.given-numbers', 'sudoku.fill-numbers'],
     ['rules', { type: 'allDifferent', groups: ['row', 'column', 'room'] }, 'sudoku.row-unique', 'sudoku.column-unique', 'sudoku.box-unique'],
   ]],
@@ -151,7 +151,7 @@ const individual = new Map<string, [layer: string, tools: Record<string, string 
   ['numlin', ['line', { 'ingredient-number': 'numlin.numbers', question: 'numlin.numbers' }]],
   ['heyawake', ['shade', { region: 'heyawake.rooms', 'area-total': 'heyawake.room-number' }]],
   ['lits', ['shade', { region: 'lits.rooms' }]],
-  ['kakuro', ['value', { 'split-counts': 'kakuro.clue-cells', 'outside-sum': null, unused: 'kakuro.clue-cells' }]],
+  ['kakuro', ['value', { 'split-counts': 'kakuro.clue-cells', 'outside-sum': 'kakuro.clue-cells', unused: 'kakuro.clue-cells' }]],
   ['nurimisaki', ['shade', { number: 'nurimisaki.clue-numbers', question: 'nurimisaki.clue-numbers' }]],
   ['nanro', ['value', { region: 'nanro.rooms', number: 'nanro.given-numbers', question: 'nanro.given-numbers' }]],
   ['simplegako', ['value', { number: 'simplegako.given-numbers' }]],
@@ -183,6 +183,22 @@ const decomposed = new Map<string, Link[]>([
   ['akichi', partitionLinks('akichi', 'largestWhite')],
   ['ayeheya', partitionLinks('ayeheya', 'total', 'symmetric')],
 ]);
+
+/** Inventory for the compatibility report only. Runtime resolution still
+ * requires a complete match of the declared definition. */
+export function expectedMapping(recordId: string, genre: string | null) {
+  return presets.find(([record, id]) => recordId === record && (genre === 'custom' ? null : genre) === id)?.[2];
+}
+export function knownClueTools() {
+  const tools = new Set<string>();
+  for (const [, , pid, definitions] of presets) {
+    for (const [group, tool, ...targets] of definitions ?? decomposed.get(pid) ?? []) {
+      if (group === 'tools' && typeof tool === 'string' && targets.length) tools.add(tool);
+    }
+    for (const [tool, target] of Object.entries(individual.get(pid)?.[1] ?? {})) if (target) tools.add(tool);
+  }
+  return tools;
+}
 
 function legacyPreset(doc: RuleDocument) {
   return presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
@@ -266,6 +282,9 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements?: RuleD
       if (!targets) return null;
       targets.push(element.ref);
     }
+  }
+  for (const entry of tools) {
+    if (entry.tool === 'outside-runs') entry.targets = schema.problem.filter(r => r.input?.outside === entry.tool).map(r => r.id);
   }
   if (remaining.length || tools.some(({ targets }) =>
       targets.some(id => !schema.problem.some(rule => rule.id === id)))) return null;

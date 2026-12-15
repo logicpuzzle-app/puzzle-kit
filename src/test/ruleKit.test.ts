@@ -71,13 +71,14 @@ describe('Puzzle Kit rule bridge', () => {
         const check = binding!.constraints.find(c => c.rule.id === 'nurikabe.shade-connected');
         expect(check?.refs).toEqual(['/rules/2']);
         expect(binding!.constraints.find(c => c.rule.id === 'nurikabe.island-numbers')?.refs)
-          .toEqual(['/tools/0', '/tools/1']);
-        expect(binding!.unmappedRefs).toEqual(['/tools/2']);
+          .toEqual(['/tools/0', '/tools/1', '/tools/2']);
+        expect(binding!.unmappedRefs).toEqual([]);
         expect(binding!.solver).toBe('cspuz');
       }
       expect(binding!.tools.map(tool => tool.tool).sort()).toEqual([...(doc.editor?.tools ?? [])].sort());
-      if (pid === 'kakuro') expect(binding!.tools.filter(tool => !tool.targets.length))
-        .toEqual([{ tool: 'outside-sum', targets: [] }]);
+      expect(binding!.tools.filter(tool => !tool.targets.length)).toEqual([]);
+      if (pid === 'kakuro') expect(binding!.tools.find(tool => tool.tool === 'outside-sum')?.targets)
+        .toEqual(['kakuro.clue-cells']);
       if (pid === 'sudoku') expect(binding!.solver).toBeNull();
     }
   });
