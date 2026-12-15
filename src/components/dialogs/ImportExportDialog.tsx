@@ -1,3 +1,5 @@
+import { workerBoard } from '../../solver/workerBoard';
+import { projectBoardReferences } from '../../utils/referenceModeMigration';
 import { captureConstraintSettings } from '../../utils/constraintPersistence';
 /**
  * Import/Export Dialog Component
@@ -12,7 +14,7 @@ import { captureConstraintSettings } from '../../utils/constraintPersistence';
 import React, { useState, useCallback, useRef } from 'react';
 import { captureTopologySettings } from '../../utils/topologyPersistence';
 import type { PenpaExportData } from '../../utils/penpaSerializer';
-import { parsePuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle, type PuzzlinkData } from '../../utils/penpaCompat';
+import { exportToPenpaFormat, parsePuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle, type PuzzlinkData } from '../../utils/penpaCompat';
 import {
   exportToJson,
   exportSvgToPng,
@@ -202,23 +204,11 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     try {
       switch (exportFormat) {
         case 'penpa': {
-          const penpaData: PenpaExportData = {
-            gridtype: gridConfig.gridType === 'square' ? 'square' : gridConfig.gridType as any,
-            nx: gridConfig.cols,
-            ny: gridConfig.rows,
-            space: [
-              gridConfig.marginTop,
-              gridConfig.marginRight,
-              gridConfig.marginBottom,
-              gridConfig.marginLeft,
-            ],
-            // Convert puzzle state to Penpa format
-            pu_q: convertStateToPenpa(puzzleState.problem),
-            pu_a: convertStateToPenpa(puzzleState.answer),
-          };
-
-          const { generatePenpaUrl } = await import('../../utils/penpaSerializer');
-          const url = generatePenpaUrl('https://swaroopg92.github.io/penpa-edit/', penpaData);
+          const input = { grid: gridConfig, puzzle: puzzleState, topology, useTopology };
+          const view = useTopology ? projectBoardReferences(input, false) : input;
+          const encoded = exportToPenpaFormat(view.grid, view.puzzle);
+          if (!encoded) throw new Error('Could not convert this board to Penpa');
+          const url = `https://swaroopg92.github.io/penpa-edit/?m=edit&p=${encoded}`;
           setExportUrl(url);
           onExport?.('penpa', url);
           setSuccess('Penpa URL generated!');
@@ -229,7 +219,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           if (!puzzlinkType) {
             throw new Error('puzz.link export is available only for supported constraint presets');
           }
-          const url = generatePuzzlinkUrl(puzzlinkType, gridConfig, puzzleState.problem);
+          const view = workerBoard({ grid: gridConfig, puzzle: puzzleState, topology, useTopology, currentSchemaId });
+          const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
           setExportUrl(url);
           onExport?.('puzzlink', url);
           setSuccess('puzz.link URL generated!');
@@ -426,67 +417,6 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     </div>
   );
 };
-
-/**
- * Convert PuzzleKit state to Penpa puzzle data format
- */
-function convertStateToPenpa(elements: PuzzleState['problem']): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  // Convert surfaces
-  if (Object.keys(elements.surfaces).length > 0) {
-    const surface: Record<string, number> = {};
-    for (const [id, el] of Object.entries(elements.surfaces)) {
-      // Convert cell ID to Penpa index (simplified)
-      surface[el.cellId] = parseInt(el.color.replace('#', ''), 16) || 1;
-    }
-    result.surface = surface;
-  }
-
-  // Convert lines
-  const cellLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'cell');
-  if (cellLines.length > 0) {
-    const line: Record<string, number> = {};
-    cellLines.forEach((el) => {
-      if (!el.from || !el.to) return;
-      const key = `${el.from},${el.to}`;
-      line[key] = 1; // Style
-    });
-    result.line = line;
-  }
-
-  // Convert edges
-  const edgeLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'edge');
-  if (edgeLines.length > 0) {
-    const lineE: Record<string, number> = {};
-    edgeLines.forEach((el) => {
-      if (!el.from || !el.to) return;
-      const key = `${el.from},${el.to}`;
-      lineE[key] = 1;
-    });
-    result.lineE = lineE;
-  }
-
-  // Convert numbers
-  if (Object.keys(elements.numbers).length > 0) {
-    const number: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.numbers)) {
-      number[el.cellId] = [el.value, 1, '1']; // [value, style, color]
-    }
-    result.number = number;
-  }
-
-  // Convert symbols
-  if (Object.keys(elements.symbols).length > 0) {
-    const symbol: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.symbols)) {
-      symbol[el.cellId] = [el.symbolType, 1]; // [type, style]
-    }
-    result.symbol = symbol;
-  }
-
-  return result;
-}
 
 const styles: Record<string, React.CSSProperties> = {
   overlay: {

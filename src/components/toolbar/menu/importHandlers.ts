@@ -1,3 +1,4 @@
+import { workerBoard } from '../../../solver/workerBoard';
 /**
  * Import handlers for MenuBar
  * Handles JSON, Penpa URL, and puzz.link imports
@@ -117,8 +118,6 @@ export const createImportHandlers = (options: ImportHandlersOptions) => {
   const {
     store,
     modalStore,
-    grid,
-    puzzle,
     setActiveMenu,
     setCurrentSchemaId,
     t,
@@ -235,18 +234,27 @@ export const createImportHandlers = (options: ImportHandlersOptions) => {
     });
   };
 
-  const handleExportPuzzlink = () => {
+  const handleExportPuzzlink = async () => {
     const puzzleType = prompt('Enter puzzle type (e.g., sudoku, nurikabe, edit):', 'edit');
     if (!puzzleType) return;
 
-    const url = generatePuzzlinkUrl(grid, puzzle, puzzleType);
-    navigator.clipboard.writeText(url).then(() => {
+    try {
+      const state = store.getState();
+      const view = workerBoard(state);
+      const url = generatePuzzlinkUrl(view.grid, { ...state.puzzle, problem: view.problem }, puzzleType);
+      await navigator.clipboard.writeText(url);
       showAlert({
         title: t('share.copied'),
         message: t('share.copied'),
         variant: 'success',
       });
-    });
+    } catch (error) {
+      showAlert({
+        title: t('file.exportPuzzlink'),
+        message: error instanceof Error ? error.message : t('error.invalidFile'),
+        variant: 'error',
+      });
+    }
     setActiveMenu(null);
   };
 
