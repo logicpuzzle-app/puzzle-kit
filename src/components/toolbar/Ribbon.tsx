@@ -12,10 +12,9 @@ import { useBoardSolver } from '../../rule-kit/useBoardSolver';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
-import { ToolCategory, toDataLayer } from '../../types';
 import { ConstraintSubCategory, InputModeType } from '../../store/slices/types';
 import { constraintCatalog } from '../../constraints';
-import type { ConstraintSchema, InputMode } from '../../constraints';
+import type { InputMode } from '../../constraints';
 import { hexToClosestPenpaLegacyIndex, normalizeMulticolorSlots } from '../../utils/multicolor';
 
 // Import sub-components
@@ -63,12 +62,10 @@ export const Ribbon: React.FC = () => {
     setGridSubTab,
     // Constraint state
     currentSchemaId,
-    setCurrentSchemaId,
     constraintSubCategory,
     setConstraintSubCategory,
     // Input mode state
     currentInputMode,
-    savedInputModes,
     setInputMode,
     // Trial mode state
     trialStage,
@@ -76,7 +73,6 @@ export const Ribbon: React.FC = () => {
     acceptTrial,
     rejectTrial,
     rejectCurrentTrial,
-    isInTrial,
     getCurrentTrialColor,
     // Validation
     checkAnswer,
@@ -84,7 +80,6 @@ export const Ribbon: React.FC = () => {
     clearLayer,
     // Puzzle state
     // Solver mode state
-    isSolverMode,
     isSolving,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
