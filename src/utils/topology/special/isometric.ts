@@ -21,7 +21,7 @@
  */
 
 import type { GridConfig, Point } from '../../../types';
-import type { GridTopology, CellDefinition } from '../types';
+import type { GridTopology, CellDefinition, TopologyVertex, TopologyEdge, TopologyCell } from '../types';
 import { buildTopologyFromCells } from '../builder';
 
 /**
@@ -40,19 +40,19 @@ export function applyIsometricTransform(base: GridTopology): GridTopology {
   });
 
   // 1. Transform Vertices
-  const newVertices = new Map<string, any>();
+  const newVertices = new Map<string, TopologyVertex>();
   base.vertices.forEach((v, key) => {
     newVertices.set(key, { ...v, position: transform(v.position) });
   });
 
   // 2. Transform Cells (Centers)
-  const newCells = new Map<string, any>();
+  const newCells = new Map<string, TopologyCell>();
   base.cells.forEach((cell, key) => {
     newCells.set(key, { ...cell, center: transform(cell.center) });
   });
 
   // 3. Transform Edges (Midpoints)
-  const newEdges = new Map<string, any>();
+  const newEdges = new Map<string, TopologyEdge>();
   base.edges.forEach((edge, key) => {
     const v1 = newVertices.get(edge.startVertex)!;
     const v2 = newVertices.get(edge.endVertex)!;
@@ -79,13 +79,13 @@ export function applyIsometricTransform(base: GridTopology): GridTopology {
   // 5. Shift Everything by Offset (Padding)
   const shiftPoint = (p: Point) => ({ x: p.x + offsetX, y: p.y + offsetY });
 
-  const shiftedVertices = new Map<string, any>();
+  const shiftedVertices = new Map<string, TopologyVertex>();
   newVertices.forEach((v, k) => shiftedVertices.set(k, { ...v, position: shiftPoint(v.position) }));
 
-  const shiftedCells = new Map<string, any>();
+  const shiftedCells = new Map<string, TopologyCell>();
   newCells.forEach((c, k) => shiftedCells.set(k, { ...c, center: shiftPoint(c.center) }));
 
-  const shiftedEdges = new Map<string, any>();
+  const shiftedEdges = new Map<string, TopologyEdge>();
   newEdges.forEach((e, k) => shiftedEdges.set(k, { ...e, midpoint: shiftPoint(e.midpoint) }));
 
   const contentWidth = maxX - minX;
@@ -103,9 +103,9 @@ export function applyIsometricTransform(base: GridTopology): GridTopology {
 
   return {
     ...base,
-    cells: shiftedCells as unknown as GridTopology['cells'],
-    vertices: shiftedVertices as unknown as GridTopology['vertices'],
-    edges: shiftedEdges as unknown as GridTopology['edges'],
+    cells: shiftedCells,
+    vertices: shiftedVertices,
+    edges: shiftedEdges,
     bounds,
   };
 }
@@ -269,17 +269,17 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
   const shift = (p: Point): Point => ({ x: p.x + offsetX, y: p.y + offsetY });
 
   // Apply Shift to All Components
-  const finalVertices = new Map<string, any>();
+  const finalVertices = new Map<string, TopologyVertex>();
   rawTopology.vertices.forEach((v, k) => {
     finalVertices.set(k, { ...v, position: shift(v.position) });
   });
 
-  const finalCells = new Map<string, any>();
+  const finalCells = new Map<string, TopologyCell>();
   rawTopology.cells.forEach((c, k) => {
     finalCells.set(k, { ...c, isometricFace: cellFaces.get(k), center: shift(c.center) });
   });
 
-  const finalEdges = new Map<string, any>();
+  const finalEdges = new Map<string, TopologyEdge>();
   rawTopology.edges.forEach((e, k) => {
     finalEdges.set(k, { ...e, midpoint: shift(e.midpoint) });
   });
@@ -300,9 +300,9 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
 
   return {
     ...rawTopology,
-    vertices: finalVertices as unknown as GridTopology['vertices'],
-    cells: finalCells as unknown as GridTopology['cells'],
-    edges: finalEdges as unknown as GridTopology['edges'],
+    vertices: finalVertices,
+    cells: finalCells,
+    edges: finalEdges,
     bounds,
   };
 }

@@ -4,18 +4,6 @@ import { buildTopologyFromCells } from './builder';
 import { calculateCentroid } from './helpers';
 import { legacyMergeBoundary } from './legacyMergeWalk';
 
-function sortVerticesClockwise(vertices: TopologyVertex[]): TopologyVertex[] {
-  const centroid = vertices.reduce(
-    (acc, v) => ({ x: acc.x + v.position.x / vertices.length, y: acc.y + v.position.y / vertices.length }),
-    { x: 0, y: 0 }
-  );
-  return [...vertices].sort(
-    (a, b) =>
-      Math.atan2(a.position.y - centroid.y, a.position.x - centroid.x) -
-      Math.atan2(b.position.y - centroid.y, b.position.x - centroid.x)
-  );
-}
-
 function convexHull(points: Point[]): Point[] {
   const unique = new Map<string, Point>();
   points.forEach(p => unique.set(`${Math.round(p.x * 1000)},${Math.round(p.y * 1000)}`, p));

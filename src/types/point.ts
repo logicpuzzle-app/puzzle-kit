@@ -394,7 +394,7 @@ export function findCellAtPosition(
   y: number,
   grid: GridPoints
 ): number | null {
-  const { size, border, nx0, ny0, nx, ny } = grid;
+  const { size, border, nx0, nx, ny } = grid;
 
   // Calculate grid coordinates
   const col = Math.floor(x / size) - border;

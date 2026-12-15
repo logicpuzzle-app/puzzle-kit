@@ -180,7 +180,7 @@ export function findNearestTriangleCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
 
   // Approximate position
@@ -221,7 +221,7 @@ export function findNearestTriangleCell(
 }
 
 export function getTriangleGridDimensions(grid: GridConfig): { width: number; height: number } {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
 
   return {
@@ -282,8 +282,7 @@ export function findNearestPyramidCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cellSize, outerPadding } = grid;
-  const { width, height } = getTriangleSize(cellSize);
+  const { rows, cellSize } = grid;
 
   let bestCell: { row: number; col: number } | null = null;
   let bestDist = Infinity;
