@@ -1,3 +1,4 @@
+import { getEdgeBetweenVertices } from './gridTopology';
 import { gridSlots } from './gridReferences';
 import { decodePenpaBattleship } from './penpaBattleship';
 import pako from 'pako';
@@ -470,13 +471,12 @@ function convertPenpaToPuzzleKit(penpa: PenpaData): PuzzlinkData {
   // Check if this is a Penrose P3 grid
   const isPenroseP3 = penpa.gridtype === 'penrose_P3';
 
-  let topology: GridTopology | undefined;
-  let centerlist: number[] | undefined;
+  let penrose: ReturnType<typeof penroseP3FromPenpa> | undefined;
 
   if (isPenroseP3) {
     // Generate Penrose P3 topology using the same algorithm as Penpa
     // For Penrose: nx = side, ny = order
-    const penroseResult = penroseP3FromPenpa(
+    penrose = penroseP3FromPenpa(
       penpa.nx || 5,
       penpa.ny || 5,
       cellSize,
@@ -485,20 +485,7 @@ function convertPenpaToPuzzleKit(penpa: PenpaData): PuzzlinkData {
         variation: penpa.penroseVariation ?? 0.001,
       }
     );
-    topology = penroseResult.topology;
-    // IMPORTANT: penroseP3GridToTopology assigns `cell-r-c` IDs based on a position-sorted centerlist.
-    // Use the same ordering here so imported elements land in the correct tiles.
-    centerlist = [...penroseResult.centerlist].sort((a, b) => {
-      const pa = penroseResult.points[a];
-      const pb = penroseResult.points[b];
-      const dy = pa.y - pb.y;
-      if (Math.abs(dy) > 0.1) return dy;
-      return pa.x - pb.x;
-    });
-
-    // Penpa's nx/ny aren't rectangular dimensions for Penrose; build a pseudo-grid
-    // large enough to map every centerlist index to a unique `cell-r-c` ID.
-    rows = Math.ceil(centerlist.length / cols);
+    rows = Math.ceil(penrose.topology.cells.size / cols);
   }
 
   const grid: GridConfig = {
@@ -545,21 +532,18 @@ function convertPenpaToPuzzleKit(penpa: PenpaData): PuzzlinkData {
     answer: createEmptyElements(),
   };
 
-  // Use the generated centerlist for Penrose P3, or the one from penpa data
-  const effectiveCenterlist = centerlist || penpa.centerlist;
-
   // Convert problem layer (pu_q)
   if (penpa.pu_q) {
-    convertPenpaLayer(penpa.pu_q, state.problem, grid, 'problem', penpa.gridtype, effectiveCenterlist);
+    convertPenpaLayer(penpa.pu_q, state.problem, grid, 'problem', penpa.gridtype, penpa.centerlist, penrose);
   }
 
   // Convert answer layer (pu_a)
   if (penpa.pu_a) {
-    convertPenpaLayer(penpa.pu_a, state.answer, grid, 'answer', penpa.gridtype, effectiveCenterlist);
+    convertPenpaLayer(penpa.pu_a, state.answer, grid, 'answer', penpa.gridtype, penpa.centerlist, penrose);
   }
 
   const normalizedState = mergeDirectionalCluesIntoNumbers(state);
-  return { grid, state: normalizedState, topology };
+  return { grid, state: normalizedState, topology: penrose?.topology };
 }
 
 /**
@@ -571,59 +555,33 @@ function convertPenpaLayer(
   grid: GridConfig,
   layer: 'problem' | 'answer',
   gridType?: string,
-  centerlist?: number[]
+  centerlist?: number[],
+  penrose?: ReturnType<typeof penroseP3FromPenpa>,
 ): void {
   const { cols, rows } = grid;
   const width = cols + 4;
 
-  // For non-square grids (Penrose, hex, etc.), create a mapping from Penpa indices to sequential cell positions
-  // Collect all unique indices from the puzzle data and sort them
-  const isNonSquareGrid = gridType && gridType !== 'square' && !gridType.startsWith('sudoku');
-
-  // Build index mapping for non-square grids
-  let indexMapping: Map<number, { row: number; col: number }> | null = null;
-  if (isNonSquareGrid) {
-    // Collect all unique cell indices from all elements
-    const allIndices = new Set<number>();
-    if (pu.surface) Object.keys(pu.surface).forEach(k => allIndices.add(parseInt(k)));
-    if (pu.number) Object.keys(pu.number).forEach(k => allIndices.add(parseInt(k)));
-    if (pu.symbol) Object.keys(pu.symbol).forEach(k => allIndices.add(parseInt(k)));
-    if (pu.numberS) Object.keys(pu.numberS).forEach(k => allIndices.add(parseInt(k)));
-
-    // Use centerlist if available, otherwise use sorted indices
-    const sortedIndices = centerlist && centerlist.length > 0
-      ? centerlist
-      : Array.from(allIndices).sort((a, b) => a - b);
-
-    // Map indices to grid positions sequentially
-    indexMapping = new Map();
-    sortedIndices.forEach((idx, i) => {
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-      if (row < rows && col < cols) {
-        indexMapping!.set(idx, { row, col });
-      }
-    });
-  }
-
-  // Convert point index to row/col
-  // Penpa uses a linear index with padding
-  const indexToRowCol = (index: number): { row: number; col: number } | null => {
-    // Use mapping for non-square grids
-    if (indexMapping) {
-      return indexMapping.get(index) || null;
+  const slots = gridSlots(grid);
+  const nonSquare = gridType && gridType !== 'square' && !gridType.startsWith('sudoku');
+  // External indices are meaningful only within this import. Sparse notes in
+  // a layer cannot define the order of cells in the other layer.
+  const declared = new Map<number, number>();
+  if (nonSquare && !penrose) centerlist?.forEach((point, slot) => {
+    if (declared.has(point)) throw new Error('Duplicate Penpa cell');
+    declared.set(point, slot);
+  });
+  const indexToCell = (index: number) => {
+    if (penrose) {
+      const id = penpaIndexToCellId(index, penrose);
+      const location = id === null ? undefined : penrose.topology.cells.get(id)?.index;
+      return id !== null && location ? { id, row: location[0], col: location[1] } : null;
     }
-
-    // Penpa's point numbering includes margin cells
-    // The formula depends on grid type, but for standard square:
-    // point = (row + 2) * (cols + 4) + (col + 2)
-    const row = Math.floor(index / width) - 2;
-    const col = (index % width) - 2;
-
-    if (row >= 0 && row < rows && col >= 0 && col < cols) {
-      return { row, col };
-    }
-    return null;
+    const slot = nonSquare ? declared.get(index) : index;
+    if (slot === undefined) return null;
+    const row = nonSquare ? Math.floor(slot / cols) : Math.floor(slot / width) - 2;
+    const col = nonSquare ? slot % cols : slot % width - 2;
+    if (row < 0 || row >= rows || col < 0 || col >= cols) return null;
+    return { id: slots.cell(row, col), row, col };
   };
 
   // Parse a line/edge key "from,to" to get two indices
@@ -644,12 +602,12 @@ function convertPenpaLayer(
   if (pu.surface) {
     Object.entries(pu.surface).forEach(([indexStr, colorIndex]) => {
       const index = parseInt(indexStr);
-      const pos = indexToRowCol(index);
+      const pos = indexToCell(index);
       if (pos) {
         const id = `surface-${pos.row}-${pos.col}`;
         elements.surfaces[id] = {
           id,
-          cellId: `cell-${pos.row}-${pos.col}`,
+          cellId: pos.id,
           color: surfaceColorMap[colorIndex] || PenpaColors.GREY,
           layer,
         };
@@ -661,7 +619,7 @@ function convertPenpaLayer(
   if (pu.number) {
     Object.entries(pu.number).forEach(([indexStr, data]) => {
       const index = parseInt(indexStr);
-      const pos = indexToRowCol(index);
+      const pos = indexToCell(index);
       if (pos && Array.isArray(data) && data.length >= 1) {
         const id = `number-${pos.row}-${pos.col}`;
         const value = String(data[0]);
@@ -690,7 +648,7 @@ function convertPenpaLayer(
 
         elements.numbers[id] = {
           id,
-          cellId: `cell-${pos.row}-${pos.col}`,
+          cellId: pos.id,
           value,
           size,
           position,
@@ -702,7 +660,7 @@ function convertPenpaLayer(
   }
 
   // Convert Yajilin-style directional numbers (qdir/qnum)
-  if (pu.qdir && pu.qnum) {
+  if (!nonSquare && pu.qdir && pu.qnum) {
     const height = pu.qdir.length;
     const width = height > 0 ? pu.qdir[0].length : grid.cols;
     for (let y = 0; y < height; y++) {
@@ -714,7 +672,7 @@ function convertPenpaLayer(
           elements.directionalClues = elements.directionalClues || {};
           elements.directionalClues[id] = {
             id,
-            cellId: `cell-${y}-${x}`,
+            cellId: slots.cell(y, x),
             cell: y * width + x,
             direction: dir as 1 | 2 | 3 | 4,
             value: num as number,
@@ -731,15 +689,15 @@ function convertPenpaLayer(
       const parsed = parseLineKey(key);
       if (!parsed) return;
 
-      const fromPos = indexToRowCol(parsed.from);
-      const toPos = indexToRowCol(parsed.to);
+      const fromPos = indexToCell(parsed.from);
+      const toPos = indexToCell(parsed.to);
 
       if (fromPos && toPos) {
         const id = `line-${fromPos.row}-${fromPos.col}-${toPos.row}-${toPos.col}`;
         elements.lines[id] = {
           id,
-          from: `cell-${fromPos.row}-${fromPos.col}`,
-          to: `cell-${toPos.row}-${toPos.col}`,
+          from: fromPos.id, fromType: 'cell', lineTarget: 'cell',
+          to: toPos.id, toType: 'cell',
           style: 'solid',
           thickness: 'normal',
           color: lineColorMap[colorIndex] || PenpaColors.BLACK,
@@ -749,87 +707,35 @@ function convertPenpaLayer(
     });
   }
 
-  // Convert edges (vertex-to-vertex / lineE)
-  if (pu.lineE) {
-    Object.entries(pu.lineE).forEach(([key, colorIndex]) => {
-      const parsed = parseLineKey(key);
-      if (!parsed) return;
-
-      // Vertices use the same index system in Penpa
-      const fromRow = Math.floor(parsed.from / width) - 2;
-      const fromCol = (parsed.from % width) - 2;
-      const toRow = Math.floor(parsed.to / width) - 2;
-      const toCol = (parsed.to % width) - 2;
-
-      // Check bounds (vertices can be at row/col boundaries)
-      if (fromRow >= 0 && fromRow <= grid.rows && fromCol >= 0 && fromCol <= grid.cols &&
-          toRow >= 0 && toRow <= grid.rows && toCol >= 0 && toCol <= grid.cols) {
-        const edgeId = fromRow === toRow
-          ? `edge-h-${fromRow}-${Math.min(fromCol, toCol)}`
-          : fromCol === toCol
-            ? `edge-v-${Math.min(fromRow, toRow)}-${fromCol}`
-            : undefined;
-        if (!edgeId) return;
-        const id = `edge-${edgeId}`;
-        elements.lines[id] = {
-          id,
-          from: `vertex-${fromRow}-${fromCol}`,
-          to: `vertex-${toRow}-${toCol}`,
-          edgeId,
-          lineTarget: 'edge',
-          style: 'solid',
-          thickness: 'normal',
-          color: lineColorMap[colorIndex] || PenpaColors.BLACK,
-          layer,
-        };
-      }
-    });
-  }
-
-  // Convert walls
-  if (pu.wall) {
-    Object.entries(pu.wall).forEach(([key, colorIndex]) => {
-      const parsed = parseLineKey(key);
-      if (!parsed) return;
-
-      const fromRow = Math.floor(parsed.from / width) - 2;
-      const fromCol = (parsed.from % width) - 2;
-      const toRow = Math.floor(parsed.to / width) - 2;
-      const toCol = (parsed.to % width) - 2;
-
-      // Determine if horizontal or vertical wall
-      if (fromRow === toRow) {
-        // Horizontal wall
-        const row = fromRow;
-        const col = Math.min(fromCol, toCol);
-        const edgeId = `edge-h-${row}-${col}`;
-        const id = `wall-${edgeId}`;
-        elements.lines[id] = {
-          id,
-          edgeId,
-          lineTarget: 'wall',
-          style: 'solid',
-          thickness: 'thick',
-          color: lineColorMap[colorIndex] || PenpaColors.BLACK,
-          layer,
-        };
-      } else if (fromCol === toCol) {
-        // Vertical wall
-        const row = Math.min(fromRow, toRow);
-        const col = fromCol;
-        const edgeId = `edge-v-${row}-${col}`;
-        const id = `wall-${edgeId}`;
-        elements.lines[id] = {
-          id,
-          edgeId,
-          lineTarget: 'wall',
-          style: 'solid',
-          thickness: 'thick',
-          color: lineColorMap[colorIndex] || PenpaColors.BLACK,
-          layer,
-        };
-      }
-    });
+  // A wall and a line on the same edge are different annotation types.
+  const edgeAt = ({ from, to }: { from: number; to: number }) => {
+    if (penrose) {
+      const a = penrose.vertexIds.get(from), b = penrose.vertexIds.get(to);
+      if (a === undefined || b === undefined) return null;
+      const key = getEdgeBetweenVertices(penrose.topology, a, b);
+      return key === null || key === undefined ? null : { edgeId: key, from: a, to: b };
+    }
+    if (nonSquare) return null;
+    const r = Math.floor(from / width) - 2, c = from % width - 2;
+    const y = Math.floor(to / width) - 2, x = to % width - 2;
+    if (r < 0 || r > rows || y < 0 || y > rows || c < 0 || c > cols || x < 0 || x > cols ||
+        Math.abs(y - r) + Math.abs(x - c) !== 1) return null;
+    return { edgeId: slots.edge(y === r ? 'h' : 'v', Math.min(r, y), Math.min(c, x)),
+      from: slots.vertex(r, c), to: slots.vertex(y, x) };
+  };
+  for (const [source, target] of [[pu.lineE, 'edge'], [pu.wall, 'wall']] as const) {
+    for (const [key, color] of Object.entries(source ?? {})) {
+      const pair = parseLineKey(key);
+      const resolved = pair && edgeAt(pair);
+      if (!resolved) continue;
+      const id = `${target}-${resolved.edgeId}`;
+      elements.lines[id] = {
+        id, edgeId: resolved.edgeId, lineTarget: target,
+        ...(target === 'edge' && { from: resolved.from, to: resolved.to, fromType: 'vertex', toType: 'vertex' }),
+        style: 'solid', thickness: target === 'edge' ? 'normal' : 'thick',
+        color: lineColorMap[color] || PenpaColors.BLACK, layer,
+      };
+    }
   }
 
   // Convert symbols
@@ -848,7 +754,7 @@ function convertPenpaLayer(
 
     Object.entries(pu.symbol).forEach(([indexStr, data]) => {
       const index = parseInt(indexStr);
-      const pos = indexToRowCol(index);
+      const pos = indexToCell(index);
       if (pos && Array.isArray(data) && data.length >= 2) {
         const id = `symbol-${pos.row}-${pos.col}`;
         const styleNum = data[0] as number;
@@ -857,7 +763,7 @@ function convertPenpaLayer(
 
         elements.symbols[id] = {
           id,
-          cellId: `cell-${pos.row}-${pos.col}`,
+          cellId: pos.id,
           symbolType,
           size: 'medium',
           rotation: 0,
@@ -877,10 +783,9 @@ function convertPenpaLayer(
         const points: string[] = [];
 
         for (const pointIndex of thermoPoints) {
-          const pos = indexToRowCol(pointIndex);
-          if (pos) {
-            points.push(`cell-${pos.row}-${pos.col}`);
-          }
+          const pos = indexToCell(pointIndex);
+          if (!pos) return;
+          points.push(pos.id);
         }
 
         if (points.length > 1) {
@@ -904,10 +809,9 @@ function convertPenpaLayer(
         const points: string[] = [];
 
         for (const pointIndex of arrowPoints) {
-          const pos = indexToRowCol(pointIndex);
-          if (pos) {
-            points.push(`cell-${pos.row}-${pos.col}`);
-          }
+          const pos = indexToCell(pointIndex);
+          if (!pos) return;
+          points.push(pos.id);
         }
 
         if (points.length > 1) {
@@ -931,10 +835,9 @@ function convertPenpaLayer(
         const cells: string[] = [];
 
         for (const cellIndex of cageData.cells) {
-          const pos = indexToRowCol(cellIndex);
-          if (pos) {
-            cells.push(`cell-${pos.row}-${pos.col}`);
-          }
+          const pos = indexToCell(cellIndex);
+          if (!pos) return;
+          cells.push(pos.id);
         }
 
         if (cells.length > 0) {
