@@ -17,10 +17,17 @@ import './rules.css';
 const params = new URLSearchParams(location.search);
 const requested = params.get('rule');
 
+function workspaceCache() {
+  return {
+    drafts: { current: new Map<string, RuntimeDraft>() },
+    sessions: new Map<string, RuleSession | DrawingSession>(),
+  };
+}
+
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
-  const { snapshot, busy, error, load, origin } = useRuleDatabase();
+  const { snapshot, revision, busy, error, load, origin } = useRuleDatabase();
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
@@ -29,8 +36,11 @@ export default function RuleDatabaseApp() {
   const [expanded, setExpanded] = useState(false);
   const [board, setBoard] = useState<{ session: RuleSession | DrawingSession; mode: BoardMode } | null>(null);
   const [program, setProgram] = useState<ProgramStart | null>(null);
-  const drafts = useRef(new Map<string, RuntimeDraft>());
-  const sessions = useRef(new Map<string, RuleSession | DrawingSession>());
+  // Keep the local workspace while a file is open. Separate imports may
+  // describe identical rules but their work in progress belongs to each file.
+  const [local] = useState(workspaceCache);
+  const { drafts, sessions } = useMemo(() =>
+    snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -128,9 +138,9 @@ export default function RuleDatabaseApp() {
     const native = binding?.solver === 'rule-engine' ? selected.program : undefined;
     const key = binding ? JSON.stringify([binding.schema.pid, example, native && constraintSetKey(native.constraints)]) :
       JSON.stringify([selected.key, lang, doc?.record?.corpusHash, doc?.ja, doc?.en]);
-    const session = sessions.current.get(key) ?? (binding ? createRuleSession(binding.schema, example, native) :
+    const session = sessions.get(key) ?? (binding ? createRuleSession(binding.schema, example, native) :
       createDrawingSession(manualSet(doc!, lang)));
-    sessions.current.set(key, session);
+    sessions.set(key, session);
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });
   }
@@ -245,7 +255,7 @@ export default function RuleDatabaseApp() {
             </ul>
           </div>
         </nav>
-        {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
+        {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang])}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
           branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram}
             branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :

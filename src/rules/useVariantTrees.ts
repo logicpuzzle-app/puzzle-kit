@@ -6,7 +6,9 @@ import type { RuleSnapshot } from './database';
 
 export function useVariantTrees(snapshot: RuleSnapshot) {
   const [drafts, setDrafts] = useState<VariantFile[]>([]);
-  const [fileDrafts, setFileDrafts] = useState<VariantFile[]>([]);
+  // Imports can share the same filename, corpus hash and records. Even the
+  // first render of a new file must see only drafts from this exact import.
+  const [fileDrafts, setFileDrafts] = useState<{ source: RuleSnapshot; files: VariantFile[] }>();
   const [status, setStatus] = useState<'loading' | 'local' | 'unavailable'>('loading');
   const imported = snapshot.source === 'file';
   const preview = useVariantPreview();
@@ -19,9 +21,10 @@ export function useVariantTrees(snapshot: RuleSnapshot) {
     }, () => { if (!stopped) setStatus('unavailable'); });
     return () => { stopped = true; };
   }, []);
-  useEffect(() => { setFileDrafts([]); }, [snapshot]);
-  const { rows, records } = useMemo(() => variantRecords(snapshot, imported ? fileDrafts : drafts),
-    [snapshot, imported, fileDrafts, drafts]);
+  const { rows, records } = useMemo(() => {
+    const files = fileDrafts?.source === snapshot ? fileDrafts.files : [];
+    return variantRecords(snapshot, imported ? files : drafts);
+  }, [snapshot, imported, fileDrafts, drafts]);
   const transfer = useMemo(() => {
     const file = !imported && preview.file;
     const target = file && records.get(file.root);
@@ -33,11 +36,16 @@ export function useVariantTrees(snapshot: RuleSnapshot) {
     } catch { return null; }
   }, [imported, preview.file, rows, records]);
   async function save(record: VariantRecord, tree?: VariantTree) {
-    if (status === 'loading') throw Error('loading');
+    if (!imported && status === 'loading') throw Error('loading');
     if (tree) checkVariantLinks(records, rows, tree);
     const file = imported || status === 'unavailable' ? tree && variantFile(tree, record.base) : await saveVariant(record, tree);
-    const update = imported ? setFileDrafts : setDrafts;
-    update(previous => [...previous.filter(d => d.root !== record.root), ...(file ? [file] : [])]);
+    const replace = (files: VariantFile[]) =>
+      [...files.filter(d => d.root !== record.root), ...(file ? [file] : [])];
+    if (imported) {
+      setFileDrafts(previous => ({
+        source: snapshot, files: replace(previous?.source === snapshot ? previous.files : []),
+      }));
+    } else setDrafts(replace);
   }
   return { rows, records, save, transfer, discard: preview.discard, previewError: preview.failed || transfer === null,
     status: imported ? 'file' as const : status };

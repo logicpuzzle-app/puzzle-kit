@@ -12,7 +12,7 @@ if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
 const installed = families.length > 0;
 
 export function useRuleDatabase() {
-  const [snapshot, setSnapshot] = useState<RuleSnapshot>(localPresets);
+  const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
   const [busy, setBusy] = useState(!!origin || installed);
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
@@ -49,11 +49,16 @@ export function useRuleDatabase() {
       } else {
         next = localPresets();
       }
-      if (!controller.signal.aborted) setSnapshot(attachRuntime(next, runtime));
+      if (!controller.signal.aborted) {
+        const snapshot = attachRuntime(next, runtime);
+        setCatalog(previous => ({ snapshot, revision: previous.revision + 1 }));
+      }
     } catch (err) {
       if (controller.signal.aborted) return;
       if (runtime && !file) {
-        setSnapshot(previous => previous.source === 'local' ? attachRuntime(previous, runtime) : previous);
+        setCatalog(previous => previous.snapshot.source === 'local'
+          ? { snapshot: attachRuntime(previous.snapshot, runtime), revision: previous.revision + 1 }
+          : previous);
       }
       const reason = err instanceof Error ? err.message : '';
       if (reason === 'size' || reason === 'noSnapshot') setError(reason);
@@ -68,5 +73,5 @@ export function useRuleDatabase() {
     return () => current.current?.abort();
   }, [load]);
 
-  return { origin, snapshot, busy, error, load };
+  return { origin, snapshot, revision, busy, error, load };
 }

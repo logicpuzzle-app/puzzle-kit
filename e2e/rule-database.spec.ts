@@ -67,10 +67,9 @@ test('optional runtime edits, validates and runs a renamed constraint set', asyn
   await expect(page.locator('#rule-heading')).toBeVisible();
 });
 
-test('a text-only record opens a drawing board with manual review and no automatic result', async ({ page }) => {
-  await open(page);
+async function importManual(page: Page, name = 'Manual example') {
   const record = {
-    id: 'rule-9999', name: 'Manual example', source: 'puzsq-rules', schemaVersion: '0.7.0', ja: null,
+    id: 'rule-9999', name, source: 'puzsq-rules', schemaVersion: '0.7.0', ja: null,
     en: 'Draw a line.\nLook at each cell.', corpusHash: 'a'.repeat(64), fetchedAt: '2026-01-01T00:00:00Z',
     drawing: { writes: 'lines', targets: ['cell'] },
   };
@@ -79,6 +78,31 @@ test('a text-only record opens a drawing board with manual review and no automat
   await page.locator('.rule-db-bar input[type=file]').setInputFiles({
     name: 'manual.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
   });
+  await expect(page.locator('#rule-heading')).toHaveText(name);
+}
+
+test('a new import closes the previous variant form even with the same filename, record and hash', async ({ page }) => {
+  await open(page);
+  await importManual(page);
+  await page.locator('.variant-head button[aria-expanded=false]').click();
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  const name = page.getByLabel('Variant name', { exact: true });
+  await name.fill('Previous file draft');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'manual.json', mimeType: 'application/json', buffer: Buffer.from('invalid'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(name).toHaveValue('Previous file draft');
+  await importManual(page, 'New example');
+  await expect(page.locator('.variant-form')).toHaveCount(0);
+  await expect(page.locator('.variant-head button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  await expect(name).toHaveValue('');
+});
+
+test('a text-only record opens a drawing board with manual review and no automatic result', async ({ page }) => {
+  await open(page);
+  await importManual(page);
   await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
   await expect(page.locator('#puzzle-canvas')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cell lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -90,6 +114,10 @@ test('a text-only record opens a drawing board with manual review and no automat
   await expect(page.locator('.manual-review summary')).toContainText('0 / 2');
   await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
   await expect(page.locator('#rule-heading')).toHaveText('Manual example');
+  await importManual(page, 'New example');
+  await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
+  await expect(page.locator('.rule-workspace-bar strong')).toHaveText('New example');
+  await expect(page.getByRole('button', { name: 'Cell lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('an installed data-only set can edit its clues and solve its example', async ({ page }) => {

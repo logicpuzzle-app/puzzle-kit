@@ -1,4 +1,6 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
+import { useVariantTrees } from '../rules/useVariantTrees';
 import {
   putVariant, readRuleVariants, readVariantFile, readVariantTrees, removeVariant, variantBranches,
   variantDraft, variantFile, variantSubtree, type RuleVariant,
@@ -89,4 +91,27 @@ it('keeps the common implementation out of reverse links to specific database re
   const { records: linked } = variantRecords(snapshot([{ ...a, target: 'rule-0021' }, group]), []);
   expect(variantParents(linked, row('rule-0021', 'custom'))).toHaveLength(1);
   expect(variantParents(linked, row('rule-0022', 'custom'))).toEqual([]);
+});
+
+it('never renders a previous import’s drafts in a new file sharing the same name and record ID', async () => {
+  const file = (): RuleSnapshot => ({ ...snapshot([]), source: 'file', filename: 'rules.json' });
+  const previous = file(), next = file();
+  const renders: string[][] = [];
+  const hook = renderHook((source: RuleSnapshot) => {
+    const state = useVariantTrees(source);
+    if (source === next) renders.push(state.records.get(root)!.nodes.map(node => node.id));
+    return state;
+  }, { initialProps: snapshot() });
+  try {
+    await waitFor(() => expect(hook.result.current.status).not.toBe('loading'));
+    hook.rerender(previous);
+    const state = hook.result.current;
+    await act(() => state.save(state.records.get(root)!, { root, nodes: [group] }));
+    expect(hook.result.current.records.get(root)!.nodes).toEqual([group]);
+    hook.rerender(next);
+    expect(renders.length).toBeGreaterThan(0);
+    for (const ids of renders) expect(ids).toEqual([]);
+  } finally {
+    hook.unmount();
+  }
 });
