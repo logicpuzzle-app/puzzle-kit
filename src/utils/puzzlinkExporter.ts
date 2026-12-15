@@ -138,7 +138,6 @@ function playableIndex(grid: GridConfig, id: string) {
 }
 
 function collectNumberClues(grid: GridConfig, problem: PuzzleState['problem']): Map<number, number> {
-  const width = grid.cols;
   const clues = new Map<number, number>();
 
   const directionalNumbers = getDirectionalCluesFromElements(problem);
