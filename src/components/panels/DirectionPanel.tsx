@@ -228,49 +228,6 @@ export const DirectionPanel: React.FC = () => {
     }
   }, [directionAngles, toolSettings.multiDirectionAngles, toolSettings.multiDirections, setToolSettings]);
 
-  // Detect selection pattern from current multiDirections
-  const detectSelectionPattern = useCallback((dirs: boolean[]): 'all' | 'none' | 'edges' | 'vertices' | 'custom' => {
-    if (dirs.length === 0) return 'edges'; // Default to edges for empty
-    const allSelected = dirs.every(d => d);
-    const noneSelected = dirs.every(d => !d);
-    const edgesOnly = dirs.every((d, i) => d === (i % 2 === 0));
-    const verticesOnly = dirs.every((d, i) => d === (i % 2 === 1));
-
-    if (allSelected) return 'all';
-    if (noneSelected) return 'none';
-    if (edgesOnly) return 'edges';
-    if (verticesOnly) return 'vertices';
-    return 'custom';
-  }, []);
-
-  // Apply selection pattern to new direction count
-  const applySelectionPattern = useCallback((pattern: 'all' | 'none' | 'edges' | 'vertices' | 'custom', count: number): boolean[] => {
-    switch (pattern) {
-      case 'all':
-        return Array(count).fill(true);
-      case 'none':
-        return Array(count).fill(false);
-      case 'edges':
-        return Array(count).fill(false).map((_, i) => i % 2 === 0);
-      case 'vertices':
-        return Array(count).fill(false).map((_, i) => i % 2 === 1);
-      default:
-        // For custom, default to edges
-        return Array(count).fill(false).map((_, i) => i % 2 === 0);
-    }
-  }, []);
-
-  // Track previous pattern to preserve across cell changes
-  const prevPatternRef = React.useRef<'all' | 'none' | 'edges' | 'vertices' | 'custom'>('edges');
-
-  // Update pattern ref when multiDirections changes (but don't trigger effect)
-  React.useEffect(() => {
-    const dirs = toolSettings.multiDirections || [];
-    if (dirs.length > 0) {
-      prevPatternRef.current = detectSelectionPattern(dirs);
-    }
-  }, [toolSettings.multiDirections, detectSelectionPattern]);
-
   // When cursor cell changes, load existing symbol state (don't auto-place)
   // Only runs when in direction sub-mode
   React.useEffect(() => {
@@ -415,7 +372,7 @@ export const DirectionPanel: React.FC = () => {
       color: toolSettings.color,
       layer: dataLayer,
     });
-  }, [cursorCell, arrowMode, activeLayer, editableLayer, puzzle, toolSettings.currentTool, toolSettings.symbolSize, toolSettings.color, setToolSettings, addSymbol, removeSymbol]);
+  }, [cursorCell, arrowMode, editableLayer, puzzle, toolSettings.currentTool, toolSettings.symbolSize, toolSettings.color, setToolSettings, addSymbol, removeSymbol]);
 
   // Find closest angle index for current rotation
   const getClosestAngleIndex = (): number => {
@@ -523,7 +480,7 @@ export const DirectionPanel: React.FC = () => {
         });
       }
     }
-  }, [cursorCell, activeLayer, editableLayer, puzzle, arrowMode, toolSettings, addSymbol, removeSymbol, directionAngles]);
+  }, [cursorCell, editableLayer, puzzle, arrowMode, toolSettings, addSymbol, removeSymbol, directionAngles]);
 
   // Size edits are explicit in SymbolSizePanel; changing the placement default
   // must not silently replace a different symbol at the cursor.

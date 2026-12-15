@@ -98,11 +98,6 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
     currentSchema?.problem.some(rule => rule.states?.includes('?')));
 
-  // Check if we're in regular number mode (for non-constraint number input)
-  const isRegularNumberMode = toolSettings.currentTool.startsWith('number') &&
-    toolSettings.currentTool !== 'number-directional' &&
-    !isDirectionalMode;
-
   const dataLayer = editableLayer ?? toDataLayer(effectiveLayer);
 
   const isDirecType = currentInputMode === 'direc' ||
@@ -333,7 +328,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
     const next = moveSelection(numberSelection, delta);
     if (!next || next.cellId === numberSelection.cellId) return;
     setNumberSelection(next);
-  }, [grid.cols, grid.rows, isNonNumericDisabled, numberSelection, panelMode, setNumberSelection, wordDirection, moveSelection]);
+  }, [isNonNumericDisabled, numberSelection, panelMode, setNumberSelection, wordDirection, moveSelection]);
 
   useEffect(() => {
     if (!onLayoutChange) return;
