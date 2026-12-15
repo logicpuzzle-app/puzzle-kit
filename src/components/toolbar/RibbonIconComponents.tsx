@@ -145,25 +145,6 @@ export const ConstraintIcon: React.FC<{ size?: number; className?: string }> = (
   </svg>
 );
 
-// Map tool IDs to SVG icons
-export const SPECIAL_TOOL_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  'special-thermo': ThermoIcon,
-  'special-arrow': ArrowIcon,
-  'special-cage': CageIcon,
-  'special-boxline': BoxLineIcon,
-};
-
-// Constraint sub-category icons
-export const CONSTRAINT_ICONS = {
-  common: CommonIcon,
-  'problem-input': ProblemInputIcon,
-  'answer-input': AnswerInputIcon,
-  validation: ValidationIcon,
-  highlight: HighlightIcon,
-  preset: PresetIcon,
-  constraint: ConstraintIcon,
-};
-
 // Tool category icons
 export const SurfaceIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -209,16 +190,6 @@ export const NoneIcon: React.FC<{ size?: number; className?: string }> = ({ size
   </svg>
 );
 
-// Category icons map
-export const CATEGORY_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  surface: SurfaceIcon,
-  line: LineIcon,
-  number: NumberIcon,
-  symbol: SymbolIcon,
-  special: SpecialIcon,
-  none: NoneIcon,
-};
-
 // Input mode icons for constraint-aware mode
 export const AutoModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -252,7 +223,7 @@ export const LineModeIcon: React.FC<{ size?: number; className?: string }> = ({ 
   </svg>
 );
 
-const DoubleLineModeIcon: typeof LineModeIcon = ({ size = 16, className }) => (
+export const DoubleLineModeIcon: typeof LineModeIcon = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className={className}>
     <path d="M4 8h16M4 16h16" />
   </svg>
@@ -410,36 +381,3 @@ export const InfoModeIcon: React.FC<{ size?: number; className?: string }> = ({ 
     <line x1="12" y1="8" x2="12.01" y2="8" />
   </svg>
 );
-
-// Input mode icons map
-export const INPUT_MODE_ICONS: Record<string, React.FC<{ size?: number; className?: string }>> = {
-  'auto': AutoModeIcon,
-  'number': NumberModeIcon,
-  'number-': NumberModeIcon,
-  'clear': ClearModeIcon,
-  'line': LineModeIcon,
-  'double-line': DoubleLineModeIcon,
-  'peke': PekeModeIcon,
-  'shade': ShadeModeIcon,
-  'unshade': UnshadeModeIcon,
-  'border': BorderModeIcon,
-  'subline': SublineModeIcon,
-  'bgcolor': BgcolorModeIcon,
-  'bgcolor1': Bgcolor1ModeIcon,
-  'bgcolor2': Bgcolor2ModeIcon,
-  'subcircle': SubcircleModeIcon,
-  'subcross': SubcrossModeIcon,
-  'circle-unshade': CircleUnshadeModeIcon,
-  'circle-shade': CircleShadeModeIcon,
-  'arrow': ArrowModeIcon,
-  'direc': DirecModeIcon,
-  'bar': BarModeIcon,
-  'empty': EmptyModeIcon,
-  'ice': IceModeIcon,
-  'crossdot': CrossdotModeIcon,
-  'objblank': ObjblankModeIcon,
-  'info-line': InfoModeIcon,
-  'info-blk': InfoModeIcon,
-  'info-ublk': InfoModeIcon,
-  'info-room': InfoModeIcon,
-};
