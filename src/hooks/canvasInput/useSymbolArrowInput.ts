@@ -54,7 +54,9 @@ export function useSymbolArrowInput({
   useEffect(() => {
     const unsubscribe = store.subscribe((state, prev) => {
       if (!pending.current) return;
-      if (state.grid !== prev.grid || state.topology !== prev.topology || state.useTopology !== prev.useTopology ||
+      const layer = state.activeLayer;
+      if (((layer === 'problem' || layer === 'answer') && state.puzzle[layer].symbols !== prev.puzzle[layer].symbols) ||
+          state.grid !== prev.grid || state.topology !== prev.topology || state.useTopology !== prev.useTopology ||
           state.previewTopology !== prev.previewTopology || state.activeLayer !== prev.activeLayer ||
           state.toolSettings.currentTool !== prev.toolSettings.currentTool ||
           state.toolSettings.overrideSymbolType !== prev.toolSettings.overrideSymbolType ||
@@ -150,7 +152,6 @@ export function useSymbolArrowInput({
     if (flick.rotation === null) {
       handleSymbolTool(flick.startCellCenter, false, false);
     } else {
-      handleSymbolTool(flick.startCellCenter, false, false, { inputMode: 'remove' });
       handleSymbolTool(flick.startCellCenter, false, false, { inputMode: 'add', rotationOverride: flick.rotation });
     }
   }, [handleSymbolTool, toolSettings.currentTool, resetSymbolArrow]);
