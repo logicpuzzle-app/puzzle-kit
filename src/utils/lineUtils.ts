@@ -3,6 +3,9 @@
  * Extracted from useLineToolHandler for reusability and testability
  */
 
+import { getEdgeBetweenVertices } from './gridTopology';
+import { getVertexIndexById } from './gridUtils';
+import type { ResolveContext } from './pointResolver';
 import type { LineStyle, LineThickness, DataLayerType } from '../types';
 
 /**
@@ -148,35 +151,18 @@ export function getClickColor(
   return isRightClick ? secondaryColor : primaryColor;
 }
 
-/**
- * Check if two grid points are orthogonally adjacent (for vertex-based edges)
- *
- * @param startId - Start vertex ID (format: vertex-row-col)
- * @param endId - End vertex ID (format: vertex-row-col)
- * @returns true if adjacent orthogonally
- */
+/** Check a connection on the supplied board. Callers without board
+ * context cannot establish adjacency from two strings. */
 export function areVerticesOrthogonallyAdjacent(
-  startId: string,
-  endId: string
+  startId: string, endId: string, context?: ResolveContext,
 ): boolean {
-  const startMatch = startId.match(/vertex-(\d+)-(\d+)/);
-  const endMatch = endId.match(/vertex-(\d+)-(\d+)/);
-
-  if (!startMatch || !endMatch) {
-    // Can't parse - might be topology mode, allow
-    return true;
+  if (!context) return false;
+  if (context.useTopology) {
+    return !!context.topology && getEdgeBetweenVertices(context.topology, startId, endId) !== null;
   }
-
-  const startRow = parseInt(startMatch[1], 10);
-  const startCol = parseInt(startMatch[2], 10);
-  const endRow = parseInt(endMatch[1], 10);
-  const endCol = parseInt(endMatch[2], 10);
-
-  const rowDiff = Math.abs(endRow - startRow);
-  const colDiff = Math.abs(endCol - startCol);
-
-  // Only allow orthogonal adjacency: (1,0) or (0,1)
-  return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
+  const a = getVertexIndexById(startId, context.grid);
+  const b = getVertexIndexById(endId, context.grid);
+  return !!a && !!b && Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
 }
 
 /**
