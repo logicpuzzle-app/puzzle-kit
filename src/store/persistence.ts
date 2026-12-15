@@ -8,9 +8,10 @@
  * - Gzip compression for storage efficiency
  */
 
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { GridConfig, PuzzleState, ToolSettings, PuzzleConstraintSettings } from '../types';
 import type { SerializedTopology } from '../utils/serialization';
-import { compress, decompress, isCompressionSupported } from '../utils/compression';
+import { compress, decompress } from '../utils/compression';
 
 // ========================================
 // Types
@@ -59,6 +60,19 @@ export class PersistenceManager {
   private autoSaveTimeout: ReturnType<typeof setTimeout> | null = null;
   private autoSaveDelay: number = 2000; // 2 seconds debounce
   private listeners = new Set<(slots: PuzzleSlot[]) => void>();
+  private autoSaveListeners = new Set<(available: boolean) => void>();
+  private autoSaveRevision = 0;
+
+  subscribeAutoSave(listener: (available: boolean) => void): () => void {
+    this.autoSaveListeners.add(listener);
+    return () => this.autoSaveListeners.delete(listener);
+  }
+
+  private cancelPendingAutoSave() {
+    this.autoSaveRevision++;
+    if (this.autoSaveTimeout !== null) clearTimeout(this.autoSaveTimeout);
+    this.autoSaveTimeout = null;
+  }
 
   /**
    * Subscribe to slot list changes
@@ -237,11 +251,11 @@ export class PersistenceManager {
   autoSave(state: PersistedState): void {
     if (!this.isAvailable()) return;
 
-    if (this.autoSaveTimeout) {
-      clearTimeout(this.autoSaveTimeout);
-    }
+    this.cancelPendingAutoSave();
+    const revision = this.autoSaveRevision;
 
     this.autoSaveTimeout = setTimeout(async () => {
+      this.autoSaveTimeout = null;
       try {
         const data: PersistedState = {
           ...state,
@@ -256,7 +270,10 @@ export class PersistenceManager {
         const compressed = await compress(json);
 
         try {
+          // A newer save or a clear may have arrived during compression.
+          if (this.autoSaveRevision !== revision) return;
           localStorage.setItem(AUTO_SAVE_KEY, compressed);
+          this.autoSaveListeners.forEach(listener => listener(true));
         } catch (storageError) {
           if (this.isQuotaExceededError(storageError)) {
             this.emitStorageError('quota', compressed.length);
@@ -294,10 +311,12 @@ export class PersistenceManager {
    * Clear auto-save
    */
   clearAutoSave(): void {
+    this.cancelPendingAutoSave();
     if (!this.isAvailable()) return;
 
     try {
       localStorage.removeItem(AUTO_SAVE_KEY);
+      this.autoSaveListeners.forEach(listener => listener(false));
     } catch (error) {
       console.error('[PersistenceManager] Failed to clear auto-save:', error);
     }
@@ -378,6 +397,7 @@ export class PersistenceManager {
    * Clear all saved data
    */
   clearAll(): void {
+    this.cancelPendingAutoSave();
     if (!this.isAvailable()) return;
 
     try {
@@ -392,6 +412,7 @@ export class PersistenceManager {
 
       // Remove all
       keys.forEach(key => localStorage.removeItem(key));
+      this.autoSaveListeners.forEach(listener => listener(false));
       this.notifyListeners();
     } catch (error) {
       console.error('[PersistenceManager] Failed to clear all:', error);
@@ -406,25 +427,43 @@ export const persistenceManager = new PersistenceManager();
 // Helper hook for React
 // ========================================
 
-import { useState, useEffect, useCallback } from 'react';
+const emptyStatus = { slots: [] as PuzzleSlot[], hasAutoSave: false };
+
+function observePersistence(manager: PersistenceManager) {
+  let snapshot = emptyStatus;
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(notify: () => void) {
+      let awaitingInitialSave = true;
+      const update = (changes: Partial<typeof snapshot>) => {
+        snapshot = { ...snapshot, ...changes };
+        notify();
+      };
+      const unsubscribeSlots = manager.subscribe(slots => update({ slots }));
+      const unsubscribeAutoSave = manager.subscribeAutoSave(hasAutoSave => {
+        awaitingInitialSave = false;
+        update({ hasAutoSave });
+      });
+      update({ slots: manager.getSlots() });
+      manager.loadAutoSave().then(saved => {
+        if (awaitingInitialSave) update({ hasAutoSave: saved !== null });
+      });
+      return () => {
+        awaitingInitialSave = false;
+        unsubscribeSlots();
+        unsubscribeAutoSave();
+      };
+    },
+  };
+}
+
+export function usePersistenceStatus(manager: PersistenceManager) {
+  const source = useMemo(() => observePersistence(manager), [manager]);
+  return useSyncExternalStore(source.subscribe, source.getSnapshot, () => emptyStatus);
+}
 
 export function usePersistence(manager: PersistenceManager = persistenceManager) {
-  const [slots, setSlots] = useState<PuzzleSlot[]>([]);
-  const [hasAutoSave, setHasAutoSave] = useState(false);
-
-  useEffect(() => {
-    // Initial load
-    setSlots(manager.getSlots());
-
-    // Check for auto-save asynchronously
-    manager.loadAutoSave().then(result => {
-      setHasAutoSave(result !== null);
-    });
-
-    // Subscribe to changes
-    const unsubscribe = manager.subscribe(setSlots);
-    return unsubscribe;
-  }, [manager]);
+  const { slots, hasAutoSave } = usePersistenceStatus(manager);
 
   const saveToSlot = useCallback(async (slotId: string, state: PersistedState, name?: string) => {
     return manager.saveToSlot(slotId, state, name);
@@ -444,7 +483,6 @@ export function usePersistence(manager: PersistenceManager = persistenceManager)
 
   const clearAutoSave = useCallback(() => {
     manager.clearAutoSave();
-    setHasAutoSave(false);
   }, [manager]);
 
   return {

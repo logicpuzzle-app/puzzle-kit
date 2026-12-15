@@ -4,6 +4,7 @@
 
 import type { HistorySlice, SliceCreator, PuzzleStore } from './types';
 import type { PuzzleAction } from '../actions';
+import type { LineElement } from '../../types';
 import { createEmptyElements } from './types';
 
 /**
@@ -14,7 +15,7 @@ export const applyActionToState = (
   state: PuzzleStore,
   action: PuzzleAction
 ): Partial<PuzzleStore> => {
-  const normalizeLegacyLine = (element: any, fallbackTarget: 'edge' | 'wall') => {
+  const normalizeLegacyLine = (element: LineElement, fallbackTarget: 'edge' | 'wall') => {
     const lineTarget = element.lineTarget ?? fallbackTarget;
     const normalizedId = element.edgeId
       ? `${lineTarget}-${element.edgeId}`
