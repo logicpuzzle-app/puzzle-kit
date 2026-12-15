@@ -359,7 +359,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   setOutsideClue: (axis, index, text) => {
     const state = get();
-    const kind = outsideKind(state.currentSchemaId);
+    const kind = outsideKind(state.currentSchemaId) ?? (state.currentSchemaId === null ? state.workspaceOutside : undefined);
     const { rows, cols, gridType } = state.grid;
     if (!kind || gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
         !Number.isInteger(index) || index < 0 || index >= (axis === 'row' ? rows : cols)) return false;

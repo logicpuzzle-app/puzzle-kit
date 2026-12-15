@@ -2,7 +2,7 @@ import type { PuzzleElements } from '../../types';
 import type { Lattice } from './lattice';
 
 export type Run = number | '?';
-export type OutsideKind = 'outside-runs' | 'outside-sum';
+export type OutsideKind = 'outside-runs' | 'outside-sum' | 'outside-number-zero';
 
 export function readRuns(raw: string, kind: OutsideKind | 'ring-runs', length: number): Run[] | null {
   const s = raw.normalize('NFKC').trim();
@@ -11,6 +11,7 @@ export function readRuns(raw: string, kind: OutsideKind | 'ring-runs', length: n
   const parts = ring ? s.replace(/[,、\s]+/gu, '').split('') : s.split(/[,、\s]+/u);
   if (!parts.every(v => v === '?' || /^(0|[1-9]\d*)$/.test(v))) return null;
   const values = parts.map((v): Run => v === '?' ? v : Number(v));
+  if (kind === 'outside-number-zero') return values.length === 1 && values[0] !== '?' && values[0] <= length ? values : null;
   if (kind === 'outside-sum') return values.length === 1 && values[0] !== '?' && values[0] > 0 && values[0] <= 45 ? values : null;
   if (!ring && values.includes('?')) return null;
   if (values.includes(0)) return values.length === 1 ? values : null;
@@ -44,6 +45,7 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind, h: number
     for (const clue of Object.values(clues ?? {})) {
       const index = clue?.[axis];
       if (index === undefined || !Number.isInteger(index) || index < 0 || index >= count || target.has(index) || !Array.isArray(clue.values)) return null;
+      if (kind === 'outside-number-zero' && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
       const list = readRuns(clue.values.join(',') || '0', kind, length);
       if (!list) return null;
       target.set(index, list);
