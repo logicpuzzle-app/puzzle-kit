@@ -15,6 +15,7 @@ import { ToolCategory, toDataLayer } from '../../types';
 import { ConstraintSubCategory, InputModeType } from '../../store/slices/types';
 import { constraintCatalog } from '../../constraints';
 import type { ConstraintSchema, InputMode } from '../../constraints';
+import { workerBoard } from '../../solver/workerBoard';
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../../solver';
 import { hexToClosestPenpaLegacyIndex, normalizeMulticolorSlots } from '../../utils/multicolor';
 
@@ -83,7 +84,6 @@ export const Ribbon: React.FC = () => {
     // Clear
     clearLayer,
     // Puzzle state
-    puzzle,
     // Solver mode state
     isSolverMode,
     isSolving,
@@ -120,12 +120,16 @@ export const Ribbon: React.FC = () => {
     setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
 
     try {
-      const result = useSolverKit
-        ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
-
-      // Enter solver mode with the result
-      enterSolverMode(result);
+      const view = workerBoard(store.getState());
+      const manager = useSolverKit ? solverWorkerManager : cspuzWorkerManager;
+      const result = await manager.solve(currentSchemaId, view.grid, view.problem);
+      const current = store.getState();
+      if (!current.isSolving) return;
+      if (!view.matches(current)) {
+        setSolving(false);
+        return;
+      }
+      enterSolverMode(view.result(result));
     } catch (e) {
       // Don't show error if cancelled
       if (e instanceof CspuzSolverCancelledError || e instanceof SolverCancelledError) {
@@ -140,8 +144,7 @@ export const Ribbon: React.FC = () => {
   }, [
     currentSchemaId,
     isSolving,
-    grid,
-    puzzle.problem,
+    store,
     t,
     enterSolverMode,
     setSolving,
