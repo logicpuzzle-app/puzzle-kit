@@ -1,15 +1,15 @@
 import { resolveSymbolSize } from '../../utils/symbolSize';
-import { useCallback, useMemo, useRef, useEffect } from 'react';
+import { useCallback, useState, useRef, useEffect } from 'react';
 import type { GridConfig, ToolSettings } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 import type { Point } from '../../types';
+import { usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { calculateFlickDirection } from '../inputStrategies';
 
 interface SymbolArrowFlickState {
-  startCellId: string | null;
-  startCellCenter: Point | null;
-  startPoint: Point | null;
-  inputted: boolean;
+  startCellId: string;
+  startCellCenter: Point;
+  startPoint: Point;
   rotation: number | null;
 }
 
@@ -43,17 +43,29 @@ export function useSymbolArrowInput({
   setCursorCell,
   handleSymbolTool,
 }: SymbolArrowInputOptions) {
-  const symbolArrowFlickRef = useRef<SymbolArrowFlickState>({
-    startCellId: null,
-    startCellCenter: null,
-    startPoint: null,
-    inputted: false,
-    rotation: null,
-  });
+  const store = usePuzzleStoreApi();
+  const pending = useRef<SymbolArrowFlickState | null>(null);
+  const [preview, setPreview] = useState<SymbolArrowFlickState | null>(null);
+  const resetSymbolArrow = useCallback(() => {
+    pending.current = null;
+    setPreview(null);
+  }, []);
 
   useEffect(() => {
-    symbolArrowFlickRef.current = { startCellId: null, startCellCenter: null, startPoint: null, inputted: false, rotation: null };
-  }, [grid, topology, useTopology]);
+    const unsubscribe = store.subscribe((state, prev) => {
+      if (!pending.current) return;
+      if (state.grid !== prev.grid || state.topology !== prev.topology || state.useTopology !== prev.useTopology ||
+          state.previewTopology !== prev.previewTopology || state.activeLayer !== prev.activeLayer ||
+          state.toolSettings.currentTool !== prev.toolSettings.currentTool ||
+          state.toolSettings.overrideSymbolType !== prev.toolSettings.overrideSymbolType ||
+          state.toolSettings.symbolGridPoints !== prev.toolSettings.symbolGridPoints ||
+          state.isPlayerMode !== prev.isPlayerMode || state.canvas.panMode !== prev.canvas.panMode ||
+          state.currentInputMode !== prev.currentInputMode || state.currentSchemaId !== prev.currentSchemaId) {
+        resetSymbolArrow();
+      }
+    });
+    return () => { unsubscribe(); pending.current = null; };
+  }, [store, resetSymbolArrow]);
 
   const beginSymbolArrow = useCallback((
     point: Point,
@@ -66,6 +78,7 @@ export function useSymbolArrowInput({
       return false;
     }
 
+    resetSymbolArrow();
     if (isRightButton) {
       handleSymbolTool(point, true, isShiftKey);
       return true;
@@ -79,24 +92,24 @@ export function useSymbolArrowInput({
         ? getCellCenter(cellInfo.row, cellInfo.col, grid)
         : null);
 
-    symbolArrowFlickRef.current = {
+    if (!center) return true;
+    pending.current = {
       startCellId: cellInfo.cellId,
       startCellCenter: center,
       startPoint: point,
-      inputted: false,
       rotation: null,
     };
     setCursorCell(cellInfo.cellId);
     return true;
-  }, [grid, handleSymbolTool, setCursorCell, toolSettings.currentTool]);
+  }, [grid, handleSymbolTool, setCursorCell, toolSettings.currentTool, resetSymbolArrow]);
 
   const updateSymbolArrow = useCallback((point: Point) => {
     if (!toolSettings.currentTool.startsWith('symbol-arrow')) {
       return;
     }
 
-    const arrowFlick = symbolArrowFlickRef.current;
-    if (arrowFlick.startPoint && arrowFlick.startCellId && arrowFlick.startCellCenter) {
+    const arrowFlick = pending.current;
+    if (arrowFlick) {
       const dx = point.x - arrowFlick.startPoint.x;
       const dy = point.y - arrowFlick.startPoint.y;
       const threshold = grid.cellSize * 0.3;
@@ -121,8 +134,9 @@ export function useSymbolArrowInput({
           rotation = 90;
         }
         if (rotation !== null && rotation !== arrowFlick.rotation) {
-          arrowFlick.inputted = true;
-          arrowFlick.rotation = rotation;
+          const next = { ...arrowFlick, rotation };
+          pending.current = next;
+          setPreview(next);
           setToolSettings({ symbolRotation: rotation });
         }
       }
@@ -130,66 +144,27 @@ export function useSymbolArrowInput({
   }, [grid.cellSize, setToolSettings, toolSettings.currentTool, topology, useTopology]);
 
   const finishSymbolArrow = useCallback(() => {
-    if (!toolSettings.currentTool.startsWith('symbol-arrow')) {
-      return;
+    const flick = pending.current;
+    resetSymbolArrow();
+    if (!flick || !toolSettings.currentTool.startsWith('symbol-arrow')) return;
+    if (flick.rotation === null) {
+      handleSymbolTool(flick.startCellCenter, false, false);
+    } else {
+      handleSymbolTool(flick.startCellCenter, false, false, { inputMode: 'remove' });
+      handleSymbolTool(flick.startCellCenter, false, false, { inputMode: 'add', rotationOverride: flick.rotation });
     }
+  }, [handleSymbolTool, toolSettings.currentTool, resetSymbolArrow]);
 
-    const arrowFlick = symbolArrowFlickRef.current;
-    if (!arrowFlick.startPoint || !arrowFlick.startCellCenter) {
-      return;
-    }
-
-    if (arrowFlick.rotation !== null) {
-      handleSymbolTool(arrowFlick.startCellCenter, false, false, { inputMode: 'remove' });
-      handleSymbolTool(arrowFlick.startCellCenter, false, false, { inputMode: 'add', rotationOverride: arrowFlick.rotation });
-    } else if (!arrowFlick.inputted) {
-      handleSymbolTool(arrowFlick.startCellCenter, false, false);
-    }
-
-    symbolArrowFlickRef.current = {
-      startCellId: null,
-      startCellCenter: null,
-      startPoint: null,
-      inputted: false,
-      rotation: null,
-    };
-  }, [handleSymbolTool, toolSettings.currentTool]);
-
-  const resetSymbolArrow = useCallback(() => {
-    symbolArrowFlickRef.current = {
-      startCellId: null,
-      startCellCenter: null,
-      startPoint: null,
-      inputted: false,
-      rotation: null,
-    };
-  }, []);
-
-  const symbolPreview = useMemo(() => {
-    if (!toolSettings.currentTool.startsWith('symbol-arrow')) return null;
-    const flick = symbolArrowFlickRef.current;
-    if (!flick.startCellCenter || flick.rotation === null) return null;
-    const sizeMultiplier = resolveSymbolSize(toolSettings.symbolSize);
-    return {
-      x: flick.startCellCenter.x,
-      y: flick.startCellCenter.y,
-      size: grid.cellSize * sizeMultiplier,
-      rotation: flick.rotation,
-      color: toolSettings.color,
-      symbolType: toolSettings.overrideSymbolType || toolSettings.currentTool.replace('symbol-', ''),
-      directions: toolSettings.multiDirections,
-      directionAngles: toolSettings.multiDirectionAngles,
-    };
-  }, [
-    grid.cellSize,
-    toolSettings.color,
-    toolSettings.currentTool,
-    toolSettings.multiDirectionAngles,
-    toolSettings.multiDirections,
-    toolSettings.overrideSymbolType,
-    toolSettings.symbolRotation,
-    toolSettings.symbolSize,
-  ]);
+  const symbolPreview = preview && preview.rotation !== null && toolSettings.currentTool.startsWith('symbol-arrow') ? {
+    x: preview.startCellCenter.x,
+    y: preview.startCellCenter.y,
+    size: grid.cellSize * resolveSymbolSize(toolSettings.symbolSize),
+    rotation: preview.rotation,
+    color: toolSettings.color,
+    symbolType: toolSettings.overrideSymbolType || toolSettings.currentTool.replace('symbol-', ''),
+    directions: toolSettings.multiDirections,
+    directionAngles: toolSettings.multiDirectionAngles,
+  } : null;
 
   return {
     beginSymbolArrow,
