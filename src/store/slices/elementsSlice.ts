@@ -96,6 +96,26 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return !!givenShading(currentSchemaId) &&
       Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
   };
+  // Appearance edits replace one record in the editable layer, keeping its identity.
+  const editSymbol = (id: string, change: Pick<SymbolElement, 'size'> | Pick<SymbolElement, 'rotation'>) => {
+    const state = get();
+    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
+    if (!layer) return;
+    const before = state.puzzle[layer].symbols[id];
+    if (!before || before.id !== id) return;
+    if ('rotation' in change) {
+      if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
+      const target = resolveBoardPoint(before.cellId, before.pointType, state);
+      if (!target || (layer === 'answer' && target.type === 'cell' && fixedCell(target.id))) return;
+    } else if (!isSymbolSize(change.size) || before.size === change.size) return;
+    const after = { ...before, ...change };
+    set({ puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer],
+      symbols: { ...state.puzzle[layer].symbols, [id]: after },
+    } } });
+    state.historyManager.addAction(createBatchAction([
+      createRemoveSymbolAction(id, before), createAddSymbolAction(after),
+    ], 'rotation' in change ? 'Rotate symbol' : 'Resize symbol'));
+  };
   const fixedNumber = (id: string) => {
     const { currentSchemaId, puzzle } = get();
     return fixedCell(id) || (locksGivens(currentSchemaId) &&
@@ -486,20 +506,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return id;
   },
 
-  resizeSymbol: (id, size) => {
-    const state = get();
-    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer || !isSymbolSize(size)) return;
-    const before = state.puzzle[layer].symbols[id];
-    if (!before || before.size === size) return;
-    const after = { ...before, size };
-    set({ puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer],
-      symbols: { ...state.puzzle[layer].symbols, [id]: after },
-    } } });
-    state.historyManager.addAction(createBatchAction([
-      createRemoveSymbolAction(id, before), createAddSymbolAction(after),
-    ], 'Resize symbol'));
-  },
+  resizeSymbol: (id, size) => editSymbol(id, { size }),
+  rotateSymbol: (id, rotation) => editSymbol(id, { rotation }),
 
   removeSymbol: (id) => {
     const state = get();

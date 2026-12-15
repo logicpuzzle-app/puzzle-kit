@@ -182,6 +182,7 @@ export interface ElementsSlice {
   addSymbol: (element: Omit<SymbolElement, 'id'>) => string;
   removeSymbol: (id: string) => void;
   resizeSymbol: (id: string, size: SymbolElement['size']) => void;
+  rotateSymbol: (id: string, rotation: number) => void;
   addCage: (element: Omit<CageElement, 'id'>) => string;
   removeCage: (id: string) => void;
   addSpecial: (element: Omit<SpecialElement, 'id'>) => string;
