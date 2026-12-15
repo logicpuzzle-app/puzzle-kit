@@ -8,8 +8,8 @@ export { combineConstraints, constraintSetKey, ConstraintIndex, namedSet, readCo
 export type { Condition, Constraint, Layer, NamedConstraintSet, RulePredicate, Unit } from '../rule-kit/sets.js';
 export { ConstraintLibrary, schemaSet, schemaKey, editSchemaSet } from '../constraints/ConstraintLibrary.js';
 export type { SchemaName, BoardProfile, SchemaSet } from '../constraints/ConstraintLibrary.js';
-export { readRuleRuntime, runtimePath, workbenchFor } from '../rule-kit/runtime.js';
-export type { AnalysisRequest, BoardStage, InstalledProgram, ProgramInfo, RuleRuntime, RuleWorkbench, RuntimeDraft } from '../rule-kit/runtime.js';
+export { readRuleRuntime, combineRuleRuntimes, runtimeFamily, runtimePath, runtimePathFor, workbenchFor } from '../rule-kit/runtime.js';
+export type { AnalysisRequest, BoardStage, CollectionEntry, RuntimeFamily, InstalledProgram, ProgramInfo, RuleRuntime, RuleWorkbench, RuntimeDraft } from '../rule-kit/runtime.js';
 export { addCondition, constraintLabel, interfaceKey, joinCandidates, joinSets, readSetFile, readSavedSets, savedSetsKey } from '../rule-kit/composition.js';
 export type { DrawingHint } from '../rule-kit/catalog.js';
 export { drawingTools, manualSet } from '../rule-kit/manual.js';

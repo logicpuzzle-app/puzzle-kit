@@ -111,6 +111,7 @@ function readRefs(value: unknown, byRef: Map<string, RuleElement>) {
 
 const actionLayers = new Map([
   ['shade', 'shade'], ['lamp', 'shade'], ['star', 'shade'], ['number', 'value'],
+  ['cellLine', 'line'], ['cellValue', 'value'],
   ['cellLoop', 'line'], ['vertexLoop', 'vertexLine'], ['rectangles', 'border'],
 ]);
 

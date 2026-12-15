@@ -2,10 +2,11 @@ import {
   combineConstraints, constraintSetKey, namedSet, readConstraints, structuralKey,
   type Constraint, type NamedConstraintSet,
 } from './sets.js';
-import type { InstalledProgram } from './runtime.js';
+import { runtimeFamily, type InstalledProgram } from './runtime.js';
 
 export function interfaceKey(set: NamedConstraintSet) {
-  return constraintSetKey(set.constraints.filter(c => c.type === 'tool' || c.type === 'output'));
+  return runtimeFamily(set.constraints) + ':' + constraintSetKey(set.constraints.filter(c =>
+    c.type === 'tool' || c.type === 'output' || (c.type === 'rule' && c.rule.type === 'tapaBoard')));
 }
 
 /** These are candidates only. The compiler also checks topology, operator

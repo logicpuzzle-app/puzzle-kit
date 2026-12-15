@@ -3,10 +3,27 @@ import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings
 import { ConstraintIndex, type Constraint, type NamedConstraintSet } from './sets.js';
 
 export const runtimePath = '/rule-engine/kit/index.html';
+const runtimeFiles = { engine: runtimePath, tapa: '/rule-tapa/kit/index.html' } as const;
+export type RuntimeFamily = keyof typeof runtimeFiles;
+
+export function runtimeFamily(cs: readonly Constraint[]): RuntimeFamily {
+  return cs.some(c => c.type === 'rule' && c.rule.type === 'tapaBoard') ? 'tapa' : 'engine';
+}
+export function runtimePathFor(cs: readonly Constraint[]) {
+  return runtimeFiles[runtimeFamily(cs)];
+}
+
+export interface CollectionEntry {
+  no: number;
+  category: string;
+  author: string;
+  recordId?: string;
+}
 
 export interface InstalledProgram extends NamedConstraintSet {
   examples: { base: number; variants: number };
   doc: RuleDocument;
+  collection?: CollectionEntry;
 }
 export interface RuleRuntime {
   programs: InstalledProgram[];
@@ -16,24 +33,55 @@ export interface RuleRuntime {
 
 /** Only the same-origin installation is a source of executable adapters.
  * A catalog selected through the file picker is always treated as user data. */
-export function readRuleRuntime(input: unknown, host: RuleHost): RuleRuntime {
+export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeFamily = 'engine'): RuleRuntime {
   const data = input as Record<string, unknown> | undefined;
   if (data?.format !== 'puzzle-engine/rule-kit' || data.version !== 1 ||
       !Array.isArray(data.records) || !data.records.length) throw Error('Invalid rule data (runtime)');
+  if ((data.family ?? 'engine') !== family) throw Error('Invalid rule data (runtime.family)');
   const docs = parseRuleCatalog(data.records);
-  const index = new ConstraintIndex<InstalledProgram>();
+  const collection = new Map<string, CollectionEntry>();
+  if (family === 'tapa') {
+    if (!Array.isArray(data.collection) || data.collection.length !== docs.length)
+      throw Error('Invalid rule data (runtime.collection)');
+    const numbers = new Set<number>();
+    for (const item of data.collection) {
+      if (!item || typeof item.id !== 'string' || collection.has(item.id) ||
+          !Number.isSafeInteger(item.no) || item.no < 0 || numbers.has(item.no) ||
+          typeof item.author !== 'string' || typeof item.category !== 'string' || !/^[a-z]+$/.test(item.category) ||
+          (item.recordId !== undefined && (typeof item.recordId !== 'string' || !/^rule-\d{4}$/.test(item.recordId))))
+        throw Error('Invalid rule data (runtime.entry)');
+      numbers.add(item.no);
+      collection.set(item.id, { no: item.no, category: item.category, author: item.author, recordId: item.recordId });
+    }
+  }
   let total = 0;
   const programs = docs.map(doc => {
     const constraints = doc.solver?.constraints;
     if (!constraints || !doc.examples || !doc.id || doc.record || doc.variants.length || doc.puzzleSpecific)
       throw Error('Invalid rule data (runtime.program)');
-    const program = { name: doc.name, constraints, examples: doc.examples, doc };
-    index.register(constraints, program);
+    if (runtimeFamily(constraints) !== family || family === 'tapa' && !collection.has(doc.id))
+      throw Error('Invalid rule data (runtime.provider)');
+    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id) };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });
   if (total !== data.examples) throw Error('Invalid rule data (runtime.count)');
-  return { programs, index, adapters: createRuleAdapters(docs, host) };
+  return createRuntime(programs, host);
+}
+
+function createRuntime(programs: InstalledProgram[], host: RuleHost): RuleRuntime {
+  const index = new ConstraintIndex<InstalledProgram>();
+  const names = new Set<string>();
+  for (const program of programs) {
+    if (names.has(program.doc.key)) throw Error('Invalid rule data (runtime.key)');
+    names.add(program.doc.key);
+    index.register(program.constraints, program);
+  }
+  return { programs, index, adapters: createRuleAdapters(programs.map(p => p.doc), host) };
+}
+
+export function combineRuleRuntimes(parts: RuleRuntime[], host: RuleHost): RuleRuntime {
+  return parts.length === 1 ? parts[0] : createRuntime(parts.flatMap(r => r.programs), host);
 }
 
 export type BoardStage = 'problem' | 'answer' | 'evaluation';
@@ -69,9 +117,9 @@ export interface RuleWorkbench {
   dispose(): void;
 }
 
-export function workbenchFor(frame: HTMLIFrameElement): RuleWorkbench {
+export function workbenchFor(frame: HTMLIFrameElement, cs: readonly Constraint[] = []): RuleWorkbench {
   const view = frame.contentWindow as (Window & { ruleKit?: RuleWorkbench }) | null;
-  if (!view || view.location.origin !== location.origin || view.location.pathname !== runtimePath ||
+  if (!view || view.location.origin !== location.origin || view.location.pathname !== runtimePathFor(cs) ||
       view.ruleKit?.version !== 1) throw Error('Invalid rule workbench');
   return view.ruleKit;
 }

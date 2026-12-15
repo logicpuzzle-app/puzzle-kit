@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Opt in with a trusted, local puzzle-engine checkout. An ordinary build of
+// Opt in with a trusted, local checkout of a provider. An ordinary build of
 // this public project never downloads or publishes another repository.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -7,20 +7,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
-const engine = process.argv[2] ?? process.env.PUZZLE_ENGINE_DIR;
-if (!engine) throw Error('Usage: npm run rules:sync -- /path/to/puzzle-engine');
+const tapa = process.argv[2] === '--tapa';
+const engine = tapa ? process.argv[3] ?? process.env.TAPA_DIR : process.argv[2] ?? process.env.PUZZLE_ENGINE_DIR;
+if (!engine) throw Error(tapa ? 'Usage: npm run rules:tapa -- /path/to/tapa' : 'Usage: npm run rules:sync -- /path/to/puzzle-engine');
 const exporter = path.resolve(engine, 'scripts/export-rule-kit.mjs');
-if (!fs.existsSync(exporter)) throw Error('Missing puzzle-engine/scripts/export-rule-kit.mjs');
+if (!fs.existsSync(exporter)) throw Error('Missing provider scripts/export-rule-kit.mjs');
 
-const target = path.join(project, 'public', 'rule-engine');
+const target = path.join(project, 'public', tapa ? 'rule-tapa' : 'rule-engine');
 const marker = 'manifest.json';
 function verify(directory) {
   if (!fs.lstatSync(directory).isDirectory()) throw Error('Invalid rule-engine directory');
   const manifest = JSON.parse(fs.readFileSync(path.join(directory, marker), 'utf8'));
-  if (manifest.format !== 'puzzle-engine/rule-kit' || manifest.version !== 1 || !manifest.records?.length ||
+  if (manifest.format !== 'puzzle-engine/rule-kit' || manifest.version !== 1 ||
+      (manifest.family ?? 'engine') !== (tapa ? 'tapa' : 'engine') || !manifest.records?.length ||
       manifest.records.some(row => row.record || !row.solver?.constraints?.length))
     throw Error('Invalid rule-engine export');
-  for (const file of ['kit/index.html', 'js/rules/workbench.js', 'js/wasm/kgen.wasm', 'data/genres.json']) {
+  const assets = tapa ? ['js/kit/workbench.js', 'js/wasm/tapagen.wasm', 'data/variants.json']
+    : ['js/rules/workbench.js', 'js/wasm/kgen.wasm', 'data/genres.json'];
+  for (const file of ['kit/index.html', ...assets]) {
     if (!fs.statSync(path.join(directory, file)).isFile()) throw Error('Missing ' + file);
   }
 }

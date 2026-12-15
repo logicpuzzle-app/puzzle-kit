@@ -47,3 +47,4 @@ coverage/
 
 # Optional local build output from npm run rules:sync
 /public/rule-engine/
+/public/rule-tapa/

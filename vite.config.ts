@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs'
 export default defineConfig({
   plugins: [react()],
   define: {
+    'import.meta.env.RULE_TAPA_RUNTIME': existsSync(resolve(__dirname, 'public/rule-tapa/manifest.json')),
     'import.meta.env.RULE_KIT_RUNTIME': existsSync(resolve(__dirname, 'public/rule-engine/manifest.json')),
   },
   build: {
