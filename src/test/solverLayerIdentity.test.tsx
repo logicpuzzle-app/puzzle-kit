@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
+import { TrialStackLayer } from '../components/canvas/TrialStackLayer';
 import { gridEdgeAt, gridVertexAt, gridEndpoints, gridCellAt } from '../utils/gridReferences';
 import { resolveLinePoints } from '../utils/lineReferences';
 import { SolverLayer } from '../components/canvas/SolverLayer';
@@ -52,6 +53,24 @@ it('never reinterprets a Topology result as Grid when its graph is absent', () =
   expect(view.querySelectorAll('line, text')).toHaveLength(0);
 });
 
+it('draws both segments of a double bridge in independent trial and solver layers', () => {
+  const line = { ...segment, style: 'double' as const };
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  const answer = { ...createEmptyElements(), lines: { [line.id]: line } };
+  store.setState({ trialStage: 1, trialStack: [answer], showAnswerLayer: true });
+  const trial = render(<PuzzleStoreProvider store={store}><svg><TrialStackLayer /></svg></PuzzleStoreProvider>).container;
+  const solver = display(answer);
+  for (const view of [trial, solver]) {
+    const [a, b] = positions(view);
+    expect(a[0]).toBe(20);
+    expect(b[0]).toBe(20);
+    expect(a[1]).not.toBe(b[1]);
+    expect(a[1] + b[1]).toBe(40);
+    expect(a[2]).toBe(84);
+  }
+});
+
 it('looks up Grid edges on a board with asymmetric margins and never invents a key outside it', () => {
   const store = createPuzzleStore().useStore;
   const grid = { ...store.getState().grid, rows: 2, cols: 2, marginLeft: 2, marginTop: 1, marginRight: 0, marginBottom: 0 };
@@ -66,4 +85,14 @@ it('looks up Grid edges on a board with asymmetric margins and never invents a k
   expect(gridCellAt(grid, 0, 2)).toBeUndefined();
   expect(gridEndpoints(grid, 'edge-v-1-30', 'cell')).toBeNull();
   expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 1, 4)!, 'cell')).toBeNull();
+});
+
+it('keeps saved edges and walls in trial mode when their record keys match', () => {
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  const edge = { ...segment, from: undefined, to: undefined, fromType: undefined, toType: undefined };
+  const saved = { ...createEmptyElements(), edges: { l0: edge }, walls: { l0: { ...edge, edgeId: 'border / 1' } } };
+  store.setState({ trialStage: 1, trialStack: [saved], showAnswerLayer: true });
+  const trial = render(<PuzzleStoreProvider store={store}><svg><TrialStackLayer /></svg></PuzzleStoreProvider>);
+  expect(positions(trial.container)).toEqual([[20, 20, 84, 20], [84, 20, 84, 84]]);
 });
