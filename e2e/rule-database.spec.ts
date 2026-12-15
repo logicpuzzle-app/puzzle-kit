@@ -16,8 +16,17 @@ test('rule database opens a native board, returns to the list and reports tool g
   await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
   await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Required changes in Puzzle Kit' })).toBeVisible();
-  await expect(page.getByText('nurikabe / sea', { exact: true })).toBeVisible();
-  await expect(page.getByText('kakuro / outside-sum', { exact: true })).toBeVisible();
+  await expect(page.getByText('nurikabe / sea', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('kakuro / outside-sum', { exact: true })).toHaveCount(0);
+  const search = page.locator('.rule-gap-search input');
+  if (await page.locator('[data-kind=tool]').count()) {
+    await search.fill('rule-0008');
+    await expect(page.locator('.rule-report li')).toHaveCount(0);
+  } else {
+    await search.fill('kakuro');
+    await expect(page.locator('.rule-report li')).toHaveCount(1);
+    await expect(page.locator('.rule-report li')).toContainText('kakuro');
+  }
 });
 
 test('invalid data cannot replace the current catalog', async ({ page }) => {

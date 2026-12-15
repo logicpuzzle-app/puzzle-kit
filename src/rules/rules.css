@@ -298,3 +298,14 @@
 .variant-clauses { @apply list-decimal pl-5 text-sm leading-relaxed; }
 .variant-clauses li { @apply mt-1; }
 .variant-clauses li::marker { @apply text-office-text-secondary; }
+
+.rule-gap-tabs { @apply flex flex-wrap gap-2 py-4; }
+.rule-gap-tabs button { @apply rounded border border-office-border bg-white px-3 py-1.5; }
+.rule-gap-tabs button[aria-pressed="true"] { @apply border-office-accent bg-office-accent text-white; }
+.rule-gap-tabs span { @apply ml-1 text-xs tabular-nums; }
+.rule-gap-search { @apply flex flex-wrap items-center gap-3 text-office-text-secondary; }
+.rule-gap-search input { @apply min-w-0 rounded border border-office-border bg-white px-3 py-2 text-office-text; width: min(100%, 30rem); }
+.rule-gap-details { @apply flex min-w-0 flex-wrap items-center justify-between gap-1 py-2 text-sm; }
+.rule-gap-details span { @apply text-xs text-office-text-secondary; }
+.rule-gap-details code { @apply mr-2 max-w-full text-office-text; }
+.rule-gap-more { @apply my-4 px-3 py-2; }
