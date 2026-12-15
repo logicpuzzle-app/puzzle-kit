@@ -83,6 +83,28 @@ describe('Puzzle Kit rule bridge', () => {
     }
   });
 
+  it('maps decomposed rectangle and area checks by value and keeps the older descriptor usable', () => {
+    const composition = (rules: RuleValue[]) =>
+      example('choco-banana', 'rule-0283', ['shade'], ['number'], rules, ['shade']);
+    const rules = [
+      { type: 'sizeClue' }, { type: 'nonRectangular', color: 'white' }, { type: 'rectangular', color: 'black' },
+    ];
+    const current = bind(composition(rules));
+    const legacy = bind(native('rule-0283', 'choco-banana', 'shade'));
+    expect(current?.schema.pid).toBe('cbanana');
+    expect(current?.schema).toBe(legacy?.schema);
+    expect(current?.unmappedRefs).toEqual([]);
+    expect(Object.fromEntries(current!.constraints.map(c => [c.rule.id, c.refs]))).toEqual({
+      'cbanana.clue-numbers': ['/tools/0'],
+      'cbanana.shade-cells': ['/actions/0'],
+      'cbanana.number-size': ['/rules/0'],
+      'cbanana.unshade-not-rect': ['/rules/1'],
+      'cbanana.shade-rect': ['/rules/2'],
+    });
+    expect(bind(composition(rules.slice(1)))).toBeNull();
+    expect(bind(composition([rules[0], { ...rules[1], color: 'black' }, rules[2]]))).toBeNull();
+  });
+
   it('keeps different data-only compositions separate while checking their full program', () => {
     const preset = (recordId: string, neighbor: string) => {
       const doc = example('custom', recordId, ['shade'], ['side-count'],

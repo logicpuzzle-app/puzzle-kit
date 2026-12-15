@@ -182,6 +182,13 @@ const decomposed = new Map<string, Link[]>([
   ['heyawake', partitionLinks('heyawake', 'total', 'optionalSymmetry')],
   ['akichi', partitionLinks('akichi', 'largestWhite')],
   ['ayeheya', partitionLinks('ayeheya', 'total', 'symmetric')],
+  ['cbanana', [
+    ['tools', 'number', 'cbanana.clue-numbers'],
+    ['actions', 'shade', 'cbanana.shade-cells'],
+    ['rules', { type: 'rectangular', color: 'black' }, 'cbanana.shade-rect'],
+    ['rules', { type: 'nonRectangular', color: 'white' }, 'cbanana.unshade-not-rect'],
+    ['rules', { type: 'sizeClue' }, 'cbanana.number-size'],
+  ]],
 ]);
 
 /** Inventory for the compatibility report only. Runtime resolution still
