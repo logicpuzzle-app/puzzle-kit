@@ -176,8 +176,6 @@ export function generateHexGridPoints(
     for (let col = 0; col < nx0; col++) {
       const cellIdx = row * nx0 + col;
       const cell = points[cellIdx];
-      const isOddRow = row % 2 === 1;
-      const xOffset = isOddRow ? hexWidth / 2 : 0;
 
       // 6 edge directions from center
       const edgeAngles = [
@@ -213,27 +211,6 @@ export function generateHexGridPoints(
         });
         edgeCount++;
       }
-    }
-  }
-
-  // Set surround vertices for each cell
-  for (let row = 0; row < ny0; row++) {
-    for (let col = 0; col < nx0; col++) {
-      const cellIdx = row * nx0 + col;
-      const cell = points[cellIdx];
-      const isOddRow = row % 2 === 1;
-
-      // Calculate 6 vertex positions around the hex
-      const surround: number[] = [];
-      for (let v = 0; v < 6; v++) {
-        const angle = (Math.PI / 3) * v - Math.PI / 2;
-        const vx = cell.x + Math.cos(angle) * size;
-        const vy = cell.y + Math.sin(angle) * size;
-
-        // Find nearest vertex (simplified - would need proper index mapping)
-        // For now, store positions for rendering
-      }
-      cell.surround = surround;
     }
   }
 

@@ -400,7 +400,8 @@ export function getTriNeighbors(
 
 /**
  * Calculate distance between two triangle cells (in grid units)
- * Uses a simple BFS-based approach for accuracy
+ * Estimates distance from coordinate deltas. The public signature retains
+ * the grid dimensions for compatibility with existing callers.
  */
 export function triDistance(
   col1: number,
@@ -409,7 +410,8 @@ export function triDistance(
   row2: number,
   nx: number,
   ny: number
-): number {
+): number;
+export function triDistance(col1: number, row1: number, col2: number, row2: number): number {
   if (col1 === col2 && row1 === row2) {
     return 0;
   }
