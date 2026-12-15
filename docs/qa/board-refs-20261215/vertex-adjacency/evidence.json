@@ -1,0 +1,28 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1080,
+    "height": 448
+  },
+  "scenario": "vertex-adjacency",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "sha256": "ee5b1e8b3b3664871f46f6590aa174cea7151a2527ab162145b9da442bd0ccd8"
+  },
+  "after": {
+    "commit": "71beddc4a73dc489993b3f178ca67e7c67afa6b3",
+    "observed": [
+      true,
+      false,
+      false,
+      false
+    ],
+    "sha256": "66734f277a2c4a6ea1e74b784ac98fb1cfe711afb79ba53414ddf92ae5e711d5"
+  }
+}
