@@ -53,7 +53,7 @@ function buildNumberMap(ctx: ValidationContext): Map<string, number> {
   ) => {
     const clues = getDirectionalCluesFromElements(elements);
     for (const clue of clues) {
-      if (clue.char !== undefined) continue;
+      if (clue.char !== undefined || clue.value === -2) continue;
       if (!overwrite && map.has(clue.cellId)) continue;
       const value = parseInt(String(clue.value), 10);
       if (!isNaN(value)) {
@@ -75,6 +75,10 @@ function buildNumberMap(ctx: ValidationContext): Map<string, number> {
  */
 function buildNumexistSet(ctx: ValidationContext): Set<string> {
   const set = new Set<string>();
+  // A question mark requires a number whose value follows from the room.
+  for (const clue of Object.values(ctx.puzzle.problem.numbers)) {
+    if (clue.value === '?') set.add(clue.cellId);
+  }
   const symbols = ctx.puzzle.answer.symbols || {};
 
   for (const symbol of Object.values(symbols)) {

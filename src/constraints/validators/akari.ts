@@ -13,18 +13,19 @@ import {
   type CheckResult,
 } from './core';
 
-const WALL_COLOR = '#000000';
-const LIGHT_COLOR = '#FFFFFF';
+const WALL_COLORS = new Set(['#000000', '#444444', '#808080']);
 
 /**
  * Check if a cell is a wall
  */
 function isWall(ctx: ValidationContext, row: number, col: number): boolean {
+  // Number entry itself creates a wall, even without a separate fill.
+  if (getWallNumber(ctx, row, col) !== null) return true;
   const cellId = `cell-${row}-${col}`;
   const surfaces = ctx.puzzle.problem.surfaces || {};
 
   for (const surface of Object.values(surfaces)) {
-    if (surface.cellId === cellId && surface.color === WALL_COLOR) {
+    if (surface.cellId === cellId && WALL_COLORS.has(surface.color)) {
       return true;
     }
   }
@@ -114,6 +115,7 @@ function checkLightConflict(ctx: ValidationContext): CheckResult {
   for (let row = 0; row < ctx.grid.rows; row++) {
     for (let col = 0; col < ctx.grid.cols; col++) {
       if (!hasLight(ctx, row, col)) continue;
+      if (isWall(ctx, row, col)) return { ok: false };
 
       const visible = getVisibleCells(ctx, row, col);
       for (const { row: r, col: c } of visible) {

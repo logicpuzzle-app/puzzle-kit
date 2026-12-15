@@ -241,36 +241,9 @@ function generateSlitherlinkUrl(grid: GridConfig, problem: PuzzleState['problem'
   const height = grid.rows;
   const total = width * height;
 
-  // Build clue array: -1 = empty, 0-4 = clue value
   const clues: number[] = new Array(total).fill(-1);
-
-  const directionalNumbers = getDirectionalCluesFromElements(problem);
-  if (directionalNumbers.length > 0) {
-    for (const clue of directionalNumbers) {
-      if (clue.value >= 0 && clue.value <= 4) {
-        // Use cell index if available, otherwise parse from cellId
-        let cellIndex: number;
-        if (clue.cell !== undefined) {
-          cellIndex = clue.cell;
-        } else {
-          const index = getCellIndexById(clue.cellId, grid);
-          if (!index) continue;
-          cellIndex = index.row * width + index.col;
-        }
-        clues[cellIndex] = clue.value;
-      }
-    }
-  }
-  if (problem.numbers) {
-    for (const num of Object.values(problem.numbers)) {
-      if (isDirectionalNumber(num)) continue;
-      const index = getCellIndexById(num.cellId, grid);
-      if (!index) continue;
-      const val = parseInt(String(num.value), 10);
-      if (!isNaN(val) && val >= 0 && val <= 4) {
-        clues[index.row * width + index.col] = val;
-      }
-    }
+  for (const [index, value] of collectNumberClues(grid, problem)) {
+    if (value === -2 || (value >= 0 && value <= 4)) clues[index] = value;
   }
 
   const data = encode4CellData(clues);
@@ -455,28 +428,15 @@ function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem'
     }
   }
 
-  const alphabet32 = '0123456789abcdefghijklmnopqrstuv';
-  const bits: number[] = [];
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width - 1; c++) {
-      bits.push(vertical[r][c] ? 1 : 0);
-    }
-  }
-  for (let r = 0; r < height - 1; r++) {
-    for (let c = 0; c < width; c++) {
-      bits.push(horizontal[r][c] ? 1 : 0);
-    }
-  }
-
+  // puzz.link pads each orientation separately. Joining the bit arrays
+  // before padding can shift both the horizontal borders and the clues.
   let borderData = '';
-  for (let i = 0; i < bits.length; i += 5) {
-    let v = 0;
-    for (let k = 0; k < 5; k++) {
-      if (i + k < bits.length && bits[i + k]) {
-        v |= 1 << (4 - k);
-      }
+  for (const bits of [vertical.flat(), horizontal.flat()]) {
+    for (let i = 0; i < bits.length; i += 5) {
+      let value = 0;
+      for (let k = 0; k < 5; k++) if (bits[i + k]) value |= 1 << (4 - k);
+      borderData += value.toString(32);
     }
-    borderData += alphabet32[v];
   }
 
   return { borderData, vertical, horizontal };
@@ -541,16 +501,18 @@ function generateHeyawakeUrl(
     roomNumbers[id] = value;
   }
 
-  // encode room numbers (number16), default '.' if none
+  // A room without a clue uses a blank run. A dot denotes an unknown clue.
   let numData = '';
-  for (let i = 0; i < roomNumbers.length; i++) {
-    const v = roomNumbers[i];
-    if (v >= 0) {
-      numData += encodeNumber16(v);
+  let blanks = 0;
+  for (const value of roomNumbers) {
+    if (value === -1) {
+      blanks++;
     } else {
-      numData += '.';
+      numData += encodeBlanks(blanks) + encodeNumber16(value);
+      blanks = 0;
     }
   }
+  numData += encodeBlanks(blanks);
 
   return `https://puzz.link/p?${puzzleType}/${width}/${height}/${borderData}${numData}`;
 }

@@ -186,7 +186,8 @@ function convertCspuzResultToAnswer(
       answer.surfaces[`surface-${surfaceId++}`] = {
         id: `surface-${surfaceId - 1}`,
         cellId,
-        color: '#374151', // Gray-700 for shaded cells
+        // Use the same shade state as hand input and the check functions.
+        color: '#000000',
         layer: 'answer',
       };
     }
@@ -378,6 +379,11 @@ async function solve(
   }
 
   try {
+    // cspuz's Nurikabe encoder constructs a 2x2 window and aborts the
+    // Wasm instance if either dimension is smaller than that window.
+    if (pid === 'nurikabe' && (grid.rows < 2 || grid.cols < 2)) {
+      throw new Error('cspuz: Nurikabe needs at least two rows and two columns.');
+    }
     // Generate puzz.link URL
     const url = generatePuzzlinkUrl(puzzlinkType, grid, problem);
     console.log('[cspuz] Solving:', url);

@@ -41,7 +41,7 @@ export const nanroSchema: ConstraintSchema = {
       title: 'constraint.nanro.givenNumbers.title',
       description: 'constraint.nanro.givenNumbers.description',
       targets: ['cell'],
-      states: ['number', 'none'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'nanro' },
     },
