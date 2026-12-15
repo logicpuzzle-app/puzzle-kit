@@ -164,6 +164,19 @@ export interface BatchAction {
   description?: string;
 }
 
+/** A group edit can reorder members and reverse individual arrow segments. */
+export interface LineGroupSnapshot {
+  groups: PuzzleState['problem']['lineGroups'];
+  lines: Record<string, LineElement>;
+}
+
+export interface EditLineGroupsAction {
+  type: 'EDIT_LINE_GROUPS';
+  layer: DataLayerType;
+  before: LineGroupSnapshot;
+  after: LineGroupSnapshot;
+}
+
 /** Room labels and their visible borders are one reversible edit. */
 export interface EditRoomBordersAction {
   type: 'EDIT_ROOM_BORDERS';
@@ -190,6 +203,7 @@ export interface SetKakuroCluesAction {
 }
 
 export type PuzzleAction =
+  | EditLineGroupsAction
   | EditRoomBordersAction
   | SetKakuroCluesAction
   | SetOutsideCluesAction
@@ -341,6 +355,8 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
 
   // Handle special cases
   switch (action.type) {
+    case 'EDIT_LINE_GROUPS':
+      return { ...action, before: action.after, after: action.before };
     case 'EDIT_ROOM_BORDERS':
       return { ...action, before: action.after, after: action.before };
     case 'SET_OUTSIDE_CLUES':
@@ -398,6 +414,7 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
 
 // Description mapping for element actions
 const ELEMENT_ACTION_DESCRIPTIONS: Record<string, string> = {
+  EDIT_LINE_GROUPS: 'Edit line groups',
   EDIT_ROOM_BORDERS: 'Edit room borders',
   ADD_VERTEX_SURFACE: 'Shade vertex',
   REMOVE_VERTEX_SURFACE: 'Erase vertex shading',

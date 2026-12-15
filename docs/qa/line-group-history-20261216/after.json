@@ -1,0 +1,48 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "states": [
+    {
+      "lines": 3,
+      "groups": 1,
+      "dangling": 0
+    },
+    {
+      "lines": 6,
+      "groups": 2,
+      "dangling": 0
+    }
+  ],
+  "ungroup": {
+    "lines": 6,
+    "groups": 1,
+    "dangling": 0
+  },
+  "restored": {
+    "lines": 6,
+    "groups": 2,
+    "dangling": 0
+  },
+  "again": {
+    "lines": 3,
+    "groups": 1,
+    "dangling": 0
+  },
+  "replay": [
+    {
+      "lines": 6,
+      "groups": 2,
+      "dangling": 0
+    },
+    {
+      "lines": 6,
+      "groups": 1,
+      "dangling": 0
+    }
+  ],
+  "errors": [],
+  "sha256": "c6b56f7c1f2f6101e55d7935c6907c5f0fa4f0d0c3b8dbc3c11c572452ed641a"
+}

@@ -1,3 +1,4 @@
+import { applyLineEdit } from './lineGroupHistory';
 /**
  * Action Executor for PuzzleKit
  *
@@ -191,6 +192,10 @@ export class ActionExecutor {
         });
         break;
 
+      case 'EDIT_LINE_GROUPS':
+      case 'UPDATE_LINE':
+        set(state => ({ puzzle: applyLineEdit(state.puzzle, action) }));
+        break;
       case 'ADD_LINE':
         set((state) => ({
           puzzle: {

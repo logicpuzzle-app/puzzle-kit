@@ -272,20 +272,20 @@ function handleDrawingState(
         state: INITIAL_STATE,
         actions: [
           { type: 'TOOL_UP', tool, point: event.point, isRightClick, isShiftKey },
-          { type: 'END_HISTORY_GROUP' },
           { type: 'RESET_FILL_MODES' },
           { type: 'SET_DRAWING', isDrawing: false },
           { type: 'CLEAR_DRAW_STATE' },
+          { type: 'END_HISTORY_GROUP' },
         ],
       };
     case 'CANCEL':
       return {
         state: INITIAL_STATE,
         actions: [
-          { type: 'END_HISTORY_GROUP' },
           { type: 'RESET_FILL_MODES' },
           { type: 'SET_DRAWING', isDrawing: false },
           { type: 'CLEAR_DRAW_STATE' },
+          { type: 'END_HISTORY_GROUP' },
         ],
       };
     default:
