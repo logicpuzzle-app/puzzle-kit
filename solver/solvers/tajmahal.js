@@ -9,7 +9,6 @@
  * 5. Grid points can be at cell centers (even coords) or edge midpoints (odd coords)
  */
 import { posKey } from '../core/types.js';
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { BaseSolver } from '../core/solver.js';
 // ============================================
 // Taj Mahal Types
@@ -34,7 +33,7 @@ export class Tatemono {
                 if (myLine.intersectsLine(otherLine)) {
                     // Check if this is just vertex adjacency (allowed)
                     const myPoint = this.getCommonPoint(myLine, otherLine);
-                    const otherPoint = this.getOtherPoint(myLine, otherLine, myPoint);
+                    const otherPoint = this.getOtherPoint(otherLine, myPoint);
                     const centerPoint = new Line2D(other.centerPos.col, other.centerPos.row, other.centerPos.col, other.centerPos.row);
                     if (!myPoint || !otherPoint ||
                         centerPoint.intersectsLine(myLine) ||
@@ -54,7 +53,7 @@ export class Tatemono {
             for (const otherLine of other.myLineList) {
                 if (myLine.intersectsLine(otherLine)) {
                     const myPoint = this.getCommonPoint(myLine, otherLine);
-                    const otherPoint = this.getOtherPoint(myLine, otherLine, myPoint);
+                    const otherPoint = this.getOtherPoint(otherLine, myPoint);
                     const centerPoint = new Line2D(other.centerPos.col, other.centerPos.row, other.centerPos.col, other.centerPos.row);
                     if (!myPoint || !otherPoint ||
                         centerPoint.intersectsLine(myLine) ||
@@ -85,7 +84,7 @@ export class Tatemono {
         }
         return null;
     }
-    getOtherPoint(_line1, line2, commonPoint) {
+    getOtherPoint(line2, commonPoint) {
         if (!commonPoint)
             return null;
         if (line2.x1 !== commonPoint.x1 || line2.y1 !== commonPoint.y1) {

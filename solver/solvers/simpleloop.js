@@ -22,8 +22,10 @@ export var LoopEdgeState;
     LoopEdgeState["LINE"] = "line";
     /** Edge is not part of the loop (alias: WALL) */
     LoopEdgeState["EMPTY"] = "empty";
-    /** Alias for EMPTY - edge blocks the loop */
-    LoopEdgeState["WALL"] = "empty";
+})(LoopEdgeState || (LoopEdgeState = {}));
+// Keep both the public value and the member type as aliases of EMPTY.
+(function (LoopEdgeState) {
+    LoopEdgeState.WALL = LoopEdgeState.EMPTY;
 })(LoopEdgeState || (LoopEdgeState = {}));
 /** Alias for backward compatibility */
 export const LoopWallState = LoopEdgeState;
