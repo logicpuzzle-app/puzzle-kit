@@ -2,7 +2,8 @@ import { act, cleanup, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
-import { createRuleSession, ruleExample } from '../rule-kit/session';
+import { rectangularBoard } from '../constraints/helpers/rectangularBoard';
+import { createRuleSession, hasRuleExample } from '../rule-kit/session';
 import PlayerApp from '../PlayerApp';
 import EditApp from '../EditApp';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
@@ -28,13 +29,13 @@ it('keeps schema selection and editing history independent across rule sessions'
 });
 
 it('opens only built-in problem data and leaves answers empty on a playable board', () => {
-  const cases = constraintCatalog.getPuzzleIds().filter(pid => ruleExample(pid));
-  expect(cases).toEqual(expect.arrayContaining(['slither', 'mashu', 'nurikabe', 'yajilin']));
+  const cases = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
+  expect(cases).toHaveLength(18);
   for (const pid of cases) {
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');
     const state = store.getState();
-    expect(state.useTopology).toBe(false);
+    if (pid !== 'kakuro') expect(state.useTopology).toBe(false);
     expect(state.currentSchemaId).toBe(pid);
     expect(state.showConstraintLayer).toBe(true);
     expect(state.grid.rows).toBeGreaterThan(0);
@@ -43,8 +44,8 @@ it('opens only built-in problem data and leaves answers empty on a playable boar
     expect(state.checkAnswer()?.complete, pid).toBe(false);
     expect(state.canUndo()).toBe(false);
   }
-  expect(ruleExample('numlin')).toBeNull();
-  expect(() => open('numlin', true)).toThrow(/example/);
+  expect(hasRuleExample('paint')).toBe(false);
+  expect(() => open('paint', true)).toThrow(/example/);
 });
 
 it('neither restores nor overwrites the normal board, input settings or autosave', async () => {
@@ -94,4 +95,30 @@ it('still restores the local puzzle and preset in a standalone player', async ()
   expect(store.getState().currentInputMode).toBe('shade');
   expect(store.getState().grid.rows).toBe(5);
   view.unmount();
+});
+
+it.each(['sudoku', 'simplegako', 'kakuro', 'numlin'])('checks an entered solution and undo for %s without a solver', pid => {
+  const store = open(pid, true);
+  store.getState().setActiveLayer('answer');
+  const { grid, useTopology, topology, addNumber, addLine } = store.getState();
+  const board = rectangularBoard({ grid, topology, referenceMode: useTopology ? 'topology' : 'grid' })!;
+  const color = '#000000';
+  const cell = (r: number, c: number) => board.at(r, c)!.id;
+  const enter = (r: number, c: number, n: number) =>
+    addNumber({ cellId: cell(r, c), value: String(n), color, position: 'center', size: 'large', layer: 'answer' });
+  if (pid === 'sudoku') {
+    for (let r = 0; r < 9; r++) enter(r, r, ((r * 4 + Math.floor(r / 3)) % 9) + 1);
+  } else if (pid === 'kakuro') {
+    enter(1, 1, 1); enter(1, 2, 2); enter(2, 1, 3); enter(2, 2, 4);
+  } else if (pid === 'simplegako') {
+    enter(0, 1, 3);
+  } else {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+      addLine({ from: cell(r, c), to: cell(r, c + 1), fromType: 'cell', toType: 'cell', lineTarget: 'cell',
+        layer: 'answer', style: 'solid', thickness: 'normal', color });
+    }
+  }
+  expect(store.getState().checkAnswer()).toMatchObject({ complete: true, errors: [] });
+  store.getState().undo();
+  expect(store.getState().checkAnswer()?.complete).toBe(false);
 });

@@ -1,24 +1,65 @@
 import type { ConstraintSchema } from '../constraints/types';
+import { rectangularBoard } from '../constraints/helpers/rectangularBoard';
 import { testCaseRegistry } from '../constraints/testCases';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { createModalStore } from '../store/modalStore';
 import { loadPuzzleData } from '../components/toolbar/menu/importHandlers';
 import { parsePuzzlinkUrl } from '../utils/penpaCompat';
 
-// Only local problem data. Some test entries contain dimensions alone, or
-// complete answers in failchecks. Neither is a playable example.
-export function ruleExample(pid: string) {
+// Local fixtures, including generated puzzle-engine problems (see docs/rule-kit.md).
+// No external URL or answer is loaded from the rule database.
+const examples = new Map([
+  ['lightup', 'akari/5/5/i2h.k.h.1h..i1'],
+  ['heyawake', 'heyawake/5/5/avs7ttvt00g1h01h00g11'],
+  ['ayeheya', 'ayeheya/2/2/o8010'],
+  ['akichi', 'akichi/5/5/n7qfvlnl120h8g1g04g00'],
+  ['lits', 'lits/5/5/5mhga6hu'],
+  ['norinori', 'norinori/5/5/c1i4rrr0'],
+  ['nurimisaki', 'nurimisaki/5/5/5h.k.m.g3g2g.g'],
+  ['cbanana', 'cbanana/5/5/g1h1n22i-10g1g1h'],
+  ['simpleloop', 'simpleloop/5/5/0eee0'],
+  ['nanro', 'nanro/5/5/clb8606b4j44h5g41r'],
+  ['numlin', 'numlin/3/3/1g12g23g3'],
+  ['simplegako', 'simplegako/2/2/3g33'],
+  ['sudoku', 'sudoku/9/9/023456789406789123780123456234067891567801234891230567345678012678912305912345670'],
+]);
+
+function exampleData(pid: string) {
   const url = testCaseRegistry.getTestData(pid)?.url;
-  if (!url || !/^\d+\/\d+\/.+/.test(url)) return null;
-  return parsePuzzlinkUrl(`https://puzz.link/p?${pid}/${url}`);
+  // Dimension-only URLs and failchecks containing answers are not problems.
+  return url && /^\d+\/\d+\/.+/.test(url) ? `${pid}/${url}` : examples.get(pid);
+}
+
+export function hasRuleExample(pid: string) {
+  return pid === 'kakuro' || !!exampleData(pid);
+}
+
+function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
+  store.getState().newPuzzle({ rows: 3, cols: 3, gridType: 'square' });
+  store.getState().setActiveLayer('problem');
+  const { grid, topology, useTopology, setKakuroClue } = store.getState();
+  const board = rectangularBoard({ grid, topology, referenceMode: useTopology ? 'topology' : 'grid' });
+  const clues = [
+    [0, 0, null, null], [0, 1, null, 4], [0, 2, null, 6],
+    [1, 0, 3, null], [2, 0, 7, null],
+  ] as const;
+  for (const [r, c, horizontal, vertical] of clues) {
+    const cell = board?.at(r, c);
+    if (!cell) throw new Error('Unavailable example cell');
+    setKakuroClue(cell.id, { horizontal, vertical });
+  }
 }
 
 export function createRuleSession(schema: ConstraintSchema, example = false) {
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
-  if (example) {
-    const sample = ruleExample(schema.pid);
-    if (!sample || sample.puzzleType !== schema.pid) throw new Error('Unavailable example');
+  if (example && schema.pid === 'kakuro') {
+    kakuroExample(store);
+  } else if (example) {
+    const data = exampleData(schema.pid);
+    const sample = data && parsePuzzlinkUrl(`https://puzz.link/p?${data}`);
+    const type = schema.pid === 'lightup' ? 'akari' : schema.pid;
+    if (!sample || sample.puzzleType !== type) throw new Error('Unavailable example');
     // The puzz.link compatibility reader produces grid references. Keep
     // that declared mode for every clue; the URL has no serialized topology.
     loadPuzzleData(store, {
