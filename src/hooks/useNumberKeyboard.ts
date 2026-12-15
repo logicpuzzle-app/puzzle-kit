@@ -253,7 +253,6 @@ export function useNumberKeyboard() {
     puzzle,
     currentSchemaId,
     addDirectionalClue,
-    removeDirectionalClue,
     removeNumber,
     toolSettings.arrowDirection,
     toolSettings.color,
@@ -316,7 +315,6 @@ export function useNumberKeyboard() {
     puzzle,
     addDirectionalClue,
     removeDirectionalClue,
-    removeNumber,
     toolSettings.arrowDirection,
     toolSettings.color,
     isPaintSchema,
@@ -325,8 +323,7 @@ export function useNumberKeyboard() {
   const handleNormalNumber: NumberInputHandler = useCallback((
     target,
     value,
-    isDelete,
-    _isSingleCharInput
+    isDelete
   ) => {
     if (!editableLayer) {
       return;
@@ -541,7 +538,7 @@ export function useNumberKeyboard() {
     const normalized = normalizeKanaInput(keyValue, context.kanaMode);
     applyTextInput(target, normalized, context);
     advanceWordCursor(target, context);
-  }, [advanceWordCursor, applyTextInput, clearRomajiTimer, store, resolveSelection, activeLayer, isPlayerMode]);
+  }, [advanceWordCursor, applyTextInput, clearRomajiTimer]);
 
   const handleDeleteInput = useCallback((
     target: CellSelection,
@@ -600,8 +597,8 @@ export function useNumberKeyboard() {
       keys: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'],
       preventDefault: true,
       when: (ctx) => ctx.isNumberTool || ctx.isConstraintNumberInput,
-      run: (ctx, _key) => {
-        const direction = getArrowDirection(_key);
+      run: (ctx, key) => {
+        const direction = getArrowDirection(key);
         if (!direction) return;
 
         if (ctx.panelMode === 'hiragana' && ctx.target) {
@@ -620,7 +617,7 @@ export function useNumberKeyboard() {
       keys: ['Backspace', 'Delete'],
       preventDefault: true,
       when: (ctx) => (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
-      run: (ctx, key) => {
+      run: (ctx) => {
         if (!ctx.target) return;
         handleDeleteInput(ctx.target, ctx);
       },
