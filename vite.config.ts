@@ -1,10 +1,14 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'path'
+import { existsSync } from 'node:fs'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'import.meta.env.RULE_KIT_RUNTIME': existsSync(resolve(__dirname, 'public/rule-engine/manifest.json')),
+  },
   build: {
     rollupOptions: {
       input: {

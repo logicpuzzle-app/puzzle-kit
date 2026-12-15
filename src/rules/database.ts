@@ -1,3 +1,4 @@
+import { readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
@@ -7,10 +8,12 @@ export interface RuleRow {
   binding: RuleBinding | null;
   doc: RuleDocument | null;
   changes: RuleKitChange[];
+  program?: InstalledProgram;
 }
 
 export interface RuleSnapshot {
-  source: 'local' | 'engine' | 'file';
+  source: 'local' | 'engine' | 'file' | 'bundle';
+  runtime?: RuleRuntime;
   filename?: string;
   rows: RuleRow[];
 }
@@ -26,6 +29,45 @@ export function importRows(input: unknown): RuleRow[] {
     const changes = doc.source === 'variant' || doc.puzzleSpecific ? [] : ruleKitChanges(doc.key, doc.id, binding);
     return { key: doc.key, id: doc.id, doc, binding, changes };
   });
+}
+
+export async function fetchRuntime(signal: AbortSignal) {
+  const response = await fetch('/rule-engine/manifest.json', {
+    signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok) throw Error('runtime');
+  if (Number(response.headers.get('content-length')) > maxBytes) throw Error('size');
+  return readRuleRuntime(await response.json(), puzzleKitHost);
+}
+
+/** An explicit file import remains a view of that file. The normal catalog
+ * includes both the database and local definitions missing from that DB. */
+export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): RuleSnapshot {
+  if (!runtime) return snapshot;
+  const installed = new Map(runtime.programs.map(p => [p.doc.key, p]));
+  const rows = snapshot.rows.map((row): RuleRow => {
+    const doc = row.doc;
+    const program = doc?.solver?.constraints
+      ? runtime.index.resolve(doc.solver.constraints) : !doc ? installed.get(row.key) : undefined;
+    if (!program || doc?.puzzleSpecific || doc?.variants.length) return row;
+    const resolved = doc ?? program.doc;
+    const binding = resolveRule(resolved, puzzleKitHost, runtime.adapters);
+    const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
+      structuralKey([program.constraints, program.doc.ja, program.doc.en]);
+    const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
+    return { ...row, binding, doc: { ...resolved, constraintRefs, examples: program.examples }, program,
+      changes: ruleKitChanges(row.key, row.id, binding) };
+  });
+  if (snapshot.source !== 'file') {
+    const keys = new Set(rows.map(row => row.key));
+    for (const program of runtime.programs) {
+      const { doc } = program;
+      if (keys.has(doc.key)) continue;
+      const binding = resolveRule(doc, puzzleKitHost, runtime.adapters);
+      rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding) });
+    }
+  }
+  return { ...snapshot, source: snapshot.source === 'local' ? 'bundle' : snapshot.source, runtime, rows };
 }
 
 export function engineOrigin(value: unknown, hostname: string) {
@@ -59,6 +101,7 @@ export function searchable(value: string) {
 
 export function searchIndex({ doc, binding, key, id, changes }: RuleRow, translate: (key: string) => string) {
   return searchable([key, id, doc?.name, doc?.enName, doc?.record?.name, doc?.record?.ja, doc?.record?.en,
+    ...doc?.solver?.constraints?.map(c => JSON.stringify(c)) ?? [],
     ...(doc?.ja ?? []), ...(doc?.en ?? []), ...(doc?.editor?.tools ?? []), ...(doc?.player?.layers ?? []),
     ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
     binding?.schema.pid, binding?.schema.name, binding && translate(binding.schema.nameKey),
@@ -70,10 +113,12 @@ export function searchIndex({ doc, binding, key, id, changes }: RuleRow, transla
 
 export const filters = {
   all: () => true,
-  kit: (row: RuleRow) => !!row.binding,
-  solver: (row: RuleRow) => !!row.binding?.solver,
+  kit: (row: RuleRow) => !!row.program || !!row.binding,
+  program: (row: RuleRow) => !!row.program,
+  builtin: (row: RuleRow) => !!row.binding,
+  solver: (row: RuleRow) => !!row.program || !!row.binding?.solver,
   changes: (row: RuleRow) => !!row.changes.length,
-  engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding,
+  engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding && !row.program,
   elements: (row: RuleRow) => row.doc?.source === 'elements',
   native: (row: RuleRow) => row.doc?.source === 'native',
   text: (row: RuleRow) => row.doc?.source === 'database' && !row.binding,

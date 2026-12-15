@@ -13,10 +13,15 @@ export interface SchemaSet {
 }
 
 export function schemaSet(schema: ConstraintSchema): SchemaSet {
-  const { pid: _pid, name: _name, nameKey: _nameKey, notes: _notes,
-    problem, answer, validation, highlight, ...board } = schema;
+  const { problem, answer, validation, highlight } = schema;
+  const board: BoardProfile = {
+    grid: schema.grid, gridStyle: schema.gridStyle, frameStyle: schema.frameStyle, lineTarget: schema.lineTarget,
+    noAdjacentShade: schema.noAdjacentShade, freeDrawing: schema.freeDrawing, inputModes: schema.inputModes,
+    autoModePlay: schema.autoModePlay, autoModeEdit: schema.autoModeEdit,
+  };
   return {
-    board: structuredClone(board),
+    board: structuredClone(Object.fromEntries(Object.entries(board)
+      .filter(([, value]) => value !== undefined))) as BoardProfile,
     constraints: [...problem, ...answer, ...validation].map(c => c.id),
     ...(highlight && { highlights: highlight.map(h => h.id) }),
   };
