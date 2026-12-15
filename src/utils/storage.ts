@@ -200,6 +200,15 @@ export function saveUIPreferences(prefs: Partial<UIPreferences>): boolean {
   return setItem(STORAGE_KEYS.UI_PREFERENCES, { ...current, ...prefs });
 }
 
+/** Only explicit, valid display flags may override a store's initial values. */
+export function loadLayerVisibility(): Partial<Pick<UIPreferences, 'showProblemLayer' | 'showAnswerLayer'>> {
+  const prefs = getItem<Partial<UIPreferences> | null>(STORAGE_KEYS.UI_PREFERENCES, null);
+  return {
+    ...(typeof prefs?.showProblemLayer === 'boolean' && { showProblemLayer: prefs.showProblemLayer }),
+    ...(typeof prefs?.showAnswerLayer === 'boolean' && { showAnswerLayer: prefs.showAnswerLayer }),
+  };
+}
+
 export function loadUIPreferences(): UIPreferences {
   return getItem(STORAGE_KEYS.UI_PREFERENCES, DEFAULT_UI_PREFERENCES);
 }
