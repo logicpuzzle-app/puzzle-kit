@@ -1,3 +1,4 @@
+import { answerDigits } from '../constraints/inputProfile';
 import { isKakuroClueInput } from '../utils/kakuro';
 import { constraintCatalog } from '../constraints';
 import { getAutoModeConfig } from '../constraints/inputModeMapping';
@@ -66,7 +67,8 @@ export function getNumberMaxDigits({
   currentInputMode,
   currentSchemaId,
 }: MaxDigitsOptions): number {
-  if (currentSchemaId === 'kakuro' && editableLayer === 'answer') return 1;
+  const digits = editableLayer === 'answer' && answerDigits(currentSchemaId);
+  if (digits) return digits;
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
   const isEditMode = editableLayer === 'problem';
   const autoConfig = getAutoModeConfig(currentSchema, isEditMode);

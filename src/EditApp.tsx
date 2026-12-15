@@ -174,11 +174,12 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     t,
   });
   const activeModes = activeLayer === 'answer' ? playModes : editModes;
-  const availableSolver = selectRuleSolver(currentSchemaId, puzzleKitHost.solvers);
+  const provider = puzzleKitHost.catalog.getProvider(currentSchemaId);
+  const availableSolver = selectRuleSolver(provider ?? null, puzzleKitHost.solvers);
   const hasSolver = availableSolver !== null;
 
   const handleSolve = useCallback(async () => {
-    if (!currentSchemaId || isSolving) return;
+    if (!provider || isSolving) return;
 
     if (!availableSolver) {
       setSolverError(t('solver.notAvailable'));
@@ -197,8 +198,8 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     try {
       const view = solverBoard(store.getState());
       const result = availableSolver === 'solver-kit'
-        ? await solverWorkerManager.solve(currentSchemaId, view.grid, view.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, view.grid, view.problem);
+        ? await solverWorkerManager.solve(provider, view.grid, view.problem)
+        : await cspuzWorkerManager.solve(provider, view.grid, view.problem);
       const current = store.getState();
       if (!current.isSolving) return;
       if (!view.matches(current)) {
@@ -219,7 +220,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
       });
     }
   }, [
-    currentSchemaId,
+    provider,
     store,
     isSolving,
     setSolving,
@@ -256,7 +257,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     simpleloop: 'simpleloop',
     nanro: 'nanro',
   }), []);
-  const puzzlinkType = currentSchemaId ? schemaToPuzzlink[currentSchemaId] : undefined;
+  const puzzlinkType = provider ? schemaToPuzzlink[provider] : undefined;
 
   const handleExportPuzzlink = useCallback(async () => {
     if (!puzzlinkType) return;

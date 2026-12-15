@@ -1,3 +1,5 @@
+import { solverBoard } from '../../rule-kit/solverBoard';
+import { selectRuleSolver } from '../../rule-kit/bindings';
 /**
  * Ribbon - Main ribbon toolbar component
  *
@@ -83,7 +85,6 @@ export const Ribbon: React.FC = () => {
     // Clear
     clearLayer,
     // Puzzle state
-    puzzle,
     // Solver mode state
     isSolverMode,
     isSolving,
@@ -98,16 +99,14 @@ export const Ribbon: React.FC = () => {
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
 
-  const hasCspuzSolver = currentSchemaId ? cspuzWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolverKit = currentSchemaId ? solverWorkerManager.hasSolver(currentSchemaId) : false;
+  const provider = constraintCatalog.getProvider(currentSchemaId);
+  const availableSolver = selectRuleSolver(provider ?? null, { cspuz: cspuzWorkerManager, solverKit: solverWorkerManager });
 
   // Handle solve button click
   const handleSolve = useCallback(async () => {
-    if (!currentSchemaId || isSolving) return;
+    if (!provider || isSolving) return;
 
-    const useSolverKit = !hasCspuzSolver && hasSolverKit;
-
-    if (!useSolverKit && !hasCspuzSolver) {
+    if (!availableSolver) {
       setSolverError(t('solver.notAvailable'));
       return;
     }
@@ -117,15 +116,20 @@ export const Ribbon: React.FC = () => {
 
     setSolving(true);
     setSolverError(null);
-    setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
+    setSolverBackend(availableSolver);
 
     try {
-      const result = useSolverKit
-        ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
-
-      // Enter solver mode with the result
-      enterSolverMode(result);
+      const view = solverBoard(store.getState());
+      const result = availableSolver === 'solver-kit'
+        ? await solverWorkerManager.solve(provider, view.grid, view.problem)
+        : await cspuzWorkerManager.solve(provider, view.grid, view.problem);
+      const current = store.getState();
+      if (!current.isSolving) return;
+      if (!view.matches(current)) {
+        setSolving(false);
+        return;
+      }
+      enterSolverMode(view.result(result));
     } catch (e) {
       // Don't show error if cancelled
       if (e instanceof CspuzSolverCancelledError || e instanceof SolverCancelledError) {
@@ -138,17 +142,15 @@ export const Ribbon: React.FC = () => {
       });
     }
   }, [
-    currentSchemaId,
+    provider,
+    store,
     isSolving,
-    grid,
-    puzzle.problem,
     t,
     enterSolverMode,
     setSolving,
     setSolverError,
     setPropertiesPanelOpen,
-    hasSolverKit,
-    hasCspuzSolver,
+    availableSolver,
     setSolverBackend,
   ]);
 
@@ -163,7 +165,7 @@ export const Ribbon: React.FC = () => {
   }, [cancelSolver, solverBackend]);
 
   // Check if solver is available for current puzzle
-  const hasSolver = hasCspuzSolver || hasSolverKit;
+  const hasSolver = availableSolver !== null;
 
   // Derived state
   const isGridMode = activeLayer === 'grid';

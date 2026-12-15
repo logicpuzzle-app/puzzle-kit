@@ -1,3 +1,4 @@
+import { freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -88,7 +89,7 @@ export function useNumberKeyboard() {
     currentSchemaId,
     showConstraintLayer,
   } = usePuzzleStore();
-  const isPaintSchema = currentSchemaId === 'paint';
+  const isPaintSchema = freeDrawing(currentSchemaId);
   const panelMode = toolSettings.numberInputMode ?? 'number';
   const isUpperCase = toolSettings.numberInputCase !== 'lower';
   const kanaMode = toolSettings.numberInputKana === 'katakana' ? 'katakana' : 'hiragana';
@@ -157,7 +158,7 @@ export function useNumberKeyboard() {
     const cellIndex = target.row !== undefined && target.col !== undefined ? target.row * grid.cols + target.col : undefined;
     const dataLayer = editableLayer;
 
-    if (currentSchemaId === 'simplegako' && dataLayer === 'answer') {
+    if (locksGivens(currentSchemaId) && dataLayer === 'answer') {
       const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
         Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
       if (hasProblemNumber) {

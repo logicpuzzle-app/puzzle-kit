@@ -1,3 +1,4 @@
+import { answerDigits, freeDrawing } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -74,7 +75,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
   const { resolveSelection, moveSelection } = useCellFinder();
 
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-  const isPaintSchema = currentSchemaId === 'paint';
+  const isPaintSchema = freeDrawing(currentSchemaId);
   const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null;
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const effectiveLayer = editableLayer ?? activeLayer;
@@ -103,7 +104,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
 
   const isDirecType = currentInputMode === 'direc' ||
     (currentInputMode === 'auto' && autoConfig.type === 'direc');
-  const maxDigits = currentSchemaId === 'kakuro' && editableLayer === 'answer' ? 1 : getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
+  const maxDigits = (editableLayer === 'answer' ? answerDigits(currentSchemaId) : undefined) ??
+    getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
 
   // Get the effective cell ID (considering merged cells)
   // Uses the same logic as InputHandlerLayer keyboard handler
