@@ -48,7 +48,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
 
 // The solver numbers slots in two passes, horizontal adjacencies first. The
 // ordered keys exist solely for this request. No slot is ever used as an ID.
-function adjacencies(rows: string[][]): Edge[] {
+export function orderedAdjacencies(rows: string[][]): Edge[] {
   const edges: Edge[] = [];
   for (const row of rows) for (let c = 1; c < row.length; c++) edges.push([row[c-1], row[c]]);
   for (let r = 1; r < rows.length; r++) rows[r].forEach((id, c) => edges.push([rows[r-1][c], id]));
@@ -82,7 +82,7 @@ function vertexLines(grid: GridConfig, edges: Iterable<LitsEdge>) {
   const byKey = new Map(Array.from(edges, edge => [pair(edge.from, edge.to), edge]));
   if (rows.some(row => Array.from(row).some(id => id === undefined) || row.length !== grid.cols + 1))
     throw Error('Missing vertex');
-  return adjacencies(rows).map(([a, b]) => requireBoard(byKey.get(pair(a, b))));
+  return orderedAdjacencies(rows).map(([a, b]) => requireBoard(byKey.get(pair(a, b))));
 }
 
 /** This boundary accepts only the explicit Grid projection from solverBoard.
@@ -95,7 +95,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
   const plan = shadingPlan(constraints);
   if (plan) validateShadingInput(plan, problem, w*h);
-  const keys = rows.flat(), pairs = adjacencies(rows);
+  const keys = rows.flat(), pairs = orderedAdjacencies(rows);
   const edges = requireBoard(borders(ctx, b, problem));
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
   const marks = new Map<string, Clue>();

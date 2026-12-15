@@ -1,6 +1,7 @@
 import type { InstalledProgram } from './runtime';
 import { clueText } from './shadingPlan';
-import { lattice } from '../constraints/helpers/lattice';
+import { lattice, borders, pair } from '../constraints/helpers/lattice';
+import { orderedAdjacencies } from './nativeProgram';
 import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import type { ConstraintSchema } from '../constraints/types';
@@ -150,12 +151,32 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
-  state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  else state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
   state.setActiveLayer('problem');
   if (sample) {
-    const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    if (!board || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
+    const referenceMode = state.useTopology ? 'topology' : 'grid';
+    const board = lattice({ ...state, referenceMode });
+    if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
+    if (sample.borders) {
+      const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
+      const slots = orderedAdjacencies(board.rows);
+      if (!walls || slots.length !== sample.borders.length) throw Error('Invalid room geometry');
+      // The file describes divisions between cells. Resolve the actual shared
+      // edge including both vertex references before drawing any boundaries.
+      const segments = sample.borders.flatMap((marked, i) => {
+        if (!marked) return [];
+        const [a, b] = slots[i];
+        const edge = walls.between.get(pair(a, b));
+        if (!edge) throw Error('Unresolved room boundary');
+        return [edge];
+      });
+      for (const edge of segments) {
+        state.addLine({ edgeId: edge.id, from: edge.from, to: edge.to, fromType: 'vertex', toType: 'vertex',
+          lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal', color: '#000000' });
+      }
+    }
     sample.cells.forEach((clue, slot) => {
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);

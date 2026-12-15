@@ -85,6 +85,7 @@ export const en = {
   'ruleDb.sideNumber': 'Number (0–4)',
   'ruleDb.tool.one-plus': '1+',
   'ruleDb.directRules': 'View rules',
+  'ruleDb.pickBorder': 'Drag along a cell edge to draw or erase a border.',
   'ruleDb.pickClue': 'Select a cell to enter a number or a mark.',
   'ruleDb.pickNumber': 'Select a cell to enter a number.',
   'ruleDb.tool.number-zero': 'Number (0 and up)',

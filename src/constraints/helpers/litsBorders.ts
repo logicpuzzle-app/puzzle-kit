@@ -75,14 +75,23 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
   // Long borders need explicit, unambiguous logical vertex indexes. Single
   // edges use incidence alone and remain usable without vertex index metadata.
   const resolveLine = (line: LineElement): LitsEdge[] | null => {
+    if ((line.fromType !== undefined && line.fromType !== 'vertex') ||
+        (line.toType !== undefined && line.toType !== 'vertex')) return null;
     if (line.edgeId !== undefined) {
-      const edge = edges.get(line.edgeId); return edge ? [edge] : null;
+      const edge = edges.get(line.edgeId);
+      if (!edge) return null;
+      // Older walls can carry an edge alone. When endpoints are supplied,
+      // both references must describe this edge, in either drawing order.
+      if (line.from === undefined && line.to === undefined) return [edge];
+      if (line.from === undefined || line.to === undefined ||
+          byEndpoints.get(litsBorderKey(line.from, line.to)) !== edge) return null;
+      return [edge];
     }
-    if (!vertices.has(line.from ?? '') || !vertices.has(line.to ?? '')) return null;
+    if (line.from === undefined || line.to === undefined || !vertices.has(line.from) || !vertices.has(line.to)) return null;
     if (line.from === line.to) return [];
-    const direct = byEndpoints.get(litsBorderKey(line.from!, line.to!));
+    const direct = byEndpoints.get(litsBorderKey(line.from, line.to));
     if (direct) return [direct];
-    const start = vertices.get(line.from!), end = vertices.get(line.to!);
+    const start = vertices.get(line.from), end = vertices.get(line.to);
     if (!integerIndex(start) || !integerIndex(end) || start[0] !== end[0] && start[1] !== end[1]) return null;
     const byIndex = new Map<string, string | null>();
     for (const [id, index] of vertices) if (integerIndex(index)) {

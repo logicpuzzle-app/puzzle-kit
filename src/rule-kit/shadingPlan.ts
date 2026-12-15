@@ -2,7 +2,7 @@ import type { Constraint } from './sets';
 import type { PuzzleElements } from '../types';
 
 const ranges = new Map<string, readonly [number, number?]>([
-  ['number', [1]], ['number-zero', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
+  ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
@@ -10,12 +10,14 @@ export interface CellSample {
   h: number;
   w: number;
   cells: (string | number | null)[];
+  borders?: number[];
 }
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export interface ShadingPlan {
-  number: string;
+  number?: string;
+  region: boolean;
   marks: string[];
   sample?: CellSample;
 }
@@ -23,7 +25,11 @@ export interface ShadingPlan {
 export function shadingPlan(constraints: readonly Constraint[], sample?: unknown): ShadingPlan | undefined {
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const numbers = tools.filter(t => ranges.has(t));
-  if (numbers.length !== 1 || !tools.every(t => ranges.has(t) || tokens.has(t))) return;
+  const region = tools.includes('region');
+  if (tools.length !== new Set(tools).size || numbers.length > 1 ||
+      (!numbers.length && !(region && tools.length === 1)) ||
+      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t)) ||
+      (numbers[0] === 'area-total' && !region)) return;
   if (!constraints.some(c => c.type === 'rule') ||
       constraints.filter(c => c.type === 'output').length !== 1 ||
       constraints.filter(c => c.type === 'action').length !== 1) return;
@@ -35,7 +41,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan = { number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan = { region, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -45,18 +51,22 @@ export function clueText(clue: number | string) {
 
 function validClue(plan: ShadingPlan, area: number, value: unknown) {
   if (typeof value === 'string') return plan.marks.includes(value);
+  if (!plan.number) return false;
   const [min, max = area] = ranges.get(plan.number)!;
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }
 
 function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells } = input as Partial<CellSample>;
+  const { h, w, cells, borders } = input as Partial<CellSample>;
   if (!h || !w || ![h, w].every(n => Number.isInteger(n) && n >= 1 && n <= 50) ||
-    Object.keys(input).some(k => !['h', 'w', 'cells'].includes(k)) ||
+    Object.keys(input).some(k => !['h', 'w', 'cells'].includes(k) && !(plan.region && k === 'borders')) ||
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
-  return { h, w, cells: [...cells] };
+  if (!plan.region) return { h, w, cells: [...cells] };
+  if (!Array.isArray(borders) || borders.length !== h * (w-1) + (h-1) * w ||
+      !Array.from(borders).every(v => v === 0 || v === 1)) return;
+  return { h, w, cells: [...cells], borders: [...borders] };
 }
 
 export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)[]) {
@@ -67,7 +77,12 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 }
 
 export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
-  onlyMarks(problem, ['numbers']);
+  onlyMarks(problem, plan.region ? ['numbers', 'lines', 'walls', 'roomMap'] : ['numbers']);
+  if (plan.region) for (const line of Object.values(problem.lines)) {
+    if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
+        (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))
+      throw Error('Unexpected line on a room border');
+  }
   const placed = new Set<string>();
   for (const { cellId, value, position } of Object.values(problem.numbers)) {
     const mark = plan.marks.find(t => tokens.get(t) === value);
