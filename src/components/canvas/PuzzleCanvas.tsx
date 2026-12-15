@@ -76,6 +76,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     topology,
     previewTopology,
     previewGrid,
+    gridChangeBlocked,
+    dismissGridWarning,
     trialStage,
     setZoom,
     setPan,
@@ -136,6 +138,10 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
 
   return (
     <div className="flex-1 overflow-hidden bg-office-bg relative">
+      {gridChangeBlocked && <div role="alert" className="absolute inset-x-2 top-2 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded border border-office-border bg-white p-2 text-sm shadow">
+        <span>{t('grid.cannotTransfer')}</span>
+        <button className="btn-office" type="button" onClick={dismissGridWarning}>{t('common.close')}</button>
+      </div>}
       <InputHandlerLayer
         svgRef={svgRef}
         allowMultiTouchPanZoom={allowMultiTouchPanZoom}

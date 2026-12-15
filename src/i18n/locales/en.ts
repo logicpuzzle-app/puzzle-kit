@@ -778,6 +778,7 @@ export const en = {
   'grid.style.sudoku': 'Sudoku',
   'grid.style.dots': 'Dots',
   'grid.style.dashed': 'Dashed',
+  'grid.cannotTransfer': 'The new grid cannot preserve all marks or boundaries. The current board is unchanged. Use New to start a separate board.',
   'grid.type': 'Grid Type',
   'grid.type.square': 'Square',
   'grid.type.hex': 'Hexagon',

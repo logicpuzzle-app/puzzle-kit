@@ -53,3 +53,30 @@ it('distinguishes margin cells from points beyond the outer perimeter', () => {
   expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 1)!, 'cell')).toEqual([gridCellAt(grid, 0, -1), gridCellAt(grid, 0, 0)]);
   expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 2, 0)!, 'cell')).toBeNull();
 });
+
+it('keeps an annotated board and its history intact on an unrepresentable change of tiling', () => {
+  const store = load();
+  const state = store.getState();
+  state.setBoardRotation(25);
+  const before = store.getState();
+  before.setPreviewGrid({ rows: 2, cols: 2, gridType: 'hex' });
+  expect(store.getState().previewGrid?.gridType).toBe('hex');
+  expect(store.getState().previewTopology).toBeNull();
+  expect(store.getState().previewState).toBeNull();
+  before.resizeGrid({ gridType: 'hex', rows: 3 });
+  const after = store.getState();
+  expect(after.gridChangeBlocked).toBe(true);
+  expect(after.grid).toBe(before.grid);
+  expect(after.topology).toBe(before.topology);
+  expect(after.puzzle).toBe(before.puzzle);
+  after.undo();
+  expect(store.getState().grid.boardRotation ?? 0).toBe(0);
+  store.getState().redo();
+  expect(store.getState().grid.boardRotation).toBe(25);
+  store.getState().newPuzzle({ rows: 2, cols: 2, gridType: 'square' });
+  expect(store.getState().gridChangeBlocked).toBe(false);
+  store.getState().resizeGrid({ gridType: 'hex' });
+  expect(store.getState().grid.gridType).toBe('hex');
+  store.getState().undo();
+  expect(store.getState().grid.gridType).toBe('square');
+});

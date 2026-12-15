@@ -778,6 +778,7 @@ export const ja = {
   'grid.style.sudoku': '数独',
   'grid.style.dots': '点',
   'grid.style.dashed': '点線',
+  'grid.cannotTransfer': '書き込みや境界を新しい格子に移せないため、元の盤面を保持しました。別の格子で始めるには「新規作成」を使ってください。',
   'grid.type': 'グリッドタイプ',
   'grid.type.square': '正方形',
   'grid.type.hex': '六角形',
