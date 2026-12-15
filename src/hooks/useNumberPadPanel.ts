@@ -19,6 +19,7 @@ interface UseNumberPadPanelOptions {
   rootRef: RefObject<HTMLDivElement | null>;
   anchorRef: RefObject<HTMLDivElement | null>;
   resizeMinWidth?: number;
+  alignRight?: boolean;
   resizeMinHeight?: number;
 }
 
@@ -31,6 +32,7 @@ export function useNumberPadPanel({
   rootRef,
   anchorRef,
   resizeMinWidth = 240,
+  alignRight = false,
   resizeMinHeight = MIN_SIZE.height,
 }: UseNumberPadPanelOptions) {
   const panelPositionRef = useRef<PanelPosition | null>(null);
@@ -77,13 +79,15 @@ export function useNumberPadPanel({
     const maxHeight = rootRect.height - PANEL_MARGIN * 2;
     const width = Math.min(280, Math.max(MIN_SIZE.width, maxWidth));
     const height = Math.min(280, Math.max(MIN_SIZE.height, maxHeight));
-    const anchorX = anchorRect.left - rootRect.left + (anchorRect.width - width) / 2;
+    const anchorX = alignRight && rootRect.width >= 900
+      ? rootRect.width - width - PANEL_MARGIN
+      : anchorRect.left - rootRect.left + (anchorRect.width - width) / 2;
     const anchorY = anchorRect.top - rootRect.top + anchorRect.height - height - PANEL_MARGIN;
 
     const { position, size } = clampPanelWithinBounds({ x: anchorX, y: anchorY }, { width, height });
     setPanelSize(size);
     setPanelPosition(position);
-  }, [anchorRef, clampPanelWithinBounds, rootRef]);
+  }, [alignRight, anchorRef, clampPanelWithinBounds, rootRef]);
 
   const updatePanelHeight = useCallback((contentHeight: number) => {
     if (!show) return;

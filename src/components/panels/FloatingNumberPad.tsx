@@ -9,6 +9,7 @@ interface FloatingNumberPadProps {
   anchorRef: RefObject<HTMLDivElement | null>;
   title: string;
   resizeMinWidth?: number;
+  alignRight?: boolean;
 }
 
 export const FloatingNumberPad: React.FC<FloatingNumberPadProps> = ({
@@ -17,6 +18,7 @@ export const FloatingNumberPad: React.FC<FloatingNumberPadProps> = ({
   anchorRef,
   title,
   resizeMinWidth,
+  alignRight,
 }) => {
   const {
     panelPosition,
@@ -33,6 +35,7 @@ export const FloatingNumberPad: React.FC<FloatingNumberPadProps> = ({
     rootRef,
     anchorRef,
     resizeMinWidth,
+    alignRight,
   });
 
   useEffect(() => {

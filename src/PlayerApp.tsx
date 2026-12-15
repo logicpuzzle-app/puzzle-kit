@@ -48,6 +48,7 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
     showConstraintLayer,
     toggleConstraintLayer,
     currentInputMode,
+    numberSelection,
     setInputMode,
     checkAnswer,
     clearLayer,
@@ -294,7 +295,7 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
         <header className="sticky top-0 z-30 flex flex-col gap-2 px-3 pb-2 pt-0 border-b border-office-border bg-white">
           <div
             ref={menuRef}
-            className="flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3"
+            className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
           >
             <div className="flex items-center px-2 mr-2">
               <span className={`font-semibold text-sm ${isConstraintEnabled ? 'text-purple-600' : 'text-office-accent'}`}>
@@ -440,7 +441,8 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
         </footer>
       </div>
       <FloatingNumberPad
-        show={showNumberPad}
+        show={showNumberPad && (!temporary || !!numberSelection)}
+        alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
         title={t('tool.number', 'Number')}
