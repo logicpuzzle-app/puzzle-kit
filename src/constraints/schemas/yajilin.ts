@@ -117,7 +117,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkAdjacentShadeCell'],
+        checklist: ['checkAdjacentShadeCell_yajilin'],
         failcodes: ['csAdjacent'],
       },
     },
@@ -156,7 +156,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkLineOneLoop'],
+        checklist: ['checkLineOneLoop_yajilin'],
         failcodes: ['lnPlLoop'],
       },
     },
