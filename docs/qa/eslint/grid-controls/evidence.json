@@ -1,0 +1,170 @@
+{
+  "issue": 198,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/panels/properties/SymbolSizePanel.tsx",
+    "src/components/panels/properties/grid/BoardRotationControl.tsx",
+    "src/components/panels/properties/grid/GridDisplayContent.tsx",
+    "src/components/panels/properties/grid/GridShapeContent.tsx",
+    "src/hooks/useDraftValue.ts",
+    "src/store/puzzleSession.ts",
+    "src/store/puzzleStore.ts",
+    "src/store/slices/types.ts",
+    "src/test/gridControlDrafts.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/panels/properties/SymbolSizePanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 19,
+            "column": 21,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 20,
+            "column": 21,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/grid/BoardRotationControl.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 12,
+            "column": 19,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/grid/GridDisplayContent.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 26,
+            "column": 41,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 51,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'showAlert'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/grid/GridShapeContent.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 110,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 117,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 121,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 125,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 174,
+            "column": 36,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          }
+        ]
+      },
+      {
+        "file": "src/store/puzzleSession.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/puzzleStore.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/types.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 9,
+    "warnings": 1,
+    "sha256": "e399e5a1e31c999338759a718757cde3b628da92999cd1eba51cb82031fe712e"
+  },
+  "after": {
+    "commit": "5abdb283b014d0eee5c41fc32604e675c1ab9b3f",
+    "entries": [
+      {
+        "file": "src/components/panels/properties/SymbolSizePanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/grid/BoardRotationControl.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/grid/GridDisplayContent.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/grid/GridShapeContent.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useDraftValue.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/puzzleSession.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/puzzleStore.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/types.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/gridControlDrafts.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "334c85a266df7a498985c0c901621c28ee1ea82f7c8034422d5d3ed6bfb189e6"
+  },
+  "browser": "159.0.8154.59"
+}
