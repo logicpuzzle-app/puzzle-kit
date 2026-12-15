@@ -23,6 +23,13 @@ try {
       ? route.continue() : route.abort())
     await page.goto(origin + '/master', { waitUntil: 'domcontentloaded' })
     await page.locator('#puzzle-canvas').first().waitFor()
+    await page.evaluate(async () => {
+      // Vite may have versioned the store URL in response to a checkout.
+      const url = performance.getEntriesByType('resource').find(entry =>
+        new URL(entry.name).pathname === '/src/store/puzzleStore.ts')?.name
+      if (!url) throw Error('Puzzle Kit store was not loaded')
+      window.qaStore = (await import(url)).usePuzzleStore
+    })
     const observed = await scenario.run(page)
     await page.evaluate(async () => {
       await document.fonts.ready
