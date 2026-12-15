@@ -18,10 +18,14 @@ const CHARACTER_SETS: Record<string, string[]> = {
   katakana: 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'.split(''),
 };
 
-export const TextInputDialog: React.FC<TextInputDialogProps> = ({
-  isOpen,
+export const TextInputDialog: React.FC<TextInputDialogProps> = (props) => {
+  if (!props.isOpen) return null;
+  const key = JSON.stringify([props.cellId, props.initialValue ?? '', props.textType]);
+  return <TextForm key={key} {...props} />;
+};
+
+const TextForm: React.FC<TextInputDialogProps> = ({
   onClose,
-  cellId,
   initialValue = '',
   textType,
   onSubmit,
@@ -33,13 +37,9 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
   const composingRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
-      composingRef.current = false;
-      setValue(initialValue);
-      const timer = setTimeout(() => (textareaRef.current ?? inputRef.current)?.focus(), 50);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen, initialValue]);
+    const timer = setTimeout(() => (textareaRef.current ?? inputRef.current)?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,8 +63,6 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
   const handleCharacterClick = (char: string) => {
     setValue(char);
   };
-
-  if (!isOpen) return null;
 
   const normalizedType = textType.startsWith('text-') ? textType.slice(5) : textType;
   const isFreeText = normalizedType === 'free';

@@ -27,10 +27,15 @@ interface NumberInputDialogProps {
   }) => void;
 }
 
-export const NumberInputDialog: React.FC<NumberInputDialogProps> = ({
-  isOpen,
+export const NumberInputDialog: React.FC<NumberInputDialogProps> = (props) => {
+  if (!props.isOpen) return null;
+  const key = JSON.stringify([props.cellId, props.initialValue ?? '', props.initialPosition ?? 'center',
+    props.initialCornerIndex, props.initialSideIndex, normalizeCandidates(props.initialCandidates ?? [])]);
+  return <NumberForm key={key} {...props} />;
+};
+
+const NumberForm: React.FC<NumberInputDialogProps> = ({
   onClose,
-  cellId,
   initialValue = '',
   initialPosition = 'center',
   initialCornerIndex,
@@ -53,7 +58,7 @@ export const NumberInputDialog: React.FC<NumberInputDialogProps> = ({
   const [position, setPosition] = useState<NumberPosition>(initialPosition);
   const [cornerIndex, setCornerIndex] = useState<number>(initialCornerIndex ?? 0);
   const [sideIndex, setSideIndex] = useState<number>(initialSideIndex ?? 0);
-  const [candidates, setCandidates] = useState<Set<number>>(new Set(initialCandidates ?? []));
+  const [candidates, setCandidates] = useState(() => new Set(normalizeCandidates(initialCandidates ?? [])));
   const inputRef = useRef<HTMLInputElement>(null);
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const isEditMode = editableLayer === 'problem';
@@ -71,15 +76,9 @@ export const NumberInputDialog: React.FC<NumberInputDialogProps> = ({
   );
 
   useEffect(() => {
-    if (isOpen) {
-      setValue(initialValue);
-      setPosition(initialPosition);
-      setCornerIndex(initialCornerIndex ?? 0);
-      setSideIndex(initialSideIndex ?? 0);
-      setCandidates(new Set(normalizeCandidates(initialCandidates ?? [])));
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen, initialValue, initialPosition, initialCornerIndex, initialSideIndex, initialCandidates]);
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -128,8 +127,6 @@ export const NumberInputDialog: React.FC<NumberInputDialogProps> = ({
       return appendDigit(normalized, num, effectiveMaxDigits);
     });
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">
