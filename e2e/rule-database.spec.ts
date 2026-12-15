@@ -57,3 +57,28 @@ test('optional runtime edits, validates and runs a renamed constraint set', asyn
   await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
   await expect(page.locator('#rule-heading')).toBeVisible();
 });
+
+test('a text-only record opens a drawing board with manual review and no automatic result', async ({ page }) => {
+  await open(page);
+  const record = {
+    id: 'rule-9999', name: 'Manual example', source: 'puzsq-rules', schemaVersion: '0.7.0', ja: null,
+    en: 'Draw a line.\nLook at each cell.', corpusHash: 'a'.repeat(64), fetchedAt: '2026-01-01T00:00:00Z',
+    drawing: { writes: 'lines', targets: ['cell'] },
+  };
+  const data = { id: null, recordId: record.id, source: 'database', record, ja: [], en: record.en.split('\n'),
+    editor: null, player: null, solver: null };
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'manual.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
+  await expect(page.locator('#puzzle-canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cell lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.manual-review summary').click();
+  await page.getByLabel('Draw a line.').check();
+  await expect(page.locator('.manual-review summary')).toContainText('1 / 2');
+  await page.getByRole('button', { name: 'Shade', exact: true }).click();
+  await page.locator('#puzzle-canvas').click();
+  await expect(page.locator('.manual-review summary')).toContainText('0 / 2');
+  await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+  await expect(page.locator('#rule-heading')).toHaveText('Manual example');
+});

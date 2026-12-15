@@ -121,7 +121,7 @@ export const filters = {
   engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding && !row.program,
   elements: (row: RuleRow) => row.doc?.source === 'elements',
   native: (row: RuleRow) => row.doc?.source === 'native',
-  text: (row: RuleRow) => row.doc?.source === 'database' && !row.binding,
+  manualFilter: (row: RuleRow) => !!row.doc && !row.binding && !row.program,
 };
 
 export type RuleFilter = keyof typeof filters;

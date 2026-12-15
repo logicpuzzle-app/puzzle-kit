@@ -83,7 +83,7 @@ const IconButton: React.FC<IconButtonProps> = ({ title, onClick, disabled, child
   </button>
 );
 
-function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
+function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
   const { t, i18n } = useTranslation();
   const {
     addSymbol,
@@ -525,7 +525,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
             <select
               className="select-office text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
@@ -540,7 +540,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
                   {preset.label}
                 </option>
                 ))}
-            </select>
+            </select></>}
             <button className="btn-office" onClick={() => setGridDialogOpen(true)}>
               {t('grid.settings')}
             </button>
@@ -663,7 +663,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
         </div>
 
         <footer className="border-t border-office-border bg-white px-3 py-2">
-          {activeModes.length > 0 ? (
+          {drawingTools ?? (activeModes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <ToolModeSelector
                 modes={activeModes as InputMode[]}
@@ -676,7 +676,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
             <div className="text-xs text-office-text-secondary">
               {t('constraint.noPreset')}
             </div>
-          )}
+          ))}
         </footer>
       </div>
 

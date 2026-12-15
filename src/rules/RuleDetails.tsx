@@ -110,6 +110,17 @@ export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: Det
         </button>}
       </div>
     </div>}
+    {!binding && !program && doc && <div className="rule-builtin">
+      <span>{t('ruleDb.manualOnly')}</span>
+      <div className="rule-buttons">
+        <button className="btn-office-primary" onClick={() => onOpen('edit')}>
+          <Pencil size={15} aria-hidden />{t('ruleDb.manualEdit')}
+        </button>
+        <button className="btn-office" onClick={() => onOpen('play')}>
+          <Play size={15} aria-hidden />{t('ruleDb.manualPlay')}
+        </button>
+      </div>
+    </div>}
     <RuleChangeSummary changes={row.changes} />
     {active && <div className="rule-selection">
       <span>{[...new Set([...doc?.elements.filter(e => active.refs.includes(e.ref)).map(elementName) ?? [],
@@ -222,7 +233,7 @@ export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: Det
           </div>}
           {!binding && !program && <p className="rule-note">{t('ruleDb.noKit')}</p>}
         </section>}
-        {doc?.source === 'database' && !binding && <p className="rule-note">{t('ruleDb.text')} · {t('ruleDb.noKit')}</p>}
+        {doc?.source === 'database' && !binding && <p className="rule-note">{t('ruleDb.manualNote')}</p>}
       </div>
     </div>
   </article>;

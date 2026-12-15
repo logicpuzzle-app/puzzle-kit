@@ -33,7 +33,7 @@ type PlayerMenu = {
   items: PlayerMenuItem[];
 };
 
-function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
+function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
   const { t } = useTranslation();
   const {
     addSymbol,
@@ -349,7 +349,7 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
             <select
               className="select-office text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
@@ -364,20 +364,20 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
                   {preset.label}
                 </option>
               ))}
-            </select>
+            </select></>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-office" onClick={handleImportFromUrl}>
               {t('file.importFromUrl')}
             </button>
-            <button
+            {!drawingTools && <button
               className="btn-office-primary"
               onClick={() => checkAnswer()}
               disabled={!isConstraintAvailable}
             >
               {t('constraint.checkAnswer')}
-            </button>
+            </button>}
             <button className="btn-office" onClick={() => undo()} disabled={!canUndo()}>
               {t('edit.undo')}
             </button>
@@ -424,7 +424,7 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
         </div>
 
         <footer className="border-t border-office-border bg-white px-3 py-2">
-          {playModes.length > 0 ? (
+          {drawingTools ?? (playModes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <ToolModeSelector
                 modes={playModes as InputMode[]}
@@ -437,7 +437,7 @@ function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
             <div className="text-xs text-office-text-secondary">
               {t('constraint.noPreset')}
             </div>
-          )}
+          ))}
         </footer>
       </div>
       <FloatingNumberPad

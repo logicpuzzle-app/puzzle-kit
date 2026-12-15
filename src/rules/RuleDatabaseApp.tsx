@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
-import { createRuleSession, type RuleSession } from '../rule-kit/session';
+import { createDrawingSession, createRuleSession, type DrawingSession, type RuleSession } from '../rule-kit/session';
 import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
 import { useRuleDatabase } from './useRuleDatabase';
 import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
 import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
-import type { RuntimeDraft } from '../lib/rule-kit';
+import { manualSet, type RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -23,10 +23,10 @@ export default function RuleDatabaseApp() {
   const [filter, setFilter] = useState<RuleFilter>('all');
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
-  const [board, setBoard] = useState<{ session: RuleSession; mode: BoardMode } | null>(null);
+  const [board, setBoard] = useState<{ session: RuleSession | DrawingSession; mode: BoardMode } | null>(null);
   const [program, setProgram] = useState<ProgramStart | null>(null);
   const drafts = useRef(new Map<string, RuntimeDraft>());
-  const sessions = useRef(new Map<string, RuleSession>());
+  const sessions = useRef(new Map<string, RuleSession | DrawingSession>());
   const results = useRef<HTMLUListElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -96,10 +96,12 @@ export default function RuleDatabaseApp() {
     }
   }
   function openBoard(mode: BoardMode, example = false) {
-    if (!selected.binding) return;
-    const schema = selected.binding.schema;
-    const key = schema.pid + (example ? '/example' : '/board');
-    const session = sessions.current.get(key) ?? createRuleSession(schema, example);
+    const { binding, doc } = selected;
+    if (!binding && !doc) return;
+    const key = binding ? binding.schema.pid + (example ? '/example' : '/board') :
+      JSON.stringify([selected.key, lang, doc?.record?.corpusHash, doc?.ja, doc?.en]);
+    const session = sessions.current.get(key) ?? (binding ? createRuleSession(binding.schema, example) :
+      createDrawingSession(manualSet(doc!, lang)));
     sessions.current.set(key, session);
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });

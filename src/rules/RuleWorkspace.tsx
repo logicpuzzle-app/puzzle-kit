@@ -5,12 +5,13 @@ import EditApp from '../EditApp';
 import PlayerApp from '../PlayerApp';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { ModalStoreProvider } from '../store/modalStoreContext';
-import type { RuleSession } from '../rule-kit/session';
+import { ManualTools, ManualReview } from './ManualBoard';
+import type { DrawingSession, RuleSession } from '../rule-kit/session';
 
 export type BoardMode = 'edit' | 'play';
 
 interface WorkspaceProps {
-  session: RuleSession;
+  session: RuleSession | DrawingSession;
   initialMode: BoardMode;
   onClose: () => void;
 }
@@ -19,6 +20,7 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
   const { t } = useTranslation();
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
+  const drawingTools = session.schema === null ? <ManualTools session={session} /> : undefined;
   const solving = useBoard(s => s.isSolving);
   const current = useBoard(s => s.currentSchemaId);
   function switchMode(next?: BoardMode) {
@@ -29,7 +31,7 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
   }
   function restore() {
     const state = useBoard.getState();
-    state.setCurrentSchemaId(schema.pid);
+    state.setCurrentSchemaId(schema?.pid ?? null);
     state.setActiveLayer(mode === 'edit' ? 'problem' : 'answer');
   }
   return (
@@ -38,9 +40,9 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
         <button type="button" className="btn-office" disabled={solving} onClick={() => switchMode()}>
           <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}
         </button>
-        <strong>{t(schema.nameKey, schema.name)}</strong>
+        <strong>{session.schema === null ? session.manual.name : t(session.schema.nameKey, session.schema.name)}</strong>
         <span className="text-office-text-secondary text-xs">{t(session.example ? 'ruleDb.sample' : 'ruleDb.session')}</span>
-        {current !== schema.pid && (
+        {current !== (schema?.pid ?? null) && (
           <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
         )}
         <div className="ml-auto flex gap-1">
@@ -52,9 +54,10 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
           ))}
         </div>
       </div>
+      {session.schema === null && <ManualReview session={session} />}
       <PuzzleStoreProvider store={useBoard}>
         <ModalStoreProvider store={modals}>
-          {mode === 'edit' ? <EditApp temporary /> : <PlayerApp temporary />}
+          {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} /> : <PlayerApp temporary drawingTools={drawingTools} />}
         </ModalStoreProvider>
       </PuzzleStoreProvider>
     </div>

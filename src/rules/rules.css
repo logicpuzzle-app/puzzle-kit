@@ -244,3 +244,17 @@
   .program-pager { width: 100%; margin-left: 0; }
   .program-pager > button { padding-inline: 7px; }
 }
+
+.manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
+.manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
+.manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }
+.manual-review p { @apply px-4 text-xs text-office-text-secondary; }
+.manual-review ol { @apply mx-auto max-w-5xl list-decimal py-3 pl-8 pr-4; }
+.manual-review label { @apply flex cursor-pointer items-baseline gap-2 py-1; }
+.manual-tools { @apply flex flex-wrap items-center gap-1; }
+.manual-tools button { @apply text-xs; min-height: 32px; }
+.manual-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
+@media (max-width: 640px) {
+  .manual-tools { @apply flex-nowrap overflow-x-auto; }
+  .manual-tools button { @apply shrink-0; }
+}
