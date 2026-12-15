@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { createPuzzleStore } from '../store/puzzleStore';
+import { solverBoard } from '../rule-kit/solverBoard';
 import { createRuleSession } from '../rule-kit/session';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { getLitsBoard } from '../constraints/helpers/lits';
@@ -89,4 +90,27 @@ it('keeps the explicit imported map in sync when a divider is erased and reinsta
   expect(store.getState().puzzle.problem.roomMap).toEqual(original.roomMap);
   store.getState().redo();
   expect(labels()).toBe(1);
+});
+
+it('round-trips complete and partial solver answers through the original graph and rejects stale views', () => {
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  store.getState().setCurrentSchemaId('norinori');
+  const state = store.getState();
+  const view = solverBoard(state);
+  const original = getLitsBoard(state)!;
+  const projected = getLitsBoard({ ...state, topology: null, grid: view.grid, useTopology: false })!;
+  const source = original.at(0, 1)!.id;
+  const cellId = projected.at(0, 1)!.id;
+  expect(cellId).not.toBe(source);
+  const surface = { id: 'mark', cellId, color: '#000000', layer: 'answer' as const };
+  const answer = { ...state.puzzle.answer, surfaces: { mark: surface } };
+  const restored = view.result({ success: true, answer, partialAnswer: answer });
+  expect(restored.answer!.surfaces.mark.cellId).toBe(source);
+  expect(restored.partialAnswer!.surfaces.mark.cellId).toBe(source);
+  expect(answer.surfaces.mark.cellId).toBe(cellId);
+  expect(view.matches(store.getState())).toBe(true);
+  state.addNumber({ layer: 'problem', cellId: source, value: '1', size: 'medium', position: 'center', color: '#000000' });
+  expect(view.matches(store.getState())).toBe(false);
+  expect(() => solverBoard({ ...state, topology: null, useTopology: true })).toThrow();
 });

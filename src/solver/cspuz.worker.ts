@@ -221,6 +221,7 @@ function convertCspuzResultToAnswer(
             const toCell = `cell-${lineRow}-${rightCol}`;
             answer.lines[`line-${lineId++}`] = {
               id: `line-${lineId - 1}`,
+              fromType: 'cell', toType: 'cell', lineTarget: 'cell',
               from: fromCell,
               to: toCell,
               color: '#00A000', // Green (pzprjs style)
@@ -240,6 +241,7 @@ function convertCspuzResultToAnswer(
             const toCell = `cell-${bottomRow}-${lineCol}`;
             answer.lines[`line-${lineId++}`] = {
               id: `line-${lineId - 1}`,
+              fromType: 'cell', toType: 'cell', lineTarget: 'cell',
               from: fromCell,
               to: toCell,
               color: '#00A000', // Green (pzprjs style)
@@ -263,6 +265,7 @@ function convertCspuzResultToAnswer(
             id: lineId,
             edgeId,
             lineTarget: 'edge',
+            fromType: 'vertex', toType: 'vertex',
             from: fromVertex,
             to: toVertex,
             color: '#22C55E',
@@ -282,6 +285,7 @@ function convertCspuzResultToAnswer(
             id: lineId,
             edgeId,
             lineTarget: 'edge',
+            fromType: 'vertex', toType: 'vertex',
             from: fromVertex,
             to: toVertex,
             color: '#22C55E',
@@ -307,6 +311,7 @@ function convertCspuzResultToAnswer(
           id,
           cellId,
           symbolType,
+          pointType: 'cell',
           size,
           rotation: 0,
           color: '#000000',

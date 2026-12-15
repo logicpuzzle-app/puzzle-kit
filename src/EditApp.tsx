@@ -25,6 +25,7 @@ import { generatePuzzlinkUrl, type PuzzlinkType } from './utils/puzzlinkExporter
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from './solver';
 import { selectRuleSolver } from './rule-kit/bindings';
 import { puzzleKitHost } from './rule-kit/host';
+import { solverBoard } from './rule-kit/solverBoard';
 import { EyeIcon, EyeOffIcon } from './components/toolbar/RibbonIcons';
 
 type EditMenuItem = {
@@ -108,7 +109,6 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     showAdjacency,
     setShowAdjacency,
     setGrid,
-    puzzle,
     topology,
     useTopology,
     setPan,
@@ -195,10 +195,17 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     setSolverBackend(availableSolver);
 
     try {
+      const view = solverBoard(store.getState());
       const result = availableSolver === 'solver-kit'
-        ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
-      enterSolverMode(result);
+        ? await solverWorkerManager.solve(currentSchemaId, view.grid, view.problem)
+        : await cspuzWorkerManager.solve(currentSchemaId, view.grid, view.problem);
+      const current = store.getState();
+      if (!current.isSolving) return;
+      if (!view.matches(current)) {
+        setSolving(false);
+        return;
+      }
+      enterSolverMode(view.result(result));
     } catch (error) {
       if (error instanceof CspuzSolverCancelledError || error instanceof SolverCancelledError) {
         return;
@@ -213,8 +220,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
     }
   }, [
     currentSchemaId,
-    grid,
-    puzzle.problem,
+    store,
     isSolving,
     setSolving,
     setSolverError,
@@ -255,7 +261,8 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
   const handleExportPuzzlink = useCallback(async () => {
     if (!puzzlinkType) return;
     try {
-      const url = generatePuzzlinkUrl(puzzlinkType, grid, puzzle.problem);
+      const view = solverBoard(store.getState());
+      const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
       const success = await copyToClipboard(url);
       if (success) {
         showAlert({
@@ -277,7 +284,7 @@ function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
         variant: 'error',
       });
     }
-  }, [grid, puzzlinkType, puzzle.problem, showAlert, t]);
+  }, [store, puzzlinkType, showAlert, t]);
 
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
   const { centerBoard } = useBoardCentering({
