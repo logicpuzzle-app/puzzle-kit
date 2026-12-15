@@ -1,7 +1,6 @@
 /**
  * Menu definitions for MenuBar
  */
-import type { GridConfig } from '../../../types';
 
 export interface MenuItem {
   labelKey: string;

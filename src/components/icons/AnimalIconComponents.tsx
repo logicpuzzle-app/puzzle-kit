@@ -1,11 +1,11 @@
 import React from 'react';
 
-type IconProps = { size: number; color: string };
+export type AnimalIconProps = { size: number; color: string };
 
 // Simple lucide-style animal outline icons (stroke-based, no fill)
 const stroke = (size: number) => Math.max(1.5, size * 0.08);
 
-export const CatIcon: React.FC<IconProps> = ({ size, color }) => {
+export const CatIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   // Lucide cat icon (provided SVG), scaled to requested size
   const s = size;
   const sw = stroke(size);
@@ -29,7 +29,7 @@ export const CatIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const DogIcon: React.FC<IconProps> = ({ size, color }) => {
+export const DogIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   // Lucide dog icon (provided SVG), scaled to requested size
   const s = size;
   const sw = stroke(size);
@@ -54,7 +54,7 @@ export const DogIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const RabbitIcon: React.FC<IconProps> = ({ size, color }) => {
+export const RabbitIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -78,7 +78,7 @@ export const RabbitIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const BirdIcon: React.FC<IconProps> = ({ size, color }) => {
+export const BirdIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -103,7 +103,7 @@ export const BirdIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const FishIcon: React.FC<IconProps> = ({ size, color }) => {
+export const FishIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   // Based on provided SVG (512x512). We scale to requested size.
   const s = size;
   const viewBox = '0 0 512 512';
@@ -128,7 +128,7 @@ export const FishIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const EggIcon: React.FC<IconProps> = ({ size, color }) => {
+export const EggIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -144,7 +144,7 @@ export const EggIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const EggFilledIcon: React.FC<IconProps> = ({ size, color }) => {
+export const EggFilledIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -158,7 +158,7 @@ export const EggFilledIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const EggCrackedIcon: React.FC<IconProps> = ({ size, color }) => {
+export const EggCrackedIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -185,7 +185,7 @@ export const EggCrackedIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const BirdhouseIcon: React.FC<IconProps> = ({ size, color }) => {
+export const BirdhouseIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -210,7 +210,7 @@ export const BirdhouseIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const BoneIcon: React.FC<IconProps> = ({ size, color }) => {
+export const BoneIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -230,7 +230,7 @@ export const BoneIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const EyeIcon: React.FC<IconProps> = ({ size, color }) => {
+export const EyeIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -251,7 +251,7 @@ export const EyeIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const EyeClosedIcon: React.FC<IconProps> = ({ size, color }) => {
+export const EyeClosedIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -275,7 +275,7 @@ export const EyeClosedIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const TreePineIcon: React.FC<IconProps> = ({ size, color }) => {
+export const TreePineIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -296,7 +296,7 @@ export const TreePineIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const PlanetIcon: React.FC<IconProps> = ({ size, color }) => {
+export const PlanetIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -317,7 +317,7 @@ export const PlanetIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const PersonIcon: React.FC<IconProps> = ({ size, color }) => {
+export const PersonIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   return (
     <svg
@@ -333,7 +333,7 @@ export const PersonIcon: React.FC<IconProps> = ({ size, color }) => {
   );
 };
 
-export const FlashlightIcon: React.FC<IconProps> = ({ size, color }) => {
+export const FlashlightIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = stroke(size);
   return (
@@ -356,7 +356,7 @@ export const FlashlightIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Frying pan icon - using provided SVG
-export const FryingPanIcon: React.FC<IconProps> = ({ size, color }) => {
+export const FryingPanIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -374,7 +374,7 @@ export const FryingPanIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Goat icon - using provided SVG
-export const GoatCuteIcon: React.FC<IconProps> = ({ size, color }) => {
+export const GoatCuteIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   return (
     <svg
@@ -395,7 +395,7 @@ export const GoatCuteIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Wolf icon - using provided SVG
-export const WolfCuteIcon: React.FC<IconProps> = ({ size, color }) => {
+export const WolfCuteIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   return (
     <svg
@@ -413,7 +413,7 @@ export const WolfCuteIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Ghost icon - using provided SVG
-export const GhostIcon: React.FC<IconProps> = ({ size, color }) => {
+export const GhostIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -475,7 +475,7 @@ export const GhostIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Black ghost icon - using provided SVG
-export const GhostBlackIcon: React.FC<IconProps> = ({ size, color }) => {
+export const GhostBlackIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -493,7 +493,7 @@ export const GhostBlackIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Chicken icon - using provided SVG
-export const ChickenIcon: React.FC<IconProps> = ({ size, color }) => {
+export const ChickenIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = Math.max(12, size * 0.4);
   const viewBox = '0 0 512 512';
@@ -563,7 +563,7 @@ export const ChickenIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Dracula icon - using provided SVG
-export const DraculaIcon: React.FC<IconProps> = ({ size, color }) => {
+export const DraculaIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -586,7 +586,7 @@ export const DraculaIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Pig icon - using provided SVG
-export const PigIcon: React.FC<IconProps> = ({ size, color }) => {
+export const PigIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -612,7 +612,7 @@ export const PigIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Skull icon - using provided SVG
-export const SkullIcon: React.FC<IconProps> = ({ size, color }) => {
+export const SkullIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = Math.max(12, size * 0.4);
   const viewBox = '0 0 512 512';
@@ -643,7 +643,7 @@ export const SkullIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Zombie icon - using provided SVG
-export const ZombieIcon: React.FC<IconProps> = ({ size, color }) => {
+export const ZombieIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = Math.max(12, size * 0.4);
   const viewBox = '0 0 1024 1024';
@@ -837,7 +837,7 @@ export const ZombieIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Cactus icon - using provided SVG
-export const CactusIcon: React.FC<IconProps> = ({ size, color }) => {
+export const CactusIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const sw = Math.max(12, size * 0.4);
   const viewBox = '0 0 512 512';
@@ -867,7 +867,7 @@ export const CactusIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Alien icon - using provided SVG
-export const AlienIcon: React.FC<IconProps> = ({ size, color }) => {
+export const AlienIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   const viewBox = '0 0 512 512';
   return (
@@ -895,7 +895,7 @@ export const AlienIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Cow icon (lucide cow-head), thick stroke
-export const CowIcon: React.FC<IconProps> = ({ size, color }) => {
+export const CowIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   return (
     <svg
@@ -920,7 +920,7 @@ export const CowIcon: React.FC<IconProps> = ({ size, color }) => {
 };
 
 // Duck icon (rubber duck toy style)
-export const DuckIcon: React.FC<IconProps> = ({ size, color }) => {
+export const DuckIcon: React.FC<AnimalIconProps> = ({ size, color }) => {
   const s = size;
   return (
     <svg
@@ -951,37 +951,4 @@ export const DuckIcon: React.FC<IconProps> = ({ size, color }) => {
       <circle cx="157.351" cy="113.583" r="16.17" />
     </svg>
   );
-};
-
-export const ANIMAL_ICON_MAP: Record<string, React.FC<IconProps>> = {
-  cat: CatIcon,
-  dog: DogIcon,
-  rabbit: RabbitIcon,
-  bird: BirdIcon,
-  fish: FishIcon,
-  egg: EggIcon,
-  eggFilled: EggFilledIcon,
-  eggCracked: EggCrackedIcon,
-  birdhouse: BirdhouseIcon,
-  bone: BoneIcon,
-  eye: EyeIcon,
-  eyeClosed: EyeClosedIcon,
-  treePine: TreePineIcon,
-  planet: PlanetIcon,
-  person: PersonIcon,
-  flashlight: FlashlightIcon,
-  'frying-pan': FryingPanIcon,
-  goat: GoatCuteIcon,
-  wolf: WolfCuteIcon,
-  ghost: GhostIcon,
-  ghostBlack: GhostBlackIcon,
-  dracula: DraculaIcon,
-  pig: PigIcon,
-  chicken: ChickenIcon,
-  skull: SkullIcon,
-  zombie: ZombieIcon,
-  cactus: CactusIcon,
-  alien: AlienIcon,
-  cow: CowIcon,
-  duck: DuckIcon,
 };

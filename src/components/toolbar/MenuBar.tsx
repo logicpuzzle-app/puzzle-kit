@@ -123,7 +123,7 @@ export const MenuBar: React.FC = () => {
     onExportSvg: exportHandlers.handleExportSvg,
     onExitToHome: () => {
       setActiveMenu(null);
-      window.location.href = '/';
+      window.location.assign('/');
     },
     // Edit menu
     onUndo: () => { undo(); setActiveMenu(null); },
