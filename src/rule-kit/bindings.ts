@@ -29,7 +29,10 @@ export interface RuleConstraint {
 export interface RuleBinding {
   schema: ConstraintSchema;
   constraints: RuleConstraint[];
+  /** Engine authoring tool → problem constraints. No target means a reviewed gap. */
+  tools: { tool: string; targets: string[] }[];
   solver: ReturnType<typeof selectRuleSolver>;
+  solverChecked: boolean;
   unmappedRefs: string[];
 }
 
@@ -113,6 +116,20 @@ const presets: Preset[] = [
   ['rule-0515', 'akichiwake', 'akichi'],
 ];
 
+// Individual genres have no clause references. Match their entire tool set
+// and answer layer before exposing any of the reviewed problem constraints.
+const individual = new Map<string, [layer: string, tools: Record<string, string | null>]>([
+  ['numlin', ['line', { 'ingredient-number': 'numlin.numbers', question: 'numlin.numbers' }]],
+  ['heyawake', ['shade', { region: 'heyawake.rooms', 'area-total': 'heyawake.room-number' }]],
+  ['lits', ['shade', { region: 'lits.rooms' }]],
+  ['kakuro', ['value', { 'split-counts': 'kakuro.clue-cells', 'outside-sum': null, unused: 'kakuro.clue-cells' }]],
+  ['nurimisaki', ['shade', { number: 'nurimisaki.clue-numbers', question: 'nurimisaki.clue-numbers' }]],
+  ['nanro', ['value', { region: 'nanro.rooms', number: 'nanro.given-numbers', question: 'nanro.given-numbers' }]],
+  ['simplegako', ['value', { number: 'simplegako.given-numbers' }]],
+  ['cbanana', ['shade', { number: 'cbanana.clue-numbers' }]],
+  ['akichi', ['shade', { region: 'akichi.rooms', 'area-total': 'akichi.room-number' }]],
+]);
+
 /** Resolve only reviewed base presets. Never use imported text, a supplied
  * pid, or a solver field to register a schema or change the host catalog. */
 export function resolveRule(doc: RuleDocument, host: RuleHost): RuleBinding | null {
@@ -121,26 +138,36 @@ export function resolveRule(doc: RuleDocument, host: RuleHost): RuleBinding | nu
   if (!preset) return null;
   const [, genre, pid, links] = preset;
   if (doc.source !== (links ? 'elements' : genre ? 'native' : 'database')) return null;
+  if (doc.source === 'native') {
+    const entry = individual.get(pid);
+    if (!entry || !doc.editor || doc.player?.layers.length !== 1 || doc.player.layers[0] !== entry[0] ||
+        doc.editor.tools.length !== Object.keys(entry[1]).length ||
+        !Object.keys(entry[1]).every(tool => doc.editor!.tools.includes(tool))) return null;
+  }
   return bindSchema(host, pid, links ?? [], doc.elements);
 }
 
 /** Discover the local presets even when no snapshot is available. This
  * does not manufacture any database records or sentence references. */
 export function listRulePresets(host: RuleHost) {
-  return presets.flatMap(([recordId, id, pid]) => {
-    const binding = bindSchema(host, pid, [], []);
+  return presets.flatMap(([recordId, id, pid, links]) => {
+    const binding = bindSchema(host, pid, links ?? []);
     return binding ? [{ recordId, id, binding }] : [];
   });
 }
 
-function bindSchema(host: RuleHost, pid: string, links: Link[], elements: RuleDocument['elements']): RuleBinding | null {
+function bindSchema(host: RuleHost, pid: string, links: Link[], elements?: RuleDocument['elements']): RuleBinding | null {
   const schema = host.catalog.getSchema(pid);
   if (schema?.pid !== pid) return null;
   const rules = [...schema.problem, ...schema.answer, ...schema.validation];
   const refs = new Map(rules.map(rule => [rule.id, [] as string[]]));
   const unmappedRefs: string[] = [];
-  const remaining = [...elements];
+  const tools = Object.entries(individual.get(pid)?.[1] ?? {}).map(([tool, target]) =>
+    ({ tool, targets: target ? [target] : [] }));
+  const remaining = [...(elements ?? [])];
   for (const [group, value, ...ids] of links) {
+    if (group === 'tools' && typeof value === 'string') tools.push({ tool: value, targets: ids });
+    if (!elements) continue;
     const i = remaining.findIndex(e => e.group === group && sameElement(e.value, value));
     if (i < 0) return null;
     const [element] = remaining.splice(i, 1);
@@ -151,7 +178,8 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements: RuleDo
       targets.push(element.ref);
     }
   }
-  if (remaining.length) return null;
+  if (remaining.length || tools.some(({ targets }) =>
+      targets.some(id => !schema.problem.some(rule => rule.id === id)))) return null;
   return {
     schema,
     constraints: rules.map(rule => ({
@@ -160,6 +188,8 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements: RuleDo
       missingChecks: host.hasCheck
         ? (rule.pzpr?.checklist ?? []).filter(name => !host.hasCheck!(name)) : undefined,
     })),
+    tools,
+    solverChecked: !!host.solvers,
     solver: selectRuleSolver(pid, host.solvers),
     unmappedRefs,
   };

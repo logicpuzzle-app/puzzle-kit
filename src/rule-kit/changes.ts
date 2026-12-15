@@ -36,6 +36,6 @@ export function ruleKitChanges(recordId: string, genre: string | null, binding: 
   const pid = binding.schema.pid;
   const changes = inputDifferences.filter(change => change.pid === pid)
     .map(change => ({ ...change, areas: [...change.areas] }));
-  if (!binding.solver) changes.push({ kind: 'solver', pid, areas: ['solver'] });
+  if (binding.solverChecked && !binding.solver) changes.push({ kind: 'solver', pid, areas: ['solver'] });
   return changes;
 }

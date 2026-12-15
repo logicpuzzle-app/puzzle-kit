@@ -12,9 +12,9 @@ function database(id: string) {
     ja: ['作問。', '解答。'], en: [], editor: null, player: null, solver: null };
 }
 
-function native(recordId: string, id: string) {
+function native(recordId: string, id: string, layer = 'value', ...tools: string[]) {
   return { id, recordId, name: 'Test', source: 'native', ja: ['例。'], en: ['Example.'],
-    editor: { tools: ['number'] }, player: { layers: ['value'] }, solver: { genre: id } };
+    editor: { tools: tools.length ? tools : ['number'] }, player: { layers: [layer] }, solver: { genre: id } };
 }
 
 function example(id: string, recordId: string, actions: string[], tools: string[], rules: RuleValue[], layers: string[]) {
@@ -51,11 +51,11 @@ describe('Puzzle Kit rule bridge', () => {
         [{ type: 'numberRange', max: 'sudoku' }, { type: 'allDifferent', groups: ['row', 'column', 'room'] }], ['value'])],
       ['simpleloop', simple()],
       ['ayeheya', database('rule-0071')],
-      ['numlin', native('rule-0007', 'numberlink')], ['heyawake', native('rule-0009', 'heyawake')],
-      ['lits', native('rule-0012', 'lits')], ['kakuro', native('rule-0022', 'kakuro')],
-      ['nurimisaki', native('rule-0047', 'nurimisaki')], ['nanro', native('rule-0062', 'nanro')],
-      ['simplegako', native('rule-0154', 'simple-gako')], ['cbanana', native('rule-0283', 'choco-banana')],
-      ['akichi', native('rule-0515', 'akichiwake')],
+      ['numlin', native('rule-0007', 'numberlink', 'line', 'ingredient-number', 'question')], ['heyawake', native('rule-0009', 'heyawake', 'shade', 'region', 'area-total')],
+      ['lits', native('rule-0012', 'lits', 'shade', 'region')], ['kakuro', native('rule-0022', 'kakuro', 'value', 'split-counts', 'unused', 'outside-sum')],
+      ['nurimisaki', native('rule-0047', 'nurimisaki', 'shade', 'number', 'question')], ['nanro', native('rule-0062', 'nanro', 'value', 'region', 'question', 'number')],
+      ['simplegako', native('rule-0154', 'simple-gako')], ['cbanana', native('rule-0283', 'choco-banana', 'shade')],
+      ['akichi', native('rule-0515', 'akichiwake', 'shade', 'region', 'area-total')],
     ] as const;
     const docs = parseRuleCatalog(cases.map(([, row]) => row));
     for (const [i, doc] of docs.entries()) {
@@ -75,6 +75,9 @@ describe('Puzzle Kit rule bridge', () => {
         expect(binding!.unmappedRefs).toEqual(['/tools/2']);
         expect(binding!.solver).toBe('cspuz');
       }
+      expect(binding!.tools.map(tool => tool.tool).sort()).toEqual([...(doc.editor?.tools ?? [])].sort());
+      if (pid === 'kakuro') expect(binding!.tools.filter(tool => !tool.targets.length))
+        .toEqual([{ tool: 'outside-sum', targets: [] }]);
       if (pid === 'sudoku') expect(binding!.solver).toBeNull();
     }
   });
@@ -94,6 +97,8 @@ describe('Puzzle Kit rule bridge', () => {
     expect(bind({ ...database('rule-1129'), pid: 'simpleloop', name: 'Simple Loop' })).toBeNull();
     expect(bind(native('rule-0182', 'simple-loop'))).toBeNull();
     expect(bind(native('rule-0009', 'constructor'))).toBeNull();
+    expect(bind(native('rule-0012', 'lits', 'shade', 'region', 'unknown'))).toBeNull();
+    expect(bind(native('rule-0012', 'lits', 'value', 'region'))).toBeNull();
     expect(bind(native('rule-0012', 'heyawake'))).toBeNull();
     expect(bind({ ...native('rule-0009', 'heyawake'), source: 'variant', variants: [{ name: 'Test', description: 'Test' }] })).toBeNull();
     expect(bind({ ...simple(), puzzleSpecific: true })).toBeNull();
