@@ -92,6 +92,7 @@ const buildPuzzleStore = (
       ...createPuzzleIOSlice(...args),
       ...createCursorSlice(...args),
       ...createSolverSlice(...args),
+      documentToken: {},
       actionExecutor: executor,
       historyManager: history,
       persistenceManager: persistence,
