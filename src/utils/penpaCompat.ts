@@ -1,3 +1,4 @@
+import { gridSlots } from './gridReferences';
 import { decodePenpaBattleship } from './penpaBattleship';
 import pako from 'pako';
 import type { GridConfig, PuzzleState, PuzzleElements } from '../types';
@@ -1204,7 +1205,7 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
 
     // Parse puzzle-type specific data
     if (data) {
-      parsePuzzlinkData(puzzleType, data, width, height, state);
+      parsePuzzlinkData(puzzleType, data, grid, state);
     }
 
     const normalizedState = mergeDirectionalCluesIntoNumbers(state);
@@ -1221,8 +1222,7 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
 function parsePuzzlinkData(
   puzzleType: string,
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
   // puzz.link uses a base64-like encoding with run-length compression
@@ -1230,72 +1230,72 @@ function parsePuzzlinkData(
 
   switch (puzzleType) {
     case 'sudoku':
-      parseSudokuData(data, state);
+      parseSudokuData(data, grid, state);
       break;
     case 'yajilin':
     case 'lixloop':
-      parseYajilinData(data, width, height, state);
+      parseYajilinData(data, grid, state);
       break;
     case 'slitherlink':
     case 'slither':
       // Slitherlink uses decode4Cell encoding (0-4 values)
-      parseSlitherlinkData(data, width, height, state);
+      parseSlitherlinkData(data, grid, state);
       break;
     case 'nurikabe':
       // Nurikabe uses decodeNumber16 encoding
-      parseNurikabeData(data, width, height, state);
+      parseNurikabeData(data, grid, state);
       break;
     case 'simplegako':
       // Simple Gako uses decodeNumber16 encoding
-      parseSimplegakoData(data, width, height, state);
+      parseSimplegakoData(data, grid, state);
       break;
     case 'cbanana':
       // Choco Banana uses decodeNumber16 encoding
-      parseSimplegakoData(data, width, height, state);
+      parseSimplegakoData(data, grid, state);
       break;
     case 'nurimisaki':
       // Nurimisaki uses decodeNumber16 encoding
-      parseSimplegakoData(data, width, height, state);
+      parseSimplegakoData(data, grid, state);
       break;
     case 'numlin':
       // Numberlink uses decodeNumber16 encoding
-      parseSimplegakoData(data, width, height, state);
+      parseSimplegakoData(data, grid, state);
       break;
     case 'simpleloop':
       // Simple Loop uses binary encoding for empty cells
-      parseSimpleloopData(data, width, height, state);
+      parseSimpleloopData(data, grid, state);
       break;
     case 'nanro':
       // Nanro uses decodeBorder + decodeNumber16 encoding
-      parseNanroData(data, width, height, state);
+      parseNanroData(data, grid, state);
       break;
     case 'masyu':
     case 'mashu':
       // Masyu uses decode4Cell encoding (1=white, 2=black)
-      parseMasyuData(data, width, height, state);
+      parseMasyuData(data, grid, state);
       break;
     case 'heyawake':
     case 'ayeheya':
     case 'akichi':
       // Heyawake uses decodeBorder + decodeRoomNumber16
-      parseHeyawakeData(data, width, height, state);
+      parseHeyawakeData(data, grid, state);
       break;
     case 'lits':
       // LITS uses decodeBorder (room borders)
-      parseLitsData(data, width, height, state);
+      parseLitsData(data, grid, state);
       break;
     case 'norinori':
       // Norinori uses decodeBorder (room borders)
-      parseLitsData(data, width, height, state);
+      parseLitsData(data, grid, state);
       break;
     case 'shakashaka':
     case 'akari':
       // These puzzles use similar number-based encoding
-      parseGenericNumberData(data, state);
+      parseGenericNumberData(data, grid, state);
       break;
     default:
       // Try generic parsing for unknown types
-      parseGenericNumberData(data, state);
+      parseGenericNumberData(data, grid, state);
   }
 }
 
@@ -1316,10 +1316,11 @@ function parsePuzzlinkData(
  */
 function parseYajilinData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   let cellIndex = 0;
   let i = 0;
@@ -1358,7 +1359,7 @@ function parseYajilinData(
         state.problem.directionalClues = state.problem.directionalClues || {};
         state.problem.directionalClues[id] = {
           id,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: dir as 1 | 2 | 3 | 4,
           value: num, // -2 means "?" (hatena)
@@ -1379,7 +1380,7 @@ function parseYajilinData(
         state.problem.directionalClues = state.problem.directionalClues || {};
         state.problem.directionalClues[id] = {
           id,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: dir as 1 | 2 | 3 | 4,
           value: num,
@@ -1400,7 +1401,7 @@ function parseYajilinData(
         state.problem.directionalClues = state.problem.directionalClues || {};
         state.problem.directionalClues[id] = {
           id,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: dir as 1 | 2 | 3 | 4,
           value: num,
@@ -1417,7 +1418,8 @@ function parseYajilinData(
 /**
  * Parse sudoku data from puzz.link
  */
-function parseSudokuData(data: string, state: PuzzleStateWithDirectionalClues): void {
+function parseSudokuData(data: string, grid: GridConfig, state: PuzzleStateWithDirectionalClues): void {
+  const slots = gridSlots(grid);
   // Sudoku uses a simple character-based encoding
   // '.' or '0' = empty, '1'-'9' = given numbers
   // Some variants use 'a'-'i' for 10-18 in larger puzzles
@@ -1427,7 +1429,7 @@ function parseSudokuData(data: string, state: PuzzleStateWithDirectionalClues): 
 
   for (const char of data) {
     if (char >= '1' && char <= '9') {
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       const id = `number-${row}-${col}`;
       state.problem.numbers[id] = {
         id,
@@ -1450,8 +1452,8 @@ function parseSudokuData(data: string, state: PuzzleStateWithDirectionalClues): 
     }
 
     // Handle row overflow
-    while (col >= 9) {
-      col -= 9;
+    while (col >= grid.cols) {
+      col -= grid.cols;
       row++;
     }
   }
@@ -1474,10 +1476,11 @@ function parseSudokuData(data: string, state: PuzzleStateWithDirectionalClues): 
  */
 function parseSlitherlinkData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   let cellIndex = 0;
   let i = 0;
@@ -1498,7 +1501,7 @@ function parseSlitherlinkData(
         }
         state.problem.directionalClues[clueId] = {
           id: clueId,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: 0,
           value: value,
@@ -1519,7 +1522,7 @@ function parseSlitherlinkData(
         }
         state.problem.directionalClues[clueId] = {
           id: clueId,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: 0,
           value: value,
@@ -1540,7 +1543,7 @@ function parseSlitherlinkData(
         }
         state.problem.directionalClues[clueId] = {
           id: clueId,
-          cellId: `cell-${row}-${col}`,
+          cellId: slots.cell(row, col),
           cell: cellIndex,
           direction: 0,
           value: value,
@@ -1577,10 +1580,11 @@ function parseSlitherlinkData(
  */
 function parseNurikabeData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   let cellIndex = 0;
   let i = 0;
@@ -1605,7 +1609,7 @@ function parseNurikabeData(
       }
       state.problem.directionalClues[clueId] = {
         id: clueId,
-        cellId: `cell-${row}-${col}`,
+        cellId: slots.cell(row, col),
         cell: cellIndex,
         direction: 0,
         value: value,
@@ -1624,7 +1628,7 @@ function parseNurikabeData(
       }
       state.problem.directionalClues[clueId] = {
         id: clueId,
-        cellId: `cell-${row}-${col}`,
+        cellId: slots.cell(row, col),
         cell: cellIndex,
         direction: 0,
         value: value,
@@ -1646,7 +1650,7 @@ function parseNurikabeData(
       }
       state.problem.directionalClues[clueId] = {
         id: clueId,
-        cellId: `cell-${row}-${col}`,
+        cellId: slots.cell(row, col),
         cell: cellIndex,
         direction: 0,
         value: value,
@@ -1668,7 +1672,7 @@ function parseNurikabeData(
       }
       state.problem.directionalClues[clueId] = {
         id: clueId,
-        cellId: `cell-${row}-${col}`,
+        cellId: slots.cell(row, col),
         cell: cellIndex,
         direction: 0,
         value: value,
@@ -1690,10 +1694,11 @@ function parseNurikabeData(
  */
 function parseSimplegakoData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   let cellIndex = 0;
   let i = 0;
@@ -1701,7 +1706,7 @@ function parseSimplegakoData(
   const addNumber = (index: number, value: string) => {
     const row = Math.floor(index / width);
     const col = index % width;
-    const cellId = `cell-${row}-${col}`;
+    const cellId = slots.cell(row, col);
     const id = `number-${row}-${col}`;
     state.problem.numbers[id] = {
       id,
@@ -1761,10 +1766,11 @@ function parseSimplegakoData(
  */
 function parseSimpleloopData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   let cellIndex = 0;
   const weights = [16, 8, 4, 2, 1];
@@ -1779,7 +1785,7 @@ function parseSimpleloopData(
       if (isEmpty) {
         const row = Math.floor(cellIndex / width);
         const col = cellIndex % width;
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         const id = `surface-empty-${cellId}`;
         state.problem.surfaces[id] = {
           id,
@@ -1807,10 +1813,11 @@ function parseSimpleloopData(
  */
 function parseMasyuData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const totalCells = width * height;
   const tri = [9, 3, 1]; // Divisors for extracting 3 values from base-27
   let cellIndex = 0;
@@ -1826,7 +1833,7 @@ function parseMasyuData(
       if (val > 0) {
         const row = Math.floor(cellIndex / width);
         const col = cellIndex % width;
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         const symId = `sym-${row}-${col}`;
 
         state.problem.symbols[symId] = {
@@ -1856,10 +1863,11 @@ function parseMasyuData(
  */
 function parseHeyawakeData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   // Calculate border data length
   const verticalBorderCount = (width - 1) * height;
   const horizontalBorderCount = width * (height - 1);
@@ -1918,7 +1926,7 @@ function parseHeyawakeData(
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width - 1; col++) {
       if (verticalBorders[row][col]) {
-        const edgeId = `edge-v-${row}-${col + 1}`;
+        const edgeId = slots.edge('v', row, col + 1);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -1937,7 +1945,7 @@ function parseHeyawakeData(
   for (let row = 0; row < height - 1; row++) {
     for (let col = 0; col < width; col++) {
       if (horizontalBorders[row][col]) {
-        const edgeId = `edge-h-${row + 1}-${col}`;
+        const edgeId = slots.edge('h', row + 1, col);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -2043,7 +2051,7 @@ function parseHeyawakeData(
       const id = `number-${row}-${col}`;
       state.problem.numbers[id] = {
         id,
-        cellId: `cell-${row}-${col}`,
+        cellId: slots.cell(row, col),
         value: String(num),
         size: 'medium',
         position: 'center',
@@ -2060,10 +2068,11 @@ function parseHeyawakeData(
  */
 function parseLitsData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   const verticalBorderCount = (width - 1) * height;
   const horizontalBorderCount = width * (height - 1);
   const verticalChars = Math.ceil(verticalBorderCount / 5);
@@ -2110,7 +2119,7 @@ function parseLitsData(
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width - 1; col++) {
       if (verticalBorders[row][col]) {
-        const edgeId = `edge-v-${row}-${col + 1}`;
+        const edgeId = slots.edge('v', row, col + 1);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -2128,7 +2137,7 @@ function parseLitsData(
   for (let row = 0; row < height - 1; row++) {
     for (let col = 0; col < width; col++) {
       if (horizontalBorders[row][col]) {
-        const edgeId = `edge-h-${row + 1}-${col}`;
+        const edgeId = slots.edge('h', row + 1, col);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -2182,7 +2191,7 @@ function parseLitsData(
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[`cell-${row}-${col}`] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = cellRoom[row][col];
     }
   }
   state.problem.roomMap = roomMap;
@@ -2194,10 +2203,11 @@ function parseLitsData(
  */
 function parseNanroData(
   data: string,
-  width: number,
-  height: number,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
+  const { cols: width, rows: height } = grid;
   // Calculate border data length
   const verticalBorderCount = (width - 1) * height;
   const horizontalBorderCount = width * (height - 1);
@@ -2250,7 +2260,7 @@ function parseNanroData(
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width - 1; col++) {
       if (verticalBorders[row][col]) {
-        const edgeId = `edge-v-${row}-${col + 1}`;
+        const edgeId = slots.edge('v', row, col + 1);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -2268,7 +2278,7 @@ function parseNanroData(
   for (let row = 0; row < height - 1; row++) {
     for (let col = 0; col < width; col++) {
       if (horizontalBorders[row][col]) {
-        const edgeId = `edge-h-${row + 1}-${col}`;
+        const edgeId = slots.edge('h', row + 1, col);
         const id = `wall-${edgeId}`;
         state.problem.lines[id] = {
           id,
@@ -2323,13 +2333,13 @@ function parseNanroData(
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[`cell-${row}-${col}`] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = cellRoom[row][col];
     }
   }
   state.problem.roomMap = roomMap;
 
   if (numberData) {
-    parseSimplegakoData(numberData, width, height, state);
+    parseSimplegakoData(numberData, grid, state);
   }
 }
 
@@ -2338,8 +2348,10 @@ function parseNanroData(
  */
 function parseGenericNumberData(
   data: string,
+  grid: GridConfig,
   state: PuzzleStateWithDirectionalClues
 ): void {
+  const slots = gridSlots(grid);
   // Many puzzles use similar encoding:
   // Numbers are placed in cells, with run-length encoding for empty cells
 
@@ -2359,7 +2371,7 @@ function parseGenericNumberData(
       }
 
       // Place number at current position
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       const id = `number-${row}-${col}`;
       state.problem.numbers[id] = {
         id,
@@ -2384,9 +2396,8 @@ function parseGenericNumberData(
 
     i++;
 
-    // Assuming a square grid for simplicity (could be improved with actual dimensions)
-    if (col >= 100) {
-      col = 0;
+    while (col >= grid.cols) {
+      col -= grid.cols;
       row++;
     }
   }
@@ -2402,13 +2413,14 @@ export function generatePuzzlinkUrl(
 ): string {
   const { cols, rows } = grid;
 
+  const slots = gridSlots(grid);
   // Encode numbers
   let data = '';
   let skipCount = 0;
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       const number = Object.values(state.problem.numbers).find(
         (n) => n.cellId === cellId && n.position === 'center'
       );
