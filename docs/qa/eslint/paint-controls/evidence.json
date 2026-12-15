@@ -1,0 +1,195 @@
+{
+  "issue": 200,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/PaintApp.tsx",
+    "src/components/paint/PaintMenuBar.tsx",
+    "src/hooks/paint/usePaintAdjustments.ts",
+    "src/hooks/paint/usePaintMedia.ts",
+    "src/hooks/paint/usePaintMenus.ts",
+    "src/hooks/paint/usePaintModes.ts",
+    "src/hooks/paint/usePaintNumberPadPanel.ts",
+    "src/test/paintControls.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/PaintApp.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/paint/PaintMenuBar.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 25,
+            "column": 3,
+            "severity": 2,
+            "message": "'isEn' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/paint/usePaintAdjustments.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 186,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'canvas.zoom'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 334,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'grid.exportPaddingBottom', 'grid.exportPaddingLeft', 'grid.exportPaddingRight', and 'grid.exportPaddingTop'. Either exclude them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/paint/usePaintMedia.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 104,
+            "column": 18,
+            "severity": 2,
+            "message": "'error' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 221,
+            "column": 14,
+            "severity": 2,
+            "message": "'error' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/paint/usePaintMenus.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 27,
+            "column": 3,
+            "severity": 2,
+            "message": "'t' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/paint/usePaintModes.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 45,
+            "column": 9,
+            "severity": 1,
+            "message": "The 'paintModes' logical expression could make the dependencies of useMemo Hook (at line 78) change on every render. To fix this, wrap the initialization of 'paintModes' in its own useMemo() Hook."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 45,
+            "column": 9,
+            "severity": 1,
+            "message": "The 'paintModes' logical expression could make the dependencies of useEffect Hook (at line 106) change on every render. To fix this, wrap the initialization of 'paintModes' in its own useMemo() Hook."
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 111,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 119,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 128,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/paint/usePaintNumberPadPanel.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 42,
+            "column": 81,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 43,
+            "column": 12,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 44,
+            "column": 13,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          }
+        ]
+      }
+    ],
+    "errors": 10,
+    "warnings": 4,
+    "sha256": "ba9af652ab0d1e347023c0ee72459c64da59af4b726b2557d1ada3adaca74cb2"
+  },
+  "after": {
+    "commit": "b0e16c82f352d4fc80a780d9048a457f00d2431b",
+    "entries": [
+      {
+        "file": "src/PaintApp.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/paint/PaintMenuBar.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/paint/usePaintAdjustments.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/paint/usePaintMedia.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/paint/usePaintMenus.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/paint/usePaintModes.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/paint/usePaintNumberPadPanel.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/paintControls.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "5d860f4de6bf776393e7f8617cd3d2a1ab664f6094cf447e406b9b8b7955470e"
+  },
+  "browser": "159.0.8154.59"
+}
