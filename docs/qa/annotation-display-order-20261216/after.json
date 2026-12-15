@@ -1,0 +1,32 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 928
+  },
+  "symbols": [
+    {
+      "id": "z",
+      "label": "円 1"
+    },
+    {
+      "id": "a",
+      "label": "四角 2"
+    }
+  ],
+  "enlarged": [
+    "z"
+  ],
+  "arrows": [
+    {
+      "id": "y",
+      "label": "矢印 1 — 4点"
+    },
+    {
+      "id": "b",
+      "label": "矢印 2 — 3点"
+    }
+  ],
+  "errors": [],
+  "sha256": "05c9b105e7485d96f6e85a5f1c21b06d40922fb25fec055eb8704bc9ae9f02ae"
+}
