@@ -77,6 +77,10 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
   const store = usePuzzleStoreApi();
   const machineState = useRef<InteractionState>(INITIAL_STATE);
   const group = useRef<{ manager: HistoryManager; id: string } | null>(null);
+  const startOwnGroup = useCallback(() => {
+    const manager = store.getState().historyManager;
+    if (!manager.isInGroup()) group.current = { manager, id: manager.startGroup() };
+  }, [store]);
   const endOwnGroup = useCallback(() => {
     const owned = group.current;
     group.current = null;
@@ -336,11 +340,9 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
       case 'END_PAN':
         // State handled by machineState
         break;
-      case 'START_HISTORY_GROUP': {
-        const manager = store.getState().historyManager;
-        if (!manager.isInGroup()) group.current = { manager, id: manager.startGroup() };
+      case 'START_HISTORY_GROUP':
+        startOwnGroup();
         break;
-      }
       case 'END_HISTORY_GROUP':
         endOwnGroup();
         break;
@@ -375,7 +377,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
         setCurrentStrokeId(null);
         break;
     }
-  }, [canvas.panX, canvas.panY, setPan, store, endOwnGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
+  }, [canvas.panX, canvas.panY, setPan, startOwnGroup, endOwnGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
 
   // Execute all actions from a transition
   const executeActions = useCallback((actions: InteractionAction[]) => {
@@ -524,6 +526,8 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
 
   return {
     handleWheel,
+    startOwnGroup,
+    endOwnGroup,
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,

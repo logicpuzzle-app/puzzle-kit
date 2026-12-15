@@ -7,10 +7,9 @@ import type { Point } from '../../types';
 import {
   resolveAutoMode,
   findCellIdFromPoint,
-  findNearestTarget,
+  resolveSymbolTarget,
   getNumberRange,
   calculateNextValue,
-  getSymbolMetadata,
   findExistingNumber,
   findConflictingSymbols,
   MULTI_DIRECTION_ARROWS,
@@ -241,34 +240,14 @@ export function useElementToolHandler({
       const rotation = options?.rotationOverride ?? toolSettings.symbolRotation;
       const inputMode = options?.inputMode || 'toggle';
 
-      // Find nearest target using unified helper
-      const target = findNearestTarget(
-        point,
-        symbolGridPoints,
-        grid,
-        useTopology,
-        topology,
+      const resolved = resolveSymbolTarget(
+        point, symbolGridPoints, symbolType, layerData.symbols,
+        { grid, useTopology, topology },
         { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) }
       );
-
-      if (!target) return;
+      if (!resolved) return;
+      const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
-      const sameTarget = (symbol: typeof layerData.symbols[string]) => symbol.cellId === targetId &&
-        resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.type === target.type;
-
-      // Get symbol metadata for handling conflicts and side effects
-      const metadata = getSymbolMetadata(symbolType);
-      const objectKey = metadata.objectKey ?? symbolType;
-
-      // Find existing symbol of the same type
-      const existingSymbol = Object.values(
-        layerData.symbols
-      ).find(
-        (s) =>
-          sameTarget(s) &&
-          s.symbolType === symbolType &&
-          (!objectKey || !s.objectKey || s.objectKey === objectKey)
-      );
 
       // Right-click: delete
       if (isRightClick) {

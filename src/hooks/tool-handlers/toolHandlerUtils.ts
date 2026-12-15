@@ -3,12 +3,13 @@
  * Centralizes common logic for auto mode detection, target finding, and number handling
  */
 
-import type { GridConfig, NumberPosition, Point } from '../../types';
+import type { GridConfig, NumberPosition, Point, SymbolElement } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { getCellIndexById } from '../../utils/gridUtils';
-import { resolveCell, resolveTarget, type ResolveOptions } from '../../utils/pointResolver';
+import { resolveBoardPoint } from '../../utils/lineReferences';
+import { resolveCell, resolveTarget, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
 import { findNumberEntry } from '../../utils/numberEntries';
 
 // ============================================================================
@@ -110,31 +111,26 @@ export function resolveAutoMode(
 
 export type TargetType = 'cell' | 'vertex' | 'edge';
 
-export interface TargetResult {
-  id: string;
-  type: TargetType;
-  distance: number;
-  position: Point;
-}
-
-/**
- * Find the nearest target (cell, vertex, or edge) from a point
- * Supports both standard grid and topology mode
- */
-export function findNearestTarget(
+/** Use the same board, point kind and symbol slot to start and apply a gesture. */
+export function resolveSymbolTarget(
   point: Point,
   targetTypes: TargetType[],
-  grid: GridConfig,
-  useTopology: boolean,
-  topology: GridTopology | null,
-  options: ResolveOptions = {}
-): TargetResult | null {
-  return resolveTarget(
-    point,
-    { grid, useTopology, topology },
-    targetTypes,
-    options
+  symbolType: string,
+  symbols: Record<string, SymbolElement>,
+  context: ResolveContext,
+  options: ResolveOptions
+) {
+  const target = resolveTarget(point, context, targetTypes, options);
+  if (!target) return null;
+  const metadata = getSymbolMetadata(symbolType);
+  const objectKey = metadata.objectKey ?? symbolType;
+  const sameTarget = (symbol: SymbolElement) => symbol.cellId === target.id &&
+    resolveBoardPoint(symbol.cellId, symbol.pointType, context)?.type === target.type;
+  const existingSymbol = Object.values(symbols).find(symbol =>
+    symbol.symbolType === symbolType && sameTarget(symbol) &&
+    (!objectKey || !symbol.objectKey || symbol.objectKey === objectKey)
   );
+  return { target, sameTarget, metadata, objectKey, existingSymbol };
 }
 
 /**
