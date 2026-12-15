@@ -17,7 +17,6 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
   const {
     rows,
     cols,
-    outerPadding,
     showGrid,
     frameStyle,
     frameColor,
@@ -99,7 +98,6 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
 export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid }) => {
   const {
     rows,
-    cols,
     showGrid,
     frameStyle,
     frameColor,

@@ -13,10 +13,10 @@ export const HighlightLayer: React.FC<HighlightLayerProps> = ({ layer = 'under-l
   const { grid, useTopology, topology } = useCanvasRenderState();
   const highlightOutput = useHighlightOutput();
 
-  const fills = highlightOutput?.fills ?? [];
+  const fills = highlightOutput?.fills;
 
   const layerFills = useMemo(
-    () => fills.filter((fill) => (fill.layer ?? 'under-lines') === layer),
+    () => (fills ?? []).filter((fill) => (fill.layer ?? 'under-lines') === layer),
     [fills, layer]
   );
 

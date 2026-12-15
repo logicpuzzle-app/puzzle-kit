@@ -97,7 +97,7 @@ function getSquarePolygon(center: Point, cellSize: number): Point[] {
 export const BoxLineLayer: React.FC<BoxLineLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology } = useCanvasRenderState();
 
-  const boxLinesData = puzzle[layer].boxLines || {};
+  const boxLinesData = puzzle[layer].boxLines;
   const { cellSize } = grid;
 
   const isVisible =
@@ -109,7 +109,7 @@ export const BoxLineLayer: React.FC<BoxLineLayerProps> = ({ layer }) => {
   const boxLines = useMemo(() => {
     if (!isVisible) return null;
 
-    return Object.values(boxLinesData).map((boxLine: BoxLineElement) => {
+    return Object.values(boxLinesData ?? {}).map((boxLine: BoxLineElement) => {
       const elements: React.ReactNode[] = [];
       const cells = boxLine.cells;
 

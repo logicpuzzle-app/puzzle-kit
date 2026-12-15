@@ -19,9 +19,7 @@ import { renderSymbol } from './symbols';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 
 const CURSOR_COLOR = '#00A000';
-const CURSOR_FILL = 'rgba(0, 160, 0, 0.25)';
 const CURSOR_FILL_STRONG = 'rgba(0, 160, 0, 0.3)';
-const CURSOR_STROKE_STRONG = 'rgba(0, 160, 0, 0.95)';
 
 interface CanvasCursorsProps {
   canvas: {

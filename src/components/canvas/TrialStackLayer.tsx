@@ -177,7 +177,6 @@ export const TrialStackLayer: React.FC = () => {
   // trialStack[0] is the base state (opacity 100%)
   // trialStack[1..n-1] are intermediate states (opacity 75%)
   // Current puzzle.answer is the latest (opacity 50%, rendered separately)
-  const totalLayers = trialStack.length + 1; // +1 for current answer
 
   return (
     <>
