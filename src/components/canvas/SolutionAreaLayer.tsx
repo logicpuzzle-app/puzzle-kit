@@ -8,8 +8,8 @@
 
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
-import type { TopologyVertex } from '../../utils/gridTopology';
-import { getCellCorners, getCellId, getCellIndexById } from '../../utils/gridUtils';
+import { gridCellAt } from '../../utils/gridReferences';
+import { getCellCorners, getCellIndexMap, getCellIndexById } from '../../utils/gridUtils';
 
 interface SolutionAreaMaskLayerProps {
   /** Whether to show the mask overlay */
@@ -42,34 +42,23 @@ export const SolutionAreaMaskLayer: React.FC<SolutionAreaMaskLayerProps> = ({
 
     const solutionSet = new Set(solutionArea.cells);
 
-    for (let row = 0; row < grid.rows; row++) {
-      for (let col = 0; col < grid.cols; col++) {
-        const cellId = `cell-${row}-${col}`;
-
-        if (useTopology && topology) {
-          // Get cell from topology
-          const topoCell = topology.cells.get(cellId);
-          if (topoCell) {
-            // Build polygon points string
-            const points = topoCell.boundaryVertices
-              .map(vId => topology.vertices.get(vId))
-              .filter((v): v is TopologyVertex => v !== undefined)
-              .map(v => `${v.position.x},${v.position.y}`)
-              .join(' ');
-            data.set(cellId, { x: 0, y: 0, polygon: points });
-          }
-        } else {
-          // Standard grid calculation
-          const x = grid.outerPadding + col * grid.cellSize;
-          const y = grid.outerPadding + row * grid.cellSize;
-          data.set(cellId, { x, y });
-        }
-
-        if (!solutionSet.has(cellId)) {
-          nonSolutionSet.add(cellId);
-        }
+    if (useTopology) {
+      if (topology) for (const [cellId, cell] of topology.cells) {
+        if (cell.outboard || solutionSet.has(cellId)) continue;
+        if (cell.boundaryVertices.length < 3 || cell.boundaryVertices.some(id => !topology.vertices.has(id))) continue;
+        const polygon = cell.boundaryVertices.map(id => {
+          const { x, y } = topology.vertices.get(id)!.position;
+          return `${x},${y}`;
+        }).join(' ');
+        data.set(cellId, { x: 0, y: 0, polygon });
+      }
+    } else {
+      for (const [cellId, { row, col }] of getCellIndexMap(grid)) {
+        if (row < 0 || col < 0 || row >= grid.rows || col >= grid.cols || solutionSet.has(cellId)) continue;
+        data.set(cellId, getCellCorners(row, col, grid)[0]);
       }
     }
+    for (const id of data.keys()) nonSolutionSet.add(id);
 
     return { cellData: data, nonSolutionCellIds: nonSolutionSet };
   }, [grid, solutionArea, useTopology, topology]);
@@ -141,7 +130,8 @@ export const SolutionAreaBorderLayer: React.FC<SolutionAreaBorderLayerProps> = (
     const solutionSet = new Set(solutionArea.cells);
     const edges: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
 
-    for (const cellId of solutionArea.cells) {
+    if (useTopology && !topology) return edges;
+    for (const cellId of solutionSet) {
       if (useTopology && topology) {
         // Get cell from topology and use its edges
         const topoCell = topology.cells.get(cellId);
@@ -156,7 +146,7 @@ export const SolutionAreaBorderLayer: React.FC<SolutionAreaBorderLayerProps> = (
           const adjacentCellId = topoEdge.adjacentCells.find(id => id !== cellId);
 
           // If no adjacent cell or adjacent cell is not in solution area, draw the edge
-          if (!adjacentCellId || !solutionSet.has(adjacentCellId)) {
+          if (adjacentCellId === undefined || !solutionSet.has(adjacentCellId)) {
             const startVertex = topology.vertices.get(topoEdge.startVertex);
             const endVertex = topology.vertices.get(topoEdge.endVertex);
             if (startVertex && endVertex) {
@@ -182,26 +172,26 @@ export const SolutionAreaBorderLayer: React.FC<SolutionAreaBorderLayerProps> = (
         const size = grid.cellSize;
 
         // Top edge
-        const topCellId = getCellId(row - 1, col, grid.gridType);
-        if (!solutionSet.has(topCellId)) {
+        const topCellId = gridCellAt(grid, row - 1, col);
+        if (topCellId === undefined || !solutionSet.has(topCellId)) {
           edges.push({ x1: x, y1: y, x2: x + size, y2: y });
         }
 
         // Bottom edge
-        const bottomCellId = getCellId(row + 1, col, grid.gridType);
-        if (!solutionSet.has(bottomCellId)) {
+        const bottomCellId = gridCellAt(grid, row + 1, col);
+        if (bottomCellId === undefined || !solutionSet.has(bottomCellId)) {
           edges.push({ x1: x, y1: y + size, x2: x + size, y2: y + size });
         }
 
         // Left edge
-        const leftCellId = getCellId(row, col - 1, grid.gridType);
-        if (!solutionSet.has(leftCellId)) {
+        const leftCellId = gridCellAt(grid, row, col - 1);
+        if (leftCellId === undefined || !solutionSet.has(leftCellId)) {
           edges.push({ x1: x, y1: y, x2: x, y2: y + size });
         }
 
         // Right edge
-        const rightCellId = getCellId(row, col + 1, grid.gridType);
-        if (!solutionSet.has(rightCellId)) {
+        const rightCellId = gridCellAt(grid, row, col + 1);
+        if (rightCellId === undefined || !solutionSet.has(rightCellId)) {
           edges.push({ x1: x + size, y1: y, x2: x + size, y2: y + size });
         }
       }
