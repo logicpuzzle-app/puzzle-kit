@@ -180,7 +180,8 @@ export function projectBoardReferences(
       boxLines: record(layer.boxLines, item => ({ ...item, cells: item.cells.map(id => reference(id, 'cell')) })),
     };
     if (layer.roomMap) result.roomMap = Object.fromEntries(Object.entries(layer.roomMap).map(([id, room]) => [reference(id, 'cell'), room]));
-    for (const key of ['clueCells', 'tapaClues'] as const) if (layer[key]) result[key] = record(layer[key]!, cellItem);
+    if (layer.clueCells) result.clueCells = record(layer.clueCells, cellItem);
+    if (layer.tapaClues) result.tapaClues = record(layer.tapaClues, cellItem);
     if (layer.borders) result.borders = record(layer.borders, item => {
       if (!item || typeof item !== 'object' || !('edgeId' in item) || typeof item.edgeId !== 'string') fail('Unknown border reference format.');
       return { ...item as object, edgeId: reference((item as { edgeId: string }).edgeId, 'edge') };
