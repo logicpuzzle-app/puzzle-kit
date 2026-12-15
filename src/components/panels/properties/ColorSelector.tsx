@@ -2,15 +2,10 @@ import { useCellFinder } from '../../../hooks/useCellFinder';
 import React, { useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pipette } from 'lucide-react';
-import { usePuzzleStore } from '../../../store/puzzleStoreContext';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../../store/puzzleStoreContext';
 import { toDataLayer, LineElement } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
-import {
-  findDirectionalNumberByCellId,
-  findNumberEntry,
-  getCandidateEntries,
-  toPenpaDirectionalClue,
-} from '../../../utils/numberEntries';
+import { isDirectionalNumber } from '../../../utils/numberEntries';
 
 import { COLOR_PALETTE } from './palettes';
 
@@ -24,16 +19,18 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({ compact = false })
     toolSettings,
     setToolSettings,
     numberSelection,
-    grid,
     puzzle,
     activeLayer,
     isPlayerMode,
-    addNumber,
-    addDirectionalClue,
+    updateNumber,
+    historyManager,
     highlightedLineIds,
     updateLine,
   } = usePuzzleStore();
 
+  const store = usePuzzleStoreApi();
+  const pendingPick = useRef<symbol | null>(null);
+  React.useEffect(() => () => { pendingPick.current = null; }, [store]);
   const { resolveSelection } = useCellFinder();
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const dataLayer = editableLayer ?? toDataLayer(activeLayer);
@@ -59,89 +56,47 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({ compact = false })
     : null;
 
   const handleColorChange = useCallback((newColor: string) => {
+    pendingPick.current = null;
     setToolSettings({ color: newColor });
     setCustomColor(newColor);
+    if (!editableLayer) return;
 
-    // Update selected lines if any
-    if (editableLayer && hasSelectedLines) {
-      highlightedLineIds.forEach(id => {
-        const line = puzzle[dataLayer].lines[id];
-        if (line && !line.isFree) {
-          updateLine(id, { color: newColor });
-        }
-      });
-    }
-
-    // Update existing number/directional number if cell is selected
-    if (editableLayer && numberSelection && toolSettings.currentTool.startsWith('number')) {
-      const cellId = resolveSelection(numberSelection);
-      if (!cellId) return;
-
-      if (toolSettings.currentTool === 'number-directional') {
-        // Update directional number color (preserve all existing properties)
-        const cellIndex = numberSelection.row !== undefined && numberSelection.col !== undefined ? numberSelection.row * grid.cols + numberSelection.col : undefined;
-        const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellId);
-        const existing = existingDirectionalEntry
-          ? toPenpaDirectionalClue(existingDirectionalEntry.number)
-          : null;
-        if (existing) {
-          addDirectionalClue({
-            cellId,
-            cell: cellIndex,
-            direction: existing.direction,
-            value: existing.value,
-            char: existing.char,
-            angle: existing.angle,
-            color: newColor,
-            layer: editableLayer,
-          });
-        }
-      } else {
-        // Update normal number color at current position
-        const position = toolSettings.numberPosition;
-
-        if (position === 'candidates') {
-          // Update all candidates in the cell
-          const candidates = getCandidateEntries(puzzle[dataLayer].numbers, cellId);
-          candidates.forEach(({ number: existing }) => {
-            addNumber({
-              cellId,
-              value: existing.value,
-              size: existing.size,
-              position: existing.position,
-              cornerIndex: existing.cornerIndex,
-              sideIndex: existing.sideIndex,
-              color: newColor,
-              layer: editableLayer,
-            });
-          });
-        } else {
-          // Update number at specific position
-          const existingEntry = findNumberEntry(puzzle[dataLayer].numbers, cellId, position, {
-            cornerIndex: toolSettings.cornerIndex,
-            sideIndex: toolSettings.sideIndex,
-          });
-          if (existingEntry) {
-            const existing = existingEntry.number;
-            addNumber({
-              cellId,
-              value: existing.value,
-              size: existing.size,
-              position: existing.position,
-              cornerIndex: existing.cornerIndex,
-              sideIndex: existing.sideIndex,
-              color: newColor,
-              layer: editableLayer,
-            });
-          }
+    const ownGroup = !historyManager.isInGroup();
+    if (ownGroup) historyManager.startGroup();
+    try {
+      if (hasSelectedLines) {
+        for (const id of highlightedLineIds) {
+          const line: LineElement | undefined = puzzle[editableLayer].lines[id];
+          if (line?.id === id && line.layer === editableLayer && !line.isFree) updateLine(id, { color: newColor });
         }
       }
+
+      if (!numberSelection || !toolSettings.currentTool.startsWith('number')) return;
+      const cellId = resolveSelection(numberSelection);
+      if (cellId === null) return;
+      const directional = toolSettings.currentTool === 'number-directional';
+      const position = directional ? 'center' : toolSettings.numberPosition;
+      const entries = Object.entries(puzzle[editableLayer].numbers).filter(([, number]) => {
+        if (number.cellId !== cellId || number.position !== position) return false;
+        if (directional) return isDirectionalNumber(number);
+        if (position === 'corner') return number.cornerIndex === toolSettings.cornerIndex;
+        if (position === 'side') return number.sideIndex === toolSettings.sideIndex;
+        return true;
+      });
+      // Candidates share a slot intentionally. A single-valued slot must be unambiguous.
+      if (position !== 'candidates' && entries.length !== 1) return;
+      if (entries.some(([id, number]) => number.id !== id || number.layer !== editableLayer)) return;
+      for (const [id, number] of entries) {
+        updateNumber(id, number.value, { color: newColor });
+      }
+    } finally {
+      if (ownGroup) historyManager.endGroup();
     }
-  }, [numberSelection, resolveSelection, toolSettings, grid, puzzle, dataLayer, editableLayer, addNumber, addDirectionalClue, setToolSettings, hasSelectedLines, highlightedLineIds, updateLine]);
+  }, [numberSelection, resolveSelection, toolSettings, puzzle, editableLayer, updateNumber,
+    setToolSettings, hasSelectedLines, highlightedLineIds, updateLine, historyManager]);
 
   const handleCustomColorInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const newColor = e.target.value;
-    setCustomColor(newColor);
     handleColorChange(newColor);
   }, [handleColorChange]);
 
@@ -156,17 +111,26 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({ compact = false })
       openColorPicker();
       return;
     }
+    const request = Symbol();
+    pendingPick.current = request;
+    const origin = store.getState();
     try {
       // @ts-expect-error EyeDropper is not in TypeScript types yet
       const eyeDropper = new window.EyeDropper();
       const result = await eyeDropper.open();
+      const now = store.getState();
+      if (pendingPick.current !== request || now.documentToken !== origin.documentToken ||
+          now.puzzle !== origin.puzzle || now.activeLayer !== origin.activeLayer ||
+          now.grid !== origin.grid || now.topology !== origin.topology || now.isPlayerMode !== origin.isPlayerMode ||
+          now.numberSelection !== origin.numberSelection || now.toolSettings !== origin.toolSettings ||
+          now.highlightedLineIds !== origin.highlightedLineIds) return;
       if (result?.sRGBHex) {
         handleColorChange(result.sRGBHex);
       }
     } catch {
       // User cancelled or error - do nothing
     }
-  }, [handleColorChange, openColorPicker]);
+  }, [handleColorChange, openColorPicker, store]);
 
   // Compact mode: color picker + full palette in one row
   if (compact) {
