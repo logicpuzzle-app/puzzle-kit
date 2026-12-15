@@ -81,7 +81,8 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
   }
   // A palette can be reused even by sets whose other operations still need
   // the embedded workspace. Only advertise tools installed in this runtime.
-  const covered = new Set(rows.flatMap(row => row.board ? [row.board.number, ...row.board.marks] : []));
+  const covered = new Set(rows.flatMap(row => row.board ?
+    row.program!.constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []) : []));
   for (const row of rows) if (row.program && !row.binding) {
     row.changes = row.changes.filter(c => c.kind !== 'tool' || !c.tool || !covered.has(c.tool));
   }
