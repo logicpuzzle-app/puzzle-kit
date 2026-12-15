@@ -1,0 +1,40 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 936
+  },
+  "start": [
+    {
+      "id": "l0",
+      "from": "a|b",
+      "to": "c"
+    }
+  ],
+  "range": [
+    {
+      "id": "l7",
+      "from": "v/6",
+      "to": "v/8"
+    }
+  ],
+  "extended": [
+    {
+      "id": "l7",
+      "from": "v/6",
+      "to": "v/8"
+    },
+    {
+      "id": "l4",
+      "from": "v/6",
+      "to": "β"
+    },
+    {
+      "id": "l6",
+      "from": "vertex-99-99",
+      "to": "v/8"
+    }
+  ],
+  "errors": [],
+  "sha256": "0625bcba75b640ab4dfc4c9062393e3241a5413f7aa047d5016c62154b9dcd71"
+}

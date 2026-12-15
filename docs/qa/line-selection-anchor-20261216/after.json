@@ -1,0 +1,90 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 936
+  },
+  "start": [
+    {
+      "id": "l0",
+      "from": "a|b",
+      "to": "c"
+    }
+  ],
+  "range": [
+    {
+      "id": "l7",
+      "from": "v/6",
+      "to": "v/8"
+    },
+    {
+      "id": "l4",
+      "from": "v/6",
+      "to": "β"
+    },
+    {
+      "id": "l6",
+      "from": "vertex-99-99",
+      "to": "v/8"
+    },
+    {
+      "id": "l5",
+      "from": "b|c",
+      "to": "β"
+    },
+    {
+      "id": "l3",
+      "from": "A",
+      "to": "vertex-99-99"
+    },
+    {
+      "id": "l2",
+      "from": "c",
+      "to": "A"
+    },
+    {
+      "id": "l1",
+      "from": "a|b",
+      "to": "b|c"
+    },
+    {
+      "id": "l0",
+      "from": "a|b",
+      "to": "c"
+    }
+  ],
+  "extended": [
+    {
+      "id": "l6",
+      "from": "vertex-99-99",
+      "to": "v/8"
+    },
+    {
+      "id": "l5",
+      "from": "b|c",
+      "to": "β"
+    },
+    {
+      "id": "l3",
+      "from": "A",
+      "to": "vertex-99-99"
+    },
+    {
+      "id": "l2",
+      "from": "c",
+      "to": "A"
+    },
+    {
+      "id": "l1",
+      "from": "a|b",
+      "to": "b|c"
+    },
+    {
+      "id": "l0",
+      "from": "a|b",
+      "to": "c"
+    }
+  ],
+  "errors": [],
+  "sha256": "eab6ef72092be3eaab0822682f6cadbd3c1e57e16f62e700089323c24d284968"
+}
