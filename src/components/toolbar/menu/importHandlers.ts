@@ -1,4 +1,3 @@
-import { restoreConstraintSettings } from '../../../utils/constraintPersistence';
 /**
  * Import handlers for MenuBar
  * Handles JSON, Penpa URL, and puzz.link imports
@@ -14,12 +13,11 @@ import {
   generatePuzzlinkUrl,
 } from '../../../utils/penpaCompat';
 import { syncCountersFromPuzzleState } from '../../../utils/idGenerator';
-import { restoreBoard } from '../../../utils/topologyPersistence';
-import { restorePuzzleStateFromExport } from '../../../utils/puzzleExport';
+import { restorePuzzle, type PuzzleDocument } from '../../../store/restorePuzzle';
+import { captureTopologySettings } from '../../../utils/topologyPersistence';
 import { loadAutoSave, parseShareUrl } from '../../../utils/serialization';
 import { getDefaultStorageAdapter } from '../../../modules/storage';
-import { mergeDirectionalCluesIntoNumbers } from '../../../utils/legacyDirectionalClues';
-import type { GridConfig, PuzzleState, PuzzleExport } from '../../../types';
+import type { GridConfig, PuzzleState } from '../../../types';
 import type { PuzzleStore } from '../../../store/slices/types';
 import type { ModalStore } from '../../../store/modalStore';
 import { freshPuzzleSession } from '../../../store/puzzleSession';
@@ -42,42 +40,18 @@ interface ImportHandlersOptions {
  */
 export const loadPuzzleData = (
   store: PuzzleStoreHook,
-  data: {
-  grid: GridConfig;
-  state: PuzzleState;
-  topologySettings?: PuzzleExport['topologySettings'];
-  constraintSettings?: PuzzleExport['constraintSettings'];
-}) => {
-  const constraintSettings = restoreConstraintSettings(data.constraintSettings);
-  const storeState = store.getState();
-  const normalizedState = mergeDirectionalCluesIntoNumbers(restorePuzzleStateFromExport(data.state));
-
-  // Use saved settings or fall back to current store settings
-  const loadedUseTopology = data.topologySettings?.useTopology ?? storeState.useTopology;
-  const loadedTopologyPreset = (data.topologySettings?.topologyPreset ?? storeState.topologyPreset) as typeof storeState.topologyPreset;
-  const loadedTopologyIntensity = data.topologySettings?.topologyIntensity ?? storeState.topologyIntensity;
-
-  const { topology: loadedTopology, grid: loadedGrid } = restoreBoard(data.grid, {
-    useTopology: loadedUseTopology,
-    topologyPreset: loadedTopologyPreset,
-    topologyIntensity: loadedTopologyIntensity,
-    ...data.topologySettings,
-  });
-
-  syncCountersFromPuzzleState(normalizedState);
+  data: PuzzleDocument,
+) => {
+  const state = store.getState();
+  const loaded = restorePuzzle(data);
+  syncCountersFromPuzzleState(loaded.puzzle);
   store.setState({
-    ...freshPuzzleSession(store.getState()),
-    ...constraintSettings,
-    toolSettings: { ...storeState.toolSettings, inputConstraint: 'none' },
-    grid: loadedGrid,
-    puzzle: normalizedState,
-    topology: loadedTopology,
-    useTopology: loadedUseTopology,
-    topologyPreset: loadedTopologyPreset,
-    topologyIntensity: loadedTopologyIntensity,
+    ...freshPuzzleSession(state),
+    ...loaded,
+    toolSettings: { ...state.toolSettings, inputConstraint: 'none' },
   });
-  if (constraintSettings.showConstraintLayer && (storeState.activeLayer === 'problem' || storeState.activeLayer === 'answer')) {
-    store.getState().setInputMode(constraintSettings.currentInputMode);
+  if (loaded.showConstraintLayer && (state.activeLayer === 'problem' || state.activeLayer === 'answer')) {
+    store.getState().setInputMode(loaded.currentInputMode);
   }
   store.getState().historyManager.clear();
 };
@@ -165,12 +139,7 @@ export const createImportHandlers = (options: ImportHandlersOptions) => {
             const content = e.target?.result as string;
             const data = JSON.parse(content);
             if (!data?.grid || !data?.state) throw new Error('Invalid puzzle file');
-            loadPuzzleData(store, {
-              grid: data.grid,
-              state: data.state,
-              topologySettings: data.topologySettings,
-              constraintSettings: data.constraintSettings,
-            });
+            loadPuzzleData(store, data);
           } catch {
             showAlert({
               title: t('error.invalidFile'),
@@ -213,15 +182,13 @@ export const createImportHandlers = (options: ImportHandlersOptions) => {
       }
 
       if (result) {
-        syncCountersFromPuzzleState(result.state);
-        if (result.topology) {
-          store.setState({ ...freshPuzzleSession(store.getState()), grid: result.grid, puzzle: result.state, topology: result.topology, useTopology: true });
-        } else {
-          // Rebuild the topology when the imported grid dimensions change.
-          store.getState().setGrid(result.grid);
-          store.setState({ ...freshPuzzleSession(store.getState()), puzzle: result.state });
-        }
-        store.getState().historyManager.clear();
+        loadPuzzleData(store, {
+          grid: result.grid, state: result.state,
+          topologySettings: captureTopologySettings({
+            topology: result.topology ?? null, useTopology: result.topology !== undefined,
+            topologyPreset: 'square', topologyIntensity: 0.5,
+          }),
+        });
 
         // If puzz.link puzzle type is known, enable constraint mode
         if (puzzleType) {

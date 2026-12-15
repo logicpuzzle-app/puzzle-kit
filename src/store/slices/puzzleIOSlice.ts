@@ -1,5 +1,4 @@
 import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
-import { normalizeLineOverlaps } from '../../utils/lineOverlap';
 /**
  * Puzzle IO Slice - New puzzle, export, and import operations
  */
@@ -8,17 +7,15 @@ import type { GridConfig, GridType, IsometricFace, IsometricView } from '../../t
 import type { PuzzleIOSlice, SliceCreator } from './types';
 import { createEmptyState, DEFAULT_TOOL_SETTINGS } from './types';
 import { gridConfigToTopology, applyTopologyPreset } from '../../utils/gridTopology';
-import { remapLineEdgeIdsForTopology } from '../../utils/lineTopology';
 import {
   optimizePuzzleStateForExport,
-  restorePuzzleStateFromExport,
 } from '../../utils/puzzleExport';
 import { PUZZLE_EXPORT_VERSION } from '../../constants/version';
 import { migrationRegistry } from '../../migrations';
-import { mergeDirectionalCluesIntoNumbers } from '../../utils/legacyDirectionalClues';
 import { syncCountersFromPuzzleState } from '../../utils/idGenerator';
 import { freshPuzzleSession } from '../puzzleSession';
-import { captureTopologySettings, restoreBoard } from '../../utils/topologyPersistence';
+import { restorePuzzle } from '../restorePuzzle';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
 import { normalizeTriangleColumns } from '../../utils/triangleLayout';
 
 export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
@@ -120,55 +117,15 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
           }
         }
 
-        // Support both old format (separate fields) and new format (topologySettings)
-        const useTopology = data.topologySettings?.useTopology ?? data.useTopology ?? false;
-        const topologyPreset = data.topologySettings?.topologyPreset ?? data.topologyPreset ?? 'square';
-        const topologyIntensity = data.topologySettings?.topologyIntensity ?? data.topologyIntensity ?? 0.5;
-
-        const constraintSettings = restoreConstraintSettings(data.constraintSettings);
-
-        const { topology, grid: loadedGrid } = restoreBoard(data.grid, {
-          useTopology, topologyPreset, topologyIntensity,
-          ...data.topologySettings,
-        });
-        const hasSnapshot = data.topologySettings?.topology !== undefined;
-
-        // Restore layer field to elements (v1.1.0+ strips layer, older versions include it)
-        const puzzleState = restorePuzzleStateFromExport(data.state);
-        const remappedState = useTopology && !hasSnapshot
-          ? {
-              ...puzzleState,
-              problem: {
-                ...puzzleState.problem,
-                lines: remapLineEdgeIdsForTopology(puzzleState.problem.lines, topology, data.grid),
-              },
-              answer: {
-                ...puzzleState.answer,
-                lines: remapLineEdgeIdsForTopology(puzzleState.answer.lines, topology, data.grid),
-              },
-            }
-          : puzzleState;
-        const normalizedState = mergeDirectionalCluesIntoNumbers(remappedState);
-        for (const layer of hasSnapshot ? [] : ['problem', 'answer'] as const) {
-          normalizedState[layer] = { ...normalizedState[layer], lines: normalizeLineOverlaps(
-            normalizedState[layer].lines, data.grid, topology, normalizedState[layer].lineGroups, useTopology,
-          ) };
-        }
-
-        syncCountersFromPuzzleState(normalizedState);
+        const loaded = restorePuzzle(data);
+        syncCountersFromPuzzleState(loaded.puzzle);
         set({
           ...freshPuzzleSession(get()),
-          grid: loadedGrid,
-          puzzle: normalizedState,
-          useTopology,
-          topologyPreset,
-          topologyIntensity,
-          topology,
-          ...constraintSettings,
+          ...loaded,
           toolSettings: { ...get().toolSettings, inputConstraint: 'none' },
-        } as any);
-        if (constraintSettings.showConstraintLayer && (get().activeLayer === 'problem' || get().activeLayer === 'answer')) {
-          get().setInputMode(constraintSettings.currentInputMode);
+        });
+        if (loaded.showConstraintLayer && (get().activeLayer === 'problem' || get().activeLayer === 'answer')) {
+          get().setInputMode(loaded.currentInputMode);
         }
         get().historyManager.clear();
         return true;
