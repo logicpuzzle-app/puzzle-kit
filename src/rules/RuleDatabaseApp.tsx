@@ -1,0 +1,204 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
+import { createRuleSession, type RuleSession } from '../rule-kit/session';
+import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
+import { useRuleDatabase } from './useRuleDatabase';
+import { RuleChangeReport } from './RuleChanges';
+import { RuleDetails } from './RuleDetails';
+import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
+import './rules.css';
+
+const params = new URLSearchParams(location.search);
+const requested = params.get('rule');
+
+export default function RuleDatabaseApp() {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
+  const { snapshot, busy, error, load, origin } = useRuleDatabase();
+  const [report, setReport] = useState(params.get('view') === 'changes');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<RuleFilter>('all');
+  const [selection, setSelection] = useState(requested ?? 'rule-0008');
+  const [expanded, setExpanded] = useState(false);
+  const [board, setBoard] = useState<{ session: RuleSession; mode: BoardMode } | null>(null);
+  const sessions = useRef(new Map<string, RuleSession>());
+  const results = useRef<HTMLUListElement>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const rows = snapshot.rows;
+  const record = rows.find(row => row.doc?.record)?.doc?.record;
+
+  const index = useMemo(() => rows.map(row => ({
+    row, terms: searchIndex(row, key => t(key)),
+  })), [rows, t]);
+  const counts = useMemo(() => (Object.keys(filters) as RuleFilter[]).map(key =>
+    ({ key, count: rows.filter(filters[key]).length })), [rows]);
+  const hits = useMemo(() => {
+    const words = searchable(query).split(/\s+/).filter(Boolean);
+    return index.filter(({ row, terms }) => filters[filter](row) &&
+      words.every(word => terms.includes(word))).map(entry => entry.row);
+  }, [index, query, filter]);
+  const selected = hits.find(row => row.key === selection || row.id === selection) ?? hits[0];
+  const missing = requested && requested === selection && !busy &&
+    !rows.some(row => row.key === requested || row.id === requested);
+
+  useEffect(() => {
+    document.title = t('ruleDb.title') + ' · Puzzle Kit';
+    document.documentElement.lang = lang;
+  }, [lang, t]);
+  useEffect(() => {
+    const active = results.current?.querySelector('button[aria-current="true"]');
+    active?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected, expanded, board, report]);
+
+  function showReport(next: boolean) {
+    setReport(next);
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set('view', 'changes');
+    else url.searchParams.delete('view');
+    history.replaceState(null, '', url);
+  }
+
+  function title(row: RuleRow) {
+    const { doc, binding } = row;
+    const preset = binding ? t(binding.schema.nameKey, binding.schema.name) : null;
+    if (lang === 'en' && doc?.enName) return doc.enName;
+    return doc?.record?.name ?? doc?.name ?? preset ?? row.key;
+  }
+  function select(row: RuleRow) {
+    if (report) {
+      clear();
+      showReport(false);
+    }
+    setSelection(row.key);
+    setExpanded(false);
+    const url = new URL(window.location.href);
+    url.searchParams.set('rule', row.key);
+    history.replaceState(null, '', url);
+  }
+  function clear() {
+    setQuery('');
+    setFilter('all');
+  }
+  function browse(event: KeyboardEvent, row: RuleRow) {
+    if (!(event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) return;
+    event.preventDefault();
+    const i = hits.indexOf(row);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? hits.length - 1 : i + (event.key === 'ArrowDown' ? 1 : -1);
+    if (hits[next]) {
+      results.current?.querySelectorAll('button')[next].focus();
+      setSelection(hits[next].key);
+    }
+  }
+  function openBoard(mode: BoardMode, example = false) {
+    if (!selected.binding) return;
+    const schema = selected.binding.schema;
+    const key = schema.pid + (example ? '/example' : '/board');
+    const session = sessions.current.get(key) ?? createRuleSession(schema, example);
+    sessions.current.set(key, session);
+    opener.current = document.activeElement as HTMLElement;
+    setBoard({ session, mode });
+  }
+  function closeBoard() {
+    setBoard(null);
+    requestAnimationFrame(() => opener.current?.focus());
+  }
+
+  return <>
+    {board && <RuleWorkspace session={board.session} initialMode={board.mode} onClose={closeBoard} />}
+    <div className="rule-db" hidden={!!board} lang={lang}>
+      <header className="rule-db-bar">
+        <a href="/" className="rule-home" title={t('ruleDb.home')} aria-label={t('ruleDb.home')}>
+          <Home size={17} aria-hidden /><span>Puzzle Kit</span>
+        </a>
+        <h1>{t('ruleDb.title')}</h1>
+        <div className="rule-buttons">
+          <button type="button" className="btn-office" onClick={() => showReport(!report)}>
+            {t(report ? 'ruleDb.back' : 'ruleDb.report')}
+          </button>
+          {(origin || snapshot.source === 'file') &&
+            <button type="button" className="btn-office" onClick={() => { clear(); void load(); }} disabled={busy}>
+              <RefreshCw size={15} aria-hidden />{t(origin ? 'ruleDb.reload' : 'ruleDb.toLocal')}
+            </button>}
+          <input ref={upload} type="file" hidden accept=".json,application/json" onChange={e => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file) { clear(); void load(file); }
+          }} />
+          <button type="button" className="btn-office" onClick={() => upload.current?.click()}>
+            <FileUp size={15} aria-hidden />{t('ruleDb.open')}
+          </button>
+          <button type="button" className="btn-office" lang={lang === 'ja' ? 'en' : 'ja'}
+            onClick={() => void i18n.changeLanguage(lang === 'ja' ? 'en' : 'ja')}>
+            {lang === 'ja' ? 'English' : '日本語'}
+          </button>
+        </div>
+      </header>
+      <div className="rule-db-status" role="status">
+        {busy ? t('ruleDb.loading') : <>
+          <strong>{snapshot.source === 'engine' ? 'puzsq-rules' : snapshot.filename ?? t('ruleDb.local')}</strong>
+          <span>{t('ruleDb.total', { count: rows.length })}</span>
+          {record && <span title={record.corpusHash}>
+            {t('ruleDb.date', { date: new Date(record.fetchedAt).toLocaleDateString(lang) })}</span>}
+          {snapshot.source === 'local' && !error && <span>{t('ruleDb.standalone')}</span>}
+        </>}
+      </div>
+      {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
+      {!report && missing && <p className="rule-db-error" role="alert">{t('ruleDb.missing')}</p>}
+      {report ? <RuleChangeReport rows={rows} title={title} onSelect={select} /> :
+      <main className="rule-catalog" aria-busy={busy}>
+        <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
+          <button type="button" className="rule-index-toggle" aria-expanded={expanded}
+            aria-controls="rule-index-body" onClick={() => setExpanded(value => !value)}>
+            <Search size={16} aria-hidden />{t('ruleDb.search')}
+            <span>{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
+            <ChevronDown size={16} aria-hidden />
+          </button>
+          <div id="rule-index-body">
+            <div className="rule-filters">
+              <label className="relative">
+                <Search aria-hidden size={16} />
+                <input className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
+                  value={query} onChange={e => setQuery(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && hits.length) select(hits[0]);
+                  }} />
+              </label>
+              <select className="select-office" value={filter} aria-label={t('ruleDb.filter')}
+                onChange={e => setFilter(e.target.value as RuleFilter)}>
+                {counts.map(({ key, count }) => (
+                  <option key={key} value={key}>{t('ruleDb.' + key)} ({count})</option>
+                ))}
+              </select>
+              <div className="rule-count">
+                <span aria-live="polite">{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
+                {(query || filter !== 'all') && <button onClick={clear}>{t('ruleDb.clear')}</button>}
+              </div>
+            </div>
+            <ul className="rule-results" ref={results}>
+              {hits.map(row => {
+                const active = row === selected;
+                return <li key={row.key}>
+                  <button type="button" aria-current={active || undefined} tabIndex={active ? 0 : -1}
+                    onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
+                    <span>{title(row)}</span>
+                    {row.binding && <small>Puzzle Kit</small>}
+                    <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
+                  </button>
+                </li>;
+              })}
+            </ul>
+          </div>
+        </nav>
+        {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
+          row={selected} title={title(selected)} lang={lang} onOpen={openBoard}
+          engine={snapshot.source === 'engine' ? origin : null} />
+          : <div className="rule-empty">
+            <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>
+            {!!rows.length && <button type="button" className="btn-office" onClick={clear}>{t('ruleDb.clear')}</button>}
+          </div>}
+      </main>}
+    </div>
+  </>;
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { Database } from 'lucide-react';
 import './i18n';
 
 type ModeCardProps = {
@@ -68,8 +69,13 @@ function HomeApp() {
 
       <main className="flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-8">
-          <div className="text-xs font-semibold uppercase tracking-wide text-office-text-secondary">
-            {t('app.modeSelect')}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold uppercase tracking-wide text-office-text-secondary">
+              {t('app.modeSelect')}
+            </div>
+            <a href="/rules" className="btn-office inline-flex items-center gap-2">
+              <Database size={16} aria-hidden />{t('ruleDb.title')}
+            </a>
           </div>
           <div className="grid gap-4 md:grid-cols-4">
             <ModeCard

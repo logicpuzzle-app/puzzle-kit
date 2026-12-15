@@ -62,6 +62,7 @@ export function searchIndex({ doc, binding, key, id, changes }: RuleRow, transla
     ...(doc?.ja ?? []), ...(doc?.en ?? []), ...(doc?.editor?.tools ?? []), ...(doc?.player?.layers ?? []),
     ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
     binding?.schema.pid, binding?.schema.name, binding && translate(binding.schema.nameKey),
+    ...binding?.tools.flatMap(({ tool }) => [tool, translate('ruleDb.tool.' + tool)]) ?? [],
     ...changes.flatMap(change => [change.pid, change.tool, translate('ruleDb.change.' + change.kind)]),
     ...(binding?.constraints.flatMap(({ rule }) => [rule.id, translate(rule.title), ...rule.pzpr?.checklist ?? []]) ?? []),
   ].filter(Boolean).join(' '));

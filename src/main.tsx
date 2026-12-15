@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
@@ -13,6 +13,7 @@ import { initializeStorage } from './modules/storage' // Initialize storage adap
 initializeStorage();
 
 const path = window.location.pathname;
+const RuleDatabaseApp = lazy(() => import('./rules/RuleDatabaseApp'));
 let RootApp = HomeApp;
 if (path.startsWith('/play')) {
   RootApp = PlayerApp;
@@ -26,6 +27,10 @@ if (path.startsWith('/play')) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RootApp />
+    {path === '/rules' || path === '/rules/' ? (
+      <Suspense fallback={<progress aria-label="Puzzle Kit" />}>
+        <RuleDatabaseApp />
+      </Suspense>
+    ) : <RootApp />}
   </StrictMode>,
 )
