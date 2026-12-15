@@ -3,7 +3,10 @@ export const after = ['1', '2']
 
 export async function run(page) {
   await page.evaluate(async () => {
-    const { usePuzzleStore: store } = await import('/src/store/puzzleStore.ts')
+    const url = performance.getEntriesByType('resource').find(entry =>
+      new URL(entry.name).pathname === '/src/store/puzzleStore.ts')?.name
+    if (!url) throw Error('Puzzle Kit store was not loaded')
+    const { usePuzzleStore: store } = await import(url)
     const { remapPuzzleElements } = await import('/src/utils/topology/resize.ts')
     const file = await fetch('/e2e/fixtures/slitherlink-opaque-board.json').then(r => r.json())
     const { n0 } = file.state.problem.numbers
