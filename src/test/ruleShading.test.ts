@@ -111,6 +111,17 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   for (const [id, v] of moved.vertices) {
     moved.vertices.set(id, { ...v, position: reflect(v.position), basePosition: v.basePosition && reflect(v.basePosition) });
   }
+  const atVertex = (source: typeof state) => {
+    const marks = createEmptyElements();
+    marks.symbols.mark = { id: 'mark', pointType: 'vertex', symbolType: 'vertex-count-2',
+      cellId: 'a|b', layer: 'problem', color: '#000', size: 'large', rotation: 0 };
+    return shadingRequest([
+      { type: 'tool', tool: 'vertex-side-count' }, { type: 'rule', rule: { type: 'vertexCount' } },
+      { type: 'output', layer: 'shade' }, { type: 'action', action: 'shade' },
+    ], { ...source, puzzle: { ...source.puzzle, problem: marks } }, 'check').puzzle.vertexClues;
+  };
+  expect(atVertex(state)).toEqual([2, null, null, null, null, null, null, null, null]);
+  expect(atVertex({ ...state, topology: moved })).toEqual([null, null, null, null, null, null, 2, null, null]);
   const current = shadingRequest(constraints, { ...state, topology: moved }, 'check');
   expect(current.state.shade).toEqual([0, null, 1, null]);
   expect(current.puzzle.cells).toEqual([null, null, null, 2]);
@@ -132,7 +143,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -157,8 +168,10 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     count++;
     if (program.board.region) rooms++;
     if (program.board.fixed.length) fixed++;
+    if (program.board.vertices.length) vertices++;
   }
   expect(rooms).toBeGreaterThanOrEqual(15);
   expect(fixed).toBeGreaterThanOrEqual(3);
-  expect(count).toBeGreaterThanOrEqual(33);
+  expect(vertices).toBeGreaterThanOrEqual(3);
+  expect(count).toBeGreaterThanOrEqual(36);
 }, 120000);
