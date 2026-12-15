@@ -258,3 +258,43 @@
   .manual-tools { @apply flex-nowrap overflow-x-auto; }
   .manual-tools button { @apply shrink-0; }
 }
+
+/* Branches follow the rule itself. Their IDs are deliberately outside the board. */
+.rule-variants { @apply border-b border-office-border px-6 py-1; }
+.variant-head { @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-xs; }
+.variant-head button, .variant-up { @apply inline-flex items-center gap-1.5 py-1.5 text-office-accent-hover hover:underline; }
+.variant-head button:first-child { @apply text-sm font-semibold; }
+.variant-head small { @apply bg-amber-50 px-1.5 py-0.5 text-xs text-amber-950; }
+.variant-body { @apply py-2; }
+.variant-body > .rule-buttons { @apply gap-1.5; }
+.variant-body > .rule-buttons input { @apply min-w-0 max-w-52; }
+.variant-grid { @apply mt-3 grid gap-4 border-t border-office-border pt-3; grid-template-columns:minmax(0,35fr) minmax(0,65fr); }
+.variant-grid > * { min-width:0 }
+.variant-nodes { @apply overflow-auto border-r border-office-border pr-3 text-sm; max-height:min(420px,54vh); }
+.variant-nodes ul ul { @apply ml-3 border-l border-office-border pl-1; }
+.variant-nodes li > div { display:grid; grid-template-columns:25px minmax(0,1fr); }
+.variant-nodes button { @apply flex min-w-0 items-center gap-2 rounded-sm px-1.5 py-1 text-left hover:bg-sky-50; }
+.variant-nodes button svg { flex-shrink:0; }
+.variant-nodes button[aria-current] { @apply bg-sky-100 font-semibold text-sky-950; }
+.variant-label small { @apply ml-auto text-xs font-normal text-office-text-secondary; }
+.variant-preview { @apply text-sm; }
+.variant-preview h3 { @apply text-base font-semibold; }
+.variant-preview p { @apply mt-1 whitespace-pre-line leading-relaxed; }
+.variant-preview .rule-buttons { @apply mt-3; }
+.variant-preview .rule-buttons select { @apply max-w-full; }
+.variant-form { @apply grid gap-3; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.variant-form label { @apply flex min-w-0 flex-col gap-1 text-xs text-office-text-secondary; }
+.variant-form .variant-notes, .variant-form .rule-buttons, .variant-form p { grid-column:1/-1; }
+.variant-form :is(input,select,textarea) { width:100%; min-width:0; }
+.variant-form textarea { @apply rounded-sm border border-office-border bg-white p-2 text-sm leading-relaxed text-office-text; }
+@media(max-width:1000px) {
+  .rule-variants { @apply px-4; }
+  .variant-grid, .variant-form { grid-template-columns: minmax(0,1fr); }
+  .variant-body > .rule-buttons input { @apply max-w-full; }
+  .variant-nodes { @apply border-b border-r-0 pb-2 pr-0; max-height:34vh; }
+  .variant-nodes li > div { grid-template-columns:34px minmax(0,1fr); }
+  .variant-nodes button { min-height:36px; }
+}
+.variant-clauses { @apply list-decimal pl-5 text-sm leading-relaxed; }
+.variant-clauses li { @apply mt-1; }
+.variant-clauses li::marker { @apply text-office-text-secondary; }

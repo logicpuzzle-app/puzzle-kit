@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createRuleSession, type DrawingSession, type RuleSession } from '../rule-kit/session';
 import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
+import { VariantPanel } from './VariantPanel';
+import { useVariantTrees } from './useVariantTrees';
 import { useRuleDatabase } from './useRuleDatabase';
 import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
@@ -31,7 +33,9 @@ export default function RuleDatabaseApp() {
   const results = useRef<HTMLUListElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const rows = snapshot.rows;
+  const trees = useVariantTrees(snapshot);
+  const rows = trees.rows;
+  const route = new URLSearchParams(location.search);
   const record = rows.find(row => row.doc?.record)?.doc?.record;
 
   const index = useMemo(() => rows.map(row => ({
@@ -75,7 +79,13 @@ export default function RuleDatabaseApp() {
     if (lang === 'en' && doc?.enName) return doc.enName;
     return doc?.record?.name ?? doc?.name ?? preset ?? row.key;
   }
-  function select(row: RuleRow) {
+  function visit(key: string, branch?: string) {
+    const row = rows.find(r => r.key === key) ?? rows.find(r => r.variantRoot === key);
+    if (!row) return;
+    clear();
+    select(row, branch);
+  }
+  function select(row: RuleRow, branch?: string) {
     if (report) {
       clear();
       showReport(false);
@@ -84,6 +94,8 @@ export default function RuleDatabaseApp() {
     setExpanded(false);
     const url = new URL(window.location.href);
     url.searchParams.set('rule', row.key);
+    if (branch === undefined) url.searchParams.delete('branch');
+    else url.searchParams.set('branch', branch);
     history.replaceState(null, '', url);
   }
   function changeFilter(next: RuleFilter) {
@@ -105,7 +117,7 @@ export default function RuleDatabaseApp() {
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? hits.length - 1 : i + (event.key === 'ArrowDown' ? 1 : -1);
     if (hits[next]) {
       results.current?.querySelectorAll('button')[next].focus();
-      setSelection(hits[next].key);
+      select(hits[next]);
     }
   }
   function openBoard(mode: BoardMode, example = false) {
@@ -220,7 +232,7 @@ export default function RuleDatabaseApp() {
                   <button type="button" aria-current={active || undefined} tabIndex={active ? 0 : -1}
                     onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
                     <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
-                    {(row.binding || row.program) && <small>{row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
+                    {(row.binding || row.program) && <small>{row.variantCount ? t('ruleDb.branchBadge', { count: row.variantCount }) : row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
                     <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
                   </button>
                 </li>;
@@ -230,6 +242,9 @@ export default function RuleDatabaseApp() {
         </nav>
         {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
+          branches={<VariantPanel row={selected} trees={trees} title={title} visit={visit} start={openProgram}
+            branch={route.get('rule') === selected.key && route.has('branch') ? route.get('branch')! :
+              route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
           : <div className="rule-empty">
             <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>

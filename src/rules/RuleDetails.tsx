@@ -12,6 +12,7 @@ import type { BoardMode } from './RuleWorkspace';
 interface DetailProps {
   row: RuleRow;
   title: string;
+  branches?: ReactNode;
   engine: string | null;
   lang: RuleLanguage;
   onOpen: (mode: BoardMode, example?: boolean) => void;
@@ -30,7 +31,7 @@ function EngineLink({ url, children }: { url: string; children: ReactNode }) {
   </a>;
 }
 
-export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: DetailProps) {
+export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProgram }: DetailProps) {
   const { t } = useTranslation();
   const { doc, binding, program } = row;
   const set = program && { name: title, constraints: program.constraints };
@@ -124,6 +125,7 @@ export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: Det
         </button>
       </div>
     </div>}
+    {branches}
     <RuleChangeSummary changes={row.changes} />
     {active && <div className="rule-selection">
       <span>{[...new Set([...doc?.elements.filter(e => active.refs.includes(e.ref)).map(elementName) ?? [],
