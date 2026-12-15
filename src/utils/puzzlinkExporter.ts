@@ -5,7 +5,10 @@
  * akari, ayeheya, akichi, lits, norinori, cbanana, nurimisaki, simpleloop, nanro.
  */
 import type { GridConfig, PuzzleState } from '../types';
-import { getCellIndexById, getEdgeIndexById } from './gridUtils';
+import { getCellIndexById } from './gridUtils';
+import { createEmptyElements } from '../store/slices/elements/state';
+import { gridRooms } from '../constraints/helpers/roomPartition';
+import { litsBorderKey } from '../constraints/helpers/litsBorders';
 import {
   getDirectionalCluesFromElements,
   isDirectionalNumber,
@@ -394,38 +397,16 @@ function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem'
   const vertical: boolean[][] = Array.from({ length: height }, () => Array(width - 1).fill(false));
   const horizontal: boolean[][] = Array.from({ length: height - 1 }, () => Array(width).fill(false));
 
-  const wallEdgeIds = new Set<string>();
-  const wallLines = Object.values(problem.lines || {}).filter(
-    (line) => line.lineTarget === 'wall' && line.edgeId
-  );
-  for (const wall of wallLines) {
-    if (wall.edgeId) {
-      wallEdgeIds.add(wall.edgeId);
-    }
+  const partition = gridRooms(grid, { problem, answer: createEmptyElements() });
+  if (!partition) throw new Error('Unresolved room boundary');
+  const { board, borders, roomMap } = partition;
+  function separated(a: string, b: string) {
+    return roomMap[a] !== roomMap[b] || borders.blocked.has(litsBorderKey(a, b));
   }
-  for (const wall of Object.values(problem.walls || {})) {
-    if (wall.edgeId && !wallEdgeIds.has(wall.edgeId)) {
-      wallEdgeIds.add(wall.edgeId);
-    }
-  }
-
-  for (const edgeId of wallEdgeIds) {
-    const idx = getEdgeIndexById(edgeId, grid);
-    if (!idx) continue;
-
-    if (idx.type === 'v') {
-      const r = idx.row;
-      const c = idx.col - 1;
-      if (r >= 0 && r < height && c >= 0 && c < width - 1) {
-        vertical[r][c] = true;
-      }
-    } else {
-      const r = idx.row - 1;
-      const c = idx.col;
-      if (r >= 0 && r < height - 1 && c >= 0 && c < width) {
-        horizontal[r][c] = true;
-      }
-    }
+  for (const { id, row, col } of board.cells.values()) {
+    const right = board.at(row, col + 1), below = board.at(row + 1, col);
+    if (right) vertical[row][col] = separated(id, right.id);
+    if (below) horizontal[row][col] = separated(id, below.id);
   }
 
   // puzz.link pads each orientation separately. Joining the bit arrays

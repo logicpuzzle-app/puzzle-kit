@@ -9,6 +9,8 @@ import type { PuzzleState, GridConfig, LineElement, SymbolElement } from '../../
 import type { ConstraintSchema, ConstraintRule } from '../types';
 import type { GridTopology } from '../../utils/topology';
 import { getCellIndexById, getEdgeIndexById } from '../../utils/gridUtils';
+import { projectBoardReferences } from '../../utils/referenceModeMigration';
+import { gridRooms, needsRoomMap } from '../helpers/roomPartition';
 import { mergeDirectionalCluesIntoNumbers } from '../../utils/legacyDirectionalClues';
 
 // ========================================
@@ -344,6 +346,48 @@ export function runDataDrivenValidation(
   validationOverrides: Record<string, boolean> = {},
   topology: GridTopology | null = null,
   referenceMode: 'grid' | 'topology' = topology ? 'topology' : 'grid'
+): ValidationResult {
+  if (!needsRoomMap(schema.pid)) {
+    return validateBoard(puzzle, grid, schema, validationOverrides, topology, referenceMode);
+  }
+
+  // These five legacy checklists report cell IDs only. Project a copy for
+  // their Grid lookups, and return the original IDs to the highlight layer.
+  const unresolved: ValidationResult = {
+    complete: false, undecided: true,
+    errors: [{ ruleId: schema.pid, failcode: 'unavailable', messageKey: 'validation.unavailable' }],
+  };
+  let sourceCells: Map<string, string> | undefined;
+  if (referenceMode === 'topology') {
+    try {
+      const view = projectBoardReferences({ grid, puzzle, topology, useTopology: true }, false);
+      sourceCells = new Map(Array.from(view.maps.cell, ([id, target]) => [target, id]));
+      grid = view.grid;
+      puzzle = view.puzzle;
+    } catch {
+      return unresolved;
+    }
+  }
+  const partition = gridRooms(grid, puzzle);
+  if (!partition) return unresolved;
+  const problem = { ...puzzle.problem, roomMap: partition.roomMap };
+  const result = validateBoard({ ...puzzle, problem }, grid, schema, validationOverrides, null, 'grid');
+  if (sourceCells) for (const error of result.errors) {
+    if (!error.elements) continue;
+    const cells: string[] = [];
+    for (const id of error.elements) {
+      const cell = sourceCells.get(id);
+      if (cell === undefined) return unresolved;
+      cells.push(cell);
+    }
+    error.elements = cells;
+  }
+  return result;
+}
+
+function validateBoard(
+  puzzle: PuzzleState, grid: GridConfig, schema: ConstraintSchema, validationOverrides: Record<string, boolean>,
+  topology: GridTopology | null, referenceMode: 'grid' | 'topology',
 ): ValidationResult {
   const errors: ValidationError[] = [];
   let unavailable = false;
