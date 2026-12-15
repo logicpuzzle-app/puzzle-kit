@@ -263,13 +263,13 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
       'special-boxline': () => handleBoxLineTool(point, false, true, false),
       'line': () => {
         const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
-        if (allowedDirections.includes('straight') && drawStartPoint) {
+        if (allowedDirections.includes('straight')) {
           handleStraightLineEnd(point, isRightClick, isShiftKey);
         }
       },
     };
     toolUpHandlers[category]?.();
-  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, toolSettings.lineDirections, drawStartPoint]);
+  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, toolSettings.lineDirections]);
 
   // Grid dispatch maps
   type GridDownDispatcher = (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;

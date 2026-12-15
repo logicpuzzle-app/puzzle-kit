@@ -48,6 +48,7 @@ export function useToolHandlers({
     handleStraightLineEnd,
     resetLineFillMode,
     finalizeLineSelection,
+    cancelLineSelection,
   } = useLineToolHandler({
     drawStartPoint,
     setDrawStartPoint,
@@ -95,5 +96,6 @@ export function useToolHandlers({
     handleStraightLineEnd,
     resetFillModes,
     finalizeLineSelection,
+    cancelLineSelection,
   };
 }

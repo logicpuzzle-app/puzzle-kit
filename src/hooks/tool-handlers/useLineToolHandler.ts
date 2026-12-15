@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import {
   getEdgeBetweenVertices,
   getEdgeBetweenCells,
@@ -9,7 +9,6 @@ import {
   determineFillMode,
   determineSegmentAction,
   determineLineAction,
-  getClickColor,
   pointDistance,
   executeLineAction,
   FREEHAND_MIN_DISTANCE,
@@ -19,6 +18,7 @@ import type { Point, LineTargetType, LineElement, LineDirection } from '../../ty
 import { resolveEdge } from '../../utils/pointResolver';
 import { gridVertexAt } from '../../utils/gridReferences';
 import { getVertexIndexById } from '../../utils/gridUtils';
+import { generateId } from '../../utils/idGenerator';
 import { getEditableDataLayer } from '../../utils/editPolicy';
 
 interface UseLineToolHandlerOptions {
@@ -36,7 +36,6 @@ interface UseLineToolHandlerOptions {
 export function useLineToolHandler({
   drawStartPoint,
   setDrawStartPoint,
-  drawStartPosition,
   setDrawStartPosition,
   currentStrokeId,
   setCurrentStrokeId,
@@ -60,18 +59,24 @@ export function useLineToolHandler({
   const { findNearestGridPoint, getInterpolatedPointPath } = useGridPointUtils(grid);
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
-  const referenceContext = { grid, useTopology, topology };
-  const startReference = useRef<{ point: BoardPointRef; grid: typeof grid; topology: typeof topology; useTopology: boolean; layer: typeof editableLayer } | null>(null);
-  useEffect(() => { startReference.current = null; }, [grid, topology, useTopology, editableLayer]);
+  const store = usePuzzleStoreApi();
+  const startReference = useRef<BoardPointRef | null>(null);
+  const freehand = useRef<{ id: string; position: Point } | null>(null);
   useEffect(() => { if (drawStartPoint === null) startReference.current = null; }, [drawStartPoint]);
+  useEffect(() => { if (currentStrokeId === null) freehand.current = null; }, [currentStrokeId]);
+
+  // Pointer samples may arrive in the same render. Resolve at the time of the event.
   const rememberPoint = useCallback((point: BoardPointRef) => {
-    startReference.current = { point, grid, topology, useTopology, layer: editableLayer };
+    startReference.current = point;
     setDrawStartPoint(point.id);
-  }, [grid, topology, useTopology, editableLayer, setDrawStartPoint]);
-  const startPoint = startReference.current;
-  const resolvedStart = drawStartPoint !== null && startPoint && startPoint.point.id === drawStartPoint &&
-    startPoint.grid === grid && startPoint.topology === topology && startPoint.useTopology === useTopology && startPoint.layer === editableLayer
-    ? resolveBoardPoint(startPoint.point.id, startPoint.point.type, referenceContext) : null;
+  }, [setDrawStartPoint]);
+  const resolveStart = useCallback(() => {
+    const start = startReference.current;
+    const state = store.getState();
+    if (!start || state.grid !== grid || state.topology !== topology || state.useTopology !== useTopology ||
+      getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== editableLayer) return null;
+    return resolveBoardPoint(start.id, start.type, state);
+  }, [store, grid, topology, useTopology, editableLayer]);
 
   const findExistingLine = useCallback((lines: Record<string, LineElement>, candidate: Pick<LineElement, 'lineTarget' | 'edgeId' | 'from' | 'to' | 'fromType' | 'toType'>) =>
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
@@ -99,6 +104,27 @@ export function useLineToolHandler({
 
   // Ref for accumulating added line IDs during a single drag operation
   const addedLineIdsRef = useRef<string[]>([]);
+
+  const clearDrag = useCallback(() => {
+    startReference.current = null;
+    freehand.current = null;
+    lineFillModeRef.current = null;
+    if (addedLineIdsRef.current.length) {
+      addedLineIdsRef.current = [];
+      setDrawingLineIds([]);
+    }
+  }, [setDrawingLineIds]);
+
+  useEffect(() => {
+    const unsubscribe = store.subscribe((next, prev) => {
+      if (next.grid !== prev.grid || next.topology !== prev.topology || next.useTopology !== prev.useTopology ||
+        next.activeLayer !== prev.activeLayer || next.isPlayerMode !== prev.isPlayerMode ||
+        next.toolSettings.currentTool !== prev.toolSettings.currentTool ||
+        next.toolSettings.lineDirections !== prev.toolSettings.lineDirections ||
+        next.toolSettings.lineGridPoints !== prev.toolSettings.lineGridPoints) clearDrag();
+    });
+    return () => { unsubscribe(); clearDrag(); };
+  }, [store, clearDrag]);
 
   // Helper to add a line ID and update drawing preview in store
   const addDrawingLineId = useCallback((id: string) => {
@@ -212,19 +238,15 @@ export function useLineToolHandler({
   // Also resets addedLineIdsRef for the next drag operation
   // If directed lines were added, automatically create/extend a line group
   const finalizeLineSelection = useCallback(() => {
-    const addedIds = addedLineIdsRef.current;
-    if (!editableLayer) {
-      addedLineIdsRef.current = [];
-      setDrawingLineIds([]);
-      return;
-    }
-
+    const current = store.getState();
+    const layer = getEditableDataLayer(current.activeLayer, current.isPlayerMode);
+    const ids = addedLineIdsRef.current;
+    clearDrag();
+    if (!layer || layer !== editableLayer || !ids.length) return;
+    const layerData = current.puzzle[layer];
+    const addedIds = [...new Set(ids)].filter(id => Object.hasOwn(layerData.lines, id));
     if (addedIds.length > 0) {
-      setHighlightedLineIds([...addedIds]);
-
-      // Auto-group directed lines (arrow lines)
-      const dataLayer = editableLayer;
-      const layerData = puzzle[dataLayer];
+      setHighlightedLineIds(addedIds);
       const lineGroups = layerData.lineGroups || {};
 
       // Filter to only directed (arrow) lines that were added
@@ -234,9 +256,6 @@ export function useLineToolHandler({
       });
 
       if (directedLineIds.length > 0) {
-        // Find if any of the added lines connect to existing groups
-        // For simplicity, create a new group with all added directed lines
-        // Future enhancement: find connected groups and merge them
         const existingGroupWithAddedLine = Object.values(lineGroups).find(
           group => group.groupType === 'arrow' && group.lineIds.some(id => directedLineIds.includes(id))
         );
@@ -253,15 +272,11 @@ export function useLineToolHandler({
         }
       }
     }
-
-    // Always reset for next drag, even if empty
-    addedLineIdsRef.current = [];
-    setDrawingLineIds([]);
-  }, [setHighlightedLineIds, setDrawingLineIds, puzzle, editableLayer, addLineGroup, addLinesToGroup]);
+  }, [store, clearDrag, setHighlightedLineIds, editableLayer, addLineGroup, addLinesToGroup]);
 
   const drawPath = useCallback((from: BoardPointRef, path: BoardPointRef[], target: LineTargetType, color: string, shift: boolean, straight = false) => {
     if (!editableLayer) return;
-    const lines = puzzle[editableLayer].lines;
+    const lines = store.getState().puzzle[editableLayer].lines;
     const segment = (a: BoardPointRef, b: BoardPointRef) => ({
       from: a.id, to: b.id, fromType: a.type, toType: b.type, lineTarget: target,
       edgeId: useTopology && topology
@@ -286,7 +301,7 @@ export function useLineToolHandler({
       });
       if (id) addDrawingLineId(id);
     }
-  }, [editableLayer, puzzle, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId]);
+  }, [editableLayer, store, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId]);
 
   const handleLineTool = useCallback(
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
@@ -298,17 +313,22 @@ export function useLineToolHandler({
       const isStraightMode = allowedDirections.includes('straight');
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
+      if (isStart) clearDrag();
+      const resolvedStart = isStart ? null : resolveStart();
+
       // Freehand mode - use raw SVG coordinates without grid snap
       if (isFreehandMode) {
         if (isStart) {
           // Generate a new stroke ID for this drawing session
-          const newStrokeId = `stroke-${Date.now()}`;
+          const newStrokeId = 'stroke-' + Date.now() + '-' + generateId('x');
+          freehand.current = { id: newStrokeId, position: point };
           setCurrentStrokeId(newStrokeId);
-          setDrawStartPoint('freehand-start');
+          setDrawStartPoint(null);
           setDrawStartPosition(point);
-        } else if (drawStartPosition && currentStrokeId) {
+        } else if (freehand.current) {
+          const { id, position } = freehand.current;
           // Don't draw if start and end are too close
-          if (pointDistance(point, drawStartPosition) < FREEHAND_MIN_DISTANCE) return;
+          if (pointDistance(point, position) < FREEHAND_MIN_DISTANCE) return;
 
           if (!isShiftKey) {
             // Add freehand line segment with stroke ID
@@ -322,15 +342,15 @@ export function useLineToolHandler({
               directed: toolSettings.lineDirected,
               arrowDirection: toolSettings.lineArrowDirection,
               isFree: true,
-              fromX: drawStartPosition.x,
-              fromY: drawStartPosition.y,
+              fromX: position.x,
+              fromY: position.y,
               toX: point.x,
               toY: point.y,
-              strokeId: currentStrokeId,
+              strokeId: id,
             });
           }
 
-          // Continue from current end point
+          freehand.current = { id, position: point };
           setDrawStartPosition(point);
         }
         return;
@@ -365,29 +385,16 @@ export function useLineToolHandler({
       }
     },
     [
-      grid,
-      drawStartPoint,
-      drawStartPosition,
-      currentStrokeId,
-      puzzle,
-      activeLayer,
-      editableLayer,
-      toolSettings,
-      addLine,
-      removeLine,
-      findNearestGridPoint,
-      getInterpolatedPointPath,
-      rememberPoint, resolvedStart, drawPath,
-      setDrawStartPoint,
-      setDrawStartPosition,
-      setCurrentStrokeId,
-      topology,
+      editableLayer, toolSettings, addLine, findNearestGridPoint, getInterpolatedPointPath,
+      rememberPoint, resolveStart, drawPath, clearDrag, setDrawStartPoint, setDrawStartPosition, setCurrentStrokeId,
     ]
   );
 
   const handleEdgeTool = useCallback(
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
       if (!editableLayer) return;
+      if (isStart) clearDrag();
+      const resolvedStart = isStart ? null : resolveStart();
       const vertexId = findVertexId(point);
       if (!vertexId) return;
 
@@ -423,22 +430,8 @@ export function useLineToolHandler({
       }
     },
     [
-      grid,
-      drawStartPoint,
-      puzzle,
-      activeLayer,
-      editableLayer,
-      useTopology,
-      getInterpolatedPointPath,
-      rememberPoint, resolvedStart, drawPath,
-      getVertexPath,
-      toolSettings,
-      addLine,
-      addDrawingLineId,
-      removeLine,
-      setDrawStartPoint,
-      findVertexId,
-      topology,
+      grid, editableLayer, useTopology, getInterpolatedPointPath, rememberPoint, resolveStart,
+      drawPath, getVertexPath, toolSettings, findVertexId, clearDrag,
     ]
   );
 
@@ -492,7 +485,7 @@ export function useLineToolHandler({
         addDrawingLineId(addedId);
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings, addLine, addDrawingLineId, removeLine, findEdgeId, findExistingLine]
+    [puzzle, editableLayer, toolSettings, addLine, addDrawingLineId, removeLine, findEdgeId, findExistingLine]
   );
 
   // Handle straight line completion on mouse up
@@ -504,11 +497,12 @@ export function useLineToolHandler({
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
       const gridPoint = findNearestGridPoint(point, allowedGridPoints, halfMode);
+      const resolvedStart = resolveStart();
       if (!gridPoint || !resolvedStart || sameBoardPoint(resolvedStart, gridPoint)) return;
       drawPath(resolvedStart, [gridPoint], 'cell', colorToUse, isShiftKey, true);
       finalizeLineSelection();
     },
-    [drawStartPoint, puzzle, activeLayer, editableLayer, toolSettings, addLine, addDrawingLineId, removeLine, findNearestGridPoint, finalizeLineSelection, resolvedStart, drawPath]
+    [editableLayer, toolSettings, findNearestGridPoint, finalizeLineSelection, resolveStart, drawPath]
   );
 
   return {
@@ -518,5 +512,6 @@ export function useLineToolHandler({
     handleStraightLineEnd,
     resetLineFillMode,
     finalizeLineSelection,
+    cancelLineSelection: clearDrag,
   };
 }
