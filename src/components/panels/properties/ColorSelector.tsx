@@ -12,22 +12,7 @@ import {
   toPenpaDirectionalClue,
 } from '../../../utils/numberEntries';
 
-// General color palette for tools
-export const COLOR_PALETTE = [
-  '#000000', // black
-  '#808080', // grey
-  '#ffffff', // white
-  '#ff0000', // red
-  '#0000ff', // blue
-  '#00ff00', // green
-  '#ff8000', // orange
-  '#ffff00', // yellow
-  '#00ffff', // cyan
-  '#ff00ff', // magenta
-  '#800000', // dark red
-  '#008000', // dark green
-  '#000080', // dark blue
-];
+import { COLOR_PALETTE } from './palettes';
 
 interface ColorSelectorProps {
   compact?: boolean;
@@ -72,21 +57,6 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({ compact = false })
   const selectedLinesColor = hasSelectedLines && selectedLines.every(l => l.color === selectedLines[0].color)
     ? selectedLines[0].color
     : null;
-
-  // Find existing number at current position (for position-specific updates)
-  const findExistingNumberAtPosition = () => {
-    if (!numberSelection) return null;
-    const cellId = resolveSelection(numberSelection);
-    if (!cellId) return null;
-    const position = toolSettings.numberPosition;
-    const cornerIndex = toolSettings.cornerIndex;
-    const sideIndex = toolSettings.sideIndex;
-
-    return findNumberEntry(puzzle[dataLayer].numbers, cellId, position, {
-      cornerIndex,
-      sideIndex,
-    });
-  };
 
   const handleColorChange = useCallback((newColor: string) => {
     setToolSettings({ color: newColor });
@@ -147,7 +117,10 @@ export const ColorSelector: React.FC<ColorSelectorProps> = ({ compact = false })
           });
         } else {
           // Update number at specific position
-          const existingEntry = findExistingNumberAtPosition();
+          const existingEntry = findNumberEntry(puzzle[dataLayer].numbers, cellId, position, {
+            cornerIndex: toolSettings.cornerIndex,
+            sideIndex: toolSettings.sideIndex,
+          });
           if (existingEntry) {
             const existing = existingEntry.number;
             addNumber({
