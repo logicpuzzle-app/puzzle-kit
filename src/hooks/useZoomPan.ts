@@ -4,7 +4,6 @@
 
 import { useCallback, useEffect } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
-import type { Point } from '../types';
 
 interface UseZoomPanOptions {
   svgRef: React.RefObject<SVGSVGElement | null>;

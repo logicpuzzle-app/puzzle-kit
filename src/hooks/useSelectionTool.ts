@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
-import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import { inputScopeChanged } from './inputScope';
+import { usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { annotationScope, sameAnnotationScope, selectedAnnotations, selectableAnnotations, sameAnnotation } from '../utils/annotationSelection';
 import type { AnnotationSelection, AnnotationRef } from '../utils/annotationSelection';
 import type { Point } from '../types';
@@ -14,7 +15,6 @@ interface PendingSelection {
 
 /** Point annotations retain record kinds and board scope through mouse/touch selection. */
 export function useSelectionTool({ getMousePosition }: { getMousePosition: (e: MouseEvent) => Point }) {
-  const state = usePuzzleStore();
   const store = usePuzzleStoreApi();
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null);
   const pending = useRef<PendingSelection | null>(null);
@@ -24,14 +24,30 @@ export function useSelectionTool({ getMousePosition }: { getMousePosition: (e: M
   const cancelSelection = useCallback(() => { pending.current = null; setSelectionRect(null); }, []);
 
   useEffect(() => {
-    cancelSelection();
-    const current = store.getState();
-    if (current.annotationSelection && !sameAnnotationScope(current.annotationSelection, annotationScope(current))) current.clearAnnotationSelection();
-    for (const id of pointers.current) if (captured.current?.hasPointerCapture(id)) captured.current.releasePointerCapture(id);
-    pointers.current.clear(); cancelled.current = false;
-    return cancelSelection;
-  }, [state.grid, state.topology, state.useTopology, state.activeLayer, state.isPlayerMode,
-    state.showProblemLayer, state.showAnswerLayer, state.toolSettings.currentTool, state.canvas.panMode, store, cancelSelection]);
+    const release = () => {
+      const target = captured.current;
+      captured.current = null;
+      for (const id of pointers.current) if (target?.hasPointerCapture(id)) target.releasePointerCapture(id);
+      pointers.current.clear();
+      cancelled.current = false;
+      pending.current = null;
+    };
+    const clearStaleSelection = () => {
+      const current = store.getState();
+      if (current.annotationSelection && !sameAnnotationScope(current.annotationSelection, annotationScope(current))) {
+        current.clearAnnotationSelection();
+      }
+    };
+    clearStaleSelection();
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (!inputScopeChanged(state, previous) && state.showProblemLayer === previous.showProblemLayer &&
+        state.showAnswerLayer === previous.showAnswerLayer) return;
+      release();
+      setSelectionRect(null);
+      clearStaleSelection();
+    });
+    return () => { unsubscribe(); release(); };
+  }, [store]);
 
   const handleSelectTool = useCallback((point: Point, add: boolean) => {
     const current = store.getState(), scope = annotationScope(current);

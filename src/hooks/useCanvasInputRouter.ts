@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { inputScopeChanged } from './inputScope';
+import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCanvasInteraction } from './useCanvasInteraction';
 import { useCellFinder } from './useCellFinder';
 import { getCellCenter } from '../utils/gridUtils';
@@ -60,7 +61,6 @@ export function useCanvasInputRouter({
     activeLayer,
     isPlayerMode,
     addSurface,
-    numberSelection,
     setNumberSelection,
     useTopology,
     topology: storeTopology,
@@ -170,7 +170,14 @@ export function useCanvasInputRouter({
   });
 
   // Pending constraint line/shade input. Directional numbers use directionalGesture.
+  const store = usePuzzleStoreApi();
   const flickStateRef = useRef<FlickState>({ ...INITIAL_FLICK_STATE });
+  useEffect(() => {
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (inputScopeChanged(state, previous)) flickStateRef.current = { ...INITIAL_FLICK_STATE };
+    });
+    return () => { unsubscribe(); flickStateRef.current = { ...INITIAL_FLICK_STATE }; };
+  }, [store]);
 
   const buildMouseDownContext = useCallback((point: Point, isRightButton: boolean): MouseDownContext => {
     const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
@@ -529,16 +536,13 @@ export function useCanvasInputRouter({
       isConstraintEnabled,
       currentInputMode,
       currentSchemaId,
-      grid.cellSize,
+      grid,
       puzzle,
       activeLayer,
       editableLayer,
       addSurface,
       handleSymbolTool,
-      toolSettings.currentTool,
-      toolSettings.surfaceTarget,
-      toolSettings.color,
-      useTopology,
+      toolSettings,
       topology,
     ]
   );
@@ -611,19 +615,15 @@ export function useCanvasInputRouter({
       currentInputMode,
       currentSchemaId,
       activeLayer,
-      editableLayer,
       isConstraintEnabled,
       getCanvasPoint,
       findCellAtPoint,
-      handleNumberTool,
       handleSurfaceCycleTool,
       handleSymbolTool,
       resetFillModes,
       handleLineSelectionMouseUp,
       finishSymbolArrow,
-      toolSettings.currentTool,
       toolSettings.currentCategory,
-      puzzle,
     ]
   );
 

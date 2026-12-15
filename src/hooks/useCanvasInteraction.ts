@@ -21,8 +21,10 @@
  * - Actions from the state machine are executed inline in this hook
  */
 
-import { useCallback, useState, useEffect, useMemo } from 'react';
-import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import type { HistoryManager } from '../store/historyManager';
+import { inputScopeChanged } from './inputScope';
+import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCanvasPoint } from './useCanvasPoint';
 import { useToolHandlers } from './useToolHandlers';
 import { useSelectionTool, type SelectionRect } from './useSelectionTool';
@@ -61,12 +63,9 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
     toolSettings,
     setCanvasState,
     setPan,
-    startHistoryGroup,
-    endHistoryGroup,
     activeLayer,
     gridEditMode,
     topology,
-    useTopology,
   } = usePuzzleStore();
 
   // Derived state: grid mode is when activeLayer is 'grid'
@@ -75,7 +74,14 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
   const exportPaddingTop = grid.exportPaddingTop ?? 0;
 
   // State machine state
-  const [machineState, setMachineState] = useState<InteractionState>(INITIAL_STATE);
+  const store = usePuzzleStoreApi();
+  const machineState = useRef<InteractionState>(INITIAL_STATE);
+  const group = useRef<{ manager: HistoryManager; id: string } | null>(null);
+  const endOwnGroup = useCallback(() => {
+    const owned = group.current;
+    group.current = null;
+    if (owned) owned.manager.endGroup(owned.id);
+  }, []);
 
   // Drawing state (still needed for tool handlers)
   const [drawStartPoint, setDrawStartPoint] = useState<string | null>(null);
@@ -86,24 +92,26 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
   const [symbolHoverId, setSymbolHoverId] = useState<string | null>(null);
   const [currentStrokeId, setCurrentStrokeId] = useState<string | null>(null);
 
-  // Derived state from machine
-  const isPanning = machineState.type === 'panning';
-
   useEffect(() => {
-    setMachineState(INITIAL_STATE);
-    setLineHoverPoint(null); setSymbolHoverPoint(null); setSymbolHoverId(null);
-    setDrawStartPoint(null); setDrawStartPosition(null); setCurrentStrokeId(null);
-  }, [useTopology]);
-
-  // Clear cursor states when switching to non-editable layers
-  useEffect(() => {
-    if (activeLayer === 'constraint' || activeLayer === 'grid') {
+    const cancel = () => {
+      const { type } = machineState.current;
+      machineState.current = INITIAL_STATE;
+      endOwnGroup();
+      if (type === 'drawing' || type === 'gridEditing') store.getState().setCanvasState({ isDrawing: false });
+    };
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (!inputScopeChanged(state, previous, machineState.current.type === 'gridEditing')) return;
+      cancel();
       setLineHoverPoint(null);
       setSymbolHoverPoint(null);
+      setSymbolHoverId(null);
       setDrawStartPoint(null);
       setDrawStartPosition(null);
-    }
-  }, [activeLayer]);
+      setCurrentStrokeId(null);
+      setSpecialPath([]);
+    });
+    return () => { unsubscribe(); cancel(); };
+  }, [store, endOwnGroup]);
 
   // Get tool handlers
   const toolHandlers = useToolHandlers({
@@ -272,7 +280,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
     'exclude': (point, isRightClick, isShiftKey) => handleGridTool(point, isRightClick, isShiftKey),
     'merge': (point, isRightClick) => handleMergeMode(point, true, false, isRightClick),
     'split': (point, isRightClick) => handleSplitMode(point, true, false, isRightClick),
-    'sculpt': (point, isRightClick) => handleSculptMode(point, isRightClick),
+    'sculpt': point => handleSculptMode(point),
   }), [handleGridTool, handleMergeMode, handleSplitMode, handleSculptMode]);
 
   const gridMoveDispatchers = useMemo<Partial<Record<StateMachineGridEditMode, GridMoveDispatcher>>>(() => ({
@@ -328,11 +336,13 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
       case 'END_PAN':
         // State handled by machineState
         break;
-      case 'START_HISTORY_GROUP':
-        startHistoryGroup();
+      case 'START_HISTORY_GROUP': {
+        const manager = store.getState().historyManager;
+        if (!manager.isInGroup()) group.current = { manager, id: manager.startGroup() };
         break;
+      }
       case 'END_HISTORY_GROUP':
-        endHistoryGroup();
+        endOwnGroup();
         break;
       case 'SET_DRAWING':
         setCanvasState({ isDrawing: action.isDrawing });
@@ -365,7 +375,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
         setCurrentStrokeId(null);
         break;
     }
-  }, [canvas.panX, canvas.panY, setPan, startHistoryGroup, endHistoryGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
+  }, [canvas.panX, canvas.panY, setPan, store, endOwnGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
 
   // Execute all actions from a transition
   const executeActions = useCallback((actions: InteractionAction[]) => {
@@ -412,11 +422,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
         modifiers: getModifiers(e),
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Mouse move handler (state machine based)
@@ -430,11 +440,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
         clientPoint: { x: e.clientX, y: e.clientY },
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Mouse up handler (state machine based)
@@ -447,11 +457,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
         point,
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Context menu handler

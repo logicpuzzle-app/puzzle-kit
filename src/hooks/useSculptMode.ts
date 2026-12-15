@@ -90,7 +90,7 @@ export function useSculptMode({ grid, topology }: UseSculptModeOptions) {
   );
 
   const handleSculptMode = useCallback(
-    (point: Point, _isRightClick: boolean) => {
+    (point: Point) => {
       const hit = findNearestVertex(point);
       if (hit) {
         // Call appropriate function based on sculptMode
