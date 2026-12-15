@@ -1,200 +1,50 @@
-/**
- * Fillomino Puzzle Validator
- *
- * Based on pzprjs/src/variety/fillomino.js checklist:
- * - checkRegionSize
- * - checkAdjacentSameNumber
- * - checkEmptyCell
- */
+import { registerCheckFunction } from './core';
+import { blackCells, borders, cellLabels, checks, components, digits, fail, lattice, ok, pair } from '../helpers/lattice';
 
-import {
-  registerCheckFunction,
-  type ValidationContext,
-  type CheckResult,
-} from './core';
-
-/**
- * Get number at position (from problem or answer)
- */
-function getNumber(ctx: ValidationContext, row: number, col: number): number | null {
-  const cellId = `cell-${row}-${col}`;
-
-  // Check problem numbers
-  const problemNumbers = ctx.puzzle.problem.numbers || {};
-  for (const num of Object.values(problemNumbers)) {
-    if (num.cellId === cellId) {
-      const v = parseInt(String(num.value), 10);
-      return isNaN(v) ? null : v;
-    }
+const check = checks(ctx => {
+  const b = lattice(ctx);
+  if (!b) return null;
+  const unused = blackCells(b, ctx.puzzle.problem);
+  const clues = cellLabels(b, ctx.puzzle.problem);
+  const answers = digits(b, ctx.puzzle.answer);
+  const problem = borders(ctx, b, ctx.puzzle.problem);
+  const answer = borders(ctx, b, ctx.puzzle.answer);
+  if (!clues || !answers || !unused || !problem || !answer) return null;
+  const values = new Map(answers);
+  for (const [key, label] of clues) {
+    if (unused.has(key)) return null;
+    if (label === '?') continue;
+    if (!/^[1-9]\d*$/.test(label) || (values.has(key) && values.get(key) !== Number(label))) return null;
+    values.set(key, Number(label));
   }
-
-  // Check answer numbers
-  const answerNumbers = ctx.puzzle.answer.numbers || {};
-  for (const num of Object.values(answerNumbers)) {
-    if (num.cellId === cellId) {
-      const v = parseInt(String(num.value), 10);
-      return isNaN(v) ? null : v;
-    }
+  for (const id of unused) if (answers.has(id)) return null;
+  const active = [...b.cells.keys()].filter(id => !unused.has(id));
+  const walls = new Set([...problem.blocked, ...answer.blocked]);
+  // A fully numbered solution defines implicit borders. Partial labels may be
+  // used with a complete partition without requiring both kinds of answer.
+  const numeric = active.every(key => values.has(key));
+  const rooms = components(b, active, (u, v) => !walls.has(pair(u, v)) && (!numeric || values.get(u) === values.get(v)));
+  const owner = new Map<string, string[]>();
+  const exempt = new Set<string[]>();
+  for (const room of rooms) {
+    for (const id of room) owner.set(id, room);
+    if (room.some(id => clues.get(id) === '?') && room.every(id => !clues.has(id) || clues.get(id) === '?')) exempt.add(room);
   }
-
-  return null;
-}
-
-/**
- * Check if there's a border between two adjacent cells
- */
-function hasBorder(ctx: ValidationContext, row1: number, col1: number, row2: number, col2: number): boolean {
-  const borders = (ctx.puzzle.answer as any).borders || {};
-
-  // Create edge ID based on cell positions
-  const edgeId = row1 === row2
-    ? `edge-v-${row1}-${Math.min(col1, col2)}` // vertical edge
-    : `edge-h-${Math.min(row1, row2)}-${col1}`; // horizontal edge
-
-  for (const border of Object.values(borders)) {
-    const b: any = border;
-    if (b.edgeId === edgeId) {
-      return true;
-    }
+  return { rooms, values, walls, owner, exempt, b, active, numeric, drawn: !!answer.blocked.size };
+});
+registerCheckFunction('checkRegionSize', check(({ rooms, values }) => {
+  for (const room of rooms) for (const id of room) {
+    if (values.has(id) && values.get(id) !== room.length) return fail(...room);
   }
-  return false;
-}
-
-/**
- * Check if cell is within bounds
- */
-function inBounds(ctx: ValidationContext, row: number, col: number): boolean {
-  return row >= 0 && row < ctx.grid.rows && col >= 0 && col < ctx.grid.cols;
-}
-
-/**
- * Get connected region of same numbers
- */
-function getConnectedRegion(
-  ctx: ValidationContext,
-  startRow: number,
-  startCol: number,
-  visited: Set<string>
-): Array<{ row: number; col: number }> {
-  const num = getNumber(ctx, startRow, startCol);
-  if (num === null) return [];
-
-  const region: Array<{ row: number; col: number }> = [];
-  const queue: Array<{ row: number; col: number }> = [{ row: startRow, col: startCol }];
-  const key = `${startRow}-${startCol}`;
-
-  if (visited.has(key)) return [];
-  visited.add(key);
-
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    region.push(current);
-
-    const directions = [
-      { dr: -1, dc: 0 },
-      { dr: 1, dc: 0 },
-      { dr: 0, dc: -1 },
-      { dr: 0, dc: 1 },
-    ];
-
-    for (const { dr, dc } of directions) {
-      const nr = current.row + dr;
-      const nc = current.col + dc;
-      const nKey = `${nr}-${nc}`;
-
-      if (!inBounds(ctx, nr, nc)) continue;
-      if (visited.has(nKey)) continue;
-      if (hasBorder(ctx, current.row, current.col, nr, nc)) continue;
-
-      const neighborNum = getNumber(ctx, nr, nc);
-      if (neighborNum === num) {
-        visited.add(nKey);
-        queue.push({ row: nr, col: nc });
-      }
-    }
+  return ok;
+}));
+registerCheckFunction('checkAdjacentSameNumber', check(({ b, walls, owner, exempt, active }) => {
+  for (const id of active) for (const next of b.cells.get(id)!.neighbors) {
+    const a = owner.get(id)!, c = owner.get(next);
+    if (!c) continue;
+    if (a === c ? walls.has(pair(id, next)) : a.length === c.length && !exempt.has(a) && !exempt.has(c)) return fail(id, next);
   }
-
-  return region;
-}
-
-/**
- * checkRegionSize - Each region size must equal its number
- */
-function checkRegionSize(ctx: ValidationContext): CheckResult {
-  const visited = new Set<string>();
-
-  for (let row = 0; row < ctx.grid.rows; row++) {
-    for (let col = 0; col < ctx.grid.cols; col++) {
-      const key = `${row}-${col}`;
-      if (visited.has(key)) continue;
-
-      const num = getNumber(ctx, row, col);
-      if (num === null) continue;
-
-      const region = getConnectedRegion(ctx, row, col, visited);
-
-      if (region.length !== num) {
-        return {
-          ok: false,
-          elements: region.map(({ row: r, col: c }) => `cell-${r}-${c}`),
-        };
-      }
-    }
-  }
-  return { ok: true };
-}
-
-/**
- * checkAdjacentSameNumber - Different regions with same number cannot be adjacent
- */
-function checkAdjacentSameNumber(ctx: ValidationContext): CheckResult {
-  for (let row = 0; row < ctx.grid.rows; row++) {
-    for (let col = 0; col < ctx.grid.cols; col++) {
-      const num = getNumber(ctx, row, col);
-      if (num === null) continue;
-
-      // Check right neighbor
-      if (col + 1 < ctx.grid.cols) {
-        const rightNum = getNumber(ctx, row, col + 1);
-        if (rightNum === num && hasBorder(ctx, row, col, row, col + 1)) {
-          return {
-            ok: false,
-            elements: [`cell-${row}-${col}`, `cell-${row}-${col + 1}`],
-          };
-        }
-      }
-
-      // Check bottom neighbor
-      if (row + 1 < ctx.grid.rows) {
-        const bottomNum = getNumber(ctx, row + 1, col);
-        if (bottomNum === num && hasBorder(ctx, row, col, row + 1, col)) {
-          return {
-            ok: false,
-            elements: [`cell-${row}-${col}`, `cell-${row + 1}-${col}`],
-          };
-        }
-      }
-    }
-  }
-  return { ok: true };
-}
-
-/**
- * checkEmptyCell_fillomino - All cells must have numbers
- */
-function checkEmptyCell_fillomino(ctx: ValidationContext): CheckResult {
-  for (let row = 0; row < ctx.grid.rows; row++) {
-    for (let col = 0; col < ctx.grid.cols; col++) {
-      const num = getNumber(ctx, row, col);
-      if (num === null) {
-        return { ok: false, elements: [`cell-${row}-${col}`] };
-      }
-    }
-  }
-  return { ok: true };
-}
-
-// Register check functions
-registerCheckFunction('checkRegionSize', checkRegionSize);
-registerCheckFunction('checkAdjacentSameNumber', checkAdjacentSameNumber);
-registerCheckFunction('checkEmptyCell_fillomino', checkEmptyCell_fillomino);
+  return ok;
+}));
+registerCheckFunction('checkEmptyCell_fillomino', check(({ active, numeric, drawn, values }) =>
+  active.length && (numeric || drawn) ? ok : fail(...active.filter(id => !values.has(id)))));

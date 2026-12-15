@@ -1,6 +1,7 @@
 /** Kakuro runs use resolved lattice cells, never coordinates reconstructed from IDs. */
 import { registerCheckFunction, type ValidationContext, type CheckResult } from './core';
-import { rectangularBoard } from '../helpers/rectangularBoard';
+import { lattice } from '../helpers/lattice';
+import { outsideClues } from '../helpers/runClues';
 import type { KakuroClueElement } from '../../types';
 import { isKakuroSum } from '../../utils/kakuro';
 
@@ -11,14 +12,24 @@ interface KakuroBoard {
 const unavailable: CheckResult = { ok: false, unavailable: true };
 const boards = new WeakMap<ValidationContext, KakuroBoard | null>();
 function resolveBoard(ctx: ValidationContext): KakuroBoard | null {
-  const board = rectangularBoard(ctx);
+  const board = lattice(ctx);
   if (!board) return null;
+  const outside = outsideClues(ctx.puzzle.problem, 'outside-sum', board.h, board.w);
+  if (!outside) return null;
   const clues = new Map<string, KakuroClueElement>();
   for (const clue of Object.values(ctx.puzzle.problem.clueCells ?? {})) {
     if (board.excluded.has(clue.cellId)) continue;
     if (!board.cells.has(clue.cellId) || clues.has(clue.cellId)
         || !isKakuroSum(clue.horizontal) || !isKakuroSum(clue.vertical)) return null;
     clues.set(clue.cellId, clue);
+  }
+  for (const r of outside.row.keys()) {
+    const first = board.cell(r, 0);
+    if (!first || clues.has(first.id)) return null;
+  }
+  for (const c of outside.column.keys()) {
+    const first = board.cell(0, c);
+    if (!first || clues.has(first.id)) return null;
   }
   const answers = new Map<string, number | null>();
   for (const id of board.cells.keys()) if (!clues.has(id)) answers.set(id, null);
@@ -41,7 +52,9 @@ function resolveBoard(ctx: ValidationContext): KakuroBoard | null {
         cells.push(next.id);
         next = board.at(next.row + dr, next.col + dc);
       }
-      const sum = previous ? clues.get(previous.id)![direction] : null;
+      const first = dc ? cell.col === board.left : cell.row === board.top;
+      const external = first && (dc ? outside.row.get(cell.row - board.top) : outside.column.get(cell.col - board.left));
+      const sum = previous ? clues.get(previous.id)![direction] : external && typeof external[0] === 'number' ? external[0] : null;
       runs.push({ cells, sum: sum !== null && sum > 0 ? sum : null });
     }
   }
