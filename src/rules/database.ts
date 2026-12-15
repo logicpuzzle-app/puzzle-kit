@@ -1,4 +1,4 @@
-import { readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime } from '../lib/rule-kit';
+import { readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
@@ -31,13 +31,13 @@ export function importRows(input: unknown): RuleRow[] {
   });
 }
 
-export async function fetchRuntime(signal: AbortSignal) {
-  const response = await fetch('/rule-engine/manifest.json', {
+export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 'engine') {
+  const response = await fetch(family === 'tapa' ? '/rule-tapa/manifest.json' : '/rule-engine/manifest.json', {
     signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
   });
   if (!response.ok) throw Error('runtime');
   if (Number(response.headers.get('content-length')) > maxBytes) throw Error('size');
-  return readRuleRuntime(await response.json(), puzzleKitHost);
+  return readRuleRuntime(await response.json(), puzzleKitHost, family);
 }
 
 /** An explicit file import remains a view of that file. The normal catalog
@@ -99,8 +99,10 @@ export function searchable(value: string) {
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
 }
 
-export function searchIndex({ doc, binding, key, id, changes }: RuleRow, translate: (key: string) => string) {
-  return searchable([key, id, doc?.name, doc?.enName, doc?.record?.name, doc?.record?.ja, doc?.record?.en,
+export function searchIndex({ doc, binding, key, id, changes, program }: RuleRow, translate: (key: string) => string) {
+  const entry = program?.collection;
+  return searchable([key, id, doc?.name, entry?.author, entry?.category,
+    entry && '#' + entry.no, entry && translate('ruleDb.category.' + entry.category), doc?.enName, doc?.record?.name, doc?.record?.ja, doc?.record?.en,
     ...doc?.solver?.constraints?.map(c => JSON.stringify(c)) ?? [],
     ...(doc?.ja ?? []), ...(doc?.en ?? []), ...(doc?.editor?.tools ?? []), ...(doc?.player?.layers ?? []),
     ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
@@ -115,6 +117,7 @@ export const filters = {
   all: () => true,
   kit: (row: RuleRow) => !!row.program || !!row.binding,
   program: (row: RuleRow) => !!row.program,
+  tapa: (row: RuleRow) => !!row.program?.collection,
   builtin: (row: RuleRow) => !!row.binding,
   solver: (row: RuleRow) => !!row.program || !!row.binding?.solver,
   changes: (row: RuleRow) => !!row.changes.length,

@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { combineRuleRuntimes, type RuntimeFamily } from '../lib/rule-kit';
+import { puzzleKitHost } from '../rule-kit/host';
 import { attachRuntime, fetchRuntime, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
 
 const origin = import.meta.env.DEV
   ? engineOrigin(import.meta.env.VITE_RULE_ENGINE_ORIGIN, window.location.hostname) : null;
 
-const installed = !!import.meta.env.RULE_KIT_RUNTIME;
+const families: RuntimeFamily[] = [];
+if (import.meta.env.RULE_KIT_RUNTIME) families.push('engine');
+if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
+const installed = families.length > 0;
 
 export function useRuleDatabase() {
   const [snapshot, setSnapshot] = useState<RuleSnapshot>(localPresets);
@@ -22,7 +27,11 @@ export function useRuleDatabase() {
     try {
       if (installed) {
         try {
-          runtime = await fetchRuntime(controller.signal);
+          const results = await Promise.allSettled(families.map(family => fetchRuntime(controller.signal, family)));
+          if (controller.signal.aborted) return;
+          const parts = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+          if (parts.length !== results.length) setError('runtimeError');
+          if (parts.length) runtime = combineRuleRuntimes(parts, puzzleKitHost);
         } catch {
           if (controller.signal.aborted) return;
           setError('runtimeError');

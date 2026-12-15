@@ -2,7 +2,7 @@ import { useRef, useState, type RefObject, type SyntheticEvent } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
-  constraintSetKey, runtimePath, workbenchFor,
+  constraintSetKey, runtimePathFor, workbenchFor,
   type BoardStage, type NamedConstraintSet, type ProgramInfo, type RuleRuntime, type RuleWorkbench, type RuntimeDraft,
 } from '../lib/rule-kit';
 import { ProgramEditor } from './ProgramEditor';
@@ -73,7 +73,7 @@ export function ProgramWorkspace({ start, drafts, runtime, onClose }: Props) {
 
   function load(event: SyntheticEvent<HTMLIFrameElement>) {
     try {
-      engine.current = workbenchFor(event.currentTarget);
+      engine.current = workbenchFor(event.currentTarget, start.set.constraints);
       void show(start.set, start.example, start.mode);
     } catch {
       setBusy(false);
@@ -134,7 +134,7 @@ export function ProgramWorkspace({ start, drafts, runtime, onClose }: Props) {
       {editing && info && engine.current && <ProgramEditor key={draftKey(set) + set.name}
         current={set} info={info} runtime={runtime} engine={engine.current} busy={busy} onApply={apply}
         onClose={() => setEditing(false)} />}
-      <iframe className="program-board" title={t('ruleDb.boardTitle')} src={runtimePath} onLoad={load}
+      <iframe className="program-board" title={t('ruleDb.boardTitle')} src={runtimePathFor(start.set.constraints)} onLoad={load}
         referrerPolicy="no-referrer" />
     </div>
   </main>;

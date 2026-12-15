@@ -20,7 +20,8 @@ export default function RuleDatabaseApp() {
   const { snapshot, busy, error, load, origin } = useRuleDatabase();
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<RuleFilter>('all');
+  const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
+  const [category, setCategory] = useState('');
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
   const [board, setBoard] = useState<{ session: RuleSession | DrawingSession; mode: BoardMode } | null>(null);
@@ -38,11 +39,14 @@ export default function RuleDatabaseApp() {
   })), [rows, t]);
   const counts = useMemo(() => (Object.keys(filters) as RuleFilter[]).map(key =>
     ({ key, count: rows.filter(filters[key]).length })), [rows]);
+  const categories = useMemo(() => [...new Set(rows.flatMap(row =>
+    row.program?.collection?.category ? [row.program.collection.category] : []))], [rows]);
   const hits = useMemo(() => {
     const words = searchable(query).split(/\s+/).filter(Boolean);
     return index.filter(({ row, terms }) => filters[filter](row) &&
+      (filter !== 'tapa' || !category || row.program?.collection?.category === category) &&
       words.every(word => terms.includes(word))).map(entry => entry.row);
-  }, [index, query, filter]);
+  }, [index, query, filter, category]);
   const selected = hits.find(row => row.key === selection || row.id === selection) ?? hits[0];
   const missing = requested && requested === selection && !busy &&
     !rows.some(row => row.key === requested || row.id === requested);
@@ -60,6 +64,7 @@ export default function RuleDatabaseApp() {
     setReport(next);
     const url = new URL(window.location.href);
     if (next) url.searchParams.set('view', 'changes');
+    else if (filter === 'tapa') url.searchParams.set('view', 'tapa');
     else url.searchParams.delete('view');
     history.replaceState(null, '', url);
   }
@@ -81,9 +86,17 @@ export default function RuleDatabaseApp() {
     url.searchParams.set('rule', row.key);
     history.replaceState(null, '', url);
   }
+  function changeFilter(next: RuleFilter) {
+    setCategory('');
+    setFilter(next);
+    const url = new URL(window.location.href);
+    if (next === 'tapa') url.searchParams.set('view', next);
+    else url.searchParams.delete('view');
+    history.replaceState(null, '', url);
+  }
   function clear() {
     setQuery('');
-    setFilter('all');
+    changeFilter('all');
   }
   function browse(event: KeyboardEvent, row: RuleRow) {
     if (!(event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) return;
@@ -153,6 +166,10 @@ export default function RuleDatabaseApp() {
         {busy ? t('ruleDb.loading') : <>
           <strong>{snapshot.source === 'engine' ? 'puzsq-rules' : snapshot.filename ?? t(snapshot.source === 'bundle' ? 'ruleDb.bundle' : 'ruleDb.local')}</strong>
           <span>{t('ruleDb.total', { count: rows.length })}</span>
+          {categories.length > 0 && <button className="btn-office" type="button" aria-pressed={filter === 'tapa'}
+            onClick={() => { setQuery(''); if (report) showReport(false); changeFilter(filter === 'tapa' ? 'all' : 'tapa'); }}>
+            {t('ruleDb.tapa')} ({rows.filter(filters.tapa).length})
+          </button>}
           {snapshot.runtime && <span>{t('ruleDb.installed', { count: rows.filter(filters.program).length })}</span>}
           {record && <span title={record.corpusHash}>
             {t('ruleDb.date', { date: new Date(record.fetchedAt).toLocaleDateString(lang) })}</span>}
@@ -181,11 +198,16 @@ export default function RuleDatabaseApp() {
                   }} />
               </label>
               <select className="select-office" value={filter} aria-label={t('ruleDb.filter')}
-                onChange={e => setFilter(e.target.value as RuleFilter)}>
-                {counts.map(({ key, count }) => (
+                onChange={e => changeFilter(e.target.value as RuleFilter)}>
+                {counts.filter(item => item.key !== 'tapa' || item.count || filter === item.key).map(({ key, count }) => (
                   <option key={key} value={key}>{t('ruleDb.' + key)} ({count})</option>
                 ))}
               </select>
+              {filter === 'tapa' && categories.length > 0 && <select className="select-office"
+                aria-label={t('ruleDb.categories')} value={category} onChange={e => setCategory(e.target.value)}>
+                <option value="">{t('ruleDb.categories')}</option>
+                {categories.map(key => <option value={key} key={key}>{t('ruleDb.category.' + key)}</option>)}
+              </select>}
               <div className="rule-count">
                 <span aria-live="polite">{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
                 {(query || filter !== 'all') && <button onClick={clear}>{t('ruleDb.clear')}</button>}
@@ -197,7 +219,7 @@ export default function RuleDatabaseApp() {
                 return <li key={row.key}>
                   <button type="button" aria-current={active || undefined} tabIndex={active ? 0 : -1}
                     onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
-                    <span>{title(row)}</span>
+                    <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
                     {(row.binding || row.program) && <small>{row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
                     <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
                   </button>

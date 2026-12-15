@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Download, FileUp, Save, X } from 'lucide-react';
 import {
   addCondition, constraintLabel, constraintSetKey, joinCandidates, joinSets, namedSet,
-  readSavedSets, readSetFile, savedSetsKey, scopeOf,
+  readSavedSets, readSetFile, runtimeFamily, savedSetsKey, scopeOf,
   type Constraint, type NamedConstraintSet, type ProgramInfo, type RuleRuntime, type RuleWorkbench,
 } from '../lib/rule-kit';
 import { ConditionForm } from './ConditionForm';
@@ -35,7 +35,8 @@ export function ProgramEditor({ current, info, runtime, engine, busy, onApply, o
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [checking, setChecking] = useState(false);
-  const [saved, setSaved] = useState(savedSets);
+  const [allSaved, setSaved] = useState(savedSets);
+  const saved = allSaved.filter(s => runtimeFamily(s.constraints) === runtimeFamily(current.constraints));
   const [other, setOther] = useState('');
   const upload = useRef<HTMLInputElement>(null);
   const dirty = raw !== pretty(cs);
