@@ -183,7 +183,7 @@ export const usePaintAdjustments = ({
       drawWidth: imageBounds.width,
       drawHeight: imageBounds.height,
     };
-  }, [hasImage, imageBounds.x, imageBounds.y, imageBounds.height, imageBounds.width, canvas.zoom, grid, viewMatrix]);
+  }, [hasImage, imageBounds.x, imageBounds.y, imageBounds.height, imageBounds.width, grid, viewMatrix]);
 
   const getImageLockAdjustments = useCallback(
     (nextGrid: GridConfig) => {
@@ -337,10 +337,6 @@ export const usePaintAdjustments = ({
     canvas.zoom,
     grid,
     store,
-    grid.exportPaddingBottom,
-    grid.exportPaddingLeft,
-    grid.exportPaddingRight,
-    grid.exportPaddingTop,
     hasImage,
     imageBounds,
     setGrid,
