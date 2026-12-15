@@ -72,8 +72,7 @@ export const ToolPropertiesPanel: React.FC = () => {
       }
     }
     return groups;
-    // Use puzzle[dataLayer] to ensure re-computation when lineGroups changes
-  }, [highlightedLineIds, puzzle, dataLayer]);
+  }, [highlightedLineIds, lineGroups]);
   const hasGroupedLines = selectedLineGroups.size > 0;
 
   // Handle ungroup - remove selected lines from their groups
@@ -154,19 +153,6 @@ export const ToolPropertiesPanel: React.FC = () => {
     }
   };
 
-  // Handle arrow direction change - update both toolSettings and selected lines
-  const handleArrowDirectionChange = (arrowDirection: 'forward' | 'backward') => {
-    setToolSettings({ lineArrowDirection: arrowDirection });
-    if (canEdit && hasSelectedLines) {
-      highlightedLineIds.forEach(id => {
-        const line = puzzle[dataLayer].lines[id];
-        if (line && !line.isFree) {
-          updateLine(id, { arrowDirection });
-        }
-      });
-    }
-  };
-
   // Flip arrow direction for each selected line individually
   const handleFlipArrowDirection = () => {
     // Flip toolSettings direction
@@ -217,11 +203,6 @@ export const ToolPropertiesPanel: React.FC = () => {
   const handleClearSelection = () => {
     setHighlightedLineIds([]);
   };
-
-  // Get selected line color for inline display
-  const selectedLinesColor = hasSelectedLines && selectedLines.every(l => l.color === selectedLines[0].color)
-    ? selectedLines[0].color
-    : null;
 
   const isLineTool = isLineToolCategory(toolSettings.currentCategory);
 
