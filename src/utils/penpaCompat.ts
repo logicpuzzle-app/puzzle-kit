@@ -7,7 +7,8 @@ import type { GridTopology } from './topology/types';
 import { SurfaceColorPalette, LineColorPalette, SymbolColorPalette, PenpaColors } from '../constants/colors';
 import { penroseP3FromPenpa, penpaIndexToCellId } from './topology/special/penroseP3';
 import { COMPRESS_SUBSTITUTIONS } from './penpaCompression';
-import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from './gridUtils';
+import { resolveLinePoints } from './lineReferences';
+import { getCellIndexById, getVertexIndexById } from './gridUtils';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from './numberEntries';
 import {
   mergeDirectionalCluesIntoNumbers,
@@ -2423,6 +2424,24 @@ export function exportToPenpaFormat(
       }
     });
 
+    const cell = (id: string) => {
+      const p = getCellIndexById(id, grid);
+      if (!p || p.row < 0 || p.row >= rows || p.col < 0 || p.col >= cols) {
+        throw new Error('Unknown Penpa cell position');
+      }
+      return p;
+    };
+    const cellSlot = (id: string) => {
+      const p = cell(id);
+      return rowColToIndex(p.row, p.col);
+    };
+    const vertex = (id: string) => {
+      const p = getVertexIndexById(id, grid);
+      if (!p) throw new Error('Unknown Penpa vertex position');
+      const row = p.row - (grid.marginTop ?? 0), col = p.col - (grid.marginLeft ?? 0);
+      if (row < 0 || row > rows || col < 0 || col > cols) throw new Error('Vertex outside the playable grid');
+      return { row, col };
+    };
     const convertLayer = (elements: PuzzleElements): PenpaPuData => {
       const pu: PenpaPuData = {};
 
@@ -2430,9 +2449,7 @@ export function exportToPenpaFormat(
       if (Object.keys(elements.surfaces).length > 0) {
         pu.surface = {};
         Object.values(elements.surfaces).forEach((surface) => {
-          const indexPos = getCellIndexById(surface.cellId, grid);
-          if (!indexPos) return;
-          const index = rowColToIndex(indexPos.row, indexPos.col);
+          const index = cellSlot(surface.cellId);
           pu.surface![index] = surfaceColorToNum[surface.color.toLowerCase()] || 2;
         });
       }
@@ -2442,9 +2459,7 @@ export function exportToPenpaFormat(
         pu.number = {};
         Object.values(elements.numbers).forEach((num) => {
           if (isDirectionalNumber(num)) return;
-          const indexPos = getCellIndexById(num.cellId, grid);
-          if (!indexPos) return;
-          const index = rowColToIndex(indexPos.row, indexPos.col);
+          const index = cellSlot(num.cellId);
 
           let style = 1;
           if (num.position === 'corner') style = 2;
@@ -2455,87 +2470,26 @@ export function exportToPenpaFormat(
         });
       }
 
-      // Convert lines (cell-to-cell)
-      if (Object.keys(elements.lines).length > 0) {
-        pu.line = {};
-        Object.values(elements.lines).forEach((line) => {
-          const lineTarget = line.lineTarget ?? 'cell';
-          if (lineTarget !== 'cell') return;
-
-          let fromPos = line.from ? getCellIndexById(line.from, grid) : null;
-          let toPos = line.to ? getCellIndexById(line.to, grid) : null;
-
-          if ((!fromPos || !toPos) && line.edgeId) {
-            const edgePos = getEdgeIndexById(line.edgeId, grid);
-            if (edgePos) {
-              const fromCellId =
-                edgePos.type === 'h'
-                  ? `cell-${edgePos.row - 1}-${edgePos.col}`
-                  : `cell-${edgePos.row}-${edgePos.col - 1}`;
-              const toCellId =
-                edgePos.type === 'h'
-                  ? `cell-${edgePos.row}-${edgePos.col}`
-                  : `cell-${edgePos.row}-${edgePos.col}`;
-
-              fromPos = getCellIndexById(fromCellId, grid);
-              toPos = getCellIndexById(toCellId, grid);
-            }
+      const context = { grid, topology: null, useTopology: false };
+      for (const line of Object.values(elements.lines)) {
+        if (line.isFree) continue;
+        const ends = resolveLinePoints(line, context);
+        if (!ends) throw new Error('Unknown Penpa line endpoints');
+        const [a, b] = ends;
+        const color = lineColorToNum[line.color.toLowerCase()] || 1;
+        if (a.type === 'cell' && b.type === 'cell') {
+          const first = cell(a.id), last = cell(b.id);
+          (pu.line ??= {})[lineKey(first.row, first.col, last.row, last.col)] = color;
+        } else if (a.type === 'vertex' && b.type === 'vertex') {
+          const first = vertex(a.id), last = vertex(b.id);
+          if (Math.abs(first.row - last.row) + Math.abs(first.col - last.col) !== 1) {
+            throw new Error('A Penpa border must connect adjacent vertices');
           }
-
-          if (!fromPos || !toPos) return;
-          const key = lineKey(fromPos.row, fromPos.col, toPos.row, toPos.col);
-
-          // Penpa line style: 1=black, 2=grey, 3=green, etc.
-          pu.line![key] = lineColorToNum[line.color.toLowerCase()] || 1;
-        });
-      }
-
-      // Convert edges (vertex-to-vertex)
-      const edgeLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'edge');
-      if (edgeLines.length > 0) {
-        pu.lineE = {};
-        edgeLines.forEach((edge) => {
-          if (edge.from && edge.to) {
-            const fromPos = getVertexIndexById(edge.from, grid);
-            const toPos = getVertexIndexById(edge.to, grid);
-            if (!fromPos || !toPos) return;
-            const key = edgeKey(fromPos.row, fromPos.col, toPos.row, toPos.col);
-            pu.lineE![key] = lineColorToNum[edge.color.toLowerCase()] || 1;
-            return;
-          }
-
-          if (!edge.edgeId) return;
-          const edgePos = getEdgeIndexById(edge.edgeId, grid);
-          if (!edgePos) return;
-
-          const fromRow = edgePos.row;
-          const fromCol = edgePos.col;
-          const toRow = edgePos.type === 'h' ? edgePos.row : edgePos.row + 1;
-          const toCol = edgePos.type === 'h' ? edgePos.col + 1 : edgePos.col;
-          const key = edgeKey(fromRow, fromCol, toRow, toCol);
-          pu.lineE![key] = lineColorToNum[edge.color.toLowerCase()] || 1;
-        });
-      }
-
-      // Convert walls
-      const wallLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'wall');
-      if (wallLines.length > 0) {
-        pu.wall = {};
-        wallLines.forEach((wall) => {
-          // Walls are on edge positions (edge-h or edge-v)
-          if (!wall.edgeId) return;
-          const edgePos = getEdgeIndexById(wall.edgeId, grid);
-          if (!edgePos) return;
-          if (edgePos.type === 'h') {
-            // Horizontal edge between (row-1, col) and (row, col)
-            const key = edgeKey(edgePos.row, edgePos.col, edgePos.row, edgePos.col + 1);
-            pu.wall![key] = lineColorToNum[wall.color.toLowerCase()] || 1;
-          } else {
-            // Vertical edge between (row, col-1) and (row, col)
-            const key = edgeKey(edgePos.row, edgePos.col, edgePos.row + 1, edgePos.col);
-            pu.wall![key] = lineColorToNum[wall.color.toLowerCase()] || 1;
-          }
-        });
+          const kind = line.lineTarget === 'wall' ? 'wall' : 'lineE';
+          (pu[kind] ??= {})[edgeKey(first.row, first.col, last.row, last.col)] = color;
+        } else {
+          throw new Error('Unsupported Penpa line endpoint types');
+        }
       }
 
       // Convert symbols
@@ -2554,9 +2508,7 @@ export function exportToPenpaFormat(
         };
 
         Object.values(elements.symbols).forEach((symbol) => {
-          const indexPos = getCellIndexById(symbol.cellId, grid);
-          if (!indexPos) return;
-          const index = rowColToIndex(indexPos.row, indexPos.col);
+          const index = cellSlot(symbol.cellId);
           const styleNum = symbolToNum[symbol.symbolType] || 1;
           pu.symbol![index] = [styleNum, symbol.symbolType, 1];
         });
@@ -2566,10 +2518,7 @@ export function exportToPenpaFormat(
       const thermos = Object.values(elements.specials).filter(s => s.type === 'thermo');
       if (thermos.length > 0) {
         pu.thermo = thermos.map((thermo) => {
-          return thermo.points.map((pointId) => {
-            const indexPos = getCellIndexById(pointId, grid);
-            return indexPos ? rowColToIndex(indexPos.row, indexPos.col) : 0;
-          }).filter(i => i > 0);
+          return thermo.points.map(cellSlot);
         });
       }
 
@@ -2577,52 +2526,20 @@ export function exportToPenpaFormat(
       const arrows = Object.values(elements.specials).filter(s => s.type === 'arrow');
       if (arrows.length > 0) {
         pu.arrows = arrows.map((arrow) => {
-          return arrow.points.map((pointId) => {
-            const indexPos = getCellIndexById(pointId, grid);
-            return indexPos ? rowColToIndex(indexPos.row, indexPos.col) : 0;
-          }).filter(i => i > 0);
+          return arrow.points.map(cellSlot);
         });
       }
 
       // Convert directional numbers (Yajilin qdir/qnum)
       const directionalNumbers = getDirectionalCluesFromElements(elements);
       if (directionalNumbers.length > 0) {
-        const clues = directionalNumbers;
-        // Compute max cell index for sizing
-        let maxCellIdx = 0;
-        clues.forEach((clue) => {
-          if (clue.cell !== undefined) {
-            maxCellIdx = Math.max(maxCellIdx, clue.cell);
-          } else {
-            const indexPos = getCellIndexById(clue.cellId, grid);
-            if (!indexPos) return;
-            maxCellIdx = Math.max(maxCellIdx, indexPos.row * cols + indexPos.col);
-          }
-        });
-        const widthGuess = cols; // grid.cols from outer scope
-        const width = widthGuess > 0 ? widthGuess : Math.floor(Math.sqrt(maxCellIdx + 1));
-        const height = Math.ceil((maxCellIdx + 1) / width);
-        const qdir: number[][] = Array.from({ length: height }, () => Array(width).fill(0));
-        const qnum: number[][] = Array.from({ length: height }, () => Array(width).fill(-1));
-
-        clues.forEach((clue) => {
-          // Use cell index if available, otherwise parse from cellId
-          let y: number, x: number;
-          if (clue.cell !== undefined) {
-            y = Math.floor(clue.cell / width);
-            x = clue.cell % width;
-          } else {
-            const indexPos = getCellIndexById(clue.cellId, grid);
-            if (!indexPos) return;
-            y = indexPos.row;
-            x = indexPos.col;
-          }
-          if (y < height && x < width) {
-            qdir[y][x] = clue.direction;
-            qnum[y][x] = clue.value;
-          }
-        });
-
+        const qdir: number[][] = Array.from({ length: rows }, () => Array(cols).fill(0));
+        const qnum: number[][] = Array.from({ length: rows }, () => Array(cols).fill(-1));
+        for (const clue of directionalNumbers) {
+          const { row, col } = cell(clue.cellId);
+          qdir[row][col] = clue.direction;
+          qnum[row][col] = clue.value;
+        }
         pu.qdir = qdir;
         pu.qnum = qnum;
       }
@@ -2631,10 +2548,7 @@ export function exportToPenpaFormat(
       if (Object.keys(elements.cages).length > 0) {
         pu.cage = {};
         Object.values(elements.cages).forEach((cage, idx) => {
-          const cells = cage.cells.map((cellId) => {
-            const indexPos = getCellIndexById(cellId, grid);
-            return indexPos ? rowColToIndex(indexPos.row, indexPos.col) : 0;
-          }).filter(i => i > 0);
+          const cells = cage.cells.map(cellSlot);
 
           if (cells.length > 0) {
             pu.cage![String(idx)] = {
