@@ -11,7 +11,7 @@ import { usePuzzleStore, usePuzzleStoreApi } from './store/puzzleStoreContext';
 import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
-import { useStoragePersistence } from './hooks/useStoragePersistence';
+import { LocalPuzzleSession } from './components/LocalPuzzleSession';
 import { useBoardCentering } from './hooks/useBoardCentering';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
@@ -33,7 +33,7 @@ type PlayerMenu = {
   items: PlayerMenuItem[];
 };
 
-function PlayerApp() {
+function PlayerApp({ temporary = false }: { temporary?: boolean } = {}) {
   const { t } = useTranslation();
   const {
     addSymbol,
@@ -76,9 +76,6 @@ function PlayerApp() {
 
   // Player-only keyboard shortcuts (no layer toggle)
   useKeyboardShortcuts({ allowLayerToggle: false });
-
-  // Storage persistence (auto-save/load settings to localStorage)
-  useStoragePersistence();
 
   // Storage error handling
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
@@ -292,6 +289,7 @@ function PlayerApp() {
 
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
+      {!temporary && <LocalPuzzleSession />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
         <header className="sticky top-0 z-30 flex flex-col gap-2 px-3 pb-2 pt-0 border-b border-office-border bg-white">
           <div

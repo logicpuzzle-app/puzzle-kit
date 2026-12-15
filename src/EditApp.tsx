@@ -12,7 +12,7 @@ import { usePuzzleStore, usePuzzleStoreApi } from './store/puzzleStoreContext';
 import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
-import { useStoragePersistence } from './hooks/useStoragePersistence';
+import { LocalPuzzleSession } from './components/LocalPuzzleSession';
 import { useBoardCentering } from './hooks/useBoardCentering';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
@@ -82,7 +82,7 @@ const IconButton: React.FC<IconButtonProps> = ({ title, onClick, disabled, child
   </button>
 );
 
-function EditApp() {
+function EditApp({ temporary = false }: { temporary?: boolean } = {}) {
   const { t, i18n } = useTranslation();
   const {
     addSymbol,
@@ -133,7 +133,6 @@ function EditApp() {
   const canvasWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useKeyboardShortcuts({ allowLayerToggle: false });
-  useStoragePersistence();
 
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
 
@@ -460,6 +459,7 @@ function EditApp() {
 
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
+      {!temporary && <LocalPuzzleSession />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
         <header className="sticky top-0 z-30 border-b border-office-border bg-white px-3 pb-2 pt-0 space-y-2">
           <div
