@@ -92,6 +92,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const copyRequest = useRef<symbol | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Clear messages on mode change
@@ -100,7 +101,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     setSuccess(null);
     setInputValue('');
     setExportUrl('');
-  }, [mode, isOpen]);
+    return () => { copyRequest.current = null; };
+  }, [mode, isOpen, exportFormat]);
 
   // If puzz.link export is not supported for the current preset, fall back to Penpa
   React.useEffect(() => {
@@ -196,6 +198,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 
   // Handle export
   const handleExport = useCallback(async () => {
+    copyRequest.current = null;
+    setExportUrl('');
     setError(null);
     setSuccess(null);
     setIsProcessing(true);
@@ -288,7 +292,12 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   // Copy URL to clipboard
   const handleCopyUrl = useCallback(async () => {
     if (exportUrl) {
+      const attempt = Symbol();
+      copyRequest.current = attempt;
+      setSuccess(null);
+      setError(null);
       const success = await copyToClipboard(exportUrl);
+      if (attempt !== copyRequest.current) return;
       if (success) {
         setSuccess('URL copied to clipboard!');
       } else {
