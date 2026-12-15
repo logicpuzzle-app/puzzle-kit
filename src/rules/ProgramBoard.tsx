@@ -1,3 +1,5 @@
+import { OutsideCount, VertexTools } from './VertexTools';
+import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square } from 'lucide-react';
@@ -17,6 +19,13 @@ export function ProgramGuide({ session }: Props) {
     <summary>{t('ruleDb.directRules')}<span>{t('ruleDb.directStatus')}</span></summary>
     <ol lang={lang}>{doc[lang].map((line, index) => <li key={index}>{line}</li>)}</ol>
   </details>;
+}
+
+function selectVertex(store: ProgramSession['store'], clue: VertexClue) {
+  const state = store.getState();
+  state.setToolSettings({ color: '#000000', overrideSymbolType: vertexSymbol(clue),
+    symbolGridPoints: ['vertex'], symbolRotation: 0, symbolSize: 'large' });
+  state.setTool('symbol-circle', 'symbol');
 }
 
 function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
@@ -50,7 +59,10 @@ function ClueTools({ session }: Props) {
     const { currentTool, overrideSymbolType } = state.toolSettings;
     const fixed = plan.fixed.filter(c => fixedAppearance(c).symbolType
       ? currentTool === 'symbol-circle' : currentTool === 'surface-fill');
-    if (fixed.length) {
+    if (plan.vertices.length && currentTool === 'symbol-circle' &&
+        (!fixed.length || plan.vertices.some(v => vertexSymbol(v) === overrideSymbolType))) {
+      selectVertex(useBoard, plan.vertices.find(v => vertexSymbol(v) === overrideSymbolType) ?? plan.vertices[0]);
+    } else if (fixed.length) {
       selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
     } else if (plan.region || plan.fixed.length) {
       state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
@@ -79,6 +91,10 @@ function ClueTools({ session }: Props) {
     else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
     else state.updateNumber(matches[0][0], value);
   }
+  const hint = chosen ? 'ruleDb.pickFixed' :
+    plan.region && edge ? 'ruleDb.pickBorder' :
+    number ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
+    plan.vertices.length ? plan.vertices.includes('checker') ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
     {plan.region && <button type="button" className="btn-office" aria-pressed={edge} onClick={drawBorders}>
       {t('ruleDb.tool.region')}
@@ -90,10 +106,11 @@ function ClueTools({ session }: Props) {
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
       {t('ruleDb.tool.' + clue)}
     </button>)}
+    {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
+    {plan.outside && <OutsideCount session={session} />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
-    <span>{t(chosen ? 'ruleDb.pickFixed' : plan.region && edge ? 'ruleDb.pickBorder' :
-      plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
+    {hint && <span>{t(hint)}</span>}
   </div>;
 }
 

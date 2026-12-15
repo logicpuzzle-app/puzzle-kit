@@ -10,7 +10,8 @@ export function OutsideClueLayer() {
   if (!showProblemLayer || (!puzzle.problem.rowClues && !puzzle.problem.colClues)) return null;
   const b = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
   if (!b) return null;
-  const clues = outsideClues(puzzle.problem, outsideKind(currentSchemaId) ?? 'outside-runs', b.h, b.w);
+  const kind = currentSchemaId === null ? state.workspaceOutside : outsideKind(currentSchemaId);
+  const clues = outsideClues(puzzle.problem, kind ?? 'outside-runs', b.h, b.w);
   if (!clues) return null;
   return <g className="outside-clue-layer" pointerEvents="none" fill="#1a2637" fontFamily="Arial,sans-serif"
     textAnchor="middle" dominantBaseline="central">
