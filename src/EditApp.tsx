@@ -22,9 +22,7 @@ import { useNumberPadVisibility } from './hooks/useNumberPadVisibility';
 import type { InputMode } from './constraints/types';
 import { copyToClipboard } from './utils/export';
 import { generatePuzzlinkUrl, type PuzzlinkType } from './utils/puzzlinkExporter';
-import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from './solver';
-import { selectRuleSolver } from './rule-kit/bindings';
-import { puzzleKitHost } from './rule-kit/host';
+import { useBoardSolver } from './rule-kit/useBoardSolver';
 import { solverBoard } from './rule-kit/solverBoard';
 import { EyeIcon, EyeOffIcon } from './components/toolbar/RibbonIcons';
 
@@ -121,12 +119,6 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     isSolverMode,
     isSolving,
     solverStatus,
-    setSolving,
-    enterSolverMode,
-    setSolverError,
-    solverBackend,
-    setSolverBackend,
-    cancelSolver,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
   const modalStore = useModalStoreApi();
@@ -174,74 +166,9 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     t,
   });
   const activeModes = activeLayer === 'answer' ? playModes : editModes;
-  const provider = puzzleKitHost.catalog.getProvider(currentSchemaId);
-  const availableSolver = selectRuleSolver(provider ?? null, puzzleKitHost.solvers);
-  const hasSolver = availableSolver !== null;
-
-  const handleSolve = useCallback(async () => {
-    if (!provider || isSolving) return;
-
-    if (!availableSolver) {
-      setSolverError(t('solver.notAvailable'));
-      showAlert({
-        title: t('solver.solve'),
-        message: t('solver.notAvailable'),
-        variant: 'error',
-      });
-      return;
-    }
-
-    setSolving(true);
-    setSolverError(null);
-    setSolverBackend(availableSolver);
-
-    const request = store.getState().solverRequest;
-    try {
-      const view = solverBoard(store.getState());
-      const result = availableSolver === 'solver-kit'
-        ? await solverWorkerManager.solve(provider, view.grid, view.problem)
-        : await cspuzWorkerManager.solve(provider, view.grid, view.problem);
-      const current = store.getState();
-      if (!request || current.solverRequest !== request) return;
-      if (!view.matches(current)) {
-        setSolving(false);
-        return;
-      }
-      enterSolverMode(view.result(result));
-    } catch (error) {
-      if (!request || store.getState().solverRequest !== request) return;
-      if (error instanceof CspuzSolverCancelledError || error instanceof SolverCancelledError) {
-        return;
-      }
-      setSolverError(error instanceof Error ? error.message : t('solver.failed'));
-      setSolving(false);
-      showAlert({
-        title: t('solver.failed'),
-        message: error instanceof Error ? error.message : t('solver.failed'),
-        variant: 'error',
-      });
-    }
-  }, [
-    provider,
-    store,
-    isSolving,
-    setSolving,
-    setSolverError,
-    enterSolverMode,
-    showAlert,
-    t,
-    availableSolver,
-    setSolverBackend,
-  ]);
-
-  const handleCancelSolver = useCallback(() => {
-    if (solverBackend === 'solver-kit') {
-      solverWorkerManager.cancelAll();
-    } else {
-      cspuzWorkerManager.cancelAll();
-    }
-    cancelSolver();
-  }, [cancelSolver, solverBackend]);
+  const { provider, hasSolver, handleSolve, handleCancelSolver } = useBoardSolver(false, message => {
+    showAlert({ title: t('solver.failed'), message, variant: 'error' });
+  });
 
   const schemaToPuzzlink: Partial<Record<string, PuzzlinkType>> = useMemo(() => ({
     nurikabe: 'nurikabe',

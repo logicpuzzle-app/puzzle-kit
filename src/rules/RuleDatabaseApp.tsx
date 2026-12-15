@@ -10,7 +10,7 @@ import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
 import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
-import { manualSet, type RuntimeDraft } from '../lib/rule-kit';
+import { constraintSetKey, manualSet, type RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -123,9 +123,10 @@ export default function RuleDatabaseApp() {
   function openBoard(mode: BoardMode, example = false) {
     const { binding, doc } = selected;
     if (!binding && !doc) return;
-    const key = binding ? binding.schema.pid + (example ? '/example' : '/board') :
+    const native = binding?.solver === 'rule-engine' ? selected.program : undefined;
+    const key = binding ? JSON.stringify([binding.schema.pid, example, native && constraintSetKey(native.constraints)]) :
       JSON.stringify([selected.key, lang, doc?.record?.corpusHash, doc?.ja, doc?.en]);
-    const session = sessions.current.get(key) ?? (binding ? createRuleSession(binding.schema, example) :
+    const session = sessions.current.get(key) ?? (binding ? createRuleSession(binding.schema, example, native) :
       createDrawingSession(manualSet(doc!, lang)));
     sessions.current.set(key, session);
     opener.current = document.activeElement as HTMLElement;

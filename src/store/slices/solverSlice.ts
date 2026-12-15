@@ -6,7 +6,7 @@
  * - Solver result data (solution answer)
  * - Time taken to solve
  * - Error messages
- * - Solver backend type (solver-kit vs cspuz)
+ * - Solver backend type (solver-kit, cspuz, or an installed rule program)
  */
 
 import type { SliceCreator, PuzzleStore } from './types';
@@ -14,7 +14,7 @@ import type { PuzzleElements } from '../../types';
 import type { SolveResult, SolverStatus } from '../../solver/types';
 
 /** Solver backend type */
-export type SolverBackend = 'solver-kit' | 'cspuz';
+export type SolverBackend = 'solver-kit' | 'cspuz' | 'rule-engine';
 
 export interface SolverSlice {
   /** Current solver backend */

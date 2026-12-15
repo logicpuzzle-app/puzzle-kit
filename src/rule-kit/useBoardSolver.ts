@@ -1,0 +1,82 @@
+import { createContext, useCallback, useContext } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { StoreApi } from 'zustand';
+import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import type { PuzzleStore } from '../store/slices/types';
+import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../solver';
+import { puzzleKitHost } from './host';
+import { selectRuleSolver } from './bindings';
+import type { InstalledProgram } from './runtime';
+import { solveProgram } from './worker';
+import { solverBoard } from './solverBoard';
+
+type ActiveProgram = { schemaId: string; program: InstalledProgram };
+export const RuleSolverContext = createContext<ActiveProgram | null>(null);
+
+function selection(schema: string | null, active: ActiveProgram | null) {
+  const provider = puzzleKitHost.catalog.getProvider(schema);
+  const program = active && active.schemaId === schema ? active.program : undefined;
+  const backend = selectRuleSolver(provider ?? null, puzzleKitHost.solvers, !!program);
+  return { backend, provider, program };
+}
+
+export function cancelBoardSolve(state: PuzzleStore) {
+  if (state.solverBackend === 'solver-kit') solverWorkerManager.cancelAll();
+  if (state.solverBackend === 'cspuz') cspuzWorkerManager.cancelAll();
+  // The program worker is scoped to this store's current request.
+  state.cancelSolver();
+}
+
+/** The ribbon and compact editor must use identical projection and invalidation. */
+export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: ActiveProgram | null, panel = false) {
+  const state = store.getState();
+  if (state.isSolving) return;
+  const { backend, provider, program } = selection(state.currentSchemaId, active);
+  if (!backend || (!program && !provider)) return;
+  if (panel) state.setPropertiesPanelOpen(true);
+  state.setSolverBackend(backend);
+  state.setSolving(true);
+  const request = store.getState().solverRequest;
+  if (!request) return;
+  const controller = new AbortController();
+  const unsubscribe = store.subscribe(current => {
+    if (current.solverRequest !== request) controller.abort();
+  });
+  try {
+    const view = solverBoard(store.getState());
+    const result = program
+      ? await solveProgram(program.constraints, view.grid, view.problem, controller.signal)
+      : await (backend === 'solver-kit' ? solverWorkerManager : cspuzWorkerManager)
+        .solve(provider!, view.grid, view.problem);
+    const current = store.getState();
+    if (current.solverRequest !== request) return;
+    if (!view.matches(current)) return current.cancelSolver();
+    current.enterSolverMode(view.result(result));
+  } catch (error) {
+    const current = store.getState();
+    if (current.solverRequest !== request) return;
+    if (error instanceof SolverCancelledError || error instanceof CspuzSolverCancelledError) {
+      current.cancelSolver();
+      return;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    current.enterSolverMode({ success: false, status: 'error', error: message });
+    return message;
+  } finally {
+    unsubscribe();
+  }
+}
+
+export function useBoardSolver(panel = false, onError?: (message: string) => void) {
+  const { t } = useTranslation();
+  const active = useContext(RuleSolverContext);
+  const store = usePuzzleStoreApi();
+  const schema = usePuzzleStore(state => state.currentSchemaId);
+  const { provider, backend } = selection(schema, active);
+  const handleSolve = useCallback(async () => {
+    const message = await runBoardSolve(store, active, panel);
+    if (message !== undefined) onError?.(message || t('solver.failed'));
+  }, [active, onError, panel, store, t]);
+  const handleCancelSolver = useCallback(() => cancelBoardSolve(store.getState()), [store]);
+  return { handleSolve, handleCancelSolver, hasSolver: !!backend, provider };
+}

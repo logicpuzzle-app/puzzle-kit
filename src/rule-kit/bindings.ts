@@ -13,7 +13,8 @@ export interface SolverSupport {
   solverKit: { hasSolver(pid: string): boolean };
 }
 
-export function selectRuleSolver(pid: string | null, support?: SolverSupport) {
+export function selectRuleSolver(pid: string | null, support?: SolverSupport, installedProgram = false): 'rule-engine' | 'cspuz' | 'solver-kit' | null {
+  if (installedProgram) return 'rule-engine';
   if (!pid || !support) return null;
   if (support.cspuz.hasSolver(pid)) return 'cspuz';
   if (support.solverKit.hasSolver(pid)) return 'solver-kit';

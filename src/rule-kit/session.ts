@@ -1,3 +1,4 @@
+import type { InstalledProgram } from './runtime';
 import { lattice } from '../constraints/helpers/lattice';
 import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
@@ -85,7 +86,7 @@ function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) 
   }
 }
 
-export function createRuleSession(schema: ConstraintSchema, example = false) {
+export function createRuleSession(schema: ConstraintSchema, example = false, program?: InstalledProgram) {
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
   const provider = constraintCatalog.getProvider(schema.pid);
@@ -115,7 +116,7 @@ export function createRuleSession(schema: ConstraintSchema, example = false) {
   next.setCurrentSchemaId(schema.pid);
   next.setActiveLayer('problem');
   next.historyManager.clear();
-  return { store, modals: createModalStore(), schema, example };
+  return { store, modals: createModalStore(), schema, example, program };
 }
 
 export type RuleSession = ReturnType<typeof createRuleSession>;

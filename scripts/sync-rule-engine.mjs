@@ -23,7 +23,7 @@ function verify(directory) {
       manifest.records.some(row => row.record || !row.solver?.constraints?.length))
     throw Error('Invalid rule-engine export');
   const assets = tapa ? ['js/kit/workbench.js', 'js/wasm/tapagen.wasm', 'data/variants.json']
-    : ['js/rules/workbench.js', 'js/wasm/kgen.wasm', 'data/genres.json'];
+    : ['js/rules/workbench.js', 'js/solver.worker.js', 'js/wasm/kgen.js', 'js/wasm/kgen.wasm', 'data/genres.json'];
   for (const file of ['kit/index.html', ...assets]) {
     if (!fs.statSync(path.join(directory, file)).isFile()) throw Error('Missing ' + file);
   }

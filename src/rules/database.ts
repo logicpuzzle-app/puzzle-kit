@@ -1,4 +1,5 @@
-import { readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
+import { nativeShape } from '../rule-kit/nativeProgram';
+import { runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
@@ -42,6 +43,12 @@ export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 
   return readRuleRuntime(await response.json(), puzzleKitHost, family);
 }
 
+function installedBinding(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {
+  const binding = resolveRule(doc, puzzleKitHost, runtime.adapters);
+  if (!binding || runtimeFamily(program.constraints) !== 'engine' || !nativeShape(program.constraints)) return binding;
+  return { ...binding, solver: 'rule-engine' as const, solverChecked: true };
+}
+
 /** An explicit file import remains a view of that file. The normal catalog
  * includes both the database and local definitions missing from that DB. */
 export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): RuleSnapshot {
@@ -53,7 +60,7 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       ? runtime.index.resolve(doc.solver.constraints) : !doc ? installed.get(row.key) : undefined;
     if (!program || doc?.puzzleSpecific || doc?.variants.length) return row;
     const resolved = doc ?? program.doc;
-    const binding = resolveRule(resolved, puzzleKitHost, runtime.adapters);
+    const binding = installedBinding(resolved, program, runtime);
     const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
       structuralKey([program.constraints, program.doc.ja, program.doc.en]);
     const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
@@ -65,7 +72,7 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
     for (const program of runtime.programs) {
       const { doc } = program;
       if (keys.has(doc.key)) continue;
-      const binding = resolveRule(doc, puzzleKitHost, runtime.adapters);
+      const binding = installedBinding(doc, program, runtime);
       rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding) });
     }
   }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { cancelBoardSolve, RuleSolverContext } from '../rule-kit/useBoardSolver';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import EditApp from '../EditApp';
@@ -21,6 +22,12 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
   const drawingTools = session.schema === null ? <ManualTools session={session} /> : undefined;
+  const active = useMemo(() => session.schema && session.program
+    ? { program: session.program, schemaId: session.schema.pid } : null, [session]);
+  useEffect(() => () => {
+    const state = useBoard.getState();
+    if (state.isSolving) cancelBoardSolve(state);
+  }, [useBoard]);
   const solving = useBoard(s => s.isSolving);
   const current = useBoard(s => s.currentSchemaId);
   function switchMode(next?: BoardMode) {
@@ -57,7 +64,9 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
       {session.schema === null && <ManualReview session={session} />}
       <PuzzleStoreProvider store={useBoard}>
         <ModalStoreProvider store={modals}>
-          {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+          <RuleSolverContext.Provider value={active}>
+            {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+          </RuleSolverContext.Provider>
         </ModalStoreProvider>
       </PuzzleStoreProvider>
     </div>
