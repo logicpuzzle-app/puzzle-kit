@@ -7,48 +7,27 @@ import { restoreKakuroClues } from './kakuro';
  */
 
 import type { LayerType, LineElement, PuzzleElements, PuzzleState } from '../types';
-import { generateLineId } from './lineNormalization';
+import { generateLineId } from './idGenerator';
 import { mergeDirectionalCluesIntoNumbersForLayer } from './legacyDirectionalClues';
 import { getDirectionalCluesFromElements } from './numberEntries';
 
-const guessLineTarget = (line: LineElement): LineElement['lineTarget'] => {
-  if (line.lineTarget) return line.lineTarget;
-  if (line.from?.startsWith('vertex-')) return 'edge';
-  if (line.from?.startsWith('cell-')) return 'cell';
-  return undefined;
-};
-
-const mergeLegacyLines = (
+// In pre-unification files the collection identifies the target. Preserve
+// record identity unless another collection already occupies that key.
+function mergeLegacyLines(
   lines: Record<string, LineElement>,
   legacy: Record<string, LineElement>,
-  fallbackTarget?: LineElement['lineTarget']
-): Record<string, LineElement> => {
-  const merged = { ...lines };
-  for (const line of Object.values(legacy)) {
-    const lineTarget = line.lineTarget ?? fallbackTarget ?? guessLineTarget(line);
-    const normalized: LineElement = {
-      ...line,
-      lineTarget,
-    };
-    const id = normalized.edgeId && normalized.lineTarget
-      ? `${normalized.lineTarget}-${normalized.edgeId}`
-      : (normalized.from && normalized.to ? generateLineId(normalized.from, normalized.to) : normalized.id);
-    normalized.id = id;
-    if (!merged[id]) {
-      merged[id] = normalized;
+  fallbackTarget: 'edge' | 'wall',
+): Record<string, LineElement> {
+  const merged = new Map(Object.entries(lines));
+  for (const [key, line] of Object.entries(legacy)) {
+    let id = key;
+    if (merged.has(key)) {
+      do { id = generateLineId(); } while (merged.has(id) || Object.hasOwn(legacy, id));
     }
+    merged.set(id, { ...line, id, lineTarget: line.lineTarget ?? fallbackTarget });
   }
-  return merged;
-};
-
-const normalizeLineTargets = (lines: Record<string, LineElement>): Record<string, LineElement> => {
-  const normalized: Record<string, LineElement> = {};
-  for (const [id, line] of Object.entries(lines)) {
-    const lineTarget = line.lineTarget ?? guessLineTarget(line);
-    normalized[id] = lineTarget ? { ...line, lineTarget } : line;
-  }
-  return normalized;
-};
+  return Object.fromEntries(merged);
+}
 
 /**
  * Strip 'layer' field from all elements in a category (for export optimization)
@@ -56,7 +35,7 @@ const normalizeLineTargets = (lines: Record<string, LineElement>): Record<string
 function stripLayerFromElements(
   elements: Record<string, any>
 ): Record<string, any> {
-  const result: Record<string, any> = {};
+  const result: Record<string, any> = Object.create(null);
   for (const [id, element] of Object.entries(elements)) {
     if (element && typeof element === 'object') {
       const { layer, ...rest } = element;
@@ -71,7 +50,7 @@ function stripLayerFromElements(
  */
 function stripLayerFromPuzzleElements(elements: PuzzleElements): Record<string, any> {
   const directionalClueEntries = getDirectionalCluesFromElements(elements);
-  const directionalCluesRecord: Record<string, any> = {};
+  const directionalCluesRecord: Record<string, any> = Object.create(null);
   directionalClueEntries.forEach((clue, index) => {
     let key = clue.id ?? clue.cellId;
     if (directionalCluesRecord[key]) {
@@ -104,7 +83,7 @@ export function restoreLayerToElements(
   elements: Record<string, any>,
   layer: LayerType
 ): Record<string, any> {
-  const result: Record<string, any> = {};
+  const result: Record<string, any> = Object.create(null);
   for (const [id, element] of Object.entries(elements)) {
     result[id] = { ...element, layer };
   }
@@ -118,9 +97,7 @@ export function restoreLayerToPuzzleElements(
   elements: Record<string, any>,
   layer: LayerType
 ): PuzzleElements {
-  const lines = normalizeLineTargets(
-    restoreLayerToElements(elements.lines || {}, layer) as Record<string, LineElement>
-  );
+  const lines = restoreLayerToElements(elements.lines || {}, layer) as Record<string, LineElement>;
   const legacyEdges = restoreLayerToElements(elements.edges || {}, layer) as Record<string, LineElement>;
   const legacyWalls = restoreLayerToElements(elements.walls || {}, layer) as Record<string, LineElement>;
   const mergedLines = mergeLegacyLines(
@@ -169,7 +146,7 @@ export function restorePuzzleStateFromExport(data: Record<string, any>): PuzzleS
     multicolorSurfaces: Record<string, any> | undefined
   ): Record<string, any> | undefined => {
     if (!multicolorSurfaces) return undefined;
-    const result: Record<string, any> = {};
+    const result: Record<string, any> = Object.create(null);
     for (const [id, element] of Object.entries(multicolorSurfaces)) {
       if (!element || typeof element !== 'object') continue;
       const layer = element.layer === 'answer' ? 'answer' : 'problem';
