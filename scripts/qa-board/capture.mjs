@@ -40,6 +40,10 @@ try {
     console.log(label, JSON.stringify(observed))
     assert.deepEqual(errors, [])
     log[label] = { commit, observed, sha256: createHash('sha256').update(bytes).digest('hex') }
+    if (scenario.detail) {
+      const detail = await scenario.detail(page).screenshot({ path: `${directory}/${label}-detail.png` })
+      log[label].detailSha256 = createHash('sha256').update(detail).digest('hex')
+    }
     await page.close()
   }
   assert.notEqual(log.before.sha256, log.after.sha256)

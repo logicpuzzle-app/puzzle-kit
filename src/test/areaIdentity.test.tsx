@@ -5,6 +5,7 @@ import { createPuzzleStore } from '../store/puzzleStore';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { SolutionAreaMaskLayer, SolutionAreaBorderLayer } from '../components/canvas/SolutionAreaLayer';
 import { MulticolorSurfaceLayer } from '../components/canvas/MulticolorSurfaceLayer';
+import { FreeLineList } from '../components/panels/properties/FreeLineList';
 import '../i18n';
 
 afterEach(cleanup);
@@ -40,4 +41,14 @@ it('uses margin-aware Grid positions for area and color masks', () => {
     expect(rect).toHaveAttribute('x', '90');
     expect(rect).toHaveAttribute('y', '50');
   }
+});
+
+it('lists the line by its two vertex positions even when the first key also names a cell', () => {
+  const store = load();
+  const { puzzle } = store.getState();
+  const line = Object.values(puzzle.answer.lines)[0];
+  store.setState({ activeLayer: 'answer', puzzle: { ...puzzle, answer: { ...puzzle.answer, lines: { [line.id]: line } } } });
+  const view = render(<PuzzleStoreProvider store={store}><FreeLineList /></PuzzleStoreProvider>);
+  expect(view.container.textContent).toContain('+(1,1)');
+  expect(view.container.textContent).toContain('+(1,2)');
 });
