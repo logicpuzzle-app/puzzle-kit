@@ -14,8 +14,10 @@ function reload(store: ReturnType<typeof setup>) {
   const saved = state.exportPuzzle();
   deserializeTopology(JSON.parse(saved).topologySettings.topology);
   expect(state.importPuzzle(saved)).toBe(true);
-  const { metadata: _before, ...before } = JSON.parse(saved);
-  const { metadata: _after, ...after } = JSON.parse(store.getState().exportPuzzle());
+  const before = JSON.parse(saved);
+  const after = JSON.parse(store.getState().exportPuzzle());
+  delete before.metadata;
+  delete after.metadata;
   expect(after).toEqual(before);
 }
 
