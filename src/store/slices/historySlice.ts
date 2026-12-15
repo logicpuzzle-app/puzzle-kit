@@ -5,7 +5,7 @@ import { applyLineEdit } from '../lineGroupHistory';
 
 import type { HistorySlice, SliceCreator, PuzzleStore } from './types';
 import type { PuzzleAction } from '../actions';
-import type { LineElement } from '../../types';
+import { applyLegacyLine } from '../legacyLineHistory';
 import { createEmptyElements } from './types';
 
 /**
@@ -16,18 +16,6 @@ export const applyActionToState = (
   state: PuzzleStore,
   action: PuzzleAction
 ): Partial<PuzzleStore> => {
-  const normalizeLegacyLine = (element: LineElement, fallbackTarget: 'edge' | 'wall') => {
-    const lineTarget = element.lineTarget ?? fallbackTarget;
-    const normalizedId = element.edgeId
-      ? `${lineTarget}-${element.edgeId}`
-      : element.id;
-    return {
-      lineTarget,
-      id: normalizedId,
-      element: normalizedId !== element.id ? { ...element, id: normalizedId, lineTarget } : { ...element, lineTarget },
-    };
-  };
-
   switch (action.type) {
     case 'SET_OUTSIDE_CLUES':
     case 'EDIT_ROOM_BORDERS':
@@ -111,74 +99,11 @@ export const applyActionToState = (
         },
       };
     }
-    case 'ADD_EDGE': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'edge');
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: {
-              ...state.puzzle[layer].lines,
-              [normalized.id]: normalized.element,
-            },
-          },
-        },
-      };
-    }
-    case 'REMOVE_EDGE': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'edge');
-      const newLines = { ...state.puzzle[layer].lines };
-      delete newLines[normalized.id];
-      if (action.id !== normalized.id) {
-        delete newLines[action.id];
-      }
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: newLines,
-          },
-        },
-      };
-    }
-    case 'ADD_WALL': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'wall');
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: {
-              ...state.puzzle[layer].lines,
-              [normalized.id]: normalized.element,
-            },
-          },
-        },
-      };
-    }
-    case 'REMOVE_WALL': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'wall');
-      const newLines = { ...state.puzzle[layer].lines };
-      delete newLines[normalized.id];
-      if (action.id !== normalized.id) {
-        delete newLines[action.id];
-      }
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: newLines,
-          },
-        },
-      };
-    }
+    case 'ADD_EDGE':
+    case 'REMOVE_EDGE':
+    case 'ADD_WALL':
+    case 'REMOVE_WALL':
+      return { puzzle: applyLegacyLine(state.puzzle, action) };
     case 'ADD_NUMBER': {
       const layer = action.element.layer;
       return {
