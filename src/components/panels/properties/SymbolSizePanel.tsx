@@ -3,16 +3,20 @@ import { useDraftValue } from '../../../hooks/useDraftValue';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import type { SymbolSize } from '../../../types';
+import { orderAnnotations } from '../../../utils/annotationOrder';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { isSymbolSize, resolveSymbolSize, SYMBOL_SIZE_PRESETS } from '../../../utils/symbolSize';
 import { renderSymbol } from '../../canvas/symbols';
 
 export const SymbolSizePanel: React.FC = () => {
   const { t } = useTranslation();
-  const { documentToken, puzzle, activeLayer, isPlayerMode, toolSettings, setToolSettings, resizeSymbol, grid } = usePuzzleStore();
+  const { documentToken, puzzle, activeLayer, isPlayerMode, toolSettings, setToolSettings, resizeSymbol, grid, topology, useTopology } = usePuzzleStore();
   const layer = getEditableDataLayer(activeLayer, isPlayerMode);
   const [selectedId, setSelectedId] = useDraftValue('', documentToken, layer, toolSettings.currentTool);
-  const objects = layer ? Object.values(puzzle[layer].symbols).sort((a, b) => a.id.localeCompare(b.id)) : [];
+  const records = layer ? puzzle[layer].symbols : undefined;
+  const objects = React.useMemo(() => records
+    ? orderAnnotations(Object.values(records), { grid, topology, useTopology })
+    : [], [records, grid, topology, useTopology]);
   const selected = objects.find(s => s.id === selectedId);
   const size = selected?.size ?? toolSettings.symbolSize;
   const [draft, setDraft] = useDraftValue(String(Math.round(resolveSymbolSize(size) * 100)),

@@ -5,6 +5,7 @@ const allocation = [
   /['"](?:cell|vertex|hex|tri|pyr|edge-[hv])-['"]\s*\+(?!\s*uuid\(\))/,
 ];
 const positional = [
+  /\b(?:id|cellId|vertexId|edgeId|lineId|symbolId|specialId)\s*\??\.localeCompare\s*\(/,
   /\b(?:isGridModeId|isTopologyModeId|parseLineId|(?:make|parse|get)(?:Grid|Hex|Tri|Pyramid)?(?:Cell|Vertex|Edge[HV]?)Id)\s*\(/,
   /(?:\.startsWith\(\s*['"]|\.match\(\/|\^)(?:cell|vertex|edge|hex|tri|pyr)-/,
   /\b(?:cellId|edgeId|vertexId|fromId|toId|startId|endId|(?:cell|vertex|edge)\??\.id)\s*\??\.(?:startsWith|endsWith|includes|indexOf|charAt|split|slice|match|substring|trim|replace)\s*\(/,
