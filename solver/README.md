@@ -4,10 +4,15 @@ These artifacts come from `@logicpuzzle-app/solver-kit` 0.2.1, from
 [solver-kit revision 1cc612c](https://github.com/logicpuzzle-app/solver-kit/tree/1cc612c528544c88796b42c4d03cb7a7bb0ce7a7),
 under `packages/solver-kit`. The upstream package declares the MIT license.
 
-The 221 JavaScript files, 221 declarations, and their original mappings were
-verified byte-for-byte against a fresh TypeScript build of that source. The
-source-map repair leaves the JavaScript and declarations unchanged. Each map
-now embeds its corresponding TypeScript in `sourcesContent` and identifies it
+At import, the 221 JavaScript files, 221 declarations, and their original
+mappings were verified byte-for-byte against a fresh TypeScript build.
+The bundled sources have two local changes since that import (#187).
+Simple Loop exposes WALL as a value and type alias of EMPTY. Taj Mahal drops
+an unused private argument and two obsolete lint directives. The modified
+sources were compiled with the settings in `scripts/check-solver-sourcemaps.mjs`.
+Retain these changes when updating the bundle unless upstream includes them.
+
+Each map embeds its corresponding TypeScript in `sourcesContent` and identifies it
 with a `solver-kit:///src/…` URL, keeping solver sources separate from the app's
 own `src/` paths. No upstream checkout or source download is needed for debugging.
 

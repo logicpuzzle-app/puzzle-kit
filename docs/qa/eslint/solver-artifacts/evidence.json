@@ -1,0 +1,119 @@
+{
+  "issue": 187,
+  "eslint": "9.39.1",
+  "targets": [
+    "scripts/build-npgen-wasm.mjs",
+    "scripts/qa-eslint.mjs",
+    "solver/solvers/simpleloop.d.ts",
+    "solver/solvers/simpleloop.js",
+    "solver/solvers/tajmahal.js",
+    "src/test/solverBundle.test.ts",
+    "src/wasm/npgen/npgen.d.ts",
+    "src/wasm/npgen/npgen_bg.wasm.d.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "scripts/build-npgen-wasm.mjs",
+        "diagnostics": []
+      },
+      {
+        "file": "solver/solvers/simpleloop.d.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-duplicate-enum-values",
+            "line": 21,
+            "column": 5,
+            "severity": 2,
+            "message": "Duplicate enum member value empty."
+          }
+        ]
+      },
+      {
+        "file": "solver/solvers/simpleloop.js",
+        "diagnostics": []
+      },
+      {
+        "file": "solver/solvers/tajmahal.js",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 12,
+            "column": 1,
+            "severity": 2,
+            "message": "Definition for rule '@typescript-eslint/no-unused-vars' was not found."
+          }
+        ]
+      },
+      {
+        "file": "src/wasm/npgen/npgen.d.ts",
+        "diagnostics": [
+          {
+            "ruleId": null,
+            "line": 2,
+            "column": 1,
+            "severity": 1,
+            "message": "Unused eslint-disable directive (no problems were reported)."
+          }
+        ]
+      },
+      {
+        "file": "src/wasm/npgen/npgen_bg.wasm.d.ts",
+        "diagnostics": [
+          {
+            "ruleId": null,
+            "line": 2,
+            "column": 1,
+            "severity": 1,
+            "message": "Unused eslint-disable directive (no problems were reported)."
+          }
+        ]
+      }
+    ],
+    "errors": 2,
+    "warnings": 2,
+    "sha256": "5b670580f5eb3540f737cf5cffd3f4d38b52a371f474984a269fc75a90c3a502"
+  },
+  "after": {
+    "commit": "63e6500367d60b628ace8743d6ec069a0147bac5",
+    "entries": [
+      {
+        "file": "scripts/build-npgen-wasm.mjs",
+        "diagnostics": []
+      },
+      {
+        "file": "scripts/qa-eslint.mjs",
+        "diagnostics": []
+      },
+      {
+        "file": "solver/solvers/simpleloop.d.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "solver/solvers/simpleloop.js",
+        "diagnostics": []
+      },
+      {
+        "file": "solver/solvers/tajmahal.js",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/solverBundle.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/wasm/npgen/npgen.d.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/wasm/npgen/npgen_bg.wasm.d.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "20c18a78696e97211091998aa6964a43012e752ef0ab4a31414caa934a52a0c9"
+  },
+  "browser": "159.0.8154.59"
+}

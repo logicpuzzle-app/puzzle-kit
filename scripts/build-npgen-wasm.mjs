@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +35,14 @@ const result = spawnSync(
 
 if (result.error) throw result.error;
 if (result.status !== 0) process.exit(result.status ?? 1);
+
+// wasm-bindgen adds a blanket lint directive even to declaration files.
+// Keep the committed declarations subject to the same checks as the app.
+for (const file of ['npgen.d.ts', 'npgen_bg.wasm.d.ts']) {
+  const path = resolve(outputDir, file);
+  const source = readFileSync(path, 'utf8');
+  writeFileSync(path, source.replace(/^\/\* eslint-disable \*\/\r?\n/m, ''));
+}
 
 writeFileSync(
   resolve(outputDir, '.gitignore'),

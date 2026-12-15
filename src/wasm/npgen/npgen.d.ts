@@ -1,5 +1,4 @@
 /* tslint:disable */
-/* eslint-disable */
 
 /**
  * JavaScript-facing engine result. Vector getters become Int32Array values.

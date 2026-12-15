@@ -16,9 +16,11 @@ export declare enum LoopEdgeState {
     /** Edge is part of the loop */
     LINE = "line",
     /** Edge is not part of the loop (alias: WALL) */
-    EMPTY = "empty",
-    /** Alias for EMPTY - edge blocks the loop */
-    WALL = "empty"
+    EMPTY = "empty"
+}
+export declare namespace LoopEdgeState {
+    const WALL: LoopEdgeState.EMPTY;
+    type WALL = LoopEdgeState.EMPTY;
 }
 /** Alias for backward compatibility */
 export declare const LoopWallState: typeof LoopEdgeState;
