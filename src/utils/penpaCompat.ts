@@ -4,7 +4,7 @@ import { decodePenpaBattleship } from './penpaBattleship';
 import pako from 'pako';
 import type { GridConfig, PuzzleState, PuzzleElements } from '../types';
 import type { GridTopology } from './topology/types';
-import { SurfaceColorPalette, LineColorPalette, SymbolColorPalette, PenpaColors } from '../constants/colors';
+import { SurfaceColorPalette, LineColorPalette, PenpaColors } from '../constants/colors';
 import { penroseP3FromPenpa, penpaIndexToCellId } from './topology/special/penroseP3';
 import { COMPRESS_SUBSTITUTIONS } from './penpaCompression';
 import { resolveLinePoints } from './lineReferences';
@@ -122,26 +122,6 @@ interface PenpaMode {
   wall?: number;
   number?: number;
   symbol?: number;
-}
-
-/**
- * Decode base64 URL-safe format to binary array
- */
-function decodeBase64ToBinary(data: string): Uint8Array {
-  // Restore standard base64 from URL-safe format
-  let base64 = data.replace(/-/g, '+').replace(/_/g, '/');
-  // Add padding if needed
-  while (base64.length % 4) {
-    base64 += '=';
-  }
-
-  // Decode base64 to binary
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
 }
 
 /**
@@ -1024,9 +1004,7 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
     // pzprjs uses single-letter flags between type and dimensions
     // Check if parts[1] is a number or a variant flag
     let partIndex = 1;
-    let variantFlags = '';
     while (partIndex < parts.length && isNaN(parseInt(parts[partIndex]))) {
-      variantFlags += parts[partIndex];
       partIndex++;
     }
 

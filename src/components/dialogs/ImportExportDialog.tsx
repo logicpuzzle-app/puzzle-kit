@@ -21,7 +21,6 @@ import {
   exportSvgToSvg,
   downloadDataUrl,
   copyToClipboard,
-  copyImageToClipboard,
 } from '../../utils/export';
 import { getBoardLayout } from '../../utils/boardLayout';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';

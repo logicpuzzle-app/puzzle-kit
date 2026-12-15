@@ -52,8 +52,8 @@ it.each(['new', 'ui', 'store'] as const)(
     if (route === 'new') store.getState().newPuzzle({ rows: 4, cols: 4 });
     else if (route === 'ui') {
       // This entry point also accepts unversioned files and saved topology settings.
-      const { version: _version, ...unversioned } = data;
-      loadPuzzleData(store, { ...unversioned, topologySettings: {
+      const { grid, state } = data;
+      loadPuzzleData(store, { grid, state, topologySettings: {
         useTopology: false, topologyPreset: 'square', topologyIntensity: 0.25,
       } });
       expect(store.getState()).toMatchObject({ useTopology: false,

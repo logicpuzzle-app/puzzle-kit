@@ -594,6 +594,20 @@ export interface KakuroClueElement {
   vertical: number | null;
 }
 
+/** Outside clues store the logical axis explicitly, independently of the record key. */
+export interface OutsideClue {
+  row?: number;
+  col?: number;
+  values: (number | '?')[];
+}
+
+/** Legacy ring clues may store a single label or a list of runs. */
+export interface TapaClue {
+  cellId: string;
+  value?: number | string;
+  values?: (number | string)[];
+}
+
 // Puzzle state
 export interface PuzzleElements {
   /** Visual dual-grid shading, separate from cell-based rule inputs. */
@@ -621,9 +635,9 @@ export interface PuzzleElements {
   // Optional fields for specific puzzle types
   borders?: Record<string, unknown>;
   clueCells?: Record<string, KakuroClueElement>;
-  rowClues?: Record<string, any>;
-  colClues?: Record<string, any>;
-  tapaClues?: Record<string, any>;
+  rowClues?: Record<string, OutsideClue>;
+  colClues?: Record<string, OutsideClue>;
+  tapaClues?: Record<string, TapaClue>;
 }
 
 // Solution Area - cells where answer checking applies

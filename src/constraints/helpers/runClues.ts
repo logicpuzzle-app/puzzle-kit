@@ -43,7 +43,7 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind, h: number
   ] as const) {
     for (const clue of Object.values(clues ?? {})) {
       const index = clue?.[axis];
-      if (!Number.isInteger(index) || index < 0 || index >= count || target.has(index) || !Array.isArray(clue.values)) return null;
+      if (index === undefined || !Number.isInteger(index) || index < 0 || index >= count || target.has(index) || !Array.isArray(clue.values)) return null;
       const list = readRuns(clue.values.join(',') || '0', kind, length);
       if (!list) return null;
       target.set(index, list);
