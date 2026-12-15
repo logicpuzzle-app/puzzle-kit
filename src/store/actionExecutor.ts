@@ -8,7 +8,8 @@
  */
 
 import type { PuzzleAction, GridGeometrySnapshot } from './actions';
-import type { LineElement, PuzzleElements, LayerType, GridConfig } from '../types';
+import { applyLegacyLine } from './legacyLineHistory';
+import type { PuzzleElements, LayerType, GridConfig } from '../types';
 import type { HistoryManager } from './historyManager';
 import { historyManager as defaultHistoryManager } from './historyManager';
 
@@ -79,15 +80,7 @@ export class ActionExecutor {
       return;
     }
 
-    // Execute the action
-    this.mutator((set) => {
-      this.applyAction(action, set);
-    });
-
-    // Add to history if enabled
-    if (addToHistory && this.recordHistory) {
-      this.historyManager.addAction(action);
-    }
+    this.executeAll([action], addToHistory);
   }
 
   /**
@@ -96,14 +89,16 @@ export class ActionExecutor {
   executeAll(actions: PuzzleAction[], addToHistory: boolean = true): void {
     if (!this.mutator || actions.length === 0) return;
 
-    // Execute all actions in a single state update
+    const applied: PuzzleAction[] = [];
     this.mutator((set) => {
-      actions.forEach(action => this.applyAction(action, set));
+      for (const action of actions) {
+        const recorded = this.applyAction(action, set);
+        if (recorded) applied.push(recorded);
+      }
     });
 
-    // Add to history
     if (addToHistory && this.recordHistory) {
-      actions.forEach(action => this.historyManager.addAction(action));
+      applied.forEach(action => this.historyManager.addAction(action));
     }
   }
 
@@ -128,21 +123,7 @@ export class ActionExecutor {
   private applyAction(
     action: PuzzleAction,
     set: (fn: (state: PuzzleStateSlice) => Partial<PuzzleStateSlice>) => void
-  ): void {
-    const normalizeLegacyLine = (
-      element: LineElement,
-      fallbackTarget: LineElement['lineTarget']
-    ): LineElement => {
-      const lineTarget = element.lineTarget ?? fallbackTarget;
-      const normalized: LineElement = { ...element, lineTarget };
-      const normalizedId = normalized.edgeId && lineTarget
-        ? `${lineTarget}-${normalized.edgeId}`
-        : normalized.id;
-      return normalizedId && normalizedId !== normalized.id
-        ? { ...normalized, id: normalizedId }
-        : normalized;
-    };
-
+  ): PuzzleAction | null {
     switch (action.type) {
       case 'SET_OUTSIDE_CLUES':
       case 'EDIT_ROOM_BORDERS':
@@ -224,82 +205,22 @@ export class ActionExecutor {
         break;
 
       case 'ADD_EDGE':
-        set((state) => {
-          const line = normalizeLegacyLine(action.element, 'edge');
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [action.element.layer]: {
-                ...state.puzzle[action.element.layer],
-                lines: {
-                  ...state.puzzle[action.element.layer].lines,
-                  [line.id]: line,
-                },
-              },
-            },
-          };
-        });
-        break;
-
       case 'REMOVE_EDGE':
-        set((state) => {
-          const layer = action.element.layer;
-          const line = normalizeLegacyLine(action.element, 'edge');
-          const newLines = { ...state.puzzle[layer].lines };
-          delete newLines[line.id];
-          if (action.id !== line.id) {
-            delete newLines[action.id];
-          }
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [layer]: {
-                ...state.puzzle[layer],
-                lines: newLines,
-              },
-            },
-          };
-        });
-        break;
-
       case 'ADD_WALL':
-        set((state) => {
-          const line = normalizeLegacyLine(action.element, 'wall');
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [action.element.layer]: {
-                ...state.puzzle[action.element.layer],
-                lines: {
-                  ...state.puzzle[action.element.layer].lines,
-                  [line.id]: line,
-                },
-              },
-            },
-          };
+      case 'REMOVE_WALL': {
+        // A rejected add/remove must not create an inverse that deletes or
+        // resurrects an unrelated line on undo, including inside a batch.
+        let recorded: PuzzleAction | null = null;
+        set(state => {
+          const puzzle = applyLegacyLine(state.puzzle, action);
+          if (puzzle === state.puzzle) return {};
+          recorded = 'id' in action ? {
+            ...action, element: state.puzzle[action.element.layer].lines[action.id],
+          } : action;
+          return { puzzle };
         });
-        break;
-
-      case 'REMOVE_WALL':
-        set((state) => {
-          const layer = action.element.layer;
-          const line = normalizeLegacyLine(action.element, 'wall');
-          const newLines = { ...state.puzzle[layer].lines };
-          delete newLines[line.id];
-          if (action.id !== line.id) {
-            delete newLines[action.id];
-          }
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [layer]: {
-                ...state.puzzle[layer],
-                lines: newLines,
-              },
-            },
-          };
-        });
-        break;
+        return recorded;
+      }
 
       case 'ADD_NUMBER':
         set((state) => ({
@@ -497,10 +418,13 @@ export class ActionExecutor {
         }));
         break;
 
-      case 'BATCH':
-        action.actions.forEach(subAction => this.applyAction(subAction, set));
-        break;
+      case 'BATCH': {
+        const actions = action.actions.map(subAction => this.applyAction(subAction, set))
+          .filter((applied): applied is PuzzleAction => applied !== null);
+        return actions.length ? { ...action, actions } : null;
+      }
     }
+    return action;
   }
 }
 
