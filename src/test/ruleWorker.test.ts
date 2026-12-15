@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { InstalledProgram } from '../rule-kit/runtime';
+import fixture from '../../e2e/fixtures/shading-set.json';
+import { puzzleKitHost } from '../rule-kit/host';
+import { checkProgram } from '../rule-kit/programCheck';
+import { readRuleRuntime } from '../rule-kit/runtime';
+import { createProgramSession } from '../rule-kit/session';
 import { solveProgram } from '../rule-kit/worker';
 import { cancelBoardSolve, runBoardSolve } from '../rule-kit/useBoardSolver';
 import { createPuzzleStore } from '../store/puzzleStore';
@@ -95,4 +100,34 @@ it('enforces a time budget and does not launch for an already cancelled request'
   controller.abort();
   await expect(solveProgram(constraints, grid, createEmptyElements(), controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   expect(requests).toHaveLength(1);
+});
+
+it('keeps direct checks independent and rejects malformed, stale or mismatched replies', async () => {
+  const [program] = readRuleRuntime(fixture, puzzleKitHost).programs;
+  const store = createProgramSession(program, 'Chosen title', true).store;
+  const check = new AbortController(), judge = new AbortController();
+  const partial = checkProgram(program.constraints, store.getState(), 'check', check.signal);
+  const final = checkProgram(program.constraints, store.getState(), 'judge', judge.signal);
+  expect(requests[0].postMessage.mock.calls[0][0]).toMatchObject({ op: 'check', state: { shade: Array(9).fill(null) } });
+  expect(requests[1].postMessage.mock.calls[0][0]).toMatchObject({ op: 'judge', state: { shade: Array(9).fill(0) } });
+  check.abort();
+  requests[0].reply({ ok: true });
+  await expect(partial).rejects.toMatchObject({ name: 'AbortError' });
+  expect(requests[1].terminate).not.toHaveBeenCalled();
+  requests[1].reply({ solved: false });
+  await expect(final).resolves.toBe(false);
+  for (const invalid of [{ ok: false }, { solved: 1 }, { solved: true, error: 'stale' }, null]) {
+    const job = checkProgram(program.constraints, store.getState(), 'judge', judge.signal);
+    requests.at(-1)!.reply(invalid);
+    await expect(job).rejects.toThrow();
+  }
+  expect(requests.every(worker => worker.terminate.mock.calls.length === 1)).toBe(true);
+});
+
+it('never switches to a different preset solver after loading a file into a direct workspace', async () => {
+  const [program] = readRuleRuntime(fixture, puzzleKitHost).programs;
+  const store = setup();
+  await runBoardSolve(store, { schemaId: null, program });
+  expect(requests).toHaveLength(0);
+  expect(store.getState()).toMatchObject({ isSolverMode: false, isSolving: false, solverRequest: null });
 });

@@ -1,10 +1,17 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const shading = JSON.parse(readFileSync(new URL('./fixtures/shading-set.json', import.meta.url), 'utf8'));
 
 async function open(page: Page, rule = 'rule-0008') {
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=' + rule);
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  if (process.env.RULE_KIT_REQUIRE_DB) {
+    await expect(page.locator('.rule-db-status strong')).toHaveText('puzsq-rules');
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+  }
 }
 
 test('rule database opens a native board, returns to the list and reports tool gaps', async ({ page }) => {
@@ -169,4 +176,57 @@ test('an unresolved rule does not open an unrelated editor or a shared implement
   await first.click();
   await expect(page.locator('#rule-heading')).toBeVisible();
   await expect(page).not.toHaveURL(/rule=custom/);
+});
+
+test('a named shading set opens the Kit board and checks actual edits without a preset', async ({ page }, info) => {
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', async route => {
+    installed = true;
+    await route.fulfill({ json: shading });
+  });
+  // Exercise the real local worker. Neither an external DB nor its examples are required.
+  await open(page, shading.records[0].recordId);
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const tool = page.locator('[data-source=kit] [data-tool=neighbor-count]');
+  await tool.click();
+  await expect(page.locator('[data-source=engine] .is-linked')).toHaveCount(2);
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('Play example').click();
+  const grid = page.locator('.topology-grid-lines, .square-grid-lines').first();
+  await expect(grid).toBeVisible();
+  await expect(page.locator('iframe.program-board')).toHaveCount(0);
+  await expect(page.getByText('No preset selected', { exact: true })).toHaveCount(0);
+  const mark = async (row: number, col: number) => {
+    const box = (await grid.boundingBox())!;
+    const x = box.x + (col + .5) * box.width / 3, y = box.y + (row + .5) * box.height / 3;
+    if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const status = page.locator('.rule-board-tools [role=status]');
+  const check = async (action: string, result: string) => {
+    await button(action).click();
+    await expect(status).toHaveAttribute('data-result', result);
+  };
+  await check('Check progress', 'possible');
+  await button('White').click();
+  await mark(0, 0);
+  await expect(status).not.toHaveAttribute('data-result', 'possible');
+  await check('Check progress', 'conflict');
+  await button('Undo').click();
+  await check('Submit answer', 'incorrect');
+  await button('Black').click();
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    if (r !== 1 || c !== 1) await mark(r, c);
+  }
+  await check('Submit answer', 'correct');
+  await button('Editor').click();
+  await mark(0, 0);
+  await page.locator('.rule-board-tools').getByRole('button', { name: '?', exact: true }).click();
+  await expect(page.locator('#puzzle-canvas text').filter({ hasText: /^\?$/ }).first()).toBeVisible();
+  await button('Player').click();
+  await check('Submit answer', 'incorrect');
+  await button('Back to rules').click();
+  await page.locator('.rule-builtin button').first().click();
+  await expect(grid).toBeVisible();
+  await expect(page.locator('#puzzle-canvas text').filter({ hasText: /^8$/ })).toHaveCount(0);
 });
