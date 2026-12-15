@@ -36,3 +36,17 @@ it('loads only rule mappings and handles missing snapshots without exposing cred
   await expect(fetchRules(origin, signal)).rejects.toThrow('Invalid rule data');
   expect(() => importRows({ records: {} })).toThrow();
 });
+
+it('separates missing tools from missing solvers and unregistered schemas', () => {
+  const rows = localPresets().rows;
+  const gaps = rows.flatMap(row => row.changes);
+  expect(gaps.filter(change => change.kind === 'solver').map(change => change.pid).sort())
+    .toEqual(['kakuro', 'numlin', 'simplegako', 'sudoku']);
+  expect(gaps.filter(change => change.tool).map(change => [change.pid, change.tool])).toEqual([
+    ['yajilin', 'unused'], ['nurikabe', 'sea'], ['sudoku', 'region'], ['sudoku', 'unused'], ['kakuro', 'outside-sum'],
+  ]);
+  const [shikaku] = importRows({ source: 'native', id: 'shikaku', recordId: 'rule-0018', ja: ['例'], en: [],
+    editor: { tools: ['number'] }, player: { layers: ['border'] }, solver: { genre: 'shikaku' } });
+  expect(shikaku.binding).toBeNull();
+  expect(shikaku.changes[0]).toMatchObject({ pid: 'shikaku', kind: 'register' });
+});

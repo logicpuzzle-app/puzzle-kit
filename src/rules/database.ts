@@ -1,4 +1,4 @@
-import { listRulePresets, parseRuleCatalog, resolveRule, type RuleBinding, type RuleDocument } from '../lib/rule-kit';
+import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
 export interface RuleRow {
@@ -6,6 +6,7 @@ export interface RuleRow {
   id: string | null;
   binding: RuleBinding | null;
   doc: RuleDocument | null;
+  changes: RuleKitChange[];
 }
 
 export interface RuleSnapshot {
@@ -16,12 +17,15 @@ export interface RuleSnapshot {
 
 export function localPresets(): RuleSnapshot {
   return { source: 'local', rows: listRulePresets(puzzleKitHost).map(({ recordId, id, binding }) =>
-    ({ key: recordId, id, binding, doc: null })) };
+    ({ key: recordId, id, binding, doc: null, changes: ruleKitChanges(recordId, id, binding) })) };
 }
 
 export function importRows(input: unknown): RuleRow[] {
-  return parseRuleCatalog(input).map(doc =>
-    ({ key: doc.key, id: doc.id, doc, binding: resolveRule(doc, puzzleKitHost) }));
+  return parseRuleCatalog(input).map(doc => {
+    const binding = resolveRule(doc, puzzleKitHost);
+    const changes = doc.source === 'variant' || doc.puzzleSpecific ? [] : ruleKitChanges(doc.key, doc.id, binding);
+    return { key: doc.key, id: doc.id, doc, binding, changes };
+  });
 }
 
 export function engineOrigin(value: unknown, hostname: string) {
@@ -53,11 +57,12 @@ export function searchable(value: string) {
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
 }
 
-export function searchIndex({ doc, binding, key, id }: RuleRow, translate: (key: string) => string) {
+export function searchIndex({ doc, binding, key, id, changes }: RuleRow, translate: (key: string) => string) {
   return searchable([key, id, doc?.name, doc?.enName, doc?.record?.name, doc?.record?.ja, doc?.record?.en,
     ...(doc?.ja ?? []), ...(doc?.en ?? []), ...(doc?.editor?.tools ?? []), ...(doc?.player?.layers ?? []),
     ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
     binding?.schema.pid, binding?.schema.name, binding && translate(binding.schema.nameKey),
+    ...changes.flatMap(change => [change.pid, change.tool, translate('ruleDb.change.' + change.kind)]),
     ...(binding?.constraints.flatMap(({ rule }) => [rule.id, translate(rule.title), ...rule.pzpr?.checklist ?? []]) ?? []),
   ].filter(Boolean).join(' '));
 }
@@ -66,6 +71,8 @@ export const filters = {
   all: () => true,
   kit: (row: RuleRow) => !!row.binding,
   solver: (row: RuleRow) => !!row.binding?.solver,
+  changes: (row: RuleRow) => !!row.changes.length,
+  engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding,
   elements: (row: RuleRow) => row.doc?.source === 'elements',
   native: (row: RuleRow) => row.doc?.source === 'native',
   text: (row: RuleRow) => row.doc?.source === 'database' && !row.binding,
