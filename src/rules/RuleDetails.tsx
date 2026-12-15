@@ -48,7 +48,7 @@ export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: Det
   const schema = binding?.schema;
   const example = schema && hasRuleExample(schema.pid);
   const [active, setActive] = useState<{ key: string; refs: string[] } | null>(null);
-  const engineId = engine && doc?.id ? encodeURIComponent(doc.id) : null;
+  const engineId = engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
   const related = (refs: string[]) => !!active && refs.some(ref => active.refs.includes(ref));
   const toggle = (key: string, refs: string[]) => setActive(active?.key === key ? null : { key, refs });
 
@@ -226,6 +226,9 @@ export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: Det
             <dt>{t('ruleDb.player')}</dt><dd>{doc.player?.layers.join(', ')}</dd>
             <dt>{t('ruleDb.analyzer')}</dt><dd>{program ? t('ruleDb.bySet') : 'kgen / ' + doc.solver.genre}</dd>
           </dl>
+          {engine && doc?.id === 'custom' && doc.recordId && <div className="rule-buttons">
+            <EngineLink url={`${engine}/rules?g=${encodeURIComponent(doc.recordId)}`}>{t('ruleDb.analyze')}</EngineLink>
+          </div>}
           {engine && engineId && <div className="rule-buttons">
             <EngineLink url={`${engine}/edit/${engineId}`}>{t('ruleDb.edit')}</EngineLink>
             <EngineLink url={`${engine}/play?g=${engineId}&n=1`}>{t('ruleDb.play')}</EngineLink>

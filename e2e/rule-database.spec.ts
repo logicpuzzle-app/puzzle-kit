@@ -82,3 +82,17 @@ test('a text-only record opens a drawing board with manual review and no automat
   await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
   await expect(page.locator('#rule-heading')).toHaveText('Manual example');
 });
+
+test('an installed data-only set can edit its clues and solve its example', async ({ page }) => {
+  await open(page, 'rule-0026');
+  test.skip(await page.locator('[data-source=program]').count() === 0, 'Requires an installed runtime');
+  await expect(page.locator('#rule-heading')).toHaveText('Tapa');
+  await page.getByRole('button', { name: /[0-9]+ examples$/ }).click();
+  const frame = page.frameLocator('iframe.program-board');
+  await expect(frame.locator('#answer-mode')).toHaveAttribute('aria-pressed', 'true');
+  await frame.locator('#problem-mode').click();
+  await expect(frame.locator('[data-series="ring-runs"] input').first()).toBeVisible();
+  await frame.locator('#evaluation-mode').click();
+  await frame.locator('#analyze').click();
+  await expect(frame.locator('#evaluation-result')).toContainText('唯一解');
+});
