@@ -254,7 +254,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
       // doubleGap = strokeWidth * 2.5, total = strokeWidth * 3.5
       const totalLineWidth = isDoubleStyle ? strokeWidth * 3.5 : strokeWidth;
       const arrowSize = isDoubleStyle ? totalLineWidth * 3 : strokeWidth * 3;
-      const chainKey = chain.lines.map(l => l.line.id).join('-');
+      const chainKey = JSON.stringify(chain.lines.map(l => l.line.id));
 
       // Calculate arrow position(s) for directed lines
       const arrows: { points: string; cx: number; cy: number }[] = [];

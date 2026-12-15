@@ -897,7 +897,7 @@ export const FreeLineList: React.FC = () => {
             const isSelected = group.ids.every(id => highlightedLineIds.includes(id));
             return (
             <div
-              key={group.ids.join('-')}
+              key={JSON.stringify(group.ids)}
               className={`flex items-center justify-between p-1.5 rounded border cursor-pointer select-none ${
                 isSelected
                   ? 'bg-orange-100 border-orange-400'
