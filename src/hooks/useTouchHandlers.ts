@@ -41,6 +41,8 @@ interface UseTouchHandlersOptions {
   toolHandlers: ToolDispatchHandlers & {
     handleStraightLineEnd: (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
     resetFillModes: () => void;
+    finalizeLineSelection: () => void;
+    cancelLineSelection: () => void;
     handleNumberTool?: (point: Point, isRightClick: boolean, options?: { cellId?: string }) => void;
     handleTextTool?: (point: Point, isRightClick: boolean) => TextClickInfo | null;
   };
@@ -77,7 +79,6 @@ export function useTouchHandlers({
   gridHandlers,
   toolHandlers,
   directionalGesture,
-  drawStartPoint,
   setDrawStartPoint,
   setDrawStartPosition,
   setCurrentStrokeId,
@@ -134,6 +135,8 @@ export function useTouchHandlers({
     handleSolutionAreaTool,
     handleStraightLineEnd,
     resetFillModes,
+    finalizeLineSelection,
+    cancelLineSelection,
     handleNumberTool,
     handleTextTool,
   } = toolHandlers;
@@ -435,7 +438,7 @@ export function useTouchHandlers({
           const tool = toolSettings.currentTool;
           if (tool.startsWith('line')) {
             const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
-            if (allowedDirections.includes('straight') && drawStartPoint) {
+            if (allowedDirections.includes('straight')) {
               handleStraightLineEnd(point, false, false);
             }
           } else if (tool.startsWith('special-') && !(touchDuration > 500 && !touchState.isDragging)) {
@@ -445,6 +448,8 @@ export function useTouchHandlers({
         }
       }
 
+      if (cancelled || initialTouches > 1 || touchState.isPanning) cancelLineSelection();
+      else finalizeLineSelection();
       if (!touchState.isPanning) endHistoryGroup();
       if (cancelled) {
         for (const id of pointers.keys()) {
@@ -482,7 +487,8 @@ export function useTouchHandlers({
       getCanvasPoint,
       toolSettings.currentTool,
       toolSettings.lineDirections,
-      drawStartPoint,
+      finalizeLineSelection,
+      cancelLineSelection,
       handleStraightLineEnd,
       setCanvasState,
       endHistoryGroup,
