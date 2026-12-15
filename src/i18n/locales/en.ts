@@ -1501,5 +1501,6 @@ export const en = {
   'npgen.progressNote': 'Progress mode derives a new seed for each chunk, so its result can differ from generation without progress.',
   'npgen.runSolve': 'Solve / evaluate',
   'npgen.runGenerate': 'Generate',
+  'npgen.error.board': 'Use a complete square board with a single valid center digit per clue cell.',
   'npgen.error.size': 'NPGenerator supports square grids from size 2 to 25.',
 };

@@ -1,3 +1,5 @@
+import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import { createPuzzleStore } from '../store/puzzleStore';
 import { decompressFromBase64 } from 'lz-string';
 import { describe, expect, it } from 'vitest';
 import {
@@ -5,6 +7,7 @@ import {
   formatNpgenGrid,
   isStandardNineByNine,
   npgenResultToPuzzleState,
+  puzzleNumbersToGrid,
   parseNpgenGrid,
 } from '../npgen/puzzleAdapter';
 import type { NpgenEngineResult } from '../npgen/types';
@@ -162,4 +165,25 @@ describe('NPGenerator SudokuPad export', () => {
       'row-column-constraints',
     ]);
   });
+});
+
+it('round-trips NPGenerator slots through a board with misleading cell names and colliding boundary IDs', () => {
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  const scope = store.getState();
+  const result = { ...rectangularResult(2, 1, 2), problem: [1,2,0,1], blockLabels: [1,2,2,1] };
+  const puzzle = npgenResultToPuzzleState(result, true, scope);
+  expect(puzzle.problem.numbers['npgen-p-0'].cellId).toBe('a|b');
+  expect(puzzle.problem.numbers['npgen-p-1'].cellId).toBe('cell-0-0');
+  expect(puzzle.answer.numbers['npgen-a-2'].cellId).toBe('A');
+  expect(puzzleNumbersToGrid(puzzle, 2, scope)).toEqual(result.problem);
+  const lines = Object.values(puzzle.problem.lines);
+  expect(lines).toHaveLength(4);
+  for (const line of lines) {
+    const edge = scope.topology!.edges.get(line.edgeId!)!;
+    expect(line).toMatchObject({ from: edge.startVertex, fromType: 'vertex', to: edge.endVertex, toType: 'vertex' });
+  }
+  expect(() => puzzleNumbersToGrid(puzzle, 2, { ...scope, topology: null })).toThrow();
+  puzzle.problem.numbers['npgen-p-1'].cellId = 'cell-1-1';
+  expect(() => puzzleNumbersToGrid(puzzle, 2, scope)).toThrow();
 });

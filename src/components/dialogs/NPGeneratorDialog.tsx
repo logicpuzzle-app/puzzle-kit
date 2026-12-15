@@ -140,7 +140,13 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
       setError(t('npgen.error.size', 'NPGenerator supports square grids from size 2 to 25.'));
       return;
     }
-    const values = puzzleNumbersToGrid(state.puzzle, size);
+    let values: number[];
+    try {
+      values = puzzleNumbersToGrid(state.puzzle, size, state);
+    } catch {
+      setError(t('npgen.error.board'));
+      return;
+    }
     const [blockWidth, blockHeight] = factorPair(size);
     updateOptions({ size, blockWidth, blockHeight });
     setProblemGrid(values);
@@ -273,7 +279,7 @@ export const NPGeneratorDialog: React.FC<NPGeneratorDialogProps> = ({
     } else {
       nextState.setGrid({ gridStyle: 'normal', frameStyle: 'thick' });
     }
-    store.setState({ puzzle: npgenResultToPuzzleState(result, includeSolution) });
+    store.setState({ puzzle: npgenResultToPuzzleState(result, includeSolution, store.getState()) });
     store.getState().setActiveLayer(includeSolution ? 'answer' : 'problem');
     store.getState().historyManager.clear();
     onClose();
