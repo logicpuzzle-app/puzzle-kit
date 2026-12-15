@@ -1,7 +1,26 @@
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
-import type { GridTopology, TopologyCell, TopologyVertex, TopologyEdge } from '../../utils/gridTopology';
+import type { GridTopology, TopologyVertex, TopologyEdge } from '../../utils/gridTopology';
 import type { GridConfig } from '../../types';
+
+// Helper to check if an edge is between outboard cells only
+const isOutboardOnlyEdge = (topology: GridTopology, edge: TopologyEdge): boolean => {
+  const adjacentCells = edge.adjacentCells;
+  if (adjacentCells.length === 0) return true;
+  return adjacentCells.every(cellId => {
+    const cell = topology.cells.get(cellId);
+    return cell?.outboard === true;
+  });
+};
+
+// Helper to check if an edge is a boundary between outboard and normal cells
+const isOutboardBoundaryEdge = (topology: GridTopology, edge: TopologyEdge): boolean => {
+  const adjacentCells = edge.adjacentCells;
+  if (adjacentCells.length !== 2) return false;
+  const [cell1, cell2] = adjacentCells.map(id => topology.cells.get(id));
+  if (!cell1 || !cell2) return false;
+  return (cell1.outboard === true) !== (cell2.outboard === true);
+};
 
 interface TopologyGridProps {
   topology?: GridTopology | null;
@@ -85,27 +104,6 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     return polygons;
   }, [topology, backgroundColor, outboardBackgroundColor]);
 
-  // Helper to check if an edge is between outboard cells only
-  const isOutboardOnlyEdge = (edge: TopologyEdge): boolean => {
-    if (!topology) return false;
-    const adjacentCells = edge.adjacentCells;
-    if (adjacentCells.length === 0) return true;
-    return adjacentCells.every(cellId => {
-      const cell = topology.cells.get(cellId);
-      return cell?.outboard === true;
-    });
-  };
-
-  // Helper to check if an edge is a boundary between outboard and normal cells
-  const isOutboardBoundaryEdge = (edge: TopologyEdge): boolean => {
-    if (!topology) return false;
-    const adjacentCells = edge.adjacentCells;
-    if (adjacentCells.length !== 2) return false;
-    const [cell1, cell2] = adjacentCells.map(id => topology.cells.get(id));
-    if (!cell1 || !cell2) return false;
-    return (cell1.outboard === true) !== (cell2.outboard === true);
-  };
-
   // Render grid lines (edges)
   const gridLines = useMemo(() => {
     if (!topology || !showGrid) return null;
@@ -142,10 +140,10 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
         if (hiddenEdges.has(edgeId)) continue;
 
         // Skip edges that are only between outboard cells
-        if (isOutboardOnlyEdge(edge)) continue;
+        if (isOutboardOnlyEdge(topology, edge)) continue;
 
         // Skip outboard boundary edges (they will be drawn as frame)
-        if (isOutboardBoundaryEdge(edge)) continue;
+        if (isOutboardBoundaryEdge(topology, edge)) continue;
 
         const startVertex = topology.vertices.get(edge.startVertex);
         const endVertex = topology.vertices.get(edge.endVertex);
@@ -184,8 +182,8 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
       // Draw frame for:
       // 1. True boundary edges (edge of the entire grid) that don't touch only outboard cells
       // 2. Edges between outboard and normal cells (logical boundary)
-      const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(edge);
-      const isLogicalBoundary = isOutboardBoundaryEdge(edge);
+      const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(topology, edge);
+      const isLogicalBoundary = isOutboardBoundaryEdge(topology, edge);
 
       if (isTrueBoundary || isLogicalBoundary) {
         const startVertex = topology.vertices.get(edge.startVertex);
@@ -213,8 +211,8 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
       const offset = 3;
 
       for (const [edgeId, edge] of topology.edges) {
-        const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(edge);
-        const isLogicalBoundary = isOutboardBoundaryEdge(edge);
+        const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(topology, edge);
+        const isLogicalBoundary = isOutboardBoundaryEdge(topology, edge);
 
         if (isTrueBoundary || isLogicalBoundary) {
           const startVertex = topology.vertices.get(edge.startVertex);

@@ -138,7 +138,6 @@ type DirectionalClueLayerProps = {
 
 export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
   layer,
-  arrowStyle = 'polygon'
 }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology } = useCanvasRenderState();
   const highlightOutput = useHighlightOutput();
@@ -259,7 +258,7 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
       }
     });
     return nodes;
-  }, [isVisible, puzzle, layer, grid, arrowStyle, useTopology, topology, textStyleMap, textColor]);
+  }, [isVisible, puzzle, layer, grid, useTopology, topology, textStyleMap, textColor]);
 
   if (!elements) return null;
   return <g className={`directional-clue-layer ${layer}`}>{elements}</g>;
