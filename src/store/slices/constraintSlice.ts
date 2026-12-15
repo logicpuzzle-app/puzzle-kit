@@ -61,7 +61,8 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
         // A mode switch or an explicit selection may have already superseded this restore.
         setTimeout(() => {
           const current = get();
-          if (current.constraintSubCategory === category && current.savedInputModes[category] === savedMode) {
+          if (current.showConstraintLayer && current.currentSchemaId && current.currentSchemaId !== '__custom__' &&
+              current.constraintSubCategory === category && current.savedInputModes[category] === savedMode) {
             setInputMode(savedMode);
           }
         }, 0);

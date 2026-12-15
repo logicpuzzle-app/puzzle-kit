@@ -6,7 +6,28 @@ export type RuleGroup = 'actions' | 'tools' | 'rules';
 export type RuleValue = string | RulePredicate;
 export type RuleRefs = Partial<Record<RuleLanguage, string[][]>>;
 
+export const drawingKinds = ['lines', 'objects', 'boundaries', 'shaded-cells', 'numbers', 'letters', 'rule-or-answer'] as const;
+const drawingTargets = ['cell', 'edge', 'vertex', 'region', 'rule', 'answer', 'half-cell'] as const;
+
+export interface DrawingHint {
+  writes: typeof drawingKinds[number];
+  targets: (typeof drawingTargets[number])[];
+  grid?: 'hex';
+}
+
+function readDrawing(value: unknown): DrawingHint | undefined {
+  if (value === undefined) return;
+  check(object(value), 'record.drawing');
+  const writes = drawingKinds.find(kind => kind === value.writes);
+  const { targets, grid } = value;
+  check(writes && strings(targets) && unique(targets) && (grid === undefined || grid === 'hex'), 'record.drawing');
+  const known = drawingTargets.filter(target => targets.includes(target));
+  check(known.length === targets.length, 'record.drawing.targets');
+  return { writes, targets: known, grid };
+}
+
 export interface RuleRecord {
+  drawing?: DrawingHint;
   id: string;
   name: string;
   ja: string | null;
@@ -148,7 +169,7 @@ function readRecord(value: unknown, recordId: string | undefined, elements: Rule
       refs[lang] = lines.map(line => readRefs(line, byRef));
     }
   }
-  return { id: recordId, name, ja, en, fetchedAt, corpusHash, schemaVersion, refs };
+  return { id: recordId, name, ja, en, fetchedAt, corpusHash, schemaVersion, refs, drawing: readDrawing(value.drawing) };
 }
 
 function readProgram(input: unknown, tools: string[], layers: string[], elements: RuleElement[]) {

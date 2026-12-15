@@ -1,3 +1,4 @@
+import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import type { ConstraintSchema } from '../constraints/types';
 import { rectangularBoard } from '../constraints/helpers/rectangularBoard';
@@ -84,3 +85,21 @@ export function createRuleSession(schema: ConstraintSchema, example = false) {
 }
 
 export type RuleSession = ReturnType<typeof createRuleSession>;
+
+/** A separate store per definition, with no automatic solver or checker. */
+export function createDrawingSession(manual: DrawingSet) {
+  const { useStore: store } = createPuzzleStore();
+  const state = store.getState();
+  state.newPuzzle({ rows: 8, cols: 8, gridType: manual.grid });
+  const next = store.getState();
+  next.setCurrentSchemaId(null);
+  for (const layer of ['problem', 'answer'] as const) {
+    const [tool, category] = drawingTools[manual.inputs[layer]];
+    next.setSavedNormalToolSettings(layer, tool, category);
+  }
+  next.setActiveLayer('problem');
+  next.historyManager.clear();
+  return { store, modals: createModalStore(), schema: null, manual, example: false };
+}
+
+export type DrawingSession = ReturnType<typeof createDrawingSession>;
