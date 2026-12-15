@@ -1,3 +1,4 @@
+import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
 /**
  * Shared utilities for tool handlers
  * Centralizes common logic for auto mode detection, target finding, and number handling
@@ -298,32 +299,14 @@ export interface SymbolMetadata {
   };
 }
 
-/** Single-direction arrow symbols that use rotation */
-export const SINGLE_DIRECTION_ARROWS = [
-  'arrow_N',
-  'arrow_B',
-  'arrow_S',
-  'arrow_Short',
-  'arrow_GP',
-  'arrow_double',
-  'triangle',
-  'triangle-filled',
-] as const;
-
-/** Multi-direction arrow symbols that use directions array */
-export const MULTI_DIRECTION_ARROWS = [
-  'arrow_cross',
-  'arrow_eight',
-  'arrow_fourtip',
-  'arrow_fouredge',
-] as const;
+export { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS };
 
 /**
  * Get metadata for a symbol type
  */
 export function getSymbolMetadata(symbolType: string): SymbolMetadata {
   // Check if single direction arrow
-  if ((SINGLE_DIRECTION_ARROWS as readonly string[]).includes(symbolType)) {
+  if (SINGLE_DIRECTION_ARROWS.includes(symbolType)) {
     return {
       type: symbolType,
       category: 'arrow',
@@ -335,7 +318,7 @@ export function getSymbolMetadata(symbolType: string): SymbolMetadata {
   }
 
   // Check if multi direction arrow
-  if ((MULTI_DIRECTION_ARROWS as readonly string[]).includes(symbolType)) {
+  if (MULTI_DIRECTION_ARROWS.includes(symbolType)) {
     return {
       type: symbolType,
       category: 'arrow',

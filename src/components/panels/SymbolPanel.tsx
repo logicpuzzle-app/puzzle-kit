@@ -1,3 +1,4 @@
+import { directionMode } from '../../utils/directionSymbols';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -601,18 +602,16 @@ interface SymbolPanelProps {
   filterArrowMode?: 'single' | 'multi';
 }
 
-// Define which arrow symbols are single-direction vs multi-direction
-const SINGLE_DIRECTION_ARROWS = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-const MULTI_DIRECTION_ARROWS = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
 export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filterArrowMode }) => {
   const { t, i18n } = useTranslation();
-  const { toolSettings, setTool } = usePuzzleStore();
+  const { toolSettings, setTool, setToolSettings } = usePuzzleStore();
   const [searchQuery, setSearchQuery] = useState('');
   const rotation = toolSettings.symbolRotation;
 
   const handleSymbolClick = (symbolId: string) => {
     setTool(`symbol-${symbolId}` as ToolType, 'symbol');
+    // Triangles also appear in the ordinary icon palette. Keep the source picker active.
+    if (filterArrowMode) setToolSettings({ symbolSubMode: 'direction' });
   };
 
   const currentSymbol = toolSettings.currentTool.startsWith('symbol-')
@@ -645,10 +644,9 @@ export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filter
 
     // Apply arrow mode filtering for arrows category
     if (filterArrowMode && filterCategory === 'arrows') {
-      const allowedSymbols = filterArrowMode === 'single' ? SINGLE_DIRECTION_ARROWS : MULTI_DIRECTION_ARROWS;
       categories = categories.map(category => ({
         ...category,
-        symbols: category.symbols.filter(symbol => allowedSymbols.includes(symbol.id))
+        symbols: category.symbols.filter(symbol => directionMode(symbol.id) === filterArrowMode)
       }));
     }
 
