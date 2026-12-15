@@ -1,0 +1,422 @@
+{
+  "issue": 191,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/test/isometricEditedExtent.test.ts",
+    "src/types/hexPoint.ts",
+    "src/types/point.ts",
+    "src/types/pyramidPoint.ts",
+    "src/types/triPoint.ts",
+    "src/utils/hexGridUtils.ts",
+    "src/utils/topology/converter.ts",
+    "src/utils/topology/mergeSplit.ts",
+    "src/utils/topology/regular/triangle.ts",
+    "src/utils/topology/resize.ts",
+    "src/utils/topology/retainedEdits.ts",
+    "src/utils/topology/special/isometric.ts",
+    "src/utils/topology/special/penroseP3.ts",
+    "src/utils/topology/tilings/trihexagonal.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/test/isometricEditedExtent.test.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 17,
+            "column": 21,
+            "severity": 2,
+            "message": "'_before' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 18,
+            "column": 21,
+            "severity": 2,
+            "message": "'_after' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/types/hexPoint.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 180,
+            "column": 13,
+            "severity": 2,
+            "message": "'xOffset' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 224,
+            "column": 13,
+            "severity": 2,
+            "message": "'isOddRow' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 230,
+            "column": 15,
+            "severity": 2,
+            "message": "'vx' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 231,
+            "column": 15,
+            "severity": 2,
+            "message": "'vy' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/types/point.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 397,
+            "column": 30,
+            "severity": 2,
+            "message": "'ny0' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/types/pyramidPoint.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 111,
+            "column": 9,
+            "severity": 2,
+            "message": "'pyramidCenterX' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 228,
+            "column": 11,
+            "severity": 2,
+            "message": "'rowOffsetX' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/types/triPoint.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 410,
+            "column": 3,
+            "severity": 2,
+            "message": "'nx' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 411,
+            "column": 3,
+            "severity": 2,
+            "message": "'ny' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/hexGridUtils.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 183,
+            "column": 17,
+            "severity": 2,
+            "message": "'cols' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 224,
+            "column": 17,
+            "severity": 2,
+            "message": "'cols' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 285,
+            "column": 27,
+            "severity": 2,
+            "message": "'outerPadding' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 286,
+            "column": 11,
+            "severity": 2,
+            "message": "'width' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 286,
+            "column": 18,
+            "severity": 2,
+            "message": "'height' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/converter.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 16,
+            "column": 3,
+            "severity": 2,
+            "message": "'applyIsometricTransform' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/mergeSplit.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 7,
+            "column": 10,
+            "severity": 2,
+            "message": "'sortVerticesClockwise' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/regular/triangle.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 25,
+            "column": 5,
+            "severity": 2,
+            "message": "'cols' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/resize.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 29,
+            "severity": 2,
+            "message": "'TopologyCell' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 43,
+            "severity": 2,
+            "message": "'TopologyVertex' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 59,
+            "severity": 2,
+            "message": "'TopologyEdge' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 152,
+            "column": 9,
+            "severity": 2,
+            "message": "'totalRows' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 153,
+            "column": 9,
+            "severity": 2,
+            "message": "'totalCols' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/retainedEdits.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 43,
+            "column": 38,
+            "severity": 2,
+            "message": "'_base' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 43,
+            "column": 58,
+            "severity": 2,
+            "message": "'_groups' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/special/isometric.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 43,
+            "column": 39,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 49,
+            "column": 36,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 55,
+            "column": 36,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 82,
+            "column": 43,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 85,
+            "column": 40,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 88,
+            "column": 40,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 272,
+            "column": 41,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 277,
+            "column": 38,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 282,
+            "column": 38,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/special/penroseP3.ts",
+        "diagnostics": [
+          {
+            "ruleId": "prefer-const",
+            "line": 145,
+            "column": 9,
+            "severity": 2,
+            "message": "'yco' is never reassigned. Use 'const' instead."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/topology/tilings/trihexagonal.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 36,
+            "severity": 2,
+            "message": "'regularPolygonVertices' is defined but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 37,
+    "warnings": 0,
+    "sha256": "965cc015a8e252a3e665dd6d11074f358ba0926ea3d66778f345750735c433fa"
+  },
+  "after": {
+    "commit": "6f37dfee6207cdd5918cdc1956cf2f981b813793",
+    "entries": [
+      {
+        "file": "src/test/isometricEditedExtent.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/types/hexPoint.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/types/point.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/types/pyramidPoint.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/types/triPoint.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/hexGridUtils.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/converter.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/mergeSplit.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/regular/triangle.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/resize.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/retainedEdits.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/special/isometric.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/special/penroseP3.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/topology/tilings/trihexagonal.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "251dbcae9751c243bb823a80838f39315418b40f211ee0305035821a632c9a25"
+  },
+  "browser": "159.0.8154.59"
+}
