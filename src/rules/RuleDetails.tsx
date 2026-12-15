@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Pencil, Play } from 'lucide-react';
-import type { RuleElement, RuleLanguage } from '../lib/rule-kit';
+import { ExternalLink, Pencil, Play, SlidersHorizontal } from 'lucide-react';
+import type { ProgramStart } from './ProgramWorkspace';
+import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '../lib/rule-kit';
+import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import type { RuleRow } from './database';
 import { RuleChangeSummary } from './RuleChanges';
@@ -13,6 +15,7 @@ interface DetailProps {
   engine: string | null;
   lang: RuleLanguage;
   onOpen: (mode: BoardMode, example?: boolean) => void;
+  onProgram: (start: ProgramStart) => void;
 }
 
 function elementName({ value }: RuleElement) {
@@ -27,9 +30,20 @@ function EngineLink({ url, children }: { url: string; children: ReactNode }) {
   </a>;
 }
 
-export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
+export function RuleDetails({ row, title, engine, lang, onOpen, onProgram }: DetailProps) {
   const { t } = useTranslation();
-  const { doc, binding } = row;
+  const { doc, binding, program } = row;
+  const set = program && { name: title, constraints: program.constraints };
+  const cs = doc?.solver?.constraints ?? [];
+  const memberLabels = cs.map(constraintLabel);
+  const memberRefs = cs.map((c, i) => {
+    const ref = '/constraints/' + i;
+    const element = doc?.elements.find(e =>
+      (c.type === 'tool' && e.group === 'tools' && e.value === c.tool) ||
+      (c.type === 'action' && e.group === 'actions' && e.value === c.action) ||
+      (c.type === 'rule' && e.group === 'rules' && sameElement(e.value, c.rule)));
+    return element ? [ref, element.ref] : [ref];
+  });
   const record = doc?.record;
   const schema = binding?.schema;
   const example = schema && hasRuleExample(schema.pid);
@@ -64,7 +78,27 @@ export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
           {schema && <code>Puzzle Kit / {schema.pid}</code>}
         </div>
       </div>
-      {binding && <div className="rule-buttons">
+      {set && program ? <div className="rule-buttons">
+        <button type="button" className="btn-office-primary"
+          onClick={() => onProgram({ set, mode: 'problem' })}>
+          <Pencil size={15} aria-hidden />{t('ruleDb.createSet')}
+        </button>
+        <button type="button" className="btn-office" onClick={() => onProgram({ set, mode: 'answer' })}>
+          <Play size={15} aria-hidden />{t('ruleDb.playSet')}
+        </button>
+        {program.examples.base > 0 && <button type="button" className="btn-office"
+          onClick={() => onProgram({ set, mode: 'answer', example: 1 })}>
+          {t('ruleDb.examples', { count: program.examples.base + program.examples.variants })}
+        </button>}
+        <button type="button" className="btn-office"
+          onClick={() => onProgram({ set, mode: 'problem', customize: true })}>
+          <SlidersHorizontal size={15} aria-hidden />{t('ruleDb.customize')}
+        </button>
+      </div> : null}
+    </div>
+    {binding && <div className="rule-builtin">
+      <span>{t('ruleDb.builtin')}</span>
+      <div className="rule-buttons">
         <button type="button" className="btn-office-primary" onClick={() => onOpen('edit')}>
           <Pencil size={15} aria-hidden />{t('ruleDb.edit')}
         </button>
@@ -74,11 +108,12 @@ export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
         {example && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
           {t('ruleDb.example')}
         </button>}
-      </div>}
-    </div>
+      </div>
+    </div>}
     <RuleChangeSummary changes={row.changes} />
     {active && <div className="rule-selection">
-      <span>{doc?.elements.filter(e => active.refs.includes(e.ref)).map(elementName).join(' / ')}</span>
+      <span>{[...new Set([...doc?.elements.filter(e => active.refs.includes(e.ref)).map(elementName) ?? [],
+        ...memberLabels.filter((_, i) => active.refs.includes('/constraints/' + i))])].join(' / ')}</span>
       <button type="button" onClick={() => setActive(null)}>{t('ruleDb.detail')}</button>
     </div>}
     <div className={doc && (schema || doc.id) ? 'rule-detail-columns' : 'rule-detail-single'}>
@@ -90,7 +125,8 @@ export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
         </section>}
         {doc.source !== 'database' && <section className="rule-section" data-source="engine">
           <h3>{t(doc.source === 'elements' ? 'ruleDb.generated' : 'ruleDb.implementation')}</h3>
-          {lines('doc', doc[lang], doc.itemRefs)}
+          {lines('doc', doc[lang], doc[lang].map((_, i) =>
+            [...doc.itemRefs[i] ?? [], ...doc.constraintRefs?.[lang]?.[i] ?? []]))}
           {lang === 'ja' && doc.variants.map((v, i) => <p key={i}><strong>{v.name}</strong> {v.description}</p>)}
         </section>}
         {record && <details className="rule-provenance">
@@ -100,6 +136,21 @@ export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
         </details>}
       </div>}
       <div>
+        {!!cs.length && <section className="rule-section" data-source="program">
+          <h3>{t('ruleDb.members', { count: cs.length })}</h3>
+          {cs.map((constraint, i) => {
+            const ref = '/constraints/' + i;
+            const linked = doc?.constraintRefs?.[lang]?.flatMap((refs, n) => refs.includes(ref) ? [n + 1] : []) ?? [];
+            return <button key={ref} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
+              data-ref={ref} aria-pressed={active?.key === ref} onClick={() => toggle(ref, memberRefs[i])}>
+              <span>{t('ruleDb.' + (constraint.type === 'action' ? 'actions' :
+                constraint.type === 'output' ? 'layer' : scopeOf(constraint)))}</span>
+              <code>{memberLabels[i]}</code>
+              {!!linked.length && <span>{t('ruleDb.line', { numbers: linked.join(lang === 'ja' ? '・' : ', ') })}</span>}
+            </button>;
+          })}
+          {program && <p className="rule-note">{t('ruleDb.exampleCount', program.examples)}</p>}
+        </section>}
         {binding && schema && <section className="rule-section" data-source="kit">
           <h3>{t('ruleDb.kitRules')}</h3>
           {!!binding.tools.length && <details className="rule-tool-links">
@@ -162,14 +213,14 @@ export function RuleDetails({ row, title, engine, lang, onOpen }: DetailProps) {
           <dl className="rule-targets">
             <dt>{t('ruleDb.editor')}</dt><dd>{doc.editor?.tools.join(', ') || '—'}</dd>
             <dt>{t('ruleDb.player')}</dt><dd>{doc.player?.layers.join(', ')}</dd>
-            <dt>{t('ruleDb.analyzer')}</dt><dd>kgen / {doc.solver.genre}</dd>
+            <dt>{t('ruleDb.analyzer')}</dt><dd>{program ? t('ruleDb.bySet') : 'kgen / ' + doc.solver.genre}</dd>
           </dl>
           {engine && engineId && <div className="rule-buttons">
             <EngineLink url={`${engine}/edit/${engineId}`}>{t('ruleDb.edit')}</EngineLink>
             <EngineLink url={`${engine}/play?g=${engineId}&n=1`}>{t('ruleDb.play')}</EngineLink>
             <EngineLink url={`${engine}/rules?g=${engineId}`}>{t('ruleDb.analyze')}</EngineLink>
           </div>}
-          {!binding && <p className="rule-note">{t('ruleDb.noKit')}</p>}
+          {!binding && !program && <p className="rule-note">{t('ruleDb.noKit')}</p>}
         </section>}
         {doc?.source === 'database' && !binding && <p className="rule-note">{t('ruleDb.text')} · {t('ruleDb.noKit')}</p>}
       </div>

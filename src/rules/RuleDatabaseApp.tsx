@@ -7,6 +7,8 @@ import { useRuleDatabase } from './useRuleDatabase';
 import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
+import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
+import type { RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -22,6 +24,8 @@ export default function RuleDatabaseApp() {
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
   const [board, setBoard] = useState<{ session: RuleSession; mode: BoardMode } | null>(null);
+  const [program, setProgram] = useState<ProgramStart | null>(null);
+  const drafts = useRef(new Map<string, RuntimeDraft>());
   const sessions = useRef(new Map<string, RuleSession>());
   const results = useRef<HTMLUListElement>(null);
   const upload = useRef<HTMLInputElement>(null);
@@ -50,7 +54,7 @@ export default function RuleDatabaseApp() {
   useEffect(() => {
     const active = results.current?.querySelector('button[aria-current="true"]');
     active?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected, expanded, board, report]);
+  }, [selected, expanded, board, report, program]);
 
   function showReport(next: boolean) {
     setReport(next);
@@ -100,14 +104,22 @@ export default function RuleDatabaseApp() {
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });
   }
+  function openProgram(start: ProgramStart) {
+    opener.current = document.activeElement as HTMLElement;
+    setProgram(start);
+  }
+
   function closeBoard() {
+    setProgram(null);
     setBoard(null);
     requestAnimationFrame(() => opener.current?.focus());
   }
 
   return <>
     {board && <RuleWorkspace session={board.session} initialMode={board.mode} onClose={closeBoard} />}
-    <div className="rule-db" hidden={!!board} lang={lang}>
+    {program && snapshot.runtime && <ProgramWorkspace start={program} runtime={snapshot.runtime}
+      drafts={drafts} onClose={closeBoard} />}
+    <div className="rule-db" hidden={!!board || !!program} lang={lang}>
       <header className="rule-db-bar">
         <a href="/" className="rule-home" title={t('ruleDb.home')} aria-label={t('ruleDb.home')}>
           <Home size={17} aria-hidden /><span>Puzzle Kit</span>
@@ -137,8 +149,9 @@ export default function RuleDatabaseApp() {
       </header>
       <div className="rule-db-status" role="status">
         {busy ? t('ruleDb.loading') : <>
-          <strong>{snapshot.source === 'engine' ? 'puzsq-rules' : snapshot.filename ?? t('ruleDb.local')}</strong>
+          <strong>{snapshot.source === 'engine' ? 'puzsq-rules' : snapshot.filename ?? t(snapshot.source === 'bundle' ? 'ruleDb.bundle' : 'ruleDb.local')}</strong>
           <span>{t('ruleDb.total', { count: rows.length })}</span>
+          {snapshot.runtime && <span>{t('ruleDb.installed', { count: rows.filter(filters.program).length })}</span>}
           {record && <span title={record.corpusHash}>
             {t('ruleDb.date', { date: new Date(record.fetchedAt).toLocaleDateString(lang) })}</span>}
           {snapshot.source === 'local' && !error && <span>{t('ruleDb.standalone')}</span>}
@@ -183,7 +196,7 @@ export default function RuleDatabaseApp() {
                   <button type="button" aria-current={active || undefined} tabIndex={active ? 0 : -1}
                     onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
                     <span>{title(row)}</span>
-                    {row.binding && <small>Puzzle Kit</small>}
+                    {(row.binding || row.program) && <small>{row.program ? t('ruleDb.setBadge') : 'Puzzle Kit'}</small>}
                     <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
                   </button>
                 </li>;
@@ -192,7 +205,7 @@ export default function RuleDatabaseApp() {
           </div>
         </nav>
         {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
-          row={selected} title={title(selected)} lang={lang} onOpen={openBoard}
+          row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
           engine={snapshot.source === 'engine' ? origin : null} />
           : <div className="rule-empty">
             <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>

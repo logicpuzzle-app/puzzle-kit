@@ -188,3 +188,59 @@
 .rule-tool-links dl > div { @apply grid grid-cols-2 gap-2 border-t border-office-bg py-2; }
 .rule-tool-links code { @apply mt-1 block text-office-text-secondary; }
 .rule-tool-links strong { @apply text-amber-900; }
+
+.rule-builtin {
+  @apply flex flex-wrap items-center gap-3 border-b border-office-border px-6 py-2;
+}
+.rule-builtin > span { @apply text-xs text-office-text-secondary; }
+.rule-program { background: #faf9f5; }
+.program-name { overflow-wrap: anywhere; }
+.program-layout { display: flex; flex: 1; min-height: 0; }
+.program-board { width: 100%; min-width: 0; flex: 1; border: 0; }
+.program-pager { @apply ml-auto flex flex-wrap items-center gap-1; }
+.program-pager input { width: 4.75rem; }
+.program-pager button[aria-pressed="true"], .rule-program .rule-workspace-bar > button[aria-pressed="true"] {
+  @apply border-office-accent text-office-accent;
+  background: #eaf3fc;
+}
+.program-status { @apply bg-white px-4 py-1 text-xs text-office-text-secondary; }
+.program-editor {
+  @apply flex min-h-0 flex-col border-r border-office-border bg-white;
+  width: min(400px, 38vw);
+  overflow-wrap: anywhere;
+}
+.program-editor-head, .program-editor footer { @apply border-office-border px-4 py-2; }
+.program-editor-head { @apply flex items-center justify-between border-b; }
+.program-editor h2, .program-editor h3, .program-editor summary { @apply font-semibold; }
+.program-editor footer { @apply border-t; }
+.program-editor footer p { @apply mb-2 text-xs; }
+.program-scroll { @apply flex-1 overflow-y-auto px-4 py-3; }
+.program-editor fieldset { min-width: 0; }
+.program-editor fieldset[disabled] { opacity: .6; }
+.program-editor :is(input, select) { min-height: 32px; width: 100%; }
+.program-editor label { @apply mb-2 flex flex-col gap-1 text-xs; }
+.program-editor :is(input, select, button) { @apply text-sm; }
+.condition-form, .program-join { @apply my-3 border-l-2 border-office-accent pl-3; }
+.condition-range { @apply grid grid-cols-2 gap-2; }
+.condition-form button { @apply inline-flex items-center gap-1; }
+.program-section { @apply my-3 border-t border-office-border pt-3; }
+.program-section summary { cursor: pointer; }
+.program-section ol { @apply mt-2 list-decimal pl-5 leading-relaxed; }
+.program-section li + li { @apply mt-1; }
+.program-members { @apply mt-2; }
+.program-members li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  @apply items-center gap-2 text-xs;
+}
+.program-members span, .program-members small { @apply block text-office-text-secondary; }
+.program-members button { @apply rounded p-1 hover:bg-office-bg; }
+.program-editor textarea { @apply my-2 w-full rounded border border-office-border p-2 font-mono text-xs; }
+.program-editor button:disabled { @apply cursor-default opacity-50; }
+
+@media (max-width: 850px) {
+  .program-editor { width: 100%; border-right: 0; }
+  .program-editor + .program-board { display: none; }
+  .program-pager { width: 100%; margin-left: 0; }
+  .program-pager > button { padding-inline: 7px; }
+}
