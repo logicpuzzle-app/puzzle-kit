@@ -196,18 +196,20 @@ function EditApp() {
     setSolverError(null);
     setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
 
+    const request = store.getState().solverRequest;
     try {
       const view = workerBoard(store.getState());
       const manager = useSolverKit ? solverWorkerManager : cspuzWorkerManager;
       const result = await manager.solve(currentSchemaId, view.grid, view.problem);
       const current = store.getState();
-      if (!current.isSolving) return;
+      if (!request || current.solverRequest !== request) return;
       if (!view.matches(current)) {
         setSolving(false);
         return;
       }
       enterSolverMode(view.result(result));
     } catch (error) {
+      if (!request || store.getState().solverRequest !== request) return;
       if (error instanceof CspuzSolverCancelledError || error instanceof SolverCancelledError) {
         return;
       }

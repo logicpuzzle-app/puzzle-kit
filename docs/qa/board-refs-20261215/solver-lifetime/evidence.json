@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "solver-lifetime",
+  "before": {
+    "commit": "3302342d9bd85563722983bba0f0d479de69f866",
+    "observed": {
+      "active": true,
+      "lines": 1
+    },
+    "sha256": "351ea8796e744953f784b08d311b15441b8271dabd131f15ebb0310190d4555f"
+  },
+  "after": {
+    "commit": "0017d1b16793bd0584d68b1c0ccc92d51041277d",
+    "observed": {
+      "active": false,
+      "lines": 0
+    },
+    "sha256": "96b2732b5f96834c4ff045c5b728496428ae82a722cb018de0b5925fbf627ea3"
+  }
+}

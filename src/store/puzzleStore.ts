@@ -21,7 +21,7 @@ import { createHistorySlice } from './slices/historySlice';
 import { createTrialSlice } from './slices/trialSlice';
 import { createPuzzleIOSlice } from './slices/puzzleIOSlice';
 import { createCursorSlice } from './slices/cursorSlice';
-import { createSolverSlice } from './slices/solverSlice';
+import { createSolverSlice, syncSolverInput } from './slices/solverSlice';
 import { ActionExecutor, actionExecutor } from './actionExecutor';
 import { HistoryManager, historyManager } from './historyManager';
 import { PersistenceManager, persistenceManager } from './persistence';
@@ -47,7 +47,8 @@ const buildPuzzleStore = (
       if (replace) {
         rawSet(partial as PuzzleStore | ((state: PuzzleStore) => PuzzleStore), true);
       } else {
-        rawSet(state => syncLitsRoomMap(state, typeof partial === 'function' ? partial(state) : partial));
+        rawSet(state => syncSolverInput(state,
+          syncLitsRoomMap(state, typeof partial === 'function' ? partial(state) : partial)));
       }
     };
     // Public file/URL/autosave loaders use setState; they need the same room

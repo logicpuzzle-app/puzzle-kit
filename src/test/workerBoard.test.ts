@@ -44,3 +44,34 @@ describe('worker board scope', () => {
     expect(view.matches({ ...source, grid: other.grid })).toBe(false);
   });
 });
+
+it('drops a displayed solution on replacement or problem edits, and never revives it on undo', () => {
+  const store = load();
+  const solve = () => store.getState().enterSolverMode({ success: true, status: 'solved', answer: createEmptyElements() });
+  solve();
+  expect(store.getState().isSolverMode).toBe(true);
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  expect(store.getState().solverResult).toBeNull();
+  solve();
+  store.getState().setActiveLayer('problem');
+  store.getState().removeNumber('n0');
+  expect(store.getState().puzzle.problem.numbers.n0).toBeUndefined();
+  expect(store.getState().solverResult).toBeNull();
+  store.getState().undo();
+  expect(store.getState().puzzle.problem.numbers.n0).toBeDefined();
+  expect(store.getState().solverResult).toBeNull();
+});
+
+it('expires the running request on input replacement or cancellation, even if a new run follows', () => {
+  const store = load();
+  store.getState().setSolving(true);
+  const first = store.getState().solverRequest;
+  expect(first).toBeTruthy();
+  store.getState().cancelSolver();
+  expect(store.getState().solverRequest).toBeNull();
+  store.getState().setSolving(true);
+  expect(store.getState().solverRequest).not.toBe(first);
+  store.setState({ grid: { ...store.getState().grid } });
+  expect(store.getState().isSolving).toBe(false);
+  expect(store.getState().solverRequest).toBeNull();
+});
