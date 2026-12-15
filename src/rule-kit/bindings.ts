@@ -169,7 +169,9 @@ export interface RuleAdapters {
 export function createRuleAdapters(installed: RuleDocument[], host: RuleHost): RuleAdapters {
   const index = new ConstraintIndex<{ preset: Preset; definition: RuleDocument }>();
   for (const doc of installed) {
-    const preset = legacyPreset(doc);
+    const preset = doc.id === 'custom' && doc.recordId
+      ? presets.find(([record, genre]) => record === doc.recordId && genre === null)
+      : legacyPreset(doc);
     if (!preset || !doc.solver?.constraints || !bindPreset(doc, host, preset)) continue;
     index.register(doc.solver.constraints, { preset, definition: doc });
   }

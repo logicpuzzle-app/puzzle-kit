@@ -233,7 +233,7 @@ function readDocument(row: unknown): RuleDocument {
   check(object(editor) && strings(editor.tools) && unique(editor.tools), 'editor.tools');
   check(object(player) && strings(player.layers) && player.layers.length && unique(player.layers), 'player.layers');
   check(object(solver) && solver.genre === id && (id === 'custom' ?
-    source === 'elements' && !recordId && object(solver.ruleSet) : solver.ruleSet === undefined), 'solver.genre');
+    source === 'elements' && (!recordId || Array.isArray(solver.constraints)) && object(solver.ruleSet) : solver.ruleSet === undefined), 'solver.genre');
   if (source !== 'elements') check(!row.ruleSet && !row.items && !row.elements, 'source.elements');
   const mapping = source === 'elements' ? elementsOf(row, editor.tools, player.layers) : { elements: [], itemRefs: [] };
   if (id === 'custom') {
@@ -264,7 +264,7 @@ function readDocument(row: unknown): RuleDocument {
 export function parseRuleCatalog(input: unknown): RuleDocument[] {
   const rows = Array.isArray(input) ? input : [input];
   const documents = rows.map(readDocument);
-  check(unique(documents.map(d => d.key)) && unique(documents.flatMap(d => d.id ? [d.id] : [])), 'duplicate ID');
+  check(unique(documents.map(d => d.key)) && unique(documents.flatMap(d => d.id && d.id !== 'custom' ? [d.id] : [])), 'duplicate ID');
   const hashes = new Set(documents.flatMap(d => d.record ? [d.record.corpusHash] : []));
   check(hashes.size <= 1, 'mixed snapshots');
   return documents;

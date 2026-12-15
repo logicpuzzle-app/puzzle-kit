@@ -82,6 +82,27 @@ describe('Puzzle Kit rule bridge', () => {
     }
   });
 
+  it('keeps different data-only compositions separate while checking their full program', () => {
+    const preset = (recordId: string, neighbor: string) => {
+      const doc = example('custom', recordId, ['shade'], ['side-count'],
+        [{ type: 'neighborCount', neighbors: neighbor }], ['shade']);
+      const constraints = [
+        { type: 'action', action: 'shade' }, { type: 'tool', tool: 'side-count' },
+        { type: 'output', layer: 'shade' }, { type: 'rule', rule: doc.ruleSet.rules[0] },
+      ];
+      return { ...doc, solver: { genre: 'custom', ruleSet: doc.ruleSet, constraints } };
+    };
+    const a = preset('rule-9996', 'orthogonal');
+    const b = preset('rule-9997', 'eight');
+    const catalog = parseRuleCatalog([a, b]);
+    expect(catalog.map(r => r.key)).toEqual([a.recordId, b.recordId]);
+    expect(() => parseRuleCatalog([a, a])).toThrow('duplicate ID');
+    expect(() => parseRuleCatalog({ ...a, solver: b.solver })).toThrow('solver.ruleSet');
+    expect(() => parseRuleCatalog({ ...a, solver: { ...a.solver, constraints: undefined } })).toThrow('solver.genre');
+    expect(() => parseRuleCatalog({ ...a, solver: { ...a.solver, constraints: b.solver.constraints } })).toThrow('constraints');
+    expect(resolveRule(catalog[0], puzzleKitHost)).toBeNull();
+  });
+
   it('retains the two text origins and references without mutating a global preset', () => {
     const [doc] = parseRuleCatalog(simple());
     const original = JSON.stringify(puzzleKitHost.catalog.getSchema('simpleloop'));

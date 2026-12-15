@@ -30,7 +30,7 @@ const inputDifferences: RuleKitChange[] = [
  * unmapped genre works. Keep the general backlog of ports separate. */
 export function ruleKitChanges(recordId: string, genre: string | null, binding: RuleBinding | null): RuleKitChange[] {
   if (!binding) {
-    const pending = unregistered.find(([record, id]) => record === recordId && id === genre);
+    const pending = unregistered.find(([record, id]) => record === recordId && id === (genre === 'custom' ? null : genre));
     return pending ? [{ kind: 'register', pid: pending[2], areas: ['catalog', 'editor', 'player', 'validation'] }] : [];
   }
   const pid = binding.schema.pid;
