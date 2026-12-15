@@ -1,0 +1,75 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "path": [
+    {
+      "id": "room/a",
+      "x": 155.9999942779541,
+      "y": 251.99999618530273
+    },
+    {
+      "id": "border@7",
+      "x": 155.9999942779541,
+      "y": 355.99999237060547
+    },
+    {
+      "id": "border@2",
+      "x": 103.99999618530273,
+      "y": 303.9999942779541
+    }
+  ],
+  "initial": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    }
+  ],
+  "result": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    },
+    {
+      "id": "y1",
+      "kind": "edge",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#007F00"
+    },
+    {
+      "id": "y2",
+      "kind": "edge",
+      "target": "border@7",
+      "type": "cross",
+      "color": "#007F00"
+    },
+    {
+      "id": "y3",
+      "kind": "edge",
+      "target": "border@2",
+      "type": "cross",
+      "color": "#007F00"
+    }
+  ],
+  "lineCount": 0,
+  "repeated": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    }
+  ],
+  "errors": [],
+  "sha256": "3e2ce30a6454673118f8dd62fc9d4b1013d91a157de916a11cbf70f83c971c9c"
+}
