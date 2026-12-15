@@ -1,4 +1,5 @@
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
+import { OutsideClueLayer } from './OutsideClueLayer';
 import { KakuroClueLayer } from './KakuroClueLayer';
 /**
  * PuzzleCanvas - Main canvas component for puzzle rendering
@@ -341,6 +342,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           <KakuroClueLayer />
+          <OutsideClueLayer />
 
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />

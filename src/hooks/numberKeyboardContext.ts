@@ -1,5 +1,5 @@
 import { answerDigits } from '../constraints/inputProfile';
-import { isKakuroClueInput } from '../utils/kakuro';
+import { usesCluePanel } from '../utils/kakuro';
 import { constraintCatalog } from '../constraints';
 import { getAutoModeConfig } from '../constraints/inputModeMapping';
 import { getMaxDigitsForGrid } from './keyboardUtils';
@@ -27,7 +27,7 @@ export function getNumberInputFlags({
   tool,
   isPaintSchema,
 }: NumberInputFlagOptions): NumberInputFlags {
-  if (!editableLayer || isKakuroClueInput(tool, editableLayer, currentSchemaId, showConstraintLayer)) {
+  if (!editableLayer || usesCluePanel(tool, editableLayer, currentSchemaId, showConstraintLayer)) {
     return { isNumberTool: false, isConstraintNumberInput: false, allowNonNumeric: false };
   }
 

@@ -1,4 +1,5 @@
-import { answerDigits, freeDrawing } from '../../../constraints/inputProfile';
+import { RunCluePanel } from './RunCluePanel';
+import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -47,6 +48,8 @@ type NumberInputPanelProps = {
 
 export const NumberInputPanel: React.FC<NumberInputPanelProps> = props => {
   const { toolSettings, activeLayer, isPlayerMode, currentSchemaId, showConstraintLayer } = usePuzzleStore();
+  if (showConstraintLayer && getEditableDataLayer(activeLayer, isPlayerMode) === 'problem' &&
+      (usesRingClues(currentSchemaId) || outsideKind(currentSchemaId) === 'outside-runs')) return <RunCluePanel {...props} />;
   return isKakuroClueInput(toolSettings.currentTool, getEditableDataLayer(activeLayer, isPlayerMode), currentSchemaId, showConstraintLayer)
     ? <KakuroCluePanel {...props} /> : <NumericInputPanel {...props} />;
 };

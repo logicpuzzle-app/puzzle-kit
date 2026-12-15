@@ -1,6 +1,6 @@
 import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
-import { isKakuroClueInput } from '../../utils/kakuro';
+import { usesCluePanel } from '../../utils/kakuro';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../utils/lineReferences';
 import type { Point } from '../../types';
@@ -98,7 +98,7 @@ export function useElementToolHandler({
       if (!editableLayer) return null;
       const cellId = options?.cellId ?? findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
       if (!cellId) return null;
-      if (isKakuroClueInput(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer)) return null;
+      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer)) return null;
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];

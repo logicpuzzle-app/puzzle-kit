@@ -230,6 +230,12 @@ export const ja = {
   'ruleDb.keepPreview': 'この端末に保存',
   'ruleDb.closePreview': 'プレビューを閉じる',
   'ruleDb.openDatabase': 'ルールDBで開く',
+  'ruleDb.invalidClue': 'ヒントの数字と並びを確認してください。',
+  'ruleDb.ringClue': '周囲の黒マスのかたまり',
+  'ruleDb.externalRuns.row': '上から{{n}}行目のヒント',
+  'ruleDb.externalRuns.col': '左から{{n}}列目のヒント',
+  'ruleDb.externalSum.row': '盤外の合計（上から{{n}}行目）',
+  'ruleDb.externalSum.col': '盤外の合計（左から{{n}}列目）',
   'ruleDb.title': 'ルールデータベース',
   'ruleDb.home': 'ホーム',
   'ruleDb.open': 'JSON を開く',
@@ -615,6 +621,8 @@ export const ja = {
   'trial.rejectDesc': '変更を取消して元に戻す',
 
   // Input modes (pzprjs-style)
+  'inputMode.double-line': '二重線',
+  'inputMode.double-line.desc': 'マスの中心を二重線で結ぶ',
   'inputMode.auto': '自動',
   'inputMode.auto.desc': 'クリック位置に応じて自動入力',
   'inputMode.number': '数字',

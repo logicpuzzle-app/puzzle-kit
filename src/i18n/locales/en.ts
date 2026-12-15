@@ -230,6 +230,12 @@ export const en = {
   'ruleDb.keepPreview': 'Save on this device',
   'ruleDb.closePreview': 'Close preview',
   'ruleDb.openDatabase': 'Open in rules database',
+  'ruleDb.invalidClue': 'Check the numbers and their order.',
+  'ruleDb.ringClue': 'Shaded runs around this cell',
+  'ruleDb.externalRuns.row': 'Clues for row {{n}}',
+  'ruleDb.externalRuns.col': 'Clues for column {{n}}',
+  'ruleDb.externalSum.row': 'Outside sum for row {{n}}',
+  'ruleDb.externalSum.col': 'Outside sum for column {{n}}',
   'ruleDb.title': 'Rule database',
   'ruleDb.home': 'Home',
   'ruleDb.open': 'Open JSON',
@@ -615,6 +621,8 @@ export const en = {
   'trial.rejectDesc': 'Discard changes and restore',
 
   // Input modes (pzprjs-style)
+  'inputMode.double-line': 'Double line',
+  'inputMode.double-line.desc': 'Connect cell centers with a double line',
   'inputMode.auto': 'Auto',
   'inputMode.auto.desc': 'Automatic input based on click position',
   'inputMode.number': 'Number',

@@ -1,3 +1,4 @@
+import { RunCluePanel } from './RunCluePanel';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
@@ -25,6 +26,7 @@ export function KakuroCluePanel({ onLayoutChange }: { onLayoutChange?: (height: 
     {canEdit ? <ClueForm key={`${cellId}:${JSON.stringify(clue)}`} clue={clue}
       onApply={values => setKakuroClue(cellId, values)} onRemove={() => setKakuroClue(cellId, null)} />
       : <p>{t('kakuro.selectCell')}</p>}
+    <RunCluePanel />
   </div>;
 }
 
