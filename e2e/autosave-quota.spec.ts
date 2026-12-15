@@ -13,10 +13,19 @@ test('autosave quota failure preserves the previous save and allows file export 
   // Fill this isolated browser context's real storage. Do not mock setItem or
   // suppress page errors: the UI must handle an actual browser quota exception.
   await page.evaluate(() => {
+    const tailKey = 'qa-quota/tail';
+    localStorage.setItem(tailKey, '');
     let n = 0;
     for (let size = 262144; size >= 1; size = Math.floor(size / 4)) {
       try { while (true) localStorage.setItem(`qa-quota/${n++}`, 'x'.repeat(size)); }
       catch (error) { if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') throw error; }
+    }
+    // A new key costs more than the seven extra characters in the edit.
+    // Grow an existing value until even one extra character cannot fit.
+    try {
+      while (true) localStorage.setItem(tailKey, localStorage.getItem(tailKey) + 'x');
+    } catch (error) {
+      if (!(error instanceof DOMException) || error.name !== 'QuotaExceededError') throw error;
     }
   });
   const changed = structuredClone(fixture);

@@ -34,6 +34,12 @@ QA_INCLUDE_PRODUCTION_TESTS=1 QA_EXTERNAL_BASE_URL=http://127.0.0.1:5053 node_mo
 
 修正前に9件が失敗しました。自動保存から戻る場合の失敗もChromeで再現し、追加テストを作りました。修正後は8ファイル64件、ファイルの読込・履歴に関するブラウザ試験12件、型検査、変更ファイルの ESLint が通過しました。
 
+初期値の書き込みを省いた結果、従来の容量試験では新規キーの長さより小さい空きが残り、Chromeでは9文字の空きに7文字増えた問題が正常に保存されました。既存の試験用キーを1文字ずつ伸ばして実際に容量に達するまで埋めると、警告、直前の保存内容の保持、ファイル書き出し、再試行、再読み込みを確認できました。ChromiumとWebKitの通常・モバイルの4構成で各2回、計8件通過しました。
+
+```sh
+QA_INCLUDE_PRODUCTION_TESTS=1 QA_EXTERNAL_BASE_URL=http://127.0.0.1:5053 node_modules/.bin/playwright test e2e/autosave-quota.spec.ts --repeat-each=2
+```
+
 問題と解答のデータは各1件のままです。表示の切り替えを履歴に入れず、盤面のIDにも変更を加えません。StrictModeでの再購読、共有URL、外部文書、他のUI設定の維持も検査しました。
 
 [比較元、画面のパスと画像の SHA-256](evidence.json)
