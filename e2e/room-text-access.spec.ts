@@ -12,25 +12,34 @@ async function init(page: Page) {
     s.setActiveLayer('problem');
     s.setCurrentSchemaId('lits');
     s.setRoomMap(Object.fromEntries([...usePuzzleStore.getState().topology.cells.keys()].map(id => [id, 0])));
-    for (const cellId of ['cell-1-1', 'cell-1-2', 'cell-1-3', 'cell-1-4'])
-      s.addSurface({ cellId, color: '#000000', layer: 'answer' });
+    const lookupPath = '/src/utils/topology/queries.ts';
+    const { findCellByIndex } = await import(lookupPath);
+    for (const col of [1, 2, 3, 4]) {
+      const cell = findCellByIndex(usePuzzleStore.getState().topology, 1, col);
+      if (!cell) throw Error('Missing fixture cell');
+      s.addSurface({ cellId: cell.id, color: '#000000', layer: 'answer' });
+    }
     s.setTool('line-normal', 'line');
     s.setToolSettings({ lineGridPoints: ['vertex'], lineDirections: ['straight'], lineHalfMode: false });
   });
 }
 
-async function point(page: Page, id: string) {
+async function vertex(page: Page, row: number, col: number) {
   await page.locator('#puzzle-canvas').scrollIntoViewIfNeeded();
-  return page.locator('#puzzle-canvas > g').first().evaluate(async (g, id) => {
+  return page.locator('#puzzle-canvas > g').first().evaluate(async (g, [row, col]) => {
     const path = '/src/store/puzzleStore.ts';
     const { usePuzzleStore } = await import(path);
-    const gridPath = '/src/utils/gridIds.ts';
-    const { resolveGridIdToPosition } = await import(gridPath);
-    const s = usePuzzleStore.getState();
-    const p = resolveGridIdToPosition(id, s.grid, s.topology);
+    const gridPath = '/src/utils/gridReferences.ts';
+    const lookupPath = '/src/utils/gridIds.ts';
+    const { gridVertexAt } = await import(gridPath);
+    const { buildVertexGridToTopologyMap } = await import(lookupPath);
+    const { grid, topology } = usePuzzleStore.getState();
+    const key = gridVertexAt(grid, row, col);
+    const p = buildVertexGridToTopologyMap(topology, grid).get(key)?.position;
+    if (!p) throw Error('Missing fixture vertex');
     const q = new DOMPoint(p.x, p.y).matrixTransform((g as SVGGraphicsElement).getScreenCTM()!);
     return { x: q.x, y: q.y };
-  }, id);
+  }, [row, col]);
 }
 
 async function check(page: Page, result: string) {
@@ -45,7 +54,7 @@ test('LITS imported rooms follow a drawn divider through undo, redo and reload',
   await check(page, 'Correct!');
   await page.getByRole('button', { name: 'Problem', exact: true }).click();
   await page.getByRole('button', { name: 'Border', exact: true }).click();
-  const a = await point(page, 'vertex-0-3'), b = await point(page, 'vertex-6-3');
+  const a = await vertex(page, 0, 3), b = await vertex(page, 6, 3);
   await page.mouse.move(a.x, a.y); await page.mouse.down();
   await page.mouse.move(b.x, b.y, { steps: 24 }); await page.mouse.up();
   await check(page, 'Incorrect');
