@@ -1,5 +1,5 @@
 import type { InstalledProgram } from './runtime';
-import { clueText } from './shadingPlan';
+import { clueText, fixedAppearance, fixedClue } from './shadingPlan';
 import { lattice, borders, pair } from '../constraints/helpers/lattice';
 import { orderedAdjacencies } from './nativeProgram';
 import { drawingTools, type DrawingSet } from './manual';
@@ -151,8 +151,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
+  if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
-  else state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
+  else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
+  else if (fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+  else state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
   state.setActiveLayer('problem');
   if (sample) {
@@ -180,8 +183,16 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     sample.cells.forEach((clue, slot) => {
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
+      if (!cell) throw Error('Unresolved sample cell');
+      if (fixedClue(clue)) {
+        const { color, symbolType } = fixedAppearance(clue);
+        if (symbolType) state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
+          size: 'large', layer: 'problem', color });
+        else state.addSurface({ cellId: cell.id, layer: 'problem', color, displayMode: 'fill' });
+        return;
+      }
       const value = clueText(clue);
-      if (!cell || !value) throw Error('Unresolved sample clue');
+      if (!value) throw Error('Unresolved sample clue');
       state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' });
     });
   }

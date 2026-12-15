@@ -9,7 +9,7 @@ import type { LitsEdge } from '../constraints/helpers/litsBorders';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { shadingPlan, validateShadingInput } from './shadingPlan';
+import { fixedShade, grayClueColor, shadingPlan, validateShadingInput } from './shadingPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -21,7 +21,7 @@ export type ProgramProblem = {
 type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
-const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'unused', 'question',
+const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
   'arrow-number', 'ring-runs', 'outside-sum', 'outside-runs', 'split-counts']);
 
 function requireBoard<T>(value: T | null | undefined): T {
@@ -129,6 +129,9 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     else if (light && tools.has('circle')) mark(symbol.cellId, 'circle');
     else throw Error('Unsupported symbol');
   }
+  if (plan?.fixed.includes('gray')) for (const s of Object.values(problem.surfaces)) {
+    if (s.color.toLowerCase() === grayClueColor) mark(s.cellId, 'gray');
+  }
   for (const id of black) {
     if (tools.has('wall')) {
       if (!labels.has(id)) mark(id, 'wall');
@@ -195,7 +198,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
           const id = generateId('y');
           answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'circle', rotation: 0,
             size: 'large', layer: 'answer', color: '#00a000' };
-        } else if (layer === 'shade' && !black.has(key)) {
+        } else if (layer === 'shade' && !black.has(key) && !(plan && fixedShade(marks.get(key)) === 1)) {
           const id = generateId('s');
           answer.surfaces[id] = { id, cellId: key, color: '#444444', displayMode: 'fill', layer: 'answer' };
         } else if (layer === 'value' && typeof marks.get(key) !== 'number') {
