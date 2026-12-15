@@ -9,6 +9,7 @@ import type { LitsEdge } from '../constraints/helpers/litsBorders';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
+import { shadingPlan, validateShadingInput } from './shadingPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -19,8 +20,8 @@ export type ProgramProblem = {
 };
 type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
-const numeric = new Set(['number', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
-const inputs = new Set([...numeric, 'region', 'circle', 'white', 'black', 'wall', 'sea', 'unused', 'question',
+const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
+const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'unused', 'question',
   'arrow-number', 'ring-runs', 'outside-sum', 'outside-runs', 'split-counts']);
 
 function requireBoard<T>(value: T | null | undefined): T {
@@ -92,6 +93,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
+  const plan = shadingPlan(constraints);
+  if (plan) validateShadingInput(plan, problem, w*h);
   const keys = rows.flat(), pairs = adjacencies(rows);
   const edges = requireBoard(borders(ctx, b, problem));
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
@@ -110,7 +113,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   } else {
     const number = Array.from(tools).some(tool => numeric.has(tool));
     for (const [id, value] of labels) {
-      if (value === '?' && tools.has('question')) mark(id, 'question');
+      if (value === '1+' && tools.has('one-plus')) mark(id, 'one-plus');
+      else if (value === '?' && tools.has('question')) mark(id, 'question');
       else if ((value === '○' || value === '?') && tools.has('circle')) mark(id, 'circle');
       else if (number && /^(?:0|[1-9]\d*)$/.test(value) && Number(value) <= 65535) mark(id, Number(value));
       else throw Error('Unsupported number');

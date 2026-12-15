@@ -1,4 +1,5 @@
 import type { InstalledProgram } from './runtime';
+import { clueText } from './shadingPlan';
 import { lattice } from '../constraints/helpers/lattice';
 import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
@@ -138,3 +139,34 @@ export function createDrawingSession(manual: DrawingSet) {
 }
 
 export type DrawingSession = ReturnType<typeof createDrawingSession>;
+
+/** An installed set may have all required Kit inputs without having a
+ * preset. Keep this board local to its workspace; do not create a global pid. */
+export function createProgramSession(program: InstalledProgram, name: string, example = false) {
+  const plan = program.board;
+  const sample = example ? plan?.sample : undefined;
+  if (!plan || (example && !sample)) throw Error('Unavailable rule board');
+  const { useStore: store } = createPuzzleStore();
+  store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
+  const state = store.getState();
+  state.setCurrentSchemaId(null);
+  state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
+  state.setActiveLayer('problem');
+  if (sample) {
+    const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+    if (!board || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
+    sample.cells.forEach((clue, slot) => {
+      if (clue === null) return;
+      const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
+      const value = clueText(clue);
+      if (!cell || !value) throw Error('Unresolved sample clue');
+      state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' });
+    });
+  }
+  state.historyManager.clear();
+  return { store, modals: createModalStore(), schema: null, plan, program, text: program.doc, name, example };
+}
+
+export type ProgramSession = ReturnType<typeof createProgramSession>;
+export type BoardSession = DrawingSession | RuleSession | ProgramSession;
