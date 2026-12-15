@@ -1,0 +1,12 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "initial": "9",
+  "draft": "5",
+  "displayed": "5",
+  "errors": [],
+  "sha256": "6bd5138d4cbf05e03e37ee78744fd0badee9aae03d9e49ac5c815ba412345a4b"
+}
