@@ -44,3 +44,6 @@ coverage/
 
 # Private working notes and UI reviews
 .work/
+
+# Optional local build output from npm run rules:sync
+/public/rule-engine/
