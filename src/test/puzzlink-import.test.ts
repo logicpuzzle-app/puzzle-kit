@@ -1,3 +1,4 @@
+import { gridCellAt } from '../utils/gridReferences';
 import { describe, it, expect } from 'vitest';
 import { parsePuzzlinkUrl } from '../utils/penpaCompat';
 import { isDirectionalNumber } from '../utils/numberEntries';
@@ -175,4 +176,14 @@ describe('Puzz.link Simple Loop import', () => {
     expect(result).not.toBeNull();
     expect(result?.puzzleType).toBe('simpleloop');
   });
+});
+
+it.each([
+  ['sudoku', 4, 4, '12342', '2'],
+  ['edit', 5, 2, '1....3', '3'],
+] as const)('wraps %s positions at the supplied width', (pid, cols, rows, data, value) => {
+  const loaded = parsePuzzlinkUrl(`https://puzz.link/p?${pid}/${cols}/${rows}/${data}`)!;
+  expect(loaded).not.toBeNull();
+  const next = gridCellAt(loaded.grid, 1, 0);
+  expect(Object.values(loaded.state.problem.numbers).find(n => n.cellId === next)?.value).toBe(value);
 });
