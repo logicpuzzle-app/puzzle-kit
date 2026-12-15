@@ -1,13 +1,82 @@
-# 盤面ID: 現状との差分と移行順序
+# 盤面IDの移行記録
 
-2026-09-16、develop `2396c889a3c1b5ee06c79e7dfeaa1cdb3231636e` の調査。
-設計規則は[盤面IDの契約](board-id-contract.md)を正本とする。
-ここに挙げる既存コードは未修正。関数が存在することだけで実際の画面操作での
-不具合を再現したとはみなさず、修正時に呼出経路と症状を確認する。
+[盤面IDの契約](board-id-contract.md)を作問・解答・解析・入出力の共通規則とする。
+最初の調査は 2026-09-16 の develop `2396c889` を基準に行った。
+以下には調査時の背景とその後の移行記録が含まれる。
 
-進捗: [ネイティブ形式1.2](board-topology-format.md)で使用中の盤面の保存・復元を追加。
-以下の一覧は上記基準コミットでの調査を保持している。編集時の再生成・採番の寿命管理、
-アプリ本体のID解釈の除去は引き続き未完了。
+## 2026-12-15 の参照方法の変更
+
+[盤面の参照に関する点検](https://github.com/logicpuzzle-app/puzzle-kit/issues/131)では、
+2026-12-15 の develop `f0c0286` を基準に、同じ文字列をセル・辺・頂点が共有する盤面、
+座標に見える任意のキー、部分一致するキー、余白や分割のある盤面を使って確認した。
+
+| 処理 | 参照方法 | 具体例 |
+| --- | --- | --- |
+| 編集と移行 | 注記と参照先を分け、同じ種類の対応表で移行する。移行できないときは編集前の状態を保持する | [移行](qa/board-refs-20261215/remap-cells/README.md)・[形状変更](qa/board-refs-20261215/preserve-resize/README.md) |
+| 解と試行 | 解析に使った盤面と問題を照合し、対象の種類ごとに端点を解決する | [解の表示](qa/board-refs-20261215/solver-projection/README.md)・[問題の切り替え](qa/board-refs-20261215/solver-lifetime/README.md) |
+| 盤面の検索 | インデックスに複数の候補があれば単一の対象として返さない。隣接は実際の接続で確認する | [分割セル](qa/board-refs-20261215/ambiguous-queries/README.md)・[頂点](qa/board-refs-20261215/vertex-adjacency/README.md) |
+| 互換処理 | 外部形式の番号に対して変換時の盤面で対応表を作る。旧形式の判断を読み込み境界に集める | [旧ファイル](qa/board-refs-20261215/document-scope/README.md)・[Penpa](qa/board-refs-20261215/penpa-points/README.md) |
+
+公開している旧形式の補助関数には互換利用者があり得る。
+新しい処理では `gridReferences`、`lineReferences`、`topology/queries` を使う。
+`parseLineId` は復号可能な組だけを受け入れ、曖昧なハイフン区切りを拒否する。
+`areVerticesOrthogonallyAdjacent` は盤面を渡さなければ隣接と判定しない。
+`remapPuzzleElements` の削除判定は注記が参照するセルの完全一致で行う。
+
+回帰テストは `npm run test:run -- src/test/boardReferencePolicy.test.ts` で実行する。
+静的な検査はエディタ、プレイヤー、制約判定、ソルバー、入出力の各処理が対象。
+スクリプトだけでは文字列の由来や盤面の寿命を判断できないため、種類・位置・保存・復元の動作テストも行う。
+
+### 再現条件と修正前後の画面
+
+次の各記録には比較元、同じ操作での観測結果、再現手順、テスト、画像のハッシュを残した。
+画面に直接表れない処理は盤面のデータや API の結果を検証用の画面に表示している。
+
+| Issue | PR | ブランチ | 修正内容と検証記録 |
+| --- | --- | --- | --- |
+| [#132](https://github.com/logicpuzzle-app/puzzle-kit/issues/132) | [#153](https://github.com/logicpuzzle-app/puzzle-kit/pull/153) | `feature/remap-cells` | [セル移行時に注記の参照先を正確に引き継ぐ](qa/board-refs-20261215/remap-cells/README.md) |
+| [#133](https://github.com/logicpuzzle-app/puzzle-kit/issues/133) | [#155](https://github.com/logicpuzzle-app/puzzle-kit/pull/155) | `feature/preserve-resize` | [移せない注記があるときに元の盤面と履歴を保持する](qa/board-refs-20261215/preserve-resize/README.md) |
+| [#134](https://github.com/logicpuzzle-app/puzzle-kit/issues/134) | [#156](https://github.com/logicpuzzle-app/puzzle-kit/pull/156) | `feature/solver-projection` | [ソルバーの線を盤面の頂点と辺に合わせて表示する](qa/board-refs-20261215/solver-projection/README.md) |
+| [#135](https://github.com/logicpuzzle-app/puzzle-kit/issues/135) | [#165](https://github.com/logicpuzzle-app/puzzle-kit/pull/165) | `feature/trial-projection` | [試行時に二重線と壁を正しい端点に描く](qa/board-refs-20261215/trial-projection/README.md) |
+| [#136](https://github.com/logicpuzzle-app/puzzle-kit/issues/136) | [#167](https://github.com/logicpuzzle-app/puzzle-kit/pull/167) | `feature/cage-projection` | [セルの実際の境界に沿ってケージを描く](qa/board-refs-20261215/cage-projection/README.md) |
+| [#137](https://github.com/logicpuzzle-app/puzzle-kit/issues/137) | [#180](https://github.com/logicpuzzle-app/puzzle-kit/pull/180) | `feature/cell-paths` | [途中のセルが見つからない経路をつなげずに扱う](qa/board-refs-20261215/cell-paths/README.md) |
+| [#138](https://github.com/logicpuzzle-app/puzzle-kit/issues/138) | [#168](https://github.com/logicpuzzle-app/puzzle-kit/pull/168) | `feature/area-masks` | [解答範囲の外側を実際のセルの形に沿ってマスクする](qa/board-refs-20261215/area-masks/README.md) |
+| [#139](https://github.com/logicpuzzle-app/puzzle-kit/issues/139) | [#181](https://github.com/logicpuzzle-app/puzzle-kit/pull/181) | `feature/line-list` | [線の一覧で頂点とセルの座標を区別する](qa/board-refs-20261215/line-list/README.md) |
+| [#140](https://github.com/logicpuzzle-app/puzzle-kit/issues/140) | [#169](https://github.com/logicpuzzle-app/puzzle-kit/pull/169) | `feature/grid-hit` | [余白付き盤面で端の頂点まで入力できるようにする](qa/board-refs-20261215/grid-hit/README.md) |
+| [#141](https://github.com/logicpuzzle-app/puzzle-kit/issues/141) | [#170](https://github.com/logicpuzzle-app/puzzle-kit/pull/170) | `feature/npgen-input` | [ナンプレの生成結果を読み込み先のセルと境界に対応させる](qa/board-refs-20261215/npgen-input/README.md) |
+| [#142](https://github.com/logicpuzzle-app/puzzle-kit/issues/142) | [#171](https://github.com/logicpuzzle-app/puzzle-kit/pull/171) | `feature/line-records` | [区切り文字を含む端点でも2本の線を区別する](qa/board-refs-20261215/line-records/README.md) |
+| [#143](https://github.com/logicpuzzle-app/puzzle-kit/issues/143) | [#163](https://github.com/logicpuzzle-app/puzzle-kit/pull/163) | `feature/document-scope` | [旧形式のファイルを直前の盤面設定から独立して開く](qa/board-refs-20261215/document-scope/README.md) |
+| [#144](https://github.com/logicpuzzle-app/puzzle-kit/issues/144) | [#164](https://github.com/logicpuzzle-app/puzzle-kit/pull/164) | `feature/solver-lifetime` | [問題を切り替えたら前の解析結果と進行中の要求を破棄する](qa/board-refs-20261215/solver-lifetime/README.md) |
+| [#145](https://github.com/logicpuzzle-app/puzzle-kit/issues/145) | [#179](https://github.com/logicpuzzle-app/puzzle-kit/pull/179) | `feature/pzpr-references` | [pzprv3 の縦横の×印をマス間の辺に表示する](qa/board-refs-20261215/pzpr-references/README.md) |
+| [#146](https://github.com/logicpuzzle-app/puzzle-kit/issues/146) | [#182](https://github.com/logicpuzzle-app/puzzle-kit/pull/182) | `feature/puzzlink-width` | [puzz.link の数字を入力データの列数で折り返す](qa/board-refs-20261215/puzzlink-width/README.md) |
+| [#147](https://github.com/logicpuzzle-app/puzzle-kit/issues/147) | [#183](https://github.com/logicpuzzle-app/puzzle-kit/pull/183) | `feature/penpa-points` | [Penpa の点番号を生成時のセルと頂点に対応付ける](qa/board-refs-20261215/penpa-points/README.md) |
+| [#148](https://github.com/logicpuzzle-app/puzzle-kit/issues/148) | [#184](https://github.com/logicpuzzle-app/puzzle-kit/pull/184) | `feature/board-export` | [書き出し時に余白を除いた部屋境界の位置を保つ](qa/board-refs-20261215/board-export/README.md) |
+| [#149](https://github.com/logicpuzzle-app/puzzle-kit/issues/149) | [#185](https://github.com/logicpuzzle-app/puzzle-kit/pull/185) | `feature/worker-slots` | [ソルバーの解を余白の内側の正しい辺に戻す](qa/board-refs-20261215/worker-slots/README.md) |
+| [#150](https://github.com/logicpuzzle-app/puzzle-kit/issues/150) | [#166](https://github.com/logicpuzzle-app/puzzle-kit/pull/166) | `feature/shading-scope` | [塗りの制約を実際のセルと接続先に限定する](qa/board-refs-20261215/shading-scope/README.md) |
+| [#151](https://github.com/logicpuzzle-app/puzzle-kit/issues/151) | [#172](https://github.com/logicpuzzle-app/puzzle-kit/pull/172) | `feature/ambiguous-queries` | [同じ行列に複数の要素があるときは対象を一意に決めない](qa/board-refs-20261215/ambiguous-queries/README.md) |
+| [#152](https://github.com/logicpuzzle-app/puzzle-kit/issues/152) | [#173](https://github.com/logicpuzzle-app/puzzle-kit/pull/173) | `feature/vertex-adjacency` | [盤面上に実在する辺だけで頂点の隣接を判定する](qa/board-refs-20261215/vertex-adjacency/README.md) |
+| [#154](https://github.com/logicpuzzle-app/puzzle-kit/issues/154) | [#174](https://github.com/logicpuzzle-app/puzzle-kit/pull/174) | `feature/adjacency-overlay` | [隣接表示で区切り文字を含むセルの組を区別する](qa/board-refs-20261215/adjacency-overlay/README.md) |
+| [#157](https://github.com/logicpuzzle-app/puzzle-kit/issues/157) | [#162](https://github.com/logicpuzzle-app/puzzle-kit/pull/162) | `feature/loop-validation` | [白丸と黒丸の曲がり方を盤面上の線で判定する](qa/board-refs-20261215/loop-validation/README.md) |
+| [#158](https://github.com/logicpuzzle-app/puzzle-kit/issues/158) | [#175](https://github.com/logicpuzzle-app/puzzle-kit/pull/175) | `feature/akari-light` | [照明の範囲と判定を同じ盤面に合わせる](qa/board-refs-20261215/akari-light/README.md) |
+| [#159](https://github.com/logicpuzzle-app/puzzle-kit/issues/159) | [#176](https://github.com/logicpuzzle-app/puzzle-kit/pull/176) | `feature/arrow-highlight` | [矢印の達成表示と判定で同じ黒マスを数える](qa/board-refs-20261215/arrow-highlight/README.md) |
+| [#160](https://github.com/logicpuzzle-app/puzzle-kit/issues/160) | [#177](https://github.com/logicpuzzle-app/puzzle-kit/pull/177) | `feature/room-validation` | [部屋内の個数と隣接を実際のマスで判定する](qa/board-refs-20261215/room-validation/README.md) |
+| [#161](https://github.com/logicpuzzle-app/puzzle-kit/issues/161) | [#178](https://github.com/logicpuzzle-app/puzzle-kit/pull/178) | `feature/block-validation` | [黒と白の塊を実際の隣接から調べる](qa/board-refs-20261215/block-validation/README.md) |
+
+### 制約と盤面の対応
+
+線の端点、ヒントの向き、壁の位置、部屋や同色のカタマリを現在の盤面で確認する。
+表示と正誤判定に同じ接続情報を使う。セルの行列が重なる場合は実際の対象を特定できる情報を使う。
+[ルールデータベース](rule-kit.md)（[PR #186](https://github.com/logicpuzzle-app/puzzle-kit/pull/186)、[画面比較](qa/rule-kit-20261215/README.md)）で定義を差し替える場合も、解答の層から盤面上の対象への対応は盤面ごとに作り直す。
+解析中に問題を変更したら結果を破棄する。別のファイルが同一のルールを含んでいても盤面や下書きを引き継がない。
+
+[静的検査の比較](qa/board-refs-20261215/board-id-policy/README.md)では14ファイルを抜粋した。
+回帰テストはアプリ本体の全ソースからテストと旧形式の補助関数４ファイルを除いて走らせる。
+生成処理は新規 ID の割り当てのみ別扱いとし、既存の ID から位置を取り出す処理は同じ基準で調べる。
+字句による検査は別名、複数行の式や間接参照を網羅しない。
+
+## 既存形式と形状編集の移行記録
+
+[ネイティブ形式1.2](board-topology-format.md)で使用中の盤面の保存と復元を追加した。
 [セル除外・解除](board-cell-exclusion.md)は、保持した盤面を投影する方式へ変更し、
 存続IDと非表示要素を保存・履歴でも保持する。
 [セルサイズ・外側余白](board-layout-identity.md)の変更も現在の盤面の座標変換へ移行した。
@@ -42,39 +111,6 @@
 引き継ぐ。初期の採番文字列自体は変更を必須としない。
 除外、余白・列の増減、結合・分割、保存・復元、履歴での参照を検証してから切り替える。
 行列番号・浮動小数点位置・配列順を恒久キーにする方法では解決しない。
-
-## 次: アプリ本体のID解釈を除去する
-
-以下は実コードを確認した代表的な移行対象。単純な文字列検索の全件を
-バグとして数えた一覧ではない。
-
-| 対象 | 現状と想定される問題 | 移行先 |
-| --- | --- | --- |
-| [選択状態](../src/store/slices/types.ts)、[選択処理](../src/hooks/useCanvasInputRouter.ts)、[セル検索](../src/hooks/useCellFinder.ts)、[数字キーボード](../src/hooks/useNumberKeyboard.ts)、[数字パネル](../src/components/panels/properties/NumberInputPanel.tsx) | 選択に行列番号だけを保存し、行列のないセルを選択対象から外す。検索ではIDの `hex` を優先し、数字入力では未解決時に `cell-${row}-${col}` を組み立てるため、任意ID・結合・分割セルで入力先を失う可能性がある | 選択した実際のcellIdを保持し、現在の盤面で解決する。未解決・曖昧な検索結果は入力を止め、キーボード・数字パネル・カーソルの参照先を揃える |
-| [LITSの判定・部屋同期・強調表示](lits-validation-identity.md) | 実セル・辺・頂点参照へ移行済み。mapだけの公開読込も実境界を補い、境界と部屋番号を履歴で復元する | 正方格子の明示indexと接続を検証し、未解決・非対応は検証不能。他ジャンル・汎用線入力の移行は継続 |
-| [ぬりみさき判定](nurimisaki-validation-identity.md) | 実セルID・行列・接続の検証へ移行済み。数字・塗りの未解決参照を成功にしない | 非対応の形状・曖昧な行列は検証不能を返す。他ジャンルの判定は継続対象 |
-| [Kakuroの入力・描画・判定](kakuro-identity.md) | 選択セルの実ID、頂点の論理方向、実際の連続区間を使う。余白変更・セル削除・履歴でもヒント参照を保持する | 正方格子の盤内セルが対象。盤外ヒント・外部形式の入出力は未対応。欠損・曖昧な参照は判定不能 |
-| [リサイズ後の要素処理](../src/store/slices/gridSlice.ts) | from/to/positionの接頭辞で種類を判定する | 明示した対象種類と旧→新参照の対応 |
-| [汎用線入力・端点参照](line-input-identity.md) | 新しい入力は端点の種類を保持し、明示モードで実接続を解決する。線レコードIDに依存せず消去し、混合端点と矢印方向を保存する | 型なしの旧データは辺参照または一意な点から解決し、曖昧な参照を推測しない。参照モード切替は検証した対応表による一体の移行へ変更。公開互換APIや他ジャンルのID解析の整理は継続 |
-| [LineLayer](../src/components/canvas/LineLayer.tsx)、[SolverLayer](../src/components/canvas/SolverLayer.tsx)、[要素入力](../src/hooks/tool-handlers/useElementToolHandler.ts) | `parseEdgeId` を直接呼ぶ。Grid形式とTopology形式が混在する | 形式を明示した共通resolverへの集約 |
-| [スリザーリンク判定](slitherlink-validation-identity.md) | 数字・辺数・次数・輪の接続を実セル境界と種類付き参照へ移行。欠損や矛盾は検証不能とし、数字0の誤正解を修正 | 旧Gridは余白を含む明示的な互換処理で扱う。非正方格子の長い線の補間、他ジャンルの判定は継続対象 |
-| [線の出力](../src/utils/puzzleExport.ts)、[重複判定](../src/utils/lineOverlap.ts)、[共通判定](../src/constraints/validators/core.ts)、[pzpr形式処理](../src/utils/pzprv3Parser.ts) | `lineTarget` がない場合などに端点接頭辞を解釈する | 旧形式の解釈を読込境界に集め、以降は明示した対象種類を使う |
-| [結合セル操作](../src/store/slices/grid/cellOperations.ts)、[彫刻操作](../src/store/slices/grid/sculptOperations.ts)、[彫刻モード](../src/hooks/useSculptMode.ts) | `merged-N` を配列添字に、接頭辞を形状判定に使う | 元セル・形状・編集対象の明示メタデータ |
-
-## 続いて: 公開互換APIと危険な補助関数の整理
-
-- [gridIds](../src/utils/gridIds.ts): `parseGridCellId / parseGridVertexId / parseEdgeId`、
-  `isGridModeId / isTopologyModeId` は既知の形式にしか使えない。
-  IDだけを見てデータの形式や盤面のモードが判別できるという契約にはしない。
-- [lineNormalization](../src/utils/lineNormalization.ts): 公開されている `parseLineId` は
-  ハイフンを含む端点IDを曖昧に分割する。例えば
-  `line-cell-0-0-cell-0-1` は意図した2セルに分解できない。端点フィールドを使うAPIへ移行し、
-  公開APIの互換性を確認して廃止する。対称な端点の並べ替え自体は許可する。
-- [lineUtils](../src/utils/lineUtils.ts): `areVerticesOrthogonallyAdjacent` は解析できないIDを
-  `true` とする。対象盤面の接続を確認するAPIへ置換するか、利用状況を確認して削除する。
-- [resize](../src/utils/topology/resize.ts): `remapPuzzleElements` はキーの部分一致や
-  数値から組み立てたセルIDで削除を判定し、受け取った対応表を使っていない。
-  呼出元と公開APIを確認し、実際の参照フィールドを使う実装へ置換するか削除する。
 
 採番器の [idGenerator](../src/utils/idGenerator.ts) が自身の形式を読んで衝突を避ける処理と、
 外部形式固有のポイント番号を読むインポーターは、一律削除の対象ではない。

@@ -1,0 +1,48 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 980,
+    "height": 1008
+  },
+  "scenario": "board-id-policy",
+  "before": {
+    "commit": "f0c0286696974dd9408aa778b4bf5a7bb95a736b",
+    "observed": [
+      48,
+      44,
+      18,
+      13,
+      9,
+      8,
+      6,
+      2,
+      1,
+      8,
+      6,
+      10,
+      8,
+      8
+    ],
+    "sha256": "3358a190e6f72215ec4fe786718998d0b603012457a0cddd926a1b499ee8ed27"
+  },
+  "after": {
+    "commit": "32fbe7d605eaacce312f084c6e34e5f27406a393",
+    "observed": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "sha256": "f5211a7adfd404a72f31b6b3f4cfa790b51f1e36adc817bae7e1fc2e64b10ba8"
+  }
+}
