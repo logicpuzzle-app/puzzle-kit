@@ -547,7 +547,11 @@ export const FreeLineList: React.FC = () => {
   const [mergeConsecutive, setMergeConsecutive] = useState(true);
   const [sortOption, setSortOption] = useState<SortOption>('row');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
-  const [lastClickedIndex, setLastClickedIndex] = useState<number | null>(null);
+  const anchor = React.useRef<readonly string[]>([]);
+  const documentToken = usePuzzleStore(state => state.documentToken);
+  React.useLayoutEffect(() => {
+    anchor.current = [];
+  }, [storeApi, documentToken, activeLayer]);
 
   // Toggle sort option - if same option clicked, toggle direction; otherwise change option
   const handleSortClick = (option: SortOption) => {
@@ -699,58 +703,50 @@ export const FreeLineList: React.FC = () => {
     });
   }, [lineInfos, mergedGroups]);
 
-  // Get all item IDs in current display order (for shift-select range)
-  const getOrderedItemIds = React.useCallback((): string[][] => {
-    if (mergedGroups) {
-      return mergedGroups.map(g => g.ids);
-    } else {
-      return sortedLineInfos.map(info => [info.id]);
-    }
-  }, [mergedGroups, sortedLineInfos]);
+  // Rows can move or merge while their records keep the same identity.
+  const orderedItems = React.useMemo(() => mergedGroups
+    ? mergedGroups.map(group => group.ids)
+    : sortedLineInfos.map(info => [info.id]), [mergedGroups, sortedLineInfos]);
+  const findRow = React.useMemo(() => {
+    const positions = new Map<string, number | null>();
+    orderedItems.forEach((ids, index) => {
+      for (const id of ids) positions.set(id, positions.has(id) ? null : index);
+    });
+    return (ids: readonly string[]) => {
+      if (!ids.length) return null;
+      const row = positions.get(ids[0]);
+      return row != null && ids.every(id => positions.get(id) === row) ? row : null;
+    };
+  }, [orderedItems]);
 
-  // Handle selection with modifier keys
-  const handleItemClick = React.useCallback((
-    ids: string[],
-    index: number,
-    event: React.MouseEvent
-  ) => {
-    const { highlightedLineIds } = storeApi.getState();
-    const orderedItems = getOrderedItemIds();
+  React.useLayoutEffect(() => {
+    if (findRow(anchor.current) === null) anchor.current = [];
+  }, [findRow]);
 
-    if (event.shiftKey && lastClickedIndex !== null) {
-      // Shift+click: range selection from last clicked to current
-      const start = Math.min(lastClickedIndex, index);
-      const end = Math.max(lastClickedIndex, index);
-      const rangeIds: string[] = [];
-      for (let i = start; i <= end; i++) {
-        rangeIds.push(...orderedItems[i]);
+  const handleItemClick = React.useCallback((ids: string[], event: React.MouseEvent) => {
+    const { highlightedLineIds: selected } = storeApi.getState();
+    const index = findRow(ids);
+    if (index === null) return;
+    if (event.shiftKey) {
+      const origin = findRow(anchor.current);
+      if (origin !== null) {
+        setHighlightedLineIds(orderedItems.slice(Math.min(origin, index), Math.max(origin, index) + 1).flat());
+        return;
       }
-      setHighlightedLineIds(rangeIds);
-      // Don't update lastClickedIndex for shift-click to allow extending range
-    } else if (event.ctrlKey || event.metaKey) {
-      // Ctrl/Cmd+click: toggle selection (add/remove from current selection)
-      const allSelected = ids.every(id => highlightedLineIds.includes(id));
-      if (allSelected) {
-        // Remove from selection
-        setHighlightedLineIds(highlightedLineIds.filter(id => !ids.includes(id)));
-      } else {
-        // Add to selection
-        setHighlightedLineIds([...highlightedLineIds, ...ids.filter(id => !highlightedLineIds.includes(id))]);
-      }
-      setLastClickedIndex(index);
+      // A removed or split anchor cannot define a range. Start with the clicked row.
+      setHighlightedLineIds(ids);
     } else {
-      // Normal click: single selection (replace)
-      const allSelected = ids.every(id => highlightedLineIds.includes(id));
-      if (allSelected) {
-        // Deselect
-        setHighlightedLineIds([]);
+      const allSelected = ids.every(id => selected.includes(id));
+      if (event.ctrlKey || event.metaKey) {
+        setHighlightedLineIds(allSelected
+          ? selected.filter(id => !ids.includes(id))
+          : [...new Set([...selected, ...ids])]);
       } else {
-        // Select only this item
-        setHighlightedLineIds(ids);
+        setHighlightedLineIds(allSelected ? [] : ids);
       }
-      setLastClickedIndex(index);
     }
-  }, [lastClickedIndex, getOrderedItemIds, setHighlightedLineIds, storeApi]);
+    anchor.current = ids;
+  }, [findRow, orderedItems, setHighlightedLineIds, storeApi]);
 
   // Handle delete for multiple line IDs
   const handleDeleteMultiple = (ids: string[]) => {
@@ -815,7 +811,7 @@ export const FreeLineList: React.FC = () => {
       <div className="max-h-80 overflow-y-auto space-y-1">
         {mergedGroups ? (
           // Merged view
-          mergedGroups.map((group, index) => {
+          mergedGroups.map(group => {
             const isSelected = group.ids.every(id => highlightedLineIds.includes(id));
             return (
             <div
@@ -825,7 +821,7 @@ export const FreeLineList: React.FC = () => {
                   ? 'bg-orange-100 border-orange-400'
                   : 'bg-gray-50 border-office-border hover:bg-gray-100'
               }`}
-              onClick={(e) => handleItemClick(group.ids, index, e)}
+              onClick={(e) => handleItemClick(group.ids, e)}
             >
               <div className="flex items-center gap-2">
                 {/* Line sample preview with arrow */}
@@ -861,7 +857,7 @@ export const FreeLineList: React.FC = () => {
           );})
         ) : (
           // Individual view
-          sortedLineInfos.map((info, index) => {
+          sortedLineInfos.map(info => {
             const isSelected = highlightedLineIds.includes(info.id);
             return (
             <div
@@ -871,7 +867,7 @@ export const FreeLineList: React.FC = () => {
                   ? 'bg-orange-100 border-orange-400'
                   : 'bg-gray-50 border-office-border hover:bg-gray-100'
               }`}
-              onClick={(e) => handleItemClick([info.id], index, e)}
+              onClick={(e) => handleItemClick([info.id], e)}
             >
               <div className="flex items-center gap-2">
                 {/* Line sample preview with arrow */}
