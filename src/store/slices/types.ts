@@ -431,6 +431,8 @@ import type { HistoryManager } from '../historyManager';
 import type { PersistenceManager } from '../persistence';
 
 export interface ManagerSlice {
+  /** In-memory identity for this document. Not part of file data or undo history. */
+  documentToken: object;
   actionExecutor: ActionExecutor;
   historyManager: HistoryManager;
   persistenceManager: PersistenceManager;

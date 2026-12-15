@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useId } from 'react';
+import { useDraftValue } from '../../../hooks/useDraftValue';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import type { SymbolSize } from '../../../types';
@@ -8,16 +9,15 @@ import { renderSymbol } from '../../canvas/symbols';
 
 export const SymbolSizePanel: React.FC = () => {
   const { t } = useTranslation();
-  const { puzzle, activeLayer, isPlayerMode, toolSettings, setToolSettings, resizeSymbol, grid } = usePuzzleStore();
+  const { documentToken, puzzle, activeLayer, isPlayerMode, toolSettings, setToolSettings, resizeSymbol, grid } = usePuzzleStore();
   const layer = getEditableDataLayer(activeLayer, isPlayerMode);
-  const [selectedId, setSelectedId] = useState('');
+  const [selectedId, setSelectedId] = useDraftValue('', documentToken, layer, toolSettings.currentTool);
   const objects = layer ? Object.values(puzzle[layer].symbols).sort((a, b) => a.id.localeCompare(b.id)) : [];
   const selected = objects.find(s => s.id === selectedId);
   const size = selected?.size ?? toolSettings.symbolSize;
-  const [draft, setDraft] = useState(String(Math.round(resolveSymbolSize(size) * 100)));
+  const [draft, setDraft] = useDraftValue(String(Math.round(resolveSymbolSize(size) * 100)),
+    documentToken, layer, toolSettings.currentTool, selected?.id, size);
   const id = useId();
-  useEffect(() => { setSelectedId(''); }, [layer, toolSettings.currentTool]);
-  useEffect(() => { setDraft(String(Math.round(resolveSymbolSize(size) * 100))); }, [size, selected?.id, layer]);
   const percent = Number(draft);
   const valid = draft.trim() !== '' && Number.isInteger(percent) && isSymbolSize(percent / 100);
   const apply = (value: SymbolSize) => {
