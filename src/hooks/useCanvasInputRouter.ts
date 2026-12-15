@@ -7,7 +7,7 @@ import { getCellCenter } from '../utils/gridUtils';
 import { useCanvasPoint } from './useCanvasPoint';
 import type { NumberClickInfo, TextClickInfo } from '../types/canvasInput';
 import type { Point } from '../types';
-import { toDataLayer } from '../types';
+import { resolveSymbolTarget } from './tool-handlers/toolHandlerUtils';
 import { getEditableDataLayer } from '../utils/editPolicy';
 import { constraintCatalog } from '../constraints';
 import { getAutoModeConfig, type AutoModeConfig } from '../constraints/inputModeMapping';
@@ -16,7 +16,7 @@ import {
   INITIAL_FLICK_STATE,
 } from './inputStrategies';
 import { usesVertexSurface } from '../utils/vertexSurfaces';
-import { resolveEdge, resolveVertex } from '../utils/pointResolver';
+import { resolveVertex } from '../utils/pointResolver';
 import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
 import { useLineSelection } from './canvasInput/useLineSelection';
 import { useSymbolArrowInput } from './canvasInput/useSymbolArrowInput';
@@ -27,6 +27,7 @@ import {
   isLineMode,
   handleNumberInputMouseDown,
   handleLineCellMouseDown,
+  getCrossOptions,
   handleLineMouseDown,
   handleSelectMouseDown,
   handleNumberToolMouseDown,
@@ -106,6 +107,8 @@ export function useCanvasInputRouter({
 
   const {
     handleWheel,
+    startOwnGroup,
+    endOwnGroup,
     handleMouseDown: baseHandleMouseDown,
     handleMouseMove: baseHandleMouseMove,
     handleMouseUp: baseHandleMouseUp,
@@ -259,6 +262,10 @@ export function useCanvasInputRouter({
 
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
+      if (flickStateRef.current.pekeInputMode) {
+        endOwnGroup();
+        flickStateRef.current = { ...INITIAL_FLICK_STATE };
+      }
       const tool = toolSettings.currentTool;
       const point = getCanvasPoint(e.clientX, e.clientY);
       const isRightButton = e.button === 2;
@@ -300,21 +307,18 @@ export function useCanvasInputRouter({
           if (result.handled) return;
         }
 
-        if (isLineMode(ctx.autoConfig)) {
+        if (ctx.currentInputMode === 'auto' && isLineMode(ctx.autoConfig)) {
           let pekeExists = false;
           if (isRightButton) {
-            const dataLayer = toDataLayer(activeLayer);
-            const layerData = puzzle[dataLayer];
-            const edge = resolveEdge(
-              point,
+            const options = getCrossOptions(ctx.autoConfig);
+            const resolved = resolveSymbolTarget(
+              point, options.symbolGridPointsOverride, options.symbolTypeOverride, puzzle[editableLayer].symbols,
               { grid, useTopology, topology },
-              { maxDistance: grid.cellSize * 0.6 }
+              { allowOutboard: shouldAllowOutboardForTool(tool, activeLayer) }
             );
-            if (edge) {
-              pekeExists = Object.values(layerData.symbols).some(
-                (s) => s.cellId === edge.id && s.symbolType === 'cross'
-              );
-            }
+            if (!resolved) return;
+            pekeExists = !!resolved.existingSymbol;
+            startOwnGroup();
           }
 
           const result = handleLineMouseDown(ctx, pekeExists);
@@ -405,6 +409,8 @@ export function useCanvasInputRouter({
       canvas.panMode,
       getCanvasPoint,
       recordLineSelectionMouseDown,
+      startOwnGroup,
+      endOwnGroup,
       onNumberClick,
       onTextClick,
       setCursorCell,
@@ -473,14 +479,14 @@ export function useCanvasInputRouter({
         }
       }
 
-      if (isConstraintEnabled && flickStateRef.current.startPoint && !flickStateRef.current.lineDrawn) {
+      if (isConstraintEnabled && flickStateRef.current.startPoint) {
         const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
         const isPlayMode = activeLayer === 'answer';
         const autoConfig = getAutoModeConfig(currentSchema, !isPlayMode);
         const isAutoLineCellMode = currentInputMode === 'auto' && autoConfig.type === 'line-cell';
         const isAutoLineMode = currentInputMode === 'auto' && autoConfig.type === 'line';
 
-        if (isAutoLineCellMode || isAutoLineMode) {
+        if (!flickStateRef.current.lineDrawn && (isAutoLineCellMode || isAutoLineMode)) {
           const startPoint = flickStateRef.current.startPoint;
           const dx = point.x - startPoint.x;
           const dy = point.y - startPoint.y;
@@ -492,18 +498,9 @@ export function useCanvasInputRouter({
         }
 
         if (isAutoLineMode && flickStateRef.current.rightButton && flickStateRef.current.inputted && flickStateRef.current.pekeInputMode) {
-          const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-          const isPlayMode = activeLayer === 'answer';
-          const autoConfigForPeke = getAutoModeConfig(currentSchema, !isPlayMode);
-          const rightButtonSettings = autoConfigForPeke.rightButton.settings;
-          const pekeColor = rightButtonSettings?.color || '#007F00';
-          const pekeGridPoints = (rightButtonSettings?.symbolGridPoints || ['edge']) as ('cell' | 'vertex' | 'edge')[];
-
           handleSymbolTool(point, false, false, {
-            symbolTypeOverride: 'cross',
+            ...getCrossOptions(autoConfig),
             inputMode: flickStateRef.current.pekeInputMode,
-            colorOverride: pekeColor,
-            symbolGridPointsOverride: pekeGridPoints,
           });
         }
       }
@@ -582,15 +579,9 @@ export function useCanvasInputRouter({
       if (isAutoLineMode && isConstraintEnabled && flickState.startPoint && !flickState.inputted) {
         if (!flickState.rightButton && !flickState.lineDrawn) {
           const point = getCanvasPoint(e.clientX, e.clientY);
-          const rightButtonSettings = autoConfig.rightButton.settings;
-          const pekeColor = rightButtonSettings?.color || '#007F00';
-          const pekeGridPoints = (rightButtonSettings?.symbolGridPoints || ['edge']) as ('cell' | 'vertex' | 'edge')[];
-
           handleSymbolTool(point, false, false, {
-            symbolTypeOverride: 'cross',
+            ...getCrossOptions(autoConfig),
             inputMode: 'toggle',
-            colorOverride: pekeColor,
-            symbolGridPointsOverride: pekeGridPoints,
           });
         }
       }
@@ -606,11 +597,13 @@ export function useCanvasInputRouter({
         isMultiSelect: e.ctrlKey || e.metaKey,
       });
 
+      if (flickState.pekeInputMode) endOwnGroup();
       flickStateRef.current = { ...INITIAL_FLICK_STATE };
       baseHandleMouseUp(e);
     },
     [
       baseHandleMouseUp,
+      endOwnGroup,
       directionalGesture,
       currentInputMode,
       currentSchemaId,
@@ -629,6 +622,7 @@ export function useCanvasInputRouter({
 
   const handleMouseLeave = useCallback(
     (e: React.MouseEvent) => {
+      if (flickStateRef.current.pekeInputMode) endOwnGroup();
       baseHandleMouseUp(e);
       directionalGesture.cancel();
       setHoverCell(null);
@@ -636,7 +630,7 @@ export function useCanvasInputRouter({
       resetSymbolArrow();
       resetLineSelectionMouseDown();
     },
-    [baseHandleMouseUp, directionalGesture, resetLineSelectionMouseDown, resetSymbolArrow, setHoverCell]
+    [baseHandleMouseUp, endOwnGroup, directionalGesture, resetLineSelectionMouseDown, resetSymbolArrow, setHoverCell]
   );
 
   const handlePointerDown = useCallback(

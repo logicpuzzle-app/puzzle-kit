@@ -167,6 +167,15 @@ export function isLineMode(autoConfig: AutoModeConfig | null): boolean {
   return autoConfig?.type === 'line';
 }
 
+export function getCrossOptions(config: AutoModeConfig | null) {
+  const settings = config?.rightButton.settings;
+  return {
+    symbolTypeOverride: 'cross',
+    colorOverride: settings?.color || '#007F00',
+    symbolGridPointsOverride: settings?.symbolGridPoints ?? ['edge'],
+  } satisfies SymbolToolOptions;
+}
+
 /**
  * Handle line auto mode
  * Left drag: line, Left click: peke (toggle), Right drag: peke (continuous)
@@ -186,23 +195,15 @@ export function handleLineMouseDown(
 
   // Right click: start peke input mode
   if (ctx.isRightButton) {
-    const rightButtonSettings = ctx.autoConfig?.rightButton.settings;
-    const pekeColor = rightButtonSettings?.color || '#007F00';
-    const pekeGridPoints = rightButtonSettings?.symbolGridPoints ?? ['edge'];
     const inputMode: 'add' | 'remove' = pekeExists ? 'remove' : 'add';
 
     return {
-      handled: false, // Don't return - allow mouse move to continue peke input
+      handled: true, // The cross gesture owns the drag. Do not start a line as well.
       flickState: { ...flickState, inputted: true, pekeInputMode: inputMode },
       action: {
         type: 'handleSymbolTool',
         point: ctx.point,
-        options: {
-          symbolTypeOverride: 'cross',
-          inputMode,
-          colorOverride: pekeColor,
-          symbolGridPointsOverride: pekeGridPoints,
-        },
+        options: { ...getCrossOptions(ctx.autoConfig), inputMode },
       },
     };
   }
