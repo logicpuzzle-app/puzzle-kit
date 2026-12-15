@@ -20,6 +20,10 @@
       "types": "./dist/lib/runtime.d.ts",
       "default": "./dist/lib/runtime.js"
     },
+    "./rule-kit": {
+      "types": "./dist/lib/rule-kit.d.ts",
+      "default": "./dist/lib/rule-kit.js"
+    },
     "./react": {
       "types": "./dist/lib/react.d.ts",
       "default": "./dist/lib/react.js"

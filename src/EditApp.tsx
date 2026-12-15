@@ -23,6 +23,8 @@ import type { InputMode } from './constraints/types';
 import { copyToClipboard } from './utils/export';
 import { generatePuzzlinkUrl, type PuzzlinkType } from './utils/puzzlinkExporter';
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from './solver';
+import { selectRuleSolver } from './rule-kit/bindings';
+import { puzzleKitHost } from './rule-kit/host';
 import { EyeIcon, EyeOffIcon } from './components/toolbar/RibbonIcons';
 
 type EditMenuItem = {
@@ -172,16 +174,13 @@ function EditApp() {
     t,
   });
   const activeModes = activeLayer === 'answer' ? playModes : editModes;
-  const hasCspuzSolver = currentSchemaId ? cspuzWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolverKit = currentSchemaId ? solverWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolver = hasCspuzSolver || hasSolverKit;
+  const availableSolver = selectRuleSolver(currentSchemaId, puzzleKitHost.solvers);
+  const hasSolver = availableSolver !== null;
 
   const handleSolve = useCallback(async () => {
     if (!currentSchemaId || isSolving) return;
 
-    const useSolverKit = !hasCspuzSolver && hasSolverKit;
-
-    if (!useSolverKit && !hasCspuzSolver) {
+    if (!availableSolver) {
       setSolverError(t('solver.notAvailable'));
       showAlert({
         title: t('solver.solve'),
@@ -193,10 +192,10 @@ function EditApp() {
 
     setSolving(true);
     setSolverError(null);
-    setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
+    setSolverBackend(availableSolver);
 
     try {
-      const result = useSolverKit
+      const result = availableSolver === 'solver-kit'
         ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
         : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
       enterSolverMode(result);
@@ -222,8 +221,7 @@ function EditApp() {
     enterSolverMode,
     showAlert,
     t,
-    hasSolverKit,
-    hasCspuzSolver,
+    availableSolver,
     setSolverBackend,
   ]);
 
