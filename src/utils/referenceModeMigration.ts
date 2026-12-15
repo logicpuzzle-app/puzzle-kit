@@ -108,9 +108,11 @@ export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology
   return maps;
 }
 
-/** Calculate everything first. The store applies a successful result once and
- * records its original mode/data snapshot, so older history keeps its scope. */
-export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): Partial<PuzzleStore> {
+/** Read-only conversion for a Grid-only consumer. The maps and converted
+ * layers belong to this graph and must be discarded if the board changes. */
+export function projectBoardReferences(
+  state: Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle'>, useTopology: boolean,
+) {
   if (!state.topology) fail('No retained topology is available for reference migration.');
   const topology = state.topology!;
   const full = topology.exclusionBase ?? topology;
@@ -192,6 +194,13 @@ export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): 
   };
   const grid: GridConfig = { ...sourceGrid };
   for (const key of ['voidCells', 'disabledCells', 'outboardCells'] as const) if (grid[key]) grid[key] = grid[key]!.map(id => reference(id, 'cell'));
+  return { grid, puzzle, elements, maps, topology };
+}
+
+/** Calculate everything first. The store applies a successful result once and
+ * records its original mode/data snapshot, so older history keeps its scope. */
+export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): Partial<PuzzleStore> {
+  const { grid, puzzle, elements, topology } = projectBoardReferences(state, useTopology);
   let nextTopology = JSON.stringify(grid) === JSON.stringify(state.grid) ? topology : { ...topology, sourceConfig: grid };
   const preset = useTopology ? state.topologyPreset : 'square';
   const intensity = useTopology ? state.topologyIntensity : 0.5;
