@@ -1,3 +1,4 @@
+import { penroseP3FromPenpa, penpaIndexToCellId } from '../utils/topology/special/penroseP3';
 import { describe, it, expect } from 'vitest';
 import { isPenpaUrl, parsePenpaUrl } from '../utils/penpaCompat';
 import { gridConfigToTopology } from '../utils/gridTopology';
@@ -56,4 +57,15 @@ describe('Penpa URL import', () => {
     expect(result!.grid.gridType).toBe('square');
     expect(result!.topology).toBeUndefined();
   });
+});
+
+it('binds Penrose positions to cells and boundary vertices at allocation time', () => {
+  const view = penroseP3FromPenpa(5, 5, 40);
+  expect(view.cellIds.size).toBe(view.topology.cells.size);
+  for (const slot of [...view.centerlist].reverse()) {
+    const id = penpaIndexToCellId(slot, view)!;
+    const cell = view.topology.cells.get(id)!;
+    expect(view.points[slot].surround.map(v => view.vertexIds.get(v))).toEqual(cell.boundaryVertices);
+  }
+  expect(penpaIndexToCellId(-1, view)).toBeNull();
 });
