@@ -94,7 +94,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     } else if (result.status === SolveStatus.MULTIPLE) {
       // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -105,7 +105,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     } else if (result.status === SolveStatus.TIMEOUT) {
       // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -116,7 +116,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -137,12 +137,11 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
 
 /**
  * Convert solver solution to puzzle-kit answer format
- * @param isPartial If true, include UNKNOWN edges as dashed lines for partial solutions
+ * Return only confirmed states for both complete and partial results.
  */
 function convertSlitherSolutionToAnswer(
   grid: GridConfig,
-  state: SlitherField,
-  isPartial: boolean = false
+  state: SlitherField
 ): PuzzleState['answer'] {
   const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
@@ -249,7 +248,7 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
     } else if (result.status === SolveStatus.MULTIPLE) {
       // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -260,7 +259,7 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
     } else if (result.status === SolveStatus.TIMEOUT) {
       // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -271,7 +270,7 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -293,12 +292,11 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
 /**
  * Convert Masyu solver solution to puzzle-kit answer format
  * Masyu lines connect cell centers, so we need to draw lines between cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertMasyuSolutionToAnswer(
   grid: GridConfig,
-  state: MasyuField,
-  isPartial: boolean = false
+  state: MasyuField
 ): PuzzleState['answer'] {
   const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
@@ -419,7 +417,7 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
     } else if (result.status === SolveStatus.MULTIPLE) {
       // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -430,7 +428,7 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
     } else if (result.status === SolveStatus.TIMEOUT) {
       // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -441,7 +439,7 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -463,12 +461,11 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
 /**
  * Convert Yajilin solver solution to puzzle-kit answer format
  * Yajilin has: loop lines connecting cell centers + shaded cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertYajilinSolutionToAnswer(
   grid: GridConfig,
-  state: YajilinField,
-  isPartial: boolean = false
+  state: YajilinField
 ): PuzzleState['answer'] {
   const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
@@ -697,7 +694,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
     } else if (result.status === SolveStatus.MULTIPLE) {
       // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -707,7 +704,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -717,7 +714,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else {
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -739,12 +736,11 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
 /**
  * Convert Heyawake solver solution to puzzle-kit answer format
  * Heyawake has: black (shaded) cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertHeyawakeSolutionToAnswer(
   grid: GridConfig,
-  state: HeyawakeField,
-  isPartial: boolean = false
+  state: HeyawakeField
 ): PuzzleState['answer'] {
   const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
@@ -867,7 +863,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
     const { result, field, transposeResult } = attempt;
 
     if (result.status === SolveStatus.SOLVED && field) {
-      const answer = convertNurikabeSolutionToAnswer(grid, field, false, transposeResult);
+      const answer = convertNurikabeSolutionToAnswer(grid, field, transposeResult);
       return {
         success: true,
         status: 'solved',
@@ -877,7 +873,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -887,7 +883,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -897,7 +893,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -1071,12 +1067,11 @@ function convertNurimisakiSolutionToAnswer(
 /**
  * Convert Nurikabe solver solution to puzzle-kit answer format
  * Nurikabe has: black (shaded) cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertNurikabeSolutionToAnswer(
   grid: GridConfig,
   state: NurikabeField,
-  isPartial: boolean = false,
   transposed: boolean = false
 ): PuzzleState['answer'] {
   const slots = solverSlots(grid);
