@@ -1,3 +1,4 @@
+import { gridEdgeAt, gridEndpoints } from '../utils/gridReferences';
 import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/opaque-board-ids.json';
 import type { PuzzleExport } from '../types';
@@ -71,4 +72,45 @@ it('rejects ambiguous or dangling snapshot IDs atomically instead of regeneratin
   }
   store.getState().undo();
   expect(Object.keys(store.getState().puzzle.answer.surfaces)).toHaveLength(0);
+});
+
+it('uses identical legacy reference defaults in the UI and store, independent of the preceding puzzle', () => {
+  const data = structuredClone(fixture) as PuzzleExport;
+  const ui = createPuzzleStore().useStore, io = createPuzzleStore().useStore;
+  loadPuzzleData(ui, data);
+  expect(ui.getState().useTopology).toBe(true);
+  const fresh = createPuzzleStore().useStore;
+  fresh.getState().newPuzzle({ rows: 2, cols: 3, gridType: 'square' });
+  const file = JSON.parse(fresh.getState().exportPuzzle()) as PuzzleExport;
+  delete file.topologySettings;
+  expect(io.getState().importPuzzle(JSON.stringify(file))).toBe(true);
+  loadPuzzleData(ui, file);
+  expect(ui.getState().useTopology).toBe(false);
+  expect(ui.getState().topology).toEqual(io.getState().topology);
+  expect(ui.getState().puzzle).toEqual(io.getState().puzzle);
+  const old = { ...file, useTopology: true, topologyPreset: 'square', topologyIntensity: 0.25 };
+  expect(io.getState().importPuzzle(JSON.stringify(old))).toBe(true);
+  loadPuzzleData(ui, old);
+  expect(ui.getState().useTopology).toBe(true);
+  expect(ui.getState().topology).toEqual(io.getState().topology);
+});
+
+it('converts Grid edges and endpoints together only in a legacy topology document', () => {
+  const ui = createPuzzleStore().useStore;
+  ui.getState().newPuzzle({ rows: 2, cols: 3, gridType: 'square' });
+  const data = JSON.parse(ui.getState().exportPuzzle()) as PuzzleExport;
+  data.topologySettings = { useTopology: true, topologyPreset: 'square', topologyIntensity: 0.5 };
+  const edgeId = gridEdgeAt(data.grid, 'h', 0, 0)!;
+  const [from, to] = gridEndpoints(data.grid, edgeId, 'vertex')!;
+  data.state.problem.lines.k = { id: 'k', from, to, edgeId, lineTarget: 'edge',
+    color: '#000000', layer: 'problem', style: 'solid', thickness: 'normal' };
+  loadPuzzleData(ui, data);
+  const read = ui.getState();
+  const k = read.puzzle.problem.lines.k;
+  const edge = read.topology!.edges.get(k.edgeId!)!;
+  expect([k.from, k.to]).toEqual([edge.startVertex, edge.endVertex]);
+  expect(k.fromType).toBe('vertex');
+  data.state.problem.lines.k.to = 'unknown';
+  expect(() => loadPuzzleData(ui, data)).toThrow();
+  expect(ui.getState().puzzle).toBe(read.puzzle);
 });
