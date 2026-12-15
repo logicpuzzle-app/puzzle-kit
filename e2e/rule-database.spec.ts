@@ -96,3 +96,26 @@ test('an installed data-only set can edit its clues and solve its example', asyn
   await frame.locator('#analyze').click();
   await expect(frame.locator('#evaluation-result')).toContainText('唯一解');
 });
+
+test('the Kit editor solves native samples using only the installed constraint program', async ({ page }) => {
+  test.setTimeout(180_000);
+  const all = ['0003','0004','0005','0007','0008','0009','0010','0012','0014','0017','0018','0020',
+    '0021','0022','0023','0026','0047','0062','0071','0154','0162','0182','0283','0515'];
+  for (const n of process.env.RULE_KIT_FULL_QA ? all : ['0026']) {
+    await open(page, 'rule-' + n);
+    if (!process.env.RULE_KIT_FULL_QA) {
+      test.skip(await page.locator('[data-source=program]').count() === 0, 'Requires an installed runtime');
+    }
+    await expect(page.locator('[data-source=kit]')).toContainText('rule-engine');
+    await page.getByRole('button', { name: 'Play example', exact: true }).click();
+    await page.locator('.rule-workspace-bar').getByRole('button', { name: 'Editor', exact: true }).click();
+    const worker = page.waitForEvent('worker', w => new URL(w.url()).pathname === '/rule-engine/js/solver.worker.js');
+    await page.getByRole('button', { name: 'Solve', exact: true }).first().click();
+    await worker;
+    await expect(page.getByText('Solved', { exact: true }).first()).toBeVisible();
+    await expect(page.locator('#puzzle-canvas [class*="solver"] *').first()).toBeAttached();
+    await expect(page.locator('iframe.program-board')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Exit', exact: true }).first().click();
+    await expect(page.locator('#puzzle-canvas [class*="solver"] *')).toHaveCount(0);
+  }
+});
