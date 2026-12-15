@@ -14,6 +14,7 @@ A web-based puzzle editor for creating and solving logic puzzles. Built with Rea
 - Export/Import puzzles as JSON
 - PNG export
 - Undo/Redo support
+- [Rule database and constraint sets](docs/rule-kit.md) for editing, playing and checking named sets and variants
 
 ## Getting Started
 

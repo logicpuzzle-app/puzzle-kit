@@ -13,6 +13,8 @@ This is exposed as **entrypoints** under `src/lib` (logical split, no package pu
   - Pure logic/types: `types`, `constraints`, `solver`, and key utilities.
   - Topology helpers are under the `topology` namespace.
   - Grid adjacency is exposed as `getAdjacentCellsFromGrid` (to avoid topology name collisions).
+- `src/lib/rule-kit.ts`
+  - [Rule database and constraint sets](rule-kit.md) for name-independent lookup, composition, variants and access to compatible solvers.
 - `src/lib/compat.ts`
   - Import/export formats and legacy conversions:
     - Penpa, puzz.link, pzprv3, legacy directionalClues merge.
