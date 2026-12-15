@@ -107,6 +107,12 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
   };
 
   const blocked = new Set<string>();
+  for (const wall of Object.values(ctx.puzzle.problem.walls ?? {})) {
+    if (wall.edgeId === undefined) return null;
+    const edge = edges.get(wall.edgeId);
+    if (!edge) return null;
+    if (edge.cells.length === 2) blocked.add(litsBorderKey(edge.cells[0], edge.cells[1]));
+  }
   const grouped = new Set(Object.values(ctx.puzzle.problem.lineGroups ?? {}).flatMap(g => g.lineIds));
   for (const line of Object.values(ctx.puzzle.problem.lines)) {
     if (line.isFree || line.directed || grouped.has(line.id)) continue;
