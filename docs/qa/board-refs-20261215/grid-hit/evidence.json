@@ -1,0 +1,23 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "grid-hit",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": [],
+    "sha256": "c10dcc5d73b6e6a156254fecc243fe0bca7419c9fa655e231a4398fb09395acf"
+  },
+  "after": {
+    "commit": "1786c8d9255fcc964bc2d03b9f222f53b39999d9",
+    "observed": [
+      [
+        "vertex-1-4",
+        "vertex-2-4"
+      ]
+    ],
+    "sha256": "9cf21305c3cd354d95fae91951bfe2ae69f376ec4b7546d68b7f2472e9e4d1e0"
+  }
+}

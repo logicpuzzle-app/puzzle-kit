@@ -62,10 +62,6 @@ import {
   createAddBoxLineAction,
   createRemoveBoxLineAction,
 } from '../actions';
-import {
-  normalizeSegmentEndpoints,
-  generateLineId,
-} from '../../utils/lineNormalization';
 import { mergeLineOverlaps } from '../../utils/lineOverlap';
 import { canEditDataLayer, getEditableDataLayer } from '../../utils/editPolicy';
 import {
@@ -190,53 +186,22 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) {
       return '';
     }
-    let id: string;
-    let normalizedElement: LineElement;
-
-    if (element.isFree) {
-      // Freehand lines: use compact ID
-      id = generateLineIdCompact();
-      normalizedElement = { ...element, id };
-    } else if (element.fromType !== undefined || element.toType !== undefined) {
-      const state = get();
-      const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
-      if (!resolveLinePoints({ ...element, id: '' }, context)) return '';
-      const existing = findLineByReferences(state.puzzle[element.layer].lines, element, context);
-      if (existing) return existing.id;
-      do { id = generateLineIdCompact(); } while (state.puzzle[element.layer].lines[id]);
-      normalizedElement = { ...element, id };
-    } else if (element.edgeId && element.lineTarget) {
-      // Edge-based lines (unified representation): use edgeId + lineTarget for ID
-      id = `${element.lineTarget}-${element.edgeId}`;
-      normalizedElement = { ...element, id };
-
-      // Check if line with this ID already exists in this layer
-      const state = get();
-      if (state.puzzle[element.layer].lines[id]) {
-        return id;
-      }
-    } else if (element.from && element.to) {
-      // Legacy grid-snapped lines: normalize endpoints and generate deterministic ID
-      const [normFrom, normTo] = normalizeSegmentEndpoints(element.from, element.to);
-      id = generateLineId(normFrom, normTo);
-      normalizedElement = { ...element, id, from: normFrom, to: normTo };
-
-      // Check if line with this ID already exists in this layer
-      const state = get();
-      if (state.puzzle[element.layer].lines[id]) {
-        return id;
-      }
-    } else {
-      // Invalid line element - skip
-      console.warn('addLine: Invalid line element (missing edgeId/lineTarget or from/to)');
-      return '';
-    }
-
     const state = get();
-    if (element.layer === 'answer' && !element.isFree && givenShading(state.currentSchemaId)) {
-      const points = resolveLinePoints(normalizedElement, state);
-      if (!points || points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+    const lines = state.puzzle[element.layer].lines;
+    if (!element.isFree) {
+      const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
+      const points = resolveLinePoints({ ...element, id: '' }, context);
+      if (!points) return '';
+      if (element.layer === 'answer' && givenShading(state.currentSchemaId) &&
+          points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+      const candidate = { ...element, lineTarget: element.lineTarget ??
+        (points.every(p => p.type === 'vertex') ? 'edge' as const : 'cell' as const) };
+      const existing = findLineByReferences(lines, candidate, context);
+      if (existing) return existing.id;
     }
+    let id: string;
+    do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+    let normalizedElement: LineElement = { ...element, id };
     const merged = mergeLineOverlaps(normalizedElement, state.puzzle[element.layer].lines, state.grid, state.topology, state.puzzle[element.layer].lineGroups, state.useTopology);
     if (merged.removed.length === 1 && merged.line === merged.removed[0]) return merged.line.id;
     normalizedElement = merged.line;

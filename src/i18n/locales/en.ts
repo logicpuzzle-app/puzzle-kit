@@ -1054,6 +1054,7 @@ export const en = {
   'grid.style.sudoku': 'Sudoku',
   'grid.style.dots': 'Dots',
   'grid.style.dashed': 'Dashed',
+  'grid.cannotTransfer': 'The new grid cannot preserve all marks or boundaries. The current board is unchanged. Use New to start a separate board.',
   'grid.type': 'Grid Type',
   'grid.type.square': 'Square',
   'grid.type.hex': 'Hexagon',
@@ -1776,5 +1777,6 @@ export const en = {
   'npgen.progressNote': 'Progress mode derives a new seed for each chunk, so its result can differ from generation without progress.',
   'npgen.runSolve': 'Solve / evaluate',
   'npgen.runGenerate': 'Generate',
+  'npgen.error.board': 'Use a complete square board with a single valid center digit per clue cell.',
   'npgen.error.size': 'NPGenerator supports square grids from size 2 to 25.',
 };

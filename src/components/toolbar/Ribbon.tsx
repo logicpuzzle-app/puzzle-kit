@@ -118,19 +118,21 @@ export const Ribbon: React.FC = () => {
     setSolverError(null);
     setSolverBackend(availableSolver);
 
+    const request = store.getState().solverRequest;
     try {
       const view = solverBoard(store.getState());
       const result = availableSolver === 'solver-kit'
         ? await solverWorkerManager.solve(provider, view.grid, view.problem)
         : await cspuzWorkerManager.solve(provider, view.grid, view.problem);
       const current = store.getState();
-      if (!current.isSolving) return;
+      if (!request || current.solverRequest !== request) return;
       if (!view.matches(current)) {
         setSolving(false);
         return;
       }
       enterSolverMode(view.result(result));
     } catch (e) {
+      if (!request || store.getState().solverRequest !== request) return;
       // Don't show error if cancelled
       if (e instanceof CspuzSolverCancelledError || e instanceof SolverCancelledError) {
         return;

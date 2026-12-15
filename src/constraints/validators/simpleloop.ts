@@ -1,45 +1,19 @@
-/**
- * Simple Loop Puzzle Validator
- *
- * Based on pzprjs/src/variety/country.js (simpleloop checklist):
- * - checkNoLine (every non-empty cell must be on the loop)
- */
+import { registerCheckFunction } from './core';
+import { fail, isBlackSurface, lattice, ok, unavailable } from '../helpers/lattice';
+import { cellPaths } from '../helpers/cellPaths';
 
-import {
-  registerCheckFunction,
-  type ValidationContext,
-  type CheckResult,
-} from './core';
-
-const EMPTY_COLORS = new Set(['#000000']);
-
-const getEmptyCellSet = (ctx: ValidationContext): Set<string> => {
-  const emptyCells = new Set<string>();
-  Object.values(ctx.puzzle.problem.surfaces || {}).forEach((surface) => {
-    if (surface.displayMode === 'dot' || (surface.color && EMPTY_COLORS.has(surface.color))) {
-      emptyCells.add(surface.cellId);
-    }
-  });
-  return emptyCells;
-};
-
-/**
- * checkNoLine - All non-empty cells must have at least one line.
- */
-function checkNoLine(ctx: ValidationContext): CheckResult {
-  const emptyCells = getEmptyCellSet(ctx);
-
-  for (let row = 0; row < ctx.grid.rows; row++) {
-    for (let col = 0; col < ctx.grid.cols; col++) {
-      const cellId = `cell-${row}-${col}`;
-      if (emptyCells.has(cellId)) continue;
-      const lineInfo = ctx.getCellLines(row, col);
-      if (lineInfo.count === 0) {
-        return { ok: false, elements: [cellId] };
-      }
-    }
+registerCheckFunction('checkNoLine', ctx => {
+  const b = lattice(ctx);
+  const paths = b && cellPaths(ctx, b);
+  if (!b || !paths) return unavailable;
+  const skipped = new Set<string>();
+  for (const surface of Object.values(ctx.puzzle.problem.surfaces)) {
+    if (b.excluded.has(surface.cellId) || (surface.displayMode !== 'dot' && !isBlackSurface(surface))) continue;
+    if (!b.cells.has(surface.cellId)) return unavailable;
+    skipped.add(surface.cellId);
   }
-  return { ok: true };
-}
-
-registerCheckFunction('checkNoLine', checkNoLine);
+  for (const [id, links] of paths.neighbors) {
+    if (skipped.has(id) === Boolean(links.size)) return fail(id);
+  }
+  return ok;
+});

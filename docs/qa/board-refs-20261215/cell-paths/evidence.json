@@ -1,0 +1,23 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "cell-paths",
+  "before": {
+    "commit": "557cf92114d5c866a7bf7a5b00fe288e464f7da9",
+    "observed": [
+      "M 52 52 L 116 52",
+      "M 52 116 L 116 116"
+    ],
+    "sha256": "062c59516a9dc0ec735629d67be73d49c7f3eaebe357fd8656200dd077bf7af2"
+  },
+  "after": {
+    "commit": "fe69f0d3818560f520638922eb5a95bf2e989316",
+    "observed": [
+      "M 52 116 L 116 116"
+    ],
+    "sha256": "ac29f82a1d93ff3e491f2d38229b124f283fc4203aa5e2804d30a67511e91a0b"
+  }
+}

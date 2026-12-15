@@ -9,7 +9,8 @@ import {
 } from '../../utils/idGenerator';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { gridConfigToTopology, applyTopologyPreset } from '../../utils/gridTopology';
-import { getCellId } from '../../utils/gridUtils';
+import { rectangularBoard } from '../../constraints/helpers/rectangularBoard';
+import { freshPuzzleSession } from '../../store/puzzleSession';
 import type { GridConfig, PuzzleState, SurfaceElement, NumberElement, SymbolElement, LineElement } from '../../types';
 
 interface PerformanceTestDialogProps {
@@ -90,6 +91,13 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
           })
         : baseTopology;
 
+      const board = rectangularBoard({ grid: baseGrid, topology, referenceMode: useTopology ? 'topology' : 'grid' });
+      if (!board) throw new Error('Cannot resolve performance test board');
+      const cellAt = (row: number, col: number) => {
+        const cell = board.at(row, col);
+        if (!cell) throw new Error('Unknown test cell');
+        return cell.id;
+      };
       // Reset ID counters before generating new elements
       resetIdCounters();
 
@@ -106,7 +114,7 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
         const col = Math.floor(Math.random() * cols);
         const color = colors[Math.floor(Math.random() * colors.length)];
         const id = generateSurfaceId();
-        const cellId = getCellId(row, col);
+        const cellId = cellAt(row, col);
         surfaces[id] = {
           id,
           cellId,
@@ -122,7 +130,7 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
         const col = Math.floor(Math.random() * cols);
         const value = String(Math.floor(Math.random() * 9) + 1);
         const id = generateNumberId();
-        const cellId = getCellId(row, col);
+        const cellId = cellAt(row, col);
         numbers[id] = {
           id,
           cellId,
@@ -142,7 +150,7 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
         const symbolType = symbols[Math.floor(Math.random() * symbols.length)];
         const color = colors[Math.floor(Math.random() * colors.length)];
         const id = generateSymbolId();
-        const cellId = getCellId(row, col);
+        const cellId = cellAt(row, col);
         symbolElements[id] = {
           id,
           cellId,
@@ -169,10 +177,11 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
         if (toRow < rows && toCol < cols) {
           const color = colors[Math.floor(Math.random() * colors.length)];
           const id = generateLineId();
-          const fromCellId = getCellId(row, col);
-          const toCellId = getCellId(toRow, toCol);
+          const fromCellId = cellAt(row, col);
+          const toCellId = cellAt(toRow, toCol);
           lines[id] = {
             id,
+            lineTarget: 'cell', fromType: 'cell', toType: 'cell',
             from: fromCellId,
             to: toCellId,
             color,
@@ -212,6 +221,7 @@ export const PerformanceTestDialog: React.FC<PerformanceTestDialogProps> = ({
 
       // Set the entire state at once
       store.setState({
+        ...freshPuzzleSession(store.getState()),
         grid: baseGrid,
         puzzle: puzzleState,
         topology,

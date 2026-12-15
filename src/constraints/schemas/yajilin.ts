@@ -79,7 +79,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkLineBranch_yajilin'],
+        checklist: ['checkLineBranch'],
         failcodes: ['lnBranch'],
       },
     },
@@ -92,7 +92,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkLineCross_yajilin'],
+        checklist: ['checkLineCross'],
         failcodes: ['lnCross'],
       },
     },
@@ -131,7 +131,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkLineDeadend_yajilin'],
+        checklist: ['checkLineDeadend'],
         failcodes: ['lnDeadEnd'],
       },
     },

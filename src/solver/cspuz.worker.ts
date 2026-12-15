@@ -1,3 +1,4 @@
+import { solverSlots } from './gridSlots';
 /**
  * cspuz Solver WebWorker
  *
@@ -157,6 +158,7 @@ function convertCspuzResultToAnswer(
   const cellLinePids = new Set(['yajilin', 'mashu', 'simpleloop']);
   const edgeLinePids = new Set(['slither']);
 
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -182,7 +184,7 @@ function convertCspuzResultToAnswer(
 
     // Block (shaded cell) - for nurikabe, heyawake, yajilin
     if (isSolution && (item.item === 'block' || item.item === 'fill')) {
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       answer.surfaces[`surface-${surfaceId++}`] = {
         id: `surface-${surfaceId - 1}`,
         cellId,
@@ -217,11 +219,11 @@ function convertCspuzResultToAnswer(
           const rightCol = item.x / 2;
           const leftCol = rightCol - 1;
           if (leftCol >= 0) {
-            const fromCell = `cell-${lineRow}-${leftCol}`;
-            const toCell = `cell-${lineRow}-${rightCol}`;
+            const fromCell = slots.cell(lineRow, leftCol);
+            const toCell = slots.cell(lineRow, rightCol);
             answer.lines[`line-${lineId++}`] = {
               id: `line-${lineId - 1}`,
-              fromType: 'cell', toType: 'cell', lineTarget: 'cell',
+              lineTarget: 'cell', fromType: 'cell', toType: 'cell',
               from: fromCell,
               to: toCell,
               color: '#00A000', // Green (pzprjs style)
@@ -237,11 +239,11 @@ function convertCspuzResultToAnswer(
           const bottomRow = item.y / 2;
           const topRow = bottomRow - 1;
           if (topRow >= 0) {
-            const fromCell = `cell-${topRow}-${lineCol}`;
-            const toCell = `cell-${bottomRow}-${lineCol}`;
+            const fromCell = slots.cell(topRow, lineCol);
+            const toCell = slots.cell(bottomRow, lineCol);
             answer.lines[`line-${lineId++}`] = {
               id: `line-${lineId - 1}`,
-              fromType: 'cell', toType: 'cell', lineTarget: 'cell',
+              lineTarget: 'cell', fromType: 'cell', toType: 'cell',
               from: fromCell,
               to: toCell,
               color: '#00A000', // Green (pzprjs style)
@@ -257,15 +259,14 @@ function convertCspuzResultToAnswer(
           // Horizontal edge at y=2k: connects vertices (k, col) and (k, col+1)
           const edgeRow = item.y / 2;
           const edgeCol = (item.x - 1) / 2;
-          const fromVertex = `vertex-${edgeRow}-${edgeCol}`;
-          const toVertex = `vertex-${edgeRow}-${edgeCol + 1}`;
-          const edgeId = `edge-h-${edgeRow}-${edgeCol}`;
+          const fromVertex = slots.vertex(edgeRow, edgeCol);
+          const toVertex = slots.vertex(edgeRow, edgeCol + 1);
+          const edgeId = slots.edge('h', edgeRow, edgeCol);
           const lineId = `edge-${edgeId}`;
           answer.lines[lineId] = {
             id: lineId,
             edgeId,
-            lineTarget: 'edge',
-            fromType: 'vertex', toType: 'vertex',
+            lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
             from: fromVertex,
             to: toVertex,
             color: '#22C55E',
@@ -277,15 +278,14 @@ function convertCspuzResultToAnswer(
           // Vertical edge at x=2k: connects vertices (row, k) and (row+1, k)
           const edgeRow = (item.y - 1) / 2;
           const edgeCol = item.x / 2;
-          const fromVertex = `vertex-${edgeRow}-${edgeCol}`;
-          const toVertex = `vertex-${edgeRow + 1}-${edgeCol}`;
-          const edgeId = `edge-v-${edgeRow}-${edgeCol}`;
+          const fromVertex = slots.vertex(edgeRow, edgeCol);
+          const toVertex = slots.vertex(edgeRow + 1, edgeCol);
+          const edgeId = slots.edge('v', edgeRow, edgeCol);
           const lineId = `edge-${edgeId}`;
           answer.lines[lineId] = {
             id: lineId,
             edgeId,
-            lineTarget: 'edge',
-            fromType: 'vertex', toType: 'vertex',
+            lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
             from: fromVertex,
             to: toVertex,
             color: '#22C55E',
@@ -303,7 +303,7 @@ function convertCspuzResultToAnswer(
 
     if (typeof item.item === 'string') {
       if (item.item === 'circle' || item.item === 'filledCircle' || item.item === 'dot') {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         const symbolType = item.item === 'filledCircle' ? 'circle-filled' : item.item;
         const size = item.item === 'dot' ? 'small' : 'large';
         const id = `solver-symbol-${symbolId++}`;
@@ -322,7 +322,7 @@ function convertCspuzResultToAnswer(
     }
 
     if (typeof item.item === 'object' && item.item.kind === 'text' && item.item.data !== undefined) {
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       const id = `solver-number-${numberId++}`;
       const num: NumberElement = {
         id,

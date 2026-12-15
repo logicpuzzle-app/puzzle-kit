@@ -1,3 +1,4 @@
+import { solverSlots, solverCell } from '../gridSlots';
 /**
  * Slitherlink Solver Adapter
  *
@@ -7,7 +8,6 @@
 import { SlitherField, SlitherSolver, EdgeState, SolveStatus } from '../solverKit';
 import type { SolverAdapter, SolveResult } from '../types';
 import type { PuzzleState, GridConfig } from '../../types';
-import { getCellIndexById } from '../../utils/gridUtils';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from '../../utils/numberEntries';
 
 /**
@@ -28,17 +28,7 @@ export const slitherlinkSolverAdapter: SolverAdapter = {
       const directionalNumbers = getDirectionalCluesFromElements(problem);
       if (directionalNumbers.length > 0) {
         for (const clue of directionalNumbers) {
-          // Use cell index if available, otherwise parse from cellId
-          let row: number, col: number;
-          if (clue.cell !== undefined) {
-            row = Math.floor(clue.cell / grid.cols);
-            col = clue.cell % grid.cols;
-          } else {
-            const index = getCellIndexById(clue.cellId, grid);
-            if (!index) continue;
-            row = index.row;
-            col = index.col;
-          }
+          const { row, col } = solverCell(clue.cellId, grid);
           // Slitherlink only uses values 0-3
           if (clue.value >= 0 && clue.value <= 3) {
             field.setNumber(row, col, clue.value);
@@ -50,8 +40,7 @@ export const slitherlinkSolverAdapter: SolverAdapter = {
       if (problem.numbers) {
         for (const num of Object.values(problem.numbers)) {
           if (isDirectionalNumber(num)) continue;
-          const index = getCellIndexById(num.cellId, grid);
-          if (!index) continue;
+          const index = solverCell(num.cellId, grid);
           const value = parseInt(num.value, 10);
           if (value >= 0 && value <= 3) {
             field.setNumber(index.row, index.col, value);
@@ -107,6 +96,7 @@ function convertSlitherSolutionToAnswer(
   grid: GridConfig,
   state: SlitherField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -125,14 +115,14 @@ function convertSlitherSolutionToAnswer(
       const edge = state.getHorizontalEdge(row, col);
       if (edge === EdgeState.LINE) {
         // Horizontal edge at row boundary between columns col and col+1
-        const fromVertex = `vertex-${row}-${col}`;
-        const toVertex = `vertex-${row}-${col + 1}`;
-        const edgeId = `edge-h-${row}-${col}`;
+        const fromVertex = slots.vertex(row, col);
+        const toVertex = slots.vertex(row, col + 1);
+        const edgeId = slots.edge('h', row, col);
         const lineId = `edge-${edgeId}`;
         answer.lines[lineId] = {
           id: lineId,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           from: fromVertex,
           to: toVertex,
           color: '#22C55E', // Green
@@ -150,14 +140,14 @@ function convertSlitherSolutionToAnswer(
       const edge = state.getVerticalEdge(row, col);
       if (edge === EdgeState.LINE) {
         // Vertical edge at column boundary between rows row and row+1
-        const fromVertex = `vertex-${row}-${col}`;
-        const toVertex = `vertex-${row + 1}-${col}`;
-        const edgeId = `edge-v-${row}-${col}`;
+        const fromVertex = slots.vertex(row, col);
+        const toVertex = slots.vertex(row + 1, col);
+        const edgeId = slots.edge('v', row, col);
         const lineId = `edge-${edgeId}`;
         answer.lines[lineId] = {
           id: lineId,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           from: fromVertex,
           to: toVertex,
           color: '#22C55E', // Green

@@ -1,0 +1,31 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1220,
+    "height": 790
+  },
+  "scenario": "akari-light",
+  "before": {
+    "commit": "35d283520912c2691f78824b8f9fd9865ce1f7f7",
+    "observed": [
+      2,
+      [
+        "cell-0-0"
+      ],
+      []
+    ],
+    "sha256": "716dc9caf95dd294b4211ed2e48c472bd68fbce711fe36760733da38cdb82e76"
+  },
+  "after": {
+    "commit": "69c30c5fda42ca1b65a6f16eabd97f18698288e9",
+    "observed": [
+      4,
+      [],
+      [
+        "a|b",
+        "cell-0-0"
+      ]
+    ],
+    "sha256": "f40f42a083e7f2ae596d1fe07d013f9510e67bfaf47ef28a84280be1c6f38d8a"
+  }
+}

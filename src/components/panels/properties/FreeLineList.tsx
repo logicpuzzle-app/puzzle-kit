@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../../store/puzzleStoreContext';
 import { LineElement, toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
+import { resolveLinePoints, sameBoardPoint, type ResolvedBoardPoint } from '../../../utils/lineReferences';
 import type { GridConfig } from '../../../types';
 import type { GridTopology } from '../../../utils/gridTopology';
 import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from '../../../utils/gridUtils';
@@ -11,6 +12,7 @@ import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from '../../..
 // Free line info for display
 interface FreeLineInfo {
   id: string;
+  endpoints: [ResolvedBoardPoint, ResolvedBoardPoint];
   line: LineElement;
   fromCoord: string;
   toCoord: string;
@@ -355,98 +357,25 @@ const LineSamplePreview: React.FC<{
   );
 };
 
-// Get coordinate string from grid point ID using topology
-const getCoordinateFromTopology = (id: string, topology: GridTopology | null, grid: GridConfig): string => {
-  if (!topology) {
-    if (id.startsWith('cell-')) {
-      const index = getCellIndexById(id, grid);
-      return index ? `(${index.row + 1},${index.col + 1})` : id;
-    }
-    if (id.startsWith('vertex-')) {
-      const index = getVertexIndexById(id, grid);
-      return index ? `+(${index.row + 1},${index.col + 1})` : id;
-    }
-    if (id.startsWith('edge-')) {
-      const edge = getEdgeIndexById(id, grid);
-      if (!edge) return id;
-      const prefix = edge.type === 'h' ? '-' : '|';
-      return `${prefix}(${edge.row + 1},${edge.col + 1})`;
-    }
-    return id;
-  }
-
-  // Try to get from cell
-  const cell = topology.cells.get(id);
-  if (cell?.index && cell.index[0] != null && cell.index[1] != null) {
-    const [row, col] = cell.index;
-    return `(${row + 1},${col + 1})`;
-  }
-
-  // Try to get from vertex
-  const vertex = topology.vertices.get(id);
-  if (vertex?.index && vertex.index[0] != null && vertex.index[1] != null) {
-    const [row, col] = vertex.index;
-    return `+(${row + 1},${col + 1})`;
-  }
-
-  // Try to get from edge
-  const edge = topology.edges.get(id);
-  if (edge?.index && edge.index[0] != null && edge.index[1] != null) {
-    const [row, col] = edge.index;
-    const prefix = edge.direction === 'h' ? '-' : '|';
-    return `${prefix}(${row + 1},${col + 1})`;
-  }
-
-  // Fallback: parse ID directly
-  return getCoordinateFromTopology(id, null, grid);
-};
-
-const resolveLineEndpointIdsForDisplay = (
-  line: LineElement,
-  topology: GridTopology | null,
-  grid: GridConfig
-): { fromId: string; toId: string } | null => {
-  if (line.from && line.to) return { fromId: line.from, toId: line.to };
-  if (!line.edgeId) return null;
-
-  const lineTarget = line.lineTarget ?? 'cell';
-
+// These coordinates are for display and grouping only. A node without a
+// logical index still has an exact position, never inferred from its key.
+function displayPoint(point: ResolvedBoardPoint, topology: GridTopology | null, grid: GridConfig) {
+  const { type, id, position } = point;
+  const format = (prefix: string, row: number, col: number) => `${prefix}(${row + 1},${col + 1})`;
   if (topology) {
-    const edge = topology.edges.get(line.edgeId);
-    if (!edge) return null;
-
-    if (lineTarget === 'edge' || lineTarget === 'wall') {
-      return { fromId: edge.startVertex, toId: edge.endVertex };
+    const node = type === 'cell' ? topology.cells.get(id) : type === 'vertex' ? topology.vertices.get(id) : topology.edges.get(id);
+    const index = node?.index;
+    if (index && index[0] != null && index[1] != null) {
+      const dir = type === 'edge' ? topology.edges.get(id)?.direction : undefined;
+      if (type !== 'edge' || dir === 'h' || dir === 'v')
+        return format(type === 'cell' ? '' : type === 'vertex' ? '+' : dir === 'h' ? '-' : '|', index[0], index[1]);
     }
-
-    if (edge.adjacentCells.length >= 2) {
-      return { fromId: edge.adjacentCells[0], toId: edge.adjacentCells[1] };
-    }
-
-    return null;
+  } else {
+    const p = type === 'cell' ? getCellIndexById(id, grid) : type === 'vertex' ? getVertexIndexById(id, grid) : getEdgeIndexById(id, grid);
+    if (p) return format(type === 'cell' ? '' : type === 'vertex' ? '+' : 'type' in p && p.type === 'h' ? '-' : '|', p.row, p.col);
   }
-
-  const idx = getEdgeIndexById(line.edgeId, grid);
-  if (!idx) return null;
-
-  if (lineTarget === 'edge' || lineTarget === 'wall') {
-    const fromId = `vertex-${idx.row}-${idx.col}`;
-    const toId = idx.type === 'h'
-      ? `vertex-${idx.row}-${idx.col + 1}`
-      : `vertex-${idx.row + 1}-${idx.col}`;
-    return { fromId, toId };
-  }
-
-  const fromId =
-    idx.type === 'h'
-      ? `cell-${idx.row - 1}-${idx.col}`
-      : `cell-${idx.row}-${idx.col - 1}`;
-  const toId =
-    idx.type === 'h'
-      ? `cell-${idx.row}-${idx.col}`
-      : `cell-${idx.row}-${idx.col}`;
-  return { fromId, toId };
-};
+  return `x=${position.x}, y=${position.y}`;
+}
 
 // Parse coordinate string to extract row, col, and prefix
 const parseCoordString = (coord: string): { prefix: string; row: number; col: number } | null => {
@@ -462,9 +391,9 @@ const parseCoordString = (coord: string): { prefix: string; row: number; col: nu
 
 // Check if two lines can be merged (same prefix, one coord matches, other differs by 1)
 const canMergeLines = (
-  a: { fromCoord: string; toCoord: string },
-  b: { fromCoord: string; toCoord: string }
+  a: FreeLineInfo, b: FreeLineInfo
 ): boolean => {
+  if (!a.endpoints.some(first => b.endpoints.some(second => sameBoardPoint(first, second)))) return false;
   // Get normalized coords (min, max)
   const aCoords = [a.fromCoord, a.toCoord].sort();
   const bCoords = [b.fromCoord, b.toCoord].sort();
@@ -646,22 +575,15 @@ export const FreeLineList: React.FC = () => {
       // Skip freehand lines (they have their own list)
       if (line.isFree) return;
 
-      const endpoints = resolveLineEndpointIdsForDisplay(line, activeTopology, grid);
+      const endpoints = resolveLinePoints(line, { grid, topology: activeTopology, useTopology });
       if (!endpoints) return;
-      const isBackward = line.arrowDirection === 'backward';
-      const fromId = isBackward ? endpoints.toId : endpoints.fromId;
-      const toId = isBackward ? endpoints.fromId : endpoints.toId;
-
-      result.push({
-        id: line.id,
-        line,
-        fromCoord: getCoordinateFromTopology(fromId, activeTopology, grid),
-        toCoord: getCoordinateFromTopology(toId, activeTopology, grid),
-      });
+      const [from, to] = line.arrowDirection === 'backward' ? [endpoints[1], endpoints[0]] : endpoints;
+      result.push({ id: line.id, line, endpoints,
+        fromCoord: displayPoint(from, activeTopology, grid), toCoord: displayPoint(to, activeTopology, grid) });
     });
 
     return result;
-  }, [puzzle, dataLayer, activeTopology, grid]);
+  }, [puzzle, dataLayer, activeTopology, grid, useTopology]);
 
   // Sort function for coordinates based on sort option and direction
   const sortByCoord = React.useCallback((
@@ -897,7 +819,7 @@ export const FreeLineList: React.FC = () => {
             const isSelected = group.ids.every(id => highlightedLineIds.includes(id));
             return (
             <div
-              key={group.ids.join('-')}
+              key={JSON.stringify(group.ids)}
               className={`flex items-center justify-between p-1.5 rounded border cursor-pointer select-none ${
                 isSelected
                   ? 'bg-orange-100 border-orange-400'

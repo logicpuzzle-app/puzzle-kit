@@ -188,17 +188,11 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
     entries.forEach((clue) => {
       const cellId = clue.cellId;
 
-      // Get cell center position - use topology if available
       let center: { x: number; y: number };
-      if (useTopology && topology) {
-        const topoCell = topology.cells.get(cellId);
-        if (topoCell) {
-          center = { x: topoCell.center.x, y: topoCell.center.y };
-        } else {
-          const index = getCellIndexById(cellId, grid);
-          if (!index) return;
-          center = getCellCenter(index.row, index.col, grid);
-        }
+      if (useTopology) {
+        const cell = topology?.cells.get(cellId);
+        if (!cell) return;
+        center = cell.center;
       } else {
         const index = getCellIndexById(cellId, grid);
         if (!index) return;

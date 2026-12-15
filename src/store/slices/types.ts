@@ -95,6 +95,8 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
 // ========================================
 
 export interface GridSlice {
+  gridChangeBlocked: boolean;
+  dismissGridWarning: () => void;
   grid: GridConfig;
   setGrid: (grid: Partial<GridConfig>) => void;
   setBoardRotation: (angle: number) => void;

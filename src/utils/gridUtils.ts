@@ -328,12 +328,20 @@ export function findNearestCell(
   return null;
 }
 
+function gridExtent(grid: GridConfig) {
+  return {
+    rows: grid.rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0),
+    cols: grid.cols + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0),
+  };
+}
+
 export function findNearestVertex(
   point: Point,
   grid: GridConfig,
   threshold: number = 10
 ): { row: number; col: number } | null {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cols } = gridExtent(grid);
+  const { cellSize, outerPadding } = grid;
 
   // Calculate approximate vertex position
   const col = Math.round((point.x - outerPadding) / cellSize);
@@ -357,33 +365,29 @@ export function findNearestEdge(
   grid: GridConfig,
   threshold: number = 10
 ): { type: 'h' | 'v'; row: number; col: number } | null {
-  const { rows, cols, cellSize, outerPadding } = grid;
-
-  // Check horizontal edges
-  for (let row = 0; row <= rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const ex = outerPadding + col * cellSize + cellSize / 2;
-      const ey = outerPadding + row * cellSize;
-      const dist = Math.sqrt(Math.pow(point.x - ex, 2) + Math.pow(point.y - ey, 2));
-      if (dist <= threshold) {
-        return { type: 'h', row, col };
+  const { cellSize, outerPadding } = grid;
+  const { rows, cols } = gridExtent(grid);
+  const x = (point.x - outerPadding) / cellSize, y = (point.y - outerPadding) / cellSize;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !(threshold >= 0)) return null;
+  let nearest: EdgeIndex | null = null;
+  let best = Infinity;
+  // Only the nearest rows and columns can win. Reject ties instead of
+  // selecting a direction based on loop order.
+  for (const type of ['h', 'v'] as const) {
+    const r = y - (type === 'v' ? 0.5 : 0), c = x - (type === 'h' ? 0.5 : 0);
+    for (const row of new Set([Math.floor(r), Math.ceil(r)])) {
+      for (const col of new Set([Math.floor(c), Math.ceil(c)])) {
+        if (row < 0 || col < 0 || row > rows - Number(type === 'v') || col > cols - Number(type === 'h')) continue;
+        const distance = cellSize * Math.hypot(row - r, col - c);
+        if (distance > threshold) continue;
+        if (distance < best) {
+          nearest = { type, row, col };
+          best = distance;
+        } else if (distance === best) nearest = null;
       }
     }
   }
-
-  // Check vertical edges
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col <= cols; col++) {
-      const ex = outerPadding + col * cellSize;
-      const ey = outerPadding + row * cellSize + cellSize / 2;
-      const dist = Math.sqrt(Math.pow(point.x - ex, 2) + Math.pow(point.y - ey, 2));
-      if (dist <= threshold) {
-        return { type: 'v', row, col };
-      }
-    }
-  }
-
-  return null;
+  return nearest;
 }
 
 export function getCellCenter(row: number, col: number, grid: GridConfig): Point {
@@ -545,7 +549,8 @@ export function getGridDimensions(grid: GridConfig): { width: number; height: nu
 }
 
 export function isPointInGrid(point: Point, grid: GridConfig): boolean {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cols } = gridExtent(grid);
+  const { cellSize, outerPadding } = grid;
   return (
     point.x >= outerPadding &&
     point.x <= outerPadding + cols * cellSize &&
@@ -565,7 +570,7 @@ export function snapToGrid(
     case 'cell': {
       const col = Math.floor((point.x - outerPadding) / cellSize);
       const row = Math.floor((point.y - outerPadding) / cellSize);
-      return getCellCenter(row, col, grid);
+      return getCellCenter(row - (grid.marginTop ?? 0), col - (grid.marginLeft ?? 0), grid);
     }
     case 'vertex': {
       const col = Math.round((point.x - outerPadding) / cellSize);

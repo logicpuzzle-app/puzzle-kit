@@ -1054,6 +1054,7 @@ export const ja = {
   'grid.style.sudoku': '数独',
   'grid.style.dots': '点',
   'grid.style.dashed': '点線',
+  'grid.cannotTransfer': '書き込みや境界を新しい格子に移せないため、元の盤面を保持しました。別の格子で始めるには「新規作成」を使ってください。',
   'grid.type': 'グリッドタイプ',
   'grid.type.square': '正方形',
   'grid.type.hex': '六角形',
@@ -1776,5 +1777,6 @@ export const ja = {
   'npgen.progressNote': '進捗モードではチャンクごとに新しいシードを派生させるため、進捗なしの生成とは結果が異なる場合があります。',
   'npgen.runSolve': '解答・評価を実行',
   'npgen.runGenerate': '生成する',
+  'npgen.error.board': '盤面を読み込めません。欠けのない正方形の盤面で、各マスの中央に入る数字を確認してください。',
   'npgen.error.size': 'NPGeneratorは2〜25の正方形盤に対応しています。',
 };

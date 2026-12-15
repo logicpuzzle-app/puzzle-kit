@@ -1,25 +1,13 @@
 import type { GridConfig, PuzzleState } from '../../types';
-import { getLitsBoard, getLitsMappedRooms, getLitsRooms, getLitsRoomsFromBorders } from './lits';
-import { getLitsBorders } from './litsBorders';
-
 import { roomSource } from '../inputProfile';
+import { partitionRooms } from './rooms';
 
 export const needsRoomMap = (selection: Parameters<typeof roomSource>[0]) => roomSource(selection) === 'grid';
 
-/** Resolve the same room partition for the check functions and puzz.link.
- * Only call after conversion to Grid references. Imported room labels can
- * supply implicit boundaries. A single room has no implicit boundaries. */
+/** Format adapters consume the same partition as native checks, but on a
+ * Grid projection. No labels or coordinates are carried across requests. */
 export function gridRooms(grid: GridConfig, puzzle: PuzzleState) {
-  const ctx = { puzzle, grid, topology: null, referenceMode: 'grid' as const };
-  const board = getLitsBoard(ctx);
-  const borders = board && getLitsBorders(ctx, board);
-  if (!board || !borders) return null;
-  const saved = puzzle.problem.roomMap;
-  const mapped = saved && Object.keys(saved).length ? getLitsMappedRooms(ctx, board) : undefined;
-  if (mapped === null) return null;
-  const rooms = mapped && mapped.size > 1
-    ? getLitsRooms(ctx, board) : getLitsRoomsFromBorders(board, borders.blocked);
-  if (!rooms) return null;
-  const roomMap = Object.fromEntries(Array.from(rooms, ([label, ids]) => ids.map(id => [id, label] as const)).flat());
-  return { board, borders, roomMap };
+  const result = partitionRooms({ puzzle, grid, topology: null, referenceMode: 'grid' });
+  if (!result) return null;
+  return { board: result.b, borders: result.borders, roomMap: Object.fromEntries(result.roomOf) };
 }

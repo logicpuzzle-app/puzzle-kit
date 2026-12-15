@@ -1,6 +1,6 @@
 import { registerCheckFunction } from './core';
 import { blackCells, checks, components, fail, lattice, ok, pair, separateShading } from '../helpers/lattice';
-import { arrowCounts } from '../helpers/arrowCounts';
+import { arrowCounts, arrowSatisfied } from '../helpers/arrowCounts';
 import { cellPaths } from '../helpers/cellPaths';
 
 const check = checks(ctx => {
@@ -15,12 +15,6 @@ const check = checks(ctx => {
   return { b, arrows, blocked, black, ...paths };
 });
 
-for (const [name, degree] of [['checkLineBranch', 3], ['checkLineCross', 4], ['checkLineDeadend', 1]] as const) {
-  registerCheckFunction(name + '_yajilin', check(({ neighbors }) => {
-    for (const [id, links] of neighbors) if (links.size === degree) return fail(id);
-    return ok;
-  }));
-}
 registerCheckFunction('checkLineOnShadeCell', check(({ blocked, black, neighbors }) => {
   for (const id of blocked) if (black.has(id) || neighbors.get(id)!.size) return fail(id);
   for (const id of black) if (neighbors.get(id)!.size) return fail(id);
@@ -28,16 +22,8 @@ registerCheckFunction('checkLineOnShadeCell', check(({ blocked, black, neighbors
 }));
 registerCheckFunction('checkAdjacentShadeCell_yajilin', check(({ b, black }) => separateShading(b, black)));
 registerCheckFunction('checkArrowNumber', check(({ b, arrows, black }) => {
-  for (const [id, { ray, value }] of arrows) {
-    if (!ray.name || value === '?') continue;
-    const { row, col } = b.cells.get(id)!;
-    let count = 0;
-    for (let r = row + ray.dr, c = col + ray.dc;
-      r >= b.top && r < b.top + b.h && c >= b.left && c < b.left + b.w; r += ray.dr, c += ray.dc) {
-      const next = b.at(r, c);
-      if (next && black.has(next.id)) count++;
-    }
-    if (count !== value) return fail(id);
+  for (const [id, arrow] of arrows) {
+    if (arrowSatisfied(b, id, arrow, black) === false) return fail(id);
   }
   return ok;
 }));

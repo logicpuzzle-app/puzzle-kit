@@ -1,0 +1,23 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "remap-cells",
+  "before": {
+    "commit": "f0c0286696974dd9408aa778b4bf5a7bb95a736b",
+    "observed": [
+      "3"
+    ],
+    "sha256": "dd4f68f9e8ee115cbdb78d8c028e2a0b665c2e63433bbb34bdfd69901341b04f"
+  },
+  "after": {
+    "commit": "91a87b4dd42e873932c4cd97ff314d748ef79ad6",
+    "observed": [
+      "1",
+      "2"
+    ],
+    "sha256": "0bede5fb13b40a87cc34e26bfc588027da99cf20bf7add54d2900802641dc60a"
+  }
+}

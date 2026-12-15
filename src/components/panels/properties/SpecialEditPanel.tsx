@@ -2,7 +2,7 @@ import React, { useEffect, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import { SpecialLayer } from '../../canvas/SpecialLayer';
-import { resolveGridIdToPosition } from '../../../utils/gridIds';
+import { resolveCellPath } from '../../../utils/lineReferences';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 
 /** Explicit object selection also works for overlapping paths and touch input. */
@@ -19,7 +19,7 @@ export const SpecialEditPanel: React.FC = () => {
   }, [activeLayer, type, clearSelection]);
   const objects = layer ? Object.values(puzzle[layer].specials).filter(s => s.type === type).sort((a, b) => a.id.localeCompare(b.id)) : [];
   const selected = objects.find(s => selectedElements.length === 1 && selectedElements[0] === s.id);
-  const points = selected?.points.map(id => resolveGridIdToPosition(id, grid, useTopology ? topology : null)).filter((p): p is { x: number; y: number } => p !== null) ?? [];
+  const points = resolveCellPath(selected?.points ?? [], { grid, useTopology, topology });
   const padding = grid.cellSize;
   const minX = Math.min(...points.map(p => p.x)) - padding;
   const minY = Math.min(...points.map(p => p.y)) - padding;

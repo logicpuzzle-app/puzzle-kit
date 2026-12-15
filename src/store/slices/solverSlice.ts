@@ -23,6 +23,8 @@ export interface SolverSlice {
   isSolverMode: boolean;
   /** Whether solver is currently running */
   isSolving: boolean;
+  /** Unique only for the lifetime of this request, never serialized. */
+  solverRequest: symbol | null;
   /** Solver result - the solution displayed in solver layer */
   solverResult: PuzzleElements | null;
   /** Partial result when solver times out or puzzle is unsolvable */
@@ -50,8 +52,8 @@ export interface SolverSlice {
   cancelSolver: () => void;
 }
 
-export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
-  solverBackend: 'cspuz' as SolverBackend, // Default to cspuz (faster)
+const clearSolver = {
+  solverRequest: null,
   isSolverMode: false,
   isSolving: false,
   solverResult: null,
@@ -60,72 +62,51 @@ export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
   solverStatus: null,
   solverTime: null,
   solverError: null,
+};
+
+type Input = Pick<PuzzleStore, 'currentSchemaId' | 'grid' | 'puzzle' | 'useTopology' | 'topology'>;
+export function sameSolverInput(before: Input, after: Input): boolean {
+  return before.currentSchemaId === after.currentSchemaId && before.grid === after.grid &&
+    before.puzzle.problem === after.puzzle.problem && before.useTopology === after.useTopology &&
+    (!before.useTopology || before.topology === after.topology);
+}
+
+/** Include public imports and history replay. Answer-only changes are safe. */
+export function syncSolverInput(state: PuzzleStore, patch: Partial<PuzzleStore>): Partial<PuzzleStore> {
+  if (!(state.isSolving || state.isSolverMode || state.solverStatus || state.solverError)) return patch;
+  return sameSolverInput(state, { ...state, ...patch }) ? patch : { ...patch, ...clearSolver };
+}
+
+export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
+  solverBackend: 'cspuz',
+  ...clearSolver,
 
   setSolverBackend: (backend: SolverBackend) =>
     set({ solverBackend: backend }),
 
-  enterSolverMode: (result: SolveResult) =>
-    set((state) => {
-      if (result.success && result.answer) {
-        // Complete solution
-        return {
-          isSolverMode: true,
-          isSolving: false,
-          solverResult: result.answer,
-          partialResult: null,
-          isPartialResult: false,
-          solverStatus: result.status ?? 'solved',
-          solverTime: result.time ?? null,
-          solverError: null,
-        };
-      } else if (result.partialAnswer) {
-        // Partial solution (timeout, multiple, or unsolvable with progress)
-        return {
-          isSolverMode: true,
-          isSolving: false,
-          solverResult: result.partialAnswer,
-          partialResult: result.partialAnswer,
-          isPartialResult: true,
-          solverStatus: result.status ?? 'error',
-          solverTime: result.time ?? null,
-          solverError: result.error ?? null,
-        };
-      } else {
-        // No solution at all
-        return {
-          isSolverMode: false,
-          isSolving: false,
-          solverResult: null,
-          partialResult: null,
-          isPartialResult: false,
-          solverStatus: result.status ?? 'error',
-          solverTime: result.time ?? null,
-          solverError: result.error ?? null,
-        };
-      }
-    }),
-
-  exitSolverMode: () =>
+  enterSolverMode: (result: SolveResult) => {
+    const full = result.success && result.answer;
+    const answer = full || result.partialAnswer || null;
     set({
-      isSolverMode: false,
-      solverResult: null,
-      partialResult: null,
-      isPartialResult: false,
-      solverStatus: null,
-      solverTime: null,
-      solverError: null,
-    }),
+      ...clearSolver,
+      isSolverMode: !!answer,
+      solverResult: answer,
+      isPartialResult: !full && !!answer,
+      partialResult: full ? null : answer,
+      solverStatus: result.status ?? (full ? 'solved' : 'error'),
+      solverTime: result.time ?? null,
+      solverError: full ? null : result.error ?? null,
+    });
+  },
+
+  exitSolverMode: () => set(clearSolver),
 
   setSolving: (solving: boolean) =>
-    set({ isSolving: solving }),
+    set(solving ? { ...clearSolver, isSolving: true, solverRequest: Symbol('solve') }
+      : { isSolving: false, solverRequest: null }),
 
   setSolverError: (error: string | null) =>
     set({ solverError: error }),
 
-  cancelSolver: () =>
-    set({
-      isSolving: false,
-      solverStatus: null,
-      solverError: null,
-    }),
+  cancelSolver: () => set(clearSolver),
 });

@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "npgen-input",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": [
+      "1"
+    ],
+    "sha256": "fa88f202374cf57724d23f7ef272890e9c6339471ffd34f0d5d91db4fa9438c7"
+  },
+  "after": {
+    "commit": "a96e040f5a12bbc4bfeb1b77be0ea5f5d9ec8109",
+    "observed": [
+      "1",
+      "2",
+      "1"
+    ],
+    "sha256": "62bbe64727a5f61ebaf050a4207f447ff95f1c1e0138e7c7c903375a18b0767b"
+  }
+}

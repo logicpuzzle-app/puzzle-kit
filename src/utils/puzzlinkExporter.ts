@@ -1,3 +1,4 @@
+import { gridSlots } from './gridReferences';
 /**
  * puzz.link exporter
  * Encodes puzzle-kit state into puzz.link URLs for supported puzzles.
@@ -131,22 +132,22 @@ function encodeNumber16(value: number): string {
   return `+${value.toString(16).padStart(3, '0')}`;
 }
 
+function playableIndex(grid: GridConfig, id: string) {
+  const cell = getCellIndexById(id, grid);
+  if (!cell || cell.row < 0 || cell.row >= grid.rows || cell.col < 0 || cell.col >= grid.cols) {
+    throw new Error('Clue outside the puzzle');
+  }
+  return cell.row * grid.cols + cell.col;
+}
+
 function collectNumberClues(grid: GridConfig, problem: PuzzleState['problem']): Map<number, number> {
-  const width = grid.cols;
   const clues = new Map<number, number>();
 
   const directionalNumbers = getDirectionalCluesFromElements(problem);
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
       if (typeof clue.value !== 'number' || (clue.value < 0 && clue.value !== -2)) continue;
-      let cellIndex: number;
-      if (clue.cell !== undefined) {
-        cellIndex = clue.cell;
-      } else {
-        const index = getCellIndexById(clue.cellId, grid);
-        if (!index) continue;
-        cellIndex = index.row * width + index.col;
-      }
+      const cellIndex = playableIndex(grid, clue.cellId);
       clues.set(cellIndex, clue.value);
     }
   }
@@ -154,22 +155,21 @@ function collectNumberClues(grid: GridConfig, problem: PuzzleState['problem']): 
   if (problem.numbers) {
     for (const num of Object.values(problem.numbers)) {
       if (isDirectionalNumber(num)) continue;
-      const index = getCellIndexById(num.cellId, grid);
-      if (!index) continue;
+      const cellIndex = playableIndex(grid, num.cellId);
       const rawValue = String(num.value).trim();
       const value = parseInt(rawValue, 10);
       if (Number.isNaN(value)) {
         if (rawValue === '?' || rawValue === '？') {
-          clues.set(index.row * width + index.col, -2);
+          clues.set(cellIndex, -2);
         }
         continue;
       }
       if (value === -2) {
-        clues.set(index.row * width + index.col, -2);
+        clues.set(cellIndex, -2);
         continue;
       }
       if (value < 0) continue;
-      clues.set(index.row * width + index.col, value);
+      clues.set(cellIndex, value);
     }
   }
 
@@ -275,15 +275,10 @@ function generateAkariUrl(grid: GridConfig, problem: PuzzleState['problem']): st
       throw new Error('Akari clues must be between 0 and 4');
     }
     qnums[cellIndex] = value;
-    const row = Math.floor(cellIndex / width);
-    const col = cellIndex % width;
-    wallCells.add(`cell-${row}-${col}`);
   }
 
   wallCells.forEach((cellId) => {
-    const index = getCellIndexById(cellId, grid);
-    if (!index) return;
-    const cellIndex = index.row * width + index.col;
+    const cellIndex = playableIndex(grid, cellId);
     if (qnums[cellIndex] === -1) {
       qnums[cellIndex] = -2;
     }
@@ -294,6 +289,7 @@ function generateAkariUrl(grid: GridConfig, problem: PuzzleState['problem']): st
 }
 
 function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): string {
+  const slots = gridSlots(grid);
   const width = grid.cols;
   const height = grid.rows;
   const total = width * height;
@@ -301,7 +297,7 @@ function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): st
   const valAt = (idx: number): number => {
     const row = Math.floor(idx / width);
     const col = idx % width;
-    const cellId = `cell-${row}-${col}`;
+    const cellId = slots.cell(row, col);
     const sym = problem.symbols
       ? Object.values(problem.symbols).find((s) => s.cellId === cellId)
       : null;
@@ -334,15 +330,7 @@ function generateYajilinUrl(grid: GridConfig, problem: PuzzleState['problem']): 
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
       if (clue.direction && clue.value !== undefined) {
-        // Use cell index if available, otherwise parse from cellId
-        let cellIndex: number;
-        if (clue.cell !== undefined) {
-          cellIndex = clue.cell;
-        } else {
-          const index = getCellIndexById(clue.cellId, grid);
-          if (!index) continue;
-          cellIndex = index.row * width + index.col;
-        }
+        const cellIndex = playableIndex(grid, clue.cellId);
         clues.set(cellIndex, { dir: clue.direction, num: clue.value });
       }
     }
@@ -518,6 +506,7 @@ function generateNanroUrl(grid: GridConfig, problem: PuzzleState['problem']): st
 }
 
 function generateSimpleloopUrl(grid: GridConfig, problem: PuzzleState['problem']): string {
+  const slots = gridSlots(grid);
   const width = grid.cols;
   const height = grid.rows;
   const totalCells = width * height;
@@ -538,7 +527,7 @@ function generateSimpleloopUrl(grid: GridConfig, problem: PuzzleState['problem']
       if (cellIndex >= totalCells) break;
       const row = Math.floor(cellIndex / width);
       const col = cellIndex % width;
-      const cellId = `cell-${row}-${col}`;
+      const cellId = slots.cell(row, col);
       if (emptyCells.has(cellId)) {
         value += weights[k];
       }

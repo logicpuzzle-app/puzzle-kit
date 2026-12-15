@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "ambiguous-queries",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": [
+      "left",
+      "whole"
+    ],
+    "sha256": "7b88d45178c289e1cd9bfe5a5c2a0e239c73ba482118cda1f1ef88ef188aba9a"
+  },
+  "after": {
+    "commit": "18293cf8ff55f237693dfc4d742cf7a4e5aa41d0",
+    "observed": [
+      null,
+      "whole"
+    ],
+    "sha256": "e74162f2c6eb1d58cd05c9fa0e793191c76017e0cac7bec6a3054e99fd0b4ab1"
+  }
+}

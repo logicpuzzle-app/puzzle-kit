@@ -1,3 +1,4 @@
+import { solverSlots, solverCell } from '../gridSlots';
 /**
  * Yajilin Solver Adapter
  *
@@ -7,7 +8,6 @@
 import { YajilinSolver, Direction, CellState, SolveStatus, LoopEdgeState } from '../solverKit';
 import type { SolverAdapter, SolveResult } from '../types';
 import type { PuzzleState, GridConfig } from '../../types';
-import { getCellIndexById } from '../../utils/gridUtils';
 import { getDirectionalCluesFromElements } from '../../utils/numberEntries';
 
 /**
@@ -43,18 +43,7 @@ export const yajilinSolverAdapter: SolverAdapter = {
         for (const clue of directionalNumbers) {
           // Skip clues without direction (direction=0 means no arrow)
           if (clue.direction === 0) continue;
-
-          // Use cell index if available, otherwise parse from cellId
-          let row: number, col: number;
-          if (clue.cell !== undefined) {
-            row = Math.floor(clue.cell / grid.cols);
-            col = clue.cell % grid.cols;
-          } else {
-            const index = getCellIndexById(clue.cellId, grid);
-            if (!index) continue;
-            row = index.row;
-            col = index.col;
-          }
+          const { row, col } = solverCell(clue.cellId, grid);
 
           // Handle hatena/unknown: puzzle-kit uses -2, solver-kit uses -1
           const count = clue.value === -2 ? -1 : clue.value;
@@ -118,6 +107,7 @@ function convertSolutionToAnswer(
   state: ReturnType<typeof YajilinSolver.create>['getField'] extends () => infer T ? T : never
 ): PuzzleState['answer'] {
   // Create empty answer
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -136,7 +126,7 @@ function convertSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const cell = state.getCell(row, col);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
@@ -154,10 +144,11 @@ function convertSolutionToAnswer(
       const edge = state.getYokoEdge(row, col);
       if (edge === LoopEdgeState.LINE) {
         // Horizontal edge between (row, col) and (row, col+1)
-        const fromId = `cell-${row}-${col}`;
-        const toId = `cell-${row}-${col + 1}`;
+        const fromId = slots.cell(row, col);
+        const toId = slots.cell(row, col + 1);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromId,
           to: toId,
           color: '#22C55E', // Green
@@ -175,10 +166,11 @@ function convertSolutionToAnswer(
       const edge = state.getTateEdge(row, col);
       if (edge === LoopEdgeState.LINE) {
         // Vertical edge between (row, col) and (row+1, col)
-        const fromId = `cell-${row}-${col}`;
-        const toId = `cell-${row + 1}-${col}`;
+        const fromId = slots.cell(row, col);
+        const toId = slots.cell(row + 1, col);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromId,
           to: toId,
           color: '#22C55E', // Green

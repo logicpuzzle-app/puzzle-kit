@@ -1,37 +1,14 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import { getCellIndexById } from '../../utils/gridUtils';
-import type { GridTopology } from '../../utils/gridTopology';
+import { resolveLinePoints } from '../../utils/lineReferences';
+import { createGridReferenceMaps } from '../../utils/referenceModeMigration';
 import { prepareExclusionBase } from '../../utils/topology/legacyExclusions';
 import { normalizeMulticolorSlots } from '../../utils/multicolor';
-import type { GridConfig, Point, PuzzleState, SurfaceElement } from '../../types';
+import type { Point, PuzzleState, SurfaceElement } from '../../types';
 import { getVertexSurfaceRegion, usesVertexSurface, resolveSurfaceVertex } from '../../utils/vertexSurfaces';
 import { resolveCell, resolveVertex } from '../../utils/pointResolver';
 import { getEditableDataLayer } from '../../utils/editPolicy';
 import { findDirectionalNumberByCellId } from '../../utils/numberEntries';
-
-/**
- * Get cell coordinates from cellId, preferring topology index when available.
- *
- * @param cellId - Cell ID string
- * @param topology - GridTopology (optional)
- * @returns {row, col} or null
- */
-function getCellCoords(
-  cellId: string,
-  topology: GridTopology | null,
-  grid: GridConfig
-): { row: number; col: number } | null {
-  // Prefer topology index when available
-  if (topology) {
-    const cell = topology.cells.get(cellId);
-    if (cell?.index && cell.index[0] !== null && cell.index[1] !== null) {
-      return { row: cell.index[0], col: cell.index[1] };
-    }
-  }
-  // Fallback to grid-derived lookup (no string parsing)
-  return getCellIndexById(cellId, grid);
-}
 
 /**
  * Check if a cell has a directional number (Yajilin arrow+number)
@@ -41,15 +18,6 @@ function cellHasDirectionalClue(
   puzzle: PuzzleState,
 ): boolean {
   return Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
-}
-
-/**
- * Check if a cell has lines passing through it (connected to this cell)
- */
-function cellHasLine(cellId: string, puzzle: PuzzleState): boolean {
-  // Check answer layer lines
-  const lines = puzzle.answer.lines;
-  return Object.values(lines).some(line => line.from === cellId || line.to === cellId);
 }
 
 /**
@@ -89,29 +57,35 @@ export function useSurfaceToolHandler() {
   const processedCellsRef = useRef<Set<string>>(new Set());
   const surfaceFillModeRef = useRef<'fill' | 'erase' | null>(null);
   const gridFillModeRef = useRef<'disable' | 'enable' | null>(null);
-  // For noAdjacent constraint: track first cell's checker parity
-  const firstCellParityRef = useRef<boolean | null>(null);
+  const shadedInStroke = useRef(new Set<string>());
+  // The active store can retain a graph while editing Grid references.
+  // Translate explicitly before consulting graph adjacency in that mode.
+  const toGraph = useMemo(() => {
+    if (useTopology || !topology || toolSettings.inputConstraint !== 'noAdjacent') return null;
+    try {
+      return createGridReferenceMaps(grid, topology).cell;
+    } catch {
+      return null;
+    }
+  }, [grid, topology, useTopology, toolSettings.inputConstraint]);
 
-  // Helper to get cell row/col from cellId (topology index preferred, fallback to ID parsing)
-  const getCellCoordsFromId = useCallback((cellId: string): { row: number; col: number } | null => {
-    return getCellCoords(cellId, topology ?? null, grid);
-  }, [topology, grid]);
+  const canShade = useCallback((cellId: string) => {
+    if (cellHasDirectionalClue(cellId, puzzle)) return false;
+    const context = { grid, topology, useTopology };
+    if (Object.values(puzzle.answer.lines).some(line =>
+      resolveLinePoints(line, context)?.some(point => point.type === 'cell' && point.id === cellId))) return false;
+    const key = useTopology ? cellId : toGraph?.get(cellId);
+    const cell = key === undefined ? null : topology?.cells.get(key);
+    if (!cell || cell.adjacentCells.some(id => shadedInStroke.current.has(id))) return false;
+    shadedInStroke.current.add(cell.id);
+    return true;
+  }, [grid, puzzle, topology, useTopology, toGraph]);
 
-  // Helper to check if cell has same checker parity as first cell (for noAdjacent constraint)
-  const hasSameParity = useCallback((cellId: string): boolean => {
-    if (firstCellParityRef.current === null) return true;
-    const coords = getCellCoordsFromId(cellId);
-    if (!coords) return true;
-    const parity = (coords.row + coords.col) % 2 === 0;
-    return parity === firstCellParityRef.current;
-  }, [getCellCoordsFromId]);
-
-  // Reset all fill modes (call on mouse down/touch start)
   const resetSurfaceFillModes = useCallback(() => {
     processedCellsRef.current.clear();
     surfaceFillModeRef.current = null;
     gridFillModeRef.current = null;
-    firstCellParityRef.current = null;
+    shadedInStroke.current.clear();
   }, []);
 
   const handleSurfaceTool = useCallback(
@@ -164,31 +138,10 @@ export function useSurfaceToolHandler() {
           surfaceFillModeRef.current = 'fill';
         }
 
-        // For noAdjacent constraint: record first cell's checker parity
-        if (!vertexMode && toolSettings.inputConstraint === 'noAdjacent') {
-          const coords = getCellCoordsFromId(cellId);
-          if (coords) {
-            firstCellParityRef.current = (coords.row + coords.col) % 2 === 0;
-          }
-        }
       }
 
-      // noAdjacent constraint: skip cells that cannot be shaded when filling
-      if (!vertexMode && toolSettings.inputConstraint === 'noAdjacent' && surfaceFillModeRef.current === 'fill') {
-        // Check 1: skip cells with different checker parity (adjacent to potential shaded cell)
-        if (!hasSameParity(cellId)) {
-          return;
-        }
-        // Check 2: skip cells with directional numbers (Yajilin arrow+number)
-        if (cellHasDirectionalClue(cellId, puzzle)) {
-          return;
-        }
-        // Check 3: skip cells with lines passing through (Yajilin loop)
-        if (cellHasLine(cellId, puzzle)) {
-          return;
-        }
-      }
-
+      if (!vertexMode && toolSettings.inputConstraint === 'noAdjacent' &&
+          surfaceFillModeRef.current === 'fill' && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
       // Apply action based on current fill mode
@@ -224,7 +177,7 @@ export function useSurfaceToolHandler() {
         }
       }
     },
-    [useTopology, addVertexSurface, removeVertexSurface, toolSettings.surfaceTarget, grid, puzzle, activeLayer, editableLayer, toolSettings.currentTool, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, getCellCoordsFromId, hasSameParity, topology]
+    [useTopology, addVertexSurface, removeVertexSurface, toolSettings.surfaceTarget, grid, puzzle, activeLayer, editableLayer, toolSettings.currentTool, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade, topology]
   );
 
   /**
@@ -362,15 +315,6 @@ export function useSurfaceToolHandler() {
         (s) => s.cellId === cellId
       );
 
-      // For noAdjacent constraint: record first cell's checker parity on first cell
-      const isFirstCell = firstCellParityRef.current === null;
-      if (isFirstCell && toolSettings.inputConstraint === 'noAdjacent') {
-        const coords = getCellCoordsFromId(cellId);
-        if (coords) {
-          firstCellParityRef.current = (coords.row + coords.col) % 2 === 0;
-        }
-      }
-
       // Determine what action will happen
       let willShade = false;
       if (isRightClick) {
@@ -381,22 +325,7 @@ export function useSurfaceToolHandler() {
         willShade = !existingSurface;
       }
 
-      // noAdjacent constraint: skip cells that cannot be shaded
-      if (toolSettings.inputConstraint === 'noAdjacent' && willShade) {
-        // Check 1: skip cells with different checker parity (adjacent to potential shaded cell)
-        if (!hasSameParity(cellId)) {
-          return;
-        }
-        // Check 2: skip cells with directional numbers (Yajilin arrow+number)
-        if (cellHasDirectionalClue(cellId, puzzle)) {
-          return;
-        }
-        // Check 3: skip cells with lines passing through (Yajilin loop)
-        if (cellHasLine(cellId, puzzle)) {
-          return;
-        }
-      }
-
+      if (toolSettings.inputConstraint === 'noAdjacent' && willShade && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
       if (isRightClick) {
@@ -427,7 +356,7 @@ export function useSurfaceToolHandler() {
         }
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, getCellCoordsFromId, hasSameParity, topology]
+    [grid, puzzle, activeLayer, editableLayer, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade, topology]
   );
 
   return {
