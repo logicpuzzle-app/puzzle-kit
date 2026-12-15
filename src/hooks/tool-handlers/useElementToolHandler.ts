@@ -46,6 +46,7 @@ export function useElementToolHandler({
     updateNumber,
     addSymbol,
     removeSymbol,
+    rotateSymbol,
     removeLine,
     addCage,
     removeCage,
@@ -308,7 +309,9 @@ export function useElementToolHandler({
 
       // Handle based on inputMode
       if (inputMode === 'add') {
-        if (!existingSymbol) {
+        if (existingSymbol && options?.rotationOverride !== undefined) {
+          rotateSymbol(existingSymbol.id, options.rotationOverride);
+        } else if (!existingSymbol) {
           removeConflicts();
           applyOnAddEffects();
           addSymbol(symbolProps);
@@ -339,7 +342,7 @@ export function useElementToolHandler({
         addSymbol(symbolProps);
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, removeLine, useTopology, topology]
+    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology]
   );
 
   // Handle special tools (thermo, arrow)
