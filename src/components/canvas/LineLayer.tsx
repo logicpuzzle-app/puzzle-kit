@@ -2,11 +2,6 @@ import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import {
-  resolveGridIdToPosition,
-  parseEdgeId,
-} from '../../utils/gridIds';
-import { getEdgeLineDrawInfo } from '../../utils/gridTopology';
-import {
   mergeDirectedLines,
   type LineWithPosition,
 } from '../../utils/lineMerge';
@@ -17,69 +12,12 @@ import {
   buildPathFromPoints,
   shortenPathEnds,
 } from '../../utils/lineRender';
-import type { DataLayerType, GridConfig, LineElement, Point } from '../../types';
+import type { DataLayerType, LineElement, Point } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 
 interface LineLayerProps {
   layer: DataLayerType;
 }
-
-/**
- * Parse any grid point ID (cell, vertex, or edge) and return its position
- * Uses topology if available, with fallback to grid-based calculations.
- */
-const getPointPosition = (
-  id: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): Point | null => {
-  // Use the unified resolver which handles both topology and grid modes
-  // and properly falls back to grid calculation for grid-mode IDs
-  return resolveGridIdToPosition(id, grid, topology);
-};
-
-const resolveGridEdgeIdToVertices = (
-  edgeId: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): { from: Point; to: Point } | null => {
-  const coord = parseEdgeId(edgeId);
-  if (!coord) return null;
-
-  const fromVertexId = `vertex-${coord.row}-${coord.col}`;
-  const toVertexId =
-    coord.type === 'h'
-      ? `vertex-${coord.row}-${coord.col + 1}`
-      : `vertex-${coord.row + 1}-${coord.col}`;
-
-  const from = getPointPosition(fromVertexId, grid, topology);
-  const to = getPointPosition(toVertexId, grid, topology);
-  if (!from || !to) return null;
-  return { from, to };
-};
-
-const resolveGridEdgeIdToCellCenters = (
-  edgeId: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): { from: Point; to: Point } | null => {
-  const coord = parseEdgeId(edgeId);
-  if (!coord) return null;
-
-  const fromCellId =
-    coord.type === 'h'
-      ? `cell-${coord.row - 1}-${coord.col}`
-      : `cell-${coord.row}-${coord.col - 1}`;
-  const toCellId =
-    coord.type === 'h'
-      ? `cell-${coord.row}-${coord.col}`
-      : `cell-${coord.row}-${coord.col}`;
-
-  const from = getPointPosition(fromCellId, grid, topology);
-  const to = getPointPosition(toCellId, grid, topology);
-  if (!from || !to) return null;
-  return { from, to };
-};
 
 /**
  * Find the shared edge midpoint between two cells in topology
@@ -162,7 +100,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
         fromY = line.fromY;
         toX = line.toX;
         toY = line.toY;
-      } else if (line.fromType !== undefined || line.toType !== undefined) {
+      } else {
         const points = resolveLinePoints(line, { grid, topology, useTopology });
         if (!points) return;
         const [a, b] = points;
@@ -171,68 +109,6 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
         if (isIsometric && activeTopology && a.type === 'cell' && b.type === 'cell') {
           midpoint = findSharedEdgeMidpoint(a.id, b.id, activeTopology);
         }
-      } else if (line.edgeId) {
-        if (useTopology && !activeTopology) return;
-        const lineTarget = line.lineTarget || 'cell'; // default to cell for backward compat
-
-        if (activeTopology) {
-          // Edge-based line - use edgeId to get drawing coordinates
-          const drawInfo = getEdgeLineDrawInfo(activeTopology, line.edgeId);
-          if (!drawInfo) return;
-
-          if (lineTarget === 'edge' || lineTarget === 'wall') {
-            // Draw between vertices (Slitherlink/Wall style)
-            fromX = drawInfo.startVertex.x;
-            fromY = drawInfo.startVertex.y;
-            toX = drawInfo.endVertex.x;
-            toY = drawInfo.endVertex.y;
-          } else {
-            // Draw between cell centers (Mashu style)
-            if (drawInfo.adjacentCellCenters.length < 2) {
-              // Boundary edge - can't draw cell-to-cell line
-              return;
-            }
-            fromX = drawInfo.adjacentCellCenters[0].x;
-            fromY = drawInfo.adjacentCellCenters[0].y;
-            toX = drawInfo.adjacentCellCenters[1].x;
-            toY = drawInfo.adjacentCellCenters[1].y;
-            // Go through edge midpoint for isometric grids
-            if (isIsometric) {
-              midpoint = drawInfo.midpoint;
-            }
-          }
-        } else if (lineTarget === 'edge' || lineTarget === 'wall') {
-          const vertices = resolveGridEdgeIdToVertices(line.edgeId, grid);
-          if (!vertices) return;
-          fromX = vertices.from.x;
-          fromY = vertices.from.y;
-          toX = vertices.to.x;
-          toY = vertices.to.y;
-        } else {
-          const cells = resolveGridEdgeIdToCellCenters(line.edgeId, grid);
-          if (!cells) return;
-          fromX = cells.from.x;
-          fromY = cells.from.y;
-          toX = cells.to.x;
-          toY = cells.to.y;
-        }
-      } else if (line.from && line.to) {
-        // Legacy: Grid-snapped line - calculate positions from IDs (using topology if available)
-        const resolved = resolveLinePoints(line, { grid, topology, useTopology });
-        const fromPos = resolved?.[0].position, toPos = resolved?.[1].position;
-        if (!fromPos || !toPos) return;
-        fromX = fromPos.x;
-        fromY = fromPos.y;
-        toX = toPos.x;
-        toY = toPos.y;
-
-        // For isometric grids, if both endpoints are cells, go through shared edge midpoint
-        if (isIsometric && activeTopology && resolved?.every(p => p.type === 'cell')) {
-          midpoint = findSharedEdgeMidpoint(line.from, line.to, activeTopology);
-        }
-      } else {
-        // Invalid line - skip
-        return;
       }
 
       linesWithPos.push({ line, fromX, fromY, toX, toY, midpoint });

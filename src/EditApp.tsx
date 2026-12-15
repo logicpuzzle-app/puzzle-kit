@@ -22,6 +22,7 @@ import { useNumberPadVisibility } from './hooks/useNumberPadVisibility';
 import type { InputMode } from './constraints/types';
 import { copyToClipboard } from './utils/export';
 import { generatePuzzlinkUrl, type PuzzlinkType } from './utils/puzzlinkExporter';
+import { workerBoard } from './solver/workerBoard';
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from './solver';
 import { EyeIcon, EyeOffIcon } from './components/toolbar/RibbonIcons';
 
@@ -196,10 +197,16 @@ function EditApp() {
     setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
 
     try {
-      const result = useSolverKit
-        ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
-      enterSolverMode(result);
+      const view = workerBoard(store.getState());
+      const manager = useSolverKit ? solverWorkerManager : cspuzWorkerManager;
+      const result = await manager.solve(currentSchemaId, view.grid, view.problem);
+      const current = store.getState();
+      if (!current.isSolving) return;
+      if (!view.matches(current)) {
+        setSolving(false);
+        return;
+      }
+      enterSolverMode(view.result(result));
     } catch (error) {
       if (error instanceof CspuzSolverCancelledError || error instanceof SolverCancelledError) {
         return;
@@ -214,8 +221,7 @@ function EditApp() {
     }
   }, [
     currentSchemaId,
-    grid,
-    puzzle.problem,
+    store,
     isSolving,
     setSolving,
     setSolverError,

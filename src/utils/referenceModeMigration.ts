@@ -1,7 +1,8 @@
 import type { GridConfig, LineElement, LineGridPoint, Point, PuzzleElements, PuzzleState } from '../types';
 import type { GridTopology } from './gridTopology';
 import { gridConfigToTopology, applyTopologyPreset } from './gridTopology';
-import { getCellIndexMap, getCellIndexById, getCellCenter, getCellCorners, getVertexIndexMap, getVertexPosition, getEdgeIndexMap, getVertexId } from './gridUtils';
+import { getCellIndexMap, getCellIndexById, getCellCenter, getCellCorners, getVertexIndexMap, getVertexPosition, getEdgeIndexMap } from './gridUtils';
+import { gridEndpoints } from './gridReferences';
 import { resolveBoardPoint, resolveLinePoints } from './lineReferences';
 import type { PuzzleStore } from '../store/slices/types';
 import { normalizeTriangleColumns } from './triangleLayout';
@@ -17,7 +18,7 @@ function fail(reason: string): never { throw new Error(reason); }
  * retained graph against the explicitly selected Grid geometry before mapping.
  * Temporary spatial buckets only narrow candidates; incidence and uniqueness
  * are checked too. No persisted ID is parsed or replaced on the topology. */
-function createMaps(grid: GridConfig, topology: GridTopology): Maps {
+export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology): Maps {
   if (grid.mergedCells?.length || grid.splitLines?.length || grid.sculptOperations?.length) {
     fail('Structural edits cannot be represented in Grid mode.');
   }
@@ -95,9 +96,11 @@ function createMaps(grid: GridConfig, topology: GridTopology): Maps {
     maps.cell.set(id, cell.id);
   }
   for (const [id, p] of getVertexIndexMap(grid)) maps.vertex.set(id, findVertex(getVertexPosition(p.row, p.col, grid)));
-  for (const [id, p] of getEdgeIndexMap(grid)) {
-    const a = maps.vertex.get(getVertexId(p.row, p.col));
-    const b = maps.vertex.get(getVertexId(p.row + (p.type === 'v' ? 1 : 0), p.col + (p.type === 'h' ? 1 : 0)));
+  for (const id of getEdgeIndexMap(grid).keys()) {
+    const ends = gridEndpoints(grid, id, 'vertex');
+    if (!ends) fail('A Grid edge has unresolved endpoints.');
+    const a = maps.vertex.get(ends[0]);
+    const b = maps.vertex.get(ends[1]);
     const edge = a === undefined || b === undefined ? undefined : byEndpoints.get(pair(a, b));
     if (edge === undefined) fail('A Grid edge has no retained counterpart.');
     maps.edge.set(id, edge);
@@ -105,14 +108,16 @@ function createMaps(grid: GridConfig, topology: GridTopology): Maps {
   return maps;
 }
 
-/** Calculate everything first. The store applies a successful result once and
- * records its original mode/data snapshot, so older history keeps its scope. */
-export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): Partial<PuzzleStore> {
+/** Read-only conversion for a Grid-only consumer. The maps and converted
+ * layers belong to this graph and must be discarded if the board changes. */
+export function projectBoardReferences(
+  state: Pick<PuzzleStore, 'grid' | 'topology' | 'useTopology' | 'puzzle'>, useTopology: boolean,
+) {
   if (!state.topology) fail('No retained topology is available for reference migration.');
   const topology = state.topology!;
   const full = topology.exclusionBase ?? topology;
   const sourceGrid = normalizeTriangleColumns(state.grid, state.useTopology);
-  const maps = createMaps(sourceGrid, topology);
+  const maps = createGridReferenceMaps(sourceGrid, topology);
   const topologyToGridCells = new Map([...maps.cell].map(([a, b]) => [b, a]));
   // Current corner/side number rendering uses boundary offsets. Do not move a
   // clue to another corner on a custom reordered polygon during conversion.
@@ -189,6 +194,13 @@ export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): 
   };
   const grid: GridConfig = { ...sourceGrid };
   for (const key of ['voidCells', 'disabledCells', 'outboardCells'] as const) if (grid[key]) grid[key] = grid[key]!.map(id => reference(id, 'cell'));
+  return { grid, puzzle, elements, maps, topology };
+}
+
+/** Calculate everything first. The store applies a successful result once and
+ * records its original mode/data snapshot, so older history keeps its scope. */
+export function migrateReferenceMode(state: PuzzleStore, useTopology: boolean): Partial<PuzzleStore> {
+  const { grid, puzzle, elements, topology } = projectBoardReferences(state, useTopology);
   let nextTopology = JSON.stringify(grid) === JSON.stringify(state.grid) ? topology : { ...topology, sourceConfig: grid };
   const preset = useTopology ? state.topologyPreset : 'square';
   const intensity = useTopology ? state.topologyIntensity : 0.5;
