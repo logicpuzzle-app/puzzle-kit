@@ -5,7 +5,7 @@
 import type { GridConfig, Point } from '../../../types';
 import type { GridTopology, CellDefinition } from '../types';
 import { buildTopologyFromCells } from '../builder';
-import { SQRT3, TRI_HEIGHT_FACTOR, regularPolygonVertices } from '../helpers';
+import { SQRT3, TRI_HEIGHT_FACTOR } from '../helpers';
 
 /**
  * Trihexagonal Tiling (3.6.3.6) - Kagome lattice

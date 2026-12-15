@@ -13,7 +13,6 @@ import {
   triangularGridToTopology,
   hexagonalGridToTopology,
   pyramidGridToTopology,
-  applyIsometricTransform,
   isometricGridToTopology,
 } from './regular';
 

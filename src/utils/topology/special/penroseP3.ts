@@ -142,7 +142,7 @@ function createPenrosePoints(config: PenroseP3Config): PenpaPoint[] {
    * Find initial gridpoint nearest the origin
    */
   const initialGridpoint = (i: number, dir: number): TileSpec => {
-    let yco = 0;
+    const yco = 0;
     let nextyco = yco + dir * 1000;
     let bestp: number | null = null;
     let besty: number | null = null;

@@ -22,7 +22,6 @@ import { triangleColumns } from '../../triangleLayout';
 export function triangularGridToTopology(config: GridConfig): GridTopology {
   const {
     rows,
-    cols,
     cellSize,
     outerPadding,
     marginTop = 0,

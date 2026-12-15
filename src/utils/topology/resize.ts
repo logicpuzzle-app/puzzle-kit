@@ -5,7 +5,7 @@
  */
 
 import type { GridConfig } from '../../types';
-import type { GridTopology, TopologyCell, TopologyVertex, TopologyEdge } from './types';
+import type { GridTopology } from './types';
 import { gridConfigToTopology } from './converter';
 import { resizeRetainedExtent } from './retainedExtent';
 
@@ -149,8 +149,6 @@ export function shrinkTopology(
   count: number = 1
 ): ResizeResult | null {
   const newConfig = { ...config };
-  const totalRows = config.rows + (config.marginTop || 0) + (config.marginBottom || 0);
-  const totalCols = config.cols + (config.marginLeft || 0) + (config.marginRight || 0);
 
   switch (direction) {
     case 'top':

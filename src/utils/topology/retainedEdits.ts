@@ -40,7 +40,12 @@ export function projectEdits(base: GridTopology, operations: TopologyEdit[], ret
         current = { ...current, edges };
       }
       next = projectMerges(current, [operation], retainedCells);
-      if (next) { const { mergeBase: _base, mergeGroups: _groups, ...flat } = next; next = flat; }
+      if (next) {
+        // Keep only the ordered edit history, without changing the merge snapshot.
+        next = { ...next };
+        delete next.mergeBase;
+        delete next.mergeGroups;
+      }
     } else if (operation.kind === 'sculpt') {
       for (const edge of operation.edges) {
         if (edgeIds.has(edge.id)) return null;
