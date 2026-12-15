@@ -219,6 +219,25 @@ test('a named shading set opens the Kit board and checks actual edits without a 
     if (r !== 1 || c !== 1) await mark(r, c);
   }
   await check('Submit answer', 'correct');
+
+  // The two actions share an ink color. Overwriting a fill with a dot
+  // commits a white cell, so the eight-neighbor clue can no longer be met.
+  const dot = page.locator('#puzzle-canvas .surface-layer-answer circle');
+  await button('White').click();
+  await mark(0, 0);
+  await expect(dot).toHaveCount(1);
+  await check('Check progress', 'conflict');
+  await button('Undo').click();
+  await expect(dot).toHaveCount(0);
+  await check('Submit answer', 'correct');
+  await button('Redo').click();
+  await expect(dot).toHaveCount(1);
+  await check('Check progress', 'conflict');
+  await button('Black').click();
+  await mark(0, 0);
+  await expect(dot).toHaveCount(0);
+  await check('Submit answer', 'correct');
+
   await button('Editor').click();
   await mark(0, 0);
   await page.locator('.rule-board-tools').getByRole('button', { name: '?', exact: true }).click();
