@@ -12,8 +12,8 @@ describe('multicolorSurfaces layer handling (export/import)', () => {
     };
 
     const exported = optimizePuzzleStateForExport(puzzle);
-    expect(exported.multicolorSurfaces.m1.layer).toBe('problem');
-    expect(exported.multicolorSurfaces.m2.layer).toBe('answer');
+    expect(exported.multicolorSurfaces?.m1.layer).toBe('problem');
+    expect(exported.multicolorSurfaces?.m2.layer).toBe('answer');
 
     const restored = restorePuzzleStateFromExport(exported);
     expect(restored.multicolorSurfaces?.m1.layer).toBe('problem');

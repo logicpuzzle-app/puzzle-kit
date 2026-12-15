@@ -6,10 +6,35 @@ import { restoreKakuroClues } from './kakuro';
  * Strips redundant fields like 'layer' which can be inferred from structure.
  */
 
-import type { LayerType, LineElement, PuzzleElements, PuzzleState } from '../types';
+import type {
+  DataLayerType, LayerType, LineElement, MulticolorSurfaceElement, PenpaDirectionalClue,
+  PuzzleElements, PuzzleState,
+} from '../types';
 import { generateLineId } from './idGenerator';
-import { mergeDirectionalCluesIntoNumbersForLayer } from './legacyDirectionalClues';
+import { mergeDirectionalCluesIntoNumbersForLayer, type PuzzleElementsWithDirectionalClues } from './legacyDirectionalClues';
 import { getDirectionalCluesFromElements } from './numberEntries';
+
+// A layer is implicit in the containing collection. Older files can include it.
+// Auxiliary fields (room maps, outside clues, etc.) keep their original shape.
+type Layered = { layer: DataLayerType };
+type FileElement<T extends Layered> = Omit<T, 'layer'> & { layer?: LayerType };
+type FileCategory<T> = T extends Record<string, infer E extends Layered>
+  ? Record<string, FileElement<E>>
+  : T;
+type FileElements = {
+  [K in keyof PuzzleElementsWithDirectionalClues]: FileCategory<PuzzleElementsWithDirectionalClues[K]>;
+};
+type FileState = {
+  problem: FileElements;
+  answer: FileElements;
+  multicolorSurfaces?: Record<string, FileElement<MulticolorSurfaceElement>>;
+  solutionArea?: PuzzleState['solutionArea'];
+};
+
+type FileInput = Omit<FileState, 'problem' | 'answer'> & {
+  problem?: Partial<FileElements>;
+  answer?: Partial<FileElements>;
+};
 
 // In pre-unification files the collection identifies the target. Preserve
 // record identity unless another collection already occupies that key.
@@ -32,14 +57,15 @@ function mergeLegacyLines(
 /**
  * Strip 'layer' field from all elements in a category (for export optimization)
  */
-function stripLayerFromElements(
-  elements: Record<string, any>
-): Record<string, any> {
-  const result: Record<string, any> = Object.create(null);
+function stripLayerFromElements<T extends Layered>(
+  elements: Record<string, T>
+): Record<string, FileElement<T>> {
+  const result: Record<string, FileElement<T>> = Object.create(null);
   for (const [id, element] of Object.entries(elements)) {
     if (element && typeof element === 'object') {
-      const { layer, ...rest } = element;
-      result[id] = rest;
+      const copy: FileElement<T> = { ...element };
+      delete copy.layer;
+      result[id] = copy;
     }
   }
   return result;
@@ -48,9 +74,9 @@ function stripLayerFromElements(
 /**
  * Strip layer from all elements in a PuzzleElements object
  */
-function stripLayerFromPuzzleElements(elements: PuzzleElements): Record<string, any> {
+function stripLayerFromPuzzleElements(elements: PuzzleElements): FileElements {
   const directionalClueEntries = getDirectionalCluesFromElements(elements);
-  const directionalCluesRecord: Record<string, any> = Object.create(null);
+  const directionalCluesRecord: Record<string, PenpaDirectionalClue> = Object.create(null);
   directionalClueEntries.forEach((clue, index) => {
     let key = clue.id ?? clue.cellId;
     if (directionalCluesRecord[key]) {
@@ -79,11 +105,11 @@ function stripLayerFromPuzzleElements(elements: PuzzleElements): Record<string, 
 /**
  * Restore 'layer' field to all elements in a category (for import)
  */
-export function restoreLayerToElements(
-  elements: Record<string, any>,
-  layer: LayerType
-): Record<string, any> {
-  const result: Record<string, any> = Object.create(null);
+export function restoreLayerToElements<T extends object>(
+  elements: Record<string, T>,
+  layer: DataLayerType
+): Record<string, Omit<T, 'layer'> & Layered> {
+  const result: Record<string, Omit<T, 'layer'> & Layered> = Object.create(null);
   for (const [id, element] of Object.entries(elements)) {
     result[id] = { ...element, layer };
   }
@@ -94,23 +120,24 @@ export function restoreLayerToElements(
  * Restore layer to all elements in a PuzzleElements object
  */
 export function restoreLayerToPuzzleElements(
-  elements: Record<string, any>,
-  layer: LayerType
+  elements: Partial<FileElements>,
+  layer: DataLayerType
 ): PuzzleElements {
-  const lines = restoreLayerToElements(elements.lines || {}, layer) as Record<string, LineElement>;
-  const legacyEdges = restoreLayerToElements(elements.edges || {}, layer) as Record<string, LineElement>;
-  const legacyWalls = restoreLayerToElements(elements.walls || {}, layer) as Record<string, LineElement>;
+  const lines = restoreLayerToElements(elements.lines || {}, layer);
+  const legacyEdges = restoreLayerToElements(elements.edges || {}, layer);
+  const legacyWalls = restoreLayerToElements(elements.walls || {}, layer);
   const mergedLines = mergeLegacyLines(
     mergeLegacyLines(lines, legacyEdges, 'edge'),
     legacyWalls,
     'wall'
   );
-  const restored: PuzzleElements & { directionalClues?: Record<string, any> } = {
-    ...elements,
+  const { vertexSurfaces, lineGroups, ...fields } = elements;
+  const restored: PuzzleElementsWithDirectionalClues = {
+    ...fields,
     ...(elements.clueCells !== undefined ? { clueCells: restoreKakuroClues(elements.clueCells) } : {}),
-    ...(elements.lineGroups ? { lineGroups: restoreLayerToElements(elements.lineGroups, layer) } : {}),
+    ...(lineGroups ? { lineGroups: restoreLayerToElements(lineGroups, layer) } : {}),
     surfaces: restoreLayerToElements(elements.surfaces || {}, layer),
-    ...(elements.vertexSurfaces ? { vertexSurfaces: restoreLayerToElements(elements.vertexSurfaces, layer) } : {}),
+    ...(vertexSurfaces ? { vertexSurfaces: restoreLayerToElements(vertexSurfaces, layer) } : {}),
     lines: mergedLines,
     edges: {},
     walls: {},
@@ -127,7 +154,7 @@ export function restoreLayerToPuzzleElements(
 /**
  * Optimize puzzle state for export by stripping redundant layer fields
  */
-export function optimizePuzzleStateForExport(puzzleState: PuzzleState): Record<string, any> {
+export function optimizePuzzleStateForExport(puzzleState: PuzzleState): FileState {
   return {
     problem: stripLayerFromPuzzleElements(puzzleState.problem),
     answer: stripLayerFromPuzzleElements(puzzleState.answer),
@@ -141,12 +168,11 @@ export function optimizePuzzleStateForExport(puzzleState: PuzzleState): Record<s
 /**
  * Restore puzzle state from optimized export format
  */
-export function restorePuzzleStateFromExport(data: Record<string, any>): PuzzleState {
+export function restorePuzzleStateFromExport(data: FileInput): PuzzleState {
   const normalizeMulticolorSurfaces = (
-    multicolorSurfaces: Record<string, any> | undefined
-  ): Record<string, any> | undefined => {
-    if (!multicolorSurfaces) return undefined;
-    const result: Record<string, any> = Object.create(null);
+    multicolorSurfaces: NonNullable<FileState['multicolorSurfaces']>
+  ): Record<string, MulticolorSurfaceElement> => {
+    const result: Record<string, MulticolorSurfaceElement> = Object.create(null);
     for (const [id, element] of Object.entries(multicolorSurfaces)) {
       if (!element || typeof element !== 'object') continue;
       const layer = element.layer === 'answer' ? 'answer' : 'problem';
@@ -156,12 +182,11 @@ export function restorePuzzleStateFromExport(data: Record<string, any>): PuzzleS
   };
 
   // Normalize every category, including boards with no surfaces and mixed legacy records.
+  const { multicolorSurfaces, problem, answer, ...fields } = data;
   return {
-    ...data,
-    problem: restoreLayerToPuzzleElements(data.problem || {}, 'problem'),
-    answer: restoreLayerToPuzzleElements(data.answer || {}, 'answer'),
-    ...(data.multicolorSurfaces
-      ? { multicolorSurfaces: normalizeMulticolorSurfaces(data.multicolorSurfaces) }
-      : {}),
+    ...fields,
+    problem: restoreLayerToPuzzleElements(problem || {}, 'problem'),
+    answer: restoreLayerToPuzzleElements(answer || {}, 'answer'),
+    ...(multicolorSurfaces ? { multicolorSurfaces: normalizeMulticolorSurfaces(multicolorSurfaces) } : {}),
   };
 }
