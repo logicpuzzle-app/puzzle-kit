@@ -6,7 +6,6 @@
  */
 
 import type { TrialSlice, SliceCreator } from './types';
-import { createEmptyElements } from './types';
 import type { PuzzleElements } from '../../types';
 
 /**

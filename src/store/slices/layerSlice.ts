@@ -3,7 +3,7 @@
  */
 
 import type { LayerSlice, SliceCreator } from './types';
-import { getToolForInputMode, getDefaultInputMode } from '../../constraints/inputModeMapping';
+import { getDefaultInputMode } from '../../constraints/inputModeMapping';
 import { constraintCatalog } from '../../constraints/ConstraintCatalog';
 import type { InputMode } from '../../constraints/types';
 import { canActivateLayer } from '../../utils/editPolicy';

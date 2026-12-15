@@ -3,7 +3,7 @@ import { captureConstraintSettings, restoreConstraintSettings } from '../../util
  * Puzzle IO Slice - New puzzle, export, and import operations
  */
 
-import type { GridConfig, GridType, IsometricFace, IsometricView } from '../../types';
+import type { GridConfig } from '../../types';
 import type { PuzzleIOSlice, SliceCreator } from './types';
 import { createEmptyState, DEFAULT_TOOL_SETTINGS } from './types';
 import { gridConfigToTopology, applyTopologyPreset } from '../../utils/gridTopology';
