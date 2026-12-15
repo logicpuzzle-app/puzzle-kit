@@ -9,7 +9,6 @@ export type PaintMenuBarProps = {
   setActiveMenu: React.Dispatch<React.SetStateAction<string | null>>;
   menuRef: React.RefObject<HTMLDivElement | null>;
   isJa: boolean;
-  isEn: boolean;
   onLanguageChange: (lang: 'ja' | 'en') => void;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -22,7 +21,6 @@ export const PaintMenuBar: React.FC<PaintMenuBarProps> = ({
   setActiveMenu,
   menuRef,
   isJa,
-  isEn,
   onLanguageChange,
   isExpanded,
   onToggleExpand,

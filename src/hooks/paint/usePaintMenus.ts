@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import type { GridConfig } from '../../types';
-import type { TranslateFn, PaintMenu } from '../../components/paint/types';
+import type { PaintMenu } from '../../components/paint/types';
 import type { DataLayerType } from '../../types';
 
 type UsePaintMenusArgs = {
-  t: TranslateFn;
   grid: GridConfig;
   setGrid: (updates: Partial<GridConfig>) => void;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
@@ -24,7 +23,6 @@ type UsePaintMenusArgs = {
 };
 
 export const usePaintMenus = ({
-  t,
   grid,
   setGrid,
   fileInputRef,

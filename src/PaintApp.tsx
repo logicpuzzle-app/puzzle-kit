@@ -21,7 +21,6 @@ import { usePaintNumberPadPanel } from './hooks/paint/usePaintNumberPadPanel';
 function PaintApp() {
   const { t, i18n } = useTranslation();
   const isJa = i18n.language?.toLowerCase().startsWith('ja');
-  const isEn = i18n.language?.toLowerCase().startsWith('en');
   const {
     toolSettings,
     currentInputMode,
@@ -73,7 +72,6 @@ function PaintApp() {
   });
 
   const { menuRef, activeMenu, setActiveMenu, paintMenus } = usePaintMenus({
-    t,
     grid,
     setGrid,
     fileInputRef,
@@ -237,7 +235,6 @@ function PaintApp() {
     setActiveMenu,
     menuRef,
     isJa,
-    isEn,
     onLanguageChange: (lang: 'ja' | 'en') => {
       void i18n.changeLanguage(lang);
     },

@@ -101,7 +101,7 @@ export const usePaintMedia = ({
             });
           }
           setPdfPages(previews);
-        } catch (error) {
+        } catch {
           showAlert({
             title: t('paint.pdfLoadError', 'Failed to load PDF.'),
             message: t('paint.pdfLoadError', 'Failed to load PDF.'),
@@ -218,7 +218,7 @@ export const usePaintMedia = ({
       setPdfImportOpen(false);
       setPdfPages([]);
       pdfDocRef.current = null;
-    } catch (error) {
+    } catch {
       showAlert({
         title: t('paint.pdfLoadError', 'Failed to load PDF.'),
         message: t('paint.pdfLoadError', 'Failed to load PDF.'),

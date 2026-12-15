@@ -3,6 +3,8 @@ import type React from 'react';
 import type { ToolSettings } from '../../types';
 import type { InputMode } from '../../constraints/types';
 
+const DEFAULT_SIZE = { width: 260, height: 280 };
+
 type UsePaintNumberPadPanelArgs = {
   rootRef: React.RefObject<HTMLDivElement | null>;
   canvasWrapperRef: React.RefObject<HTMLDivElement | null>;
@@ -19,7 +21,7 @@ export const usePaintNumberPadPanel = ({
   onWindowResize,
 }: UsePaintNumberPadPanelArgs) => {
   const panelPositionRef = useRef<{ x: number; y: number } | null>(null);
-  const panelSizeRef = useRef<{ width: number; height: number }>({ width: 260, height: 280 });
+  const panelSizeRef = useRef(DEFAULT_SIZE);
   const panelHeaderRef = useRef<HTMLDivElement | null>(null);
   const panelContentRef = useRef<HTMLDivElement | null>(null);
   const panelContentHeightRef = useRef(0);
@@ -39,10 +41,7 @@ export const usePaintNumberPadPanel = ({
     currentInputMode === 'direc';
 
   const [panelPosition, setPanelPosition] = useState<{ x: number; y: number } | null>(null);
-  const [panelSize, setPanelSize] = useState<{ width: number; height: number }>({
-    width: panelSizeRef.current.width,
-    height: panelSizeRef.current.height,
-  });
+  const [panelSize, setPanelSize] = useState(DEFAULT_SIZE);
 
   useEffect(() => {
     panelPositionRef.current = panelPosition;
