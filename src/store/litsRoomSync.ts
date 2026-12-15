@@ -1,3 +1,4 @@
+import { roomSource } from '../constraints/inputProfile';
 import type { PuzzleStore } from './slices/types';
 import type { PuzzleAction } from './actions';
 import type { PuzzleState, LineElement } from '../types';
@@ -32,7 +33,7 @@ export function syncLitsRoomMap(previous: PuzzleStore, patch: Partial<PuzzleStor
   if (next.grid.gridType !== 'square' || !map || !Object.keys(map).length) return patch;
   // For the Grid validators a single label contributes no implicit walls.
   // Their consumers derive the partition without modifying the stored labels.
-  if (next.currentSchemaId !== 'lits' &&
+  if (roomSource(next.currentSchemaId) !== 'incidence' &&
       (!needsRoomMap(next.currentSchemaId) || new Set(Object.values(map)).size < 2)) return patch;
   const isNewMap = map !== previous.puzzle.problem.roomMap || previous.currentSchemaId !== next.currentSchemaId;
   const editedLines = next.puzzle.problem.lines !== previous.puzzle.problem.lines;

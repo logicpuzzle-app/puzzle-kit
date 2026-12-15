@@ -1,8 +1,9 @@
 import type { ConstraintCatalog, ConstraintRule, ConstraintSchema } from '../constraints/types.js';
+import { ConstraintIndex, type Constraint } from './sets.js';
 import { sameElement, type RuleDocument, type RuleGroup, type RuleValue } from './catalog.js';
 
 export interface RuleHost {
-  catalog: Pick<ConstraintCatalog, 'getSchema'>;
+  catalog: Pick<ConstraintCatalog, 'getSchema'> & { getProvider?: (pid: string) => string | undefined };
   hasCheck?: (name: string) => boolean;
   solvers?: SolverSupport;
 }
@@ -130,12 +131,41 @@ const individual = new Map<string, [layer: string, tools: Record<string, string 
   ['akichi', ['shade', { region: 'akichi.rooms', 'area-total': 'akichi.room-number' }]],
 ]);
 
-/** Resolve only reviewed base presets. Never use imported text, a supplied
- * pid, or a solver field to register a schema or change the host catalog. */
-export function resolveRule(doc: RuleDocument, host: RuleHost): RuleBinding | null {
+function legacyPreset(doc: RuleDocument) {
+  return presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
+}
+
+export interface RuleAdapters {
+  resolve: (constraints: readonly Constraint[], host: RuleHost, doc?: RuleDocument) => RuleBinding | null;
+}
+
+/** At installation time only, associate reviewed native adapters with
+ * definitions from the trusted local bundle. Imported files cannot add one. */
+export function createRuleAdapters(installed: RuleDocument[], host: RuleHost): RuleAdapters {
+  const index = new ConstraintIndex<{ preset: Preset; definition: RuleDocument }>();
+  for (const doc of installed) {
+    const preset = legacyPreset(doc);
+    if (!preset || !doc.solver?.constraints || !bindPreset(doc, host, preset)) continue;
+    index.register(doc.solver.constraints, { preset, definition: doc });
+  }
+  return {
+    resolve(constraints, target, doc) {
+      const entry = index.resolve(constraints);
+      if (!entry) return null;
+      return bindPreset(doc ?? entry.definition, target, entry.preset);
+    },
+  };
+}
+
+export function resolveRule(doc: RuleDocument, host: RuleHost, adapters?: RuleAdapters): RuleBinding | null {
   if (doc.source === 'variant' || doc.puzzleSpecific) return null;
-  const preset = presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
-  if (!preset) return null;
+  if (adapters && doc.solver?.constraints) return adapters.resolve(doc.solver.constraints, host, doc);
+  // v1 files without a constraint program can only use reviewed exact pairs.
+  const preset = legacyPreset(doc);
+  return preset ? bindPreset(doc, host, preset) : null;
+}
+
+function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBinding | null {
   const [, genre, pid, links] = preset;
   if (doc.source !== (links ? 'elements' : genre ? 'native' : 'database')) return null;
   if (doc.source === 'native') {
@@ -190,7 +220,7 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements?: RuleD
     })),
     tools,
     solverChecked: !!host.solvers,
-    solver: selectRuleSolver(pid, host.solvers),
+    solver: selectRuleSolver(host.catalog.getProvider ? host.catalog.getProvider(pid) ?? null : pid, host.solvers),
     unmappedRefs,
   };
 }

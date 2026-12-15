@@ -27,6 +27,7 @@ export const nanroSchema: ConstraintSchema = {
   problem: [
     {
       id: 'nanro.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.nanro.rooms.title',
       description: 'constraint.nanro.rooms.description',

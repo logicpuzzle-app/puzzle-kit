@@ -1,3 +1,4 @@
+import { validAnswerNumber } from '../../constraints/inputProfile';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
 import { findKakuroClue, isKakuroSum } from '../../utils/kakuro';
@@ -350,8 +351,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Number operations
   addNumber: (element) => {
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
-    if (get().currentSchemaId === 'kakuro' && element.layer === 'answer' &&
-        !/^[1-9]$/.test(element.value)) return '';
+    if (element.layer === 'answer' && !validAnswerNumber(get().currentSchemaId, element.value)) return '';
     const id = generateNumberId();
     const fullElement: NumberElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
@@ -411,7 +411,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   updateNumber: (id, value, appearance) => {
     const state = get();
-    if (state.currentSchemaId === 'kakuro' && state.activeLayer === 'answer' && !/^[1-9]$/.test(value)) return;
+    if (state.activeLayer === 'answer' && !validAnswerNumber(state.currentSchemaId, value)) return;
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) {
       return;

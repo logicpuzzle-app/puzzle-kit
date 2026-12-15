@@ -347,7 +347,7 @@ export function runDataDrivenValidation(
   topology: GridTopology | null = null,
   referenceMode: 'grid' | 'topology' = topology ? 'topology' : 'grid'
 ): ValidationResult {
-  if (!needsRoomMap(schema.pid)) {
+  if (!needsRoomMap(schema)) {
     return validateBoard(puzzle, grid, schema, validationOverrides, topology, referenceMode);
   }
 
@@ -446,7 +446,7 @@ function validateBoard(
         errors.push({
           ruleId: rule.id,
           failcode,
-          messageKey: `validation.${schema.pid}.${failcode}`,
+          messageKey: `validation.${rule.pzpr?.pid ?? schema.pid}.${failcode}`,
           elements: result.elements,
         });
       }

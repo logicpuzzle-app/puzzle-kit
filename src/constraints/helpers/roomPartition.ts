@@ -2,9 +2,9 @@ import type { GridConfig, PuzzleState } from '../../types';
 import { getLitsBoard, getLitsMappedRooms, getLitsRooms, getLitsRoomsFromBorders } from './lits';
 import { getLitsBorders } from './litsBorders';
 
-// These checks consume a Grid room map. LITS already uses incidence directly.
-const gridRoomPresets = new Set(['heyawake', 'ayeheya', 'akichi', 'norinori', 'nanro']);
-export const needsRoomMap = (pid: string | null) => pid !== null && gridRoomPresets.has(pid);
+import { roomSource } from '../inputProfile';
+
+export const needsRoomMap = (selection: Parameters<typeof roomSource>[0]) => roomSource(selection) === 'grid';
 
 /** Resolve the same room partition for the check functions and puzz.link.
  * Only call after conversion to Grid references. Imported room labels can

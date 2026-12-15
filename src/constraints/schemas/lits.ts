@@ -27,6 +27,7 @@ export const litsSchema: ConstraintSchema = {
   problem: [
     {
       id: 'lits.rooms',
+      input: { rooms: 'incidence' },
       scope: 'problem',
       title: 'constraint.lits.rooms.title',
       description: 'constraint.lits.rooms.description',

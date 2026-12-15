@@ -1,7 +1,9 @@
+import { constraintSetKey, readConstraints, type Constraint, type RulePredicate } from './sets.js';
+
 /** The portable subset of puzzle-engine's rules.mjs JSON documents. */
 export type RuleLanguage = 'ja' | 'en';
 export type RuleGroup = 'actions' | 'tools' | 'rules';
-export type RuleValue = string | { type: string; [key: string]: string | number | boolean | string[] };
+export type RuleValue = string | RulePredicate;
 export type RuleRefs = Partial<Record<RuleLanguage, string[][]>>;
 
 export interface RuleRecord {
@@ -38,7 +40,9 @@ export interface RuleDocument {
   puzzleSpecific: boolean;
   editor: { tools: string[] } | null;
   player: { layers: string[] } | null;
-  solver: { genre: string } | null;
+  solver: { genre: string; constraints?: Constraint[] } | null;
+  constraintRefs?: RuleRefs;
+  examples?: { base: number; variants: number };
 }
 
 function check(assertion: unknown, field: string): asserts assertion {
@@ -147,6 +151,42 @@ function readRecord(value: unknown, recordId: string | undefined, elements: Rule
   return { id: recordId, name, ja, en, fetchedAt, corpusHash, schemaVersion, refs };
 }
 
+function readProgram(input: unknown, tools: string[], layers: string[], elements: RuleElement[]) {
+  if (input === undefined) return undefined;
+  const constraints = readConstraints(input);
+  const actualInputs = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
+  const actualOutputs = constraints.flatMap(c => c.type === 'output' ? [c.layer] : []);
+  check(sameList(actualInputs.sort(), [...tools].sort()) && sameList(actualOutputs.sort(), [...layers].sort()),
+    'constraints.interface');
+  if (elements.length) {
+    const entries = elements.map(({ group, value }): Constraint => {
+      if (group === 'actions') return { type: 'action', action: String(value) };
+      if (group === 'tools') return { type: 'tool', tool: String(value) };
+      check(typeof value !== 'string', 'rule');
+      return { type: 'rule', rule: value };
+    });
+    const outputs = constraints.filter(c => c.type === 'output');
+    check(constraintSetKey(constraints) === constraintSetKey([...entries, ...outputs]), 'constraints.elements');
+  }
+  return constraints;
+}
+
+function programRefs(input: unknown, constraints: Constraint[] | undefined, ja: string[], en: string[]) {
+  if (input === undefined) return;
+  check(object(input) && constraints, 'constraintRefs');
+  const keys = new Set(constraints.map((_, i) => '/constraints/' + i));
+  const refs: RuleRefs = {};
+  for (const lang of ['ja', 'en'] as const) {
+    const lines = input[lang];
+    check(Array.isArray(lines) && lines.length === (lang === 'ja' ? ja : en).length, 'constraintRefs.lines');
+    refs[lang] = lines.map(line => {
+      check(strings(line) && line.length && unique(line) && line.every(key => keys.has(key)), 'constraintRefs.key');
+      return line;
+    });
+  }
+  return refs;
+}
+
 function readDocument(row: unknown): RuleDocument {
   check(object(row), 'document');
   const { id, recordId, source, ja, en, editor, player, solver } = row;
@@ -186,8 +226,17 @@ function readDocument(row: unknown): RuleDocument {
   const record = row.record === undefined ? undefined : readRecord(row.record, recordId, mapping.elements);
   const name = string(row.name) ? row.name : record?.name ?? id;
   const enName = string(row.enName) ? row.enName : undefined;
-  return { ...base, ...mapping, id, key: recordId ?? id, name, enName, source, record,
-    editor: { tools: editor.tools }, player: { layers: player.layers }, solver: { genre: id } };
+  const constraints = readProgram(solver.constraints, editor.tools, player.layers, mapping.elements);
+  const constraintRefs = programRefs(row.constraintRefs, constraints, ja, en);
+  const counts = row.examples;
+  let examples;
+  if (counts !== undefined) {
+    const validCount = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+    check(object(counts) && validCount(counts.base) && validCount(counts.variants), 'examples');
+    examples = { base: counts.base, variants: counts.variants };
+  }
+  return { ...base, ...mapping, id, key: recordId ?? id, name, enName, source, record, constraintRefs, examples,
+    editor: { tools: editor.tools }, player: { layers: player.layers }, solver: { genre: id, constraints } };
 }
 
 /** Accept one --json result or a complete --all export. Never partially import a bad snapshot. */

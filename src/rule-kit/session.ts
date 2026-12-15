@@ -1,3 +1,4 @@
+import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import type { ConstraintSchema } from '../constraints/types';
 import { rectangularBoard } from '../constraints/helpers/rectangularBoard';
 import { testCaseRegistry } from '../constraints/testCases';
@@ -31,7 +32,8 @@ function exampleData(pid: string) {
 }
 
 export function hasRuleExample(pid: string) {
-  return pid === 'kakuro' || !!exampleData(pid);
+  const provider = constraintCatalog.getProvider(pid);
+  return !!provider && (provider === 'kakuro' || !!exampleData(provider));
 }
 
 function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
@@ -53,12 +55,13 @@ function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) 
 export function createRuleSession(schema: ConstraintSchema, example = false) {
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
-  if (example && schema.pid === 'kakuro') {
+  const provider = constraintCatalog.getProvider(schema.pid);
+  if (example && provider === 'kakuro') {
     kakuroExample(store);
   } else if (example) {
-    const data = exampleData(schema.pid);
+    const data = provider && exampleData(provider);
     const sample = data && parsePuzzlinkUrl(`https://puzz.link/p?${data}`);
-    const type = schema.pid === 'lightup' ? 'akari' : schema.pid;
+    const type = provider === 'lightup' ? 'akari' : provider;
     if (!sample || sample.puzzleType !== type) throw new Error('Unavailable example');
     // The puzz.link compatibility reader produces grid references. Keep
     // that declared mode for every clue; the URL has no serialized topology.

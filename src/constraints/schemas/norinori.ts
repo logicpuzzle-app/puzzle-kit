@@ -27,6 +27,7 @@ export const norinoriSchema: ConstraintSchema = {
   problem: [
     {
       id: 'norinori.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.norinori.rooms.title',
       description: 'constraint.norinori.rooms.description',
