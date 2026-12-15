@@ -1,0 +1,18 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "penpa-points",
+  "before": {
+    "commit": "04a3ef70a72d93585f2ce8e7b613c95d0506b94c",
+    "observed": 0,
+    "sha256": "d0500616e8429543733f59702bc7841e7c9e7714836334cb4dd04148b3a2ca64"
+  },
+  "after": {
+    "commit": "02b0739178895e785be571eac2f7100d9d1b8874",
+    "observed": 5,
+    "sha256": "d40c2daf4bc6f9dedfbd9623071ead2c0a0fade8a77c38e30bb3688e7c215826"
+  }
+}
