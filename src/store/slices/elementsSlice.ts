@@ -99,10 +99,35 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
   };
+  const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
+  const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
+    resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string) => {
     const { currentSchemaId, puzzle } = get();
+    if (exclusiveClues()) return Object.values(puzzle.problem.surfaces).some(s => s.cellId === id) ||
+      Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
     return !!givenShading(currentSchemaId) &&
       Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
+  };
+  // One undo restores the old clue and any answer obscured by a new given.
+  // The shared store still permits stacked annotations on free drawing boards.
+  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean) => {
+    const { puzzle: { problem, answer }, historyManager } = get();
+    const changes: PuzzleAction[] = [];
+    for (const n of Object.values(problem.numbers)) {
+      if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
+    }
+    for (const s of Object.values(problem.symbols)) {
+      if (atCell(s, cellId)) changes.push(createRemoveSymbolAction(s.id, s));
+    }
+    for (const layer of locks ? [problem, answer] : [problem]) {
+      for (const s of Object.values(layer.surfaces)) {
+        if (s.cellId === cellId) changes.push(createRemoveSurfaceAction(s.id, s));
+      }
+    }
+    const action = changes.length ? createBatchAction([...changes, addition], 'Replace cell clue') : addition;
+    set(state => applyActionToState(state, action));
+    historyManager.addAction(action);
   };
   // Appearance edits replace one record in the editable layer, keeping its identity.
   const editSymbol = (id: string, change: SymbolEdit) => {
@@ -166,6 +191,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
+    if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
+      placeClue(element.cellId, createAddSurfaceAction(fullElement), true);
+      return id;
+    }
     if (!canEditLayer(fullElement.layer)) {
       return '';
     }
@@ -228,8 +257,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
       const points = resolveLinePoints({ ...element, id: '' }, context);
       if (!points) return '';
-      if (element.layer === 'answer' && givenShading(state.currentSchemaId) &&
-          points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+      if (element.layer === 'answer' && points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
       const candidate = { ...element, lineTarget: element.lineTarget ??
         (points.every(p => p.type === 'vertex') ? 'edge' as const : 'cell' as const) };
       const existing = findLineByReferences(lines, candidate, context);
@@ -397,6 +425,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return '';
     }
     const layer = fullElement.layer;
+    if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
+      placeClue(element.cellId, createAddNumberAction(fullElement), false);
+      return id;
+    }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>
       fullElement.position === 'center' && num.position === 'center' &&
       num.cellId === fullElement.cellId &&
@@ -494,6 +526,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
+    if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
+      const id = generateSymbolId();
+      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
+      return id;
+    }
     // A scoped point has one editable text entry; other symbol kinds may coexist.
     const previous = element.symbolType.startsWith('text-')
       ? Object.values(get().puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId && pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, get())?.type === pointType && s.symbolType.startsWith('text-'))
