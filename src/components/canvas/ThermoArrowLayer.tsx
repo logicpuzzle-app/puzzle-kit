@@ -10,7 +10,6 @@ import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getPenpaColor } from '../../types/penpaElements';
 import type { GridPoints, Point } from '../../types/point';
-import { PointType } from '../../types/point';
 
 interface ThermoArrowLayerProps {
   gridPoints?: GridPoints;

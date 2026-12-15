@@ -8,99 +8,14 @@
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getPenpaColor } from '../../types/penpaElements';
-import type { GridPoints, Point } from '../../types/point';
-import { PointType, PointUse } from '../../types/point';
+import type { GridPoints } from '../../types/point';
+import { PointType } from '../../types/point';
 import { CageRenderer } from './SpecialLayer';
 import { getCellIndexById } from '../../utils/gridUtils';
 
 interface CageLayerProps {
   gridPoints?: GridPoints;
   layer?: 'problem' | 'answer';
-}
-
-/**
- * Calculate the boundary path for a cage
- *
- * Uses a flood-fill like approach to find the outer boundary
- * of a set of cells.
- */
-function calculateCageBoundary(
-  cellIndices: number[],
-  gridPoints: GridPoints
-): string {
-  if (cellIndices.length === 0) return '';
-
-  const cellSet = new Set(cellIndices);
-  const segments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-
-  // For each cell, check each edge
-  for (const cellIdx of cellIndices) {
-    const cell = gridPoints.points[cellIdx];
-    if (!cell || cell.type !== PointType.CELL) continue;
-
-    // Get surrounding vertices
-    const surround = cell.surround || [];
-    if (surround.length < 3) continue;
-
-    // Check each edge of the cell
-    for (let i = 0; i < surround.length; i++) {
-      const v1Idx = surround[i];
-      const v2Idx = surround[(i + 1) % surround.length];
-
-      const v1 = gridPoints.points[v1Idx];
-      const v2 = gridPoints.points[v2Idx];
-
-      if (!v1 || !v2) continue;
-
-      // Check if this edge is shared with another cage cell
-      const adjacent = cell.adjacent || [];
-      const neighbor = cell.neighbor || [];
-
-      // Find the adjacent cell for this edge
-      let hasNeighborInCage = false;
-
-      // For square grids, neighbor[i] corresponds to edge i
-      if (neighbor[i] !== undefined) {
-        // Find cells adjacent to this edge
-        for (const adjIdx of adjacent) {
-          if (cellSet.has(adjIdx)) {
-            // Check if this adjacent cell shares this edge
-            const adjCell = gridPoints.points[adjIdx];
-            if (adjCell && adjCell.neighbor) {
-              // Check if they share this edge point
-              if (adjCell.neighbor.includes(neighbor[i])) {
-                hasNeighborInCage = true;
-                break;
-              }
-            }
-          }
-        }
-      }
-
-      // If no neighbor in cage, this is a boundary edge
-      if (!hasNeighborInCage) {
-        segments.push({
-          x1: v1.x,
-          y1: v1.y,
-          x2: v2.x,
-          y2: v2.y,
-        });
-      }
-    }
-  }
-
-  // Build SVG path from segments
-  if (segments.length === 0) return '';
-
-  // Sort and connect segments into a path
-  const path: string[] = [];
-
-  // Simple approach: just draw all segments
-  for (const seg of segments) {
-    path.push(`M ${seg.x1} ${seg.y1} L ${seg.x2} ${seg.y2}`);
-  }
-
-  return path.join(' ');
 }
 
 /**
