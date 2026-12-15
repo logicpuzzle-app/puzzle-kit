@@ -6,6 +6,8 @@ import type { ToolSettings } from '../../types';
 import { PAINT_CATEGORIES, PAINT_COLOR_SWATCHES } from '../../components/paint/constants';
 import type { PaintCategory } from '../../components/paint/types';
 
+const EMPTY_MODES: InputMode[] = [];
+
 const getPaintCategoryForMode = (mode: InputMode): PaintCategory | null => {
   if (mode === 'peke') {
     return 'line';
@@ -42,20 +44,20 @@ export const usePaintModes = ({
   setToolSettings,
 }: UsePaintModesArgs) => {
   const paintSchema = constraintCatalog.getSchema('paint');
-  const paintModes = paintSchema?.inputModes.play ?? [];
+  const paintModes = paintSchema?.inputModes.play ?? EMPTY_MODES;
   const lastWordModeRef = useRef<ToolSettings['numberInputMode']>('alphabet');
   const isFreehandLine = toolSettings.lineDirections?.includes('freehand') ?? false;
   const wordDirection = toolSettings.numberWordDirection ?? 'horizontal';
 
-  const [activeCategory, setActiveCategory] = useState<PaintCategory>('surface');
-  const [selectedSwatchId, setSelectedSwatchId] = useState<string>(() => {
-    const match = PAINT_COLOR_SWATCHES.find((swatch) => swatch.color === toolSettings.color);
-    return match?.id ?? PAINT_COLOR_SWATCHES[0]?.id ?? 'green';
-  });
-  const [lineAnchor, setLineAnchor] = useState<'cell' | 'vertex'>(() => {
-    const points = toolSettings.lineGridPoints || ['cell'];
-    return points.includes('vertex') && !points.includes('cell') ? 'vertex' : 'cell';
-  });
+  const category = currentInputMode && getPaintCategoryForMode(currentInputMode);
+  const activeCategory: PaintCategory = category === 'line' && isFreehandLine
+    ? 'freehand'
+    : category === 'number' && (toolSettings.numberInputMode ?? 'number') !== 'number'
+      ? 'word' : category ?? 'surface';
+  const [lastSwatchId, setLastSwatchId] = useState(PAINT_COLOR_SWATCHES[0].id);
+  const selectedSwatchId = PAINT_COLOR_SWATCHES.find(swatch => swatch.color === toolSettings.color)?.id ?? lastSwatchId;
+  const points = toolSettings.lineGridPoints;
+  const lineAnchor: 'cell' | 'vertex' = points?.includes('vertex') && !points.includes('cell') ? 'vertex' : 'cell';
 
   const categoryModes = useMemo(() => {
     const nextModes: Record<PaintCategory, InputMode[]> = {
@@ -105,44 +107,23 @@ export const usePaintModes = ({
     }
   }, [paintModes, currentInputMode, setInputMode]);
 
-  useEffect(() => {
-    const match = PAINT_COLOR_SWATCHES.find((swatch) => swatch.color === toolSettings.color);
-    if (match && match.id !== selectedSwatchId) {
-      setSelectedSwatchId(match.id);
-    }
-  }, [selectedSwatchId, toolSettings.color]);
-
-  useEffect(() => {
-    const points = toolSettings.lineGridPoints || ['cell'];
-    const nextAnchor = points.includes('vertex') && !points.includes('cell') ? 'vertex' : 'cell';
-    if (nextAnchor !== lineAnchor) {
-      setLineAnchor(nextAnchor);
-    }
-  }, [lineAnchor, toolSettings.lineGridPoints]);
-
-  useEffect(() => {
-    if (!currentInputMode) return;
-    const category = getPaintCategoryForMode(currentInputMode as InputMode);
-    if (!category) return;
-    if (category === 'line') {
-      setActiveCategory(isFreehandLine ? 'freehand' : 'line');
-      return;
-    }
-    if (category === 'number') {
-      const mode = toolSettings.numberInputMode ?? 'number';
-      setActiveCategory(mode === 'number' ? 'number' : 'word');
-      return;
-    }
-    setActiveCategory(category);
-  }, [currentInputMode, isFreehandLine, toolSettings.numberInputMode]);
+  const handleInputModeSelect = useCallback(
+    (mode: InputMode) => {
+      setInputMode(mode);
+      const swatch = PAINT_COLOR_SWATCHES.find((item) => item.id === selectedSwatchId);
+      if (swatch) {
+        setToolSettings({ color: swatch.color });
+      }
+    },
+    [selectedSwatchId, setInputMode, setToolSettings]
+  );
 
   const handleCategorySelect = useCallback(
     (category: PaintCategory) => {
-      setActiveCategory(category);
       const resolvedCategory = category === 'word' ? 'number' : category === 'freehand' ? 'line' : category;
       const modes = categoryModes[resolvedCategory] ?? [];
       if (!modes.includes(currentInputMode as InputMode) && modes.length > 0) {
-        setInputMode(modes[0]);
+        handleInputModeSelect(modes[0]);
       }
 
       if (category === 'word') {
@@ -158,23 +139,12 @@ export const usePaintModes = ({
         setToolSettings({ lineDirections: filtered.length > 0 ? filtered : ['orthogonal'] });
       }
     },
-    [categoryModes, currentInputMode, setInputMode, setToolSettings, toolSettings.lineDirections]
-  );
-
-  const handleInputModeSelect = useCallback(
-    (mode: InputMode) => {
-      setInputMode(mode);
-      const swatch = PAINT_COLOR_SWATCHES.find((item) => item.id === selectedSwatchId);
-      if (swatch) {
-        setToolSettings({ color: swatch.color });
-      }
-    },
-    [selectedSwatchId, setInputMode, setToolSettings]
+    [categoryModes, currentInputMode, handleInputModeSelect, setToolSettings, toolSettings.lineDirections]
   );
 
   const handleSwatchSelect = useCallback(
     (swatchId: string, color: string) => {
-      setSelectedSwatchId(swatchId);
+      setLastSwatchId(swatchId);
       setToolSettings({ color });
     },
     [setToolSettings]
@@ -182,7 +152,6 @@ export const usePaintModes = ({
 
   const handleLineAnchorChange = useCallback(
     (next: 'cell' | 'vertex') => {
-      setLineAnchor(next);
       setToolSettings({ lineGridPoints: [next] });
     },
     [setToolSettings]
