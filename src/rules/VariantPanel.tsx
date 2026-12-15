@@ -9,6 +9,7 @@ import { searchable, type RuleRow } from './database';
 import type { ProgramStart } from './ProgramWorkspace';
 import type { useVariantTrees } from './useVariantTrees';
 import { VariantForm } from './VariantForm';
+import { databaseUrl } from './useVariantPreview';
 import { variantParents } from './variantStore';
 
 interface Props {
@@ -32,7 +33,11 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
   const english = i18n.language.startsWith('en');
   const { rows, records } = trees;
   const record = records.get(row.variantRoot ?? row.key)!;
-  const { root, nodes } = record;
+  const { root } = record;
+  const transfer = trees.transfer?.root === root ? trees.transfer : undefined;
+  const nodes = transfer?.nodes ?? record.nodes;
+  const readOnly = !!record.stale || !!transfer;
+
   const parents = variantParents(records, row);
   const base = rows.find(r => r.variantRoot === root && r.program?.collection?.recordId);
   const upload = useRef<HTMLInputElement>(null);
@@ -54,12 +59,13 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
   }, [active, open, nodes]);
   const children = useMemo(() => variantBranches(nodes), [nodes]);
   const selected = nodes.find(n => n.id === active);
+  const link = !record.draft && !transfer && selected && databaseUrl(root, selected.id);
   const target = selected?.target && rows.find(r => r.key === selected.target ||
     (r.id !== 'custom' && r.id === selected.target)) || undefined;
   const program = target?.program;
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
-  const playable = constraints && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
+  const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
     const matches = new Set<string>();
@@ -79,6 +85,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
     if (id) setExpanded(prev => new Set([...prev, ...ancestry(nodes, id)]));
     const url = new URL(location.href);
     url.searchParams.set('rule', row.key);
+    if (id === undefined && url.searchParams.get('view') === 'tree') url.searchParams.delete('view');
     if (id !== undefined) url.searchParams.set('branch', id);
     else url.searchParams.delete('branch');
     history.replaceState(null, '', url);
@@ -93,6 +100,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
     try {
       const next = update();
       await trees.save(record, next);
+      if (transfer) trees.discard();
       setQuery('');
       select(focus ?? '');
       setExpanded(ancestry(next?.nodes ?? [], focus));
@@ -104,7 +112,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
     } finally { setBusy(false); }
   }
   function download() {
-    const file = record.stale ? record.draft : variantFile(record, record.base);
+    const file = transfer ? variantFile(transfer, record.base) : record.stale ? record.draft : variantFile(record, record.base);
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' }));
     const a = document.createElement('a');
     a.download = root + '.variants.json';
@@ -155,9 +163,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
     <div className="variant-head">
       <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); select(open ? undefined : active ?? ''); }}>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        <GitBranch size={15} aria-hidden /> {t('ruleDb.branchTitle')} ({row.variantCount})
+        <GitBranch size={15} aria-hidden /> {t('ruleDb.branchTitle')} ({transfer ? nodes.filter(n => !n.group).length : row.variantCount})
       </button>
-      {record.draft && <small>{t('ruleDb.branchDraft')}</small>}
+      {!transfer && record.draft && <small>{t('ruleDb.branchDraft')}</small>}
       {parents.map(p => <button key={p.root + p.node.id} onClick={() => visit(p.root, p.node.id)}>
         {t('ruleDb.branchReturn', { name: rows.find(r => r.key === p.root)?.doc?.name ?? p.root })}
       </button>)}
@@ -168,8 +176,16 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
         <button type="button" onClick={() => visit(root, '')}>{t('ruleDb.branchSource')}</button>}
     </div>
     {open && <div className="variant-body">
+      {transfer && <div className="rule-buttons" role="status">
+        <strong>{t('ruleDb.previewDraft')}</strong>
+        <button className="btn-office" disabled={busy || record.stale || trees.status !== 'local'} onClick={() => {
+          if (!record.draft || confirm(t('ruleDb.branchImportConfirm', { count: nodes.length })))
+            void change(() => transfer, active);
+        }}>{t('ruleDb.keepPreview')}</button>
+        <button className="btn-office" onClick={() => { trees.discard(); select(''); }}>{t('ruleDb.closePreview')}</button>
+      </div>}
       <div className="rule-buttons">
-        <button className="btn-office" onClick={() => add()} disabled={busy || record.stale}><Plus size={14} />{t('ruleDb.branchAdd')}</button>
+        <button className="btn-office" onClick={() => add()} disabled={busy || readOnly}><Plus size={14} />{t('ruleDb.branchAdd')}</button>
         {nodes.length > 0 && <>
           <input className="input-office" type="search" placeholder={t('ruleDb.branchFind')}
             aria-label={t('ruleDb.branchFind')} value={query} onChange={e => setQuery(e.target.value)} />
@@ -177,16 +193,16 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
           <button className="btn-office" onClick={() => { setQuery(''); setExpanded(new Set()); }}>{t('ruleDb.collapseBranches')}</button>
         </>}
         <button className="btn-office" onClick={download}><FileDown size={14} />{t('ruleDb.branchExport')}</button>
-        <button className="btn-office" onClick={() => upload.current?.click()} disabled={busy || record.stale}><FileUp size={14} />{t('ruleDb.branchImport')}</button>
+        <button className="btn-office" onClick={() => upload.current?.click()} disabled={busy || readOnly}><FileUp size={14} />{t('ruleDb.branchImport')}</button>
         <input hidden type="file" ref={upload} accept=".json,application/json" onChange={e => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
           if (file) void readFile(file);
         }} />
-        {record.draft && <button className="btn-office" disabled={busy}
+        {!transfer && record.draft && <button className="btn-office" disabled={busy}
           onClick={() => { if (confirm(t('ruleDb.branchResetConfirm'))) void change(() => undefined); }}>{t('ruleDb.branchReset')}</button>}
       </div>
-      <p className="rule-note">{t(trees.status === 'local' ? 'ruleDb.branchScope' : 'ruleDb.branchTemporary')}</p>
+      {!transfer && <p className="rule-note">{t(trees.status === 'local' ? 'ruleDb.branchScope' : 'ruleDb.branchTemporary')}</p>}
       {record.stale && <p role="alert">{t('ruleDb.branchConflict')}</p>}
       {message && <p role="status">{t('ruleDb.' + message)}</p>}
       <div className="variant-grid">
@@ -208,6 +224,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
               {selected.target && !target && <p>{t('ruleDb.branchMissing')} · {selected.target}</p>}
               {constraints && <p className="rule-note">{t('ruleDb.branchSet', { count: constraints.length })}</p>}
               <div className="rule-buttons">
+                {link && <a className="btn-office" href={link} target="_blank" rel="noopener noreferrer">{t('ruleDb.openDatabase')}</a>}
                 {target && target.key !== row.key && <button className="btn-office" onClick={() => visit(target.key)}>
                   {t('ruleDb.branchView')}
                 </button>}
@@ -224,14 +241,14 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
                   {t(selected.examples ? 'ruleDb.edit' : 'ruleDb.customize')}
                 </button>}
               </div>
-              {!record.stale && <div className="rule-buttons">
+              {!readOnly && <div className="rule-buttons">
                 <button className="btn-office" onClick={() => add(selected.id)}>{t('ruleDb.branchChild')}</button>
                 <button className="btn-office" onClick={() => setEditing(selected)}>{t('ruleDb.branchEdit')}</button>
                 <button className="btn-office" disabled={children.has(selected.id) || busy}
                   onClick={() => { if (confirm(t('ruleDb.branchDeleteConfirm', { name: selected.name })))
                     void change(() => removeVariant(record, selected.id), selected.parentId); }}>{t('ruleDb.branchDelete')}</button>
               </div>}
-            </> : <p className="rule-note">{t('ruleDb.branchHint')}</p>}
+            </> : <p className="rule-note">{t(active ? 'ruleDb.branchMissing' : 'ruleDb.branchHint')}</p>}
         </div>
       </div>
     </div>}

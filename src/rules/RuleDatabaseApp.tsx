@@ -188,6 +188,9 @@ export default function RuleDatabaseApp() {
           {snapshot.source === 'local' && !error && <span>{t('ruleDb.standalone')}</span>}
         </>}
       </div>
+      {!busy && trees.previewError && <p className="rule-db-error" role="alert">{t('ruleDb.previewError')}
+        <button className="btn-office" onClick={trees.discard}>{t('ruleDb.closePreview')}</button>
+      </p>}
       {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
       {!report && missing && <p className="rule-db-error" role="alert">{t('ruleDb.missing')}</p>}
       {report ? <RuleChangeReport rows={rows} title={title} onSelect={select} /> :
@@ -242,7 +245,7 @@ export default function RuleDatabaseApp() {
         </nav>
         {selected ? <RuleDetails key={selected.key + lang + snapshot.source + (record?.corpusHash ?? '')}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
-          branches={<VariantPanel row={selected} trees={trees} title={title} visit={visit} start={openProgram}
+          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram}
             branch={route.get('rule') === selected.key && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
