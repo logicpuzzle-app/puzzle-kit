@@ -1,0 +1,98 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "original": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "first": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#ff0000",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "current": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#ff0000",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#ff0000",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "erased": {
+    "count": 1,
+    "retained": 1,
+    "entries": [
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#ff0000",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "undone": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "errors": [],
+  "sha256": "4f9164ecce93601a6e2a4b2e74eea70477223da646a61af746c5102b12d209d1"
+}

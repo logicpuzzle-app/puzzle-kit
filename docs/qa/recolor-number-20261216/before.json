@@ -1,0 +1,112 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "original": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "first": {
+    "count": 3,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#ff0000"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "current": {
+    "count": 3,
+    "retained": 1,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#ff0000"
+      },
+      {
+        "value": "3",
+        "size": "large",
+        "color": "#ff0000",
+        "angle": 37
+      }
+    ]
+  },
+  "erased": {
+    "count": 2,
+    "retained": 1,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "large",
+        "color": "#ff0000",
+        "angle": 37
+      }
+    ]
+  },
+  "undone": {
+    "count": 2,
+    "retained": 2,
+    "entries": [
+      {
+        "value": "5",
+        "size": "small",
+        "color": "#123456",
+        "objectKey": "sample"
+      },
+      {
+        "value": "3",
+        "size": "small",
+        "color": "#123456",
+        "angle": 37,
+        "objectKey": "sample"
+      }
+    ]
+  },
+  "errors": [],
+  "sha256": "353c3cfc1d49e0bb837a2ee759e1d8894a984eb51b94414db7e8308f53de1e1e"
+}
