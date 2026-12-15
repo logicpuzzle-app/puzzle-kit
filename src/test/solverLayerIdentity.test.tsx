@@ -86,3 +86,13 @@ it('looks up Grid edges on a board with asymmetric margins and never invents a k
   expect(gridEndpoints(grid, 'edge-v-1-30', 'cell')).toBeNull();
   expect(gridEndpoints(grid, gridEdgeAt(grid, 'v', 1, 4)!, 'cell')).toBeNull();
 });
+
+it('keeps saved edges and walls in trial mode when their record keys match', () => {
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  const edge = { ...segment, from: undefined, to: undefined, fromType: undefined, toType: undefined };
+  const saved = { ...createEmptyElements(), edges: { l0: edge }, walls: { l0: { ...edge, edgeId: 'border / 1' } } };
+  store.setState({ trialStage: 1, trialStack: [saved], showAnswerLayer: true });
+  const trial = render(<PuzzleStoreProvider store={store}><svg><TrialStackLayer /></svg></PuzzleStoreProvider>);
+  expect(positions(trial.container)).toEqual([[20, 20, 84, 20], [84, 20, 84, 84]]);
+});

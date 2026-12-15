@@ -12,10 +12,10 @@ import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
-import type { PuzzleElements, SurfaceElement, LineElement, SymbolElement, NumberElement } from '../../types';
+import type { PuzzleElements, SurfaceElement, SymbolElement, NumberElement } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { resolveBoardPoint } from '../../utils/lineReferences';
-import { OverlayLine } from './OverlayLine';
+import { OverlayLines } from './OverlayLine';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 
 interface TrialStackLayerProps {
@@ -81,8 +81,7 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
       })}
 
       {/* Lines */}
-      {Object.values(elements.lines).map((line: LineElement) =>
-        <OverlayLine key={line.id} line={line} context={context} />)}
+      <OverlayLines elements={elements} context={context} />
 
       {/* Symbols */}
       {Object.values(elements.symbols).map((symbol: SymbolElement) => {

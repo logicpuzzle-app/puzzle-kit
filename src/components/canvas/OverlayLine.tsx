@@ -1,10 +1,22 @@
-import type { LineElement, Point } from '../../types';
+import type { LineElement, Point, PuzzleElements } from '../../types';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import { getLineRenderParams, getStrokeDasharray } from '../../utils/lineRender';
 import type { ResolveContext } from '../../utils/pointResolver';
 
 /** Read-only solver and trial overlays share the editor's reference resolution. */
-export function OverlayLine({ line, context, color = line.color }: {
+export function OverlayLines({ elements, context, color }: {
+  elements: PuzzleElements; context: ResolveContext; color?: string;
+}) {
+  return (['lines', 'edges', 'walls'] as const).flatMap(kind =>
+    Object.values(elements[kind] ?? {}).map(record => {
+      const line = kind === 'lines' ? record : {
+        ...record, lineTarget: kind === 'edges' ? 'edge' as const : 'wall' as const,
+      };
+      return <OverlayLine key={JSON.stringify([kind, line.id])} line={line} context={context} color={color} />;
+    }));
+}
+
+function OverlayLine({ line, context, color = line.color }: {
   line: LineElement; context: ResolveContext; color?: string;
 }) {
   let from: Point, to: Point;

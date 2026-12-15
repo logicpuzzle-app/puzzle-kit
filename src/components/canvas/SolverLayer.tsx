@@ -12,7 +12,7 @@ import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
-import { OverlayLine } from './OverlayLine';
+import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
 
 // Blue color for complete solution
@@ -95,13 +95,7 @@ export const SolverLayer: React.FC = () => {
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
     const context = { grid, useTopology, topology };
-    return (['lines', 'edges', 'walls'] as const).flatMap(kind =>
-      Object.values(solverResult[kind] ?? {}).map(record => {
-        const line = kind === 'lines' ? record : {
-          ...record, lineTarget: kind === 'edges' ? 'edge' as const : 'wall' as const,
-        };
-        return <OverlayLine key={JSON.stringify([kind, line.id])} line={line} context={context} color={lineColor} />;
-      }));
+    return <OverlayLines elements={solverResult} context={context} color={lineColor} />;
   }, [isSolverMode, solverResult, grid, topology, useTopology, lineColor]);
 
   // Render symbols
