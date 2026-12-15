@@ -6,7 +6,10 @@ import { gridSlots } from './gridReferences';
  * akari, ayeheya, akichi, lits, norinori, cbanana, nurimisaki, simpleloop, nanro.
  */
 import type { GridConfig, PuzzleState } from '../types';
-import { getCellIndexById, getEdgeIndexById } from './gridUtils';
+import { getCellIndexById } from './gridUtils';
+import { createEmptyElements } from '../store/slices/elements/state';
+import { gridRooms } from '../constraints/helpers/roomPartition';
+import { litsBorderKey } from '../constraints/helpers/litsBorders';
 import {
   getDirectionalCluesFromElements,
   isDirectionalNumber,
@@ -143,7 +146,7 @@ function collectNumberClues(grid: GridConfig, problem: PuzzleState['problem']): 
   const directionalNumbers = getDirectionalCluesFromElements(problem);
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
-      if (typeof clue.value !== 'number' || clue.value < 0) continue;
+      if (typeof clue.value !== 'number' || (clue.value < 0 && clue.value !== -2)) continue;
       const cellIndex = playableIndex(grid, clue.cellId);
       clues.set(cellIndex, clue.value);
     }
@@ -241,27 +244,9 @@ function generateSlitherlinkUrl(grid: GridConfig, problem: PuzzleState['problem'
   const height = grid.rows;
   const total = width * height;
 
-  // Build clue array: -1 = empty, 0-4 = clue value
   const clues: number[] = new Array(total).fill(-1);
-
-  const directionalNumbers = getDirectionalCluesFromElements(problem);
-  if (directionalNumbers.length > 0) {
-    for (const clue of directionalNumbers) {
-      if (clue.value >= 0 && clue.value <= 4) {
-        const cellIndex = playableIndex(grid, clue.cellId);
-        clues[cellIndex] = clue.value;
-      }
-    }
-  }
-  if (problem.numbers) {
-    for (const num of Object.values(problem.numbers)) {
-      if (isDirectionalNumber(num)) continue;
-      const cellIndex = playableIndex(grid, num.cellId);
-      const val = parseInt(String(num.value), 10);
-      if (!isNaN(val) && val >= 0 && val <= 4) {
-        clues[cellIndex] = val;
-      }
-    }
+  for (const [index, value] of collectNumberClues(grid, problem)) {
+    if (value === -2 || (value >= 0 && value <= 4)) clues[index] = value;
   }
 
   const data = encode4CellData(clues);
@@ -400,62 +385,27 @@ function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem'
   const vertical: boolean[][] = Array.from({ length: height }, () => Array(width - 1).fill(false));
   const horizontal: boolean[][] = Array.from({ length: height - 1 }, () => Array(width).fill(false));
 
-  const wallEdgeIds = new Set<string>();
-  const wallLines = Object.values(problem.lines || {}).filter(
-    (line) => line.lineTarget === 'wall' && line.edgeId
-  );
-  for (const wall of wallLines) {
-    if (wall.edgeId) {
-      wallEdgeIds.add(wall.edgeId);
-    }
+  const partition = gridRooms(grid, { problem, answer: createEmptyElements() });
+  if (!partition) throw new Error('Unresolved room boundary');
+  const { board, borders, roomMap } = partition;
+  function separated(a: string, b: string) {
+    return roomMap[a] !== roomMap[b] || borders.blocked.has(litsBorderKey(a, b));
   }
-  for (const wall of Object.values(problem.walls || {})) {
-    if (wall.edgeId && !wallEdgeIds.has(wall.edgeId)) {
-      wallEdgeIds.add(wall.edgeId);
-    }
+  for (const { id, row, col } of board.cells.values()) {
+    const right = board.at(row, col + 1), below = board.at(row + 1, col);
+    if (right) vertical[row][col] = separated(id, right.id);
+    if (below) horizontal[row][col] = separated(id, below.id);
   }
 
-  for (const edgeId of wallEdgeIds) {
-    const idx = getEdgeIndexById(edgeId, grid);
-    if (!idx) throw new Error('Unknown wall edge');
-
-    if (idx.type === 'v') {
-      const r = idx.row - (grid.marginTop ?? 0);
-      const c = idx.col - (grid.marginLeft ?? 0) - 1;
-      if (r >= 0 && r < height && c >= 0 && c < width - 1) {
-        vertical[r][c] = true;
-      }
-    } else {
-      const r = idx.row - (grid.marginTop ?? 0) - 1;
-      const c = idx.col - (grid.marginLeft ?? 0);
-      if (r >= 0 && r < height - 1 && c >= 0 && c < width) {
-        horizontal[r][c] = true;
-      }
-    }
-  }
-
-  const alphabet32 = '0123456789abcdefghijklmnopqrstuv';
-  const bits: number[] = [];
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width - 1; c++) {
-      bits.push(vertical[r][c] ? 1 : 0);
-    }
-  }
-  for (let r = 0; r < height - 1; r++) {
-    for (let c = 0; c < width; c++) {
-      bits.push(horizontal[r][c] ? 1 : 0);
-    }
-  }
-
+  // puzz.link pads each orientation separately. Joining the bit arrays
+  // before padding can shift both the horizontal borders and the clues.
   let borderData = '';
-  for (let i = 0; i < bits.length; i += 5) {
-    let v = 0;
-    for (let k = 0; k < 5; k++) {
-      if (i + k < bits.length && bits[i + k]) {
-        v |= 1 << (4 - k);
-      }
+  for (const bits of [vertical.flat(), horizontal.flat()]) {
+    for (let i = 0; i < bits.length; i += 5) {
+      let value = 0;
+      for (let k = 0; k < 5; k++) if (bits[i + k]) value |= 1 << (4 - k);
+      borderData += value.toString(32);
     }
-    borderData += alphabet32[v];
   }
 
   return { borderData, vertical, horizontal };
@@ -520,16 +470,18 @@ function generateHeyawakeUrl(
     roomNumbers[id] = value;
   }
 
-  // encode room numbers (number16), default '.' if none
+  // A room without a clue uses a blank run. A dot denotes an unknown clue.
   let numData = '';
-  for (let i = 0; i < roomNumbers.length; i++) {
-    const v = roomNumbers[i];
-    if (v >= 0) {
-      numData += encodeNumber16(v);
+  let blanks = 0;
+  for (const value of roomNumbers) {
+    if (value === -1) {
+      blanks++;
     } else {
-      numData += '.';
+      numData += encodeBlanks(blanks) + encodeNumber16(value);
+      blanks = 0;
     }
   }
+  numData += encodeBlanks(blanks);
 
   return `https://puzz.link/p?${puzzleType}/${width}/${height}/${borderData}${numData}`;
 }

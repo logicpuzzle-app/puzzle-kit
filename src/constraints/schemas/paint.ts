@@ -36,6 +36,7 @@ const paintInputModes: InputMode[] = [
 
 export const paintSchema: ConstraintSchema = {
   pid: 'paint',
+  freeDrawing: true,
   name: 'Paint',
   nameKey: 'puzzle.paint',
   grid: 'square',

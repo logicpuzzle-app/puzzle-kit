@@ -1,4 +1,3 @@
-import { useInitialPuzzleLoad } from './useInitialPuzzleLoad';
 import { useCallback } from 'react';
 import type { TFunction } from 'i18next';
 import { createImportHandlers } from '../components/toolbar/menu';
@@ -21,8 +20,6 @@ export function useImportFromUrl({
   t,
   setActiveMenu,
 }: UseImportFromUrlOptions) {
-  useInitialPuzzleLoad(store);
-
   const handleImportFromUrl = useCallback(() => {
     const storeState = store.getState();
     const handlers = createImportHandlers({

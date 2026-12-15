@@ -1,8 +1,10 @@
+import { roomSource } from '../constraints/inputProfile';
 import type { PuzzleStore } from './slices/types';
 import type { PuzzleAction } from './actions';
 import type { PuzzleState, LineElement } from '../types';
 import { getLitsBoard, getLitsMappedRooms, getLitsRoomsFromBorders } from '../constraints/helpers/lits';
 import { getLitsBorders, type LitsBorders } from '../constraints/helpers/litsBorders';
+import { needsRoomMap } from '../constraints/helpers/roomPartition';
 import { generateLineId } from '../utils/idGenerator';
 
 /** Materialize implicit imported boundaries using actual shared edges, retaining
@@ -17,19 +19,23 @@ function materializeRoomBorders(state: PuzzleStore, borders: LitsBorders) {
     while (Object.hasOwn(lines, id)) id = generateLineId();
     const line: LineElement = {
       id, edgeId: edge.id, from: edge.from, to: edge.to,
-      lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal', color: '#000000',
+      fromType: 'vertex', toType: 'vertex', lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal', color: '#000000',
     };
     lines[id] = line; changed = true;
   }
   return changed ? { ...state.puzzle, problem: { ...state.puzzle.problem, lines } } : state.puzzle;
 }
 
-/** Keep loaded LITS maps consistent with borders, including atomic history replay. */
+/** Keep imported partitions consistent with border edits and history replay. */
 export function syncLitsRoomMap(previous: PuzzleStore, patch: Partial<PuzzleStore>): Partial<PuzzleStore> {
   if (!patch.puzzle && patch.currentSchemaId === undefined) return patch;
   const next = { ...previous, ...patch }, map = next.puzzle.problem.roomMap;
-  if (next.currentSchemaId !== 'lits' || next.grid.gridType !== 'square' || !map || !Object.keys(map).length) return patch;
-  const isNewMap = map !== previous.puzzle.problem.roomMap || previous.currentSchemaId !== 'lits';
+  if (next.grid.gridType !== 'square' || !map || !Object.keys(map).length) return patch;
+  // For the Grid validators a single label contributes no implicit walls.
+  // Their consumers derive the partition without modifying the stored labels.
+  if (roomSource(next.currentSchemaId) !== 'incidence' &&
+      (!needsRoomMap(next.currentSchemaId) || new Set(Object.values(map)).size < 2)) return patch;
+  const isNewMap = map !== previous.puzzle.problem.roomMap || previous.currentSchemaId !== next.currentSchemaId;
   const editedLines = next.puzzle.problem.lines !== previous.puzzle.problem.lines;
   if (!isNewMap && !editedLines) return patch;
   if (!isNewMap && (next.grid !== previous.grid || next.topology !== previous.topology)) return patch;

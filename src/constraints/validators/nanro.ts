@@ -1,19 +1,25 @@
 import { registerCheckFunction } from './core';
-import { checks, components, digits, fail, noShadedSquare, ok } from '../helpers/lattice';
+import { cellLabels, checks, components, digits, fail, noShadedSquare, ok } from '../helpers/lattice';
 import { partitionRooms } from '../helpers/rooms';
 
 const check = checks(ctx => {
   const parts = partitionRooms(ctx);
   if (!parts) return null;
   const { b, rooms } = parts;
-  const values = digits(b, ctx.puzzle.problem);
+  const labels = cellLabels(b, ctx.puzzle.problem);
+  const values = new Map<string, number>();
   const answer = digits(b, ctx.puzzle.answer);
-  if (!values || !answer) return null;
+  if (!labels || !answer) return null;
+  for (const [id, text] of labels) {
+    if (text === '?') continue;
+    if (!/^[1-9]\d*$/.test(text) || !Number.isSafeInteger(Number(text))) return null;
+    values.set(id, Number(text));
+  }
   for (const [key, n] of answer) {
     if (values.has(key) && values.get(key) !== n) return null;
     values.set(key, n);
   }
-  const occupied = new Set(values.keys());
+  const occupied = new Set([...labels.keys(), ...values.keys()]);
   for (const mark of Object.values(ctx.puzzle.answer.symbols)) {
     if (mark.symbolType !== 'circle' || mark.pointType && mark.pointType !== 'cell') continue;
     if (!b.cells.has(mark.cellId)) return null;

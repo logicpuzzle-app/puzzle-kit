@@ -9,6 +9,7 @@ import { penroseP3FromPenpa, penpaIndexToCellId } from './topology/special/penro
 import { COMPRESS_SUBSTITUTIONS } from './penpaCompression';
 import { resolveLinePoints } from './lineReferences';
 import { getCellIndexById, getVertexIndexById } from './gridUtils';
+import { generateSurfaceId } from './idGenerator';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from './numberEntries';
 import {
   mergeDirectionalCluesIntoNumbers,
@@ -1143,7 +1144,7 @@ function parsePuzzlinkData(
     case 'slitherlink':
     case 'slither':
       // Slitherlink uses decode4Cell encoding (0-4 values)
-      parseSlitherlinkData(data, grid, state);
+      parseFourCellData(data, grid, state, false);
       break;
     case 'nurikabe':
       // Nurikabe uses decodeNumber16 encoding
@@ -1192,9 +1193,10 @@ function parsePuzzlinkData(
       // Norinori uses decodeBorder (room borders)
       parseLitsData(data, grid, state);
       break;
-    case 'shakashaka':
     case 'akari':
-      // These puzzles use similar number-based encoding
+      parseFourCellData(data, grid, state, true);
+      break;
+    case 'shakashaka':
       parseGenericNumberData(data, grid, state);
       break;
     default:
@@ -1363,111 +1365,43 @@ function parseSudokuData(data: string, grid: GridConfig, state: PuzzleStateWithD
   }
 }
 
-/**
- * Parse Slitherlink data from puzz.link
- * Format: decode4Cell from pzprjs
- *
- * Data encoding (decode4Cell):
- * - '0'-'4': cell value (0-4), advance 1
- * - '5'-'9': cell value (hex-5 = 0-4), skip 1 additional cell (total advance 2)
- * - 'a'-'e': cell value (hex-10 = 0-4), skip 2 additional cells (total advance 3)
- * - 'g'-'z': skip cells (base36 - 16), no value placed
- * - '.': question mark (-2), advance 1
- *
- * Important: In pzprjs, after placing a value, c++ happens at end of loop.
- * So '5'-'9' places value at c, then c++, then c++ at end = advance 2.
- * And 'a'-'e' places value at c, then c+=2, then c++ at end = advance 3.
- */
-function parseSlitherlinkData(
+/** The two puzz.link formats use the same decode4Cell runs. A dot is
+ * an unnumbered wall in Akari and an unknown clue in Slitherlink.
+ * These imports create a new square Grid document, never topology IDs. */
+function parseFourCellData(
   data: string,
   grid: GridConfig,
-  state: PuzzleStateWithDirectionalClues
-): void {
+  state: PuzzleStateWithDirectionalClues,
+  akari: boolean
+) {
   const slots = gridSlots(grid);
   const { cols: width, rows: height } = grid;
-  const totalCells = width * height;
-  let cellIndex = 0;
-  let i = 0;
-
-  while (i < data.length && cellIndex < totalCells) {
-    const char = data[i];
-
-    if (char >= '0' && char <= '4') {
-      // Direct value 0-4, advance 1
-      const value = parseInt(char, 16);
-      if (value >= 0 && value <= 3) {
-        const row = Math.floor(cellIndex / width);
-        const col = cellIndex % width;
-
-        const clueId = `clue-${row}-${col}`;
-        if (!state.problem.directionalClues) {
-          state.problem.directionalClues = {};
-        }
-        state.problem.directionalClues[clueId] = {
-          id: clueId,
-          cellId: slots.cell(row, col),
-          cell: cellIndex,
-          direction: 0,
-          value: value,
-          layer: 'problem',
-        };
-      }
-      cellIndex++;
-    } else if (char >= '5' && char <= '9') {
-      // Value (hex - 5), then skip 1 extra cell (total advance 2)
-      const value = parseInt(char, 16) - 5;
-      if (value >= 0 && value <= 3) {
-        const row = Math.floor(cellIndex / width);
-        const col = cellIndex % width;
-
-        const clueId = `clue-${row}-${col}`;
-        if (!state.problem.directionalClues) {
-          state.problem.directionalClues = {};
-        }
-        state.problem.directionalClues[clueId] = {
-          id: clueId,
-          cellId: slots.cell(row, col),
-          cell: cellIndex,
-          direction: 0,
-          value: value,
-          layer: 'problem',
-        };
-      }
-      cellIndex += 2; // c++ in loop, then c++ at end
-    } else if (char >= 'a' && char <= 'e') {
-      // Value (hex - 10 = 0-4), then skip 2 extra cells (total advance 3)
-      const value = parseInt(char, 16) - 10;
-      if (value >= 0 && value <= 3) {
-        const row = Math.floor(cellIndex / width);
-        const col = cellIndex % width;
-
-        const clueId = `clue-${row}-${col}`;
-        if (!state.problem.directionalClues) {
-          state.problem.directionalClues = {};
-        }
-        state.problem.directionalClues[clueId] = {
-          id: clueId,
-          cellId: slots.cell(row, col),
-          cell: cellIndex,
-          direction: 0,
-          value: value,
-          layer: 'problem',
-        };
-      }
-      cellIndex += 3; // c+=2 in loop, then c++ at end
-    } else if (char >= 'g' && char <= 'z') {
-      // Skip cells: base36 value - 16, then +1 at end
-      const skip = parseInt(char, 36) - 16;
-      cellIndex += skip + 1;
-    } else if (char === '.') {
-      // Question mark (-2 in pzprjs), skip for now
-      cellIndex++;
-    } else if (char === 'f') {
-      // 'f' is not used in decode4Cell, but handle as empty
-      cellIndex++;
+  let index = 0;
+  for (const char of data) {
+    if (index >= width * height) break;
+    if (char >= 'g' && char <= 'z') {
+      index += parseInt(char, 36) - 15;
+      continue;
     }
-
-    i++;
+    if (char === 'f') { index++; continue; }
+    if (char !== '.' && !/^[0-9a-e]$/.test(char)) throw new Error('Invalid decode4Cell data');
+    const code = char === '.' ? -1 : parseInt(char, 16);
+    const value = code === -1 ? -2 : code % 5;
+    const row = Math.floor(index / width), col = index % width;
+    const cellId = slots.cell(row, col);
+    if (akari) {
+      const id = generateSurfaceId();
+      state.problem.surfaces[id] = { id, cellId, color: '#000000', layer: 'problem' };
+    }
+    if (akari ? value >= 0 : value <= 3) {
+      const id = `clue-${row}-${col}`;
+      state.problem.directionalClues ??= {};
+      state.problem.directionalClues[id] = {
+        id, cellId, cell: index, direction: 0, value, layer: 'problem',
+        ...(akari && { color: '#ffffff' }),
+      };
+    }
+    index += code < 0 ? 1 : 1 + Math.floor(code / 5);
   }
 }
 
@@ -1501,9 +1435,9 @@ function parseNurikabeData(
       // Actually in decodeNumber16: letters skip cells
       const skip = char.charCodeAt(0) - 'f'.charCodeAt(0);
       cellIndex += skip;
-    } else if (char >= '0' && char <= '9') {
-      // Single digit number
-      const value = parseInt(char, 10);
+    } else if ((char >= '0' && char <= '9') || char === '.') {
+      // In number16 a dot is a clue of unknown size, not an empty cell.
+      const value = char === '.' ? -2 : parseInt(char, 10);
       const row = Math.floor(cellIndex / width);
       const col = cellIndex % width;
 
@@ -1582,9 +1516,6 @@ function parseNurikabeData(
         value: value,
         layer: 'problem',
       };
-      cellIndex++;
-    } else if (char === '.') {
-      // Question mark - skip for now
       cellIndex++;
     }
 

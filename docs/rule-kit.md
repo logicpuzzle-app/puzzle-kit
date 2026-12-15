@@ -1,0 +1,77 @@
+# Rule database and constraint sets
+
+Open `/rules` in the app. Pick a preset or search for a name, record ID, clue tool or condition. `/rules?rule=rule-0026` opens the Tapa preset. An unknown ID leaves the selection empty. Use **Kit gaps** (`/rules?view=changes`) to find tools missing from the Kit palette and to distinguish embedded programs from records that need manual review.
+
+## What works in each installation
+
+| Installation | Editor, player and validation | Solver |
+| --- | --- | --- |
+| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
+| Kit with matching Engine and Tapa programs | The same 24 presets use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | All 24 can run from the Kit board. The embedded workspace handles analysis for additional programs. |
+| Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
+
+Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
+
+## Local data
+
+Start with `npm ci` and `npm run dev`. To use an existing export, open the catalog JSON file from the database screen. A malformed file leaves the current catalog intact. This imports data only. The compiler and worker must come from a trusted build.
+
+Optional packs are separate. Prepare the source projects with their sample data, exporters and WebAssembly builds. Run either or both commands in the Kit checkout **before** starting Vite.
+
+```sh
+npm run rules:sync -- /path/to/puzzle-engine
+npm run rules:tapa -- /path/to/logicpuzzle-gym/tapa
+```
+
+The sync script checks the bundle in a staging directory and replaces the matching local pack in `public/rule-engine` or `public/rule-tapa`. Restart Vite when changing the installed packs. The directories are ignored by Git. Static builds copy files under `public`, so use a clean checkout without packs for the standalone distribution.
+
+To read a local catalog, configure both origins. For example, run the first command in the Engine checkout with a local database snapshot and the second in Kit.
+
+```sh
+RULE_KIT_DIR=/path/to/puzzle-kit RULE_KIT_ORIGIN=http://127.0.0.1:5038 node scripts/dev.mjs 5036
+VITE_RULE_ENGINE_ORIGIN=http://127.0.0.1:5036 npm run dev -- --host 127.0.0.1 --port 5038 --strictPort
+```
+
+Use `http://127.0.0.1:5038/rules`. Kit requests `GET /api/rules?view=catalog` from the configured loopback server without credentials. Origin mismatches, unavailable servers and invalid records do not grant solver support. Keep database credentials and the source snapshot outside the app.
+
+For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exact origin of the database UI when starting Kit. Configure that UI to open the Kit origin. A preview accepts a tree only from its opener at the expected origin and with a matching token. Open `/rules?rule=rule-0026&branch=rv-tapa-double` with the collection installed to check a direct branch link. Saving a set in Kit stores it on this device. Updating a shared tree is a separate operation in the database UI.
+
+## Library
+
+Build with `npm run build:lib`. The `puzzle-kit/rule-kit` entry point can be used without mounting the React application.
+
+```js
+import assert from 'node:assert/strict'
+import { ConstraintIndex, addCondition, namedSet } from 'puzzle-kit/rule-kit'
+
+const set = namedSet('One black cell', [
+  { type: 'action', action: 'shade' },
+  { type: 'output', layer: 'shade' },
+  { type: 'count', layer: 'shade', min: 1, max: 1 },
+])
+const index = new ConstraintIndex().register(set.constraints, 'shade with one cell')
+const alias = namedSet('Another label', [...set.constraints].reverse())
+assert.equal(index.resolve(alias.constraints), 'shade with one cell')
+
+const extended = addCondition(set.constraints,
+  { type: 'rule', rule: { type: 'connected', color: 'white', nonempty: true } })
+assert.equal(index.resolve(extended), undefined)
+```
+
+A name is a label. The index compares the entire set of constraints, ignoring member order and object property order. Values inside an ordered parameter keep their order. `namedSet` validates the data format, duplicate members and layer dependencies. `joinCandidates` and `joinSets` compare input tools, output layers, runtime family and board requirements. The runtime compiler checks allowed operations and their compatibility before creating a board. A structurally valid set can still be unsatisfiable.
+
+| Data | Purpose |
+| --- | --- |
+| `tool` | Clues and problem inputs |
+| `output` and `action` | Answer layers and available operations |
+| `rule`, `count`, `distinct` and `shading` | Reusable validation conditions |
+| `relation` | A registered predicate whose internal conditions are still coupled |
+| `schemaSet` and `ConstraintLibrary` | Kit's existing board profiles, constraint IDs and highlights |
+
+`parseRuleCatalog` checks source documents. `resolveRule` uses a record, the host and its registered adapters to select a Kit implementation. The database record ID, catalog entry and Kit preset ID have separate namespaces. Source sentences link to element references in each language. A UI name or translated sentence cannot select an implementation. On the board, IDs identify objects. Resolve geometry through the current board topology before converting to ordered solver inputs.
+
+## Verification
+
+Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.

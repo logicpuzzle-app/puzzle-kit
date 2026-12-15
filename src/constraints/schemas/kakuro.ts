@@ -28,6 +28,7 @@ export const kakuroSchema: ConstraintSchema = {
     {
       id: 'kakuro.clue-cells',
       scope: 'problem',
+      input: { clue: 'split-sums', outside: 'outside-sum' },
       title: 'constraint.kakuro.clueCells.title',
       description: 'constraint.kakuro.clueCells.description',
       targets: ['cell'],
@@ -41,6 +42,7 @@ export const kakuroSchema: ConstraintSchema = {
     {
       id: 'kakuro.fill-numbers',
       scope: 'answer',
+      input: { numbers: { min: 1, max: 9 } },
       title: 'constraint.kakuro.fillNumbers.title',
       description: 'constraint.kakuro.fillNumbers.description',
       targets: ['cell'],

@@ -41,6 +41,7 @@ export const simplegakoSchema: ConstraintSchema = {
     {
       id: 'simplegako.fill-numbers',
       scope: 'answer',
+      input: { lockGivens: true },
       title: 'constraint.simplegako.fillNumbers.title',
       description: 'constraint.simplegako.fillNumbers.description',
       targets: ['cell'],

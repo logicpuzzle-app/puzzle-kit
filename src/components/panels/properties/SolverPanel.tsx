@@ -2,10 +2,10 @@
  * Solver mode panel - shows solving status and results
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
-import { solverWorkerManager, cspuzWorkerManager } from '../../../solver';
+import { useBoardSolver } from '../../../rule-kit/useBoardSolver';
 
 export const SolverPanel: React.FC = () => {
   const { t } = useTranslation();
@@ -16,19 +16,9 @@ export const SolverPanel: React.FC = () => {
     solverStatus,
     solverTime,
     solverError,
-    solverBackend,
     exitSolverMode,
-    cancelSolver,
   } = usePuzzleStore();
-
-  const handleCancelSolver = useCallback(() => {
-    if (solverBackend === 'cspuz') {
-      cspuzWorkerManager.cancelAll();
-    } else {
-      solverWorkerManager.cancelAll();
-    }
-    cancelSolver();
-  }, [cancelSolver, solverBackend]);
+  const { handleCancelSolver } = useBoardSolver();
 
   // Don't render if not in solver mode
   if (!isSolving && !isSolverMode && !solverStatus) {

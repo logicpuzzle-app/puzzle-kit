@@ -20,19 +20,20 @@ export const sudokuSchema: ConstraintSchema = {
 
   // Input modes
   inputModes: {
-    edit: ['auto', 'number', 'clear'],
+    edit: ['auto', 'number', 'border', 'empty', 'clear'],
     play: ['auto', 'number', 'clear'],
   },
 
   problem: [
     {
       id: 'sudoku.given-numbers',
+      input: { shading: 'unused' },
       scope: 'problem',
       title: 'constraint.sudoku.givenNumbers.title',
       description: 'constraint.sudoku.givenNumbers.description',
       targets: ['cell'],
       states: ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'none'],
-      toolPalette: ['number', 'clear'],
+      toolPalette: ['number', 'border', 'empty', 'clear'],
       pzpr: { pid: 'sudoku' },
     },
   ],
@@ -40,6 +41,7 @@ export const sudokuSchema: ConstraintSchema = {
   answer: [
     {
       id: 'sudoku.fill-numbers',
+      input: { lockGivens: true },
       scope: 'answer',
       title: 'constraint.sudoku.fillNumbers.title',
       description: 'constraint.sudoku.fillNumbers.description',

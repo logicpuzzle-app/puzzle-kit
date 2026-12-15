@@ -175,6 +175,14 @@ export interface EditRoomBordersAction {
 // Union of All Actions
 // ========================================
 
+type OutsideFields = Pick<import('../types').PuzzleElements, 'rowClues' | 'colClues'>;
+
+export interface SetOutsideCluesAction {
+  type: 'SET_OUTSIDE_CLUES';
+  before: OutsideFields;
+  after: OutsideFields;
+}
+
 export interface SetKakuroCluesAction {
   type: 'SET_KAKURO_CLUES';
   before: Record<string, KakuroClueElement> | undefined;
@@ -184,6 +192,7 @@ export interface SetKakuroCluesAction {
 export type PuzzleAction =
   | EditRoomBordersAction
   | SetKakuroCluesAction
+  | SetOutsideCluesAction
   // Element operations
   | AddVertexSurfaceAction
   | RemoveVertexSurfaceAction
@@ -334,6 +343,8 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
   switch (action.type) {
     case 'EDIT_ROOM_BORDERS':
       return { ...action, before: action.after, after: action.before };
+    case 'SET_OUTSIDE_CLUES':
+      return { ...action, before: action.after, after: action.before };
     case 'SET_KAKURO_CLUES':
       return { ...action, before: action.after, after: action.before };
     case 'UPDATE_NUMBER':
@@ -420,6 +431,8 @@ export function getActionDescription(action: PuzzleAction): string {
 
   // Handle special cases
   switch (action.type) {
+    case 'SET_OUTSIDE_CLUES':
+      return 'Edit outside clues';
     case 'SET_KAKURO_CLUES':
       return 'Edit Kakuro clue';
     case 'UPDATE_NUMBER':

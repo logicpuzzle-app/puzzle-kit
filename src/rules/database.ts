@@ -1,0 +1,140 @@
+import { nativeShape } from '../rule-kit/nativeProgram';
+import { runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
+import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
+import { puzzleKitHost } from '../rule-kit/host';
+
+export interface RuleRow {
+  key: string;
+  id: string | null;
+  binding: RuleBinding | null;
+  doc: RuleDocument | null;
+  changes: RuleKitChange[];
+  program?: InstalledProgram;
+  variantRoot?: string;
+  variantCount?: number;
+}
+
+export interface RuleSnapshot {
+  source: 'local' | 'engine' | 'file' | 'bundle';
+  runtime?: RuleRuntime;
+  filename?: string;
+  rows: RuleRow[];
+}
+
+export function localPresets(): RuleSnapshot {
+  return { source: 'local', rows: listRulePresets(puzzleKitHost).map(({ recordId, id, binding }) =>
+    ({ key: recordId, id, binding, doc: null, changes: ruleKitChanges(recordId, id, binding) })) };
+}
+
+export function importRows(input: unknown): RuleRow[] {
+  return parseRuleCatalog(input).map(doc => {
+    const binding = resolveRule(doc, puzzleKitHost);
+    const changes = ruleKitChanges(doc.key, doc.id, binding, doc);
+    return { key: doc.key, id: doc.id, doc, binding, changes };
+  });
+}
+
+export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 'engine') {
+  const response = await fetch(family === 'tapa' ? '/rule-tapa/manifest.json' : '/rule-engine/manifest.json', {
+    signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+  });
+  if (!response.ok) throw Error('runtime');
+  if (Number(response.headers.get('content-length')) > maxBytes) throw Error('size');
+  return readRuleRuntime(await response.json(), puzzleKitHost, family);
+}
+
+function installedBinding(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {
+  const binding = resolveRule(doc, puzzleKitHost, runtime.adapters);
+  if (!binding || runtimeFamily(program.constraints) !== 'engine' || !nativeShape(program.constraints)) return binding;
+  return { ...binding, solver: 'rule-engine' as const, solverChecked: true };
+}
+
+/** An explicit file import remains a view of that file. The normal catalog
+ * includes both the database and local definitions missing from that DB. */
+export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): RuleSnapshot {
+  if (!runtime) return snapshot;
+  const installed = new Map(runtime.programs.map(p => [p.doc.key, p]));
+  const rows = snapshot.rows.map((row): RuleRow => {
+    const doc = row.doc;
+    const program = doc?.solver?.constraints
+      ? runtime.index.resolve(doc.solver.constraints) : !doc ? installed.get(row.key) : undefined;
+    if (!program || doc?.puzzleSpecific || doc?.variants.length) return row;
+    const resolved = doc ?? program.doc;
+    const binding = installedBinding(resolved, program, runtime);
+    const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
+      structuralKey([program.constraints, program.doc.ja, program.doc.en]);
+    const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
+    return { ...row, binding, doc: { ...resolved, constraintRefs, examples: program.examples }, program,
+      changes: ruleKitChanges(row.key, row.id, binding, resolved, true) };
+  });
+  if (snapshot.source !== 'file') {
+    const keys = new Set(rows.map(row => row.key));
+    for (const program of runtime.programs) {
+      const { doc } = program;
+      if (keys.has(doc.key)) continue;
+      const binding = installedBinding(doc, program, runtime);
+      rows.push({ key: doc.key, id: doc.id, doc, binding, program, changes: ruleKitChanges(doc.key, doc.id, binding, doc, true) });
+    }
+  }
+  return { ...snapshot, source: snapshot.source === 'local' ? 'bundle' : snapshot.source, runtime, rows };
+}
+
+export function engineOrigin(value: unknown, hostname: string) {
+  if (typeof value !== 'string' || !['127.0.0.1', 'localhost', '[::1]'].includes(hostname) ||
+      !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+$/.test(value)) return null;
+  try {
+    return new URL(value).origin === value ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export const maxBytes = 16 * 1024 * 1024;
+
+export async function fetchRules(origin: string, signal: AbortSignal): Promise<RuleSnapshot> {
+  const response = await fetch(new URL('/api/rules?view=catalog', origin), {
+    signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+  });
+  if (response.status === 204) throw new Error('noSnapshot');
+  if (!response.ok) throw new Error('connection');
+  if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('size');
+  const rows = importRows(await response.json());
+  if (rows.some(row => !row.doc?.record)) throw new Error('invalid');
+  return { source: 'engine', rows };
+}
+
+export function searchable(value: string) {
+  return value.normalize('NFKC').toLowerCase()
+    .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+}
+
+export function searchIndex({ doc, binding, key, id, changes, program }: RuleRow, translate: (key: string) => string) {
+  const entry = program?.collection;
+  return searchable([key, id, doc?.name, entry?.author, entry?.category,
+    entry && '#' + entry.no, entry && translate('ruleDb.category.' + entry.category), doc?.enName, doc?.record?.name, doc?.record?.ja, doc?.record?.en,
+    ...doc?.solver?.constraints?.map(c => JSON.stringify(c)) ?? [],
+    ...(doc?.ja ?? []), ...(doc?.en ?? []), ...(doc?.editor?.tools ?? []), ...(doc?.player?.layers ?? []),
+    ...doc?.elements.map(e => JSON.stringify(e.value)) ?? [],
+    binding?.schema.pid, binding?.schema.name, binding && translate(binding.schema.nameKey),
+    ...binding?.tools.flatMap(({ tool }) => [tool, translate('ruleDb.tool.' + tool)]) ?? [],
+    ...changes.flatMap(change => [change.pid, change.tool, ...change.checks ?? [], translate('ruleDb.change.' + change.kind)]),
+    ...(binding?.constraints.flatMap(({ rule }) => [rule.id, translate(rule.title), ...rule.pzpr?.checklist ?? []]) ?? []),
+  ].filter(Boolean).join(' '));
+}
+
+export const filters = {
+  all: () => true,
+  kit: (row: RuleRow) => !!row.program || !!row.binding,
+  program: (row: RuleRow) => !!row.program,
+  tapa: (row: RuleRow) => !!row.program?.collection,
+  withVariants: (row: RuleRow) => !!row.variantCount,
+  builtin: (row: RuleRow) => !!row.binding,
+  solver: (row: RuleRow) => !!row.program || !!row.binding?.solver,
+  changes: (row: RuleRow) => !!row.changes.length,
+  engineOnly: (row: RuleRow) => !!row.doc?.solver && !row.binding && !row.program,
+  elements: (row: RuleRow) => row.doc?.source === 'elements',
+  native: (row: RuleRow) => row.doc?.source === 'native',
+  manualFilter: (row: RuleRow) => !!row.doc && !row.binding && !row.program,
+};
+
+export type RuleFilter = keyof typeof filters;

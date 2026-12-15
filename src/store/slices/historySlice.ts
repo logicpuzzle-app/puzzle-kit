@@ -27,6 +27,7 @@ export const applyActionToState = (
   };
 
   switch (action.type) {
+    case 'SET_OUTSIDE_CLUES':
     case 'EDIT_ROOM_BORDERS':
       return { puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } };
     case 'SET_KAKURO_CLUES':

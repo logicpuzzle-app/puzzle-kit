@@ -1,0 +1,140 @@
+import type { InstalledProgram } from './runtime';
+import { lattice } from '../constraints/helpers/lattice';
+import { drawingTools, type DrawingSet } from './manual';
+import { constraintCatalog } from '../constraints/ConstraintCatalog';
+import type { ConstraintSchema } from '../constraints/types';
+import { rectangularBoard } from '../constraints/helpers/rectangularBoard';
+import { testCaseRegistry } from '../constraints/testCases';
+import { createPuzzleStore } from '../store/puzzleStore';
+import { createModalStore } from '../store/modalStore';
+import { loadPuzzleData } from '../components/toolbar/menu/importHandlers';
+import { parsePuzzlinkUrl } from '../utils/penpaCompat';
+
+// Local fixtures, including generated puzzle-engine problems (see docs/rule-kit.md).
+// No external URL or answer is loaded from the rule database.
+const examples = new Map([
+  ['lightup', 'akari/5/5/i2h.k.h.1h..i1'],
+  ['heyawake', 'heyawake/5/5/avs7ttvt00g1h01h00g11'],
+  ['ayeheya', 'ayeheya/2/2/o8010'],
+  ['akichi', 'akichi/5/5/n7qfvlnl120h8g1g04g00'],
+  ['lits', 'lits/5/5/5mhga6hu'],
+  ['norinori', 'norinori/5/5/c1i4rrr0'],
+  ['nurimisaki', 'nurimisaki/5/5/5h.k.m.g3g2g.g'],
+  ['cbanana', 'cbanana/5/5/g1h1n22i-10g1g1h'],
+  ['simpleloop', 'simpleloop/5/5/0eee0'],
+  ['nanro', 'nanro/5/5/clb8606b4j44h5g41r'],
+  ['numlin', 'numlin/3/3/1g12g23g3'],
+  ['simplegako', 'simplegako/2/2/3g33'],
+  ['sudoku', 'sudoku/9/9/023456789406789123780123456234067891567801234891230567345678012678912305912345670'],
+]);
+
+// Small original fixtures. The same component checks are used for the
+// default presets and independently named copies of an identical set.
+const compact = new Map<string, { cells?: (number | string | null)[]; rows?: string[]; cols?: string[] }>([
+  ['hitori', { cells: [1,1,1, 2,3,1, 2,2,2] }],
+  ['hashikake', { cells: [4,null,3, null,null,null, 3,null,2] }],
+  ['shikaku', { cells: [2,null,3, null,4,null, null,null,null] }],
+  ['fillomino', { cells: [3,null,null, 4,null,4, 4,2,2] }],
+  ['tapa', { cells: [1,null,2, null,null,null, null,3,null] }],
+  ['nonogram', { rows: ['1','3','1'], cols: ['1','3','1'] }],
+]);
+function compactExample(store: ReturnType<typeof createPuzzleStore>['useStore'], schema: ConstraintSchema, provider: string) {
+  const data = compact.get(provider)!;
+  store.getState().newPuzzle({ rows: 3, cols: 3, gridType: 'square' });
+  store.getState().setCurrentSchemaId(schema.pid);
+  store.getState().setActiveLayer('problem');
+  const state = store.getState();
+  const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+  if (!board) throw Error('Unavailable example');
+  data.cells?.forEach((value, i) => {
+    if (value === null) return;
+    const cell = board.cell(Math.floor(i / board.w), i % board.w);
+    if (!cell) throw Error('Unavailable example cell');
+    state.addNumber({ value: String(value), cellId: cell.id, layer: 'problem', color: '#000000', size: 'large', position: 'center' });
+  });
+  for (const [axis, clues] of [['row', data.rows], ['col', data.cols]] as const) {
+    clues?.forEach((value, i) => {
+      if (!state.setOutsideClue(axis, i, value)) throw Error('Unavailable outside clue');
+    });
+  }
+}
+
+function exampleData(pid: string) {
+  const url = testCaseRegistry.getTestData(pid)?.url;
+  // Dimension-only URLs and failchecks containing answers are not problems.
+  return url && /^\d+\/\d+\/.+/.test(url) ? `${pid}/${url}` : examples.get(pid);
+}
+
+export function hasRuleExample(pid: string) {
+  const provider = constraintCatalog.getProvider(pid);
+  return !!provider && (provider === 'kakuro' || compact.has(provider) || !!exampleData(provider));
+}
+
+function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
+  store.getState().newPuzzle({ rows: 3, cols: 3, gridType: 'square' });
+  store.getState().setActiveLayer('problem');
+  const { grid, topology, useTopology, setKakuroClue } = store.getState();
+  const board = rectangularBoard({ grid, topology, referenceMode: useTopology ? 'topology' : 'grid' });
+  const clues = [
+    [0, 0, null, null], [0, 1, null, 4], [0, 2, null, 6],
+    [1, 0, 3, null], [2, 0, 7, null],
+  ] as const;
+  for (const [r, c, horizontal, vertical] of clues) {
+    const cell = board?.at(r, c);
+    if (!cell) throw new Error('Unavailable example cell');
+    setKakuroClue(cell.id, { horizontal, vertical });
+  }
+}
+
+export function createRuleSession(schema: ConstraintSchema, example = false, program?: InstalledProgram) {
+  const { useStore: store } = createPuzzleStore();
+  const initial = store.getState();
+  const provider = constraintCatalog.getProvider(schema.pid);
+  if (example && provider && compact.has(provider)) {
+    compactExample(store, schema, provider);
+  } else if (example && provider === 'kakuro') {
+    kakuroExample(store);
+  } else if (example) {
+    const data = provider && exampleData(provider);
+    const sample = data && parsePuzzlinkUrl(`https://puzz.link/p?${data}`);
+    const type = provider === 'lightup' ? 'akari' : provider;
+    if (!sample || sample.puzzleType !== type) throw new Error('Unavailable example');
+    // The puzz.link compatibility reader produces grid references. Keep
+    // that declared mode for every clue; the URL has no serialized topology.
+    loadPuzzleData(store, {
+      ...sample,
+      topologySettings: {
+        useTopology: false,
+        topologyPreset: initial.topologyPreset,
+        topologyIntensity: initial.topologyIntensity,
+      },
+    });
+  } else if (schema.gridStyle === 'sudoku') {
+    initial.setGrid({ rows: 9, cols: 9 });
+  }
+  const next = store.getState();
+  next.setCurrentSchemaId(schema.pid);
+  next.setActiveLayer('problem');
+  next.historyManager.clear();
+  return { store, modals: createModalStore(), schema, example, program };
+}
+
+export type RuleSession = ReturnType<typeof createRuleSession>;
+
+/** A separate store per definition, with no automatic solver or checker. */
+export function createDrawingSession(manual: DrawingSet) {
+  const { useStore: store } = createPuzzleStore();
+  const state = store.getState();
+  state.newPuzzle({ rows: 8, cols: 8, gridType: manual.grid });
+  const next = store.getState();
+  next.setCurrentSchemaId(null);
+  for (const layer of ['problem', 'answer'] as const) {
+    const [tool, category] = drawingTools[manual.inputs[layer]];
+    next.setSavedNormalToolSettings(layer, tool, category);
+  }
+  next.setActiveLayer('problem');
+  next.historyManager.clear();
+  return { store, modals: createModalStore(), schema: null, manual, example: false };
+}
+
+export type DrawingSession = ReturnType<typeof createDrawingSession>;

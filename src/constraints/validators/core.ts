@@ -8,6 +8,8 @@
 import type { PuzzleState, GridConfig, LineElement, SymbolElement } from '../../types';
 import type { ConstraintSchema, ConstraintRule } from '../types';
 import type { GridTopology } from '../../utils/topology';
+import { partitionRooms } from '../helpers/rooms';
+import { needsRoomMap } from '../helpers/roomPartition';
 import { validationQueries } from '../helpers/validationQueries';
 import { mergeDirectionalCluesIntoNumbers } from '../../utils/legacyDirectionalClues';
 
@@ -188,6 +190,11 @@ export function runDataDrivenValidation(
   const errors: ValidationError[] = [];
   let unavailable = false;
   const normalizedPuzzle = mergeDirectionalCluesIntoNumbers(puzzle);
+
+  if (needsRoomMap(schema) && !partitionRooms({ puzzle: normalizedPuzzle, grid, topology, referenceMode })) {
+    return { complete: false, undecided: true,
+      errors: [{ ruleId: schema.pid, failcode: 'unavailable', messageKey: 'validation.unavailable' }] };
+  }
 
   // Build set of enabled rules
   const enabledRules = new Set<string>();

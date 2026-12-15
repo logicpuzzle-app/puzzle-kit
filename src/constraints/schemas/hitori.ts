@@ -63,7 +63,7 @@ export const hitoriSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'hitori',
-        checklist: ['checkAdjacentShadeCell'],
+        checklist: ['checkAdjacentShadeCell_hitori'],
         failcodes: ['csAdjacent'],
       },
     },
@@ -76,7 +76,7 @@ export const hitoriSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'hitori',
-        checklist: ['checkConnectUnshadeRB'],
+        checklist: ['checkConnectUnshadeRB_hitori'],
         failcodes: ['cuDivide'],
       },
     },
@@ -89,7 +89,7 @@ export const hitoriSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'hitori',
-        checklist: ['checkRowsColsSameQuesNumber'],
+        checklist: ['checkRowsColsSameQuesNumber_hitori'],
         failcodes: ['nmDupRow'],
       },
     },

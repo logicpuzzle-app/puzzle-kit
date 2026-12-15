@@ -1,3 +1,5 @@
+import { RunCluePanel } from './RunCluePanel';
+import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -46,6 +48,8 @@ type NumberInputPanelProps = {
 
 export const NumberInputPanel: React.FC<NumberInputPanelProps> = props => {
   const { toolSettings, activeLayer, isPlayerMode, currentSchemaId, showConstraintLayer } = usePuzzleStore();
+  if (showConstraintLayer && getEditableDataLayer(activeLayer, isPlayerMode) === 'problem' &&
+      (usesRingClues(currentSchemaId) || outsideKind(currentSchemaId) === 'outside-runs')) return <RunCluePanel {...props} />;
   return isKakuroClueInput(toolSettings.currentTool, getEditableDataLayer(activeLayer, isPlayerMode), currentSchemaId, showConstraintLayer)
     ? <KakuroCluePanel {...props} /> : <NumericInputPanel {...props} />;
 };
@@ -74,7 +78,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
   const { resolveSelection, moveSelection } = useCellFinder();
 
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-  const isPaintSchema = currentSchemaId === 'paint';
+  const isPaintSchema = freeDrawing(currentSchemaId);
   const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null;
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const effectiveLayer = editableLayer ?? activeLayer;
@@ -91,6 +95,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
 
   // Directional clue rendering for constraint number input (align with keyboard input)
   const isDirectionalMode = toolSettings.currentTool === 'number-directional' || isConstraintNumberInput;
+  const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
+    currentSchema?.problem.some(rule => rule.states?.includes('?')));
 
   // Check if we're in regular number mode (for non-constraint number input)
   const isRegularNumberMode = toolSettings.currentTool.startsWith('number') &&
@@ -101,7 +107,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
 
   const isDirecType = currentInputMode === 'direc' ||
     (currentInputMode === 'auto' && autoConfig.type === 'direc');
-  const maxDigits = currentSchemaId === 'kakuro' && editableLayer === 'answer' ? 1 : getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
+  const maxDigits = (editableLayer === 'answer' ? answerDigits(currentSchemaId) : undefined) ??
+    getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
 
   // Get the effective cell ID (considering merged cells)
   // Uses the same logic as InputHandlerLayer keyboard handler
@@ -139,9 +146,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
   // Update number value in cell (or merged cell group)
   const updateNumberValue = (newValue: string) => {
     if (!editableLayer) return;
-    // For directional mode, use directional number only if value is numeric
-    // Alphabets and special characters are not supported in directional numbers
-    const useDirectionalClue = isDirectionalMode && (newValue === '' || isNumericString(newValue));
+    const unknown = newValue === '?' && allowUnknown;
+    const useDirectionalClue = isDirectionalMode && (unknown || newValue === '' || isNumericString(newValue));
 
     if (useDirectionalClue) {
       // For directional mode, use directionalClue
@@ -153,7 +159,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
         : null;
       if (existingNumberEntry) {
         if (!newValue) removeNumber(existingNumberEntry.id);
-        else updateNumber(existingNumberEntry.id, String(parseInt(newValue, 10)),
+        else updateNumber(existingNumberEntry.id, unknown ? '?' : String(parseInt(newValue, 10)),
           isPaintSchema ? { color: toolSettings.color, size: 'large' } : undefined);
         return;
       }
@@ -165,7 +171,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
         addDirectionalClue({
           cellId: effectiveCellId,
           direction: direction as 0 | 1 | 2 | 3 | 4,
-          value: parseInt(newValue, 10),
+          value: unknown ? -2 : parseInt(newValue, 10),
           layer: dataLayer,
           angle: null,
           color: toolSettings.color,
@@ -220,9 +226,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
 
   // Handle special button click (? replaces entire value)
   const handleSpecialClick = (value: string) => {
-    if (!numberSelection) return;
-    // Non-numeric input is disabled for constraint/directional number inputs
-    if (isDirectionalMode) return;
+    if (!numberSelection || !allowUnknown) return;
     updateNumberValue(value);
   };
 
@@ -430,11 +434,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
           {/* Bottom row: ?, 0, Backspace */}
           <div className="grid grid-cols-3 gap-0.5">
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -523,11 +527,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -599,11 +603,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -659,11 +663,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}

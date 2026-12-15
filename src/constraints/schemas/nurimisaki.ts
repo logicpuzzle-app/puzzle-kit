@@ -31,7 +31,7 @@ export const nurimisakiSchema: ConstraintSchema = {
       title: 'constraint.nurimisaki.clueNumbers.title',
       description: 'constraint.nurimisaki.clueNumbers.description',
       targets: ['cell'],
-      states: ['number', 'none'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'nurimisaki' },
     },

@@ -9,6 +9,7 @@ import { NurikabeField, NurikabeSolver, CellState, SolveStatus } from '../solver
 import type { SolverAdapter, SolveResult } from '../types';
 import type { PuzzleState, GridConfig } from '../../types';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from '../../utils/numberEntries';
+import { unsupportedNurikabeClue } from '../nurikabeClues';
 
 // Parse numeric clue value (supports hex/letters for 10+)
 function parseClueValue(raw: unknown): number | null {
@@ -31,6 +32,8 @@ export const nurikabeSolverAdapter: SolverAdapter = {
   pid: 'nurikabe',
 
   async solve(grid: GridConfig, problem: PuzzleState['problem']): Promise<SolveResult> {
+    const unsupported = unsupportedNurikabeClue(problem);
+    if (unsupported) return unsupported;
     const startTime = performance.now();
 
     try {

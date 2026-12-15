@@ -34,6 +34,7 @@ export const numlinSchema: ConstraintSchema = {
       title: 'constraint.numlin.numbers.title',
       description: 'constraint.numlin.numbers.description',
       targets: ['cell'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'numlin' },
     },
@@ -62,7 +63,7 @@ export const numlinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'numlin',
-        checklist: ['checkLineExist'],
+        checklist: ['checkLineExist_numlin'],
         failcodes: ['brNoLine'],
       },
     },
@@ -75,7 +76,7 @@ export const numlinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'numlin',
-        checklist: ['checkLineBranch'],
+        checklist: ['checkLineBranch_numlin'],
         failcodes: ['lnBranch'],
       },
     },
@@ -88,7 +89,7 @@ export const numlinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'numlin',
-        checklist: ['checkLineCross'],
+        checklist: ['checkLineCross_numlin'],
         failcodes: ['lnCross'],
       },
     },

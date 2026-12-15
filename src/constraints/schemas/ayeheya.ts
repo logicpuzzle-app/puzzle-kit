@@ -30,6 +30,7 @@ export const ayeheyaSchema: ConstraintSchema = {
   problem: [
     {
       id: 'ayeheya.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.ayeheya.rooms.title',
       description: 'constraint.ayeheya.rooms.description',

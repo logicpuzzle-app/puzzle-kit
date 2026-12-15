@@ -11,7 +11,7 @@ import { usePuzzleStore, usePuzzleStoreApi } from './store/puzzleStoreContext';
 import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
-import { useStoragePersistence } from './hooks/useStoragePersistence';
+import { LocalPuzzleSession } from './components/LocalPuzzleSession';
 import { useBoardCentering } from './hooks/useBoardCentering';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
@@ -33,7 +33,7 @@ type PlayerMenu = {
   items: PlayerMenuItem[];
 };
 
-function PlayerApp() {
+function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
   const { t } = useTranslation();
   const {
     addSymbol,
@@ -48,6 +48,7 @@ function PlayerApp() {
     showConstraintLayer,
     toggleConstraintLayer,
     currentInputMode,
+    numberSelection,
     setInputMode,
     checkAnswer,
     clearLayer,
@@ -76,9 +77,6 @@ function PlayerApp() {
 
   // Player-only keyboard shortcuts (no layer toggle)
   useKeyboardShortcuts({ allowLayerToggle: false });
-
-  // Storage persistence (auto-save/load settings to localStorage)
-  useStoragePersistence();
 
   // Storage error handling
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
@@ -292,11 +290,12 @@ function PlayerApp() {
 
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
+      {!temporary && <LocalPuzzleSession />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
         <header className="sticky top-0 z-30 flex flex-col gap-2 px-3 pb-2 pt-0 border-b border-office-border bg-white">
           <div
             ref={menuRef}
-            className="flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3"
+            className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
           >
             <div className="flex items-center px-2 mr-2">
               <span className={`font-semibold text-sm ${isConstraintEnabled ? 'text-purple-600' : 'text-office-accent'}`}>
@@ -350,7 +349,7 @@ function PlayerApp() {
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
             <select
               className="select-office text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
@@ -365,20 +364,20 @@ function PlayerApp() {
                   {preset.label}
                 </option>
               ))}
-            </select>
+            </select></>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-office" onClick={handleImportFromUrl}>
               {t('file.importFromUrl')}
             </button>
-            <button
+            {!drawingTools && <button
               className="btn-office-primary"
               onClick={() => checkAnswer()}
               disabled={!isConstraintAvailable}
             >
               {t('constraint.checkAnswer')}
-            </button>
+            </button>}
             <button className="btn-office" onClick={() => undo()} disabled={!canUndo()}>
               {t('edit.undo')}
             </button>
@@ -425,7 +424,7 @@ function PlayerApp() {
         </div>
 
         <footer className="border-t border-office-border bg-white px-3 py-2">
-          {playModes.length > 0 ? (
+          {drawingTools ?? (playModes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <ToolModeSelector
                 modes={playModes as InputMode[]}
@@ -438,11 +437,12 @@ function PlayerApp() {
             <div className="text-xs text-office-text-secondary">
               {t('constraint.noPreset')}
             </div>
-          )}
+          ))}
         </footer>
       </div>
       <FloatingNumberPad
-        show={showNumberPad}
+        show={showNumberPad && (!temporary || !!numberSelection)}
+        alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
         title={t('tool.number', 'Number')}

@@ -2,7 +2,7 @@
  * Constraint Slice - Puzzle constraint configuration management
  */
 
-import type { ConstraintSlice, SliceCreator, InputModeType, ValidationResultState } from './types';
+import type { ConstraintSlice, SliceCreator, InputModeType } from './types';
 import { getToolForInputMode, getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { constraintCatalog } from '../../constraints/ConstraintCatalog';
 import { runDataDrivenValidation } from '../../constraints/validators';
@@ -49,7 +49,7 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
   // Constraint sub-category selection (common/edit/play/check)
   constraintSubCategory: 'common',
   setConstraintSubCategory: (category) => {
-    const { currentInputMode, setInputMode, savedInputModes } = get();
+    const { setInputMode, savedInputModes } = get();
     set({ constraintSubCategory: category });
 
     // When switching between edit and play, restore the saved input mode for that category
@@ -58,8 +58,14 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
       const savedMode = savedInputModes[category];
       // Always re-apply the input mode to update tool configuration for the new category
       if (savedMode) {
-        // Use setTimeout to ensure the state is updated before re-applying
-        setTimeout(() => setInputMode(savedMode), 0);
+        // A mode switch or an explicit selection may have already superseded this restore.
+        setTimeout(() => {
+          const current = get();
+          if (current.showConstraintLayer && current.currentSchemaId && current.currentSchemaId !== '__custom__' &&
+              current.constraintSubCategory === category && current.savedInputModes[category] === savedMode) {
+            setInputMode(savedMode);
+          }
+        }, 0);
       }
     }
   },

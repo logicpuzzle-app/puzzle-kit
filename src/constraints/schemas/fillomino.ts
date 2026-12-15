@@ -20,19 +20,20 @@ export const fillominoSchema: ConstraintSchema = {
 
   // Input modes
   inputModes: {
-    edit: ['auto', 'number', 'clear', 'info-room'],
+    edit: ['auto', 'number', 'border', 'empty', 'clear', 'info-room'],
     play: ['auto', 'number', 'border', 'subline', 'clear', 'info-room'],
   },
 
   problem: [
     {
       id: 'fillomino.clue-numbers',
+      input: { shading: 'unused' },
       scope: 'problem',
       title: 'constraint.fillomino.clueNumbers.title',
       description: 'constraint.fillomino.clueNumbers.description',
       targets: ['cell'],
       states: ['number', 'none'],
-      toolPalette: ['number', 'clear'],
+      toolPalette: ['number', 'border', 'empty', 'clear'],
       pzpr: { pid: 'fillomino' },
     },
   ],
@@ -40,6 +41,7 @@ export const fillominoSchema: ConstraintSchema = {
   answer: [
     {
       id: 'fillomino.fill-numbers',
+      input: { lockGivens: true },
       scope: 'answer',
       title: 'constraint.fillomino.fillNumbers.title',
       description: 'constraint.fillomino.fillNumbers.description',
@@ -96,7 +98,7 @@ export const fillominoSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'fillomino',
-        checklist: ['checkEmptyCell'],
+        checklist: ['checkEmptyCell_fillomino'],
         failcodes: ['ceEmpty'],
       },
     },

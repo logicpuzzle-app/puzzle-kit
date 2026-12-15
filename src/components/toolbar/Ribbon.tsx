@@ -1,3 +1,4 @@
+import { useBoardSolver } from '../../rule-kit/useBoardSolver';
 /**
  * Ribbon - Main ribbon toolbar component
  *
@@ -8,15 +9,13 @@
  * - RibbonToolDefs: Tool and category definitions
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { ToolCategory, toDataLayer } from '../../types';
 import { ConstraintSubCategory, InputModeType } from '../../store/slices/types';
 import { constraintCatalog } from '../../constraints';
 import type { ConstraintSchema, InputMode } from '../../constraints';
-import { workerBoard } from '../../solver/workerBoard';
-import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../../solver';
 import { hexToClosestPenpaLegacyIndex, normalizeMulticolorSlots } from '../../utils/multicolor';
 
 // Import sub-components
@@ -87,88 +86,10 @@ export const Ribbon: React.FC = () => {
     // Solver mode state
     isSolverMode,
     isSolving,
-    solverBackend,
-    enterSolverMode,
-    setSolving,
-    setSolverError,
-    setSolverBackend,
-    cancelSolver,
-    // Properties panel
-    setPropertiesPanelOpen,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
 
-  const hasCspuzSolver = currentSchemaId ? cspuzWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolverKit = currentSchemaId ? solverWorkerManager.hasSolver(currentSchemaId) : false;
-
-  // Handle solve button click
-  const handleSolve = useCallback(async () => {
-    if (!currentSchemaId || isSolving) return;
-
-    const useSolverKit = !hasCspuzSolver && hasSolverKit;
-
-    if (!useSolverKit && !hasCspuzSolver) {
-      setSolverError(t('solver.notAvailable'));
-      return;
-    }
-
-    // Open properties panel to show solver progress
-    setPropertiesPanelOpen(true);
-
-    setSolving(true);
-    setSolverError(null);
-    setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
-
-    const request = store.getState().solverRequest;
-    try {
-      const view = workerBoard(store.getState());
-      const manager = useSolverKit ? solverWorkerManager : cspuzWorkerManager;
-      const result = await manager.solve(currentSchemaId, view.grid, view.problem);
-      const current = store.getState();
-      if (!request || current.solverRequest !== request) return;
-      if (!view.matches(current)) {
-        setSolving(false);
-        return;
-      }
-      enterSolverMode(view.result(result));
-    } catch (e) {
-      if (!request || store.getState().solverRequest !== request) return;
-      // Don't show error if cancelled
-      if (e instanceof CspuzSolverCancelledError || e instanceof SolverCancelledError) {
-        return;
-      }
-      enterSolverMode({
-        success: false,
-        status: 'error',
-        error: e instanceof Error ? e.message : t('solver.failed'),
-      });
-    }
-  }, [
-    currentSchemaId,
-    isSolving,
-    store,
-    t,
-    enterSolverMode,
-    setSolving,
-    setSolverError,
-    setPropertiesPanelOpen,
-    hasSolverKit,
-    hasCspuzSolver,
-    setSolverBackend,
-  ]);
-
-  // Handle cancel solver click
-  const handleCancelSolver = useCallback(() => {
-    if (solverBackend === 'solver-kit') {
-      solverWorkerManager.cancelAll();
-    } else {
-      cspuzWorkerManager.cancelAll();
-    }
-    cancelSolver();
-  }, [cancelSolver, solverBackend]);
-
-  // Check if solver is available for current puzzle
-  const hasSolver = hasCspuzSolver || hasSolverKit;
+  const { hasSolver, handleSolve, handleCancelSolver } = useBoardSolver(true);
 
   // Derived state
   const isGridMode = activeLayer === 'grid';

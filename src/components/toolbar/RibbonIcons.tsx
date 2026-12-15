@@ -252,6 +252,12 @@ export const LineModeIcon: React.FC<{ size?: number; className?: string }> = ({ 
   </svg>
 );
 
+const DoubleLineModeIcon: typeof LineModeIcon = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className={className}>
+    <path d="M4 8h16M4 16h16" />
+  </svg>
+);
+
 export const PekeModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={className}>
     {/* X mark */}
@@ -412,6 +418,7 @@ export const INPUT_MODE_ICONS: Record<string, React.FC<{ size?: number; classNam
   'number-': NumberModeIcon,
   'clear': ClearModeIcon,
   'line': LineModeIcon,
+  'double-line': DoubleLineModeIcon,
   'peke': PekeModeIcon,
   'shade': ShadeModeIcon,
   'unshade': UnshadeModeIcon,

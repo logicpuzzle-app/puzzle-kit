@@ -1,3 +1,4 @@
+import { outsideKind, usesRingClues, usesSplitSums } from '../constraints/inputProfile';
 import type { KakuroClueElement, LayerType } from '../types';
 
 export const isKakuroSum = (value: unknown): value is number | null =>
@@ -21,5 +22,13 @@ export function restoreKakuroClues(value: unknown): Record<string, KakuroClueEle
 
 export function isKakuroClueInput(tool: string, layer: LayerType | null, schema: string | null, constraints: boolean) {
   return layer === 'problem' && (tool === 'number-kakuro' ||
-    (constraints && schema === 'kakuro' && tool.startsWith('number')));
+    (constraints && usesSplitSums(schema) && tool.startsWith('number')));
+}
+
+/** Clue panels own these inputs. The ordinary numeric keypad must not create
+ * a center digit while a line clue or multi-digit ring is being edited. */
+export function usesCluePanel(tool: string, layer: LayerType | null, schema: string | null, constraints: boolean) {
+  return isKakuroClueInput(tool, layer, schema, constraints) ||
+    (layer === 'problem' && constraints && tool.startsWith('number') &&
+      (usesRingClues(schema) || outsideKind(schema) === 'outside-runs'));
 }

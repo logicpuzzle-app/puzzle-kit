@@ -174,6 +174,7 @@ export interface ElementsSlice {
   removeEdge: (id: string) => void;
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
+  setOutsideClue: (axis: 'row' | 'col', index: number, text: string) => boolean;
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
   removeNumber: (id: string) => void;
@@ -299,37 +300,7 @@ export interface LayerSlice {
 export type ConstraintSubCategory = 'common' | 'edit' | 'play' | 'check' | 'highlight';
 
 // pzprjs-style input modes
-export type InputModeType =
-  | 'auto'
-  | 'number'
-  | 'number-'
-  | 'numexist'
-  | 'numblank'
-  | 'clear'
-  | 'line'
-  | 'peke'
-  | 'shade'
-  | 'unshade'
-  | 'border'
-  | 'subline'
-  | 'bgcolor'
-  | 'bgcolor1'
-  | 'bgcolor2'
-  | 'subcircle'
-  | 'subcross'
-  | 'circle-unshade'
-  | 'circle-shade'
-  | 'arrow'
-  | 'direc'
-  | 'bar'
-  | 'empty'
-  | 'ice'
-  | 'crossdot'
-  | 'objblank'
-  | 'info-line'
-  | 'info-blk'
-  | 'info-ublk'
-  | 'info-room';
+export type InputModeType = import('../../constraints/types').InputMode;
 
 // Validation result type (from validators)
 export interface ValidationResultState {

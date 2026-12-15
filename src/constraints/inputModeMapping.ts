@@ -36,7 +36,7 @@ export interface ToolMapping {
   settings?: Partial<{
     color: string;
     secondaryColor: string;
-    lineStyle: 'solid' | 'dashed' | 'dotted';
+    lineStyle: 'solid' | 'dashed' | 'dotted' | 'double';
     lineThickness: 'thinnest' | 'thin' | 'normal' | 'thick' | 'thickest';
     symbolSize: 'largest' | 'large' | 'medium' | 'small';
     symbolGridPoints: ('cell' | 'vertex' | 'edge')[];
@@ -113,6 +113,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
       lineThickness: 'normal',
       lineGridPoints: ['vertex'], // Edge lines connect vertices
     },
+  },
+
+  'double-line': {
+    tool: 'line-normal', category: 'line', target: 'cell',
+    settings: { color: '#00A000', lineStyle: 'double', lineThickness: 'normal', lineGridPoints: ['cell'] },
   },
 
   // X mark on edges (peke = X) (pzprjs: rgb(0, 127, 0))

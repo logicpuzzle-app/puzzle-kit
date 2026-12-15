@@ -1,5 +1,6 @@
+import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
-import { isKakuroClueInput } from '../../utils/kakuro';
+import { usesCluePanel } from '../../utils/kakuro';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../utils/lineReferences';
 import type { Point } from '../../types';
@@ -63,7 +64,7 @@ export function useElementToolHandler({
   } = usePuzzleStore();
 
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
-  const isPaintSchema = currentSchemaId === 'paint';
+  const isPaintSchema = freeDrawing(currentSchemaId);
   useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, setSpecialPath]);
 
   // Unified auto mode detection - replaces 3 separate useMemo blocks
@@ -88,7 +89,7 @@ export function useElementToolHandler({
   // Get number range based on current mode
   // Use primitive dimensions as dependencies to avoid stale memo when grid object mutates in place
   const numberRange = useMemo(
-    () => currentSchemaId === 'kakuro' && editableLayer === 'answer' ? { min: 1, max: 9 } : getNumberRange(grid, autoModeInfo),
+    () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
     [grid.rows, grid.cols, autoModeInfo, currentSchemaId, editableLayer]
   );
 
@@ -97,7 +98,7 @@ export function useElementToolHandler({
       if (!editableLayer) return null;
       const cellId = options?.cellId ?? findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
       if (!cellId) return null;
-      if (isKakuroClueInput(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer)) return null;
+      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer)) return null;
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
@@ -122,7 +123,7 @@ export function useElementToolHandler({
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
         const isPlayMode = editableLayer === 'answer';
-        if (currentSchemaId === 'simplegako' && isPlayMode) {
+        if (locksGivens(currentSchemaId) && isPlayMode) {
           const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
             Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
           if (hasProblemNumber) {

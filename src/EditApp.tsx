@@ -12,7 +12,7 @@ import { usePuzzleStore, usePuzzleStoreApi } from './store/puzzleStoreContext';
 import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
-import { useStoragePersistence } from './hooks/useStoragePersistence';
+import { LocalPuzzleSession } from './components/LocalPuzzleSession';
 import { useBoardCentering } from './hooks/useBoardCentering';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
@@ -22,8 +22,8 @@ import { useNumberPadVisibility } from './hooks/useNumberPadVisibility';
 import type { InputMode } from './constraints/types';
 import { copyToClipboard } from './utils/export';
 import { generatePuzzlinkUrl, type PuzzlinkType } from './utils/puzzlinkExporter';
-import { workerBoard } from './solver/workerBoard';
-import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from './solver';
+import { useBoardSolver } from './rule-kit/useBoardSolver';
+import { solverBoard } from './rule-kit/solverBoard';
 import { EyeIcon, EyeOffIcon } from './components/toolbar/RibbonIcons';
 
 type EditMenuItem = {
@@ -81,7 +81,7 @@ const IconButton: React.FC<IconButtonProps> = ({ title, onClick, disabled, child
   </button>
 );
 
-function EditApp() {
+function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
   const { t, i18n } = useTranslation();
   const {
     addSymbol,
@@ -96,6 +96,7 @@ function EditApp() {
     showConstraintLayer,
     toggleConstraintLayer,
     currentInputMode,
+    numberSelection,
     setInputMode,
     undo,
     redo,
@@ -118,12 +119,6 @@ function EditApp() {
     isSolverMode,
     isSolving,
     solverStatus,
-    setSolving,
-    enterSolverMode,
-    setSolverError,
-    solverBackend,
-    setSolverBackend,
-    cancelSolver,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
   const modalStore = useModalStoreApi();
@@ -131,7 +126,6 @@ function EditApp() {
   const canvasWrapperRef = useRef<HTMLDivElement | null>(null);
 
   useKeyboardShortcuts({ allowLayerToggle: false });
-  useStoragePersistence();
 
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
 
@@ -172,76 +166,9 @@ function EditApp() {
     t,
   });
   const activeModes = activeLayer === 'answer' ? playModes : editModes;
-  const hasCspuzSolver = currentSchemaId ? cspuzWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolverKit = currentSchemaId ? solverWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolver = hasCspuzSolver || hasSolverKit;
-
-  const handleSolve = useCallback(async () => {
-    if (!currentSchemaId || isSolving) return;
-
-    const useSolverKit = !hasCspuzSolver && hasSolverKit;
-
-    if (!useSolverKit && !hasCspuzSolver) {
-      setSolverError(t('solver.notAvailable'));
-      showAlert({
-        title: t('solver.solve'),
-        message: t('solver.notAvailable'),
-        variant: 'error',
-      });
-      return;
-    }
-
-    setSolving(true);
-    setSolverError(null);
-    setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
-
-    const request = store.getState().solverRequest;
-    try {
-      const view = workerBoard(store.getState());
-      const manager = useSolverKit ? solverWorkerManager : cspuzWorkerManager;
-      const result = await manager.solve(currentSchemaId, view.grid, view.problem);
-      const current = store.getState();
-      if (!request || current.solverRequest !== request) return;
-      if (!view.matches(current)) {
-        setSolving(false);
-        return;
-      }
-      enterSolverMode(view.result(result));
-    } catch (error) {
-      if (!request || store.getState().solverRequest !== request) return;
-      if (error instanceof CspuzSolverCancelledError || error instanceof SolverCancelledError) {
-        return;
-      }
-      setSolverError(error instanceof Error ? error.message : t('solver.failed'));
-      setSolving(false);
-      showAlert({
-        title: t('solver.failed'),
-        message: error instanceof Error ? error.message : t('solver.failed'),
-        variant: 'error',
-      });
-    }
-  }, [
-    currentSchemaId,
-    store,
-    isSolving,
-    setSolving,
-    setSolverError,
-    enterSolverMode,
-    showAlert,
-    t,
-    hasSolverKit,
-    hasCspuzSolver,
-    setSolverBackend,
-  ]);
-
-  const handleCancelSolver = useCallback(() => {
-    if (solverBackend === 'solver-kit') {
-      solverWorkerManager.cancelAll();
-    } else {
-      cspuzWorkerManager.cancelAll();
-    }
-    cancelSolver();
-  }, [cancelSolver, solverBackend]);
+  const { provider, hasSolver, handleSolve, handleCancelSolver } = useBoardSolver(false, message => {
+    showAlert({ title: t('solver.failed'), message, variant: 'error' });
+  });
 
   const schemaToPuzzlink: Partial<Record<string, PuzzlinkType>> = useMemo(() => ({
     nurikabe: 'nurikabe',
@@ -259,12 +186,12 @@ function EditApp() {
     simpleloop: 'simpleloop',
     nanro: 'nanro',
   }), []);
-  const puzzlinkType = currentSchemaId ? schemaToPuzzlink[currentSchemaId] : undefined;
+  const puzzlinkType = provider ? schemaToPuzzlink[provider] : undefined;
 
   const handleExportPuzzlink = useCallback(async () => {
     if (!puzzlinkType) return;
     try {
-      const view = workerBoard(store.getState());
+      const view = solverBoard(store.getState());
       const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
       const success = await copyToClipboard(url);
       if (success) {
@@ -470,11 +397,12 @@ function EditApp() {
 
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
+      {!temporary && <LocalPuzzleSession />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
         <header className="sticky top-0 z-30 border-b border-office-border bg-white px-3 pb-2 pt-0 space-y-2">
           <div
             ref={menuRef}
-            className="flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3"
+            className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
           >
             <div className="flex items-center px-2 mr-2">
               <span className="font-semibold text-sm text-office-accent">
@@ -526,7 +454,7 @@ function EditApp() {
             ))}
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
             <select
               className="select-office text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
@@ -541,7 +469,7 @@ function EditApp() {
                   {preset.label}
                 </option>
                 ))}
-            </select>
+            </select></>}
             <button className="btn-office" onClick={() => setGridDialogOpen(true)}>
               {t('grid.settings')}
             </button>
@@ -664,7 +592,7 @@ function EditApp() {
         </div>
 
         <footer className="border-t border-office-border bg-white px-3 py-2">
-          {activeModes.length > 0 ? (
+          {drawingTools ?? (activeModes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <ToolModeSelector
                 modes={activeModes as InputMode[]}
@@ -677,12 +605,13 @@ function EditApp() {
             <div className="text-xs text-office-text-secondary">
               {t('constraint.noPreset')}
             </div>
-          )}
+          ))}
         </footer>
       </div>
 
       <FloatingNumberPad
-        show={showNumberPad}
+        show={showNumberPad && (!temporary || !!numberSelection && !isSolving && !isSolverMode)}
+        alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
         title={t('tool.number', 'Number')}
