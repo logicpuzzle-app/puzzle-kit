@@ -5,7 +5,6 @@
 
 import type { GridConfig, NumberPosition, Point } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
-import type { ConstraintSchema } from '../../constraints/types';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { getCellIndexById } from '../../utils/gridUtils';
@@ -259,7 +258,8 @@ export function areCellsAdjacent(
   grid?: GridConfig
 ): boolean {
   // For topology mode, use the topology's adjacency information
-  if (useTopology && topology) {
+  if (useTopology) {
+    if (!topology?.cells.has(cellId2)) return false;
     const cell1 = topology.cells.get(cellId1);
     if (cell1) {
       return cell1.adjacentCells.includes(cellId2);
