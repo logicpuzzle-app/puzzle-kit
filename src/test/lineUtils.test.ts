@@ -4,6 +4,9 @@
  * Tests for line utility functions
  */
 
+import { createPuzzleStore } from '../store/puzzleStore';
+import { gridVertexAt } from '../utils/gridReferences';
+import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { describe, it, expect, vi } from 'vitest';
 import {
   determineLineAction,
@@ -109,25 +112,20 @@ describe('lineUtils', () => {
   });
 
   describe('areVerticesOrthogonallyAdjacent', () => {
-    it('returns true for horizontally adjacent vertices', () => {
-      expect(areVerticesOrthogonallyAdjacent('vertex-0-0', 'vertex-0-1')).toBe(true);
-    });
-
-    it('returns true for vertically adjacent vertices', () => {
-      expect(areVerticesOrthogonallyAdjacent('vertex-0-0', 'vertex-1-0')).toBe(true);
-    });
-
-    it('returns false for diagonally adjacent vertices', () => {
-      expect(areVerticesOrthogonallyAdjacent('vertex-0-0', 'vertex-1-1')).toBe(false);
-    });
-
-    it('returns false for non-adjacent vertices', () => {
-      expect(areVerticesOrthogonallyAdjacent('vertex-0-0', 'vertex-0-2')).toBe(false);
-    });
-
-    it('returns true for non-parseable IDs (topology mode)', () => {
-      // In topology mode, IDs may not match vertex-row-col pattern
-      expect(areVerticesOrthogonallyAdjacent('v-abc', 'v-def')).toBe(true);
+    const grid = createPuzzleStore().useStore.getState().grid;
+    const scope = { grid, useTopology: false, topology: null };
+    it.each([[0, 1, true], [1, 0, true], [1, 1, false], [0, 2, false]] as const)(
+      'checks positions within Grid for a displacement of (%i, %i)', (row, col, adjacent) => {
+        expect(areVerticesOrthogonallyAdjacent(gridVertexAt(grid, 0, 0)!, gridVertexAt(grid, row, col)!, scope)).toBe(adjacent);
+      });
+    it('requires a unique edge on the current graph, even with unknown or coordinate-looking keys', () => {
+      const store = createPuzzleStore().useStore;
+      expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+      const board = store.getState();
+      expect(areVerticesOrthogonallyAdjacent('a|b', 'c', board)).toBe(true);
+      expect(areVerticesOrthogonallyAdjacent('v-abc', 'v-def', board)).toBe(false);
+      expect(areVerticesOrthogonallyAdjacent('vertex-0-0', 'vertex-0-1', board)).toBe(false);
+      expect(areVerticesOrthogonallyAdjacent('a|b', 'c')).toBe(false);
     });
   });
 
