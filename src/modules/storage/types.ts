@@ -6,6 +6,7 @@
  */
 
 import type { PuzzleExport } from '../../types';
+import type { optimizePuzzleStateForExport } from '../../utils/puzzleExport';
 
 /**
  * Optimized puzzle export data (layer fields stripped from elements)
@@ -14,7 +15,7 @@ import type { PuzzleExport } from '../../types';
 export interface OptimizedPuzzleExport {
   version: string;
   grid: PuzzleExport['grid'];
-  state: Record<string, any>; // Optimized state without layer fields
+  state: ReturnType<typeof optimizePuzzleStateForExport>;
   metadata?: PuzzleExport['metadata'];
   topologySettings?: PuzzleExport['topologySettings'];
   constraintSettings?: PuzzleExport['constraintSettings'];

@@ -5,7 +5,7 @@
  * Puzzles are stored as JSON files with UUID filenames.
  */
 
-import { getStorage, ref, uploadString, getDownloadURL, deleteObject, getBlob } from 'firebase/storage';
+import { getStorage, ref, uploadString, deleteObject, getBlob } from 'firebase/storage';
 import { v4 as uuidv4 } from 'uuid';
 import { app } from '../../../firebase';
 import type { StorageAdapter, SaveResult, LoadResult, StorageConfig, PuzzleExportData } from '../types';
