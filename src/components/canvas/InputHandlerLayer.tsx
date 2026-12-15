@@ -176,7 +176,7 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     if (!index) return null;
     const [topLeft] = getCellCorners(index.row, index.col, grid);
     return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
-  }, [hoverCell, grid.outerPadding, grid.cellSize, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
+  }, [hoverCell, grid, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
 
   // Cursor cell (last tapped) - for direction panel
   const cursorCellPolygon = useMemo(() => {
@@ -206,7 +206,7 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     if (!index) return null;
     const [topLeft] = getCellCorners(index.row, index.col, grid);
     return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
-  }, [cursorCell, overlayConfig.showCursorCellHighlight, grid.outerPadding, grid.cellSize, useTopology, topology]);
+  }, [cursorCell, overlayConfig.showCursorCellHighlight, grid, useTopology, topology]);
 
   // Use special preview hook for thermo/arrow/cage/boxline tools
   const {
@@ -304,12 +304,11 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
       return `M ${vertices.map(v => `${v.position.x} ${v.position.y}`).join(' L ')} Z`;
     }
 
-    // Standard mode - parse row/col from cellId
     const index = getCellIndexById(targetCellId, grid);
     if (!index) return null;
     const corners = getCellCorners(index.row, index.col, grid);
     return `M ${corners[0].x} ${corners[0].y} L ${corners[1].x} ${corners[1].y} L ${corners[2].x} ${corners[2].y} L ${corners[3].x} ${corners[3].y} Z`;
-  }, [hoverCell, numberSelection, grid, toolSettings.currentTool, toolSettings.surfaceTarget, useTopology, topology, resolveSelection]);
+  }, [hoverCell, numberSelection, grid, toolSettings, useTopology, topology, resolveSelection]);
 
   return (
     <svg
