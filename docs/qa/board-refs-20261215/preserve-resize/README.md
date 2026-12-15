@@ -13,7 +13,7 @@
 
 1. [記録したコミット](evidence.json) の before と after を別の作業ディレクトリに展開し、それぞれで `npm ci` を実行します。
 2. 両方で `npm run dev -- --config vite.qa.config.ts --host 127.0.0.1 --port 5042 --strictPort` を起動します。after 側はポートを 5043 にします。
-3. 撮影スクリプトを含むこの版から `node scripts/qa-board/capture.mjs preserve-resize 09d8b56cac04477efb3183945457da829bb9d0bd 9f6fc14bd02e7e104e32a10f25d643edd17613f5` を実行します。
-4. `npm run test:run -- src/test/resizeReferences.test.ts` の5件と `npm run build:lib` が通りました。取り消しとやり直し、空の盤面の変更も確認しました。
+3. 撮影スクリプトを含むこの版から `node scripts/qa-board/capture.mjs preserve-resize 12cbe46e58ad64fa413f1ce2ec55f4444eecc727 c9343bd376e59d968c054127a8da69143685c1b8` を実行します。
+4. `npm run test:run -- src/test/resizeReferences.test.ts` の5件と `npm run build:lib` が通りました。
 
 [撮影時の観測値と画像の SHA-256](evidence.json) · [比較用の操作](../../../../scripts/qa-board/preserve-resize.mjs)
