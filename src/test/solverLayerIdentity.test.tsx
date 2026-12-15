@@ -3,6 +3,7 @@ import { cleanup, render } from '@testing-library/react';
 import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
+import { TrialStackLayer } from '../components/canvas/TrialStackLayer';
 import { gridEdgeAt, gridVertexAt, gridEndpoints, gridCellAt } from '../utils/gridReferences';
 import { resolveLinePoints } from '../utils/lineReferences';
 import { SolverLayer } from '../components/canvas/SolverLayer';
@@ -50,6 +51,24 @@ it('never reinterprets a Topology result as Grid when its graph is absent', () =
     numbers: { b: { id: 'b', cellId: 'cell-0-0', layer: 'answer', position: 'center', value: '5', size: 'large', color: 'black' } },
   }, true);
   expect(view.querySelectorAll('line, text')).toHaveLength(0);
+});
+
+it('draws both segments of a double bridge in independent trial and solver layers', () => {
+  const line = { ...segment, style: 'double' as const };
+  const store = createPuzzleStore().useStore;
+  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  const answer = { ...createEmptyElements(), lines: { [line.id]: line } };
+  store.setState({ trialStage: 1, trialStack: [answer], showAnswerLayer: true });
+  const trial = render(<PuzzleStoreProvider store={store}><svg><TrialStackLayer /></svg></PuzzleStoreProvider>).container;
+  const solver = display(answer);
+  for (const view of [trial, solver]) {
+    const [a, b] = positions(view);
+    expect(a[0]).toBe(20);
+    expect(b[0]).toBe(20);
+    expect(a[1]).not.toBe(b[1]);
+    expect(a[1] + b[1]).toBe(40);
+    expect(a[2]).toBe(84);
+  }
 });
 
 it('looks up Grid edges on a board with asymmetric margins and never invents a key outside it', () => {
