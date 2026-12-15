@@ -24,8 +24,55 @@
 `remapPuzzleElements` の削除判定は注記が参照するセルの完全一致で行う。
 
 回帰テストは `npm run test:run -- src/test/boardReferencePolicy.test.ts` で実行する。
-静的な検査は典型的な直接参照を対象とする。生成処理、互換 API、制約モジュールは別に確認する。
+静的な検査はエディタ、プレイヤー、制約判定、ソルバー、入出力の各処理が対象。
 スクリプトだけでは文字列の由来や盤面の寿命を判断できないため、種類・位置・保存・復元の動作テストも行う。
+
+### 再現条件と修正前後の画面
+
+次の各記録には比較元、同じ操作での観測結果、再現手順、テスト、画像のハッシュを残した。
+画面に直接表れない処理は盤面のデータや API の結果を検証用の画面に表示している。
+
+| 参照 | 検証記録 |
+| --- | --- |
+| [#132](https://github.com/logicpuzzle-app/puzzle-kit/issues/132) | [セル移行時に注記の参照先を正確に引き継ぐ](qa/board-refs-20261215/remap-cells/README.md) |
+| [#133](https://github.com/logicpuzzle-app/puzzle-kit/issues/133) | [移せない注記があるときに元の盤面と履歴を保持する](qa/board-refs-20261215/preserve-resize/README.md) |
+| [#134](https://github.com/logicpuzzle-app/puzzle-kit/issues/134) | [ソルバーの線を盤面の頂点と辺に合わせて表示する](qa/board-refs-20261215/solver-projection/README.md) |
+| [#135](https://github.com/logicpuzzle-app/puzzle-kit/issues/135) | [試行時に二重線と壁を正しい端点に描く](qa/board-refs-20261215/trial-projection/README.md) |
+| [#136](https://github.com/logicpuzzle-app/puzzle-kit/issues/136) | [セルの実際の境界に沿ってケージを描く](qa/board-refs-20261215/cage-projection/README.md) |
+| [#137](https://github.com/logicpuzzle-app/puzzle-kit/issues/137) | [途中のセルが見つからない経路をつなげずに扱う](qa/board-refs-20261215/cell-paths/README.md) |
+| [#138](https://github.com/logicpuzzle-app/puzzle-kit/issues/138) | [解答範囲の外側を実際のセルの形に沿ってマスクする](qa/board-refs-20261215/area-masks/README.md) |
+| [#139](https://github.com/logicpuzzle-app/puzzle-kit/issues/139) | [線の一覧で頂点とセルの座標を区別する](qa/board-refs-20261215/line-list/README.md) |
+| [#140](https://github.com/logicpuzzle-app/puzzle-kit/issues/140) | [余白付き盤面で端の頂点まで入力できるようにする](qa/board-refs-20261215/grid-hit/README.md) |
+| [#141](https://github.com/logicpuzzle-app/puzzle-kit/issues/141) | [ナンプレの生成結果を読み込み先のセルと境界に対応させる](qa/board-refs-20261215/npgen-input/README.md) |
+| [#142](https://github.com/logicpuzzle-app/puzzle-kit/issues/142) | [区切り文字を含む端点でも2本の線を区別する](qa/board-refs-20261215/line-records/README.md) |
+| [#143](https://github.com/logicpuzzle-app/puzzle-kit/issues/143) | [旧形式のファイルを直前の盤面設定から独立して開く](qa/board-refs-20261215/document-scope/README.md) |
+| [#144](https://github.com/logicpuzzle-app/puzzle-kit/issues/144) | [問題を切り替えたら前の解析結果と進行中の要求を破棄する](qa/board-refs-20261215/solver-lifetime/README.md) |
+| [#145](https://github.com/logicpuzzle-app/puzzle-kit/issues/145) | [pzprv3 の縦横の×印をマス間の辺に表示する](qa/board-refs-20261215/pzpr-references/README.md) |
+| [#146](https://github.com/logicpuzzle-app/puzzle-kit/issues/146) | [puzz.link の数字を入力データの列数で折り返す](qa/board-refs-20261215/puzzlink-width/README.md) |
+| [#147](https://github.com/logicpuzzle-app/puzzle-kit/issues/147) | [Penpa の点番号を生成時のセルと頂点に対応付ける](qa/board-refs-20261215/penpa-points/README.md) |
+| [#148](https://github.com/logicpuzzle-app/puzzle-kit/issues/148) | [書き出し時に余白を除いた部屋境界の位置を保つ](qa/board-refs-20261215/board-export/README.md) |
+| [#149](https://github.com/logicpuzzle-app/puzzle-kit/issues/149) | [ソルバーの解を余白の内側の正しい辺に戻す](qa/board-refs-20261215/worker-slots/README.md) |
+| [#150](https://github.com/logicpuzzle-app/puzzle-kit/issues/150) | [塗りの制約を実際のセルと接続先に限定する](qa/board-refs-20261215/shading-scope/README.md) |
+| [#151](https://github.com/logicpuzzle-app/puzzle-kit/issues/151) | [同じ行列に複数の要素があるときは対象を一意に決めない](qa/board-refs-20261215/ambiguous-queries/README.md) |
+| [#152](https://github.com/logicpuzzle-app/puzzle-kit/issues/152) | [盤面上に実在する辺だけで頂点の隣接を判定する](qa/board-refs-20261215/vertex-adjacency/README.md) |
+| [#154](https://github.com/logicpuzzle-app/puzzle-kit/issues/154) | [隣接表示で区切り文字を含むセルの組を区別する](qa/board-refs-20261215/adjacency-overlay/README.md) |
+| [#157](https://github.com/logicpuzzle-app/puzzle-kit/issues/157) | [白丸と黒丸の曲がり方を盤面上の線で判定する](qa/board-refs-20261215/loop-validation/README.md) |
+| [#158](https://github.com/logicpuzzle-app/puzzle-kit/issues/158) | [照明の範囲と判定を同じ盤面に合わせる](qa/board-refs-20261215/akari-light/README.md) |
+| [#159](https://github.com/logicpuzzle-app/puzzle-kit/issues/159) | [矢印の達成表示と判定で同じ黒マスを数える](qa/board-refs-20261215/arrow-highlight/README.md) |
+| [#160](https://github.com/logicpuzzle-app/puzzle-kit/issues/160) | [部屋内の個数と隣接を実際のマスで判定する](qa/board-refs-20261215/room-validation/README.md) |
+| [#161](https://github.com/logicpuzzle-app/puzzle-kit/issues/161) | [黒と白の塊を実際の隣接から調べる](qa/board-refs-20261215/block-validation/README.md) |
+
+### 制約と盤面の対応
+
+線の端点、ヒントの向き、壁の位置、部屋や同色のカタマリを現在の盤面で確認する。
+表示と正誤判定に同じ接続情報を使う。セルの行列が重なる場合は実際の対象を特定できる情報を使う。
+[ルールデータベース](rule-kit.md)で定義を差し替える場合も、解答の層から盤面上の対象への対応は盤面ごとに作り直す。
+解析中に問題を変更したら結果を破棄する。別のファイルが同一のルールを含んでいても盤面や下書きを引き継がない。
+
+[静的検査の比較](qa/board-refs-20261215/board-id-policy/README.md)では14ファイルを抜粋した。
+回帰テストはアプリ本体の全ソースからテストと旧形式の補助関数４ファイルを除いて走らせる。
+生成処理は新規 ID の割り当てのみ別扱いとし、既存の ID から位置を取り出す処理は同じ基準で調べる。
+字句による検査は別名、複数行の式や間接参照を網羅しない。
 
 ## 既存形式と形状編集の移行記録
 
