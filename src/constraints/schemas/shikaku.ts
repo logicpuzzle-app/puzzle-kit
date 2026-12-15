@@ -16,12 +16,12 @@ export const shikakuSchema: ConstraintSchema = {
 
   // Auto mode types
   autoModeEdit: 'number',
-  autoModePlay: 'cell', // drag to form rectangles
+  autoModePlay: 'line',
 
   // Input modes
   inputModes: {
     edit: ['auto', 'number', 'clear', 'info-room'],
-    play: ['auto', 'border', 'subline', 'info-room'],
+    play: ['border', 'subline', 'info-room'],
   },
 
   problem: [

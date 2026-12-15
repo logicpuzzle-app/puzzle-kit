@@ -28,6 +28,7 @@ export const tapaSchema: ConstraintSchema = {
     {
       id: 'tapa.clue-numbers',
       scope: 'problem',
+      input: { clue: 'ring-runs' },
       title: 'constraint.tapa.clueNumbers.title',
       description: 'constraint.tapa.clueNumbers.description',
       targets: ['cell'],
@@ -60,7 +61,7 @@ export const tapaSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'tapa',
-        checklist: ['check2x2ShadeCell'],
+        checklist: ['check2x2ShadeCell_tapa'],
         failcodes: ['cs2x2'],
       },
     },
@@ -73,7 +74,7 @@ export const tapaSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'tapa',
-        checklist: ['checkConnectShade'],
+        checklist: ['checkConnectShade_tapa'],
         failcodes: ['csDivide'],
       },
     },
@@ -86,7 +87,7 @@ export const tapaSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'tapa',
-        checklist: ['checkNumberAndShade'],
+        checklist: ['checkNumberAndShade_tapa'],
         failcodes: ['nmShadeNe'],
       },
     },

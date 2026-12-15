@@ -23,3 +23,7 @@ export function answerDigits(s: Selection) {
   const bounds = numberBounds(s);
   return bounds && String(bounds.max).length;
 }
+
+export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
+export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
+export const givenShading = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.shading)?.input?.shading;

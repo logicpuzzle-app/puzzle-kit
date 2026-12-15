@@ -144,6 +144,7 @@ export class ActionExecutor {
     };
 
     switch (action.type) {
+      case 'SET_OUTSIDE_CLUES':
       case 'EDIT_ROOM_BORDERS':
         set(state => ({ puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } }));
         break;

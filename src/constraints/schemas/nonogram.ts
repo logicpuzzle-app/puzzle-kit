@@ -28,6 +28,7 @@ export const nonogramSchema: ConstraintSchema = {
     {
       id: 'nonogram.row-clues',
       scope: 'problem',
+      input: { outside: 'outside-runs' },
       title: 'constraint.nonogram.rowClues.title',
       description: 'constraint.nonogram.rowClues.description',
       targets: ['cell'],
@@ -38,6 +39,7 @@ export const nonogramSchema: ConstraintSchema = {
     {
       id: 'nonogram.col-clues',
       scope: 'problem',
+      input: { outside: 'outside-runs' },
       title: 'constraint.nonogram.colClues.title',
       description: 'constraint.nonogram.colClues.description',
       targets: ['cell'],
@@ -70,7 +72,7 @@ export const nonogramSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'nonogram',
-        checklist: ['checkRowClue'],
+        checklist: ['checkRowClue_nonogram'],
         failcodes: ['exShadeNe'],
       },
     },
@@ -83,7 +85,7 @@ export const nonogramSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'nonogram',
-        checklist: ['checkColClue'],
+        checklist: ['checkColClue_nonogram'],
         failcodes: ['exShadeNe'],
       },
     },

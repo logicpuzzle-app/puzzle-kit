@@ -60,7 +60,9 @@ export interface ConstraintRule {
   /** Behavior of this input, independent of the name of the containing set. */
   input?: {
     rooms?: 'grid' | 'incidence';
-    clue?: 'split-sums';
+    clue?: 'split-sums' | 'ring-runs';
+    outside?: 'outside-runs' | 'outside-sum';
+    shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };
   };
@@ -108,6 +110,7 @@ export type InputMode =
   | 'numblank'
   | 'clear'
   | 'line'
+  | 'double-line'
   | 'peke'     // X mark on edges
   | 'shade'
   | 'unshade'

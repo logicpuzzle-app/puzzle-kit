@@ -1,4 +1,5 @@
-import { validAnswerNumber } from '../../constraints/inputProfile';
+import { readRuns } from '../../constraints/helpers/runClues';
+import { outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
 import { findKakuroClue, isKakuroSum } from '../../utils/kakuro';
@@ -315,6 +316,32 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   removeWall: (id) => {
     get().removeLine(id);
+  },
+
+  setOutsideClue: (axis, index, text) => {
+    const state = get();
+    const kind = outsideKind(state.currentSchemaId);
+    const { rows, cols, gridType } = state.grid;
+    if (!kind || gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !Number.isInteger(index) || index < 0 || index >= (axis === 'row' ? rows : cols)) return false;
+    const values = readRuns(text, kind, axis === 'row' ? cols : rows);
+    if (!values && text.trim()) return false;
+    const field = axis === 'row' ? 'rowClues' : 'colClues';
+    const old = state.puzzle.problem[field];
+    const entries = Object.entries(old ?? {}).filter(([, clue]) => clue[axis] === index);
+    if (entries.length > 1) return false;
+    if (!values && !entries.length) return true;
+    const updated = { ...old };
+    let key = entries[0]?.[0];
+    if (key === undefined) {
+      do { key = generateId(); } while (Object.hasOwn(updated, key));
+    }
+    if (values) updated[key] = { [axis]: index, values };
+    else delete updated[key];
+    const action: PuzzleAction = { type: 'SET_OUTSIDE_CLUES', before: { [field]: old }, after: { [field]: updated } };
+    set(current => applyActionToState(current, action));
+    get().historyManager.addAction(action);
+    return true;
   },
 
   setKakuroClue: (cellId, values) => {

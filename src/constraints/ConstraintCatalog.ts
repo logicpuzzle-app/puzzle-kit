@@ -24,6 +24,7 @@ import {
   paintSchema,
   sudokuSchema,
   kakuroSchema,
+  hitoriSchema, hashikakeSchema, shikakuSchema, fillominoSchema, tapaSchema, nonogramSchema,
 } from './schemas';
 
 /**
@@ -40,6 +41,7 @@ export class ConstraintCatalogImpl implements IConstraintCatalog {
       slitherlinkSchema, mashuSchema, akariSchema, litsSchema, cbananaSchema, norinoriSchema,
       nurimisakiSchema, yajilinSchema, nurikabeSchema, heyawakeSchema, ayeheyaSchema, akichiSchema,
       numlinSchema, simpleloopSchema, simplegakoSchema, nanroSchema, paintSchema, sudokuSchema, kakuroSchema,
+      hitoriSchema, hashikakeSchema, shikakuSchema, fillominoSchema, tapaSchema, nonogramSchema,
     ];
     for (const schema of builtins) this.registerSchema(schema, schema.pid);
   }

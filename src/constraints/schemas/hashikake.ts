@@ -17,11 +17,12 @@ export const hashikakeSchema: ConstraintSchema = {
   // Auto mode types
   autoModeEdit: 'number',
   autoModePlay: 'line',
+  lineTarget: 'cell',
 
   // Input modes
   inputModes: {
     edit: ['auto', 'number', 'clear'],
-    play: ['auto', 'line', 'peke', 'info-line'],
+    play: ['auto', 'line', 'double-line', 'peke', 'info-line'],
   },
 
   problem: [
@@ -45,7 +46,7 @@ export const hashikakeSchema: ConstraintSchema = {
       description: 'constraint.hashikake.drawBridges.description',
       targets: ['edge'],
       states: ['single', 'double', 'none'],
-      toolPalette: ['line', 'peke'],
+      toolPalette: ['line', 'double-line', 'peke'],
       pzpr: { pid: 'hashikake' },
     },
   ],
@@ -73,7 +74,7 @@ export const hashikakeSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'hashikake',
-        checklist: ['checkNumberAndLine'],
+        checklist: ['checkNumberAndLine_hashikake'],
         failcodes: ['nmLineNe'],
       },
     },
@@ -86,7 +87,7 @@ export const hashikakeSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'hashikake',
-        checklist: ['checkConnectObject'],
+        checklist: ['checkConnectObject_hashikake'],
         failcodes: ['nmIsolate'],
       },
     },
