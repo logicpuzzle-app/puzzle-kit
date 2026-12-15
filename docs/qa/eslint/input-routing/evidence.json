@@ -1,0 +1,221 @@
+{
+  "issue": 201,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/canvas/InputHandlerLayer.tsx",
+    "src/hooks/inputScope.ts",
+    "src/hooks/useCanvasInputRouter.ts",
+    "src/hooks/useCanvasInteraction.ts",
+    "src/hooks/useSculptMode.ts",
+    "src/hooks/useSelectionTool.ts",
+    "src/hooks/useZoomPan.ts",
+    "src/store/historyManager.ts",
+    "src/test/interactionScope.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/canvas/InputHandlerLayer.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 168,
+            "column": 33,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 179,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has a missing dependency: 'grid'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 200,
+            "column": 34,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 209,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has a missing dependency: 'grid'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 277,
+            "column": 34,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 312,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useMemo has a missing dependency: 'toolSettings'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useCanvasInputRouter.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 63,
+            "column": 5,
+            "severity": 2,
+            "message": "'numberSelection' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 426,
+            "column": 5,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 426,
+            "column": 5,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 515,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has missing dependencies: 'grid' and 'toolSettings'. Either include them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 608,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'editableLayer', 'handleNumberTool', 'puzzle', and 'toolSettings.currentTool'. Either exclude them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useCanvasInteraction.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 90,
+            "column": 9,
+            "severity": 2,
+            "message": "'isPanning' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 93,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 101,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useSculptMode.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 93,
+            "column": 20,
+            "severity": 2,
+            "message": "'_isRightClick' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useSelectionTool.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 27,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useZoomPan.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 7,
+            "column": 15,
+            "severity": 2,
+            "message": "'Point' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/historyManager.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 12,
+    "warnings": 5,
+    "sha256": "4148790db856406e4ff3d9358749163196aebf842a4a9e57954de3e19eae313f"
+  },
+  "after": {
+    "commit": "37bb8f35f7131cfe67dd6534e8995fd15028e3e4",
+    "entries": [
+      {
+        "file": "src/components/canvas/InputHandlerLayer.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/inputScope.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useCanvasInputRouter.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useCanvasInteraction.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useSculptMode.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useSelectionTool.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useZoomPan.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/historyManager.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/interactionScope.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "cdc378190e91e7af6384e03dd66aaa44b76f36ea06ff7d3b6e9292306059738f"
+  },
+  "browser": "159.0.8154.59"
+}

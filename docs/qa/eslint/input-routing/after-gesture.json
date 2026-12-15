@@ -1,0 +1,15 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "layers": [
+    "problem",
+    "answer",
+    "problem"
+  ],
+  "outlines": 0,
+  "errors": [],
+  "sha256": "31f0d103c55e6f9e26dccdc8be0f12d27a539999f59be1a25b9361ae490480f8"
+}
