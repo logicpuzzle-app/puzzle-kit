@@ -297,16 +297,18 @@ export async function copyToClipboard(text: string): Promise<boolean> {
     textarea.value = text;
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-
+    const previous = document.activeElement;
     try {
-      document.execCommand('copy');
-      return true;
+      document.body.appendChild(textarea);
+      textarea.select();
+      return document.execCommand('copy') === true;
     } catch {
       return false;
     } finally {
-      document.body.removeChild(textarea);
+      textarea.remove();
+      if (previous instanceof HTMLElement && previous.isConnected && document.activeElement !== previous) {
+        previous.focus({ preventScroll: true });
+      }
     }
   }
 }
