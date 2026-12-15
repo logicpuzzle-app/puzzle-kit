@@ -131,6 +131,31 @@ const individual = new Map<string, [layer: string, tools: Record<string, string 
   ['akichi', ['shade', { region: 'akichi.rooms', 'area-total': 'akichi.room-number' }]],
 ]);
 
+function partitionLinks(pid: string, count: 'total' | 'largestWhite', symmetry?: 'symmetric' | 'optionalSymmetry'): Link[] {
+  const links: Link[] = [
+    ['actions', 'shade', pid + '.shading'],
+    ['tools', 'region', pid + '.rooms'],
+    ['tools', 'area-total', pid + '.room-number'],
+    ['rules', { type: 'atLeastOne', color: 'black' }],
+    ['rules', { type: 'separate', neighbors: 'orthogonal' }, pid + '.no-adjacent-shade'],
+    ['rules', { type: 'connected', color: 'white' }, pid + '.white-connected'],
+    ['rules', { type: 'crossingLimit', color: 'white', max: 1 }, pid + '.no-straight-through'],
+    ['rules', { type: 'region', check: count }, ...(count === 'total' ? [pid + '.room-shade-count'] :
+      [pid + '.room-max-limit', pid + '.room-max-attained'])],
+  ];
+  if (symmetry) links.push(['rules', { type: 'region', check: symmetry },
+    ...(symmetry === 'symmetric' ? [pid + '.shade-symmetry', pid + '.room-symmetry'] : [])]);
+  return links;
+}
+
+// Newer bundles split some older compiled relations into their constituent
+// predicates. Keep loading the original descriptors without inventing refs.
+const decomposed = new Map<string, Link[]>([
+  ['heyawake', partitionLinks('heyawake', 'total', 'optionalSymmetry')],
+  ['akichi', partitionLinks('akichi', 'largestWhite')],
+  ['ayeheya', partitionLinks('ayeheya', 'total', 'symmetric')],
+]);
+
 function legacyPreset(doc: RuleDocument) {
   return presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
 }
@@ -167,7 +192,11 @@ export function resolveRule(doc: RuleDocument, host: RuleHost, adapters?: RuleAd
 
 function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBinding | null {
   const [, genre, pid, links] = preset;
-  if (doc.source !== (links ? 'elements' : genre ? 'native' : 'database')) return null;
+  if (doc.source === 'elements') {
+    const definitions = links ?? decomposed.get(pid);
+    return definitions ? bindSchema(host, pid, definitions, doc.elements) : null;
+  }
+  if (links || doc.source !== (genre ? 'native' : 'database')) return null;
   if (doc.source === 'native') {
     const entry = individual.get(pid);
     if (!entry || !doc.editor || doc.player?.layers.length !== 1 || doc.player.layers[0] !== entry[0] ||
@@ -192,7 +221,7 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements?: RuleD
   const rules = [...schema.problem, ...schema.answer, ...schema.validation];
   const refs = new Map(rules.map(rule => [rule.id, [] as string[]]));
   const unmappedRefs: string[] = [];
-  const tools = Object.entries(individual.get(pid)?.[1] ?? {}).map(([tool, target]) =>
+  const tools = Object.entries(links.length ? {} : individual.get(pid)?.[1] ?? {}).map(([tool, target]) =>
     ({ tool, targets: target ? [target] : [] }));
   const remaining = [...(elements ?? [])];
   for (const [group, value, ...ids] of links) {
