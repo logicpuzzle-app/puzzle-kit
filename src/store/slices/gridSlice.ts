@@ -2,9 +2,7 @@
  * Grid Slice - Grid configuration, topology, and cell operations
  */
 
-import { resolveSurfaceVertex } from '../../utils/vertexSurfaces';
 import { migrateReferenceMode } from '../../utils/referenceModeMigration';
-import type { VertexSurfaceElement } from '../../types';
 import { normalizeBoardRotation } from '../../utils/boardLayout';
 import { normalizeTriangleColumns } from '../../utils/triangleLayout';
 import type { GridConfig } from '../../types';
@@ -13,9 +11,7 @@ import type { TopologyPreset, GridTopology } from '../../utils/gridTopology';
 import {
   gridConfigToTopology,
   applyTopologyPreset,
-  resizeTopology,
 } from '../../utils/gridTopology';
-import { remapLineEdgeIdsForTopology } from '../../utils/lineTopology';
 import { applyGridCellExclusions, createGridReferenceTopology } from '../../utils/topology/gridExclusions';
 import { getCellIndexById } from '../../utils/gridUtils';
 import { applyCellExclusions } from '../../utils/topology/exclusions';
@@ -137,6 +133,15 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   };
 }
 
+function requiresCorrespondence(state: PuzzleStore) {
+  const { grid, puzzle, trialStack } = state;
+  return Boolean(grid.mergedCells?.length || grid.splitLines?.length || grid.sculptOperations?.length ||
+    grid.disabledCells?.length || grid.voidCells?.length || grid.outboardCells?.length ||
+    puzzle.solutionArea?.cells.length || Object.keys(puzzle.multicolorSurfaces ?? {}).length ||
+    [puzzle.problem, puzzle.answer, ...trialStack].some(layer =>
+      Object.values(layer).some(collection => collection && Object.keys(collection).length)));
+}
+
 function geometryEditingState(state: PuzzleStore) {
   const { puzzle, trialStack, trialStage, selectedElements, hoverCell, cursorCell, numberSelection } = state;
   return { puzzle, trialStack, trialStage, selectedElements, hoverCell, cursorCell, numberSelection };
@@ -164,6 +169,8 @@ function recordGeometryEdit(state: PuzzleStore, result: Partial<PuzzleStore>, de
 
 export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
   grid: { ...DEFAULT_GRID },
+  gridChangeBlocked: false,
+  dismissGridWarning: () => set({ gridChangeBlocked: false }),
 
   setGrid: (gridUpdate) =>
     set((state) => {
@@ -175,7 +182,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         return recordGeometryEdit(state, setMergedCellGroups(state, gridUpdate.mergedCells), 'Edit cell merges');
       }
       const extentEdit = editGridExtent(state, newGrid);
-      if (extentEdit) return recordGeometryEdit(state, extentEdit, 'Resize board');
+      if (extentEdit) return { ...recordGeometryEdit(state, extentEdit, 'Resize board'), gridChangeBlocked: false };
       if (state.topology && isIsometricExtentChange(state.grid, newGrid)) return {};
       const forceTopology = newGrid.gridType === 'penrose_P3';
       const nextUseTopology = forceTopology ? true : state.useTopology;
@@ -191,7 +198,6 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         .some(key => Object.prototype.hasOwnProperty.call(gridUpdate, key));
 
       let newTopology = state.topology;
-      let nextPuzzle = state.puzzle;
       if (hasLayoutChange && state.topology) {
         const base = prepareExclusionBase(state.topology, state.grid, nextUseTopology ? state.topologyPreset : 'square', state.topologyIntensity);
         newTopology = scaleTopologyLayout(base, state.grid, newGrid);
@@ -199,25 +205,24 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         if (hasExclusionChange || !nextUseTopology) newTopology = nextUseTopology
           ? applyCellExclusions(newTopology, newGrid) : applyGridCellExclusions(newTopology, newGrid);
       } else if (hasTopologyChange) {
-        if (state.topology?.editBase) return {};
+        if (state.topology?.editBase || requiresCorrespondence(state)) return {
+          gridChangeBlocked: true, previewTopology: null, previewGrid: null, previewState: null,
+        };
         const base = nextUseTopology ? gridConfigToTopology(newGrid) : createGridReferenceTopology(newGrid);
         newTopology = nextUseTopology ? applyTopologyPreset(base, {
           preset: state.topologyPreset,
           intensity: state.topologyIntensity,
         }) : base;
-        if (nextUseTopology && newTopology) {
-          nextPuzzle = {
-            ...state.puzzle,
-            problem: {
-              ...state.puzzle.problem,
-              lines: remapLineEdgeIdsForTopology(state.puzzle.problem.lines, newTopology, newGrid),
-            },
-            answer: {
-              ...state.puzzle.answer,
-              lines: remapLineEdgeIdsForTopology(state.puzzle.answer.lines, newTopology, newGrid),
-            },
-          };
-        }
+      }
+      if (hasTopologyChange && !hasLayoutChange) {
+        // The retained geometry paths above handle supported edits. A new
+        // tiling cannot adopt data just because its generator reused keys.
+        return recordGeometryEdit(state, {
+          grid: newGrid, topology: newTopology, useTopology: nextUseTopology,
+          puzzle: { ...state.puzzle }, cursorCell: null, hoverCell: null, numberSelection: null,
+          selectedElements: [], annotationSelection: null, highlightedLineIds: [], drawingLineIds: [],
+          trialStage: 0, trialStack: [], gridChangeBlocked: false,
+        }, 'Replace empty grid');
       }
       if (!hasTopologyChange && hasExclusionChange && state.topology) {
         const base = prepareExclusionBase(state.topology, state.grid, nextUseTopology ? state.topologyPreset : 'square', state.topologyIntensity);
@@ -226,7 +231,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const result = {
         grid: newGrid,
         topology: newTopology,
-        puzzle: nextPuzzle,
+        puzzle: state.puzzle,
         ...(forceTopology ? { useTopology: true } : {}),
       };
       return hasLayoutChange || (hasExclusionChange && !hasTopologyChange)
@@ -311,6 +316,10 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const extentEdit = editGridExtent(state, previewGridConfig);
       const extentPreview = extentEdit?.topology;
       const layout = layoutOnly && state.topology ? scaleTopologyLayout(state.topology, state.grid, previewGridConfig) : null;
+      if (!extentPreview && !layout && requiresCorrespondence(state)) {
+        set({ previewTopology: null, previewGrid: null, previewState: null });
+        return;
+      }
       const previewTopo = extentPreview ?? (layout
         ? (presetChanged ? applyTopologyPreset(layout, { preset: state.topologyPreset, intensity: state.topologyIntensity }) : layout)
         : state.topology?.editBase || (state.topology && isIsometricExtentChange(state.grid, previewGridConfig)) ? null : applyTopologyPreset(gridConfigToTopology(previewGridConfig), {
@@ -389,183 +398,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       return recordGeometryEdit(state, result, 'Clear cell splits');
     }),
 
-  // Grid resize
-  resizeGrid: (configChanges) => {
-    const state = get();
-    const oldConfig = state.grid;
-    const newConfig: GridConfig = normalizeTriangleColumns({ ...oldConfig, ...configChanges }, state.useTopology);
-    if (!state.useTopology) {
-      get().setGrid(configChanges);
-      return;
-    }
-    const extentEdit = editGridExtent(state, newConfig);
-    if (extentEdit) {
-      set(recordGeometryEdit(state, extentEdit, 'Resize board'));
-      return;
-    }
-    const changedKeys = Object.keys(configChanges).filter(key =>
-      JSON.stringify(newConfig[key as keyof GridConfig]) !== JSON.stringify(oldConfig[key as keyof GridConfig]));
-    if (changedKeys.every(key => !TOPOLOGY_KEYS.has(key) || key === 'cellSize' || key === 'outerPadding')) {
-      get().setGrid(configChanges);
-      return;
-    }
-
-    if (state.topology?.editBase || (state.topology && isIsometricExtentChange(oldConfig, newConfig))) return;
-    if (state.useTopology && state.topology) {
-      const resizeResult = resizeTopology(state.topology, oldConfig, newConfig);
-      const removedCellSet = new Set(resizeResult.removedCells);
-
-      const oldTopology = state.topology;
-
-      const isCellRemoved = (cellId: string): boolean => removedCellSet.has(cellId);
-
-      const isVertexInRemovedCell = (vertexId: string): boolean => {
-        const vertex = oldTopology.vertices.get(vertexId);
-        return vertex ? vertex.adjacentCells.some((cid) => removedCellSet.has(cid)) : false;
-      };
-
-      const isEdgeInRemovedCell = (edgeId: string): boolean => {
-        const edge = oldTopology.edges.get(edgeId);
-        return edge ? edge.adjacentCells.some((cid) => removedCellSet.has(cid)) : false;
-      };
-
-      const filterElements = <T extends Record<string, unknown>>(elements: T): T => {
-        const filtered = {} as T;
-        for (const [key, value] of Object.entries(elements)) {
-          if (!value || typeof value !== 'object') {
-            (filtered as Record<string, unknown>)[key] = value;
-            continue;
-          }
-
-          const elem = value as Record<string, unknown>;
-          let shouldKeep = true;
-
-          if ('vertexId' in elem && typeof elem.vertexId === 'string' && !resolveSurfaceVertex(value as VertexSurfaceElement, resizeResult.topology)) shouldKeep = false;
-
-          if ('cellId' in elem && typeof elem.cellId === 'string') {
-            if (isCellRemoved(elem.cellId)) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('cells' in elem && Array.isArray(elem.cells)) {
-            if (elem.cells.some((cid) => typeof cid === 'string' && isCellRemoved(cid))) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('points' in elem && Array.isArray(elem.points)) {
-            if (elem.points.some((pid) => typeof pid === 'string' && isCellRemoved(pid))) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('from' in elem && typeof elem.from === 'string') {
-            const fromId = elem.from;
-            if (fromId.startsWith('cell-') && isCellRemoved(fromId)) {
-              shouldKeep = false;
-            } else if (fromId.startsWith('vertex-') && isVertexInRemovedCell(fromId)) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('to' in elem && typeof elem.to === 'string') {
-            const toId = elem.to;
-            if (toId.startsWith('cell-') && isCellRemoved(toId)) {
-              shouldKeep = false;
-            } else if (toId.startsWith('vertex-') && isVertexInRemovedCell(toId)) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('edgeId' in elem && typeof elem.edgeId === 'string') {
-            if (isEdgeInRemovedCell(elem.edgeId)) {
-              shouldKeep = false;
-            }
-          }
-
-          if ('position' in elem && typeof elem.position === 'string') {
-            const posId = elem.position;
-            if (posId.startsWith('edge-') && isEdgeInRemovedCell(posId)) {
-              shouldKeep = false;
-            }
-          }
-
-          if (shouldKeep) {
-            (filtered as Record<string, unknown>)[key] = value;
-          }
-        }
-        return filtered;
-      };
-
-      const newPuzzle = {
-        problem: {
-          surfaces: filterElements(state.puzzle.problem.surfaces || {}),
-          ...(state.puzzle.problem.vertexSurfaces ? { vertexSurfaces: filterElements(state.puzzle.problem.vertexSurfaces) } : {}),
-          lines: filterElements(state.puzzle.problem.lines || {}),
-          edges: filterElements(state.puzzle.problem.edges || {}),
-          walls: filterElements(state.puzzle.problem.walls || {}),
-          numbers: filterElements(state.puzzle.problem.numbers || {}),
-          symbols: filterElements(state.puzzle.problem.symbols || {}),
-          cages: state.puzzle.problem.cages || {},
-          specials: state.puzzle.problem.specials || {},
-          boxLines: state.puzzle.problem.boxLines || {},
-        },
-        answer: {
-          surfaces: filterElements(state.puzzle.answer.surfaces || {}),
-          ...(state.puzzle.answer.vertexSurfaces ? { vertexSurfaces: filterElements(state.puzzle.answer.vertexSurfaces) } : {}),
-          lines: filterElements(state.puzzle.answer.lines || {}),
-          edges: filterElements(state.puzzle.answer.edges || {}),
-          walls: filterElements(state.puzzle.answer.walls || {}),
-          numbers: filterElements(state.puzzle.answer.numbers || {}),
-          symbols: filterElements(state.puzzle.answer.symbols || {}),
-          cages: state.puzzle.answer.cages || {},
-          specials: state.puzzle.answer.specials || {},
-          boxLines: state.puzzle.answer.boxLines || {},
-        },
-        multicolorSurfaces: filterElements(state.puzzle.multicolorSurfaces || {}),
-      };
-
-      // Filter disabled cells (legacy, void, and outboard)
-      const newDisabledCells = (oldConfig.disabledCells || []).filter(
-        (cellId) => !removedCellSet.has(cellId)
-      );
-      const newVoidCells = (oldConfig.voidCells || []).filter(
-        (cellId) => !removedCellSet.has(cellId)
-      );
-      const newOutboardCells = (oldConfig.outboardCells || []).filter(
-        (cellId) => !removedCellSet.has(cellId)
-      );
-
-      const transformedTopology = applyTopologyPreset(resizeResult.topology, {
-        preset: state.topologyPreset,
-        intensity: state.topologyIntensity,
-      });
-
-      set({
-        grid: {
-          ...newConfig,
-          disabledCells: newDisabledCells.length > 0 ? newDisabledCells : undefined,
-          voidCells: newVoidCells.length > 0 ? newVoidCells : undefined,
-          outboardCells: newOutboardCells.length > 0 ? newOutboardCells : undefined,
-        },
-        puzzle: newPuzzle,
-        topology: transformedTopology,
-      });
-    } else if (state.useTopology) {
-      const newTopology = gridConfigToTopology(newConfig);
-      const transformedTopology = applyTopologyPreset(newTopology, {
-        preset: state.topologyPreset,
-        intensity: state.topologyIntensity,
-      });
-      set({
-        grid: newConfig,
-        topology: transformedTopology,
-      });
-    } else {
-      set({ grid: newConfig });
-    }
-
-    get().historyManager.clear();
-  },
+  // Resizing and editing settings share the same scoped transition, trial
+  // snapshots and history. Never classify endpoints using their spelling.
+  resizeGrid: (changes) => get().setGrid(changes),
 });

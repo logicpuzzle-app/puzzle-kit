@@ -6,6 +6,7 @@ import type { PuzzleStore } from './slices/types';
  */
 export function freshPuzzleSession(state: Pick<PuzzleStore, 'canvas'>) {
   return {
+    gridChangeBlocked: false,
     previewTopology: null,
     previewGrid: null,
     previewState: null,
