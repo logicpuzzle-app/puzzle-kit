@@ -1,0 +1,107 @@
+{
+  "issue": 188,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/solver/cspuzWorkerManager.ts",
+    "src/solver/solver.worker.ts",
+    "src/solver/workerManager.ts",
+    "src/test/workerCancellation.test.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/solver/cspuzWorkerManager.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 191,
+            "column": 17,
+            "severity": 2,
+            "message": "'id' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/solver/solver.worker.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 145,
+            "column": 3,
+            "severity": 2,
+            "message": "'isPartial' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 301,
+            "column": 3,
+            "severity": 2,
+            "message": "'isPartial' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 471,
+            "column": 3,
+            "severity": 2,
+            "message": "'isPartial' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 747,
+            "column": 3,
+            "severity": 2,
+            "message": "'isPartial' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 1079,
+            "column": 3,
+            "severity": 2,
+            "message": "'isPartial' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/solver/workerManager.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 175,
+            "column": 17,
+            "severity": 2,
+            "message": "'id' is assigned a value but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 7,
+    "warnings": 0,
+    "sha256": "f052f6241a86a4f4bf31335c5f900307ccf14285f06062848742d3dcd89d49fa"
+  },
+  "after": {
+    "commit": "fe029de472a1ee32324b83d3fb9fe22979b19ac7",
+    "entries": [
+      {
+        "file": "src/solver/cspuzWorkerManager.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/solver/solver.worker.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/solver/workerManager.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/workerCancellation.test.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "a8801aab2bdb35808e298b0a3bfde53f18bb1ed3357053cf88d9abe7578c74b2"
+  },
+  "browser": "159.0.8154.59"
+}
