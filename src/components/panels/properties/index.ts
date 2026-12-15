@@ -1,5 +1,6 @@
-export { ColorSelector, COLOR_PALETTE } from './ColorSelector';
-export { MulticolorSettings, MULTICOLOR_PALETTE, CUSTOM_COLOR_START_IDX, DEFAULT_PATTERNS } from './MulticolorSettings';
+export { ColorSelector } from './ColorSelector';
+export { MulticolorSettings } from './MulticolorSettings';
+export { COLOR_PALETTE, MULTICOLOR_PALETTE, CUSTOM_COLOR_START_IDX, DEFAULT_PATTERNS } from './palettes';
 export { NumberPositionSettings } from './NumberPositionSettings';
 export { ArrowDirectionSettings } from './ArrowDirectionSettings';
 export { NumberInputPanel } from './NumberInputPanel';

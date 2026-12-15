@@ -750,7 +750,7 @@ export const FreeLineList: React.FC = () => {
       }
       setLastClickedIndex(index);
     }
-  }, [lastClickedIndex, getOrderedItemIds, setHighlightedLineIds]);
+  }, [lastClickedIndex, getOrderedItemIds, setHighlightedLineIds, storeApi]);
 
   // Handle delete for multiple line IDs
   const handleDeleteMultiple = (ids: string[]) => {

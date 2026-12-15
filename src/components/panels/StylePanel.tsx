@@ -4,7 +4,7 @@
  * Displays line style, thickness, and size options
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import { PenpaLineStyle, getLineStyleProps } from '../../types/penpaElements';
 import type { PenpaSymbolSize } from '../../types/penpaModes';
 
@@ -54,7 +54,6 @@ export const StylePanel: React.FC<StylePanelProps> = ({
           <div style={styles.sectionTitle}>Line Style</div>
           <div style={styles.styleGrid}>
             {LINE_STYLES.map(({ style, label, shortcut }) => {
-              const props = getLineStyleProps(style);
               return (
                 <button
                   key={style}
