@@ -24,6 +24,17 @@ function ClueTools({ session }: Props) {
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
+  useEffect(() => {
+    if (plan.region && useBoard.getState().activeLayer === 'problem')
+      useBoard.getState().setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
+  }, [plan.region, useBoard]);
+
+  function drawBorders() {
+    const state = useBoard.getState();
+    state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
+    state.setTool('edge-normal', 'edge');
+  }
   function select() {
     const state = useBoard.getState();
     state.setToolSettings({ color: '#000000', numberPosition: 'center', numberInputMode: 'number' });
@@ -42,10 +53,15 @@ function ClueTools({ session }: Props) {
     else state.updateNumber(matches[0][0], value);
   }
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
-    <button type="button" className="btn-office" aria-pressed={number} onClick={select}>{t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}</button>
+    {plan.region && <button type="button" className="btn-office" aria-pressed={edge} onClick={drawBorders}>
+      {t('ruleDb.tool.region')}
+    </button>}
+    {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+      {t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}
+    </button>}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
-    <span>{t(plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
+    <span>{t(plan.region && edge ? 'ruleDb.pickBorder' : plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
   </div>;
 }
 
@@ -57,6 +73,12 @@ function AnswerTools({ session }: Props) {
   const current = useBoard(s => s.toolSettings.currentTool);
   const [message, setMessage] = useState<Result>();
   const pending = useRef<AbortController | null>(null);
+  // Follow Kit's shading palette so black borders remain visible over filled cells.
+  const ink = session.plan.region ? '#444444' : '#000000';
+  useEffect(() => {
+    if (useBoard.getState().activeLayer === 'answer')
+      useBoard.getState().setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
+  }, [useBoard, ink]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
@@ -68,7 +90,7 @@ function AnswerTools({ session }: Props) {
 
   function choose(dot: boolean) {
     const state = useBoard.getState();
-    state.setToolSettings({ surfaceTarget: 'cell', color: '#000000', secondaryColor: '#CFCFCF' });
+    state.setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
     state.setTool(dot ? 'surface-dot' : 'surface-fill', 'surface');
   }
   async function check(op: CheckMode) {
