@@ -1,3 +1,5 @@
+import type { VertexClue } from '../utils/vertexClueSymbols';
+import { isVertexTool, validOutside, validVertex, vertexTools } from './vertexClues';
 import type { Constraint } from './sets';
 import type { PuzzleElements } from '../types';
 import { isBlackSurface } from '../constraints/helpers/lattice';
@@ -31,6 +33,8 @@ export interface CellSample {
   w: number;
   cells: (string | number | null)[];
   borders?: number[];
+  vertexClues?: (VertexClue | null)[];
+  outside?: (number | null)[];
 }
 
 /** Only installed, decomposed programs can supply a local editor. The host
@@ -39,6 +43,8 @@ export interface ShadingPlan {
   number?: string;
   region: boolean;
   fixed: FixedClue[];
+  vertices: readonly VertexClue[];
+  outside: boolean;
   marks: string[];
   sample?: CellSample;
 }
@@ -49,14 +55,17 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   const region = tools.includes('region');
   const fixed = tools.filter(fixedClue);
   const rules = constraints.flatMap(c => c.type === 'rule' ? [c.rule] : []);
+  const vertices = vertexTools(tools, rules);
+  const outside = tools.includes('outside-number-zero');
+  if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
   if (fixed.some(mark => {
     if (mark === 'gray') return !rules.some(r => r.type === 'whiteClues');
     if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
     return !rules.some(r => r.type === 'givenColors');
   })) return;
   if (tools.length !== new Set(tools).size || numbers.length > 1 ||
-      (!numbers.length && ((!region && !fixed.length) || tools.some(t => tokens.has(t)))) ||
-      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t) || fixedClue(t)) ||
+      (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
+      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
   if (!rules.length ||
       constraints.filter(c => c.type === 'output').length !== 1 ||
@@ -69,7 +78,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan = { region, fixed, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan = { region, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -87,15 +96,32 @@ function validClue(plan: ShadingPlan, area: number, value: unknown) {
 
 function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells, borders } = input as Partial<CellSample>;
+  const { h, w, cells, borders, outside, vertexClues } = input as Partial<CellSample>;
+  const fields = new Set(['h', 'w', 'cells']);
+  if (plan.region) fields.add('borders');
+  if (plan.vertices.length) fields.add('vertexClues');
+  if (plan.outside) fields.add('outside');
   if (!h || !w || ![h, w].every(n => Number.isInteger(n) && n >= 1 && n <= 50) ||
-    Object.keys(input).some(k => !['h', 'w', 'cells'].includes(k) && !(plan.region && k === 'borders')) ||
+    Object.keys(input).some(k => !fields.has(k)) ||
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
-  if (!plan.region) return { h, w, cells: [...cells] };
-  if (!Array.isArray(borders) || borders.length !== h * (w-1) + (h-1) * w ||
-      !Array.from(borders).every(v => v === 0 || v === 1)) return;
-  return { h, w, cells: [...cells], borders: [...borders] };
+  const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.region) {
+    if (!Array.isArray(borders) || borders.length !== h * (w-1) + (h-1) * w ||
+        !Array.from(borders).every(v => v === 0 || v === 1)) return;
+    sample.borders = [...borders];
+  }
+  if (plan.outside) {
+    if (!Array.isArray(outside) || outside.length !== 2 * (w + h) ||
+      !Array.from(outside).every((v, i) => validOutside(h, w, i, v))) return;
+    sample.outside = [...outside];
+  }
+  if (plan.vertices.length) {
+    if (!Array.isArray(vertexClues) || vertexClues.length !== (h + 1) * (w + 1) ||
+      !Array.from(vertexClues).every((v, i) => validVertex(plan.vertices, h, w, i, v))) return;
+    sample.vertexClues = [...vertexClues];
+  }
+  return sample;
 }
 
 export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)[]) {
@@ -108,6 +134,8 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
   if (plan.region) allowed.push('lines', 'walls', 'roomMap');
+  if (plan.outside) allowed.push('rowClues', 'colClues');
+  if (plan.vertices.length) allowed.push('symbols');
   if (plan.fixed.length) allowed.push('symbols', 'surfaces');
   onlyMarks(problem, allowed);
   const painted = new Set<string>();

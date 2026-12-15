@@ -2,7 +2,7 @@ import type { GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { generateId } from '../utils/idGenerator';
-import { getVertexIndexMap } from '../utils/gridUtils';
+import { isVertexTool, projectVertexClues, vertexRows } from './vertexClues';
 import { arrowCounts } from '../constraints/helpers/arrowCounts';
 import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/helpers/lattice';
 import type { LitsEdge } from '../constraints/helpers/litsBorders';
@@ -16,13 +16,13 @@ type Clue = string | number | null;
 type Edge = [string, string];
 export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
-  borders?: number[]; outside?: Clue[];
+  borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
 };
 type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
 const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
-  'arrow-number', 'ring-runs', 'outside-sum', 'outside-runs', 'split-counts']);
+  'arrow-number', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
 
 function requireBoard<T>(value: T | null | undefined): T {
   if (value == null) throw Error('Invalid or unresolved puzzle geometry or clue');
@@ -34,7 +34,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (!inputs.has(c.tool)) return null;
+      if (!inputs.has(c.tool) && !isVertexTool(c.tool)) return null;
       tools.add(c.tool);
     } else if (c.type === 'output') {
       if (!layers.has(c.layer)) return null;
@@ -72,16 +72,8 @@ function bridgeSegments(rows: string[][], labels: Map<string, string>) {
 }
 
 function vertexLines(grid: GridConfig, edges: Iterable<LitsEdge>) {
-  const rows: string[][] = Array.from({ length: grid.rows + 1 }, () => []);
-  for (const [id, index] of getVertexIndexMap(grid)) {
-    const r = index.row - (grid.marginTop ?? 0), c = index.col - (grid.marginLeft ?? 0);
-    if (!rows[r] || c < 0 || c > grid.cols) continue;
-    if (rows[r][c] !== undefined) throw Error('Ambiguous vertex');
-    rows[r][c] = id;
-  }
+  const rows = vertexRows(grid);
   const byKey = new Map(Array.from(edges, edge => [pair(edge.from, edge.to), edge]));
-  if (rows.some(row => Array.from(row).some(id => id === undefined) || row.length !== grid.cols + 1))
-    throw Error('Missing vertex');
   return orderedAdjacencies(rows).map(([a, b]) => requireBoard(byKey.get(pair(a, b))));
 }
 
@@ -121,6 +113,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     }
   }
   for (const symbol of Object.values(problem.symbols)) {
+    if (symbol.pointType === 'vertex' && plan?.vertices.length) continue;
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
@@ -145,19 +138,21 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
+  else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
   if (tools.has('region')) {
     const map = problem.roomMap;
     if (map && Object.keys(map).length) requireBoard(getLitsMappedRooms(ctx, b));
     const walls = numberedRooms ? requireBoard(numberRooms(ctx, b, black)).blocked : edges.blocked;
     puzzle.borders = pairs.map(([a, c]) => Number(walls.has(pair(a, c)) || !!map && map[a] !== map[c]));
   } else if (edges.blocked.size) throw Error('Unsupported room boundary');
-  for (const kind of ['outside-sum', 'outside-runs'] as const) if (tools.has(kind)) {
+  for (const kind of ['outside-sum', 'outside-runs', 'outside-number-zero'] as const) if (tools.has(kind)) {
     const outside = requireBoard(outsideClues(problem, kind, h, w));
     const rim = Array<Clue>(2 * (w+h)).fill(null);
     for (const [offset, clues] of [[0, outside.column], [2*w+h, outside.row]] as const) {
       for (const [index, run] of clues) {
         if (kind === 'outside-sum' && marks.has(offset ? rows[index][0] : rows[0][index])) throw Error('Blocked outside sum');
-        if (run[0] !== 0) rim[offset + index] = kind === 'outside-runs' ? 'seq:' + run.join(',') : run[0];
+        if (kind === 'outside-number-zero' || run[0] !== 0) rim[offset + index] = kind === 'outside-runs' ? 'seq:' + run.join(',') : run[0];
       }
     }
     puzzle.outside = rim;
