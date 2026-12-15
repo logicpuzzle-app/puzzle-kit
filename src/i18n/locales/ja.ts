@@ -669,6 +669,8 @@ export const ja = {
   'inputMode.bar.desc': '縦横のバーを配置',
   'inputMode.empty': '空白',
   'inputMode.empty.desc': 'セルを空白にする',
+  'inputMode.unused': '使用しないマス',
+  'inputMode.unused.desc': '解答に使わないマスを指定する',
   'inputMode.ice': 'アイス',
   'inputMode.ice.desc': 'アイスセルを配置',
   'inputMode.crossdot': '交点ドット',

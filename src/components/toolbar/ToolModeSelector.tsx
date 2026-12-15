@@ -8,6 +8,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InputMode } from '../../constraints/types';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 interface ToolModeSelectorProps {
@@ -25,6 +27,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   onModeChange,
 }) => {
   const { t } = useTranslation();
+  const shading = usePuzzleStore(s => givenShading(s.currentSchemaId));
 
   // Filter out info modes for display (they're not primary input modes)
   const displayModes = modes.filter(mode => !mode.startsWith('info-'));
@@ -36,6 +39,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       <div className="flex items-center gap-1">
         {displayModes.map((mode) => {
           const IconComponent = INPUT_MODE_ICONS[mode];
+          const label = mode === 'empty' && shading === 'unused' ? 'unused' : mode;
           return (
             <button
               key={mode}
@@ -45,10 +49,10 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
               onClick={() => onModeChange(mode)}
-              title={t(`inputMode.${mode}.desc`, t(`inputMode.${mode}`))}
+              title={t(`inputMode.${label}.desc`, t(`inputMode.${label}`))}
             >
               {IconComponent ? <IconComponent size={14} /> : <span>?</span>}
-              <span>{t(`inputMode.${mode}`)}</span>
+              <span>{t(`inputMode.${label}`)}</span>
             </button>
           );
         })}
@@ -79,4 +83,3 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
     </div>
   );
 };
-

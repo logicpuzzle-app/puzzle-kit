@@ -669,6 +669,8 @@ export const en = {
   'inputMode.bar.desc': 'Place horizontal/vertical bars',
   'inputMode.empty': 'Empty',
   'inputMode.empty.desc': 'Mark cells as empty',
+  'inputMode.unused': 'Unused cells',
+  'inputMode.unused.desc': 'Exclude cells from the answer',
   'inputMode.ice': 'Ice',
   'inputMode.ice.desc': 'Place ice cells',
   'inputMode.crossdot': 'Cross Dot',
