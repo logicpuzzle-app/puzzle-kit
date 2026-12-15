@@ -1,9 +1,8 @@
 import type { LineElement, LineGridPoint, Point } from '../types';
-import { gridEndpoints } from './gridReferences';
 import type { ResolveContext } from './pointResolver';
 import {
   getCellIndexById, getVertexIndexById, getEdgeIndexById,
-  getCellCenter, getVertexPosition, getEdgePosition,
+  getCellCenter, getVertexPosition, getEdgePosition, getVertexId, getCellId,
 } from './gridUtils';
 
 /** The owning board is supplied by the resolver context, never inferred from id. */
@@ -58,9 +57,13 @@ export function resolveLinePoints(line: LineElement, ctx: ResolveContext): [Reso
     return a && b ? [a, b] : null;
   }
   if (line.edgeId !== undefined && !ctx.useTopology) {
-    const kind = line.lineTarget === 'edge' || line.lineTarget === 'wall' ? 'vertex' : 'cell';
-    const ids = gridEndpoints(ctx.grid, line.edgeId, kind);
-    if (!ids) return null;
+    const edge = getEdgeIndexById(line.edgeId, ctx.grid);
+    if (!edge) return null;
+    const { row, col, type } = edge;
+    const vertex = line.lineTarget === 'edge' || line.lineTarget === 'wall';
+    const ids = vertex ? [getVertexId(row, col), getVertexId(row + (type === 'v' ? 1 : 0), col + (type === 'h' ? 1 : 0))]
+      : [getCellId(row - (type === 'h' ? 1 : 0), col - (type === 'v' ? 1 : 0), ctx.grid.gridType), getCellId(row, col, ctx.grid.gridType)];
+    const kind = vertex ? 'vertex' : 'cell';
     const a = resolveBoardPoint(ids[0], kind, ctx), b = resolveBoardPoint(ids[1], kind, ctx);
     return a && b ? [a, b] : null;
   }

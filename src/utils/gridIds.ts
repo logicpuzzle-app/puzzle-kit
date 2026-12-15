@@ -22,9 +22,7 @@
 
 import type { GridConfig, Point } from '../types';
 import type { GridTopology, TopologyVertex, TopologyEdge } from './topology/types';
-import { getVertexIndexById } from './gridUtils';
-import { resolveBoardPoint } from './lineReferences';
-import { createGridReferenceMaps } from './referenceModeMigration';
+import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from './gridUtils';
 
 // =============================================================================
 // ID Generation (Grid Mode)
@@ -203,50 +201,171 @@ export function buildVertexGridToTopologyMap(
   topology: GridTopology,
   grid: GridConfig
 ): Map<string, TopologyVertex> {
-  const result = new Map<string, TopologyVertex>();
-  try {
-    const full = topology.exclusionBase ?? topology;
-    for (const [key, id] of createGridReferenceMaps(grid, topology).vertex) {
-      result.set(key, full.vertices.get(id)!);
+  const map = new Map<string, TopologyVertex>();
+  const tolerance = 0.5; // Position matching tolerance
+
+  // For each topology vertex, find its grid-mode equivalent
+  for (const vertex of topology.vertices.values()) {
+    // Calculate expected grid row/col from position
+    const { cellSize, outerPadding } = grid;
+    const col = Math.round((vertex.position.x - outerPadding) / cellSize);
+    const row = Math.round((vertex.position.y - outerPadding) / cellSize);
+
+    // Verify position matches
+    const expectedX = outerPadding + col * cellSize;
+    const expectedY = outerPadding + row * cellSize;
+
+    if (
+      Math.abs(vertex.position.x - expectedX) < tolerance &&
+      Math.abs(vertex.position.y - expectedY) < tolerance
+    ) {
+      const gridId = makeVertexId(row, col);
+      map.set(gridId, vertex);
     }
-  } catch {
-    // A malformed or edited board cannot be identified with a regular Grid.
-    return new Map();
   }
-  return result;
+
+  return map;
 }
 
-export function buildEdgeGridToTopologyMap(topology: GridTopology, grid: GridConfig): Map<string, TopologyEdge> {
-  const result = new Map<string, TopologyEdge>();
-  try {
-    const full = topology.exclusionBase ?? topology;
-    for (const [key, id] of createGridReferenceMaps(grid, topology).edge) {
-      result.set(key, full.edges.get(id)!);
-    }
-  } catch {
-    return new Map();
-  }
-  return result;
-}
-
-/** @deprecated Use resolveBoardPoint with an explicit reference mode and kind.
- * This compatibility API takes a topology for Topology data and no topology
- * for Grid data. Untyped references must resolve in exactly one collection.
+/**
+ * Build a lookup map from grid-mode edge ID to topology edge
  */
-export function resolveGridIdToPosition(id: string, grid: GridConfig, topology?: GridTopology | null): Point | null {
-  return resolveBoardPoint(id, undefined, { grid, topology: topology ?? null, useTopology: topology != null })?.position ?? null;
+export function buildEdgeGridToTopologyMap(
+  topology: GridTopology,
+  grid: GridConfig
+): Map<string, TopologyEdge> {
+  const map = new Map<string, TopologyEdge>();
+  const tolerance = 0.5;
+
+  const { cellSize, outerPadding } = grid;
+
+  for (const edge of topology.edges.values()) {
+    // Determine if this is a horizontal or vertical edge
+    const startVertex = topology.vertices.get(edge.startVertex);
+    const endVertex = topology.vertices.get(edge.endVertex);
+    if (!startVertex || !endVertex) continue;
+
+    const dx = Math.abs(endVertex.position.x - startVertex.position.x);
+    const dy = Math.abs(endVertex.position.y - startVertex.position.y);
+
+    // Horizontal edge: dx > dy
+    // Vertical edge: dy > dx
+    const isHorizontal = dx > dy;
+
+    if (isHorizontal) {
+      // Horizontal edge - y position determines row, x position is center of edge
+      const row = Math.round((edge.midpoint.y - outerPadding) / cellSize);
+      const col = Math.round((edge.midpoint.x - outerPadding - cellSize / 2) / cellSize);
+
+      const expectedY = outerPadding + row * cellSize;
+      const expectedX = outerPadding + col * cellSize + cellSize / 2;
+
+      if (
+        Math.abs(edge.midpoint.y - expectedY) < tolerance &&
+        Math.abs(edge.midpoint.x - expectedX) < tolerance
+      ) {
+        const gridId = makeEdgeHId(row, col);
+        map.set(gridId, edge);
+      }
+    } else {
+      // Vertical edge
+      const row = Math.round((edge.midpoint.y - outerPadding - cellSize / 2) / cellSize);
+      const col = Math.round((edge.midpoint.x - outerPadding) / cellSize);
+
+      const expectedX = outerPadding + col * cellSize;
+      const expectedY = outerPadding + row * cellSize + cellSize / 2;
+
+      if (
+        Math.abs(edge.midpoint.x - expectedX) < tolerance &&
+        Math.abs(edge.midpoint.y - expectedY) < tolerance
+      ) {
+        const gridId = makeEdgeVId(row, col);
+        map.set(gridId, edge);
+      }
+    }
+  }
+
+  return map;
 }
 
-export function resolveVertexId(
-  id: string, grid: GridConfig, topology?: GridTopology | null, vertexMap?: Map<string, TopologyVertex>
-): { position: Point; topoVertex?: TopologyVertex } | null {
-  if (vertexMap || topology) {
-    const topoVertex = vertexMap ? vertexMap.get(id) : topology?.vertices.get(id);
-    if (!topoVertex || topology && topology.vertices.get(topoVertex.id) !== topoVertex) return null;
-    return { position: topoVertex.position, topoVertex };
+// =============================================================================
+// Grid Mode ID Resolution (for rendering)
+// =============================================================================
+
+/**
+ * Resolve a grid-mode ID to a position, using topology if available
+ * Falls back to grid calculation if topology lookup fails
+ */
+export function resolveGridIdToPosition(
+  id: string,
+  grid: GridConfig,
+  topology?: GridTopology | null
+): Point | null {
+  // Try topology lookup first
+  if (topology) {
+    // Cell lookup
+    const cell = topology.cells.get(id);
+    if (cell) return cell.center;
+
+    // Direct vertex lookup (works for both grid-mode and topology-mode IDs)
+    const vertex = topology.vertices.get(id);
+    if (vertex) return vertex.position;
+
+    // Direct edge lookup
+    const edge = topology.edges.get(id);
+    if (edge) return edge.midpoint;
   }
+
+  // Resolve and calculate from the current grid configuration (no string parsing)
+  if (id.startsWith('cell-')) {
+    const cellCoord = getCellIndexById(id, grid);
+    if (cellCoord) return getCellCenterFromGrid(cellCoord.row, cellCoord.col, grid);
+  }
+
+  if (id.startsWith('vertex-')) {
+    const vertexCoord = getVertexIndexById(id, grid);
+    if (vertexCoord) return getVertexPositionFromGrid(vertexCoord.row, vertexCoord.col, grid);
+  }
+
+  if (id.startsWith('edge-')) {
+    const edgeCoord = getEdgeIndexById(id, grid);
+    if (edgeCoord) return getEdgePositionFromGrid(edgeCoord.type, edgeCoord.row, edgeCoord.col, grid);
+  }
+
+  return null;
+}
+
+/**
+ * Convert a grid-mode vertex ID to topology vertex, or calculate position
+ * Returns position and optionally the topology vertex if found
+ */
+export function resolveVertexId(
+  id: string,
+  grid: GridConfig,
+  topology?: GridTopology | null,
+  vertexMap?: Map<string, TopologyVertex>
+): { position: Point; topoVertex?: TopologyVertex } | null {
+  // Try vertex map lookup first (most efficient for grid-mode IDs)
+  if (vertexMap) {
+    const topoVertex = vertexMap.get(id);
+    if (topoVertex) {
+      return { position: topoVertex.position, topoVertex };
+    }
+  }
+
+  // Try direct topology lookup
+  if (topology) {
+    const topoVertex = topology.vertices.get(id);
+    if (topoVertex) {
+      return { position: topoVertex.position, topoVertex };
+    }
+  }
+
+  // Fall back to grid calculation
   const coord = getVertexIndexById(id, grid);
-  return coord ? { position: getVertexPositionFromGrid(coord.row, coord.col, grid) } : null;
+  if (coord) return { position: getVertexPositionFromGrid(coord.row, coord.col, grid) };
+
+  return null;
 }
 
 /**
