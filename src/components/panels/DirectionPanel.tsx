@@ -4,14 +4,13 @@
  * Supports topology-aware direction counts (edges × 2: edge midpoints + vertices)
  */
 
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { SymbolPanel } from './SymbolPanel';
 import { NumericInput } from '../common';
 import type { TopologyVertex } from '../../utils/gridTopology';
-import { toDataLayer } from '../../types';
-import { getEditableDataLayer } from '../../utils/editPolicy';
+import { directionMode, directionTarget } from '../../utils/directionSymbols';
 
 // Get default edge count based on grid type
 const getDefaultEdgeCount = (gridType: string): number => {
@@ -32,6 +31,7 @@ const getDefaultEdgeCount = (gridType: string): number => {
 
 export const DirectionPanel: React.FC = () => {
   const { t } = useTranslation();
+  const state = usePuzzleStore();
   const {
     toolSettings,
     setToolSettings,
@@ -40,17 +40,11 @@ export const DirectionPanel: React.FC = () => {
     topology,
     cursorCell,
     useTopology,
-    puzzle,
-    activeLayer,
-    isPlayerMode,
-    addSymbol,
-    removeSymbol,
-  } = usePuzzleStore();
-  const [arrowMode, setArrowMode] = useState<'single' | 'multi'>('single');
+    editDirectionSymbol,
+  } = state;
+  const arrowMode = directionMode(toolSettings.currentTool.replace(/^symbol-/, '')) ?? 'single';
   const [selectedShapeIndex, setSelectedShapeIndex] = useState(0);
   const [hoveredDirection, setHoveredDirection] = useState<number | null>(null);
-  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
-  const readLayer = editableLayer ?? toDataLayer(activeLayer);
 
   // Current rotation
   const currentRotation = toolSettings.symbolRotation;
@@ -124,7 +118,7 @@ export const DirectionPanel: React.FC = () => {
     if (!useTopology || !topology) return null;
 
     // If cursor cell is available (last tapped cell), use its shape
-    if (cursorCell) {
+    if (cursorCell !== null) {
       const cell = topology.cells.get(cursorCell);
       if (cell && !cell.outboard) {
         const vertices = cell.boundaryVertices
@@ -174,7 +168,8 @@ export const DirectionPanel: React.FC = () => {
   }, [useTopology, topology, cursorCell, uniqueShapes, selectedShapeIndex]);
 
   // Calculate direction count and angles based on cell shape
-  const { directionCount, directionAngles } = useMemo(() => {
+  const { directionCount, directionAngles, vertexDirections } = useMemo(() => {
+    const vertexDirections: boolean[] = [];
     if (cellShape) {
       const numVertices = cellShape.vertices.length;
       const count = numVertices * 2; // vertices + edge midpoints
@@ -186,6 +181,7 @@ export const DirectionPanel: React.FC = () => {
         const v = cellShape.vertices[i];
         const nextV = cellShape.vertices[(i + 1) % numVertices];
 
+        vertexDirections.push(true, false);
         // Vertex direction
         const vAngle = Math.atan2(v.y - center.y, v.x - center.x) * 180 / Math.PI + 90;
         angles.push(((vAngle % 360) + 360) % 360);
@@ -197,16 +193,17 @@ export const DirectionPanel: React.FC = () => {
         angles.push(((mAngle % 360) + 360) % 360);
       }
 
-      return { directionCount: count, directionAngles: angles };
+      return { directionCount: count, directionAngles: angles, vertexDirections };
     } else {
       // Default: square grid = 8 directions
       const edgeCount = getDefaultEdgeCount(grid.gridType);
       const count = edgeCount * 2;
       const angles: number[] = [];
       for (let i = 0; i < count; i++) {
+        vertexDirections.push(i % 2 === 1);
         angles.push((360 / count) * i);
       }
-      return { directionCount: count, directionAngles: angles };
+      return { directionCount: count, directionAngles: angles, vertexDirections };
     }
   }, [cellShape, grid.gridType]);
 
@@ -228,151 +225,52 @@ export const DirectionPanel: React.FC = () => {
     }
   }, [directionAngles, toolSettings.multiDirectionAngles, toolSettings.multiDirections, setToolSettings]);
 
-  // When cursor cell changes, load existing symbol state (don't auto-place)
-  // Only runs when in direction sub-mode
+  // Only a unique mark in the active cell can supply settings or receive edits.
+  // Changing the cursor or loading a document must never apply the previous tool.
+  const symbol = directionTarget(state)?.symbol;
   React.useEffect(() => {
-    if (!cursorCell) return;
-    // Only load state when in direction sub-mode
-    if (toolSettings.symbolSubMode !== 'direction') return;
-
-    const dataLayer = readLayer;
-    const layerData = puzzle[dataLayer];
-    const singleArrows = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-    const multiArrows = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
-    // Find existing symbols at cursor cell
-    const existingSingle = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && singleArrows.includes(s.symbolType)
-    );
-    const existingMulti = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && multiArrows.includes(s.symbolType)
-    );
-
-    // Only load state from existing symbols, don't auto-place
-    if (arrowMode === 'single' && existingSingle) {
-      // Load rotation from existing single arrow
-      setToolSettings({ symbolRotation: existingSingle.rotation ?? 0 });
-    } else if (arrowMode === 'multi' && existingMulti?.directions) {
-      // Load directions from existing multi arrow
-      setToolSettings({ multiDirections: [...existingMulti.directions] });
-    }
-  }, [cursorCell, readLayer, puzzle, setToolSettings, arrowMode, toolSettings.symbolSubMode]);
-
-  // When arrow shape (currentTool) changes, update existing arrow at cursor cell
-  const prevToolRef = React.useRef(toolSettings.currentTool);
-  React.useEffect(() => {
-    const prevTool = prevToolRef.current;
-    const currentTool = toolSettings.currentTool;
-    prevToolRef.current = currentTool;
-
-    // Only act if tool actually changed
-    if (prevTool === currentTool) return;
-    if (!cursorCell) return;
-    // Only update when in direction sub-mode
-    if (toolSettings.symbolSubMode !== 'direction') return;
-
-    const singleArrows = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-    const multiArrows = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
-    const prevSymbol = prevTool.startsWith('symbol-') ? prevTool.replace('symbol-', '') : null;
-    const newSymbol = currentTool.startsWith('symbol-') ? currentTool.replace('symbol-', '') : null;
-
-    if (!prevSymbol || !newSymbol) return;
-
-    if (!editableLayer) return;
-    const dataLayer = editableLayer;
-    const layerData = puzzle[dataLayer];
-
+    if (!symbol) return;
     if (arrowMode === 'single') {
-      // Single mode: update single arrows
-      if (!singleArrows.includes(prevSymbol) || !singleArrows.includes(newSymbol)) return;
-
-      const existingSymbol = Object.values(layerData.symbols).find(
-        (s) => s.cellId === cursorCell && singleArrows.includes(s.symbolType)
-      );
-
-      if (existingSymbol) {
-        removeSymbol(existingSymbol.id);
-        addSymbol({
-          cellId: cursorCell,
-          symbolType: newSymbol,
-          size: existingSymbol.size || toolSettings.symbolSize,
-          rotation: existingSymbol.rotation ?? toolSettings.symbolRotation,
-          color: existingSymbol.color || toolSettings.color,
-          layer: dataLayer,
-        });
-      }
-    } else {
-      // Multi mode: update multi arrows
-      if (!multiArrows.includes(prevSymbol) || !multiArrows.includes(newSymbol)) return;
-
-      const existingSymbol = Object.values(layerData.symbols).find(
-        (s) => s.cellId === cursorCell && multiArrows.includes(s.symbolType)
-      );
-
-      if (existingSymbol) {
-        removeSymbol(existingSymbol.id);
-        // Only add if at least one direction is selected
-        const directions = existingSymbol.directions || toolSettings.multiDirections;
-        if (directions.some(d => d)) {
-          addSymbol({
-            cellId: cursorCell,
-            symbolType: newSymbol,
-            size: existingSymbol.size || toolSettings.symbolSize,
-            rotation: 0,
-            color: existingSymbol.color || toolSettings.color,
-            layer: dataLayer,
-            directions: [...directions],
-            directionAngles: existingSymbol.directionAngles || [...directionAngles],
-          });
-        }
-      }
+      setToolSettings({ symbolRotation: symbol.rotation ?? 0 });
+    } else if (symbol.directions) {
+      const directions = symbol.directions;
+      const angles = symbol.directionAngles;
+      const selected = directionAngles.map((angle, i) => {
+        if (!angles?.length) return directions[i] ?? true;
+        const at = angles.findIndex(old => Math.abs(((old - angle + 540) % 360) - 180) < 0.1);
+        return at !== -1 && !!directions[at];
+      });
+      setToolSettings({ multiDirections: selected });
     }
-  }, [toolSettings.currentTool, cursorCell, arrowMode, activeLayer, editableLayer, puzzle, toolSettings.symbolSize, toolSettings.symbolRotation, toolSettings.color, toolSettings.symbolSubMode, toolSettings.multiDirections, directionAngles, addSymbol, removeSymbol]);
+  }, [arrowMode, directionAngles, setToolSettings, symbol]);
 
-  // Normalize angle to 0-359 range
+  const previous = React.useRef(state);
+  React.useEffect(() => {
+    const before = previous.current;
+    previous.current = state;
+    if (!symbol || before.documentToken !== state.documentToken || before.grid !== state.grid ||
+        before.useTopology !== state.useTopology || before.topology !== state.topology ||
+        before.activeLayer !== state.activeLayer || before.cursorCell !== state.cursorCell ||
+        before.isPlayerMode !== state.isPlayerMode) return;
+    const changeShape = before.toolSettings.currentTool !== toolSettings.currentTool;
+    const changeColor = before.toolSettings.color !== toolSettings.color;
+    if ((!changeShape && !changeColor) || directionTarget(before)?.symbol !== symbol) return;
+    if (changeShape) editDirectionSymbol({ type: 'shape' });
+    else editDirectionSymbol({ type: 'color', color: toolSettings.color });
+  }, [state, symbol, editDirectionSymbol, toolSettings.currentTool, toolSettings.color]);
+
   const normalizeAngle = (angle: number) => ((angle % 360) + 360) % 360;
 
-  // Select direction (single mode) and update symbol at cursor
-  const selectAngle = useCallback((angle: number) => {
-    const normalized = normalizeAngle(angle);
-    setToolSettings({ symbolRotation: normalized });
+  const selectAngle = (angle: number) => {
+    const rotation = normalizeAngle(angle);
+    setToolSettings({ symbolRotation: rotation });
+    editDirectionSymbol({ type: 'angle', rotation });
+  };
 
-    // Update symbol at cursor cell if in single mode
-    if (!cursorCell || arrowMode !== 'single') return;
-
-    if (!editableLayer) return;
-    const dataLayer = editableLayer;
-    const layerData = puzzle[dataLayer];
-    const singleArrows = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-
-    // Get current single arrow type
-    const currentToolSymbol = toolSettings.currentTool.startsWith('symbol-')
-      ? toolSettings.currentTool.replace('symbol-', '')
-      : null;
-    const symbolType = (currentToolSymbol && singleArrows.includes(currentToolSymbol))
-      ? currentToolSymbol
-      : 'arrow_N';
-
-    // Find existing single arrow at cursor cell
-    const existingSymbol = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && singleArrows.includes(s.symbolType)
-    );
-
-    if (existingSymbol) {
-      // Remove old and add new with updated rotation
-      removeSymbol(existingSymbol.id);
-    }
-
-    addSymbol({
-      cellId: cursorCell,
-      symbolType,
-      size: existingSymbol?.size ?? toolSettings.symbolSize,
-      rotation: normalized,
-      color: toolSettings.color,
-      layer: dataLayer,
-    });
-  }, [cursorCell, arrowMode, editableLayer, puzzle, toolSettings.currentTool, toolSettings.symbolSize, toolSettings.color, setToolSettings, addSymbol, removeSymbol]);
+  const selectDirections = (directions: boolean[]) => {
+    setToolSettings({ multiDirections: directions });
+    editDirectionSymbol({ type: 'directions', directions, directionAngles });
+  };
 
   // Find closest angle index for current rotation
   const getClosestAngleIndex = (): number => {
@@ -394,127 +292,6 @@ export const DirectionPanel: React.FC = () => {
     const dirs = toolSettings.multiDirections;
     return directionAngles.map((_, i) => dirs[i] ?? true);
   };
-
-  // Update symbol at cursor cell when direction, size, or color is changed
-  const updateSymbolAtCursor = useCallback((options?: {
-    newRotation?: number;
-    newDirections?: boolean[];
-    newColor?: string;
-  }) => {
-    if (!cursorCell) return;
-
-    if (!editableLayer) return;
-    const dataLayer = editableLayer;
-    const layerData = puzzle[dataLayer];
-
-    // Determine the current symbol type based on mode and tool
-    // Extract symbol type from currentTool (e.g., 'symbol-arrow_cross' -> 'arrow_cross')
-    const currentToolSymbol = toolSettings.currentTool.startsWith('symbol-')
-      ? toolSettings.currentTool.replace('symbol-', '')
-      : null;
-
-    // Use current arrow tool for single mode, or multi-arrow tool for multi mode
-    // Single arrows: arrow_B, arrow_N, arrow_S, arrow_Short, arrow_GP, arrow_double
-    // Multi arrows: arrow_cross, arrow_eight, arrow_fourtip, arrow_fouredge
-    const singleArrows = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-    const multiArrows = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
-    // Find existing arrow symbols at cursor cell
-    const existingSingle = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && singleArrows.includes(s.symbolType)
-    );
-    const existingMulti = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && multiArrows.includes(s.symbolType)
-    );
-
-    const size = (arrowMode === 'single' ? existingSingle?.size : existingMulti?.size) ?? toolSettings.symbolSize;
-    const color = options?.newColor ?? toolSettings.color;
-
-    if (arrowMode === 'single') {
-      // For single mode, use current tool if it's a single arrow, otherwise default to arrow_N
-      const symbolType = (currentToolSymbol && singleArrows.includes(currentToolSymbol))
-        ? currentToolSymbol
-        : 'arrow_N';
-
-      // Single mode: update or add single arrow with rotation
-      const rotation = options?.newRotation ?? toolSettings.symbolRotation;
-
-      if (existingSingle) {
-        // Remove old and add new (to update rotation/size/color)
-        removeSymbol(existingSingle.id);
-      }
-
-      addSymbol({
-        cellId: cursorCell,
-        symbolType,
-        size,
-        rotation,
-        color,
-        layer: dataLayer,
-      });
-    } else {
-      // For multi mode, use current tool if it's a multi-arrow, otherwise default to arrow_eight
-      const symbolType = (currentToolSymbol && multiArrows.includes(currentToolSymbol))
-        ? currentToolSymbol
-        : 'arrow_eight';
-
-      // Multi mode: update or add multi arrow with directions
-      const directions = options?.newDirections ?? toolSettings.multiDirections;
-
-      if (existingMulti) {
-        // Remove old
-        removeSymbol(existingMulti.id);
-      }
-
-      // Only add if at least one direction is selected
-      if (directions.some(d => d)) {
-        addSymbol({
-          cellId: cursorCell,
-          symbolType,
-          size,
-          rotation: 0,
-          color,
-          layer: dataLayer,
-          directions: [...directions],
-          directionAngles: [...directionAngles],
-        });
-      }
-    }
-  }, [cursorCell, editableLayer, puzzle, arrowMode, toolSettings, addSymbol, removeSymbol, directionAngles]);
-
-  // Size edits are explicit in SymbolSizePanel; changing the placement default
-  // must not silently replace a different symbol at the cursor.
-
-  // When color changes, update symbol at cursor cell
-  const prevColorRef = React.useRef(toolSettings.color);
-  React.useEffect(() => {
-    const prevColor = prevColorRef.current;
-    prevColorRef.current = toolSettings.color;
-
-    // Only update if color actually changed
-    if (prevColor === toolSettings.color) return;
-    if (!cursorCell) return;
-    // Only update when in direction sub-mode
-    if (toolSettings.symbolSubMode !== 'direction') return;
-
-    // Check if there's an arrow symbol at cursor cell
-    const dataLayer = readLayer;
-    const layerData = puzzle[dataLayer];
-    const singleArrows = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-    const multiArrows = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
-    const existingSingle = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && singleArrows.includes(s.symbolType)
-    );
-    const existingMulti = Object.values(layerData.symbols).find(
-      (s) => s.cellId === cursorCell && multiArrows.includes(s.symbolType)
-    );
-
-    // Only update if there's an existing symbol to update
-    if (!existingSingle && !existingMulti) return;
-
-    updateSymbolAtCursor({ newColor: toolSettings.color });
-  }, [toolSettings.color, cursorCell, readLayer, puzzle, toolSettings.symbolSubMode, updateSymbolAtCursor]);
 
   // Render the direction selector SVG
   const renderDirectionSelector = (isMultiMode: boolean) => {
@@ -595,13 +372,7 @@ export const DirectionPanel: React.FC = () => {
                 key={i}
                 onClick={() => {
                   if (isMultiMode) {
-                    const newDirs = [...toolSettings.multiDirections];
-                    while (newDirs.length <= i) {
-                      newDirs.push(true);
-                    }
-                    newDirs[i] = !newDirs[i];
-                    setToolSettings({ multiDirections: newDirs });
-                    updateSymbolAtCursor({ newDirections: newDirs });
+                    selectDirections(dirs.map((on, index) => index === i ? !on : on));
                   } else {
                     const angle = directionAngles[i];
                     selectAngle(angle);
@@ -668,7 +439,7 @@ export const DirectionPanel: React.FC = () => {
             const isHovered = hoveredDirection === i;
             // For standard 8-direction grids: even indices = edges (0°,90°,180°,270°), odd = vertices (45°,135°,225°,315°)
             // Edges (orthogonal) are shown thicker, Vertices (diagonal) are shown thinner
-            const isEdgeDirection = i % 2 === 0;
+            const isEdgeDirection = !vertexDirections[i];
 
             const arrowRadius = outerRadius * 0.8; // 80% of full radius
             const x1 = cx + Math.cos(rad) * innerRadius;
@@ -693,13 +464,7 @@ export const DirectionPanel: React.FC = () => {
                 key={angle}
                 onClick={() => {
                   if (isMultiMode) {
-                    const newDirs = [...toolSettings.multiDirections];
-                    while (newDirs.length <= i) {
-                      newDirs.push(true);
-                    }
-                    newDirs[i] = !newDirs[i];
-                    setToolSettings({ multiDirections: newDirs });
-                    updateSymbolAtCursor({ newDirections: newDirs });
+                    selectDirections(dirs.map((on, index) => index === i ? !on : on));
                   } else {
                     selectAngle(angle);
                   }
@@ -763,7 +528,6 @@ export const DirectionPanel: React.FC = () => {
                   : 'bg-white hover:bg-office-ribbon-hover'
               }`}
               onClick={() => {
-                setArrowMode('single');
                 setTool('symbol-arrow_N', 'symbol');
               }}
             >
@@ -776,7 +540,6 @@ export const DirectionPanel: React.FC = () => {
                   : 'bg-white hover:bg-office-ribbon-hover'
               }`}
               onClick={() => {
-                setArrowMode('multi');
                 setTool('symbol-arrow_eight', 'symbol');
               }}
             >
@@ -852,43 +615,25 @@ export const DirectionPanel: React.FC = () => {
           <div className="flex justify-center gap-1 mt-2 flex-wrap">
             <button
               className="px-2 py-1 text-xs border rounded bg-white border-office-border hover:bg-office-ribbon-hover"
-              onClick={() => {
-                const newDirs = Array(directionCount).fill(true);
-                setToolSettings({ multiDirections: newDirs });
-                updateSymbolAtCursor({ newDirections: newDirs });
-              }}
+              onClick={() => selectDirections(directionAngles.map(() => true))}
             >
               {t('tools.selectAll', 'All')}
             </button>
             <button
               className="px-2 py-1 text-xs border rounded bg-white border-office-border hover:bg-office-ribbon-hover"
-              onClick={() => {
-                const newDirs = Array(directionCount).fill(false);
-                setToolSettings({ multiDirections: newDirs });
-                updateSymbolAtCursor({ newDirections: newDirs });
-              }}
+              onClick={() => selectDirections(directionAngles.map(() => false))}
             >
               {t('tools.selectNone', 'None')}
             </button>
             <button
               className="px-2 py-1 text-xs border rounded bg-white border-office-border hover:bg-office-ribbon-hover"
-              onClick={() => {
-                // Vertices only (odd indices: 45°, 135°, 225°, 315° = diagonals for square grid)
-                const newDirs = Array(directionCount).fill(false).map((_, i) => i % 2 === 1);
-                setToolSettings({ multiDirections: newDirs });
-                updateSymbolAtCursor({ newDirections: newDirs });
-              }}
+              onClick={() => selectDirections(vertexDirections)}
             >
               {t('tools.vertices', 'Vertices')}
             </button>
             <button
               className="px-2 py-1 text-xs border rounded bg-white border-office-border hover:bg-office-ribbon-hover"
-              onClick={() => {
-                // Edges only (even indices: 0°, 90°, 180°, 270° = orthogonal for square grid)
-                const newDirs = Array(directionCount).fill(false).map((_, i) => i % 2 === 0);
-                setToolSettings({ multiDirections: newDirs });
-                updateSymbolAtCursor({ newDirections: newDirs });
-              }}
+              onClick={() => selectDirections(vertexDirections.map(vertex => !vertex))}
             >
               {t('tools.edges', 'Edges')}
             </button>
