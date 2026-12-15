@@ -23,6 +23,7 @@ const isOutboardBoundaryEdge = (topology: GridTopology, edge: TopologyEdge): boo
 };
 
 interface TopologyGridProps {
+  children?: React.ReactNode;
   topology?: GridTopology | null;
   grid?: GridConfig;
 }
@@ -281,6 +282,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     <g className="topology-grid-layer">
       {/* Cell backgrounds */}
       {cellPolygons}
+      {props.children}
       {/* Grid lines */}
       {gridLines}
       {/* Outer frame */}

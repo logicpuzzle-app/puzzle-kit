@@ -298,7 +298,6 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
     marginLeft = 0,
     marginRight = 0,
     backgroundColor,
-    backgroundImage,
   } = grid;
 
   const totalRows = rows + marginTop + marginBottom;
@@ -315,15 +314,6 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
         height={gridHeight}
         fill={backgroundColor}
       />
-      {backgroundImage && (
-        <BackgroundImageLayer
-          gridConfig={grid}
-          gridX={outerPadding}
-          gridY={outerPadding}
-          gridWidth={gridWidth}
-          gridHeight={gridHeight}
-        />
-      )}
       {children}
     </g>
   );

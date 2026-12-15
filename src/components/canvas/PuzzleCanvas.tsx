@@ -14,7 +14,7 @@ import React, { useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getBoardLayout } from '../../utils/boardLayout';
-import { getHexGridDimensions } from '../../utils/hexGridUtils';
+import { getGridDimensions } from '../../utils/gridUtils';
 import type { NumberClickInfo, TextClickInfo } from '../../types/canvasInput';
 import { InputHandlerLayer } from './InputHandlerLayer';
 import { Grid, GridBackground, GridLines, DisabledCellsOverlay } from './Grid';
@@ -116,8 +116,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
         height: Math.max(0, maxY - minY),
       };
     }
-    if (effectiveGrid.gridType === 'hex') {
-      const { width, height } = getHexGridDimensions(effectiveGrid);
+    if (['hex', 'triangle', 'pyramid'].includes(effectiveGrid.gridType ?? 'square')) {
+      const { width, height } = getGridDimensions(effectiveGrid);
       return {
         x: effectiveGrid.outerPadding, y: effectiveGrid.outerPadding,
         width: width - effectiveGrid.outerPadding * 2,
@@ -134,6 +134,16 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
       height: totalRows * cellSize,
     };
   }, [topologyPreferred, effectiveTopology, effectiveGrid]);
+
+  const background = effectiveGrid.backgroundImage ? (
+    <BackgroundImageLayer
+      gridConfig={effectiveGrid}
+      gridX={gridArea.x}
+      gridY={gridArea.y}
+      gridWidth={gridArea.width}
+      gridHeight={gridArea.height}
+    />
+  ) : null;
 
   const transform = `translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom})`;
 
@@ -206,17 +216,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           {/* For non-square grids: use combined Grid component */}
           {effectiveGrid.gridType === 'square' || !effectiveGrid.gridType ? (
             <>
-              {/* Background image layer (rendered before grid) */}
-              <BackgroundImageLayer
-                gridConfig={effectiveGrid}
-                gridX={gridArea.x}
-                gridY={gridArea.y}
-                gridWidth={gridArea.width}
-                gridHeight={gridArea.height}
-              />
-
               {/* Grid background (cell fills) */}
-              <GridBackground />
+              <GridBackground>{background}</GridBackground>
 
               {/* Highlight layer below surfaces (play-only visual helpers) */}
               <g opacity={currentLayerOpacity}>
@@ -257,17 +258,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
             </>
           ) : (
             <>
-              {/* Background image layer (rendered before grid) */}
-              <BackgroundImageLayer
-                gridConfig={effectiveGrid}
-                gridX={gridArea.x}
-                gridY={gridArea.y}
-                gridWidth={gridArea.width}
-                gridHeight={gridArea.height}
-              />
-
               {/* Non-square grids: Grid renders everything together */}
-              <Grid />
+              <Grid>{background}</Grid>
 
               {/* Highlight layer below surfaces (play-only visual helpers) */}
               <g opacity={currentLayerOpacity}>

@@ -33,13 +33,13 @@ function TiledImage({ gridConfig, gridX, gridY, gridWidth, gridHeight }: Backgro
   const tileHeight = baseTileSize * backgroundScale;
 
   return (
-    <g className="background-image-layer">
+    <g className="background-image-layer" pointerEvents="none">
       <rect
         x={gridX}
         y={gridY}
         width={gridWidth}
         height={gridHeight}
-        fill="#ffffff"
+        fill={gridConfig.backgroundColor}
       />
       <defs>
         <pattern
@@ -163,13 +163,13 @@ function PlacedImage({
   }, [backgroundFit, gridX, gridY, gridWidth, gridHeight, imageX, imageY, imageWidth, imageHeight, naturalSize]);
 
   return (
-    <g className="background-image-layer">
+    <g className="background-image-layer" pointerEvents="none">
       <rect
         x={backgroundRect.x}
         y={backgroundRect.y}
         width={backgroundRect.width}
         height={backgroundRect.height}
-        fill="#ffffff"
+        fill={gridConfig.backgroundColor}
         clipPath={backgroundFit === 'none' && backgroundClip ? `url(#${patternId}-clip)` : undefined}
       />
       {/* Clip path to constrain image to grid bounds */}
