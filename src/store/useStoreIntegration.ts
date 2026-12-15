@@ -10,7 +10,7 @@ import { useEffect, useCallback, useMemo, useState } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from './puzzleStoreContext';
 import type { PuzzleStateSlice } from './actionExecutor';
 import type { HistoryState } from './historyManager';
-import type { PersistedState } from './persistence';
+import { usePersistenceStatus, type PersistedState } from './persistence';
 import type { PuzzleAction } from './actions';
 import { captureTopologySettings } from '../utils/topologyPersistence';
 import type { PuzzleStore } from './slices/types';
@@ -42,7 +42,8 @@ export function useStoreIntegration(options?: {
 
   // Get store state and setters
   const puzzle = usePuzzleStore((state) => state.puzzle);
-  const activeLayer = usePuzzleStore((state) => state.activeLayer);
+  const manager = usePuzzleStore(state => state.persistenceManager);
+  const { slots: savedSlots, hasAutoSave } = usePersistenceStatus(manager);
   const grid = usePuzzleStore((state) => state.grid);
   const toolSettings = usePuzzleStore((state) => state.toolSettings);
   const store = usePuzzleStoreApi();
@@ -174,7 +175,7 @@ export function useStoreIntegration(options?: {
       const state = capturePersistedState(store.getState());
       return store.getState().persistenceManager.saveToSlot(slotId, state, name);
     },
-    [grid, puzzle, toolSettings, store]
+    [store]
   );
 
   // Restore the document and graph atomically through the same native loader.
@@ -192,7 +193,7 @@ export function useStoreIntegration(options?: {
   const exportAsJson = useCallback(() => {
     const state = capturePersistedState(store.getState());
     return store.getState().persistenceManager.exportAsJson(state);
-  }, [grid, puzzle, toolSettings, store]);
+  }, [store]);
 
   // Import from JSON
   const importFromJson = useCallback((json: string) => {
@@ -223,8 +224,8 @@ export function useStoreIntegration(options?: {
       loadAutoSave,
       exportAsJson,
       importFromJson,
-      hasAutoSave: store.getState().persistenceManager.loadAutoSave() !== null,
-      savedSlots: store.getState().persistenceManager.getSlots(),
+      hasAutoSave,
+      savedSlots,
     }),
     [
       executeAction,
@@ -240,6 +241,8 @@ export function useStoreIntegration(options?: {
       loadAutoSave,
       exportAsJson,
       importFromJson,
+      hasAutoSave,
+      savedSlots,
       store,
     ]
   );
