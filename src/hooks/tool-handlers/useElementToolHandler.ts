@@ -87,10 +87,9 @@ export function useElementToolHandler({
   );
 
   // Get number range based on current mode
-  // Use primitive dimensions as dependencies to avoid stale memo when grid object mutates in place
   const numberRange = useMemo(
     () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
-    [grid.rows, grid.cols, autoModeInfo, currentSchemaId, editableLayer]
+    [grid, autoModeInfo, currentSchemaId, editableLayer]
   );
 
   const handleNumberTool = useCallback(
@@ -217,20 +216,21 @@ export function useElementToolHandler({
       }
       return null;
     },
-    [grid, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema]
+    [puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema]
   );
 
   /**
    * Handle symbol tool input
    */
   const handleSymbolTool = useCallback(
-    (point: Point, isRightClick: boolean, _isShiftKey: boolean = false, options?: {
+    // Dispatchers also pass a Shift flag. Symbol actions are determined by the input mode.
+    (point: Point, isRightClick: boolean, ...[, options]: [shift?: boolean, options?: {
       symbolTypeOverride?: string;
       inputMode?: 'add' | 'remove' | 'toggle';
       colorOverride?: string;
       symbolGridPointsOverride?: ('cell' | 'vertex' | 'edge')[];
       rotationOverride?: number;
-    }) => {
+    }]) => {
       if (!editableLayer) return;
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
@@ -411,7 +411,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
+    [puzzle, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
   );
 
   // Handle text tool
@@ -487,7 +487,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
+    [puzzle, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
   );
 
   // Handle BoxLine tool
@@ -543,7 +543,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, setSpecialPath, findCellId, useTopology, topology]
+    [grid, puzzle, editableLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, setSpecialPath, findCellId, useTopology, topology]
   );
 
   return {

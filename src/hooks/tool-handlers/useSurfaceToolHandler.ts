@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import { createGridReferenceMaps } from '../../utils/referenceModeMigration';
 import { prepareExclusionBase } from '../../utils/topology/legacyExclusions';
@@ -87,6 +87,18 @@ export function useSurfaceToolHandler() {
     gridFillModeRef.current = null;
     shadedInStroke.current.clear();
   }, []);
+
+  const store = usePuzzleStoreApi();
+  useEffect(() => store.subscribe((next, previous) => {
+    // Excluding cells edits the grid while the same pointer is down.
+    const editingGrid = next.activeLayer === 'grid' && previous.activeLayer === 'grid';
+    if (next.activeLayer !== previous.activeLayer || next.isPlayerMode !== previous.isPlayerMode ||
+        next.useTopology !== previous.useTopology || next.toolSettings.currentTool !== previous.toolSettings.currentTool ||
+        next.toolSettings.surfaceTarget !== previous.toolSettings.surfaceTarget ||
+        (!editingGrid && (next.grid !== previous.grid || next.topology !== previous.topology))) {
+      resetSurfaceFillModes();
+    }
+  }), [store, resetSurfaceFillModes]);
 
   const handleSurfaceTool = useCallback(
     (point: Point, isRightClick: boolean, isShiftKey: boolean = false) => {
@@ -177,7 +189,10 @@ export function useSurfaceToolHandler() {
         }
       }
     },
-    [useTopology, addVertexSurface, removeVertexSurface, toolSettings.surfaceTarget, grid, puzzle, activeLayer, editableLayer, toolSettings.currentTool, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade, topology]
+    [
+      addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings,
+      addSurface, removeSurface, findCellId, canShade, topology,
+    ]
   );
 
   /**
@@ -279,7 +294,7 @@ export function useSurfaceToolHandler() {
 
   // Handle solution area tool
   const handleSolutionAreaTool = useCallback(
-    (point: Point, _isRightClick: boolean) => {
+    (point: Point) => {
       if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
@@ -287,7 +302,7 @@ export function useSurfaceToolHandler() {
       // Toggle cell in solution area
       toggleSolutionAreaCell(cellId);
     },
-    [grid, toggleSolutionAreaCell, findCellId, editableLayer]
+    [toggleSolutionAreaCell, findCellId, editableLayer]
   );
 
   // Handle surface cycle tool (auto mode: none -> shade -> unshade -> none)
@@ -315,16 +330,7 @@ export function useSurfaceToolHandler() {
         (s) => s.cellId === cellId
       );
 
-      // Determine what action will happen
-      let willShade = false;
-      if (isRightClick) {
-        // unshade -> shade transition
-        willShade = existingSurface?.color === unshadeColor;
-      } else {
-        // none -> shade transition
-        willShade = !existingSurface;
-      }
-
+      const willShade = isRightClick ? existingSurface?.displayMode === 'dot' : !existingSurface;
       if (toolSettings.inputConstraint === 'noAdjacent' && willShade && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
@@ -356,7 +362,7 @@ export function useSurfaceToolHandler() {
         }
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade, topology]
+    [puzzle, editableLayer, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade]
   );
 
   return {
