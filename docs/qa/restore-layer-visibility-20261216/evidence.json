@@ -1,0 +1,19 @@
+{
+  "issue": 216,
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "095ccc921a63c2ae3c295085ddd12a0a509a1367",
+    "route": "/master",
+    "sha256": "b94e743186a4d109fbe01f5fddbad44d7e114a12251b8bdcd026f711f2b667f2"
+  },
+  "after": {
+    "commit": "b62c82883cd19ef9d6f83a3d9e57d1c2b0ba034b",
+    "route": "/master",
+    "sha256": "ba7eb1a8fcbb6479d5ffbfdf8fb060c7f52972ceb8ba7d993732b291868b628c"
+  }
+}

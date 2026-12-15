@@ -14,6 +14,7 @@ import {
   loadToolSettings,
   saveGridConfig,
   loadGridConfig,
+  loadLayerVisibility,
   saveUIPreferences,
   saveCanvasState,
   loadCanvasState,
@@ -30,7 +31,7 @@ const TOPOLOGY_SAVE_DEBOUNCE_MS = 1000; // Longer debounce for topology (larger 
 
 type Store = ReturnType<typeof usePuzzleStoreApi>;
 
-function restorePreferences(store: Store, initialGrid: PuzzleStore['grid']) {
+function restorePreferences(store: Store, initialGrid: PuzzleStore['grid'], layerVisibility: boolean) {
   const { setToolSettings, setCanvasState, setCurrentSchemaId, setInputMode, setValidationOverride } = store.getState();
   // Load persisted settings
   const persistedToolSettings = loadToolSettings();
@@ -42,7 +43,14 @@ function restorePreferences(store: Store, initialGrid: PuzzleStore['grid']) {
   // A child may already have loaded a complete native document. Its input
   // modes and rule settings take precedence over independent preferences.
   const documentRestored = store.getState().grid !== initialGrid;
-  if (!documentRestored) setToolSettings({ ...persistedToolSettings });
+  if (!documentRestored) {
+    setToolSettings({ ...persistedToolSettings });
+    // An external document may still be loading in the storage adapter.
+    const query = new URLSearchParams(window.location.search);
+    if (layerVisibility && !store.getState().isPlayerMode && !query.has('p') && !query.has('id')) {
+      store.setState(loadLayerVisibility());
+    }
+  }
 
   // Child components may already have restored a native document. Preferences
   // must not regenerate its graph after the document's IDs have been loaded.
@@ -97,7 +105,7 @@ function restorePreferences(store: Store, initialGrid: PuzzleStore['grid']) {
 
 // Each group has its own timer. Moving the pointer must not keep postponing
 // a zoom change or the (more expensive) serialization of an edited board.
-function watchPreferences(store: Store) {
+function watchPreferences(store: Store, layerVisibility: boolean) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   function schedule(key: string, save: () => void, delay = SAVE_DEBOUNCE_MS) {
     clearTimeout(timers.get(key));
@@ -121,8 +129,14 @@ function watchPreferences(store: Store) {
       schedule('topology', () => saveTopologyState(topology, useTopology, topologyPreset, topologyIntensity),
         TOPOLOGY_SAVE_DEBOUNCE_MS);
     }
-    if (showProblemLayer !== previous?.showProblemLayer || showAnswerLayer !== previous?.showAnswerLayer) {
-      saveUIPreferences({ showProblemLayer, showAnswerLayer });
+    // Subscribing (including StrictMode replay) must not write editor defaults.
+    if (layerVisibility && previous && !state.isPlayerMode && state.documentToken === previous.documentToken) {
+      const problemChanged = showProblemLayer !== previous.showProblemLayer;
+      const answerChanged = showAnswerLayer !== previous.showAnswerLayer;
+      if (problemChanged || answerChanged) saveUIPreferences({
+        ...(problemChanged && { showProblemLayer }),
+        ...(answerChanged && { showAnswerLayer }),
+      });
     }
     if (!previous || currentSchemaId !== previous.currentSchemaId || currentInputMode !== previous.currentInputMode ||
         validationOverrides !== previous.validationOverrides) {
@@ -140,7 +154,7 @@ function watchPreferences(store: Store) {
 
 const initialStatus = { isInitialized: false, isLocalStorageAvailable: false };
 
-function createSession(store: Store) {
+function createSession(store: Store, layerVisibility: boolean) {
   // Capture the initial reference before child effects can import a document.
   const initialGrid = store.getState().grid;
   let status = initialStatus;
@@ -149,21 +163,21 @@ function createSession(store: Store) {
     subscribe(notify: () => void) {
       if (!status.isInitialized) {
         if (!isLocalStorageAvailable()) return () => {};
-        restorePreferences(store, initialGrid);
+        restorePreferences(store, initialGrid, layerVisibility);
         status = { isInitialized: true, isLocalStorageAvailable: true };
         notify();
       }
       // React can replay a subscription. Hydrate only once, then watch the
       // values actually in the store, including a document loaded by a child.
-      return watchPreferences(store);
+      return watchPreferences(store, layerVisibility);
     },
   };
 }
 
 /** Persist preferences once per editor root, independently of render frequency. */
-export function useStoragePersistence() {
+export function useStoragePersistence({ layerVisibility = true }: { layerVisibility?: boolean } = {}) {
   const store = usePuzzleStoreApi();
-  const session = useMemo(() => createSession(store), [store]);
+  const session = useMemo(() => createSession(store, layerVisibility), [store, layerVisibility]);
   return useSyncExternalStore(session.subscribe, session.getSnapshot, () => initialStatus);
 }
 
