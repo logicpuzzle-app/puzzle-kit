@@ -27,6 +27,7 @@ export class GridTopologyBuilder {
    * Add a cell to the topology
    */
   addCell(cell: TopologyCell): this {
+    if (this.cells.has(cell.id)) throw new Error('Duplicate cell ID');
     this.cells.set(cell.id, cell);
     return this;
   }
@@ -35,6 +36,7 @@ export class GridTopologyBuilder {
    * Add a vertex to the topology
    */
   addVertex(vertex: TopologyVertex): this {
+    if (this.vertices.has(vertex.id)) throw new Error('Duplicate vertex ID');
     this.vertices.set(vertex.id, vertex);
     return this;
   }
@@ -43,6 +45,7 @@ export class GridTopologyBuilder {
    * Add an edge to the topology
    */
   addEdge(edge: TopologyEdge): this {
+    if (this.edges.has(edge.id)) throw new Error('Duplicate edge ID');
     this.edges.set(edge.id, edge);
     return this;
   }
@@ -137,16 +140,18 @@ export function buildTopologyFromCells(
     return vertexMap.get(key)!;
   };
 
-  // Edge deduplication
-  const edgeMap = new Map<string, string>(); // "v1,v2" -> edgeId
-  let edgeCounter = 0;
-
-  const getOrCreateEdge = (v1: string, v2: string): string => {
-    const key = v1 < v2 ? `${v1},${v2}` : `${v2},${v1}`;
-    if (!edgeMap.has(key)) {
-      edgeMap.set(key, `edge-${edgeCounter++}`);
-    }
-    return edgeMap.get(key)!;
+  // The persisted graph format canonicalizes unordered vertex pairs. Keep
+  // that wire representation for legacy snapshots and structural edit replay.
+  // Directional strokes separately retain their ordered, typed endpoints.
+  const edgeMap = new Map<string, { id: string; start: string; end: string }>();
+  const getOrCreateEdge = (a: string, b: string): string => {
+    const [start, end] = a < b ? [a, b] : [b, a];
+    const key = JSON.stringify([start, end]);
+    const existing = edgeMap.get(key);
+    if (existing) return existing.id;
+    const id = `edge-${edgeMap.size}`;
+    edgeMap.set(key, { id, start, end });
+    return id;
   };
 
   // First pass: collect all vertices and create cell vertex mappings
@@ -267,8 +272,7 @@ export function buildTopologyFromCells(
 
   // Create edges
   const builderVertices = builder.getVertices();
-  for (const [key, edgeId] of edgeMap) {
-    const [v1, v2] = key.split(',');
+  for (const { id: edgeId, start: v1, end: v2 } of edgeMap.values()) {
     const pos1 = vertexPositions.get(v1)!;
     const pos2 = vertexPositions.get(v2)!;
     const adjacentCells = edgeToCells.get(edgeId) || [];
