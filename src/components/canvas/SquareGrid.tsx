@@ -1,3 +1,4 @@
+import { gridCellAt } from '../../utils/gridReferences';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
@@ -22,7 +23,7 @@ function isSudokuBoldLine(
  * SquareGrid - Renders a standard square grid
  */
 export const SquareGrid: React.FC = () => {
-  const { grid } = useCanvasRenderState();
+  const { grid, useTopology } = useCanvasRenderState();
   const {
     rows,
     cols,
@@ -136,7 +137,10 @@ export const SquareGrid: React.FC = () => {
     const disabledArray = Array.isArray(disabledCells) ? disabledCells :
       (disabledCells ? Array.from(disabledCells as unknown as Set<string>) : []);
     const disabledSet = new Set(disabledArray);
-    const isDisabled = (r: number, c: number) => disabledSet.has(`cell-${r}-${c}`);
+    const isDisabled = (r: number, c: number) => {
+      const id = useTopology ? undefined : gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     const lines: React.ReactElement[] = [];
 
@@ -250,7 +254,7 @@ export const SquareGrid: React.FC = () => {
     }
 
     return <>{lines}</>;
-  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells]);
+  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells, useTopology, grid]);
 
   const gridWidth = totalCols * cellSize;
   const gridHeight = totalRows * cellSize;
@@ -329,7 +333,7 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
  * SquareGridLines - Renders only the grid lines and frame
  */
 export const SquareGridLines: React.FC = () => {
-  const { grid } = useCanvasRenderState();
+  const { grid, useTopology } = useCanvasRenderState();
   const {
     rows,
     cols,
@@ -441,7 +445,10 @@ export const SquareGridLines: React.FC = () => {
     const disabledArray = Array.isArray(disabledCells) ? disabledCells :
       (disabledCells ? Array.from(disabledCells as unknown as Set<string>) : []);
     const disabledSet = new Set(disabledArray);
-    const isDisabled = (r: number, c: number) => disabledSet.has(`cell-${r}-${c}`);
+    const isDisabled = (r: number, c: number) => {
+      const id = useTopology ? undefined : gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     const lines: React.ReactElement[] = [];
 
@@ -496,7 +503,7 @@ export const SquareGridLines: React.FC = () => {
     if (lines.length === 0) return null;
 
     return <>{lines}</>;
-  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells]);
+  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells, useTopology, grid]);
 
   return (
     <g className="square-grid-lines">

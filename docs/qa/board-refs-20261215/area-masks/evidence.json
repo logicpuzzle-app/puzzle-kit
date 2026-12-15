@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "area-masks",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": {
+      "polygons": 0,
+      "borders": 4
+    },
+    "sha256": "81d829ab6193684a6af4de5d02fa1adf3ff1ac67191153da6e4ca85c9b1c49a1"
+  },
+  "after": {
+    "commit": "aacf8ca354c2f5de37b8fdcfecddebfa27cf74fc",
+    "observed": {
+      "polygons": 3,
+      "borders": 4
+    },
+    "sha256": "69621be88f74775f2288b56c4164f72c174a75f4d745d7f2c79969bd921d39b4"
+  }
+}
