@@ -17,6 +17,9 @@
 - Preserve a known-good state with baseline tags and the spec file.
 
 ## Board IDs and References
+- Never use an ID as a position, or a position as an ID. Do not fabricate a lookup key by interpolating coordinates or a loop counter, even for a regular square grid. Resolve a position through the current board's scoped index or incidence data and use the exact key returned by that lookup.
+- For a solver or file format with numbered slots, build an explicit correspondence for that board, entity kind and operation. Reject missing or ambiguous matches. Discard results if their source board or problem changed. Never serialize a slot as a board ID.
+- When checking geometry and ID changes, vary the ID spelling independently of position, move an element while retaining its ID, collide a cell ID with a vertex ID, and exercise a missing ID that resembles a valid legacy coordinate. See the examples below in the linked contract.
 - Start with the contract's decision table: distinguish board entity IDs, annotation record IDs, coordinates, and display/external numbering. For each lookup, identify scope, unresolved behavior, and lifetime before choosing an API.
 - Follow [the board ID contract](docs/board-id-contract.md). Board entity references are opaque keys scoped to a board, reference mode, and entity kind; do not derive coordinates, kinds, adjacency, order, or array indexes from their spelling. Use the data's declared reference mode, which need not match the display mode (vertex shading always references Topology).
 - Compare IDs exactly without trimming, case folding, Unicode normalization, or numeric conversion. An ID does not prove that its target currently exists or is editable; check the scoped topology and state.
