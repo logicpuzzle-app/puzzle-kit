@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "board-export",
+  "before": {
+    "commit": "5ba34e8447316873d3c1d8a25a5fa2549eb6b06d",
+    "observed": [],
+    "sha256": "801d60f9650b4c83bdae3f674f55d28cef1048ba6e540a0c216a8b28754490cb"
+  },
+  "after": {
+    "commit": "3263de5d936958949a383edd637dd933fec27912",
+    "observed": [
+      {
+        "type": "v",
+        "row": 0,
+        "col": 1
+      }
+    ],
+    "sha256": "53b59e72601f3a605d02099420074e152162aae594b73231bf1ed636e3d31479"
+  }
+}

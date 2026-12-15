@@ -106,7 +106,6 @@ function EditApp() {
     showAdjacency,
     setShowAdjacency,
     setGrid,
-    puzzle,
     topology,
     useTopology,
     setPan,
@@ -265,7 +264,8 @@ function EditApp() {
   const handleExportPuzzlink = useCallback(async () => {
     if (!puzzlinkType) return;
     try {
-      const url = generatePuzzlinkUrl(puzzlinkType, grid, puzzle.problem);
+      const view = workerBoard(store.getState());
+      const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
       const success = await copyToClipboard(url);
       if (success) {
         showAlert({
@@ -287,7 +287,7 @@ function EditApp() {
         variant: 'error',
       });
     }
-  }, [grid, puzzlinkType, puzzle.problem, showAlert, t]);
+  }, [store, puzzlinkType, showAlert, t]);
 
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
   const { centerBoard } = useBoardCentering({
