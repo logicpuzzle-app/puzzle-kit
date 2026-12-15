@@ -127,24 +127,24 @@ interface PenpaMode {
 /**
  * Decode base64 to Uint8Array (works in both browser and Node.js)
  */
-function base64ToBytes(base64: string): Uint8Array {
-  // URLSearchParams may decode '+' as space; undo that, and strip other whitespace.
-  const normalized = base64.replace(/ /g, '+').replace(/[\r\n\t]/g, '');
+function base64ToBytes(encoded: string): Uint8Array {
+  // Normalize URL-safe input and form-decoded '+' before computing padding.
+  const value = encoded.replace(/ /g, '+').replace(/[\r\n\t]/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  const base64 = value.padEnd(Math.ceil(value.length / 4) * 4, '=');
 
-  // First try using Buffer (Node.js)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const globalObj = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : {}) as any;
-  if (globalObj.Buffer) {
-    return new Uint8Array(globalObj.Buffer.from(normalized, 'base64'));
+  // Browser bundles may expose an incomplete Buffer shim. Prefer the web API.
+  if (typeof atob === 'function') {
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
   }
 
-  // Fall back to atob (browser)
-  const binary = atob(normalized);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+  const { Buffer } = globalThis as { Buffer?: { from?: (text: string, encoding: 'base64') => Uint8Array } };
+  if (typeof Buffer?.from !== 'function') throw new Error('No Base64 decoder available');
+  return new Uint8Array(Buffer.from(base64, 'base64'));
 }
 
 /**
@@ -153,14 +153,7 @@ function base64ToBytes(base64: string): Uint8Array {
  */
 function decodePenpaUrl(encoded: string): string | null {
   try {
-    // Convert URL-safe base64 to standard base64
-    let base64 = encoded.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
-    while (base64.length % 4) {
-      base64 += '=';
-    }
-
-    // Decode base64 to binary
-    const bytes = base64ToBytes(base64);
+    const bytes = base64ToBytes(encoded);
 
     // Try Raw Inflate (no zlib header) - this is what Penpa uses
     try {
