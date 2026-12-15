@@ -1,0 +1,17 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "fixture": "penpa-battleships.url.txt",
+  "normal": true,
+  "partial": false,
+  "message": "パズルのインポートに失敗しました",
+  "counts": {
+    "problem": 0,
+    "answer": 0
+  },
+  "errors": [],
+  "sha256": "d41409e2c42a1d0cb0ddef5db8ccdcfb51676ee006eec1a6f2caf5c6a3037022"
+}
