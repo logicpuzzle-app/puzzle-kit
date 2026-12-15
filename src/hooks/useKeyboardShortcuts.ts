@@ -1,7 +1,8 @@
 import { useEffect, useCallback } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
 import { getEditableDataLayer } from '../utils/editPolicy';
-import { getCellId, getCellIndexById } from '../utils/gridUtils';
+import { gridCellAt } from '../utils/gridReferences';
+import { getCellIndexById } from '../utils/gridUtils';
 import { resolveBoardPoint } from '../utils/lineReferences';
 import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
 
@@ -104,10 +105,10 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
             const { row, col } = index;
             const newRow = Math.max(0, Math.min(grid.rows - 1, row + dRow));
             const newCol = Math.max(0, Math.min(grid.cols - 1, col + dCol));
-            newCellId = getCellId(newRow, newCol, grid.gridType);
+            newCellId = gridCellAt(grid, newRow, newCol) ?? null;
           }
         } else {
-          newCellId = getCellId(0, 0, grid.gridType);
+          newCellId = gridCellAt(grid, 0, 0) ?? null;
         }
       }
 
