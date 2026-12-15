@@ -1,0 +1,249 @@
+{
+  "issue": 194,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/store/slices/cursorSlice.ts",
+    "src/store/slices/elements/helpers/actions.ts",
+    "src/store/slices/elements/helpers/lines.test.ts",
+    "src/store/slices/elements/helpers/lines.ts",
+    "src/store/slices/elementsSlice.ts",
+    "src/store/slices/grid/cellOperations.ts",
+    "src/store/slices/gridSlice.ts",
+    "src/store/slices/layerSlice.ts",
+    "src/store/slices/puzzleIOSlice.ts",
+    "src/store/slices/trialSlice.ts",
+    "src/test/litsIdentity.test.ts",
+    "src/utils/lineOverlap.ts",
+    "src/utils/lineUtils.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/store/slices/cursorSlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 11,
+            "column": 25,
+            "severity": 2,
+            "message": "'LayerType' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/elements/helpers/actions.ts",
+        "diagnostics": [
+          {
+            "ruleId": "prefer-const",
+            "line": 460,
+            "column": 7,
+            "severity": 2,
+            "message": "'newLines' is never reassigned. Use 'const' instead."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/elements/helpers/lines.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/elements/helpers/lines.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 12,
+            "column": 3,
+            "severity": 2,
+            "message": "'pointsMatch' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 51,
+            "column": 3,
+            "severity": 2,
+            "message": "'hasUndefinedArrowDirection' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/elementsSlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 1128,
+            "column": 15,
+            "severity": 2,
+            "message": "'roomMap' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/grid/cellOperations.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 77,
+            "column": 3,
+            "severity": 2,
+            "message": "'skipTopologyRegeneration' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/gridSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/layerSlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 6,
+            "column": 10,
+            "severity": 2,
+            "message": "'getToolForInputMode' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/puzzleIOSlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 6,
+            "column": 27,
+            "severity": 2,
+            "message": "'GridType' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 6,
+            "column": 37,
+            "severity": 2,
+            "message": "'IsometricFace' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 6,
+            "column": 52,
+            "severity": 2,
+            "message": "'IsometricView' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/trialSlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 9,
+            "column": 10,
+            "severity": 2,
+            "message": "'createEmptyElements' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/test/litsIdentity.test.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 147,
+            "column": 27,
+            "severity": 2,
+            "message": "'_target' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/lineOverlap.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 52,
+            "column": 19,
+            "severity": 2,
+            "message": "'_edgeId' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/lineUtils.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 9,
+            "column": 41,
+            "severity": 2,
+            "message": "'DataLayerType' is defined but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 14,
+    "warnings": 0,
+    "sha256": "0028f7c4eb0f6c5436b16f41365eb34f2fe8567ac3443c3cc370e9c40b865be0"
+  },
+  "after": {
+    "commit": "ded32327dbd1a11041cda5ab6c308785eef3e369",
+    "entries": [
+      {
+        "file": "src/store/slices/cursorSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/elements/helpers/actions.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/elements/helpers/lines.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/elements/helpers/lines.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/elementsSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/grid/cellOperations.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/gridSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/layerSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/puzzleIOSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/trialSlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/litsIdentity.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/lineOverlap.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/lineUtils.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "ba01e48e0fb8317f45a8fd6f0b19ecf6a05cde23a2f5d4a62616de60a0b8abc5"
+  },
+  "browser": "159.0.8154.59"
+}
