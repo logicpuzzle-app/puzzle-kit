@@ -14,3 +14,6 @@ export { addCondition, constraintLabel, interfaceKey, joinCandidates, joinSets, 
 export type { DrawingHint } from '../rule-kit/catalog.js';
 export { drawingTools, manualSet } from '../rule-kit/manual.js';
 export type { DrawingSet, DrawingTool } from '../rule-kit/manual.js';
+export { putVariant, removeVariant, readRuleVariants, readVariantTrees, readVariantFile,
+  variantBranches, variantSubtree, variantDraft, variantFile } from '../rule-kit/variants.js';
+export type { RuleVariant, VariantTree, VariantFile } from '../rule-kit/variants.js';

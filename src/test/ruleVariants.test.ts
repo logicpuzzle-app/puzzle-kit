@@ -1,0 +1,84 @@
+import { expect, it } from 'vitest';
+import {
+  putVariant, readRuleVariants, readVariantFile, readVariantTrees, removeVariant, variantBranches,
+  variantDraft, variantFile, variantSubtree, type RuleVariant,
+} from '../rule-kit/variants';
+import { checkVariantLinks, variantParents, variantRecords } from '../rules/variantStore';
+import type { RuleRow, RuleSnapshot } from '../rules/database';
+
+const root = 'rule-0008';
+const group: RuleVariant = { id: 'rv-group', name: 'Group', group: true };
+const a: RuleVariant = { id: 'rv-a', parentId: group.id, name: 'First', ja: '規則', target: 'kit', examples: [2, 3] };
+const b: RuleVariant = { id: 'rv-b', name: 'Next', parentId: a.id, constraints: [
+  { type: 'action', action: 'shade' }, { type: 'output', layer: 'shade' },
+  { type: 'rule', rule: { type: 'connected', color: 'black' } },
+] };
+const tree = { root, nodes: [group, a, b] };
+
+it('moves and removes only valid branches without changing the source', () => {
+  const indexed = variantBranches(tree.nodes);
+  expect(indexed.get(a.id)).toEqual([b]);
+  expect([...variantSubtree(tree.nodes, group.id)]).toEqual([group.id, a.id, b.id]);
+  expect(() => putVariant(tree, { ...group, parentId: b.id })).toThrow('cycle');
+  expect(() => removeVariant(tree, a.id)).toThrow('hasChildren');
+  const moved = putVariant(tree, { ...b, parentId: group.id });
+  expect(removeVariant(moved, a.id).nodes.map(n => n.id)).toEqual([group.id, b.id]);
+  expect(tree.nodes[2].parentId).toEqual(a.id);
+});
+
+it('allows typed custom sets and same-root examples, and rejects ambiguous or incomplete imports', () => {
+  const file = variantFile(tree, [group]);
+  const copy = readVariantFile(JSON.parse(JSON.stringify(file)), root);
+  expect(copy).toEqual(file);
+  expect(variantDraft(copy, tree, [group])).toEqual(tree);
+  expect(() => variantDraft(copy, tree, [])).toThrow('stale');
+  expect(() => readVariantFile({ ...file, version: 2 }, root)).toThrow();
+  expect(() => readVariantFile({ ...file, payload: 0 }, root)).toThrow();
+  expect(() => readVariantFile(file, 'rule-0001')).toThrow();
+  expect(() => readVariantTrees([tree, tree])).toThrow();
+  expect(readRuleVariants([group, { ...a, target: root }], root)).toHaveLength(2);
+  for (const v of [[a], [group, group], [{ ...group, target: 'kit' }],
+    [group, { ...a, target: root, examples: undefined }], [group, { ...a, examples: [0] }],
+    [group, { ...a, examples: [1, 1] }], [group, { ...a, target: 'a/b' }],
+    [group, { ...a, script: 'payload' }], [group, a, { ...b, constraints: [{ type: 'eval' }] }],
+    [group, a, { ...b, target: 'kit' }], [group, { ...a, parentId: a.id }],
+    Array.from({length: 33}, (_, i) => ({id: 'rv-' + i, name: 'branch', ...(i && { parentId: 'rv-' + (i-1) })})),
+  ]) expect(() => readRuleVariants(v, root)).toThrow();
+});
+
+const row = (key: string, id: string): RuleRow => ({ key, id, doc: null, binding: null, changes: [] });
+const snapshot = (approved?: RuleVariant[]) => ({
+  source: 'engine',
+  runtime: { variantTrees: [tree] },
+  rows: [
+    { ...row('alias', 'alias'), program: { collection: { recordId: root } } },
+    { ...row(root, 'base'), doc: { record: { ruleVariants: approved } } },
+    { ...row('rule-0009', 'kit'), program: { examples: { base: 2, variants: 1 } } },
+  ],
+}) as unknown as RuleSnapshot;
+
+it('an alias and a DB record have one editable tree, including intentional removals and stale drafts', () => {
+  const fresh = variantRecords(snapshot(), []);
+  expect(fresh.rows.map(r => r.variantCount)).toEqual([2, 2, 0]);
+  expect(variantParents(fresh.records, fresh.rows[2])).toEqual([{ root, node: a }]);
+  expect(variantRecords(snapshot([]), []).records.get(root)?.nodes).toEqual([]);
+  const draft = variantFile(tree, []);
+  const saved = variantRecords(snapshot(), [draft]).records.get(root)!;
+  expect(saved.origin).toBe('draft');
+  expect(variantFile(saved, [])).toEqual(draft);
+  const conflict = variantRecords(snapshot([group]), [draft]).records.get(root)!;
+  expect(conflict.stale).toBe(true);
+  expect(conflict.nodes).toEqual([group]);
+  expect(conflict.draft).toEqual(draft);
+});
+
+it('rejects cycles through aliases and out-of-range examples while allowing external packs', () => {
+  const { rows, records } = variantRecords(snapshot(), []);
+  const n = { id: 'rv-next', name: 'other' };
+  expect(() => checkVariantLinks(records, rows,
+    { root: 'rule-0009', nodes: [{ ...n, target: 'alias' }] })).toThrow('cycle');
+  expect(() => checkVariantLinks(records, rows,
+    { root, nodes: [{ ...n, target: 'kit', examples: [4] }] })).toThrow('examples');
+  expect(() => checkVariantLinks(records, rows,
+    { root, nodes: [{ ...n, target: 'uninstalled' }] })).not.toThrow();
+});

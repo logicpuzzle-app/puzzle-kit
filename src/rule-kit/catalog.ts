@@ -1,3 +1,4 @@
+import { readRuleVariants, type RuleVariant } from './variants.js';
 import { constraintSetKey, readConstraints, type Constraint, type RulePredicate } from './sets.js';
 
 /** The portable subset of puzzle-engine's rules.mjs JSON documents. */
@@ -27,6 +28,7 @@ function readDrawing(value: unknown): DrawingHint | undefined {
 }
 
 export interface RuleRecord {
+  ruleVariants?: RuleVariant[];
   drawing?: DrawingHint;
   id: string;
   name: string;
@@ -170,7 +172,8 @@ function readRecord(value: unknown, recordId: string | undefined, elements: Rule
       refs[lang] = lines.map(line => readRefs(line, byRef));
     }
   }
-  return { id: recordId, name, ja, en, fetchedAt, corpusHash, schemaVersion, refs, drawing: readDrawing(value.drawing) };
+  const ruleVariants = value.ruleVariants === undefined ? undefined : readRuleVariants(value.ruleVariants, recordId);
+  return { id: recordId, name, ja, en, fetchedAt, corpusHash, schemaVersion, refs, drawing: readDrawing(value.drawing), ruleVariants };
 }
 
 function readProgram(input: unknown, tools: string[], layers: string[], elements: RuleElement[]) {

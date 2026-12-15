@@ -9,6 +9,8 @@ export interface RuleRow {
   doc: RuleDocument | null;
   changes: RuleKitChange[];
   program?: InstalledProgram;
+  variantRoot?: string;
+  variantCount?: number;
 }
 
 export interface RuleSnapshot {
@@ -118,6 +120,7 @@ export const filters = {
   kit: (row: RuleRow) => !!row.program || !!row.binding,
   program: (row: RuleRow) => !!row.program,
   tapa: (row: RuleRow) => !!row.program?.collection,
+  withVariants: (row: RuleRow) => !!row.variantCount,
   builtin: (row: RuleRow) => !!row.binding,
   solver: (row: RuleRow) => !!row.program || !!row.binding?.solver,
   changes: (row: RuleRow) => !!row.changes.length,

@@ -1,3 +1,4 @@
+import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
 import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
 import { ConstraintIndex, type Constraint, type NamedConstraintSet } from './sets.js';
@@ -26,6 +27,7 @@ export interface InstalledProgram extends NamedConstraintSet {
   collection?: CollectionEntry;
 }
 export interface RuleRuntime {
+  variantTrees: VariantTree[];
   programs: InstalledProgram[];
   index: ConstraintIndex<InstalledProgram>;
   adapters: RuleAdapters;
@@ -66,10 +68,17 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     return program;
   });
   if (total !== data.examples) throw Error('Invalid rule data (runtime.count)');
-  return createRuntime(programs, host);
+  const trees = readVariantTrees(data.variantTrees ?? []);
+  for (const tree of trees) for (const node of tree.nodes) {
+    if (!node.target) continue;
+    const preset = programs.find(p => p.doc.id === node.target || p.doc.key === node.target);
+    if (!preset || node.examples?.some(n => n > preset.examples.base + preset.examples.variants))
+      throw Error('Invalid rule data (runtime.variant)');
+  }
+  return createRuntime(programs, host, trees);
 }
 
-function createRuntime(programs: InstalledProgram[], host: RuleHost): RuleRuntime {
+function createRuntime(programs: InstalledProgram[], host: RuleHost, variantTrees: VariantTree[]): RuleRuntime {
   const index = new ConstraintIndex<InstalledProgram>();
   const names = new Set<string>();
   for (const program of programs) {
@@ -77,11 +86,11 @@ function createRuntime(programs: InstalledProgram[], host: RuleHost): RuleRuntim
     names.add(program.doc.key);
     index.register(program.constraints, program);
   }
-  return { programs, index, adapters: createRuleAdapters(programs.map(p => p.doc), host) };
+  return { programs, variantTrees, index, adapters: createRuleAdapters(programs.map(p => p.doc), host) };
 }
 
 export function combineRuleRuntimes(parts: RuleRuntime[], host: RuleHost): RuleRuntime {
-  return parts.length === 1 ? parts[0] : createRuntime(parts.flatMap(r => r.programs), host);
+  return parts.length === 1 ? parts[0] : createRuntime(parts.flatMap(r => r.programs), host, readVariantTrees(parts.flatMap(r => r.variantTrees)));
 }
 
 export type BoardStage = 'problem' | 'answer' | 'evaluation';
