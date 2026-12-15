@@ -1,15 +1,15 @@
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
+import { useDraftValue } from '../../../../hooks/useDraftValue';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../../store/puzzleStoreContext';
 import { normalizeBoardRotation } from '../../../../utils/boardLayout';
 
 export function BoardRotationControl() {
   const { t } = useTranslation();
-  const { grid, setBoardRotation } = usePuzzleStore();
+  const { documentToken, grid, setBoardRotation } = usePuzzleStore();
   const angle = normalizeBoardRotation(grid.boardRotation);
-  const [draft, setDraft] = useState(String(angle));
+  const [draft, setDraft] = useDraftValue(String(angle), documentToken);
   const id = useId();
-  useEffect(() => setDraft(String(angle)), [angle]);
   const valid = draft.trim() !== '' && Number.isFinite(Number(draft));
   const apply = () => {
     if (!valid) return;
