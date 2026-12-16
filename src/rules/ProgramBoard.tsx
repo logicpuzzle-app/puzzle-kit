@@ -1,3 +1,5 @@
+import { clueLabel } from '../rule-kit/answerControls';
+import { drawingTools } from '../rule-kit/manual';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
 import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryAppearance, boundaryClues } from '../rule-kit/edgeClues';
@@ -53,13 +55,6 @@ function GroupQuota({ session }: Props) {
       {Array.from({ length: 144 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
     </select>
   </label>;
-}
-
-function chooseStar(store: ProgramSession['store'], excluded: boolean) {
-  const state = store.getState();
-  state.setToolSettings({ color: '#000000', overrideSymbolType: excluded ? 'cross' : 'star-filled',
-    symbolGridPoints: ['cell'], symbolSize: excluded ? 'medium' : 'large', symbolRotation: 0 });
-  state.setTool(excluded ? 'symbol-cross' : 'symbol-star', 'symbol');
 }
 
 function borderSettings(clue?: BoundaryClue) {
@@ -144,7 +139,7 @@ function ClueTools({ session }: Props) {
     </button>}
     {plan.areaArrow && <AreaArrowTools session={session} />}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}
+      {t(clueLabel(plan.number))}
     </button>}
     {plan.fixed.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
@@ -162,25 +157,27 @@ function ClueTools({ session }: Props) {
 
 type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError';
 
+type Choice = ProgramSession['controls']['choices'][number];
+
+function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
+  const state = store.getState();
+  if (state.activeLayer !== 'answer') return;
+  const [tool, category] = drawingTools[choice.kind];
+  state.setToolSettings(choice.settings);
+  state.setTool(tool, category);
+}
+
 function AnswerTools({ session }: Props) {
   const { t } = useTranslation();
   const { store: useBoard, program } = session;
   const current = useBoard(s => s.toolSettings.currentTool);
   const [message, setMessage] = useState<Result>();
   const pending = useRef<AbortController | null>(null);
-  // Follow Kit's shading palette so black borders remain visible over filled cells.
-  const stars = session.plan.answer === 'star';
-  const digits = session.plan.answer === 'number';
-  const ink = session.plan.region ? '#444444' : '#000000';
+  const { choices, hint } = session.controls;
   useEffect(() => {
-    const state = useBoard.getState();
-    if (state.activeLayer !== 'answer') return;
-    if (digits) {
-      state.setToolSettings({ color: '#1155aa', numberPosition: 'center', numberInputMode: 'number' });
-      state.setTool('number-normal', 'number');
-    } else if (stars) chooseStar(useBoard, state.toolSettings.currentTool === 'symbol-cross');
-    else state.setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
-  }, [useBoard, ink, stars, digits]);
+    const tool = useBoard.getState().toolSettings.currentTool;
+    chooseAnswer(useBoard, choices.find(c => drawingTools[c.kind][0] === tool) ?? choices[0]);
+  }, [useBoard, choices]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
@@ -190,11 +187,6 @@ function AnswerTools({ session }: Props) {
     return () => { unsubscribe(); pending.current?.abort(); };
   }, [useBoard]);
 
-  function choose(dot: boolean) {
-    const state = useBoard.getState();
-    state.setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
-    state.setTool(dot ? 'surface-dot' : 'surface-fill', 'surface');
-  }
   async function check(op: CheckMode) {
     pending.current?.abort();
     const controller = new AbortController();
@@ -213,28 +205,23 @@ function AnswerTools({ session }: Props) {
 
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.clusterSize && <GroupQuota session={session} />}
-    {digits ? <NumberInputPanel inline /> : stars ? <>
-      <button type="button" className="btn-office" aria-pressed={current === 'symbol-star'} onClick={() => chooseStar(useBoard, false)}>
-        <Star size={14} fill="currentColor" />{t('ruleDb.draw.star')}
-      </button>
-      <button type="button" className="btn-office" aria-pressed={current === 'symbol-cross'} onClick={() => chooseStar(useBoard, true)}>
-        <X size={14} />{t('ruleDb.noStar')}
-      </button>
-    </> : <>
-      <button type="button" className="btn-office" aria-pressed={current === 'surface-fill'} onClick={() => choose(false)}>
-        <Square size={13} fill="currentColor" />{t('ruleDb.ink')}
-      </button>
-      <button type="button" className="btn-office" aria-pressed={current === 'surface-dot'} onClick={() => choose(true)}>
-        <Circle size={7} fill="currentColor" />{t('ruleDb.whiteDot')}
-      </button>
-    </>}
+    {choices.map(choice => choice.kind === 'number'
+      ? <NumberInputPanel inline key={choice.kind} />
+      : <button type="button" key={choice.kind} className="btn-office"
+        aria-pressed={current === drawingTools[choice.kind][0]} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
+        {choice.kind === 'cross' && <X size={14} />}
+        {choice.kind === 'shade' && <Square size={13} fill="currentColor" />}
+        {choice.kind === 'dot' && <Circle size={7} fill="currentColor" />}
+        {t(choice.label)}
+      </button>)}
     <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>
       {t('ruleDb.partial')}
     </button>
     <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
-    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? (digits ? 'fillNumbers' : stars ? 'blankStar' : 'blankWhite')))}</span>
+    <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
   </div>;
 }
 

@@ -2,15 +2,9 @@ import { test, expect } from './fixtures';
 import { openBoardExample } from './rule-board-example';
 
 test('a room divider can start on the outer half of a frame stroke without marking the perimeter', async ({ page }, info) => {
-  const { button, cell, mode, verify, point } = await openBoardExample(page, info, 'room-values.json', 'region');
+  const { button, cell, mode, verify, stroke } = await openBoardExample(page, info, 'room-values.json', 'region');
   const edges = page.locator('#puzzle-canvas .line-layer-problem path:not([stroke-opacity])');
   const key = (name: string) => page.locator('.rule-board-tools').getByRole('button', { name, exact: true });
-  const stroke = async (r: number, c: number, y: number, x: number) => {
-    await page.mouse.move(...await point(r, c));
-    await page.mouse.down();
-    await page.mouse.move(...await point(y, x), { steps: 24 });
-    await page.mouse.up();
-  };
   await mode('Editor');
   await button('Region borders').click();
   await expect(edges).toHaveCount(2);

@@ -1,3 +1,4 @@
+import { answerControls, clueLabel } from '../rule-kit/answerControls';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil, Play, SlidersHorizontal } from 'lucide-react';
@@ -172,11 +173,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           {cs.map((constraint, i) => {
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
-            const label = tool ? t(tool === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool, tool) :
-              constraint.type === 'action' && constraint.action === 'number' ? t('ruleDb.draw.number') :
-              constraint.type === 'action' && constraint.action === 'star' ?
-                [t('ruleDb.draw.star'), t('ruleDb.noStar')].join(' / ') :
-                [t('ruleDb.ink'), t('ruleDb.whiteDot')].join(' / ');
+            const label = tool ? t(clueLabel(tool), tool) :
+              answerControls(row.board!).choices.map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
               data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, memberRefs[i])}>

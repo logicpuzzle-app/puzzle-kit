@@ -11,6 +11,7 @@ import { isBlackSurface } from '../constraints/helpers/lattice';
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
+  ['wall-number', [0, 4]],
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 

@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/shading-set.json';
+import rectangles from '../../e2e/fixtures/rectangle-sides.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
@@ -126,6 +127,15 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   };
   expect(atVertex(state)).toEqual([2, null, null, null, null, null, null, null, null]);
   expect(atVertex({ ...state, topology: moved })).toEqual([null, null, null, null, null, null, 2, null, null]);
+  const rectangle = readRuleRuntime(rectangles, puzzleKitHost).programs[0].constraints;
+  const divider = (source: typeof state) => {
+    const marks = createEmptyElements();
+    marks.lines.stroke = { id: 'stroke', layer: 'answer', lineTarget: 'edge', edgeId: 'border / 1',
+      from: 'c', fromType: 'vertex', to: 'a', toType: 'vertex', style: 'solid', thickness: 'normal', color: '#1155aa' };
+    return programRequest(rectangle, { ...source, puzzle: { ...source.puzzle, answer: marks } }, 'judge').state;
+  };
+  expect(divider(state)).toEqual({ border: [1, 0, 0, 0] });
+  expect(divider({ ...state, topology: moved })).toEqual({ border: [0, 1, 0, 0] });
   const current = programRequest(constraints, { ...state, topology: moved }, 'check');
   expect(current.state.shade).toEqual([0, null, 1, null]);
   expect(current.puzzle.cells).toEqual([null, null, null, 2]);
@@ -147,7 +157,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0, digits = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0, digits = 0, paths = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -164,7 +174,12 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const cellId = board!.cell(0, 0)!.id;
     const changedAnswer = structuredClone(answer);
-    if (program.board.answer === 'number') {
+    if (program.board.answer === 'path') {
+      const [line] = Object.values(answer.lines);
+      expect(line, name).toBeDefined();
+      delete changedAnswer.lines[line.id];
+      paths++;
+    } else if (program.board.answer === 'number') {
       const [placed] = Object.values(answer.numbers);
       expect(placed, name).toBeDefined();
       delete changedAnswer.numbers[placed.id];
@@ -196,5 +211,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
   expect(digits).toBeGreaterThanOrEqual(1);
-  expect(count).toBeGreaterThanOrEqual(40);
+  expect(paths).toBeGreaterThanOrEqual(1);
+  expect(count).toBeGreaterThanOrEqual(41);
 }, 120000);

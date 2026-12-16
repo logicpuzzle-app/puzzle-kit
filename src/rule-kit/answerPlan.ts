@@ -1,7 +1,19 @@
 import type { NumberSpec } from '../constraints/helpers/numberDomain';
 import type { Constraint, RulePredicate } from './sets';
 
-export type AnswerPlan = { answer: 'shade' | 'star' } | { answer: 'number'; digits: NumberSpec };
+export type AnswerPlan =
+  | { answer: 'shade' | 'star' }
+  | { answer: 'number'; digits: NumberSpec }
+  | { answer: 'path'; path: 'border' };
+
+function rectangleTools(tools: string[], rules: RulePredicate[]) {
+  if (rules.length !== 1 || rules[0].type !== 'rectangleClue') return false;
+  switch (rules[0].measure) {
+    case 'sides': return tools.includes('wall-number') && tools.every(t => t === 'wall-number' || t === 'question');
+    case 'area': return tools.length === 1 && tools.includes('number');
+    default: return false;
+  }
+}
 
 function digitSpec(rules: RulePredicate[], tools: string[]): NumberSpec | undefined {
   const ranges = rules.filter(r => r.type === 'numberRange');
@@ -24,6 +36,9 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
   const [answer] = actions;
   const [layer] = layers;
+  if (answer === 'rectangles' && layer === 'border' && rectangleTools(tools, rules))
+    return { answer: 'path', path: layer };
+  if (tools.includes('wall-number') || rules.some(r => r.type === 'rectangleClue')) return;
   if (answer === 'number' && layer === 'value') {
     const digits = digitSpec(rules, tools);
     if (digits) return { answer, digits };

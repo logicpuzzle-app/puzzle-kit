@@ -226,5 +226,5 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     return status === 'unique' ? { success: true, status: 'solved', solutionCount: 1, answer }
       : { success: false, status: 'multiple', partialAnswer: answer };
   }
-  return { request: { op: 'analyze', constraints, puzzle }, result, limits };
+  return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits };
 }
