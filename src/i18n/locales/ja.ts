@@ -296,6 +296,7 @@ export const ja = {
   'ruleDb.openDatabase': 'ルールDBで開く',
   'ruleDb.invalidClue': 'ヒントの数字と並びを確認してください。',
   'ruleDb.clueEntries': '数字や記号（カンマ区切り）',
+  'grid.removedClues': 'この大きさに収まらない盤外ヒントを{{count}}個削除します。',
   'grid.chooseSize': '盤面の大きさを選んでください。',
   'ruleDb.writtenExample': '表記を確認してください（例 {{example}}）。',
   'ruleDb.written.clue-arithmetic': '計算記号と値',

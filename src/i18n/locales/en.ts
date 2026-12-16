@@ -296,6 +296,8 @@ export const en = {
   'ruleDb.openDatabase': 'Open in rules database',
   'ruleDb.invalidClue': 'Check the numbers and their order.',
   'ruleDb.clueEntries': 'Numbers or symbols, separated by commas',
+  'grid.removedClues_one': 'This size removes one outside clue that no longer fits.',
+  'grid.removedClues_other': 'This size removes {{count}} outside clues that no longer fit.',
   'grid.chooseSize': 'Choose a board size.',
   'ruleDb.writtenExample': 'Check the format (e.g. {{example}}).',
   'ruleDb.written.clue-arithmetic': 'Operator and value',
