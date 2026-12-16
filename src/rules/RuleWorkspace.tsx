@@ -44,7 +44,7 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
     state.setActiveLayer(mode === 'edit' ? 'problem' : 'answer');
   }
   return (
-    <div className="rule-workspace">
+    <div className="rule-workspace rule-canvas-workspace">
       <div className="rule-workspace-bar">
         <button type="button" className="btn-office" disabled={solving} onClick={() => switchMode()}>
           <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}

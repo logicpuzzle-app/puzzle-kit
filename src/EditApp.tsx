@@ -13,7 +13,7 @@ import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
 import { LocalPuzzleSession } from './components/LocalPuzzleSession';
-import { useBoardCentering } from './hooks/useBoardCentering';
+import { useBoardViewport } from './hooks/useBoardViewport';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 import { useImportFromUrl } from './hooks/useImportFromUrl';
@@ -110,8 +110,6 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     setGrid,
     topology,
     useTopology,
-    setPan,
-    setZoom,
     showAnswerLayer,
     toggleAnswerLayer,
     showProblemLayer,
@@ -217,34 +215,12 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     }
   }, [store, puzzlinkType, showAlert, t]);
 
-  const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
-  const { centerBoard } = useBoardCentering({
-    canvasWrapperRef,
-    grid,
-    topology,
-    useTopology,
-    setPan,
-    setZoom,
-    getCurrentZoom,
-  });
-
-  useEffect(() => {
-    centerBoard(true);
-  }, [centerBoard]);
-
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
   });
 
-  useEffect(() => {
-    if (!showNumberPad) return;
-    const handleResize = () => {
-      centerBoard(false);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [centerBoard, showNumberPad]);
+  useBoardViewport(canvasWrapperRef, temporary, showNumberPad);
 
   const editMenus = useMemo<EditMenu[]>(() => [
     {

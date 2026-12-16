@@ -254,6 +254,28 @@
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
 .manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
 .manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
+/* Short canvases need space for the board even while the guide is open. */
+@media (max-height: 700px) {
+  .rule-canvas-workspace .manual-review { max-height: 22dvh; }
+  .rule-canvas-workspace .manual-review summary { @apply sticky top-0 bg-white py-1; }
+  .rule-canvas-workspace .manual-review ol { @apply py-1; }
+  .rule-canvas-workspace .rule-player-actions { @apply gap-1; }
+  .rule-canvas-workspace .rule-player-actions button { @apply min-h-7 px-1.5 py-0.5 text-xs; }
+  .rule-canvas-workspace .rule-board-tools { @apply gap-1; }
+  .rule-canvas-workspace .rule-board-tools button { @apply min-h-7 px-1.5; }
+  .rule-canvas-workspace .rule-board-tools [role="status"] { text-align: center; }
+  .rule-canvas-workspace .rule-app-menu + div:empty { display: none; }
+  .rule-canvas-workspace .rule-workspace-bar { @apply gap-1 py-1; }
+  .rule-canvas-workspace .rule-workspace-bar strong { overflow-wrap: anywhere; }
+}
+@media (min-width: 660px) and (max-height: 540px) {
+  .rule-canvas-workspace:has(> .manual-review[open]) {
+    display: grid;
+    grid-template: auto minmax(0,1fr) / minmax(14rem,34%) minmax(0,1fr);
+  }
+  .rule-canvas-workspace:has(> .manual-review[open]) > .rule-workspace-bar { grid-column: 1 / -1; }
+  .rule-canvas-workspace > .manual-review[open] { max-height: none; @apply border-r; }
+}
 .manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }
 .manual-review p { @apply px-4 text-xs text-office-text-secondary; }
 .manual-review ol { @apply mx-auto max-w-5xl list-decimal py-3 pl-8 pr-4; }
