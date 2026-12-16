@@ -40,9 +40,29 @@ jobs:
       - name: Library build
         if: ${{ !cancelled() }}
         run: npm run build:lib
+      - name: Preserve QA recordings and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/check/
+          retention-days: 30
+          if-no-files-found: warn
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
       - name: Production build
         id: build
-        if: ${{ !cancelled() }}
         run: npm run build
       - name: Production Chromium smoke
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -51,7 +71,7 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: qa-${{ github.run_id }}-${{ github.run_attempt }}
+          name: qa-production-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/check/
           retention-days: 30
           if-no-files-found: warn
