@@ -5,8 +5,8 @@ import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { clueText, fixedAppearance, fixedClue } from './boardPlan';
-import { lattice, borders, pair } from '../constraints/helpers/lattice';
-import { orderedAdjacencies } from './nativeProgram';
+import { lattice, borders } from '../constraints/helpers/lattice';
+import { lineLayout } from './lineSlots';
 import { drawingTools, type DrawingSet } from './manual';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import type { ConstraintSchema } from '../constraints/types';
@@ -186,15 +186,14 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const boundaries = sample.edgeClues ?? sample.borders;
     if (boundaries) {
       const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
-      const slots = orderedAdjacencies(board.rows);
-      if (!walls || slots.length !== boundaries.length) throw Error('Invalid room geometry');
+      if (!walls) throw Error('Invalid room geometry');
+      const slots = lineLayout({ ...state, referenceMode }, board.rows, walls).slots('border');
+      if (slots.length !== boundaries.length) throw Error('Invalid room geometry');
       // The file describes divisions between cells. Resolve the actual shared
       // edge including both vertex references before drawing any boundaries.
       const segments = boundaries.flatMap((marked, i) => {
         if (!marked) return [];
-        const [a, b] = slots[i];
-        const edge = walls.between.get(pair(a, b));
-        if (!edge) throw Error('Unresolved room boundary');
+        const { edge } = slots[i];
         return [{ edge, clue: typeof marked === 'string' ? marked : undefined }];
       });
       for (const { edge, clue } of segments) {

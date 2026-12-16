@@ -5,10 +5,10 @@ import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { generateId } from '../utils/idGenerator';
-import { isVertexTool, projectVertexClues, vertexRows } from './vertexClues';
+import { isVertexTool, projectVertexClues } from './vertexClues';
 import { arrowCounts } from '../constraints/helpers/arrowCounts';
 import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/helpers/lattice';
-import type { LitsEdge } from '../constraints/helpers/litsBorders';
+import { lineLayout, type LineSlot } from './lineSlots';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
@@ -16,7 +16,6 @@ import { fixedShade, grayClueColor, boardPlan, requiresWhiteClue, validateBoardI
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
-type Edge = [string, string];
 export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
@@ -51,38 +50,6 @@ export function nativeShape(constraints: readonly Constraint[]) {
   return outputs.size ? { tools, outputs, numberedRooms } : null;
 }
 
-// The solver numbers slots in two passes, horizontal adjacencies first. The
-// ordered keys exist solely for this request. No slot is ever used as an ID.
-export function orderedAdjacencies(rows: string[][]): Edge[] {
-  const edges: Edge[] = [];
-  for (const row of rows) for (let c = 1; c < row.length; c++) edges.push([row[c-1], row[c]]);
-  for (let r = 1; r < rows.length; r++) rows[r].forEach((id, c) => edges.push([rows[r-1][c], id]));
-  return edges;
-}
-
-function bridgeSegments(rows: string[][], labels: Map<string, string>) {
-  const result: Edge[][] = [];
-  rows.forEach((row, r) => row.forEach((id, c) => {
-    if (!labels.has(id)) return;
-    for (const [dr, dc] of [[0, 1], [1, 0]]) {
-      const path: Edge[] = [];
-      for (let y = r+dr, x = c+dc; y < rows.length && x < row.length; y += dr, x += dc) {
-        const next = rows[y][x];
-        path.push([rows[y-dr][x-dc], next]);
-        if (labels.has(next)) { result.push(path); break; }
-      }
-    }
-  }));
-  return result;
-}
-
-/** The solver enumerates all vertex adjacencies, including the frame. */
-export function vertexLines(grid: GridConfig, edges: Iterable<LitsEdge>, session?: Parameters<typeof vertexRows>[1]) {
-  const rows = vertexRows(grid, session);
-  const byKey = new Map(Array.from(edges, edge => [pair(edge.from, edge.to), edge]));
-  return orderedAdjacencies(rows).map(([a, b]) => requireBoard(byKey.get(pair(a, b))));
-}
-
 /** This boundary accepts only the explicit Grid projection from solverBoard.
  * Use its matching result() method to restore Topology references. */
 export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridConfig, problem: PuzzleElements) {
@@ -93,8 +60,10 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
   const plan = boardPlan(constraints);
   if (plan) validateBoardInput(plan, problem, w*h);
-  const keys = rows.flat(), pairs = orderedAdjacencies(rows);
+  const keys = rows.flat();
   const edges = requireBoard(borders(ctx, b, problem));
+  const layout = lineLayout(ctx, rows, edges);
+  const { pairs } = layout;
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
   const marks = new Map<string, Clue>();
   function mark(id: string, clue: Clue) {
@@ -173,9 +142,6 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   const limits = plan?.answer === 'number' ? digitLimits(plan.digits, puzzle) : undefined;
   if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
     throw Error('Given exceeds its range');
-  const routes = tools.has('bridge-count') ? bridgeSegments(rows, labels) : pairs.map(edge => [edge]);
-  const perimeter = outputs.has('vertexLine') ? vertexLines(grid, edges.edges.values()) : [];
-  const count = { line: routes.length, border: pairs.length, vertexLine: perimeter.length, shade: keys.length, value: keys.length };
 
   function result(data: unknown): SolveResult {
     const { status, facts, error } = data as { status?: string; facts?: Record<string, unknown>; error?: unknown };
@@ -183,7 +149,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     if (status === 'none') return { success: false, status: 'unsolvable', solutionCount: 0 };
     if (status !== 'unique' && status !== 'multiple') throw Error('Invalid solver status');
     const answer = createEmptyElements();
-    function line(edge: LitsEdge, weight: number, cells?: Edge) {
+    function line({ edge, cells }: LineSlot, weight: number) {
       const id = generateId('l');
       const [from, to] = cells ?? [edge.from, edge.to];
       const kind = cells ? 'cell' : 'vertex';
@@ -192,7 +158,10 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     }
     for (const layer of outputs) {
       const values = facts[layer];
-      if (!Array.isArray(values) || values.length !== count[layer]) throw Error('Invalid solution shape');
+      const routes = layer === 'shade' || layer === 'value' ? undefined
+        : layout.routes(layer, tools.has('bridge-count') ? labels : undefined);
+      const count = routes?.length ?? keys.length;
+      if (!Array.isArray(values) || values.length !== count) throw Error('Invalid solution shape');
       const max = layer === 'value' ? 65535 : layer === 'line' && tools.has('bridge-count') ? 2 : 1;
       for (const [i, n] of values.entries()) {
         if (n === null && status === 'multiple') continue;
@@ -201,14 +170,12 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
             puzzle.cells[i] !== null && n !== puzzle.cells[i])) throw Error('Invalid digit in solution');
         if (!n) continue;
         if (layer === 'shade' && plan && requiresWhiteClue(plan, puzzle.cells[i])) throw Error('Shaded white clue');
+        if (routes) {
+          for (const segment of routes[i]) line(segment, n);
+          continue;
+        }
         const key = keys[i];
-        if (layer === 'line') {
-          for (const segment of routes[i]) line(requireBoard(edges.between.get(pair(...segment))), n, segment);
-        } else if (layer === 'border') {
-          if (!edges.blocked.has(pair(...pairs[i]))) line(requireBoard(edges.between.get(pair(...pairs[i]))), n);
-        } else if (layer === 'vertexLine') {
-          line(perimeter[i], n);
-        } else if (layer === 'shade' && plan?.answer === 'star') {
+        if (layer === 'shade' && plan?.answer === 'star') {
           if (fixedShade(marks.get(key)) === 1) continue;
           const id = generateId('y');
           answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'star-filled', rotation: 0,
