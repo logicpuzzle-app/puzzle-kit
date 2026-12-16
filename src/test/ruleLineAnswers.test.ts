@@ -1,0 +1,102 @@
+import { expect, it } from 'vitest';
+import example from '../../e2e/fixtures/rectangle-sides.json';
+import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import { boardPlan } from '../rule-kit/boardPlan';
+import { puzzleKitHost } from '../rule-kit/host';
+import { prepareRuleBoard } from '../rule-kit/nativeProgram';
+import { programRequest } from '../rule-kit/programCheck';
+import { readRuleRuntime } from '../rule-kit/runtime';
+import { createProgramSession } from '../rule-kit/session';
+import { solverBoard } from '../rule-kit/solverBoard';
+import { createEmptyElements } from '../store/slices/elements/state';
+import type { LineElement } from '../types';
+
+const [program] = readRuleRuntime(example, puzzleKitHost).programs;
+const { constraints } = program;
+const sample = example.records[0].boardSample;
+const make = () => createProgramSession(program, 'Unrelated name', true);
+const stroke: LineElement = {
+  id: 'answer', layer: 'answer', from: 'a', to: 'c', fromType: 'vertex', toType: 'vertex',
+  edgeId: 'border / 1', lineTarget: 'edge', style: 'solid', thickness: 'normal', color: '#1155aa',
+};
+
+function sharedKeys() {
+  const { store } = make();
+  expect(store.getState().importPuzzle(JSON.stringify(opaque))).toBe(true);
+  const { grid, topology, useTopology } = store.getState();
+  const problem = createEmptyElements(), answer = createEmptyElements();
+  return { grid, topology, useTopology, currentSchemaId: null, puzzle: { problem, answer } };
+}
+
+it('picks borders by the rectangle measure and input tools, independent of constraint order', () => {
+  const plan = boardPlan([...constraints].reverse(), sample);
+  expect(plan).toMatchObject({ answer: 'path', path: 'border', numeric: { min: 0, max: 4 }, sample });
+  for (const n of [0, 4, 'question']) {
+    expect(boardPlan(constraints, { ...sample, cells: [n, null, null, null] })?.sample).toBeDefined();
+  }
+  for (const n of [5, -1, 2.5, 'circle']) {
+    expect(boardPlan(constraints, { ...sample, cells: [n, null, null, null] })?.sample).toBeUndefined();
+  }
+  expect(boardPlan(constraints.map(c => c.type === 'output' ? { ...c, layer: 'vertexLine' } : c))).toBeUndefined();
+  expect(boardPlan(constraints.map(c => c.type === 'rule' ? { ...c, rule: { type: 'rectangleClue', measure: 'area' } } : c))).toBeUndefined();
+  const area = constraints.filter(c => c.type === 'action' || c.type === 'output');
+  expect(boardPlan([...area, { type: 'tool', tool: 'number' },
+    { type: 'rule', rule: { type: 'rectangleClue', measure: 'area' } }])).toMatchObject({ path: 'border', number: 'number' });
+  const { store, controls } = make();
+  expect(controls.choices.map(choice => choice.kind)).toEqual(['edge']);
+  const { savedNormalToolSettings, workspaceBorders } = store.getState();
+  expect(savedNormalToolSettings.answer.tool).toBe('edge-normal');
+  expect(savedNormalToolSettings.problem.tool).toBe('number-normal');
+  expect(workspaceBorders?.answer).toBe(true);
+  expect(workspaceBorders?.problem).toBeFalsy();
+});
+
+it('uses actual incidences for opposite directions, long dividers and colliding point IDs', () => {
+  const state = sharedKeys();
+  const line = { ...stroke };
+  state.puzzle.answer.lines.answer = line;
+  const check = () => programRequest(constraints, state, 'check').state;
+  expect(state.topology?.cells.has('a') && state.topology.vertices.has('a')).toBe(true);
+  expect(check()).toEqual({ border: [1, null, null, null] });
+  expect(programRequest(constraints, state, 'judge').state).toEqual({ border: [1, 0, 0, 0] });
+  Object.assign(line, { from: 'c', to: 'a' });
+  expect(check()).toEqual({ border: [1, null, null, null] });
+  Object.assign(line, { to: 'v/6', edgeId: undefined });
+  expect(check()).toEqual({ border: [1, 1, null, null] });
+  state.puzzle.answer.lines.other = { ...stroke, id: 'other' };
+  expect(check).toThrow();
+  delete state.puzzle.answer.lines.other;
+  Object.assign(line, { from: 'b|c', to: 'vertex-99-99' });
+  expect(check()).toEqual({ border: [null, null, 1, 1] });
+});
+
+it('rejects the outer frame, missing or inconsistent references and non-answer marks', () => {
+  const state = sharedKeys();
+  const check = () => programRequest(constraints, state, 'judge');
+  for (const change of [
+    { edgeId: 'a|b', from: 'a|b', to: 'c' }, { edgeId: 'border / 7' }, { edgeId: 'absent' },
+    { from: 'a ' }, { to: 'c ' }, { from: undefined }, { toType: 'cell' }, { fromType: undefined },
+    { lineTarget: 'cell' }, { directed: 'endpoint' }, { isFree: true }, { boundaryClue: 'tile-seam' },
+    { from: 'c', edgeId: undefined }, { layer: 'problem' },
+  ] satisfies Partial<LineElement>[]) {
+    state.puzzle.answer.lines.answer = { ...stroke, ...change };
+    expect(check, JSON.stringify(change)).toThrow();
+  }
+  state.puzzle.answer.lines.answer = { ...stroke };
+  expect(() => programRequest(constraints, { ...state, topology: null }, 'check')).toThrow();
+  state.puzzle.answer.surfaces.fill = { layer: 'answer', color: '#000', cellId: 'a', id: 'fill' };
+  expect(check).toThrow();
+});
+
+it('maps the same solver slots back to the active board, preserving clue and answer separation', () => {
+  for (const state of [sharedKeys(), make().store.getState()]) {
+    const view = solverBoard(state);
+    const { result } = prepareRuleBoard(constraints, view.grid, view.problem);
+    for (const border of [[1, 1, 0, 0], [0, 1, 1, 0]]) {
+      const answer = view.result(result({ status: 'unique', facts: { border } })).answer!;
+      expect(Object.values(answer.lines)).toHaveLength(2);
+      expect(programRequest(constraints, { ...state, puzzle: { ...state.puzzle, answer } }, 'judge').state)
+        .toEqual({ border });
+    }
+  }
+});
