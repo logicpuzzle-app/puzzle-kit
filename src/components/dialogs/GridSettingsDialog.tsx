@@ -58,9 +58,9 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   };
 
   return (
-    <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 px-2">
       <div
-        className="bg-white border border-office-border shadow-lg rounded-sm p-4 min-w-[400px] max-h-[80vh] overflow-y-auto"
+        className="bg-white border border-office-border shadow-lg rounded-sm p-4 min-w-[min(400px,100%)] max-w-full max-h-[80vh] overflow-y-auto"
         onKeyDown={handleKeyDown}
       >
         <h2 className="text-lg font-semibold mb-4 border-b border-office-border pb-2">
@@ -206,7 +206,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.style')}
           </label>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap">
             {(['normal', 'thick', 'sudoku', 'dots', 'dashed'] as const).map((style) => (
               <button
                 key={style}
@@ -229,7 +229,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.frame')}
           </label>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap">
             {(['normal', 'thick', 'double', 'none'] as const).map((style) => (
               <button
                 key={style}
