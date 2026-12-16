@@ -156,10 +156,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
-  if (plan.answer === 'star') store.setState({ workspaceCellAnswers: ['star-filled', 'cross'] });
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   const controls = answerControls(plan);
+  const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
+  if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
   if (plan.region || controls.edges) {
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
