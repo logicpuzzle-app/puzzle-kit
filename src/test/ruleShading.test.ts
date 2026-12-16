@@ -177,7 +177,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0, digits = 0, paths = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0, digits = 0, paths = 0, shadedPaths = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -199,6 +199,17 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       expect(line, name).toBeDefined();
       delete changedAnswer.lines[line.id];
       paths++;
+      if (program.board.shade) {
+        const [black] = Object.values(answer.surfaces);
+        expect(black, name).toBeDefined();
+        const unshaded = structuredClone(answer);
+        delete unshaded.surfaces[black.id];
+        const erased = { ...state, puzzle: { ...state.puzzle, answer: unshaded } };
+        expect(run(programRequest(cs, erased, 'check')), name).toMatchObject({ ok: true });
+        expect(run(programRequest(cs, erased, 'judge')), name).toMatchObject({ solved: false });
+        expect(run(programRequest([...cs].reverse(), answered, 'judge')), name).toMatchObject({ solved: true });
+        shadedPaths++;
+      }
     } else if (program.board.answer === 'number') {
       const [placed] = Object.values(answer.numbers);
       expect(placed, name).toBeDefined();
@@ -231,6 +242,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
   expect(digits).toBeGreaterThanOrEqual(1);
-  expect(paths).toBeGreaterThanOrEqual(4);
-  expect(count).toBeGreaterThanOrEqual(44);
+  expect(paths).toBeGreaterThanOrEqual(7);
+  expect(shadedPaths).toBeGreaterThanOrEqual(3);
+  expect(count).toBeGreaterThanOrEqual(47);
 }, 120000);

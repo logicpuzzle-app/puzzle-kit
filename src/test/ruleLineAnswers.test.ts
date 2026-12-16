@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import example from '../../e2e/fixtures/rectangle-sides.json';
 import neighbors from '../../e2e/fixtures/cell-visits.json';
 import islands from '../../e2e/fixtures/loop-areas.json';
+import shadeAndLoop from '../../e2e/fixtures/shade-and-loop.json';
 import turns from '../../e2e/fixtures/vertex-turns.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { boardPlan } from '../rule-kit/boardPlan';
@@ -195,4 +196,43 @@ it('checks a cell path with a colliding vertex key and rejects bad incidence, di
   lines.answer = path;
   lines.reverse = { ...path, id: 'reverse', from: path.to, to: path.from };
   expect(submit).toThrow();
+});
+
+const [combined] = readRuleRuntime(shadeAndLoop, puzzleKitHost).programs;
+
+it('composes a cell loop and shading by layer, actions and visit conditions', () => {
+  const cs = combined.constraints;
+  const sample = shadeAndLoop.records[0].boardSample;
+  expect(boardPlan([...cs].reverse(), sample)).toMatchObject({
+    answer: 'path', path: 'line', shade: true, numeric: { min: 0, max: 4 }, fixed: ['unused'], sample,
+  });
+  const { controls } = createProgramSession(combined, 'Copy', true);
+  expect(controls.choices.map(c => [c.action, c.kind])).toEqual([['shade', 'shade'], ['shade', 'dot'], ['cellLoop', 'line']]);
+  for (const layer of ['shade', 'line']) {
+    expect(boardPlan(cs.filter(c => c.type !== 'output' || c.layer !== layer))).toBeUndefined();
+  }
+  for (const action of ['shade', 'cellLoop']) {
+    expect(boardPlan(cs.filter(c => c.type !== 'action' || c.action !== action))).toBeUndefined();
+  }
+  expect(boardPlan(cs.map(c => c.type === 'rule' && c.rule.type === 'visit' ?
+    { ...c, rule: { ...c.rule, cells: 'avoidClues' } } : c))).toBeUndefined();
+  expect(boardPlan(cs.map(c => c.type === 'tool' && c.tool === 'side-count' ?
+    { ...c, tool: 'neighbor-count' } : c))).toBeUndefined();
+  expect(boardPlan([...cs, { type: 'rule', rule: { type: 'turnCount' } }])).toBeUndefined();
+});
+
+it('projects both answer layers on one board without losing a white mark or a colliding ID', () => {
+  const state = sharedKeys();
+  const { answer } = state.puzzle;
+  const submit = (op: 'check' | 'judge') => programRequest(combined.constraints, state, op).state;
+  answer.lines.segment = { ...stroke, id: 'segment', from: 'a|b', to: 'cell-0-0', fromType: 'cell', toType: 'cell', lineTarget: 'cell' };
+  answer.surfaces.black = { layer: 'answer', color: '#000', cellId: 'a', id: 'black' };
+  answer.surfaces.dot = { layer: 'answer', color: '#cfcfcf', cellId: 'A', id: 'dot', displayMode: 'dot' };
+  expect(submit('check')).toEqual({ line: [1, null, null, null], shade: [null, null, 0, 1] });
+  expect(submit('judge')).toEqual({ line: [1, 0, 0, 0], shade: [0, 0, 0, 1] });
+  answer.lines.segment.fromType = 'vertex';
+  expect(() => submit('judge')).toThrow();
+  answer.lines.segment.fromType = 'cell';
+  answer.surfaces.black.cellId = 'cell-0-1';
+  expect(() => submit('judge')).toThrow();
 });
