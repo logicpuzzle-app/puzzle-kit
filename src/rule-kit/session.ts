@@ -1,3 +1,4 @@
+import { guideColor } from '../constraints/helpers/cellGuides.js';
 import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
@@ -167,6 +168,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const state = store.getState();
   state.setCurrentSchemaId(null);
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
+  if (plan.guide) store.setState({ workspaceGuide: plan.guide });
   if (plan.outlines) store.setState({ workspaceOutlines: true });
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
@@ -209,6 +211,15 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           cellId: keys[slot], layer: 'problem', color: grayClueColor, displayMode: 'fill',
         })) throw Error('Unresolved sample background');
       });
+    }
+    if (plan.guide && sample.guides) {
+      const keys = board.rows.flat();
+      for (const path of sample.guides) {
+        const points = path.map(slot => keys[slot]);
+        if (points.some(key => key === undefined) || !state.addSpecial({
+          type: plan.guide, points, layer: 'problem', color: guideColor,
+        })) throw Error('Unresolved sample path');
+      }
     }
     if (sample.outlines) {
       const cells = board.rows.flat();

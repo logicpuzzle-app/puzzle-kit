@@ -1,3 +1,4 @@
+import { guideSizes, readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { placeCellHints, readCellHint, symbolSet, type CellHint } from '../constraints/helpers/cellHints';
@@ -15,7 +16,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'guide' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
@@ -53,9 +54,9 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const layout = written ?? nodeLayout(board.nodeMode);
-  const squareSides = layout?.sizes ?? (board.symbolReading && symbolSet(board.symbolReading).sizes);
+  const squareSides = board.guide ? guideSizes : layout?.sizes ?? (board.symbolReading && symbolSet(board.symbolReading).sizes);
   const optional = board.ring === 'optional-runs';
-  const extra = layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
@@ -90,6 +91,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (board.guide) return { h, w, cells, guides: readGuideItems(board.guide, h, w, items) };
   if (board.nodeMode) return { h, w, cells, vertexClues: sampleNodes(h, w, items, board.nodeMode) };
   if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
   if (board.symbolReading) {
@@ -185,6 +187,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
+  }
+  if (plan.guide && plan.sample.guides) {
+    const kind = plan.guide;
+    return { ...wire, items: plan.sample.guides.map(c => ({ k: kind, c, v: 0 })) };
   }
   if (plan.symbolReading) return { ...wire, items: symbols };
   if (plan.sample.background) {
