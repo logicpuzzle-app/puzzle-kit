@@ -1,5 +1,4 @@
 import { cellGroupSlots } from './cellGroupSlots.js';
-import type { SpecialElement } from '../../types/index.js';
 
 export type Guide = 'thermo' | 'path';
 export const guideSizes = Object.freeze([6, 8, 10]);
@@ -42,7 +41,17 @@ export function readGuideItems(kind: Guide, h: number, w: number, items: unknown
   return guidePaths(kind, h, w, cells);
 }
 
-export function projectGuides(kind: Guide, rows: readonly (readonly string[])[], specials: Record<string, SpecialElement>, candidate?: string[]) {
+// Keep the rule-kit declaration independent of the editor's full type graph.
+interface GuideStroke {
+  id: string;
+  type: string;
+  layer: string;
+  color: string;
+  points: readonly string[];
+  data?: unknown;
+}
+
+export function projectGuides(kind: Guide, rows: readonly (readonly string[])[], specials: Readonly<Record<string, GuideStroke>>, candidate?: string[]) {
   const paths = Object.entries(specials).map(([id, guide]) => {
     if (!guide || guide.id !== id || guide.type !== kind || guide.layer !== 'problem' ||
         guide.color !== guideColor || guide.data !== undefined || !Array.isArray(guide.points)) throw Error('Invalid clue guide');
