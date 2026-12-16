@@ -1,5 +1,5 @@
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
-import { grayClueColor } from '../../constraints/helpers/cellBackground';
+import { fixesWhiteCell, grayClueColor } from '../../constraints/helpers/cellBackground';
 import { validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
@@ -117,7 +117,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (exclusiveClues() === 'all' &&
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) {
-      const fixedSurface = get().workspaceBackground !== 'candidate-count' &&
+      const background = get().workspaceBackground;
+      const fixedSurface = (!background || fixesWhiteCell(background)) &&
         Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
       const reading = get().workspaceSymbolReading;
       return fixedSurface || ((!reading || symbolSet(reading).white) &&
@@ -225,7 +226,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
         if (!board?.cells.has(element.cellId)) return '';
       }
-      placeClue(element.cellId, createAddSurfaceAction(fullElement), mode !== 'candidate-count', mode && 'background');
+      placeClue(element.cellId, createAddSurfaceAction(fullElement), !mode || fixesWhiteCell(mode), mode && 'background');
       return id;
     }
     if (!canEditLayer(fullElement.layer)) {

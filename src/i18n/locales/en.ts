@@ -169,6 +169,7 @@ export const en = {
   'ruleDb.background': 'Gray cell',
   'ruleDb.candidateDigits': 'Candidate digits',
   'ruleDb.candidateInput': 'Candidate digits (0–8, separated by commas)',
+  'ruleDb.backgroundHint.enclosed': 'Gray cells stay white and cannot reach the edge through white cells moving horizontally or vertically.',
   'ruleDb.backgroundHint.fixed-white': 'Gray cells stay white. They can also contain numbers.',
   'ruleDb.backgroundHint.candidate-count': 'Use at least two candidates on gray cells and one on other clue cells.',
   'ruleDb.tool.gray': 'Fixed white cell (gray)',

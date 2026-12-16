@@ -169,6 +169,7 @@ export const ja = {
   'ruleDb.background': '灰色のマス',
   'ruleDb.candidateDigits': '候補数字',
   'ruleDb.candidateInput': '候補数字（0～8をカンマで区切る）',
+  'ruleDb.backgroundHint.enclosed': '灰色のマスは白マスです。白マスをタテヨコにたどって盤面の端に出られません。',
   'ruleDb.backgroundHint.fixed-white': '灰色のマスは白マスです。数字を重ねられます。',
   'ruleDb.backgroundHint.candidate-count': '灰色のマスでは候補を2つ以上、それ以外では1つ使います。',
   'ruleDb.tool.gray': '固定の白マス（灰色）',
