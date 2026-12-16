@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
-import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/shadingPlan';
+import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/boardPlan';
 import { resolveCellSelection } from '../utils/cellSelection';
 import { sameSolverInput } from '../store/slices/solverSlice';
 

@@ -11,7 +11,7 @@ import type { LitsEdge } from '../constraints/helpers/litsBorders';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { fixedShade, grayClueColor, shadingPlan, validateShadingInput } from './shadingPlan';
+import { fixedShade, grayClueColor, boardPlan, validateBoardInput } from './boardPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -89,8 +89,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
-  const plan = shadingPlan(constraints);
-  if (plan) validateShadingInput(plan, problem, w*h);
+  const plan = boardPlan(constraints);
+  if (plan) validateBoardInput(plan, problem, w*h);
   const keys = rows.flat(), pairs = orderedAdjacencies(rows);
   const edges = requireBoard(borders(ctx, b, problem));
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));

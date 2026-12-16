@@ -3,7 +3,7 @@ import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
-import { clueText, fixedAppearance, fixedClue } from './shadingPlan';
+import { clueText, fixedAppearance, fixedClue } from './boardPlan';
 import { lattice, borders, pair } from '../constraints/helpers/lattice';
 import { orderedAdjacencies } from './nativeProgram';
 import { drawingTools, type DrawingSet } from './manual';

@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/tile-boundaries.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { puzzleKitHost } from '../rule-kit/host';
-import { shadingRequest } from '../rule-kit/programCheck';
+import { programRequest } from '../rule-kit/programCheck';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
-import { shadingPlan } from '../rule-kit/shadingPlan';
+import { boardPlan } from '../rule-kit/boardPlan';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { gridSlots } from '../utils/gridReferences';
@@ -19,23 +19,23 @@ const sample = fixture.records[0].boardSample;
 const example = () => createProgramSession(program, 'Other label', true).store;
 
 it('requires both boundary tools, the matching rule and one typed slot per shared edge', () => {
-  expect(shadingPlan([...constraints].reverse(), sample)).toMatchObject({ typedEdges: true, sample });
+  expect(boardPlan([...constraints].reverse(), sample)).toMatchObject({ typedEdges: true, sample });
   for (const tool of ['edge-room-wall', 'edge-tile-seam']) {
-    expect(shadingPlan(constraints.filter(c => c.type !== 'tool' || c.tool !== tool))).toBeUndefined();
+    expect(boardPlan(constraints.filter(c => c.type !== 'tool' || c.tool !== tool))).toBeUndefined();
   }
-  expect(shadingPlan(constraints.filter(c => c.type !== 'rule' || c.rule.check !== 'oneTile'))).toBeUndefined();
-  expect(shadingPlan([...constraints, { type: 'tool', tool: 'region' }])).toBeUndefined();
-  expect(shadingPlan(constraints, { ...sample, borders: [] })?.sample).toBeUndefined();
+  expect(boardPlan(constraints.filter(c => c.type !== 'rule' || c.rule.check !== 'oneTile'))).toBeUndefined();
+  expect(boardPlan([...constraints, { type: 'tool', tool: 'region' }])).toBeUndefined();
+  expect(boardPlan(constraints, { ...sample, borders: [] })?.sample).toBeUndefined();
   for (const edgeClues of [[], undefined, new Array(12), sample.edgeClues.slice(1),
     [...sample.edgeClues, null], ...[0, 'wall', '?'].map(t => [t, ...sample.edgeClues.slice(1)])]) {
-    expect(shadingPlan(constraints, { ...sample, edgeClues })?.sample).toBeUndefined();
+    expect(boardPlan(constraints, { ...sample, edgeClues })?.sample).toBeUndefined();
   }
 });
 
 it('preserves semantic boundaries in history and exports, independently of color and thickness', () => {
   const store = example();
   const state = store.getState();
-  const read = () => shadingRequest(constraints, store.getState(), 'check').puzzle;
+  const read = () => programRequest(constraints, store.getState(), 'check').puzzle;
   const view = solverBoard(state);
   expect(state.canUndo()).toBe(false);
   expect(read()).toEqual(sample);
@@ -53,7 +53,7 @@ it('preserves semantic boundaries in history and exports, independently of color
   expect(read()).toEqual(sample);
   const next = example();
   expect(next.getState().importPuzzle(state.exportPuzzle())).toBe(true);
-  expect(shadingRequest(constraints, next.getState(), 'check').puzzle).toEqual(sample);
+  expect(programRequest(constraints, next.getState(), 'check').puzzle).toEqual(sample);
   expect(mergeLineOverlaps({ ...line, id: 'second' }, { [line.id]: line }, state.grid, state.topology).removed).toEqual([]);
 });
 
@@ -66,7 +66,7 @@ it('projects by scoped incidence, rejecting a missing edge, mismatched ends and 
     puzzle: { problem, answer: createEmptyElements() } };
   const line: LineElement = { id: 'record', lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal',
     color: '#000', boundaryClue: 'room-wall', edgeId: 'border / 1', from: 'c', to: 'a', fromType: 'vertex', toType: 'vertex' };
-  const read = () => shadingRequest(constraints, state, 'check').puzzle.edgeClues;
+  const read = () => programRequest(constraints, state, 'check').puzzle.edgeClues;
   problem.lines.record = line;
   expect(isInteriorEdge('a', 'c', state)).toBe(true);
   expect(read()).toEqual(['room-wall', null, null, null]);

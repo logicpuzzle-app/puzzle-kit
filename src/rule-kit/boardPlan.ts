@@ -45,7 +45,7 @@ export interface CellSample {
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
-export interface ShadingPlan {
+export interface ProgramBoardPlan {
   answer: 'shade' | 'star';
   clusterSize: boolean;
   number?: string;
@@ -60,7 +60,7 @@ export interface ShadingPlan {
   sample?: CellSample;
 }
 
-export function shadingPlan(constraints: readonly Constraint[], sample?: unknown): ShadingPlan | undefined {
+export function boardPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const numbers = tools.filter(t => ranges.has(t));
   const typedEdges = tools.some(isBoundaryTool);
@@ -104,7 +104,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   const marks = tools.filter(t => tokens.has(t));
   const range = ranges.get(numbers[0]);
   const numeric = range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
-  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
+  const plan: ProgramBoardPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
     number: numbers[0], marks, numeric };
   return { ...plan, sample: readSample(plan, sample) };
 }
@@ -113,14 +113,14 @@ export function clueText(clue: number | string) {
   return typeof clue === 'number' ? String(clue) : tokens.get(clue);
 }
 
-function validClue(plan: ShadingPlan, area: number, value: unknown) {
+function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
   return typeof value === 'number' && !!plan.numeric && inDomain(numberDomain(plan.numeric, area), String(value));
 }
 
-function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
+function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
   const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
@@ -167,7 +167,7 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
   }
 }
 
-export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
+export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, area: number) {
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
   if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');

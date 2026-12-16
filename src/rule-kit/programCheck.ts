@@ -2,7 +2,7 @@ import type { PuzzleStore } from '../store/slices/types';
 import { isBlackSurface, lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
 import { prepareRuleBoard } from './nativeProgram';
-import { fixedShade, onlyMarks, shadingPlan } from './shadingPlan';
+import { fixedShade, onlyMarks, boardPlan } from './boardPlan';
 import type { Constraint } from './sets';
 import { requestProgram } from './worker';
 
@@ -11,8 +11,8 @@ export type CheckMode = 'check' | 'judge';
 
 /** Only the worker sees the external row-major numbering. Derive it from
  * the same rectangular board as the clues, including any display margins. */
-export function shadingRequest(constraints: readonly Constraint[], board: Board, op: CheckMode) {
-  const plan = shadingPlan(constraints);
+export function programRequest(constraints: readonly Constraint[], board: Board, op: CheckMode) {
+  const plan = boardPlan(constraints);
   if (!plan || board.currentSchemaId !== null) throw Error('Wrong board');
   const view = solverBoard(board);
   const { request } = prepareRuleBoard(constraints, view.grid, view.problem);
@@ -44,7 +44,7 @@ export function shadingRequest(constraints: readonly Constraint[], board: Board,
 
 export async function checkProgram(constraints: readonly Constraint[], state: PuzzleStore,
   op: CheckMode, signal: AbortSignal): Promise<boolean> {
-  const data = await requestProgram(shadingRequest(constraints, state, op), signal);
+  const data = await requestProgram(programRequest(constraints, state, op), signal);
   if (!data || typeof data !== 'object' || 'error' in data) throw Error('Cannot check this puzzle');
   const key = op === 'check' ? 'ok' : 'solved';
   const result = (data as Record<string, unknown>)[key];

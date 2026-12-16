@@ -5,10 +5,10 @@ import fixture from '../../e2e/fixtures/shading-set.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
-import { shadingRequest } from '../rule-kit/programCheck';
+import { programRequest } from '../rule-kit/programCheck';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
-import { shadingPlan } from '../rule-kit/shadingPlan';
+import { boardPlan } from '../rule-kit/boardPlan';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { attachRuntime, filters, importRows } from '../rules/database';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -44,12 +44,12 @@ it('binds by the complete set even when the label, key, order and imported previ
 });
 
 it('offers only representable inputs and validates the entire preview before loading any clues', () => {
-  expect(shadingPlan([...constraints, { type: 'tool', tool: 'arrow-number' }])).toBeUndefined();
-  expect(shadingPlan([...constraints, { type: 'output', layer: 'line' }])).toBeUndefined();
-  expect(shadingPlan([...constraints, { type: 'relation', operator: 'other' }])).toBeUndefined();
+  expect(boardPlan([...constraints, { type: 'tool', tool: 'arrow-number' }])).toBeUndefined();
+  expect(boardPlan([...constraints, { type: 'output', layer: 'line' }])).toBeUndefined();
+  expect(boardPlan([...constraints, { type: 'relation', operator: 'other' }])).toBeUndefined();
   for (const input of [{ ...sample, w: 4 }, { ...sample, outside: [] }, { h: 0, w: 2, cells: [] },
     ...[9, -1, '1', 'one-plus', 1.2].map(value => ({ h: 1, w: 1, cells: [value] }))]) {
-    expect(shadingPlan(constraints, input)?.sample).toBeUndefined();
+    expect(boardPlan(constraints, input)?.sample).toBeUndefined();
   }
   const old = readRuleRuntime({ ...fixture, records: [{ ...record, boardSample: undefined }] }, puzzleKitHost);
   expect(() => createProgramSession(old.programs[0], 'Old pack', true)).toThrow();
@@ -60,16 +60,16 @@ it('isolates examples and drafts and rejects extra, overlapping or out-of-range 
   const store = example();
   const start = store.getState();
   expect(start.canUndo()).toBe(false);
-  expect(shadingRequest(constraints, start, 'check').puzzle).toEqual(sample);
+  expect(programRequest(constraints, start, 'check').puzzle).toEqual(sample);
   const [clue] = Object.values(start.puzzle.problem.numbers);
-  const verify = () => shadingRequest(constraints, store.getState(), 'judge');
+  const verify = () => programRequest(constraints, store.getState(), 'judge');
   for (const value of ['9', '-2', '1+', '02', '8 ']) {
     store.getState().updateNumber(clue.id, value);
     expect(verify().puzzle.cells[4]).toBe(8);
     // Malformed imports must still fail at the worker boundary even if the
     // editor prevents those values from being typed.
     const problem = { ...start.puzzle.problem, numbers: { [clue.id]: { ...clue, value } } };
-    expect(() => shadingRequest(constraints, { ...start, puzzle: { ...start.puzzle, problem } }, 'judge')).toThrow();
+    expect(() => programRequest(constraints, { ...start, puzzle: { ...start.puzzle, problem } }, 'judge')).toThrow();
   }
   store.getState().updateNumber(clue.id, '?');
   expect(verify().puzzle.cells[4]).toBe('question');
@@ -81,7 +81,7 @@ it('isolates examples and drafts and rejects extra, overlapping or out-of-range 
   expect(() => prepareRuleBoard(constraints, view.grid, duplicate)).toThrow();
   store.getState().addNumber({ ...cell, layer: 'answer', cellId: clue.cellId, value: '8' });
   expect(verify).toThrow();
-  expect(shadingRequest(constraints, example().getState(), 'judge').puzzle).toEqual(sample);
+  expect(programRequest(constraints, example().getState(), 'judge').puzzle).toEqual(sample);
 });
 
 it('uses the current board and kind when a cell, vertex and edge share a key', () => {
@@ -94,17 +94,17 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   answer.surfaces.black = { id: 'black', cellId: 'a|b', color: '#000', layer: 'answer' };
   answer.surfaces.white = { id: 'white', cellId: 'A', color: '#000', layer: 'answer', displayMode: 'dot' };
   const state = { grid, topology, useTopology, currentSchemaId: null, puzzle: { problem, answer } };
-  const partial = shadingRequest(constraints, state, 'check');
+  const partial = programRequest(constraints, state, 'check');
   expect(partial.puzzle.cells).toEqual([null, 2, null, null]);
   expect(partial.state.shade).toEqual([1, null, 0, null]);
-  expect(shadingRequest(constraints, state, 'judge').state.shade).toEqual([1, 0, 0, 0]);
+  expect(programRequest(constraints, state, 'judge').state.shade).toEqual([1, 0, 0, 0]);
   const moved = { ...topology!, cells: new Map(topology!.cells) };
   // Reflect the logical row order, retaining every incidence and identity.
   for (const [id, item] of moved.cells) {
     const [r, c] = item.index!;
     moved.cells.set(id, { ...item, index: [1 - r, c], row: 1 - r });
   }
-  expect(() => shadingRequest(constraints, { ...state, topology: moved }, 'check')).toThrow();
+  expect(() => programRequest(constraints, { ...state, topology: moved }, 'check')).toThrow();
   const ys = [...moved.vertices.values()].map(v => v.position.y);
   const reflect = (point: { x: number; y: number }) =>
     ({ x: point.x, y: Math.min(...ys) + Math.max(...ys) - point.y });
@@ -119,23 +119,23 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
     const marks = createEmptyElements();
     marks.symbols.mark = { id: 'mark', pointType: 'vertex', symbolType: 'vertex-count-2',
       cellId: 'a|b', layer: 'problem', color: '#000', size: 'large', rotation: 0 };
-    return shadingRequest([
+    return programRequest([
       { type: 'tool', tool: 'vertex-side-count' }, { type: 'rule', rule: { type: 'vertexCount' } },
       { type: 'output', layer: 'shade' }, { type: 'action', action: 'shade' },
     ], { ...source, puzzle: { ...source.puzzle, problem: marks } }, 'check').puzzle.vertexClues;
   };
   expect(atVertex(state)).toEqual([2, null, null, null, null, null, null, null, null]);
   expect(atVertex({ ...state, topology: moved })).toEqual([null, null, null, null, null, null, 2, null, null]);
-  const current = shadingRequest(constraints, { ...state, topology: moved }, 'check');
+  const current = programRequest(constraints, { ...state, topology: moved }, 'check');
   expect(current.state.shade).toEqual([0, null, 1, null]);
   expect(current.puzzle.cells).toEqual([null, null, null, 2]);
   for (const cellId of ['cell-1-1', ' a|b', 'a|b ', 'A']) {
     answer.surfaces.black.cellId = cellId;
-    expect(() => shadingRequest(constraints, state, 'check')).toThrow();
+    expect(() => programRequest(constraints, state, 'check')).toThrow();
   }
   answer.surfaces.black.cellId = 'a';
-  expect(shadingRequest(constraints, state, 'check').state.shade).toEqual([null, null, 0, 1]);
-  expect(() => shadingRequest(constraints, { ...state, topology: null }, 'check')).toThrow();
+  expect(programRequest(constraints, state, 'check').state.shade).toEqual([null, null, 0, 1]);
+  expect(() => programRequest(constraints, { ...state, topology: null }, 'check')).toThrow();
 });
 
 const backend = process.env.RULE_KIT_TEST_ENGINE;
@@ -155,12 +155,12 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const view = solverBoard(state);
     const { request, result } = prepareRuleBoard(cs, view.grid, view.problem);
     expect(request.puzzle, name).toEqual(program.board.sample);
-    expect(run(shadingRequest(cs, state, 'check')), name).toMatchObject({ ok: true });
+    expect(run(programRequest(cs, state, 'check')), name).toMatchObject({ ok: true });
     const solution = view.result(result(run(request)));
     expect(solution.status, name).toBe('solved');
     const answer = solution.answer!;
     const answered = { ...state, puzzle: { ...state.puzzle, answer } };
-    expect(run(shadingRequest(cs, answered, 'judge')), name).toMatchObject({ solved: true });
+    expect(run(programRequest(cs, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const cellId = board!.cell(0, 0)!.id;
     const changedAnswer = structuredClone(answer);
@@ -176,7 +176,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       else changedAnswer.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId };
     }
     const changed = { ...state, puzzle: { ...state.puzzle, answer: changedAnswer } };
-    expect(run(shadingRequest(cs, changed, 'judge')), name).toMatchObject({ solved: false });
+    expect(run(programRequest(cs, changed, 'judge')), name).toMatchObject({ solved: false });
     count++;
     if (program.board.region) rooms++;
     if (program.board.typedEdges) boundaries++;

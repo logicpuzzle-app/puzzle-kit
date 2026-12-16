@@ -1,4 +1,4 @@
-import type { ShadingPlan } from '../rule-kit/shadingPlan';
+import type { ProgramBoardPlan } from '../rule-kit/boardPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
 import { runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
@@ -11,7 +11,7 @@ export interface RuleRow {
   doc: RuleDocument | null;
   changes: RuleKitChange[];
   program?: InstalledProgram;
-  board?: ShadingPlan;
+  board?: ProgramBoardPlan;
   variantRoot?: string;
   variantCount?: number;
 }
