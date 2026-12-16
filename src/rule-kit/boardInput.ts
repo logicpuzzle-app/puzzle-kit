@@ -3,6 +3,7 @@ import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
 import type { PuzzleElements } from '../types/index.js';
 import { areaArrowKey } from './areaArrow.js';
+import { readRuns } from '../constraints/helpers/runClues.js';
 import { grayClueColor, type ProgramBoardPlan } from './boardPlan.js';
 import { isBoundaryClue } from './cluePlan.js';
 
@@ -47,7 +48,9 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   for (const number of Object.values(problem.numbers)) {
     const { cellId, value, position } = number;
     if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
-    if (plan.areaArrow) areaArrowKey(number);
+    if (plan.ring) {
+      if (number.layer !== 'problem' || !readRuns(value, 'ring-runs', 8)) throw Error('Invalid ring clue');
+    } else if (plan.areaArrow) areaArrowKey(number);
     else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
     placed.add(cellId);
   }

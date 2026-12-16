@@ -1,3 +1,4 @@
+import { ringFormat, ringValues, type RingFormat } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -51,6 +52,7 @@ export interface CellSample {
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export type ProgramBoardPlan = AnswerPlan & {
   clusterSize: boolean;
+  ring?: RingFormat;
   number?: string;
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
@@ -78,6 +80,13 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const solution = answerPlan(constraints, tools, rules);
   if (!solution) return;
   const { answer } = solution;
+  if (rules.some(r => r.type === 'tapaBoard')) {
+    const ring = ringFormat(tools, rules);
+    if (answer !== 'shade' || !ring) return;
+    const plan: ProgramBoardPlan = { ...solution, ring, clusterSize: false, region: false, typedEdges: false,
+      areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: 'white' };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
   if (clusterSize && answer !== 'star') return;
   const areaArrow = tools.includes('clone-arrow');
@@ -114,10 +123,11 @@ export function clueText(clue: number | string) {
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
   return plan.numberClues === 'white' &&
-    (typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
+    (plan.ring ? !!ringValues(value) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (plan.ring) return !!ringValues(value);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
