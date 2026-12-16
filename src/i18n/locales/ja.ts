@@ -1113,6 +1113,8 @@ export const ja = {
   // Grid settings
   'grid.title': '盤面',
   'grid.fixedPartition': '盤面を縦に{{down}}等分、横に{{across}}等分します。',
+  'grid.areaLimit': '合計{{total}}マスです。{{max}}マス以内にしてください。',
+  'grid.sideLimit': '行数と列数を1から{{max}}までの整数にしてください。',
   'grid.invalidPartition': '行数は{{down}}の倍数、列数は{{across}}の倍数にしてください。',
   'grid.settings': 'グリッド設定',
   'grid.size': 'サイズ',
