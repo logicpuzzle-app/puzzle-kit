@@ -1,0 +1,19 @@
+{
+  "issue": 296,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "1a362f31180bb6748b222e2e5bb928c143cffecd",
+    "route": "/.github/workflows/qa.yml",
+    "sha256": "853f94213ace40eea295fb562dee5d7b3b17685506983609b8ed7f069c1e1292"
+  },
+  "after": {
+    "commit": "eb96a2a0aa846ee42b6d7074bbc3b54dfb46194c",
+    "route": "/.github/workflows/qa.yml",
+    "sha256": "dbd1dfc7efae8cd198fd86d2f3f12587e4bc0ea828cb2ea11a56e5ffcfc8f86d"
+  }
+}
