@@ -1,3 +1,4 @@
+import { areaArrowKey, readAreaArrow } from './areaArrow';
 import { validClusterSize } from '../constraints/helpers/clusterSize';
 import type { VertexClue } from '../utils/vertexClueSymbols';
 import { isVertexTool, validOutside, validVertex, vertexTools } from './vertexClues';
@@ -49,6 +50,7 @@ export interface ShadingPlan {
   number?: string;
   region: boolean;
   typedEdges: boolean;
+  areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
   outside: boolean;
@@ -71,6 +73,9 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
   if (answer !== 'shade' && answer !== 'star') return;
   if (clusterSize && answer !== 'star') return;
+  const areaArrow = tools.includes('clone-arrow');
+  if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
+  if (areaArrow && (answer !== 'shade' || !tools.includes('region') || numbers.length || fixed.length)) return;
   const vertices = vertexTools(tools, rules);
   const outside = tools.includes('outside-number-zero');
   if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
@@ -81,7 +86,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   })) return;
   if (tools.length !== new Set(tools).size || numbers.length > 1 ||
       (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
-      !tools.every(t => t === 'region' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
+      !tools.every(t => t === 'region' || t === 'clone-arrow' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
   if (!rules.length ||
       constraints.filter(c => c.type === 'output').length !== 1 ||
@@ -94,7 +99,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -103,6 +108,7 @@ export function clueText(clue: number | string) {
 }
 
 function validClue(plan: ShadingPlan, area: number, value: unknown) {
+  if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
   if (!plan.number) return false;
@@ -187,9 +193,10 @@ export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements,
       throw Error('Unexpected line on a room border');
   }
   const placed = new Set<string>();
-  for (const { cellId, value, position } of Object.values(problem.numbers)) {
+  for (const number of Object.values(problem.numbers)) {
+    const { cellId, value, position } = number;
     const mark = plan.marks.find(t => tokens.get(t) === value);
-    const clue = mark ?? (/^(?:0|[1-9]\d*)$/.test(value) ? Number(value) : undefined);
+    const clue = plan.areaArrow ? areaArrowKey(number) : mark ?? (/^(?:0|[1-9]\d*)$/.test(value) ? Number(value) : undefined);
     if (placed.has(cellId) || position !== 'center' || !validClue(plan, area, clue))
       throw Error('Unexpected or overlapping clues');
     placed.add(cellId);

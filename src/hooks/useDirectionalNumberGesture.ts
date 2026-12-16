@@ -8,7 +8,7 @@ import { resolveCellSelection } from '../utils/cellSelection';
 import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
 import { constraintCatalog } from '../constraints';
 import { getAutoModeConfig } from '../constraints/inputModeMapping';
-import { calculateFlickDirection } from './inputStrategies';
+import { calculateFlickDirection, calculateSimpleFlickDirection } from './inputStrategies';
 import { buildDirectionalClueIncrementPlan, findDirectionalNumberByCellId, findNumberEntry, getDirectionalClueValueFields, toPenpaDirectionalClue } from '../utils/numberEntries';
 
 function mode(state: PuzzleStore) {
@@ -80,7 +80,19 @@ export function useDirectionalNumberGesture(handleNumberTool: (point: Point, rig
     if (!valid(gesture, state)) { cancel(); return; }
     if (gesture.right) return;
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode)!;
-    const { direction, angle } = calculateFlickDirection(point.x - gesture.start.x, point.y - gesture.start.y, state.grid.cellSize * 0.3, gesture.cellId, state.useTopology ? state.topology : null);
+    const dx = point.x - gesture.start.x, dy = point.y - gesture.start.y, threshold = state.grid.cellSize * 0.3;
+    // Area hints use the four logical directions on a square grid. A flick on
+    // a blank cell places an arrow whose group size is still unspecified.
+    if (state.workspaceAreaArrows && state.currentSchemaId === null && layer === 'problem') {
+      const { direction } = calculateSimpleFlickDirection(dx, dy, threshold);
+      if (!direction) return;
+      gesture.inputted = true;
+      const entry = findDirectionalNumberByCellId(state.puzzle.problem.numbers, gesture.cellId);
+      if (entry?.number.direction !== direction) state.addNumber({ cellId: gesture.cellId, direction,
+        value: entry?.number.value ?? '?', layer, color: '#000000', size: 'large', position: 'center' });
+      return;
+    }
+    const { direction, angle } = calculateFlickDirection(dx, dy, threshold, gesture.cellId, state.useTopology ? state.topology : null);
     if (direction === 0 && angle === null) return;
     // Crossing the threshold is a drag even if the direction didn't change.
     gesture.inputted = true;
@@ -105,6 +117,8 @@ export function useDirectionalNumberGesture(handleNumberTool: (point: Point, rig
       if (inputMode === 'constraint') {
         handleNumberTool(gesture.center, gesture.right, { cellId: gesture.cellId });
       } else if (!gesture.right) {
+        // Tapping selects the clue without incrementing its area.
+        if (state.workspaceAreaArrows && state.currentSchemaId === null && state.activeLayer === 'problem') return;
         const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode)!;
         const entry = findDirectionalNumberByCellId(state.puzzle[layer].numbers, gesture.cellId);
         const plan = buildDirectionalClueIncrementPlan({ cellId: gesture.cellId, layer, existingClue: entry ? toPenpaDirectionalClue(entry.number) : null, existingNumber: findNumberEntry(state.puzzle[layer].numbers, gesture.cellId, 'center') });

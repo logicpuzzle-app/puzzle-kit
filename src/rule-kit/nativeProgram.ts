@@ -1,3 +1,4 @@
+import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
 import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
@@ -25,7 +26,7 @@ type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
 const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
-  'arrow-number', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
+  'arrow-number', 'clone-arrow', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
 
 function requireBoard<T>(value: T | null | undefined): T {
   if (value == null) throw Error('Invalid or unresolved puzzle geometry or clue');
@@ -98,7 +99,10 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     if (!b.cells.has(id) || marks.has(id)) throw Error('Conflicting clue');
     marks.set(id, clue);
   }
-  if (tools.has('ring-runs')) {
+  if (tools.has('clone-arrow')) {
+    if (!plan?.areaArrow) throw Error('Unsupported area arrow tools');
+    for (const clue of Object.values(problem.numbers)) mark(clue.cellId, areaArrowKey(clue));
+  } else if (tools.has('ring-runs')) {
     for (const [id, run] of requireBoard(ringClues(b, labels, problem))) mark(id, 'seq:' + run.join(','));
   } else if (tools.has('arrow-number')) {
     for (const [id, { ray, value }] of requireBoard(arrowCounts(b, problem))) {

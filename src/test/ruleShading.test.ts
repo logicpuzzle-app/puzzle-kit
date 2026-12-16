@@ -143,7 +143,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -176,6 +176,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     count++;
     if (program.board.region) rooms++;
     if (program.board.typedEdges) boundaries++;
+    if (program.board.areaArrow) arrows++;
     if (program.board.fixed.length) fixed++;
     if (program.board.vertices.length) vertices++;
   }
@@ -184,5 +185,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(vertices).toBeGreaterThanOrEqual(3);
   expect(stars).toBeGreaterThanOrEqual(1);
   expect(boundaries).toBeGreaterThanOrEqual(1);
-  expect(count).toBeGreaterThanOrEqual(38);
+  expect(arrows).toBeGreaterThanOrEqual(1);
+  expect(count).toBeGreaterThanOrEqual(39);
 }, 120000);

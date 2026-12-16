@@ -1,0 +1,127 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-arrow-area",
+      "recordId": "rule-9908",
+      "name": "矢印と黒マスの面積",
+      "enName": "Arrows and group sizes",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "太線で区切られた部屋ごとに、タテヨコにつながる黒マスのカタマリを２つ作ります。２つのカタマリは回転や裏返しでぴったり重なる形にします。", "ヒントのマスは白く残します。矢印のすぐ先のマスは黒くぬります。数字は、その黒マスを含むカタマリのマス数を表します。「？」の場合はマス数を問いません。"],
+      "en": ["Shade some cells.", "In each room, form two groups of black cells connected by their sides. They must match under rotation or reflection.", "Leave clue cells white and shade the cell immediately ahead of each arrow. Its group must have the stated size. A question mark leaves the size open."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/rules/0"],
+          "ja": "太線で区切られた部屋ごとに、タテヨコにつながる黒マスのカタマリを２つ作ります。２つのカタマリは回転や裏返しでぴったり重なる形にします。",
+          "en": "In each room, form two groups of black cells connected by their sides. They must match under rotation or reflection."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/1", "/rules/0"],
+          "ja": "ヒントのマスは白く残します。矢印のすぐ先のマスは黒くぬります。数字は、その黒マスを含むカタマリのマス数を表します。「？」の場合はマス数を問いません。",
+          "en": "Leave clue cells white and shade the cell immediately ahead of each arrow. Its group must have the stated size. A question mark leaves the size open."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "region",
+          "numbers": [2]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "clone-arrow",
+          "numbers": [3]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "region",
+            "check": "clonePair"
+          },
+          "numbers": [2, 3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["region", "clone-arrow"],
+        "rules": [
+          {
+            "type": "region",
+            "check": "clonePair"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["region", "clone-arrow"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "example-arrow-area",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "region"
+          },
+          {
+            "type": "tool",
+            "tool": "clone-arrow"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "region",
+              "check": "clonePair"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/4"],
+          ["/constraints/3", "/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/4"],
+          ["/constraints/3", "/constraints/4"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, "up:1", null, null, null, null],
+        "borders": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      }
+    }
+  ]
+}

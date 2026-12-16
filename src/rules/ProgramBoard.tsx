@@ -1,3 +1,4 @@
+import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryAppearance, boundaryClues } from '../rule-kit/edgeClues';
 import type { BoundaryClue } from '../types';
 import { OutsideCount, VertexTools } from './VertexTools';
@@ -140,6 +141,7 @@ function ClueTools({ session }: Props) {
     {plan.region && !plan.typedEdges && <button type="button" className="btn-office" aria-pressed={edge} onClick={() => drawBorders()}>
       {t('ruleDb.tool.region')}
     </button>}
+    {plan.areaArrow && <AreaArrowTools session={session} />}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}
     </button>}
