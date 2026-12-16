@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useBoardCentering } from './useBoardCentering';
 import { boardFrame, sameView, viewAfterResize, type BoardFrame } from './workspaceViewport';
@@ -11,6 +11,9 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
   const topology = usePuzzleStore(s => s.topology);
   const useTopology = usePuzzleStore(s => s.useTopology);
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
+  const tool = usePuzzleStore(s => temporary ? s.toolSettings.currentTool : undefined);
+  const layer = usePuzzleStore(s => temporary ? s.activeLayer : undefined);
+  const refresh = useRef<() => void>(undefined);
   const { setPan, setZoom } = store.getState();
   const { centerBoard, getBoardDimensions } = useBoardCentering({
     canvasWrapperRef, grid, topology, useTopology, setPan, setZoom, getCurrentZoom,
@@ -43,14 +46,26 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
       previous = next;
       if (!sameView(view, canvas)) setCanvasState(view);
     };
+    refresh.current = update;
     update();
-    if (typeof ResizeObserver === 'undefined') {
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    if (observer) {
+      observer.observe(wrapper);
+      if (controls) observer.observe(controls);
+    } else {
       window.addEventListener('resize', update);
-      return () => window.removeEventListener('resize', update);
     }
-    const observer = new ResizeObserver(update);
-    observer.observe(wrapper);
-    if (controls) observer.observe(controls);
-    return () => observer.disconnect();
+    return () => {
+      refresh.current = undefined;
+      if (observer) observer.disconnect();
+      else window.removeEventListener('resize', update);
+    };
   }, [canvasWrapperRef, getBoardDimensions, store, temporary]);
+
+  // An inline number pad can disappear when the tool changes. Reconcile
+  // the board before the next input, using the same frame history as the
+  // observer so a manual zoom or pan is preserved.
+  useLayoutEffect(() => {
+    refresh.current?.();
+  }, [tool, layer]);
 }
