@@ -163,14 +163,14 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.region || controls.edges) {
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
-  if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
+  const locksNumbers = plan.areaArrow || plan.answer === 'number' || (plan.answer === 'path' && plan.path === 'line');
+  if (locksNumbers || plan.fixed.length) store.setState({ workspaceFixedClues: locksNumbers ? 'all' : 'marks' });
   if (plan.areaArrow) {
-    store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
+    store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');
   } else if (plan.numeric) {
     const answer = plan.answer === 'number' ? plan.digits : undefined;
     store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric, answer } });
-    if (answer) store.setState({ workspaceFixedClues: true });
     state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');

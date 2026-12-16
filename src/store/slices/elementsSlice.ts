@@ -106,7 +106,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string) => {
     const { currentSchemaId, puzzle } = get();
-    if (currentSchemaId === null && (get().workspaceAreaArrows || get().workspaceNumbers?.answer) &&
+    if (exclusiveClues() === 'all' &&
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) return Object.values(puzzle.problem.surfaces).some(s => s.cellId === id) ||
       Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
@@ -123,6 +123,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
+    }
+    if (locks) for (const line of Object.values(answer.lines)) {
+      if (line.isFree || line.lineTarget !== 'cell') continue;
+      const ends = resolveLinePoints(line, get());
+      if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
     }
     for (const s of Object.values(problem.symbols)) {
       if (atCell(s, cellId)) changes.push(createRemoveSymbolAction(s.id, s));
@@ -448,7 +453,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const layer = fullElement.layer;
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
-      placeClue(element.cellId, createAddNumberAction(fullElement), !!(get().workspaceAreaArrows || get().workspaceNumbers?.answer));
+      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all');
       return id;
     }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>
