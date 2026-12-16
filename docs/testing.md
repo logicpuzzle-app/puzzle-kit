@@ -155,9 +155,17 @@ npm run qa:capture -- after --config=playwright.capture.config.ts e2e/qa-npgen-c
 
 ## CI
 
-`.github/workflows/qa.yml` は２つのジョブを並列で実行する。`lint` は依存パッケージのインストールスクリプトを実行せずに `npm run lint` を実行する。ESLintのエラーがあっても `verify` は実行される。ローカルで両方を確認するときは `npm run qa:check` に加えて `npm run lint` も実行する。
+`.github/workflows/qa.yml` は同じコミットに対して３つのジョブを独立に実行する。１つのジョブで失敗が起きても、ほかのジョブは実行される。
 
-`verify` は独立した `npm ci` から型検査・unit・E2E・buildを実行する。成功時も動画・trace・レポートを30日保存する。[PlaywrightのCI手順](https://playwright.dev/docs/ci) に従いChromium/WebKitとOS依存をインストールする。UIレビューの `.work/` はアップロード対象に含めない。
+| ジョブ | 確認する内容 | 上限 |
+| --- | --- | --- |
+| `lint` | インストールスクリプトを無効にして依存関係を用意し、`npm run lint` を実行 | 10分 |
+| `verify` | QAスクリプトのテスト、環境の診断、`npm run qa:check`（型検査、単体テスト、開発版のChromium・WebKitなど）、ライブラリのビルド | 30分 |
+| `production` | `npm run build` で配布版を作成し、成功時に `npm run qa:production` でChromiumのPC・モバイルを検証 | 30分 |
+
+開発版と配布版はそれぞれ `npm ci` から開始し、[PlaywrightのCI手順](https://playwright.dev/docs/ci) に従い使用するブラウザとOS依存を用意する。ローカルで配布版を試すときも、必ず検査対象のコードで先にビルドする。
+
+実行結果は開発版の `qa-<run_id>-<run_attempt>` と配布版の `qa-production-<run_id>-<run_attempt>` に分けて30日保存する。各ジョブで `artifacts/check/` のレポートを保存し、通常は失敗したケースだけに動画とtraceを残す。UIレビュー用の `.work/` は含めない。
 
 ## タッチとWebKitの回帰
 
