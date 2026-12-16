@@ -1,0 +1,41 @@
+{
+  "issue": 280,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "3f6c299fcb2463cee923855f861ffb74980f3532",
+    "route": "/rules?rule=rule-9901",
+    "sha256": "3e1d0b1985a7e70526dacece9986245a08201c4dd4494abe7a5b08491560579d"
+  },
+  "after": {
+    "commit": "919715c314db5d103d9a10d19918e5088a7ad9a1",
+    "route": "/rules?rule=rule-9901",
+    "sha256": "f0a9248effb19ad65353890fa3399d629fe96c20a1b836c20189158e49e1d62a"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前・幅390pxのタッチ操作",
+      "sha256": "d70aa8ef28b37211a20c27efb63a63a85e21e8cbd197605e175b53eb7e0bf2ae",
+      "commit": "3f6c299fcb2463cee923855f861ffb74980f3532",
+      "viewport": {
+        "width": 390,
+        "height": 870
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後・幅390pxのタッチ操作",
+      "sha256": "8991bdb2b6fea5bd6268b4ea36ef133d14aa54314177407030e175bd6b6e4300",
+      "commit": "919715c314db5d103d9a10d19918e5088a7ad9a1",
+      "viewport": {
+        "width": 390,
+        "height": 870
+      }
+    }
+  ]
+}
