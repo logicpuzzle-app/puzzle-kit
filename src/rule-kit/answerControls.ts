@@ -69,6 +69,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === 'tapa:thermo') return 'ruleDb.guide.thermo';
+  if (tool === 'tapa:path') return 'ruleDb.guide.path';
   if (tool === nodeTool) return plan?.nodeMode === 'corner-count' ? 'ruleDb.turnCount' : 'ruleDb.tool.vertex-center';
   if (tool === pairTool) return 'ruleDb.pairClues';
   if (tool === glyphTool && plan?.ring === 'optional-runs') return 'ruleDb.coveredRuns';

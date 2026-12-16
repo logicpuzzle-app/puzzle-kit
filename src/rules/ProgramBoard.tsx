@@ -71,6 +71,8 @@ function ClueTools({ session }: Props) {
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const guideTool = plan.guide === 'thermo' ? 'special-thermo' : 'special-path';
+  const guiding = useBoard(s => s.toolSettings.currentTool === guideTool);
   const outlining = useBoard(s => s.toolSettings.currentTool === 'special-cage');
   const boundaryClues = useMemo(() => boundaryChoices(plan.pairMode), [plan.pairMode]);
   const boundary = useBoard(s => s.toolSettings.boundaryClue);
@@ -128,6 +130,7 @@ function ClueTools({ session }: Props) {
     else state.updateNumber(matches[0][0], value);
   }
   const hint = chosen ? 'ruleDb.pickFixed' :
+    plan.guide && guiding ? 'ruleDb.drawGuide.' + plan.guide :
     plan.outlines && outlining ? 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
@@ -149,11 +152,15 @@ function ClueTools({ session }: Props) {
       {t('ruleDb.tool.region')}
     </button>}
     {plan.areaArrow && <AreaArrowTools session={session} />}
+    {plan.guide && <button type="button" className="btn-office" aria-pressed={guiding}
+      onClick={() => useBoard.getState().setTool(guideTool, 'special')}>
+      {t('ruleDb.guide.' + plan.guide)}
+    </button>}
     {plan.outlines && <button type="button" className="btn-office" aria-pressed={outlining}
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
