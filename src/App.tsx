@@ -1,3 +1,4 @@
+import { useViewportZoom } from './hooks/useViewportZoom';
 import React, { useEffect } from 'react';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
@@ -12,6 +13,8 @@ import { useStoragePersistence } from './hooks/useStoragePersistence';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 
 function App() {
+  const canvasRef = React.useRef<SVGSVGElement | null>(null);
+  const zoom = useViewportZoom(canvasRef);
   const { addSymbol, removeSymbol, activeLayer, toolSettings, setPlayerMode, grid, topology, useTopology } = usePuzzleStore();
 
   // Global keyboard shortcuts
@@ -35,7 +38,7 @@ function App() {
       <MenuBar />
 
       {/* Icon Toolbar */}
-      <IconToolbar />
+      <IconToolbar zoom={zoom} />
 
       {/* Ribbon */}
       <Ribbon />
@@ -44,6 +47,7 @@ function App() {
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Canvas */}
         <PuzzleCanvas
+          canvasRef={canvasRef}
           onTextClick={handleTextClick}
         />
 

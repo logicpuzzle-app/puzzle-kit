@@ -1,3 +1,4 @@
+import { useViewportZoom } from '../../hooks/useViewportZoom';
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
 import { OutsideClueLayer } from './OutsideClueLayer';
 import { KakuroClueLayer } from './KakuroClueLayer';
@@ -54,6 +55,7 @@ const ZoomOutIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
 export type { NumberClickInfo, TextClickInfo } from '../../types/canvasInput';
 
 interface PuzzleCanvasProps {
+  canvasRef?: React.RefObject<SVGSVGElement | null>;
   onNumberClick?: (info: NumberClickInfo) => void;
   onTextClick?: (info: TextClickInfo) => void;
   /** Arrow style for directional numbers: 'polygon' (pzprjs-style) or 'unicode' */
@@ -63,13 +65,16 @@ interface PuzzleCanvasProps {
 }
 
 export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
+  canvasRef,
   onNumberClick,
   onTextClick,
   arrowStyle = 'polygon',
   allowMultiTouchPanZoom,
 }) => {
   const { t } = useTranslation();
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const ownRef = useRef<SVGSVGElement | null>(null);
+  const svgRef = canvasRef ?? ownRef;
+  const zoom = useViewportZoom(svgRef);
   const {
     grid,
     canvas,
@@ -80,8 +85,6 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     gridChangeBlocked,
     dismissGridWarning,
     trialStage,
-    setZoom,
-    setPan,
   } = useCanvasRenderState();
 
   // Trial mode opacity for current answer layer:
@@ -356,7 +359,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
       <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1 py-0.5 bg-white/80 border border-office-border rounded text-xs text-office-text-secondary shadow-sm">
         <button
           className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-office-ribbon-hover"
-          onClick={() => setZoom(canvas.zoom / 1.2)}
+          onClick={() => zoom(1 / 1.2)}
           title={t('view.zoomOut')}
           aria-label={t('view.zoomOut')}
           type="button"
@@ -365,10 +368,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
         </button>
         <button
           className="h-6 px-1 min-w-[44px] rounded-sm hover:bg-office-ribbon-hover"
-          onClick={() => {
-            setZoom(1);
-            setPan(0, 0);
-          }}
+          onClick={() => zoom()}
           title={t('view.zoom100')}
           aria-label={t('view.zoom100')}
           type="button"
@@ -377,7 +377,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
         </button>
         <button
           className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-office-ribbon-hover"
-          onClick={() => setZoom(canvas.zoom * 1.2)}
+          onClick={() => zoom(1.2)}
           title={t('view.zoomIn')}
           aria-label={t('view.zoomIn')}
           type="button"
