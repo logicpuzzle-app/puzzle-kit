@@ -34,7 +34,7 @@ function resolvePreview(
   // A partial path invents a segment across a missing cell. Use one
   // reference mode for the entire gesture, including the hover target.
   for (const cellId of pathCells) {
-    if (grid.disabledCells?.includes(cellId) || grid.voidCells?.includes(cellId)) return [];
+    if (grid.disabledCells?.includes(cellId) || grid.voidCells?.includes(cellId) || grid.outboardCells?.includes(cellId)) return [];
     if (useTopology) {
       const cell = topology?.cells.get(cellId);
       if (!topology || !cell || cell.outboard ||

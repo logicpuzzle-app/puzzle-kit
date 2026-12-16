@@ -34,6 +34,8 @@ it.each(['thermo', 'path', 'arrow', 'cage', 'boxline'] as const)('draws a %s pre
   expect(show(['a|b', 'cell-1-1', 'A']).specialPreviewPoints).toEqual([]);
   expect(show(['a|b', 'A'], 'cell-1-1').specialPreviewCells).toEqual([]);
   const { topology, grid } = store.getState();
+  store.setState({ grid: { ...grid, outboardCells: ['A'] } });
+  expect(show(['a|b', 'A']).specialPreviewCells).toEqual([]);
   store.setState({ grid: { ...grid, voidCells: ['A'] } });
   expect(show(['a|b', 'A']).specialPreviewCells).toEqual([]);
   const cells = new Map(topology!.cells);
@@ -51,6 +53,8 @@ it('never guesses the reference mode from the existence or spelling of a key', (
   store.setState({ useTopology: false });
   expect(show(path).specialPreviewCells.map(c => c.cellId)).toEqual(path);
   expect(show([path[0], 'a|b', path[1]]).specialPreviewPoints).toEqual([]);
+  store.setState({ grid: { ...grid, outboardCells: [path[1]] } });
+  expect(show(path).specialPreviewCells).toEqual([]);
   store.setState({ grid: { ...grid, disabledCells: [path[1]] } });
   expect(show(path).specialPreviewCells).toEqual([]);
 });
