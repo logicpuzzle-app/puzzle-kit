@@ -28,7 +28,7 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
       throw Error('Invalid quota');
   }
   if (plan.outside) allowed.push('rowClues', 'colClues');
-  if (plan.vertices.length || plan.circles) allowed.push('symbols');
+  if (plan.vertices.length || plan.symbolReading) allowed.push('symbols');
   if (plan.fixed.length) allowed.push('symbols', 'surfaces');
   onlyMarks(problem, allowed);
   const painted = new Set<string>();

@@ -3,7 +3,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
-import { circleMark } from '../constraints/helpers/circleHints';
+import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
 import { isRingInput, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
@@ -65,7 +65,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (!plan?.ring) return null;
         if (plan.nodeMode) tools.add(c.tool);
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
-        if (plan.circles) tools.add('circle');
+        if (plan.symbolReading) tools.add(symbolSet(plan.symbolReading).tool);
         if (plan.background) tools.add('gray');
         if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.runCount) tools.add('outside-number-zero');
@@ -143,10 +143,10 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const symbol of Object.values(problem.symbols)) {
     if (symbol.pointType === 'vertex' && plan?.vertices.length) continue;
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
-    if (plan?.circles) {
-      const color = circleMark(symbol.symbolType, plan.circles);
-      if (symbol.pointType !== 'cell' || symbol.layer !== 'problem' || !color) throw Error('Unsupported circle');
-      mark(symbol.cellId, 'circle:' + color);
+    if (plan?.symbolReading) {
+      const hint = placedCellHint(symbol, plan.symbolReading);
+      if (symbol.pointType !== 'cell' || symbol.layer !== 'problem' || !hint) throw Error('Unsupported cell symbol');
+      mark(symbol.cellId, hint.token);
       continue;
     }
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);

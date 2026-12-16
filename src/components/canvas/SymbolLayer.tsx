@@ -1,4 +1,5 @@
-import { circleMark } from '../../constraints/helpers/circleHints';
+import { placedCellHint } from '../../constraints/helpers/cellHints';
+import { ArrowBSymbol } from './symbols/ArrowSymbols';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 import { createTextColorResolver } from '../../utils/textContrast';
 /**
@@ -17,7 +18,7 @@ interface SymbolLayerProps {
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
-    currentSchemaId, workspaceCircles } = useCanvasRenderState();
+    currentSchemaId, workspaceSymbolReading } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -38,9 +39,17 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (!center) return;
 
-      if (layer === 'problem' && currentSchemaId === null && workspaceCircles && target.type === 'cell') {
-        const clue = circleMark(symbol.symbolType, workspaceCircles);
-        if (clue) {
+      if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
+        const hint = placedCellHint(symbol, workspaceSymbolReading);
+        if (hint?.item.k === 'arrow') {
+          elements.push(<g key={symbol.id} data-arrow-clue={hint.token}>
+            <ArrowBSymbol x={center.x} y={center.y} size={cellSize * 0.82} rotation={hint.rotation}
+              color="#000000" fillColor={hint.item.t === 'w' ? '#ffffff' : undefined} />
+          </g>);
+          return;
+        }
+        if (hint?.item.k === 'circle') {
+          const clue = hint.item.v === 1 ? 'black' : 'white';
           // Keep a contrasting rim even when the answer underneath is black.
           const dark = clue === 'black';
           elements.push(<circle key={symbol.id} data-circle-clue={clue} cx={center.x} cy={center.y}
@@ -69,7 +78,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCircles]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceSymbolReading]);
 
   if (!isVisible) return null;
 

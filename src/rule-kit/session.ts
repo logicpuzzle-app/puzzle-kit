@@ -7,7 +7,7 @@ import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
-import { readCircle } from '../constraints/helpers/circleHints';
+import { readCellHint } from '../constraints/helpers/cellHints';
 import { clueText, fixedAppearance, fixedClue, grayClueColor } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
@@ -175,7 +175,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (interior || controls.edges) {
     store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
-  if (plan.circles) store.setState({ workspaceCircles: plan.circles });
+  if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.ring) {
@@ -255,8 +255,14 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
-      const circle = readCircle(clue, plan.circles);
-      if (plan.ring && !circle) {
+      const symbol = readCellHint(clue, plan.symbolReading);
+      if (symbol) {
+        const { symbolType, rotation } = symbol;
+        if (!state.addSymbol({ symbolType, rotation, objectKey: symbolType, cellId: cell.id,
+          pointType: 'cell', layer: 'problem', size: 'large', color: '#000000' })) throw Error('Invalid clue symbol');
+        return;
+      }
+      if (plan.ring) {
         const values = ringValues(clue, plan.ring);
         if (!values || !state.setRingClue(cell.id, values.join(','))) throw Error('Invalid sample ring');
         return;
@@ -267,9 +273,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           size: 'large', color: '#000000' })) throw Error('Invalid sample arrow');
         return;
       }
-      const mark = circle ?? clue;
-      if (fixedClue(mark)) {
-        const { color, symbolType } = fixedAppearance(mark);
+      if (fixedClue(clue)) {
+        const { color, symbolType } = fixedAppearance(clue);
         const placed = symbolType
           ? state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
             size: 'large', layer: 'problem', color })

@@ -237,6 +237,8 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
 
     // Penpa-edit style arrows
     // Single direction arrows
+    case 'arrow_B-outline':
+      return <ArrowBSymbol {...props} fillColor="#ffffff" />;
     case 'arrow_B':
       return <ArrowBSymbol {...props} />;
     case 'arrow_N':
