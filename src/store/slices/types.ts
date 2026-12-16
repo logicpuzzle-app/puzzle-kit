@@ -1,3 +1,4 @@
+import type { Guide } from '../../constraints/helpers/cellGuides';
 import type { DirectionEdit } from '../../utils/directionSymbols';
 import type { CellSelection, CellSelectionRequest } from '../../utils/cellSelection';
 import type { AnnotationSelection, AnnotationRef } from '../../utils/annotationSelection';
@@ -333,6 +334,7 @@ export interface ConstraintSlice {
   // A set with its own numeric controls should not cover the board with a second pad.
   workspaceInlineNumbers?: boolean;
   workspaceOutlines?: boolean;
+  workspaceGuide?: Guide;
   workspaceBounds?: import('../../constraints/helpers/boardBounds').BoardBounds;
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
   workspaceLineStarts?: true;
