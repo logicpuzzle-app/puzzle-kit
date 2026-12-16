@@ -3,6 +3,7 @@ export interface BoardBounds {
   readonly gridType: 'square';
   readonly maxSide: number;
   readonly maxArea: number;
+  readonly squareSides?: readonly number[];
 }
 
 export const rectangularBounds: BoardBounds = Object.freeze({ gridType: 'square', maxSide: 50, maxArea: 2500 });
@@ -11,6 +12,7 @@ export const ringBounds: BoardBounds = Object.freeze({ ...rectangularBounds, max
 export function sizeIssue(bounds: BoardBounds, rows: number, cols: number) {
   if (![rows, cols].every(n => Number.isInteger(n) && n >= 1 && n <= bounds.maxSide)) return 'side';
   if (rows * cols > bounds.maxArea) return 'area';
+  if (bounds.squareSides && (rows !== cols || !bounds.squareSides.includes(rows))) return 'shape';
 }
 
 export function fitsBoard(bounds: BoardBounds, grid: { gridType: string; rows: number; cols: number }) {

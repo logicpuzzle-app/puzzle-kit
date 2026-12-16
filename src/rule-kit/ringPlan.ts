@@ -1,3 +1,4 @@
+import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
 import type { RulePredicate } from './sets.js';
@@ -7,6 +8,7 @@ import type { RulePredicate } from './sets.js';
 const shading = new Set(['connected', 'noSquare', 'atLeastOne', 'runLimit', 'touchBoundary', 'placement']);
 
 export const ringRoomTool = 'tapa:region';
+export const writtenTool = 'tapa:ctext';
 const outlined = new Set(['distinct-regions']);
 const roomOperators = new Set(['matching-regions', 'inverted-regions', 'two-visits', 'dual-region-hints']);
 
@@ -30,6 +32,18 @@ function readsPartition(rule: RulePredicate) {
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (tools.length === 1 && tools[0] === writtenTool) {
+    const boards = rules.filter(r => r.type === 'tapaBoard');
+    const readings = rules.filter(r => r.type === 'placement');
+    const op = readings[0]?.operator;
+    if (!isWritten(op) || readings.length !== 1 || Object.keys(readings[0]).length !== 2 ||
+        boards.length !== 1 || boards[0].grid !== 'square' ||
+        boards[0].style !== writtenReadings[op].style ||
+        Object.keys(boards[0]).length !== (boards[0].style ? 3 : 2) ||
+        rules.some(r => r.type !== 'tapaBoard' && !shading.has(r.type))) return;
+    return { ring: op, region: false };
+  }
+  if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
   const region = tools.includes(ringRoomTool);
   if (!tools.includes('ring-runs') || tools.length !== (region ? 2 : 1)) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
@@ -52,11 +66,12 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
       typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
 }
 
-/** The comma-separated token is a format for exchange with ProgramBoard,
- * not an input shortcut. A multi-digit item must never turn into two runs. */
+/** Check the canonical exchange format. A multi-digit item must never
+ * turn into two runs or lose its leading zero. */
 export function ringValues(mark: unknown, format: RingFormat) {
-  if (typeof mark !== 'string' || !mark.startsWith('seq:')) return;
-  const text = mark.slice(4);
+  const prefix = isWritten(format) ? 'text:' : 'seq:';
+  if (typeof mark !== 'string' || !mark.startsWith(prefix)) return;
+  const text = mark.slice(prefix.length);
   const values = readRingInput(text, format);
   if (values?.join(',') === text) return values;
 }

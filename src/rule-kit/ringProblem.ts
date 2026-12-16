@@ -1,3 +1,4 @@
+import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
 import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { sampleBorders, sampleOutlines, sampleRooms } from './rooms';
@@ -7,10 +8,20 @@ import type { ProgramProblem } from './nativeProgram';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
-const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc']);
+const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
 type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
+
+function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown) {
+  if (!isWritten(board.ring)) return empty(shapes) && paint === paintClues(board);
+  // The worker flag concerns the numeric clue array, which is empty for
+  // this format. The placement rule itself keeps written cells white.
+  const sizes = board.bounds.squareSides;
+  return paint === true && sizes && Array.isArray(shapes) && shapes.length === sizes.length &&
+    sizes.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
+      row[0] === side && row[1] === side && row[2] === side));
+}
 
 /** Only the installed worker can supply the collection key. It is a file
  * component, never derived from a document ID, title or variant number. */
@@ -18,7 +29,7 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
   const d = description as Record<string, unknown> | null;
   if (!program.collection || !program.board?.ring || !d || 'error' in d || d.id !== program.doc.id ||
       typeof d.key !== 'string' || !/^[a-z0-9_-]+$/.test(d.key) || d.modes !== 'shade' ||
-      !empty(d.shapes) || d.paintClues !== paintClues(program.board) || d.composite !== false ||
+      !layoutMatches(program.board, d.shapes, d.paintClues) || d.composite !== false ||
       !Array.isArray(d.constraints) || constraintSetKey(d.constraints) !== constraintSetKey(program.constraints))
     throw Error('Incompatible rule collection');
   return '/rule-tapa/data/' + d.key + '.json';
@@ -29,15 +40,31 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
 export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!input || typeof input !== 'object' || Object.keys(input).some(k => !sampleFields.has(k)))
     throw Error('Unexpected puzzle fields');
-  const { topo, size, h, w, clues, items, params, m, pc } = input as Record<string, unknown>;
+  const { topo, size, h, w, clues, items, params, m, pc, cs } = input as Record<string, unknown>;
   // In the collection files a shadable clue is flagged with 1. The
   // installed constraints decide its behavior, never a file override.
+  const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
-      typeof h !== 'number' || typeof w !== 'number' || sizeIssue(ringBounds, h, w) ||
-      !Array.isArray(items) || (!board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
+      cs !== written?.style ||
+      !Array.isArray(items) || (!written && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
+  if (written) {
+    if (clues.length) throw Error('Unexpected numeric clue');
+    for (const item of items) {
+      if (!item || Object.keys(item).length !== 4 || item.k !== 'ctext' || item.v !== 0 ||
+          !Array.isArray(item.c) || item.c.length !== 1 || typeof item.t !== 'string')
+        throw Error('Unexpected written clue');
+      const [slot] = item.c;
+      const mark = 'text:' + item.t;
+      if (!Number.isInteger(slot) || cells[slot] !== null || !ringValues(mark, board.ring))
+        throw Error('Invalid or conflicting written clue');
+      cells[slot] = mark;
+    }
+    return { h, w, cells };
+  }
   for (const entry of clues) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
@@ -80,11 +107,26 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { ring } = plan;
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
+  if (isWritten(ring)) {
+    const style = writtenReadings[ring].style;
+    const items = cells.flatMap((value, slot) => {
+      if (value === null) return [];
+      const text = ringValues(value, ring)?.[0];
+      if (typeof text !== 'string') throw Error('Invalid written token');
+      return [{ k: 'ctext', c: [slot], v: 0, t: text }];
+    });
+    return { topo: 'square', size: h, h, w, m: 'shade', ...(style && { cs: style }), clues, items, params: [] };
+  }
   cells.forEach((value, slot) => {
     if (value === null) return;
     const numbers = ringValues(value, ring);
     if (!numbers) throw Error('Invalid ring token');
-    clues.push([slot, numbers.map(n => n === '?' ? -1 : n === '+' ? -2 : n)]);
+    clues.push([slot, numbers.map(n => {
+      if (n === '?') return -1;
+      if (n === '+') return -2;
+      if (typeof n !== 'number') throw Error('Unexpected clue token');
+      return n;
+    })]);
   });
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
