@@ -60,6 +60,13 @@ export const loadPuzzleData = (
   store.getState().historyManager.clear();
 };
 
+export async function readPuzzleById(id: string | null) {
+  if (!id) return null;
+  const adapter = getDefaultStorageAdapter();
+  if (!adapter?.isAvailable()) return null;
+  return (await adapter.load(id))?.data ?? null;
+}
+
 /**
  * Load puzzle from URL parameters or auto-save
  */
@@ -81,19 +88,15 @@ export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook, layerVisibil
   // Check for puzzle ID (new format)
   const puzzleId = urlParams.get('id');
   if (puzzleId) {
-    const adapter = getDefaultStorageAdapter();
-    if (adapter && adapter.isAvailable()) {
-      try {
-        const result = await adapter.load(puzzleId);
-        if (result) {
-          loadPuzzleData(store, result.data);
-          // Clear URL params
-          window.history.replaceState({}, '', window.location.pathname);
-          return;
-        }
-      } catch (error) {
-        console.error('[Load URL] Failed to load puzzle:', error);
+    try {
+      const data = await readPuzzleById(puzzleId);
+      if (data) {
+        loadPuzzleData(store, data);
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
       }
+    } catch (error) {
+      console.error('[Load URL] Failed to load puzzle:', error);
     }
   }
 
