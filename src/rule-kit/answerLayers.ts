@@ -1,7 +1,7 @@
 import type { Layer } from './sets.js';
 
-// A solver layer can represent several operations. Only these three actions
-// have a direct path editor, each with its own scope on the current board.
+// A solver layer can represent several operations. Each path editor has
+// a default action and a scope on the current board.
 export const pathActions = {
   line: { action: 'cellLoop', point: 'cell', target: 'cell', tool: 'line', edges: undefined },
   border: { action: 'rectangles', point: 'vertex', target: 'edge', tool: 'edge', edges: 'interior' },

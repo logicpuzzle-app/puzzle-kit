@@ -56,7 +56,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { action, point, tool, edges } = pathActions[layer];
   const centers = point === 'cell';
   const path: Control = {
-    action, kind: tool,
+    action: plan.lineReading ? 'cellLine' : action, kind: tool,
     label: centers ? 'ruleDb.draw.line' : 'ruleDb.layer.' + layer,
     hint: centers ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
     settings: {

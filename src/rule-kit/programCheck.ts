@@ -31,7 +31,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
 
   // Partial checks leave missing marks open. Only submission fills them in.
   const blank = op === 'check' ? null : 0;
-  const lines = path ? readLineAnswer(path, context, b, blank) : {};
+  const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder) : {};
   if (!cells) return { ...request, op, state: lines };
   const whiteSites = plan.background === 'fixed-white' ? request.puzzle.background : undefined;
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, whiteSites);

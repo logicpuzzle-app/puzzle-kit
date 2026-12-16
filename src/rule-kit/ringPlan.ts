@@ -64,7 +64,10 @@ function matchExtraInput(tools: string[], placements: RulePredicate[]) {
   return null;
 }
 
+export type LineReading = 'straight-segments' | 'wall-tour' | 'single-cycle';
+
 type RingPlan = ExtraInput & {
+  lineReading?: LineReading;
   ring: RingFormat;
   region: boolean;
   background?: Background;
@@ -122,7 +125,18 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (white.length > 1 || white.some(r => Object.keys(r).length !== 1)) return;
   const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' &&
     !shading.has(r.type) && !partitions.includes(r) && r.type !== 'equalColors');
-  if (readings.length !== 1) return;
+  const annotations = readings.filter(r => r.type === 'annotation');
+  if (annotations.length) {
+    if (tools.length !== 1 || !white.length || placements.length || readings.length !== 2 ||
+        annotations.length !== 1 || Object.keys(annotations[0]).length !== 2) return;
+    const op = annotations[0].operator, clue = readings.find(r => r !== annotations[0])!;
+    if (op === 'single-cycle' && clue.type === 'readClue' && clue.operator === 'loop-contacts' &&
+        Object.keys(clue).length === 2) return { ring: 'digits', region: false, lineReading: op };
+    if ((op === 'straight-segments' || op === 'wall-tour') && clue.type === 'ringRuns' &&
+        Object.keys(clue).length === 1) return { ring: 'runs', region: false, lineReading: op };
+    return;
+  }
+  if (readings.length !== 1 || readings[0].operator === 'loop-contacts') return;
   const [reading] = readings;
   if (background) {
     if (!white.length || placements.some(r => !usesBackground(r))) return;
