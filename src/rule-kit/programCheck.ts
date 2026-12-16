@@ -5,7 +5,7 @@ import { prepareRuleBoard } from './nativeProgram';
 import { readLineAnswer } from './lineAnswer';
 import { answerInputs } from './answerPlan';
 import { readCellAnswer } from './cellAnswer';
-import { onlyMarks } from './boardPlan';
+import { onlyMarks } from './boardInput';
 import type { ProgramSource } from './branchExamples';
 import { requestProgram } from './worker';
 

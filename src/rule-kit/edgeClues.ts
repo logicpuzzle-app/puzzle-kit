@@ -1,12 +1,7 @@
 import type { BoundaryClue, LineElement, PuzzleElements } from '../types';
 import type { LitsBorders } from '../constraints/helpers/litsBorders';
 import { sharedEdge, type PointPair } from './lineSlots';
-
-export const boundaryClues = ['room-wall', 'tile-seam'] as const;
-export const isBoundaryTool = (key: string) => boundaryClues.some(kind => key === 'edge-' + kind);
-export function isBoundaryClue(value: unknown): value is BoundaryClue {
-  return boundaryClues.some(kind => value === kind);
-}
+import { isBoundaryClue } from './cluePlan.js';
 
 export function boundaryAppearance(boundaryClue?: BoundaryClue):
     Pick<LineElement, 'boundaryClue' | 'style' | 'thickness' | 'color'> {

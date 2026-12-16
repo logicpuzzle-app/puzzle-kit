@@ -14,6 +14,7 @@ This is exposed as **entrypoints** under `src/lib` (logical split, no package pu
   - Topology helpers are under the `topology` namespace.
   - Grid adjacency is exposed as `getAdjacentCellsFromGrid` (to avoid topology name collisions).
 - `src/lib/rule-kit.ts`
+  - Run `npm run check:rule-kit` after the library build to verify the `puzzle-kit/rule-kit` package export in Node.js and TypeScript (NodeNext).
   - [Rule database and constraint sets](rule-kit.md) for name-independent lookup, composition, variants and access to compatible solvers.
 - `src/lib/compat.ts`
   - Import/export formats and legacy conversions:

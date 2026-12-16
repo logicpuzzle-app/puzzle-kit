@@ -1,4 +1,6 @@
 // Core type definitions for PuzzleKit
+import type { BoundaryClue } from './boundaryClue.js';
+export type { BoundaryClue };
 
 // Re-export Penpa Point types (renamed to avoid conflicts)
 export {
@@ -315,9 +317,6 @@ export type LineTargetType = 'edge' | 'cell' | 'wall';
  *
  * Freehand lines use raw SVG coordinates instead of edgeId.
  */
-/** A rule clue is independent of stroke styling. */
-export type BoundaryClue = 'room-wall' | 'tile-seam';
-
 export interface LineElement {
   boundaryClue?: BoundaryClue;
   id: string;

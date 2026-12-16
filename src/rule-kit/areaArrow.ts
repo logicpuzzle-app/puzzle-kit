@@ -1,6 +1,6 @@
-import type { NumberElement } from '../types';
-import { rays } from '../constraints/helpers/arrowCounts';
-import type { PenpaDirection } from '../utils/directionalClue';
+import type { NumberElement } from '../types/index.js';
+import { rays } from '../constraints/helpers/rays.js';
+import type { PenpaDirection } from '../utils/directionalClue.js';
 
 export const areaDirections: readonly PenpaDirection[] = [0, 1, 4, 2, 3];
 export const rayName = (direction: PenpaDirection) => rays[direction].name || 'none';

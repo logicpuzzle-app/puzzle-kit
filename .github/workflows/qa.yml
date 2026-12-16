@@ -40,6 +40,8 @@ jobs:
       - name: Library build
         if: ${{ !cancelled() }}
         run: npm run build:lib
+      - name: Check published rule module and declarations
+        run: npm run check:rule-kit
       - name: Preserve QA recordings and logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
