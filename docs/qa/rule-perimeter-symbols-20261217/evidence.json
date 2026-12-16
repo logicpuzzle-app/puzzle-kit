@@ -1,0 +1,830 @@
+{
+  "issue": 352,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "3372dfe38b708cd3c80f228f2c8e5c6d62afa58d",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-operation",
+    "sha256": "5f9c64d21f2f2570866d114abeb359ab6e7204407ecb318a20c5026ce1c8a0e3"
+  },
+  "after": {
+    "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-operation",
+    "sha256": "2c9dcacfaab66aab43fd65facfb111d42745622e50427ff4e94ea65ca4571a68"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "rimSigns": {
+    "count": 5500,
+    "native": 29400,
+    "summary": [
+      {
+        "id": "tapa-outside",
+        "key": "outside",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "perimeter": 679,
+        "numbers": 812,
+        "paired": 0,
+        "different": 0,
+        "sides": [
+          0,
+          341,
+          338,
+          0
+        ],
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-balance",
+        "key": "balance",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "perimeter": 100,
+        "numbers": 913,
+        "paired": 0,
+        "different": 0,
+        "sides": [
+          0,
+          0,
+          100,
+          0
+        ],
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-operation",
+        "key": "operation",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 99,
+        "saved": 100,
+        "perimeter": 647,
+        "numbers": 402,
+        "paired": 1,
+        "different": 1,
+        "sides": [
+          177,
+          156,
+          148,
+          166
+        ],
+        "negative": 22,
+        "fraction": 18,
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a81f0694e0a64012fab6fe165abb76ff1208c94edb5cf4dcb067f86aa281c450",
+        "sha256": "5f9c64d21f2f2570866d114abeb359ab6e7204407ecb318a20c5026ce1c8a0e3"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "655a01dbda3e5710fce2983fd9231b926524d7fd6b318c51b20ea76ce7ea89e0",
+        "sha256": "011009e083c1b29b70c26d415d0fdfbb53210982406630c52757ebf87799285d"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a645470fdd0cbc75fd31f5ce15550ed4852f63b80bf2b0d8458a9312ebf397ee",
+        "sha256": "1f2f589082b020bea3a8d601e24a612af300cf7b7402758c4c2771da423d0716"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "7c575c55448317caffca9955e2a283bd15ac33466d913195847d57ce954a91f7",
+        "sha256": "2c9dcacfaab66aab43fd65facfb111d42745622e50427ff4e94ea65ca4571a68",
+        "labels": 6,
+        "problem": "e63e6b88dcfcf1e79b96689b8821d29b1145ea0de3d42678d03e409d7f81741e",
+        "solved": "1d2162c0c37e23aa9b191a639717825052d74b3a9dbde44d1fd01228d40b8763"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "4b41b9d1ddf3d67eaa0148328da51a0c2f9415dbc0e27df7f14d8167433d1f6f",
+        "sha256": "3463c120894e406410936921f06d9e7bebe46fb9222c9ab27fc7d8350d99189e",
+        "labels": 7,
+        "problem": "da4fec95109b62a3a945836a8a46818e1f56d8785eb45c37a64fe74d96fed0b8",
+        "solved": "c375867140814e32bc14a61916f0daa3b0d86454bb816c44da091da1dcb8cf41"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "213a301a397b54c4c7848849903e0320ea9d6a814f855d7d3eeef718811521c1",
+        "sha256": "2fcb3b847fcd32e830b6403e60b926ca972f5fbf9d598faebef940efe38d74db",
+        "labels": 1,
+        "problem": "d4ad2d4b4dcc39e6ff06a06e6dc0ee8afe4e27606c846c545b84ec66fddd7b98",
+        "solved": "fd7c906f572e6dab6c29a6d175759b9110cfbed454fa80e24bc7eb04544937d2"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "operation-17",
+        "num": 17,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "2fb3c7320e3b932dfee0c0175024756210c6af7d356224e58726603e33eacfc3",
+        "sha256": "9d62b706a7fba039b2747ec9cd28b6886272b360249f3a6f2ab39475bcc6733d",
+        "labels": 6,
+        "problem": "d4b90b7f915189420409e39d8b96e8a69facab4013afc1622820bfc1a603cfc6",
+        "solved": "bc8fa16cd82fa221a51600fb093ae36a77979377cdbf72adebd5209180761aa0"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "710b328718975c9e408281eb98b5b1314a5b4af0bea81de8f43a7af2daf6114f",
+        "sha256": "da86a7d7e5b06b193d37c4809651653fc672f3039021093d2c23c50f4d3c93d7",
+        "labels": 6,
+        "problem": "29b2640e30d26e1bce1ac8b361010bb5aa2298edb7606a89fe907e4bc2c952c9",
+        "solved": "07c97ba516b99eeb03ddd7ecbeceb797ab18b6991f9ee5a9b54efec6ac2412da"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "4b7fb17e559914a1cb77450a63742b706b508fd62e5af1ff5ce866609ca77a4f",
+        "sha256": "e6b56a13841f9480925d731ff6cef67a2c41cf582cfc7958251e7dc916dfae2a",
+        "labels": 7,
+        "problem": "3c97c83b9e2939b0410bdad807b5302911b94930eec5309e8cbffd772c6b6565",
+        "solved": "243fa9e5b7c0ced8c3948c4bb570f8042ae9afda224851982c144ec5939ceef0"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "4e98287d59fd6f88da1ca3a8f61acb2996f6026e9935abdb2274f16cce08e928",
+        "sha256": "2ca54b1f63fd15d49e2a2bee75109c8f849577c026501d4fcd8823a72c0839e1",
+        "labels": 1,
+        "problem": "996760594289990ac136c855f2cc05eedc3484cbd93c221a4de6caf06b09d0f3",
+        "solved": "fe22352bb07e05b6e20e7052afa08b2846f9fe8becb3ca863b74ff8e859ab1a1"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "operation-17",
+        "num": 17,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "66f3ee1b48845ef04b4a8c16707ca604d37d56d339f23d35c1c88cef3f275027",
+        "sha256": "ccb195cac80823e43aac34c3ff18b9b7538058b642a3e6d3a27d70a8898e4e53",
+        "labels": 6,
+        "problem": "18242174ac3db0e99851a0a72a11bb56efe17cee85e3a7fa925c2276e095b55c",
+        "solved": "312233523535a36cedea8a1a8ac552f606e281a23135a94b61cbd174e9f3155c"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "6d64d29105076443a4457ec3e260f08e1528acbdd2c280abece949e543165c23",
+        "sha256": "0d1c40784c48e9ffa1e5b638066ddff1a8dc50acb23c5ea040bdff2ca6186244"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "e38e3561b17ed424885dae70bec5329b1062a114a1d38c7d111807e491d50e69",
+        "sha256": "ddfdd216bbb446b6d8ed1653998c3d718048fc6d461f0f616d002b52bd55ce47"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "56758c45777553238f3d3bb002e00b3299b96e0102e43def162efeab40b9dd65",
+        "sha256": "4a5b4096c71cd2ff9c679ad700dd015c126f351de9e9d27acab12855b81f7b32"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "e04f3b8df34e4568db9d8fa35335a7dc7761761c87b0db1211841da938d1f60c",
+        "sha256": "9c0a69751d0a459c336327dac268f03af4bc7fde3039539bf4712d1b204863f0",
+        "labels": 6,
+        "problem": "d84c7af95f90a753968613b9547749246575754351fb33f43329db63045f9671",
+        "solved": "18ff186d05bb7d5b06bf0b19e4b6531a842e5e57f5162e6698ec4825675e7a87"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "c74f4f7a3f1587789db532a496e122f049512ca43a6847dd33d52fc3d3046e9e",
+        "sha256": "d9ad329b2db165aea68ff750c6c0c9a44d40964a4e276da62b04b964658304a0",
+        "labels": 7,
+        "problem": "cc61009ba1be7ebd16773f2947c1eafa91b117b62755fb82af1e604b9fade38b",
+        "solved": "368db6e9cfca213074a250d9d5e36f4670215bfba63824e8cca02d78fcc2da5b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "5d42ef0e1420e87b7e83fd8ac06a65818e4d9c63c18bc477ace63763541ce403",
+        "sha256": "bda91f20f184f0c0515ceae2d1bed289d22180635857b06ef77916e5d56803e2",
+        "labels": 1,
+        "problem": "b32730ca6e93b0f978a58b36c3a3ca4316a2e6ce5e03bbebf2bd85f2b84612fd",
+        "solved": "8c49331e8d7ab1d98cac9d394c4f477a1e5a39601d76f6cf6ccc49c40aafe29e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "operation-17",
+        "num": 17,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "6b93665e7d748b83c47e85152a80edd05220e1bd7264a2c5f21dcf400b291ffc",
+        "sha256": "f01d3dba2adfe86d49d946664fd87b9198e59648c3a5c9041773977c6f6fd315",
+        "labels": 6,
+        "problem": "bc886c206bd9b4663dff85c6fd2a7da4a90b622ea0575c8dd3e085d9669792fa",
+        "solved": "f83a85c6b5001d65647b626bc2644d0d1c4a6e418f9bf6ca17afe350eab3ed2a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "operation",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "28c3b01cde4cf737af1af9f5edd70373b1eb63ae637dc96945d880101304edfc",
+        "sha256": "b25da6a89a2f7ea73202c105e8aad3335d0889171e15e5b62e8bc86270b37b6f",
+        "labels": 6,
+        "problem": "9eb3f8514218e95d8d263160aa3633e6fd6085263b318f1a70363ab3a0340a9e",
+        "solved": "e46a7c1d50384536c0928d303b933fbf41ae1b8f3f704c592a3f200d9d9b90b7"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "outside",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "ea2eeebb442558400f34054db610f996e7fdb7515f4dd8b6bd634ada170c5a7d",
+        "sha256": "0d0f5e25773ea385729af5357b61117a94ac55fdd8e8a69481b616bcbd034596",
+        "labels": 7,
+        "problem": "b0fa589e0f27a85e611528f818b74fbd9e635fa0ef4ad5daf22541e7f37a1e0d",
+        "solved": "b08593e143dda9033afc64a55eeada48f2b033aeeaab754547110e195599e161"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "balance",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "c453a649c6f9bfab9161374cdbdc65d8649086dc01915495b7d05121c0337dca",
+        "sha256": "08510bf8a8986294f5f85fa28a703da4f785a0c8ab7f2aba64394502e3b7009f",
+        "labels": 1,
+        "problem": "a5aceef64818cc9c307b39b9b39c98a61ba0a79a3a69dfeb5071548dfaf08d33",
+        "solved": "89e4c7b5daa38d51362a2dd3b421bf3e8bc2ce5febcd86aff495b6f93b901f70"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "operation-17",
+        "num": 17,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "symbols",
+          "solved"
+        ],
+        "selection": "7427e4eba035c2d0fd02d3fddb44a110c66fddc54125865023b5bf5e1d81dde5",
+        "sha256": "4a84339113810b0b13800f231ef964e72f4833647d4e29b1652b5e5420af9874",
+        "labels": 6,
+        "problem": "83674bac3b251e5ea97b3fba4384c2b9784d0dff9114bfc39c88a194511d06c2",
+        "solved": "8bb0abb80bd83ccbabe561341174cff3147d17af19f969392102327a514810f1"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の例題1（スマートフォン）",
+      "sha256": "0d1c40784c48e9ffa1e5b638066ddff1a8dc50acb23c5ea040bdff2ca6186244",
+      "commit": "3372dfe38b708cd3c80f228f2c8e5c6d62afa58d",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の例題1（スマートフォン）",
+      "sha256": "9c0a69751d0a459c336327dac268f03af4bc7fde3039539bf4712d1b204863f0",
+      "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "expressions.png",
+      "title": "例題17の分数と負の数",
+      "sha256": "bc886c206bd9b4663dff85c6fd2a7da4a90b622ea0575c8dd3e085d9669792fa",
+      "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "comparison.png",
+      "title": "行と列の間の不等号",
+      "sha256": "da4fec95109b62a3a945836a8a46818e1f56d8785eb45c37a64fe74d96fed0b8",
+      "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "pivot.png",
+      "title": "下側の支点",
+      "sha256": "b32730ca6e93b0f978a58b36c3a3ca4316a2e6ce5e03bbebf2bd85f2b84612fd",
+      "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "solution.png",
+      "title": "例題17の解析結果",
+      "sha256": "bc8fa16cd82fa221a51600fb093ae36a77979377cdbf72adebd5209180761aa0",
+      "commit": "c9caa87a8e1b34a459f5d61e9bcf49abbbfb049a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}
