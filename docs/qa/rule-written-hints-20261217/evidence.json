@@ -1,0 +1,834 @@
+{
+  "issue": 346,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "a1478a566ef754ecc2452f70c06eca9c8b55713b",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mathtapa",
+    "sha256": "bded7296ca6c03894df4dbca014549f15e43dfec6f0b287b82dd30195c3993fd"
+  },
+  "after": {
+    "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mathtapa",
+    "sha256": "4435334f457ff4223ad1cb21b4ce3e3b9ec1198f417d71b0cd3d177a9ff5c6c5"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "written": {
+    "written": 6316,
+    "summary": [
+      {
+        "id": "tapa-mathtapa",
+        "key": "mathtapa",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 635,
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "key": "tapalogic",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 1209,
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-oddeven",
+        "key": "oddeven",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 879,
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-roman",
+        "key": "roman",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 1235,
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-modern",
+        "key": "modern",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 1109,
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "key": "power",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "written": 1249,
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "1b82d14ddb423cfb2cf5f4b499c8bebe13a075e0b0069612ef29b8f296369653",
+        "sha256": "bded7296ca6c03894df4dbca014549f15e43dfec6f0b287b82dd30195c3993fd"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "28a62a903b0e85b1e18c401069ff4d23c26395b292f3dd51f017d861e1b5d1f8",
+        "sha256": "fe154e5626620e4a48b88e018779d7e9931ea230ff5be23fda7dd3a444596f73"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "e583fd521f9b09d04c4f9614142482963fa4abacb51d4829b421d7dff9c3f857",
+        "sha256": "6c9f7de71eb506197ac035a3a0304b4ee061472e4a0ecbff00d4df345d4614da"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "4fc6620a44b74470e30b134d1c1f7f366553c3c9156ce8c634f9d88c32bf4f3f",
+        "sha256": "f8ebb21edd4e51190db513a12b5b61818cd401d536965cdd75a8d73809913786"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "20b2de150901fe1def9ba8105f219d1a39da074cb8202cfc2803c258bf3b1211",
+        "sha256": "764d73ae043d7c5c242c6faf60af51a1b6c5728c837c064fd15704bf69914407"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "15fd463c3ad51a63cfc200a171c8db433573e04e9828f15db92e7138e63ee757",
+        "sha256": "1a1a1dcbdb7736cf45d08d77f8867ad9f9537368d86bd195b2d2384ba4000262"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "1aa72ca1371743f730a199be9a74a04919324dd7e6a44d0b246102621ee4ab93",
+        "sha256": "4435334f457ff4223ad1cb21b4ce3e3b9ec1198f417d71b0cd3d177a9ff5c6c5",
+        "labels": 8,
+        "prompt": "÷3/2",
+        "problem": "22b12d23f5dc28b25802a006447624f0159d16b1a869ea54af94f3e490b70e88",
+        "solved": "093bce5c08b45a760284005c692e2c172622a5fbe0ce8dadcc4688ccd51b8d99"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "daf92ffe80452cf7631b6e452d2eb96902c1a3f03c9f059d88bbcbb5bcc1e124",
+        "sha256": "47266eb8fae0ef33cae5bd9f6fb19691aff8e4aaf6b5fb408cf25a8c91255b5d",
+        "labels": 9,
+        "prompt": "TA",
+        "problem": "d6c0decf73b896e3bd437148344648d4241171a7fcf8fed1ce7a8700fd45b2ce",
+        "solved": "696c071d79cc41bac0795616bb6f6c169c458231dff21a015b2c8488be1dae9b"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "ec34990505b11c248590145251c1b0a668dfe0d36b19ad0338b19f753799ae3f",
+        "sha256": "351d44e4590f3b9b92d98a34310a944f7a2aa35916bfdc67b0d5295aa8ff08e4",
+        "labels": 5,
+        "prompt": "奇偶",
+        "problem": "869588d8450fdce6848222f82a3b90e55926babea8b0eaa80e690703cbc9845f",
+        "solved": "adf5eb6eefe35d08933f3e8d15a4d89a3fdb472f5b0b33d73c21c30ccb32f5d1"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "a525a2acc32b208beb31b0246e1a9421c898b8fd4223ff996f1eb7a9a52ad820",
+        "sha256": "371a6b1288c3c7afc186aa6fa591cc266565713fd6dada8cc974f24485646f24",
+        "labels": 9,
+        "prompt": "IV",
+        "problem": "b2237e8fd27f6436fe4519b07c0a386bdf45ca751910795ad1196abb44d483d4",
+        "solved": "81cf981c7c6a67dc15a48ef08f69dc345fd179c29e6cfe85f1ee66ab159ba67d"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "a449327f10e0adae579675c530fec47d0c002d4e2ba7a184759d570e69d757a3",
+        "sha256": "9a742ac343ce717477fc418cf39f40b3e5cb5a97855c60949504422886557de5",
+        "labels": 7,
+        "prompt": "12·23",
+        "problem": "b1b1ecdf6ced858a2078a254e4fd1355b7824dbd64fecbc498e8e626e6596775",
+        "solved": "654bdf618fad1306ad33c0a49f017eb0788fa3dcab69ebab330311078216f8e9"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "2f14d63c950e9c59c74435c7b425d2e15f0904fc6bc3bce0b15f286a20a40986",
+        "sha256": "343bd9e155487f93c31603f640a72791757257a73ebed41ec1087967158c68f8",
+        "labels": 8,
+        "prompt": "2^3",
+        "problem": "9e60eb26a16cf6c7b01acd1a4b694217e8c0f9ec7188fc6e7d48d3ee0532d93f",
+        "solved": "94bfcfc8361cd32beee6120b5fac66fd0a9fd5a17a89b17a3f22a0900058fe00"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "958b16b3b8ea58475ce4b4e555517fdb8d94190501a4f35ae3c8e048b59463be",
+        "sha256": "2775e3be24b5799a38ac71904837802788a281c61f8eb809ff8115d4df696762",
+        "labels": 8,
+        "prompt": "÷3/2",
+        "problem": "fd71626cdfdee1a3b0a68bbfd96713129c2512001d7cd8a000e27f595d9b451c",
+        "solved": "bc5bf209425aca34f5c7c9145aaf15f1120640420b852ca3ee6c15d3f9403093"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "d712b1741e1e3ecb37f04d099448fe76b8cdcd1b5fda79debd18f5d1b178547e",
+        "sha256": "92da405fc6992eed094d6d307e079bde7b2421ae14a1ca304ee9fc8b563fe632",
+        "labels": 9,
+        "prompt": "TA",
+        "problem": "77c26473514175f452e4cf9178417c1699a39df89043213fcff8921b3724de02",
+        "solved": "10b4bd66fb1c3fb869fc96e4487b2caa215cfa8ac1306bbd9e25751878cc86e9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "4c99f6c7e540d34e0bf8073b7541d2a3ee5190eb6680cad723e4cf0d72eb90d5",
+        "sha256": "6f64ed7af4033fa955d92868c44eabc43087e61d490dfb4bd3edd7fecfd5ddf1",
+        "labels": 5,
+        "prompt": "奇偶",
+        "problem": "ac29270174ab1a2f401b4109b8c80f64ebeb0e474e3c1407ca38718b5d8a34a6",
+        "solved": "ac541f742b989e038445f7dd08c5261a348435f6f4fb8beea119f6cf72327977"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "808c3557548ccde359d56a520b60364dcd44a89c724cd9a48908c85ddfc9ed10",
+        "sha256": "5bc2329d610743672116f9662567bc5a18dafca334ef075dacd70372a305a8c1",
+        "labels": 9,
+        "prompt": "IV",
+        "problem": "3a31b24866f8cf93015f890f1df3d7ab1cd754f0a2baf37fe5d0a5b27b1a5b54",
+        "solved": "06bca9580a7bc7efe4257fd76ed6e11dd9eac749efd85d8dfbbea631c7bf2dd4"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "22bc597faa41145055a4589054bca4955b7d14a619f841c9e6521e9a08ddcdc0",
+        "sha256": "6585566a297e26a609f4a192a4d0b99220e905710e93b2d09b282765456a3d2b",
+        "labels": 7,
+        "prompt": "12·23",
+        "problem": "8021d00cadd6b66554d2fd075c8ffaa1036b739a09c2db33184cc8b94e6c5eb1",
+        "solved": "bdd516b10d8f9a25c45d5a13246db968d1b101fb1d795089ed1f65520b221342"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "3e6bceb28904485a2b8bd4f12f7a458c5ed5be2a2fadde1285a9890974af78c7",
+        "sha256": "e684c52cab825ee12b83caa651dc0b214f49e4d35b83166e9bde294a6dccb7ed",
+        "labels": 8,
+        "prompt": "2^3",
+        "problem": "7d493f0ebbe08611d4a7521a37e1a15d2b786cf892fe989b6b76a082bbc4ce13",
+        "solved": "ad6cf072072394a52d18a7554d4401226d5dc50b4cd2253ce67b3e41c852e1ab"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "be02f58d41167be36ed5b2672e6a6953288003b747d93448222b1d44c686bbfc",
+        "sha256": "068e66f6170a5a81d6a583774b1d3a4ef6572b09686e1e3b3a4013bb47f29f98"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a35a1aadcd66e890e460cea9cd4c352416ce6e2a4db9deb5bd02c6ca20e59ea9",
+        "sha256": "abcac274ff65375a3ff646804cfb61b473c0a62fa6089d89fa38102e486345f5"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "01817fa854b73ea04b6321be1b2e41e852eb143ec1211a6694a1318c637429bf",
+        "sha256": "6ddd60abef2d0c9ebccf2914dbf945e015db104fe5f947155c84d0f1e34f0e5e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "58fb5feb00621d9349e8abcdac30c429bb06fbacaca8d7fc78f1da9e9c9b1ef3",
+        "sha256": "6136f8bd3656fc4604b423a71e67eb9b19c9d87e8c5df9973c73ccad062dafd0"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "868c68485e8452bd6fa58a9510faea84e1f4820ce35203eb81d8fe5225a0e7d3",
+        "sha256": "4cf39d79e59d0cb68388b99af5cf7d8b842c54355e7837c056020b50e5f6a791"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "df41b856db9ba4db6a63b85b2a048c07800bec610b649892427841ada2212ebf",
+        "sha256": "ffb5ad726ef58ddad6d4b5cdcded1e081fbb96c47d73065e18e7e12968b89a46"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "30d61362328c8a75d12d964b344ee0f9ddd175cbff3477da41764c04d93d3843",
+        "sha256": "0c923927dcb49e8a343ca7e7753676ccde6972065f958d4ea60c4ea1ebda3a82",
+        "labels": 8,
+        "prompt": "÷3/2",
+        "problem": "e3a1a94082056c271c521a5f355e20af7153e1cb6440d45b00a0bbb53d13723f",
+        "solved": "38109199a38294f51dd74b52309ab07b1d1d530fecdff6f6a9cc26317f5b04ee"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "e22f0a89b96171ab1f0e15715ae22147d0f18596bd2cb73d596c26c4a5bfe07a",
+        "sha256": "77d08b2e14eadba1f283d0507e4959b1491cb417cd6ea985ac9016cd391c14af",
+        "labels": 9,
+        "prompt": "TA",
+        "problem": "ba211e6d23ec492614405a8e072719832cb0e8d885139a7cece14c5d3734d1d1",
+        "solved": "5d079506fa396caa1da920a0d37d630aa1f8c9f621852e52563a2ae53e866ec7"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "ce06fd6a628c0f8082c6cdd84d32e3610a911ddabb1c7f18def2ec75a14ceb6c",
+        "sha256": "cff9b2eb83bccbf0a99af1a3defc0762257996f995f977c938ccc7282faf2ed5",
+        "labels": 5,
+        "prompt": "奇偶",
+        "problem": "a0ca5d30a5f3fdfc35e072ae64a143dcf8c604e286417894bd0c58b81bde979e",
+        "solved": "2e860efc54ff968e8e37a5b2681eeb0a49426e617614f5c8c9a2073eefac8af6"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "09ce5fdcea0b10a53a320d6a9dc93c3aaf7b4a1cc0718669d8d4cc031c78d33b",
+        "sha256": "d604e0d53106c1821fecd1a0566f5b3d44a973fbbde841ff73985f98c6df411a",
+        "labels": 9,
+        "prompt": "IV",
+        "problem": "3a4ebe9de3367045ac562674e437c1a947563a1a69745e0a8ca8a04810a5d58c",
+        "solved": "b337d8c66d17af2d267cc4bbd8677c78679cc8200bfedf3a4b5460b8ec75c12d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "9b96a065580fc3fe4bcbddd433dd1188f40b48e98336259b824645105974576a",
+        "sha256": "61d31126cdf675910dd995d8c84ff4f8da5c96feae7aeed1fbc71cb819c5800b",
+        "labels": 7,
+        "prompt": "12·23",
+        "problem": "24cab8096980104b7aa28ecc959bf7a6bceb3a132905cc07e44d74a385dc082e",
+        "solved": "82fba36d7a395c32dd86b8fe618688e99206ecc34151881d17dd518bdd72a248"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "020209fbc8b124c19d5be041ecace4e3f3e9fe27d2857b466efc5088347944c6",
+        "sha256": "75d9d83c493119164fa412fc91822e6ba3679354c2e3b2c24a43000069870a80",
+        "labels": 8,
+        "prompt": "2^3",
+        "problem": "f13da5b525f6bf4677933b0a96580b10fd76a16425194c4efab8ae759715c167",
+        "solved": "3d6e8c9f91f2b99191ed90e7f46d985b0c2cdb0fd41f04dee959f63650ca5a76"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mathtapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "e8e382219d4cc642381f5e07f0110c59adbf7ca1f4611052acbc22daa85f5c58",
+        "sha256": "176d67ede6b6936c57aedec843dee476b59e1ac3f32f42c57af8a9c01d9ccd29",
+        "labels": 8,
+        "prompt": "÷3/2",
+        "problem": "38a7bd4ed3d30e52f11abdab22720eb28e20421319a8fcef638b84d7a496c7e6",
+        "solved": "d88210043067fb2305c21c451c6b3a6fee9e122b89f3c0e0d7f50356a4869856"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "tapalogic",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "4622535935054cefff12a21e78a96cf4f128694a4fdbc13887c30c2f691a1475",
+        "sha256": "f5a203d8483b0c98ded613cd08b8d5a9080bd3afe100c7fe06bc080adef6795c",
+        "labels": 9,
+        "prompt": "TA",
+        "problem": "65dadf5067bb3b150f996dc7431a2e1ee8dfb001d44900c06c8b22177a1d2040",
+        "solved": "9e8421f633dda9281f270882f42818173e7b408f6f3223cdc7d77298cdddf70e"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "oddeven",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "c432bbbd38e994985abad7bc0e018b3ba3bb96092960a66d4a1b3a8e57ff2c79",
+        "sha256": "e21ae348c7cd3b86b315aa5324493937e20f8d99239bc3f6fd1a691e55a8a099",
+        "labels": 5,
+        "prompt": "奇偶",
+        "problem": "25fb10fb6eccb606201be04b3e13f1f41c5978c4e90b7d01e16ddfe4de59abf3",
+        "solved": "dadb69a085f6e2a020f38010419b6d87e9362e0c291ad29e46867317c2869c24"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "roman",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "6add5bd5a2eb9b0fc5ef0153d92afd11bec421f0dee7dfee9d73e48e0bc4e2e4",
+        "sha256": "39ac6b3d0bb75791346c313fb7f853e69f76fcb058feb8546fe02a404abe1262",
+        "labels": 9,
+        "prompt": "IV",
+        "problem": "6336aa1dbeebd3013686ebe969ef207c0608fb48701a6f232e46f6ed5ea5bb51",
+        "solved": "ed7a662b6129fd31d1d6198044788043ef8490f2c70a04cdf5424ea583d1cd7c"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "modern",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "abda260d85ccb47694e74353e095b61583b9ddbdb63646c0391e7f4faff4ca7f",
+        "sha256": "3245882eb46c9375a3e40ced2cb8d516ea69ea1dda0e3d58c1c722e30a095fd2",
+        "labels": 7,
+        "prompt": "12·23",
+        "problem": "526cb4d69e6142e047f0939eb0e63412dfb3ce981fe6ea74c978ee6c39667ad3",
+        "solved": "4f24eb3e1565a495d7d8b2c7c8840bd473338e19ff820a091c962502e180c69d"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "power",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "written",
+          "solved"
+        ],
+        "selection": "378e8adc52a6e354785294d3e7a744861feff28c1b2ff5cc7483345b71610504",
+        "sha256": "b7316471f8d2ba98efabee8a8e69ca707b11a2f153b11d77dc128540c096a43e",
+        "labels": 8,
+        "prompt": "2^3",
+        "problem": "0fadf8918b51f0112771be1c6466a5a53728ab3ad1c3993aadbd62341e610677",
+        "solved": "5ce302b62ceb049d94b9b3d864987e8873d4fe0bc25fa625d2c1e10cbf112a15"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の例題1（スマートフォン）",
+      "sha256": "068e66f6170a5a81d6a583774b1d3a4ef6572b09686e1e3b3a4013bb47f29f98",
+      "commit": "a1478a566ef754ecc2452f70c06eca9c8b55713b",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の例題1（スマートフォン）",
+      "sha256": "0c923927dcb49e8a343ca7e7753676ccde6972065f958d4ea60c4ea1ebda3a82",
+      "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "arithmetic.png",
+      "title": "作問で計算記号を選ぶ",
+      "sha256": "e3a1a94082056c271c521a5f355e20af7153e1cb6440d45b00a0bbb53d13723f",
+      "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "letter.png",
+      "title": "置き換えた文字を入力する",
+      "sha256": "ba211e6d23ec492614405a8e072719832cb0e8d885139a7cece14c5d3734d1d1",
+      "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "pairs.png",
+      "title": "先頭の0を保った長さの組",
+      "sha256": "24cab8096980104b7aa28ecc959bf7a6bceb3a132905cc07e44d74a385dc082e",
+      "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "power.png",
+      "title": "累乗の式の例題を解析",
+      "sha256": "94bfcfc8361cd32beee6120b5fac66fd0a9fd5a17a89b17a3f22a0900058fe00",
+      "commit": "081becbb73e5ff916b5df1970001b740d20f159c",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}
