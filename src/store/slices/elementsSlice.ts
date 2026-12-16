@@ -1,6 +1,6 @@
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { grayClueColor } from '../../constraints/helpers/cellBackground';
-import { validClusterSize } from '../../constraints/helpers/clusterSize';
+import { validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
@@ -391,14 +391,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     get().removeLine(id);
   },
 
-  setClusterSize: (size) => {
+  setClusterSize: size => get().setRuleCount('clusterSize', size),
+
+  setRuleCount: (key, size) => {
     const state = get();
-    if (state.currentSchemaId !== null || !state.workspaceClusterSize || !validClusterSize(size) ||
+    const count = state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined);
+    if (!count || count !== key || state.currentSchemaId !== null ||
+        !validCount(key, size, state.grid.rows * state.grid.cols) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
-    if (before?.clusterSize === size) return true;
+    if (before?.[key] === size) return true;
     const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
-      after: { ruleParameters: { ...before, clusterSize: size } } };
+      after: { ruleParameters: { ...before, [key]: size } } };
     set(current => applyActionToState(current, action));
     state.historyManager.addAction(action);
     return true;

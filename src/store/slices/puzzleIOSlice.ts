@@ -1,3 +1,4 @@
+import { boardCounts } from '../../constraints/helpers/boardCounts.js';
 import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
@@ -70,10 +71,15 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
         })
       : applyTopologyPreset(baseTopology, { preset: 'square', intensity: 0.5 });
 
+    const puzzle = createEmptyState();
+    if (!schemaId && state.workspaceCount) {
+      const key = state.workspaceCount;
+      puzzle.problem.ruleParameters = { [key]: boardCounts[key].initial };
+    }
     set({
       ...freshPuzzleSession(state),
       grid: baseGrid,
-      puzzle: createEmptyState(),
+      puzzle,
       canvas: {
         zoom: 1,
         panX: 0,

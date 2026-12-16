@@ -162,12 +162,12 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const side = sizes && !sizes.includes(8) ? sizes[0] : 8;
   const rows = sample?.h ?? side, cols = sample?.w ?? side;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
-  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition });
+  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition,
+    workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
   if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
   const state = store.getState();
   state.setCurrentSchemaId(null);
-  if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.guide) store.setState({ workspaceGuide: plan.guide });
   if (plan.outlines) store.setState({ workspaceOutlines: true });
   const controls = answerControls(plan);
@@ -198,8 +198,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const [initial, category] = drawingTools[controls.choices[0].kind];
   state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
-  if (plan.clusterSize && !state.setClusterSize(sample?.clusterSize ?? 1)) throw Error('Invalid group quota');
   if (sample) {
+    if (plan.count) {
+      const n = sample[plan.count];
+      if (n === undefined || !state.setRuleCount(plan.count, n)) throw Error('Invalid quota');
+    }
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
     if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
