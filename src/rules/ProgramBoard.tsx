@@ -173,7 +173,8 @@ function AnswerTools({ session }: Props) {
   const current = useBoard(s => s.toolSettings.currentTool);
   const [message, setMessage] = useState<Result>();
   const pending = useRef<AbortController | null>(null);
-  const { choices, hint } = session.controls;
+  const { choices } = session.controls;
+  const { hint } = choices.find(choice => drawingTools[choice.kind][0] === current) ?? choices[0];
   useEffect(() => {
     const tool = useBoard.getState().toolSettings.currentTool;
     chooseAnswer(useBoard, choices.find(c => drawingTools[c.kind][0] === tool) ?? choices[0]);

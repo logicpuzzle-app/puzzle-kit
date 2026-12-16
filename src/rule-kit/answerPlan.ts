@@ -4,7 +4,24 @@ import type { Constraint, RulePredicate } from './sets';
 export type AnswerPlan =
   | { answer: 'shade' | 'star' }
   | { answer: 'number'; digits: NumberSpec }
-  | { answer: 'path'; path: 'border' | 'vertexLine' | 'line' };
+  | { answer: 'path'; path: 'border' | 'vertexLine'; shade?: never }
+  | { answer: 'path'; path: 'line'; shade?: true };
+
+function countTool(neighbors: RulePredicate['neighbors']) {
+  if (neighbors === 'eight') return 'neighbor-count';
+  if (neighbors === 'orthogonal') return 'side-count';
+}
+
+function shadedLoopTools(tools: string[], rules: RulePredicate[]) {
+  const visits = rules.filter(r => r.type === 'visit');
+  if (visits.length !== 1 || visits[0].cells !== 'unshaded') return false;
+  const clues = rules.filter(r => r.type === 'neighborCount' || r.type === 'outsideShadeCount');
+  if (clues.length !== 1 || !rules.every(r => r === visits[0] || r === clues[0] ||
+      r.type === 'separate' && r.neighbors === 'orthogonal' || r.type === 'square' && r.color === 'black')) return false;
+  if (clues[0].type === 'outsideShadeCount') return tools.length === 1 && tools[0] === 'outside-number-zero';
+  const clue = countTool(clues[0].neighbors);
+  return !!clue && tools.includes(clue) && tools.every(t => t === clue || t === 'question' || t === 'unused');
+}
 
 function cellLoopTools(tools: string[], rules: RulePredicate[]) {
   if (rules.length === 1 && rules[0].type === 'islands' && rules[0].target === 'unvisited') {
@@ -12,7 +29,7 @@ function cellLoopTools(tools: string[], rules: RulePredicate[]) {
   }
   if (rules.length !== 2 || !rules.some(r => r.type === 'visit' && r.cells === 'avoidClues')) return false;
   const count = rules.find(r => r.type === 'visitCount');
-  const clue = count?.neighbors === 'eight' ? 'neighbor-count' : count?.neighbors === 'orthogonal' ? 'side-count' : undefined;
+  const clue = count && countTool(count.neighbors);
   return !!clue && tools.includes(clue) && tools.every(t => t === clue || t === 'unused');
 }
 
@@ -42,8 +59,12 @@ function digitSpec(rules: RulePredicate[], tools: string[]): NumberSpec | undefi
 export function answerPlan(constraints: readonly Constraint[], tools: string[], rules: RulePredicate[]): AnswerPlan | undefined {
   const actions = constraints.flatMap(c => c.type === 'action' ? [c.action] : []);
   const layers = constraints.flatMap(c => c.type === 'output' ? [c.layer] : []);
-  if (!rules.length || actions.length !== 1 || layers.length !== 1 ||
+  if (!rules.length || actions.length !== layers.length ||
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
+  if (actions.length === 2 && actions.includes('shade') && actions.includes('cellLoop') &&
+      layers.includes('shade') && layers.includes('line') && shadedLoopTools(tools, rules))
+    return { answer: 'path', path: 'line', shade: true };
+  if (actions.length !== 1) return;
   const [answer] = actions;
   const [layer] = layers;
   if (answer === 'cellLoop' && layer === 'line' && cellLoopTools(tools, rules))

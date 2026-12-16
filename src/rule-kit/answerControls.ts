@@ -3,15 +3,28 @@ import type { ProgramBoardPlan } from './boardPlan';
 import type { DrawingTool } from './manual';
 
 interface Control {
+  action: string;
   kind: DrawingTool;
   label: string;
+  hint: string;
   settings: Partial<ToolSettings>;
 }
 
 interface AnswerControls {
   choices: [Control, ...Control[]];
-  hint: string;
   edges?: 'interior' | 'all';
+}
+
+function shading(region: boolean): AnswerControls['choices'] {
+  // Lighter ink keeps black room dividers visible over filled cells.
+  const settings: Partial<ToolSettings> = {
+    surfaceTarget: 'cell', color: region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
+  };
+  const marks = { action: 'shade', hint: 'ruleDb.blankWhite', settings };
+  return [
+    { ...marks, kind: 'shade', label: 'ruleDb.ink' },
+    { ...marks, kind: 'dot', label: 'ruleDb.whiteDot' },
+  ];
 }
 
 /** The initial tool, the palette and the database description must all
@@ -21,44 +34,38 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   switch (plan.answer) {
     case 'path': {
       const cells = plan.path === 'line';
-      return {
-        choices: [{ kind: cells ? 'line' : 'edge', label: cells ? 'ruleDb.draw.line' : 'ruleDb.layer.' + plan.path, settings: {
+      const path: Control = {
+        action: cells ? 'cellLoop' : plan.path === 'border' ? 'rectangles' : 'vertexLoop',
+        kind: cells ? 'line' : 'edge',
+        label: cells ? 'ruleDb.draw.line' : 'ruleDb.layer.' + plan.path,
+        hint: cells ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
+        settings: {
           color: blue, secondaryColor: blue, lineGridPoints: [cells ? 'cell' : 'vertex'], lineDirections: ['orthogonal'],
           lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
-        } }],
-        hint: cells ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
+        },
+      };
+      return {
+        choices: plan.shade ? [...shading(plan.region), path] : [path],
         edges: cells ? undefined : plan.path === 'border' ? 'interior' : 'all',
       };
     }
     case 'number':
       return {
-        choices: [{ kind: 'number', label: 'ruleDb.draw.number',
+        choices: [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
           settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }],
-        hint: 'ruleDb.fillNumbers',
       };
     case 'star': {
       const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolRotation: 0 };
+      const mark = { action: 'star', hint: 'ruleDb.blankStar' };
       return {
         choices: [
-          { kind: 'star', label: 'ruleDb.draw.star', settings: { ...common, overrideSymbolType: 'star-filled', symbolSize: 'large' } },
-          { kind: 'cross', label: 'ruleDb.noStar', settings: { ...common, overrideSymbolType: 'cross', symbolSize: 'medium' } },
+          { ...mark, kind: 'star', label: 'ruleDb.draw.star', settings: { ...common, overrideSymbolType: 'star-filled', symbolSize: 'large' } },
+          { ...mark, kind: 'cross', label: 'ruleDb.noStar', settings: { ...common, overrideSymbolType: 'cross', symbolSize: 'medium' } },
         ],
-        hint: 'ruleDb.blankStar',
       };
     }
-    case 'shade': {
-      // Lighter ink keeps black room dividers visible over filled cells.
-      const settings: Partial<ToolSettings> = {
-        surfaceTarget: 'cell', color: plan.region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
-      };
-      return {
-        choices: [
-          { kind: 'shade', label: 'ruleDb.ink', settings },
-          { kind: 'dot', label: 'ruleDb.whiteDot', settings },
-        ],
-        hint: 'ruleDb.blankWhite',
-      };
-    }
+    case 'shade':
+      return { choices: shading(plan.region) };
   }
 }
 

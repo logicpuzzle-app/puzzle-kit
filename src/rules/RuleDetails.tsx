@@ -37,6 +37,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   const { doc, binding, program } = row;
   const set = program && { name: title, constraints: program.constraints };
   const cs = doc?.solver?.constraints ?? [];
+  const choices = row.board ? answerControls(row.board).choices : [];
   const memberLabels = cs.map(constraintLabel);
   const memberRefs = cs.map((c, i) => {
     const ref = '/constraints/' + i;
@@ -173,8 +174,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           {cs.map((constraint, i) => {
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
-            const label = tool ? t(clueLabel(tool), tool) :
-              answerControls(row.board!).choices.map(choice => t(choice.label)).join(' / ');
+            const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool), constraint.tool) :
+              choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
               data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, memberRefs[i])}>
