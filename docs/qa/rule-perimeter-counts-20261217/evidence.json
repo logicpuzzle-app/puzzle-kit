@@ -1,0 +1,879 @@
+{
+  "issue": 349,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "7b06a79502b6f57bb3affe126aacf5be82564a8e",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-skyscrapers",
+    "sha256": "b3aa4c9ccf63f2137870caf68e3ed5d44ff24bc7aefc8910db5d99d230fc61a5"
+  },
+  "after": {
+    "commit": "3b9613c9645f10f94526ba983e916ddbedf3ff31",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-skyscrapers",
+    "sha256": "a5ce7997d70f6d4778ff601040e78dcf662d0bab0e57a53e69a88a786ee95dfa"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "perimeter": {
+    "count": 5200,
+    "native": 27600,
+    "summary": [
+      {
+        "id": "tapa-shortestsegment",
+        "key": "shortestsegment",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "perimeter": 427,
+        "numbers": 1053,
+        "paired": 0,
+        "different": 0,
+        "sides": [
+          229,
+          0,
+          0,
+          198
+        ],
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "key": "skyscrapers",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "perimeter": 421,
+        "numbers": 385,
+        "paired": 16,
+        "different": 9,
+        "sides": [
+          103,
+          114,
+          98,
+          106
+        ],
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "key": "kakurostyle",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "perimeter": 583,
+        "numbers": 524,
+        "paired": 0,
+        "different": 0,
+        "sides": [
+          307,
+          0,
+          0,
+          276
+        ],
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "74551e8dbf8bae637d95d4b1f5375d7650f2329bfd15e23143f45cb048bc32fc",
+        "sha256": "b3aa4c9ccf63f2137870caf68e3ed5d44ff24bc7aefc8910db5d99d230fc61a5"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "c1a55a59417b07ec90e740640861a96c4f1c5eccca43995c0337c7924d5c3575",
+        "sha256": "630b754e4ba3622a97cae02a8b77645bb937af135b272c3a5ccba517a241d033"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a29a125a432337322c81ee982ae77d524be6ccbd069805dd9260e00e6a2cf221",
+        "sha256": "336941ebe7a3a97e1d9f2260fd5e432300bbf11d971af58064a251818cd6c421"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "61fec439a147a85db794501bd8c87d05c714e524d43955bdfa367f96805c5adb",
+        "sha256": "a5ce7997d70f6d4778ff601040e78dcf662d0bab0e57a53e69a88a786ee95dfa",
+        "labels": 3,
+        "problem": "f9c7fbf168ddce52958bdd78416633d71f03da0179c91e6978997c7d8267abfc",
+        "solved": "3af0a695bf170bc127722a53854cf5eeab1308f3032d5f99b663d3f696bb59fc"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "ffbd77ecebe62634471183b6a5e48e85978e1f2df35b009b8187c622c42760c7",
+        "sha256": "84d7b92d2b327fc81f4d0782ebdd12bf823d3b45660744acf6ebcde2a11bb6ce",
+        "labels": 6,
+        "problem": "2c9d3b2ff79aac4bb96a5b563cbbe64dffec123c37c83016d049b14bb111cf5a",
+        "solved": "39b3be1bf7139b0a0c5cd9c5c9183d299534ff96cbee8a5285a4aee4bfb218c7"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "880d812e8972ead56cce421fea8d6414a39a5ba57ccb7027235d14e9c77fefca",
+        "sha256": "9f43ab7960fb8c8fdc5e494fe2d1003eb867ef7913e7d8f92786a4bad3f56d28",
+        "labels": 5,
+        "problem": "a803afbffd74273e742aa3b43ca16af933be272a6e48e89d856ea14dcf9378af",
+        "solved": "cc8ed6fed942040b8c98f4d9bb7d906da1a94930b2737b92e5fe6d155b675d07"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers-3",
+        "num": 3,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "5b7602886cf9f7ff63ed0d2a9299dbd2c28380e839db591987e1c6a541e3459f",
+        "sha256": "2da0160c1a2f6cb4cbd0a561650171abbbe094eddb283bcf3a743d8ff86e54f7",
+        "labels": 4,
+        "problem": "3754ac5f74310bf29f43b8eec0da1d3daabcfa0d4048cf3515539a4c41979567",
+        "solved": "0f0d22ec93cc67e1972a4ae8af9886fb641e9bc281ee0fe2f4b851b56d35bb95"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "758e2ed0b5fc19a21ae996c1f8128837e11769a2b2a31a800d17503eee1396a6",
+        "sha256": "46771e32d7dd0e43e7d67621f2ab8802651528571b01c0919674586bfb1d16e4",
+        "labels": 6,
+        "problem": "e70563f53969d5f628f0ad73a2aeb33e0c3576a0d983c99bc54024f99d65922c",
+        "solved": "68009c9e4fce4bbc591d8d7f1a20114a92ddf3d60c27a1e2c7297aeb1b6c049e"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "dddc309015a201e55823d130ce52719922092a396c7e76b113d4b7da7f2a68eb",
+        "sha256": "2848fa5110b22ed88b03f7be097fcb6ced2a20fdd39e847be6d10bc5c2198f24",
+        "labels": 3,
+        "problem": "5a0127157bc34efe6bf9cf66ff8de4e843cf6459c8eb0f2a0c723c6fe6e77250",
+        "solved": "c9e6956ea5d9a8536fc81b909a99a80bd13bf6aee4ac7944161adde82e3c76ce"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "3db996d8c4d83acf4c54de3932ae642c6cc391e15e47093ee02ffa54c61b4414",
+        "sha256": "71d5684e229b4f068d2bc95ebdbf1a62f6fa197edd03c002639151a834e70188",
+        "labels": 6,
+        "problem": "0b541d5c81f5b81c5c670d7b7e7bf898a73ac77d7bf3d2727f0b07db475cd410",
+        "solved": "a1095272bfb7c5293cbdce52ae9284b7ddef168a7bddb6acf4e84c74c8c716c9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "1408b897f9e6d20f5d6c2fb897f2c3a6d07a4c68ebf981530b1a4f6d11d45b7f",
+        "sha256": "ceab89b7a13818f504ac767d0ed5a6ca2dfe1f9fbf8377928d97472467bf3af5",
+        "labels": 5,
+        "problem": "73746e84734344a42675a6ecf3c63e91d0ba985334269d9488a5911a1297e089",
+        "solved": "c1fdd759b57fefe343b93cf28ca832024ae63eb0f84a2f1b44578ee31b154da9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers-3",
+        "num": 3,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "4e9af32ba0294d06caf6f8274105c23b842d4ab37e39cebcbdb81f80dc26d756",
+        "sha256": "92994dfa6a91e7ed675bddbff7ab8b0725b46608ae1cce19922768057f63c948",
+        "labels": 4,
+        "problem": "a81825f9d12a3f93db3a105acaa5d252d9cd480c6bb52200620d2e2be92570e2",
+        "solved": "5195e4f57fdc3201b1ef5c80198dcb88557c2ff3ef439c650edb2e9316edd8df"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "c96db672128733b265234d2fcc10e315cfc8738b0c1f86df27e5c1279ec2ef8f",
+        "sha256": "9050efb587f3eb58e344ff7e954fbecaf33b1f58b0eae57d535fae1bcc6fd074",
+        "labels": 6,
+        "problem": "937568b3cd65fb0661d1a4a4f431937f3913f39d824ae0263c62b7ff8b8e6db7",
+        "solved": "08b043821f024151412de3f5364f2d5b5f62f0facacdf60b0c0e9de571c597f6"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "5a0f688578a2b80274ecd49a3f821723029804f29d6e1028924e586ed8da0151",
+        "sha256": "49eb41346cedafec3cb3ae442dbcc97bb75068005eedf1adf7ce98e55b779b73"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "d1727cf38c5f277fe97be9b0204911797501beabb59b56f84aa1d3a9f22d1016",
+        "sha256": "0ce371c31622fad37781de5572a729bec0306aebc34e8f74cf994fdaecd51244"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "f00e484b5b1be1dae095ac0c8074833247c13ff8b679a214f60b114a9a8faf7c",
+        "sha256": "04a0559d25f14a71b411d49e8d7aa2a9baca771a7e1d9a429aaf3561c8338e39"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "26a774a1e8cb0b1e8ed1869135ddfc69fd6ab7dc926e4fedf92b7df8926b2f5a",
+        "sha256": "2687dfae9403cd7f418525dcdd2fc45b539f9a1c68f644c562d4ce325b2e2199",
+        "labels": 3,
+        "problem": "afc5322fe55d1c5f00f7c7a4a9010716057a03f7a3b01c61dcb3d4e71db29cda",
+        "solved": "4b84df194b362e5eaa087bc394843a632dba366c6b69baaa31829bd3c0904239"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "7fdcbc174235f7fb4af6dca3ed83d45e70cd17dbd3121cad50f769be833818ec",
+        "sha256": "c16306478598fec93c433bdc7d35fcece8564a23fd267260360715dd80d25698",
+        "labels": 6,
+        "problem": "8235ae80b7748fff9ddbd5af3329a57535da68e99043ea85b43a07f307d50435",
+        "solved": "7347c7c797391c9b016c91a426975d621695c0edd9eb3b1c57a3569f8c08cf8c"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "2c6d43492e59dd1d2d84dcc36500ee340ca507c8f42350b4c926d50fd8cbf25e",
+        "sha256": "24be96bc4654fa5b4a17833bc5930c9de0c649dc6817ad4ec58481108b004acb",
+        "labels": 5,
+        "problem": "805870e0645fc2395f61ba3a3bda3b521cdbe3939489652b2e95a2f69b263223",
+        "solved": "7a16fff539f3e3d831e6db51164ae879be29466af7915f07db7b6e2d6d60d822"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers-3",
+        "num": 3,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "a87d5b859e3afd86cc97d598a0489ea528a5d8c130c543745c053bb2e13e0bb5",
+        "sha256": "37c17a59b291ee604827438096505a5bd125f157e78dea36e73edbf2ff94e72c",
+        "labels": 4,
+        "problem": "e830c7c8cc95db74e400c41b1514bb3a53d0123868bf398da8250e0303d10da4",
+        "solved": "fe60b87b3f682191e523cbeaa2054288baa0f6f49eecfee672a5fe3c79393f89"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "skyscrapers-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "9d5fdea757f6eab3f58771cf17d86b8fe9a2137c74317ea969e9d91da75b729d",
+        "sha256": "dbf1f85f3f01fad4a91f529f8ea9a207f0c5b34991577f5f73d4aee84151baf8",
+        "labels": 6,
+        "problem": "17ce4f72305d34550bd947f4dd9633695ca09e4b0c89724d43405272ab823517",
+        "solved": "5e004526b74febcedb7da9764738663fcb430b7137a6c7bd313a29fe3aa70535"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "e632667a9523fb9c2772ab8aa63dd5b8205a06a0e12ece95a0612ab5347c532b",
+        "sha256": "05c7a2226e8bb93f03acd12ee0d593fe02ea4972a83975bc1136327c93cee792",
+        "labels": 3,
+        "problem": "754857ba95145ade35140d1adbb027819e55740357be858f844941a23c2ed791",
+        "solved": "309c0397dfd442bf65eae146c3dffda2cd677a5a2d1e381bc0e9d40554f0ea62"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "shortestsegment",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "94d9c6452846ba023336d6779aff15794993dd0cb1469954d5658bfbe6729b74",
+        "sha256": "d651aa58704bc9f4045c49ccb3c6a3c3b16dbbcb5d89fcb4cf50cbfc3563ef3b",
+        "labels": 6,
+        "problem": "a9cd25273afd91a3ac35a3332a09f6256294c60eeed69bd2ad9ba742fbcb9805",
+        "solved": "a154928b9e7d393bcbb7a27d74b7091a85272fcc0c839e28cb0fad02a0e50567"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "kakurostyle",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "d24f2c6148c301ee6930c4bf9035ec754f2f1053f3879b1685bf33b21755838f",
+        "sha256": "66f6e6c75353534ddf5cd14374d6c8527a84bbbef01336da1770035b2cab28a3",
+        "labels": 5,
+        "problem": "4f5afd07ce002fcf3632a647716d66534a50db9b8e2758547262287c86e5a04e",
+        "solved": "cf259e7aa0ee2266245ba821d89b766ffc682547ed738773cb20fc2ccbc6ba36"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers-3",
+        "num": 3,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "fb79b8059de784f1481689834f63f94a8da0b19122382b613fc9cd923ed863be",
+        "sha256": "cfe01de3b2995d5b79fa00b14ce14424d80a7afd75215b2c93bd492f0f713c7b",
+        "labels": 4,
+        "problem": "04fa1f2594ddcdc625a6be0dddb4d01a1165686754bfc269baec7569513bcb8e",
+        "solved": "33beb8a190bcaabe44d5ccc84d117cb7b4579c39dbaa43f49db26008487d1356"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "skyscrapers-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "perimeter",
+          "solved"
+        ],
+        "selection": "3292af2513d4509ef220831a3006dae8cfe80de939f89266db2555531fd6e254",
+        "sha256": "911c7a983d7ea8750d4cb4d359f304031b361e664ba880104bdb2215a024975f",
+        "labels": 6,
+        "problem": "976d078788e2db95f83529725d73a0ea5a3c48353714976ffc153eaaefb93eb6",
+        "solved": "57f3572a1638a51f73c0551f3646b4a3e3e721ffd076f55dfc0d3110ee4d1829"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の例題1（スマートフォン）",
+      "sha256": "49eb41346cedafec3cb3ae442dbcc97bb75068005eedf1adf7ce98e55b779b73",
+      "commit": "7b06a79502b6f57bb3affe126aacf5be82564a8e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の例題1（スマートフォン）",
+      "sha256": "2687dfae9403cd7f418525dcdd2fc45b539f9a1c68f644c562d4ce325b2e2199",
+      "commit": "3b9613c9645f10f94526ba983e916ddbedf3ff31",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "opposite.png",
+      "title": "例題31の上下のヒント",
+      "sha256": "17ce4f72305d34550bd947f4dd9633695ca09e4b0c89724d43405272ab823517",
+      "commit": "3b9613c9645f10f94526ba983e916ddbedf3ff31",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "minimum.png",
+      "title": "カタマリの長さの下限",
+      "sha256": "8235ae80b7748fff9ddbd5af3329a57535da68e99043ea85b43a07f307d50435",
+      "commit": "3b9613c9645f10f94526ba983e916ddbedf3ff31",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "different.png",
+      "title": "カタマリの長さがすべて異なる条件の解析",
+      "sha256": "cc8ed6fed942040b8c98f4d9bb7d906da1a94930b2737b92e5fe6d155b675d07",
+      "commit": "3b9613c9645f10f94526ba983e916ddbedf3ff31",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}
