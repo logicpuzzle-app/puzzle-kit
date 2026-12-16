@@ -86,7 +86,14 @@ test('the tree ignores late examples and lets the user retry an unreadable colle
   await start.click();
   await expect(page.locator('.rule-workspace-bar strong')).toContainText('#100');
   await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
-  await page.locator('.variant-nodes').getByRole('button', { name: 'Tapa Mine', exact: true }).click();
+  const nodes = page.locator('.variant-nodes');
+  await nodes.getByRole('button', { name: 'Tapa Mine', exact: true }).click();
+  await expect(panel.locator('h3')).toHaveText('Tapa Mine');
+  await expect(start).toBeVisible();
+  await expect(panel.locator('select')).toHaveValue('1');
+  await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+  await nodes.getByRole('button', { name: 'Hexa Tapa', exact: true }).click();
+  await expect(panel.locator('h3')).toHaveText('Hexa Tapa');
   await expect(start).toHaveCount(0);
   await expect(panel.locator('button.btn-office-primary')).toBeVisible();
 });
