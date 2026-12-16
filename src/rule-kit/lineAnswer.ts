@@ -1,10 +1,12 @@
+import type { AdjacencyOrder } from './rooms';
 import { cellPaths } from '../constraints/helpers/cellPaths';
 import { borders, type Lattice } from '../constraints/helpers/lattice';
 import type { LitsContext } from '../constraints/helpers/litsBorders';
 import { lineLayout } from './lineSlots';
 import { pathActions, type PathLayer } from './answerLayers.js';
 
-export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, blank: null | 0) {
+export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, blank: null | 0,
+  cellOrder?: AdjacencyOrder) {
   const { point, target } = pathActions[layer];
   const strokes = Object.values(ctx.puzzle.answer.lines);
   for (const line of strokes) {
@@ -16,7 +18,7 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   if (paths === null) throw Error('Invalid cell path');
   const edges = paths?.edges ?? borders(ctx, board, ctx.puzzle.problem);
   if (!edges) throw Error('Incomplete edge geometry');
-  const slots = lineLayout(ctx, board.rows, edges).slots(layer);
+  const slots = lineLayout(ctx, board.rows, edges, cellOrder).slots(layer);
   const selected = paths?.segments ?? new Map<string, number>();
   if (!paths) {
     for (const line of strokes) {

@@ -1,4 +1,4 @@
-import { orderedAdjacencies } from './rooms.js';
+import { orderedAdjacencies, type AdjacencyOrder } from './rooms.js';
 import { pair } from '../constraints/helpers/lattice';
 import { litsReferenceMode, type LitsBorders, type LitsContext, type LitsEdge } from '../constraints/helpers/litsBorders';
 import { pathActions, type PathLayer } from './answerLayers.js';
@@ -39,14 +39,17 @@ function bridgeSegments(rows: string[][], labels: Map<string, string>) {
   return result;
 }
 
-export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorders) {
+export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorders, cellOrder: AdjacencyOrder = 'axis') {
   const pairs = orderedAdjacencies(rows);
 
   /** Use the same order and incidence for reading player strokes and drawing
    * solver facts. Only a vertex loop includes the outside frame. */
   function slots(layer: PathLayer): LineSlot[] {
     const { point, edges: scope } = pathActions[layer];
-    if (point === 'cell') return pairs.map(cells => cellSegment(edges, cells));
+    if (point === 'cell') {
+      const adjacent = cellOrder === 'axis' ? pairs : orderedAdjacencies(rows, cellOrder);
+      return adjacent.map(cells => cellSegment(edges, cells));
+    }
     if (scope === 'interior') return pairs.map(cells => {
       const edge = sharedEdge(edges, cells);
       return { key: edge.id, placement: placement(layer, edge, [edge.from, edge.to]), fixed: edges.blocked.has(pair(...cells)) };
