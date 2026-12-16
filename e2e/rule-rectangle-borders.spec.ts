@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('an answer divides rectangles, preserves the clues and omits the outer frame', async ({ page }, info) => {
   const { button, cell, mode, verify, stroke } = await openBoardExample(page, info, 'rectangle-sides.json', 'wall-number');

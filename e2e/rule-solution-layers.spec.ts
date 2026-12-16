@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a contradictory response leaves the player answer intact and a fresh solve can succeed', async ({ page }, info) => {
   const { button, mode, verify, cell } = await openBoardExample(page, info, 'fixed-circles.json', 'white');

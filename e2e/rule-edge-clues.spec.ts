@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('the same shading responds to replacing, undoing and erasing the seam between tiles', async ({ page }, info) => {
   const { mode, button, cell, point, verify } =

@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('a ring puzzle judges the edited partition and explains loose borders', async ({ page }, info) => {
   // All five neighbours must be black. One region admits that answer,

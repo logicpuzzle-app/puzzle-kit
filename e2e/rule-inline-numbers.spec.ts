@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('the rule number pad leaves every cell editable, including the bottom row', async ({ page }, info) => {
   const { mode, button, cell, point } = await openBoardExample(page, info, 'shading-set.json', 'neighbor-count');

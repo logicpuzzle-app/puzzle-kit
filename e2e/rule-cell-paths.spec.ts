@@ -1,5 +1,7 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 for (const [file, clue] of [['cell-visits.json', 'neighbor-count'], ['loop-areas.json', 'question']]) {
   test('a cell loop respects the givens and restores erased segments on undo for ' + file, async ({ page }, info) => {

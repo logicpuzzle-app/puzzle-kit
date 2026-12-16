@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('edit an arrow and its group size, keep the clue cell white and restore the original answer', async ({ page }, info) => {
   const { mode, button, cell, point, verify } = await openBoardExample(page, info, 'arrow-area.json', 'clone-arrow');

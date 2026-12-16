@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a star quota belongs to the board, with exclusive marks, undo and redo', async ({ page }, info) => {
   const { mode, verify, cell, button } = await openBoardExample(page, info, 'star-counts.json', 'region');

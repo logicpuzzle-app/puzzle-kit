@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a vertex loop can use the frame and checks turns after a clue edit', async ({ page }, info) => {
   const { cell, button, mode, verify, stroke } = await openBoardExample(page, info, 'vertex-turns.json', 'side-count');

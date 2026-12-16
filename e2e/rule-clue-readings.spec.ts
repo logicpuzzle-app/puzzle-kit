@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('the selected reading preserves multi-digit numbers, separators and symbols through edits', async ({ page }, info) => {
   const sample = { topo: 'square', size: 3, h: 3, w: 3, clues: [[4, [11]], [1, [1, 1]]],

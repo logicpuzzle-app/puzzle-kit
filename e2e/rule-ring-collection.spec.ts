@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('the installed collection edits multi-run clues and checks a hand-drawn answer in Kit', async ({ page }, info) => {
   const puzzle = { topo: 'square', size: 3, h: 3, w: 3, clues: [[4, [5]], [6, [1]], [7, [1, 1]], [8, [1]]],

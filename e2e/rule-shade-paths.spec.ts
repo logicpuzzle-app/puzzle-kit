@@ -1,5 +1,7 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('the same answer checks black cells and a loop, including edits on either layer', async ({ page }, info) => {
   const { cell, mode, button, stroke, verify } = await openBoardExample(page, info, 'shade-and-loop.json', 'side-count');

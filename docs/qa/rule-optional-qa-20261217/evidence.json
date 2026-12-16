@@ -1,0 +1,171 @@
+{
+  "issue": 362,
+  "viewport": {
+    "width": 1160,
+    "height": 840
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "6a4bd3665c30fbddb7738fce91754eb31ef31693",
+    "route": "/playwright-report/index.html#?q=s:skipped",
+    "sha256": "26f42c4b8ca85654eae5df49f59d8424bd269189611661d674024579b1c20f40"
+  },
+  "after": {
+    "commit": "4b12ffe83e99e1dca44b6373e961059cb8a5ea97",
+    "route": "/playwright-report/index.html#?q=s:skipped",
+    "sha256": "346dd343c86df875ea1a7685eeb89f3c7a8f485dd49047e5d55c7e39345ee9a3"
+  },
+  "capture": [
+    {
+      "equal": 2,
+      "matchingActions": {
+        "titles": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c",
+        "skipReasons": "7b1a7980431b5bd9166051aaf59b178b44028121cc5c47d065442f7a03e4e732"
+      }
+    }
+  ],
+  "qaPacks": {
+    "ci": {
+      "files": 24,
+      "profiles": 4,
+      "tests": 112,
+      "skipped": 112,
+      "ms": 433469,
+      "executed": 0,
+      "failed": [],
+      "signature": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c",
+      "reasons": "7b1a7980431b5bd9166051aaf59b178b44028121cc5c47d065442f7a03e4e732"
+    },
+    "before": {
+      "files": 24,
+      "profiles": 4,
+      "tests": 112,
+      "skipped": 112,
+      "duration": 71269.326,
+      "ms": 125873,
+      "pages": 112,
+      "executed": 0,
+      "failed": [],
+      "signature": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c",
+      "reasons": "7b1a7980431b5bd9166051aaf59b178b44028121cc5c47d065442f7a03e4e732"
+    },
+    "after": {
+      "files": 24,
+      "profiles": 4,
+      "tests": 112,
+      "skipped": 112,
+      "duration": 304.803,
+      "ms": 0,
+      "pages": 0,
+      "executed": 0,
+      "failed": [],
+      "signature": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c",
+      "reasons": "7b1a7980431b5bd9166051aaf59b178b44028121cc5c47d065442f7a03e4e732"
+    },
+    "installed": {
+      "files": 24,
+      "profiles": 4,
+      "tests": 112,
+      "skipped": 0,
+      "duration": 351758.93200000003,
+      "ms": 648514,
+      "pages": 120,
+      "executed": 107,
+      "failed": [
+        [
+          "rule-cell-paths.spec.ts",
+          "mobile-chrome"
+        ],
+        [
+          "rule-cell-paths.spec.ts",
+          "mobile-chrome"
+        ],
+        [
+          "rule-frame-borders.spec.ts",
+          "mobile-chrome"
+        ],
+        [
+          "rule-shade-paths.spec.ts",
+          "mobile-chrome"
+        ],
+        [
+          "rule-shading-rooms.spec.ts",
+          "mobile-chrome"
+        ]
+      ],
+      "signature": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c"
+    },
+    "combined": {
+      "files": 24,
+      "profiles": 4,
+      "tests": 112,
+      "skipped": 0,
+      "duration": 289225.924,
+      "ms": 559224,
+      "pages": 120,
+      "executed": 112,
+      "failed": [],
+      "signature": "2ee19f899fe5015dce1d7497814fe0ab73b9276d0cd7bc6880908e2397b1393c"
+    },
+    "shift": [
+      {
+        "sha": "6a4bd3665c30fbddb7738fce91754eb31ef31693",
+        "cases": [
+          {
+            "fixture": "shade-and-loop",
+            "shift": 37,
+            "sha256": "fe32bc87eee14fd1ee58bc613789464f9a3be2a62349e3051c19592810fcc2e9"
+          },
+          {
+            "fixture": "room-shading-set",
+            "shift": 37,
+            "sha256": "ec8fd5af5798df64b27f678a9457157c91463d91841c9468d5648eb2ca231a11"
+          }
+        ]
+      },
+      {
+        "sha": "4b12ffe83e99e1dca44b6373e961059cb8a5ea97",
+        "cases": [
+          {
+            "fixture": "shade-and-loop",
+            "shift": 37,
+            "sha256": "fe32bc87eee14fd1ee58bc613789464f9a3be2a62349e3051c19592810fcc2e9"
+          },
+          {
+            "fixture": "room-shading-set",
+            "shift": 37,
+            "sha256": "ec8fd5af5798df64b27f678a9457157c91463d91841c9468d5648eb2ca231a11"
+          }
+        ]
+      },
+      {
+        "sha": "3b5ef2c656134e642225321629face755dbe47f5",
+        "cases": [
+          {
+            "fixture": "shade-and-loop",
+            "shift": 0,
+            "sha256": "5c7cca46d06c7390929d6101e3a72dc1ffd669f40e23a02ded452b0c90c1fe7d"
+          },
+          {
+            "fixture": "room-shading-set",
+            "shift": 0,
+            "sha256": "11a36aeb8ffe075157f8a43939b717079f1c1f68b00121a0be8ef1f19e2a4cc6"
+          }
+        ]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "with-packs.png",
+      "title": "データありでは全件実行。モバイルChromeでの失敗も残す。",
+      "sha256": "8c6bd95c23358c3b74eadf0597d11154c410c50e697fa454873e56219ef0675a",
+      "commit": "4b12ffe83e99e1dca44b6373e961059cb8a5ea97",
+      "viewport": {
+        "width": 1160,
+        "height": 840
+      }
+    }
+  ]
+}

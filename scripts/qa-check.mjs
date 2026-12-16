@@ -18,7 +18,10 @@ for (const script of ['check:solver-sourcemaps', 'typecheck', 'typecheck:e2e', '
   try {
     exitCode = await new Promise(resolveExit => {
       const child = spawn('npm', ['run', script], {
-        env: { ...process.env, QA_ARTIFACT_DIR: resolve(directory, 'e2e') },
+        env: {
+          ...process.env, QA_ARTIFACT_DIR: resolve(directory, 'e2e'),
+          ...(script === 'test:e2e' && { QA_VITE_DEV: '1' }),
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       child.stdout.on('data', chunk => { writeSync(log, chunk); process.stdout.write(chunk); });
