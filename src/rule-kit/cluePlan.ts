@@ -2,7 +2,7 @@ import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol.js';
 import { allowedSides, isOutsideSymbol, outsidePositions, outsideMinimum, readOutsideSlot, sideAxis,
   type OutsideCount, type OutsideSymbol } from '../constraints/helpers/perimeter.js';
 import { boundaryChoices, boundaryClues, type PairMode, type BoundaryClue } from '../types/boundaryClue.js';
-import type { VertexClue } from '../utils/vertexClueSymbols.js';
+import { interiorMark, type VertexClue } from '../utils/vertexClueSymbols.js';
 import type { RulePredicate } from './sets.js';
 
 // The rule catalog describes tools and ordered clue slots. Reading marks
@@ -32,7 +32,7 @@ export function validVertex(values: readonly VertexClue[], h: number, w: number,
   if (clue === null) return true;
   const r = Math.floor(slot / (w + 1)), c = slot % (w + 1);
   const inside = r > 0 && c > 0 && r < h && c < w;
-  return values.some(v => v === clue) && (clue !== 'checker' || inside);
+  return values.some(v => v === clue && (!interiorMark(v) || inside));
 }
 
 export function validOutside(h: number, w: number, slot: number, value: unknown, kind: OutsideCount | OutsideSymbol = 'outside-number-zero') {
