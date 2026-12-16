@@ -1,3 +1,4 @@
+import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
 import { sampleOutlines } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
@@ -92,8 +93,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringPlan(tools, rules);
     if (answer !== 'shade' || !ring) return;
-    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds: ringBounds, clusterSize: false, typedEdges: false,
-      areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues ? 'white' : undefined };
+    const written = isWritten(ring.ring) && writtenReadings[ring.ring];
+    const bounds = written ? { ...ringBounds, squareSides: written.sizes } : ringBounds;
+    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: false,
+      areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');

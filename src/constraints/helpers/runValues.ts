@@ -1,11 +1,17 @@
+import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
+
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'digits';
+export type RingFormat = 'runs' | 'digits' | WrittenReading;
 export type RingValue = Run | '+';
 
 /** A custom reading transforms each entry. It may represent a whole brick
  * length, a letter count or a symbol, so the ordinary run budget is invalid.
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
-export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | null {
+export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
+  if (isWritten(format)) {
+    const text = readWritten(raw, format);
+    return text ? [text] : null;
+  }
   if (format === 'runs') return readRuns(raw, 'ring-runs', 8);
   const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
   if (parts.length > 8) return null;

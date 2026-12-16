@@ -155,7 +155,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const sample = example ? plan?.sample : undefined;
   if (!plan || (example && !sample)) throw Error('Unavailable rule board');
   const { useStore: store } = createPuzzleStore();
-  const rows = sample?.h ?? 8, cols = sample?.w ?? 8;
+  const sizes = plan.bounds.squareSides;
+  const side = sizes && !sizes.includes(8) ? sizes[0] : 8;
+  const rows = sample?.h ?? side, cols = sample?.w ?? side;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
   store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });

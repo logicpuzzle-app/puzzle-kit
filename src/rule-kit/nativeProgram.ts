@@ -1,7 +1,8 @@
+import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
-import { ringRoomTool } from './ringPlan';
+import { ringRoomTool, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
@@ -55,9 +56,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (c.tool === ringRoomTool) {
+      if (c.tool === ringRoomTool || c.tool === writtenTool) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
+        if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.region) tools.add('region');
         if (plan.outlines) tools.add('cage');
         continue;
@@ -109,7 +111,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     // Board input has been restricted to unique, centered cell labels.
     for (const [id, label] of labels) {
       const values = requireBoard(readRingInput(label, plan.ring));
-      mark(id, 'seq:' + values.join(','));
+      mark(id, (isWritten(plan.ring) ? 'text:' : 'seq:') + values.join(','));
     }
   } else if (tools.has('ring-runs')) {
     for (const [id, run] of requireBoard(ringClues(b, labels, problem))) mark(id, 'seq:' + run.join(','));
