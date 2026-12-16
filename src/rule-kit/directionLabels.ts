@@ -9,7 +9,7 @@ export function directionLabels(h: number, w: number, items: unknown[]) {
     if (!data || Object.keys(data).length !== 4 || data.k !== 'label' || data.v !== 0 ||
         !Array.isArray(data.c) || data.c.length || typeof data.t !== 'string')
       throw Error('Unexpected direction label');
-    const match = /^([1-9]\d*)行([1-9]\d*)列　(.+)$/u.exec(data.t);
+    const match = /^([1-9]\d*)行([1-9]\d*)列\u3000(.+)$/u.exec(data.t);
     if (!match || Number(match[1]) > h || Number(match[2]) > w)
       throw Error('Invalid direction label position');
     const slot = (Number(match[1]) - 1) * w + Number(match[2]) - 1;
