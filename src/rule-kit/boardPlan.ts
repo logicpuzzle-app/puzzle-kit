@@ -1,3 +1,4 @@
+import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
 import { sampleOutlines } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RingFormat } from '../constraints/helpers/runValues.js';
@@ -55,6 +56,7 @@ export interface CellSample {
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export type ProgramBoardPlan = AnswerPlan & {
+  bounds: BoardBounds;
   clusterSize: boolean;
   ring?: RingFormat;
   number?: string;
@@ -90,7 +92,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringPlan(tools, rules);
     if (answer !== 'shade' || !ring) return;
-    const plan: ProgramBoardPlan = { ...solution, ...ring, clusterSize: false, typedEdges: false,
+    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds: ringBounds, clusterSize: false, typedEdges: false,
       areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
@@ -118,7 +120,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const marks = tools.filter(t => tokens.has(t));
   const range = ranges.get(numbers[0]);
   const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
-  const plan: ProgramBoardPlan = { ...solution, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
+  const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
     number: numbers[0], marks, numeric, numberClues };
   return { ...plan, sample: readSample(plan, sample) };
 }
@@ -149,7 +151,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.region) fields.add(plan.typedEdges ? 'edgeClues' : 'borders');
   if (plan.vertices.length) fields.add('vertexClues');
   if (plan.outside) fields.add('outside');
-  if (!h || !w || ![h, w].every(n => Number.isInteger(n) && n >= 1 && n <= 50) ||
+  if (!h || !w || sizeIssue(plan.bounds, h, w) ||
     Object.keys(input).some(k => !fields.has(k)) ||
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
