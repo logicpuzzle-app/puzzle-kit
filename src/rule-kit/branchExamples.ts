@@ -6,7 +6,9 @@ import type { InstalledProgram } from './runtime.js';
 import { constraintSetKey, structuralKey, type Constraint } from './sets.js';
 import type { RuleVariant, VariantTree } from './variants.js';
 
-type Condition = keyof typeof conditions;
+// A type query keeps the generated declaration independent of a runtime
+// JSON import, which would lose its import attributes during declaration emit.
+type Condition = keyof typeof import('./branchConditions.json');
 
 export interface BranchExample {
   readonly condition: Condition;
