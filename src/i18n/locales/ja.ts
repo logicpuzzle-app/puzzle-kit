@@ -338,6 +338,7 @@ export const ja = {
   'ruleDb.unbound': '作問用の道具なし',
   'ruleDb.noKit': 'Puzzle Kit の登録済み種目に対応付けられていません。',
   'ruleDb.unavailable': '判定処理なし',
+  'ruleDb.fileDefinition': 'ファイルの定義',
   'ruleDb.engine': 'puzzle-engine の実装',
   'ruleDb.editor': 'エディタ',
   'ruleDb.player': 'プレイヤー',
