@@ -1,0 +1,141 @@
+{
+  "issue": 308,
+  "viewport": {
+    "width": 1500,
+    "height": 1313
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "1266f861a0b68211ad3ab1ef7e62ffbf2165989d",
+    "route": "/rules?rule=rule-9903",
+    "sha256": "077aef64a9c376ed0675dda58d85a005ad9dd1e043cbdd32ba688de3581b5456"
+  },
+  "after": {
+    "commit": "5644aab6fc11044b4437d53c3c21d009bbe2d94d",
+    "route": "/rules?rule=rule-9903",
+    "sha256": "05caac48092a2e2cbca8d0be797a75d69963136797841cbe76ff651994bdb77d"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+        "star-counts": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+        "room-values": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 299,
+      "changes": {
+        "real": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "6be5ac39f1b1e53500df1e41b5cd969ea7c5a81d85ae4d1081ca1434d95bf984"
+          },
+          "after": {
+            "outcome": "solved",
+            "sha256": "69252dc5430b316c65e4fe5b12ea6dc06b3ecc4216beefdad1c0244f87fcc646"
+          }
+        },
+        "extra-output": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "c8191e08921480c8f6223ffa207b069a511b55cc93d5c71769b32d92d7d08e4a"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "340326043b8882dca261c609e5e432e953d08dd5bb0dafaa0d92383a97720086"
+          }
+        },
+        "fixed-black": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "4bd35c1ea09d8d3aa7b6696d4cb5556c18e8d6a71766a0a3e2010f717cfed2dc"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "340326043b8882dca261c609e5e432e953d08dd5bb0dafaa0d92383a97720086"
+          }
+        },
+        "fixed-white": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "4d8eba6a78b6a0328f2b93a34ac6fdc5c42f52180ccd60f31ef0798932e9ab12"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "340326043b8882dca261c609e5e432e953d08dd5bb0dafaa0d92383a97720086"
+          }
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "changes": {
+        "real": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "e27e7dacf5ea5dbdee6813b596a77316a86412786a05722a8df501dea88a0785"
+          },
+          "after": {
+            "outcome": "solved",
+            "sha256": "ec3e67028b8583e5a33929cd65db1c73192b5549c76e03b3173767b2c05c396c"
+          }
+        },
+        "extra-output": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "2899e05e5142fe246c31514426d1243dae4a1e8cfdd25083732c50a4ce749b65"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "25d6e4fa75d3f94b662e195d3a086483f844b268a9276ad23e8f1c178822ee05"
+          }
+        },
+        "fixed-black": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "1807aa864eeba350e264a51afa07e408c0a88545109f6409621bf19487afdbfb"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "25d6e4fa75d3f94b662e195d3a086483f844b268a9276ad23e8f1c178822ee05"
+          }
+        },
+        "fixed-white": {
+          "before": {
+            "outcome": "solved",
+            "sha256": "c040d99adc8b3901785d317a032b501fd218101a692935c5614540bf86638700"
+          },
+          "after": {
+            "outcome": "rejected",
+            "sha256": "25d6e4fa75d3f94b662e195d3a086483f844b268a9276ad23e8f1c178822ee05"
+          }
+        }
+      }
+    }
+  ]
+}

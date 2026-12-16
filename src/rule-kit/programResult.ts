@@ -1,0 +1,95 @@
+import type { SolveResult } from '../solver/types';
+import { createEmptyElements } from '../store/slices/elements/state';
+import { generateId } from '../utils/idGenerator';
+import { answerInputs, starSymbols } from './answerPlan';
+import { fixedShade, requiresWhiteClue, type CellSample, type ProgramBoardPlan } from './boardPlan';
+import type { PathLayer } from './answerLayers.js';
+import type { LineSlot } from './lineSlots';
+
+export type NativeLayer = PathLayer | 'shade' | 'value';
+
+interface Projection {
+  outputs: ReadonlySet<NativeLayer>;
+  plan?: ProgramBoardPlan;
+  cells: CellSample['cells'];
+  keys: readonly string[];
+  black: ReadonlySet<string>;
+  limits?: readonly number[];
+  lamps: boolean;
+  bridges: boolean;
+  routes: (layer: PathLayer) => LineSlot[][];
+}
+
+export class InvalidSolution extends Error {}
+
+function record(data: unknown): data is Record<string, unknown> {
+  return data !== null && typeof data === 'object' && !Array.isArray(data);
+}
+
+/** Validate every declared field before allocating any answer marks. */
+function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial: boolean) {
+  const routes = layer === 'shade' || layer === 'value' ? undefined : board.routes(layer);
+  if (!Array.isArray(raw) || raw.length !== (routes?.length ?? board.keys.length))
+    throw new InvalidSolution('Invalid solution shape');
+  const max = layer === 'value' ? 65535 : layer === 'line' && board.bridges ? 2 : 1;
+  const { plan, limits, cells } = board;
+  const values = Array.from(raw, (n: unknown, i) => {
+    if (n === null && partial) return null;
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > max)
+      throw new InvalidSolution('Invalid solution value');
+    if (routes) return n;
+    const clue = cells[i];
+    if (layer === 'value' && limits && (n < 1 || n > limits[i] || clue !== null && n !== clue))
+      throw new InvalidSolution('Invalid digit in solution');
+    if (layer === 'shade' && plan) {
+      if (n && requiresWhiteClue(plan, clue)) throw new InvalidSolution('Shaded white clue');
+      const fixed = fixedShade(clue);
+      if (fixed !== undefined && fixed !== n) throw new InvalidSolution('Inconsistent fixed shading');
+    }
+    return n;
+  });
+  return { layer, routes, values };
+}
+
+export function restoreSolution(board: Projection, data: unknown): SolveResult {
+  if (!record(data) || data.error || !record(data.facts)) throw new InvalidSolution('Invalid solver response');
+  const { status, facts } = data;
+  const fields = Object.keys(facts);
+  if (status === 'none' && !fields.length) return { success: false, status: 'unsolvable', solutionCount: 0 };
+  if (status !== 'unique' && status !== 'multiple') throw new InvalidSolution('Invalid solver status');
+  const outputs = Array.from(board.outputs);
+  if (fields.length !== outputs.length || outputs.some(key => !Object.hasOwn(facts, key)))
+    throw new InvalidSolution('Unexpected solution layers');
+  const layers = outputs.map(layer => readLayer(board, layer, facts[layer], status === 'multiple'));
+  const symbols = board.plan && answerInputs(board.plan).cells === 'symbols';
+  const answer = createEmptyElements();
+  for (const { layer, routes, values } of layers) {
+    for (const [i, n] of values.entries()) {
+      if (!n) continue;
+      if (routes) {
+        for (const { placement } of routes[i]) {
+          const id = generateId('l');
+          answer.lines[id] = { id, ...placement, style: n === 2 ? 'double' : 'solid',
+            thickness: 'normal', layer: 'answer', color: '#00a000' };
+        }
+        continue;
+      }
+      const cellId = board.keys[i], clue = board.cells[i];
+      if (layer === 'value') {
+        if (typeof clue === 'number') continue;
+        const id = generateId('n');
+        answer.numbers[id] = { id, cellId, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
+      } else if (symbols || board.lamps) {
+        if (symbols && fixedShade(clue) === 1) continue;
+        const id = generateId('y');
+        answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: symbols ? starSymbols.star : 'circle',
+          rotation: 0, size: 'large', layer: 'answer', color: '#00a000' };
+      } else if (!board.black.has(cellId) && !(board.plan && fixedShade(clue) === 1)) {
+        const id = generateId('s');
+        answer.surfaces[id] = { id, cellId, color: '#444444', displayMode: 'fill', layer: 'answer' };
+      }
+    }
+  }
+  return status === 'unique' ? { success: true, status: 'solved', solutionCount: 1, answer }
+    : { success: false, status: 'multiple', partialAnswer: answer };
+}

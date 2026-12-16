@@ -1,19 +1,18 @@
 import { digitLimits } from './answerPlan';
-import { pathActions, type PathLayer } from './answerLayers.js';
+import { matchingOutputs, pathActions } from './answerLayers.js';
 import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
 import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
-import type { SolveResult } from '../solver/types';
+import { restoreSolution, type NativeLayer } from './programResult';
 import { createEmptyElements } from '../store/slices/elements/state';
-import { generateId } from '../utils/idGenerator';
 import { isVertexTool, projectVertexClues } from './vertexClues';
 import { arrowCounts } from '../constraints/helpers/arrowCounts';
 import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/helpers/lattice';
-import { lineLayout, type LineSlot } from './lineSlots';
+import { lineLayout } from './lineSlots';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { fixedShade, grayClueColor, boardPlan, requiresWhiteClue, validateBoardInput } from './boardPlan';
+import { grayClueColor, boardPlan, validateBoardInput } from './boardPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -23,8 +22,8 @@ export type ProgramProblem = {
   clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
 };
-type NativeLayer = PathLayer | 'shade' | 'value';
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
+const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
 const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
   'arrow-number', 'clone-arrow', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
@@ -36,25 +35,31 @@ function requireBoard<T>(value: T | null | undefined): T {
 
 export function nativeShape(constraints: readonly Constraint[]) {
   const tools = new Set<string>(), outputs = new Set<NativeLayer>();
+  const actions: string[] = [];
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
       if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
       tools.add(c.tool);
+    } else if (c.type === 'action') {
+      actions.push(c.action);
     } else if (c.type === 'output') {
-      if (!layers.has(c.layer)) return null;
-      outputs.add(c.layer as NativeLayer);
+      if (!nativeLayer(c.layer) || outputs.has(c.layer)) return null;
+      outputs.add(c.layer);
     } else if (c.type === 'rule' && c.rule.type === 'numberRange' && c.rule.max === 'sudoku') {
       numberedRooms = true;
     }
   }
-  return outputs.size ? { tools, outputs, numberedRooms } : null;
+  if (!outputs.size || actions.length && !matchingOutputs(actions, [...outputs])) return null;
+  // Older relation-only records do not include an action.
+  const lamps = actions.length ? actions.includes('lamp') : tools.has('wall');
+  return { tools, outputs, numberedRooms, lamps };
 }
 
 /** This boundary accepts only the explicit Grid projection from solverBoard.
  * Use its matching result() method to restore Topology references. */
 export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridConfig, problem: PuzzleElements) {
-  const { tools, outputs, numberedRooms } = requireBoard(nativeShape(constraints));
+  const { tools, outputs, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
@@ -144,56 +149,13 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
     throw Error('Given exceeds its range');
 
-  function result(data: unknown): SolveResult {
-    const { status, facts, error } = data as { status?: string; facts?: Record<string, unknown>; error?: unknown };
-    if (error || !facts || typeof facts !== 'object') throw Error('Invalid solver response');
-    if (status === 'none') return { success: false, status: 'unsolvable', solutionCount: 0 };
-    if (status !== 'unique' && status !== 'multiple') throw Error('Invalid solver status');
-    const answer = createEmptyElements();
-    function line({ placement }: LineSlot, weight: number) {
-      const id = generateId('l');
-      answer.lines[id] = { id, ...placement,
-        style: weight === 2 ? 'double' : 'solid', thickness: 'normal', layer: 'answer', color: '#00a000' };
-    }
-    for (const layer of outputs) {
-      const values = facts[layer];
-      const routes = layer === 'shade' || layer === 'value' ? undefined
-        : layout.routes(layer, tools.has('bridge-count') ? labels : undefined);
-      const count = routes?.length ?? keys.length;
-      if (!Array.isArray(values) || values.length !== count) throw Error('Invalid solution shape');
-      const max = layer === 'value' ? 65535 : layer === 'line' && tools.has('bridge-count') ? 2 : 1;
-      for (const [i, n] of values.entries()) {
-        if (n === null && status === 'multiple') continue;
-        if (!Number.isInteger(n) || n < 0 || n > max) throw Error('Invalid solution value');
-        if (layer === 'value' && limits && (n < 1 || n > limits[i] ||
-            puzzle.cells[i] !== null && n !== puzzle.cells[i])) throw Error('Invalid digit in solution');
-        if (!n) continue;
-        if (layer === 'shade' && plan && requiresWhiteClue(plan, puzzle.cells[i])) throw Error('Shaded white clue');
-        if (routes) {
-          for (const segment of routes[i]) line(segment, n);
-          continue;
-        }
-        const key = keys[i];
-        if (layer === 'shade' && plan?.answer === 'star') {
-          if (fixedShade(marks.get(key)) === 1) continue;
-          const id = generateId('y');
-          answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'star-filled', rotation: 0,
-            size: 'large', layer: 'answer', color: '#00a000' };
-        } else if (layer === 'shade' && tools.has('wall')) {
-          const id = generateId('y');
-          answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'circle', rotation: 0,
-            size: 'large', layer: 'answer', color: '#00a000' };
-        } else if (layer === 'shade' && !black.has(key) && !(plan && fixedShade(marks.get(key)) === 1)) {
-          const id = generateId('s');
-          answer.surfaces[id] = { id, cellId: key, color: '#444444', displayMode: 'fill', layer: 'answer' };
-        } else if (layer === 'value' && typeof marks.get(key) !== 'number') {
-          const id = generateId('n');
-          answer.numbers[id] = { id, cellId: key, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
-        }
-      }
-    }
-    return status === 'unique' ? { success: true, status: 'solved', solutionCount: 1, answer }
-      : { success: false, status: 'multiple', partialAnswer: answer };
+  const bridges = tools.has('bridge-count');
+  function result(data: unknown) {
+    return restoreSolution({
+      outputs, plan, cells: puzzle.cells, keys, black, limits,
+      lamps, bridges,
+      routes: layer => layout.routes(layer, bridges ? labels : undefined),
+    }, data);
   }
   return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits };
 }
