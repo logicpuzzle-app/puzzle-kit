@@ -46,6 +46,9 @@ test('outside formulas keep fractions and negative targets through editing, file
   const left = mark(page, 'left', 0), right = mark(page, 'right', 1);
   await expect(left).toHaveText('÷3/2');
   await expect(right).toHaveText('−(-1)');
+  const readable = (label: typeof left) => label.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(await readable(left)).toBeGreaterThanOrEqual(12);
+  expect(await readable(right)).toBeGreaterThanOrEqual(12);
   expect(await position(page, 'left', 0)).toMatchObject({ left: true, fits: true });
   expect(await position(page, 'right', 1)).toMatchObject({ right: true, fits: true });
   const menus = group(page);
@@ -65,6 +68,7 @@ test('outside formulas keep fractions and negative targets through editing, file
   await page.locator('.rule-db-bar input[type=file]').setInputFiles({ buffer, name: 'expressions.json', mimeType: 'application/json' });
   await expect(left).toHaveText('÷3/2');
   await expect(right).toHaveText('−(-1)');
+  expect(await readable(right)).toBeGreaterThanOrEqual(12);
   await click(page, 'Player');
   await click(page, 'Check progress');
   await expect(group(page).getByRole('status')).toHaveAttribute('data-result', 'possible');

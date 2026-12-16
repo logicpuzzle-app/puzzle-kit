@@ -38,7 +38,8 @@ export function OutsideClueLayer() {
         const rotate = horizontal && kind === 'line-comparison' && label !== '=';
         // Turning an inequality for a row makes its height the horizontal extent.
         const extent = horizontal && !rotate ? 0.65 * label.length : 1.16;
-        const size = Math.min(grid.cellSize * 0.4, space / extent, (grid.cellSize - 3) / (0.65 * label.length));
+        const alongEdge = horizontal ? 1.16 : 0.65 * label.length;
+        const size = Math.min(grid.cellSize * 0.4, space / extent, (grid.cellSize - 3) / alongEdge);
         const offset = (far ? 1 : -1) * (3 + extent * size / 2);
         const tx = horizontal ? x + offset : x;
         const ty = horizontal ? y : y + offset;

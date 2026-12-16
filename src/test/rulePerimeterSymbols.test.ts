@@ -58,6 +58,7 @@ it('matches every possible arithmetic result against independent fully drawn lin
 it('round-trips a fractional result and a negative difference on opposite sides, with resize and history', () => {
   const items = [item(1, 2, '−(-1)'), item(3, 2, '÷3/2')];
   const { state, store, send } = example('run-arithmetic', items);
+  expect(state.grid.outerPadding).toBeGreaterThan(state.grid.cellSize);
   expect(send()).toEqual(items);
   expect(state.setOutsideClue('row', 2, '*4', 'right')).toBe(true);
   expect(send()).toEqual([item(1, 2, '×4'), items[1]]);
@@ -66,6 +67,7 @@ it('round-trips a fractional result and a negative difference on opposite sides,
   state.undo();
   state.resizeGrid({ cols: 5 });
   expect(send()).toEqual([items[0]]);
+  expect(store.getState().grid.outerPadding).toBe(state.grid.outerPadding);
   state.undo();
   expect(send()).toEqual(items);
   state.setActiveLayer('answer');

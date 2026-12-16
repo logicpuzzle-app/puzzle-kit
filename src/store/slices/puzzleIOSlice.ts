@@ -38,7 +38,8 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       rows,
       cols,
       cellSize,
-      outerPadding: 20,
+      // Multi-character expressions on row ends need more room than counts.
+      outerPadding: !schemaId && state.workspaceOutside === 'run-arithmetic' ? 48 : 20,
       showGrid: true,
       gridStyle: 'normal',
       gridType,

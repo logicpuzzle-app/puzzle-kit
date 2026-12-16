@@ -161,13 +161,12 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const rows = sample?.h ?? side, cols = sample?.w ?? side;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
   store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition });
-  store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType,
-    ...(plan.outsideSymbol === 'run-arithmetic' && { outerPadding: 48 }) });
+  if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
+  store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
   const state = store.getState();
   state.setCurrentSchemaId(null);
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outlines) store.setState({ workspaceOutlines: true });
-  if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
