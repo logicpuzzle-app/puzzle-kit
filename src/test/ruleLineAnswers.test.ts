@@ -6,6 +6,7 @@ import shadeAndLoop from '../../e2e/fixtures/shade-and-loop.json';
 import turns from '../../e2e/fixtures/vertex-turns.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { boardPlan } from '../rule-kit/boardPlan';
+import { elementConstraints } from '../rule-kit/catalog';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
 import { programRequest } from '../rule-kit/programCheck';
@@ -290,4 +291,51 @@ it('draws all segments of a double bridge from a single fact and no segment for 
   expect(partition.request.puzzle.borders).toEqual([1, 0, 0, 0, 0, 0, 0]);
   const solved = partition.result({ status: 'unique', facts: { border: [1, 1, 0, 0, 0, 0, 0] } });
   expect(Object.values(solved.answer!.lines)).toMatchObject([{ edgeId: edge('v', 0, 2), lineTarget: 'edge' }]);
+});
+
+it('binds each documented action to the same controls, endpoint kind and solver layer after reordering', () => {
+  for (const [entry, action, layer, point, edges] of [
+    [program, 'rectangles', 'border', 'vertex', 'interior'],
+    [loop, 'vertexLoop', 'vertexLine', 'vertex', 'all'],
+    [visits, 'cellLoop', 'line', 'cell', undefined],
+    [combined, 'cellLoop', 'line', 'cell', undefined],
+  ] as const) {
+    const generated = elementConstraints(entry.doc.elements);
+    const shuffled = [
+      ...generated.filter(c => c.type === 'output').reverse(),
+      ...generated.filter(c => c.type !== 'output'),
+    ];
+    const board = boardPlan(shuffled, entry.board!.sample);
+    expect(board).toMatchObject({ path: layer, answer: 'path' });
+    const { controls, store } = createProgramSession({ ...entry, constraints: shuffled, board }, 'Same name', true);
+    expect(controls.choices.find(choice => choice.action === action)).toMatchObject({
+      kind: point === 'cell' ? 'line' : 'edge', settings: { lineGridPoints: [point] },
+    });
+    const state = store.getState();
+    expect(state.workspaceBorders?.answer).toBe(edges);
+    const view = solverBoard(state);
+    const { request, result } = prepareRuleBoard(shuffled, view.grid, view.problem);
+    const check = programRequest(shuffled, state, 'check');
+    expect(check.puzzle).toEqual(request.puzzle);
+    const blank = check.state as Record<string, unknown[]>;
+    expect(blank[layer].every(n => n === null)).toBe(true);
+    const facts = { ...blank, [layer]: blank[layer].map((_, i) => i === 0 ? 1 : null) };
+    const answer = view.result(result({ status: 'multiple', facts })).partialAnswer!;
+    expect(Object.values(answer.lines)).toMatchObject([{ fromType: point, toType: point }]);
+    expect(programRequest(shuffled, { ...state, puzzle: { ...state.puzzle, answer } }, 'check').state).toEqual(facts);
+  }
+});
+
+it('does not substitute a different operation that writes to the same layer', () => {
+  const substitute = (action: string) => combined.constraints.map(c =>
+    c.type === 'action' && c.action === 'cellLoop' ? { ...c, action } : c);
+  for (const alias of ['cellLine', 'shade', 'vertexLoop', 'unknown', 'toString']) {
+    expect(boardPlan(substitute(alias)), alias).toBeUndefined();
+  }
+  const duplicate = combined.constraints.map(c =>
+    c.type === 'output' ? { ...c, layer: 'line' as const } : c);
+  expect(boardPlan(duplicate)).toBeUndefined();
+  expect(boardPlan(combined.constraints.map(c => c.type === 'action' && c.action === 'shade'
+    ? { ...c, action: 'lamp' } : c))).toBeUndefined();
+  expect(() => elementConstraints([{ group: 'actions', value: 'unknown' }])).toThrow();
 });
