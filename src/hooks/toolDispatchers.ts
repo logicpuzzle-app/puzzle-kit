@@ -23,6 +23,10 @@ type ToolLongPressDispatcher = (point: Point) => void;
 
 type ToolEndDispatcher = (point: Point) => void;
 
+function forCellPaths<T>(handler: T) {
+  return { 'special-thermo': handler, 'special-arrow': handler, 'special-path': handler };
+}
+
 export function createToolDispatchers(handlers: ToolDispatchHandlers) {
   const toolDownDispatchers: Partial<Record<ToolCategory, ToolDispatcher>> = {
     'surface-cycle': (point, isRightClick) => handlers.handleSurfaceCycleTool(point, isRightClick),
@@ -31,8 +35,7 @@ export function createToolDispatchers(handlers: ToolDispatchHandlers) {
     'edge': (point, isRightClick, isShiftKey) => handlers.handleEdgeTool(point, true, isRightClick, isShiftKey),
     'wall': (point, isRightClick, isShiftKey) => handlers.handleWallTool(point, isRightClick, isShiftKey),
     'symbol': (point, isRightClick, isShiftKey) => handlers.handleSymbolTool(point, isRightClick, isShiftKey),
-    'special-thermo': (point, isRightClick) => handlers.handleSpecialTool(point, true, false, isRightClick),
-    'special-arrow': (point, isRightClick) => handlers.handleSpecialTool(point, true, false, isRightClick),
+    ...forCellPaths<ToolDispatcher>((point, isRightClick) => handlers.handleSpecialTool(point, true, false, isRightClick)),
     'special-cage': (point, isRightClick) => handlers.handleCageTool(point, true, false, isRightClick),
     'special-boxline': (point, isRightClick) => handlers.handleBoxLineTool(point, true, false, isRightClick),
     'multicolor-surface': (point, isRightClick) => handlers.handleMulticolorSurfaceTool(point, isRightClick),
@@ -45,8 +48,7 @@ export function createToolDispatchers(handlers: ToolDispatchHandlers) {
     'line': (point, isRightClick, isShiftKey) => handlers.handleLineTool(point, false, isRightClick, isShiftKey),
     'edge': (point, isRightClick, isShiftKey) => handlers.handleEdgeTool(point, false, isRightClick, isShiftKey),
     'wall': (point, isRightClick, isShiftKey) => handlers.handleWallTool(point, isRightClick, isShiftKey),
-    'special-thermo': (point, isRightClick) => handlers.handleSpecialTool(point, false, false, isRightClick),
-    'special-arrow': (point, isRightClick) => handlers.handleSpecialTool(point, false, false, isRightClick),
+    ...forCellPaths<ToolDispatcher>((point, isRightClick) => handlers.handleSpecialTool(point, false, false, isRightClick)),
     'special-cage': (point, isRightClick) => handlers.handleCageTool(point, false, false, isRightClick),
     'special-boxline': (point, isRightClick) => handlers.handleBoxLineTool(point, false, false, isRightClick),
     'multicolor-surface': (point, isRightClick) => handlers.handleMulticolorSurfaceTool(point, isRightClick),
@@ -60,8 +62,7 @@ export function createToolDispatchers(handlers: ToolDispatchHandlers) {
     'edge': (point, isRightClick, isShiftKey) => handlers.handleEdgeTool(point, true, isRightClick, isShiftKey),
     'wall': (point, isRightClick, isShiftKey) => handlers.handleWallTool(point, isRightClick, isShiftKey),
     'symbol': (point, isRightClick, isShiftKey) => handlers.handleSymbolTool(point, isRightClick, isShiftKey),
-    'special-thermo': (point, isRightClick, isShiftKey) => handlers.handleSpecialTool(point, true, true, isRightClick || isShiftKey),
-    'special-arrow': (point, isRightClick, isShiftKey) => handlers.handleSpecialTool(point, true, true, isRightClick || isShiftKey),
+    ...forCellPaths<ToolDispatcher>((point, isRightClick, isShiftKey) => handlers.handleSpecialTool(point, true, true, isRightClick || isShiftKey)),
     'special-cage': (point, isRightClick, isShiftKey) => handlers.handleCageTool(point, true, true, isRightClick || isShiftKey),
     'special-boxline': (point, isRightClick, isShiftKey) => handlers.handleBoxLineTool(point, true, true, isRightClick || isShiftKey),
   };
@@ -71,15 +72,13 @@ export function createToolDispatchers(handlers: ToolDispatchHandlers) {
     'surface': (point) => handlers.handleSurfaceTool(point, false, true),
     'wall': (point) => handlers.handleWallTool(point, false, true),
     'symbol': (point) => handlers.handleSymbolTool(point, false, true),
-    'special-thermo': (point) => handlers.handleSpecialTool(point, false, false, true),
-    'special-arrow': (point) => handlers.handleSpecialTool(point, false, false, true),
+    ...forCellPaths<ToolEndDispatcher>((point) => handlers.handleSpecialTool(point, false, false, true)),
     'special-cage': (point) => handlers.handleCageTool(point, false, false, true),
     'special-boxline': (point) => handlers.handleBoxLineTool(point, false, false, true),
   };
 
   const toolEndDispatchers: Partial<Record<ToolCategory, ToolEndDispatcher>> = {
-    'special-thermo': (point) => handlers.handleSpecialTool(point, false, true, false),
-    'special-arrow': (point) => handlers.handleSpecialTool(point, false, true, false),
+    ...forCellPaths<ToolEndDispatcher>((point) => handlers.handleSpecialTool(point, false, true, false)),
     'special-cage': (point) => handlers.handleCageTool(point, false, true, false),
     'special-boxline': (point) => handlers.handleBoxLineTool(point, false, true, false),
   };

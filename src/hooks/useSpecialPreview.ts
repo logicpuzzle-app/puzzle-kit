@@ -1,7 +1,7 @@
 /**
  * useSpecialPreview - Hook for special tool preview calculations
  *
- * Handles preview rendering for thermo, arrow, cage, and boxline tools.
+ * Handles preview rendering for thermo, path, arrow, cage, and boxline tools.
  * Extracted from InputHandlerLayer to separate concerns.
  */
 
@@ -31,8 +31,9 @@ export function useSpecialPreview({ specialPath, hoverCell }: UseSpecialPreviewO
   const { grid, toolSettings, useTopology, topology } = usePuzzleStore();
 
   // Get current special tool type
-  const specialToolType = useMemo((): 'thermo' | 'arrow' | 'cage' | 'boxline' | null => {
+  const specialToolType = useMemo((): 'thermo' | 'path' | 'arrow' | 'cage' | 'boxline' | null => {
     const tool = toolSettings.currentTool;
+    if (tool === 'special-path') return 'path';
     if (tool === 'special-thermo') return 'thermo';
     if (tool === 'special-arrow') return 'arrow';
     if (tool === 'special-cage') return 'cage';

@@ -116,6 +116,9 @@ const TOOL_CURSOR_MAP: Record<string, Partial<CursorConfig>> = {
   },
 
   // Special tools - special preview + cell cursor
+  'special-path': {
+    overlay: { showCellCursor: true, showSpecialPreview: true },
+  },
   'special-thermo': {
     overlay: { showCellCursor: true, showSpecialPreview: true },
   },

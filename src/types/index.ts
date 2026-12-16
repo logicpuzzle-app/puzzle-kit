@@ -230,6 +230,7 @@ export type ToolType =
   | 'symbol-snake'
   | 'symbol-frog'
   // Special tools
+  | 'special-path'
   | 'special-thermo'
   | 'special-arrow'
   | 'special-cage'
@@ -417,7 +418,7 @@ export interface CageElement {
 
 export interface SpecialElement {
   id: string;
-  type: 'thermo' | 'arrow' | 'polygon';
+  type: 'thermo' | 'arrow' | 'path' | 'polygon';
   points: string[];  // point IDs in order
   color: string;
   layer: DataLayerType;

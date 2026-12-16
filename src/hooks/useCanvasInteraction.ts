@@ -261,6 +261,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
     const category = getToolCategory(tool);
     // Tools needing completion on mouse up
     const toolUpHandlers: Partial<Record<import('./interactionStateMachine').ToolCategory, () => void>> = {
+      'special-path': () => handleSpecialTool(point, false, true, false),
       'special-thermo': () => handleSpecialTool(point, false, true, false),
       'special-arrow': () => handleSpecialTool(point, false, true, false),
       'special-cage': () => handleCageTool(point, false, true, false),
