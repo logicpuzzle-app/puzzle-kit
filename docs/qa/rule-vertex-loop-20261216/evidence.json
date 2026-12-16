@@ -1,0 +1,41 @@
+{
+  "issue": 274,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "67703f36d555b4b75a8e38a1e6f858fc91644691",
+    "route": "/rules?rule=rule-9911",
+    "sha256": "756ab44809d21c81876092adc89f82012f7e1f3505359cbd0d649471113bc9b3"
+  },
+  "after": {
+    "commit": "a98db906822f4bd73850288898478805c163a2f1",
+    "route": "/rules?rule=rule-9911",
+    "sha256": "36570c6a0c40302b4944cf842a62e743aa7283eafdb9ee4b6b8f81c433a1c2f2"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "作問で左上の数字を変更",
+      "sha256": "dc87cac80751e49c181c7b4645e4c4f333f23d543231ae045768d9798f778106",
+      "commit": "a98db906822f4bd73850288898478805c163a2f1",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "answer.png",
+      "title": "外枠を結んだ正解",
+      "sha256": "b63be3718374a140ba06547006bd51154dcd08d0cba028b5e5ebed2e96e4d2c5",
+      "commit": "a98db906822f4bd73850288898478805c163a2f1",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import example from '../../e2e/fixtures/rectangle-sides.json';
+import turns from '../../e2e/fixtures/vertex-turns.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { boardPlan } from '../rule-kit/boardPlan';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -47,7 +48,7 @@ it('picks borders by the rectangle measure and input tools, independent of const
   const { savedNormalToolSettings, workspaceBorders } = store.getState();
   expect(savedNormalToolSettings.answer.tool).toBe('edge-normal');
   expect(savedNormalToolSettings.problem.tool).toBe('number-normal');
-  expect(workspaceBorders?.answer).toBe(true);
+  expect(workspaceBorders?.answer).toBe('interior');
   expect(workspaceBorders?.problem).toBeFalsy();
 });
 
@@ -98,5 +99,43 @@ it('maps the same solver slots back to the active board, preserving clue and ans
       expect(programRequest(constraints, { ...state, puzzle: { ...state.puzzle, answer } }, 'judge').state)
         .toEqual({ border });
     }
+  }
+});
+
+const [loop] = readRuleRuntime(turns, puzzleKitHost).programs;
+
+it('takes vertex count clues only for vertex loops and keeps the frame in the answer layer', () => {
+  for (const type of ['sideCount', 'turnCount']) {
+    const cs = loop.constraints.map(c => c.type === 'rule' ? { ...c, rule: { type } } : c).reverse();
+    expect(boardPlan(cs)).toMatchObject({ path: 'vertexLine', numeric: { min: 0, max: 4 } });
+    expect(boardPlan(cs.map(c => c.type === 'action' ? { ...c, action: 'cellLoop' } : c))).toBeUndefined();
+    expect(boardPlan(cs.map(c => c.type === 'output' ? { ...c, layer: 'border' } : c))).toBeUndefined();
+    expect(boardPlan(cs.map(c => c.type === 'tool' ? { ...c, tool: 'number' } : c))).toBeUndefined();
+  }
+  const { store, controls } = createProgramSession(loop, 'Copy', true);
+  expect(controls.choices.map(c => c.label)).toEqual(['ruleDb.layer.vertexLine']);
+  expect(store.getState().workspaceBorders).toEqual({ problem: undefined, answer: 'all' });
+});
+
+it('uses the ordered vertex slots on both the example and a board with renamed and colliding keys', () => {
+  const vertexLine = [1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1];
+  for (const state of [sharedKeys(), createProgramSession(loop, 'Copy', true).store.getState()]) {
+    const view = solverBoard(state);
+    const { result } = prepareRuleBoard(loop.constraints, view.grid, view.problem);
+    const answer = view.result(result({ status: 'unique', facts: { vertexLine } })).answer!;
+    expect(Object.values(answer.lines)).toHaveLength(8);
+    const source = { ...state, puzzle: { ...state.puzzle, answer } };
+    expect(programRequest(loop.constraints, source, 'judge').state).toEqual({ vertexLine });
+    expect(programRequest(loop.constraints, source, 'check').state).toEqual({ vertexLine: vertexLine.map(n => n || null) });
+    expect(() => programRequest(constraints, source, 'judge')).toThrow();
+  }
+  const state = sharedKeys();
+  const edge: LineElement = { ...stroke, from: 'a|b', to: 'c', edgeId: 'a|b' };
+  state.puzzle.answer.lines.answer = edge;
+  const check = () => programRequest(loop.constraints, state, 'judge').state;
+  expect(check()).toEqual({ vertexLine: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  for (const change of [{ edgeId: 'border / 1' }, { fromType: 'cell' }, { from: 'a|b ' }, { to: 'A' }] satisfies Partial<LineElement>[]) {
+    state.puzzle.answer.lines.answer = { ...edge, ...change };
+    expect(check).toThrow();
   }
 });

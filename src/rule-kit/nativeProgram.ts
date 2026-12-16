@@ -76,8 +76,9 @@ function bridgeSegments(rows: string[][], labels: Map<string, string>) {
   return result;
 }
 
-function vertexLines(grid: GridConfig, edges: Iterable<LitsEdge>) {
-  const rows = vertexRows(grid);
+/** The solver enumerates all vertex adjacencies, including the frame. */
+export function vertexLines(grid: GridConfig, edges: Iterable<LitsEdge>, session?: Parameters<typeof vertexRows>[1]) {
+  const rows = vertexRows(grid, session);
   const byKey = new Map(Array.from(edges, edge => [pair(edge.from, edge.to), edge]));
   return orderedAdjacencies(rows).map(([a, b]) => requireBoard(byKey.get(pair(a, b))));
 }
