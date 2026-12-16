@@ -86,6 +86,8 @@ export const en = {
   'ruleDb.arrowArea': 'Area',
   'ruleDb.eraseArrow': 'Erase clue',
   'ruleDb.pickArrow': 'Select a cell and set its direction and area. Choose ? for an unknown area.',
+  'ruleDb.outline': 'Outline region',
+  'ruleDb.pickOutline': 'Drag across adjacent cells to outline a region. Tap inside to remove it.',
   'ruleDb.fixedRegions': 'Fixed regions',
   'ruleDb.tool.region': 'Region borders',
   'ruleDb.tool.wall-number': 'Numbered wall',

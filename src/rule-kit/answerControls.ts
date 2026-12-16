@@ -48,7 +48,7 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
-  if (!layer) return { choices: cellControls(cells, plan.region) };
+  if (!layer) return { choices: cellControls(cells, plan.region || !!plan.outlines) };
   const { action, point, tool, edges } = pathActions[layer];
   const centers = point === 'cell';
   const path: Control = {
@@ -64,6 +64,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === ringRoomTool && plan?.outlines) return 'ruleDb.outline';
   if (tool === ringRoomTool) return plan?.partition ? 'ruleDb.fixedRegions' : 'ruleDb.tool.region';
   return tool === 'side-count' || tool === 'wall-number' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool;
 }
