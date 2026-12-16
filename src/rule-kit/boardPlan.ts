@@ -1,5 +1,6 @@
+import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RingFormat } from '../constraints/helpers/runValues.js';
-import { ringFormat, ringRoomTool, ringValues } from './ringPlan.js';
+import { ringPlan, ringValues } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -58,6 +59,7 @@ export type ProgramBoardPlan = AnswerPlan & {
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
   region: boolean;
+  partition?: FixedPartition;
   typedEdges: boolean;
   areaArrow: boolean;
   fixed: FixedClue[];
@@ -83,9 +85,9 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const { answer } = solution;
   const whiteClues = rules.some(r => r.type === 'whiteClues');
   if (rules.some(r => r.type === 'tapaBoard')) {
-    const ring = ringFormat(tools, rules);
+    const ring = ringPlan(tools, rules);
     if (answer !== 'shade' || !ring) return;
-    const plan: ProgramBoardPlan = { ...solution, ring, clusterSize: false, region: tools.includes(ringRoomTool), typedEdges: false,
+    const plan: ProgramBoardPlan = { ...solution, ...ring, clusterSize: false, typedEdges: false,
       areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
@@ -147,6 +149,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     Object.keys(input).some(k => !fields.has(k)) ||
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
+  if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
   if (plan.clusterSize) {
     if (clusterSize !== undefined && !validClusterSize(clusterSize)) return;
