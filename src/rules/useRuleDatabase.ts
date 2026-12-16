@@ -73,7 +73,8 @@ export function useRuleDatabase() {
           : previous);
       }
       const reason = err instanceof Error ? err.message : '';
-      if (reason === 'size' || reason === 'noSnapshot') setError(reason);
+      if (!file && !origin && hasCatalog) setError('catalogError');
+      else if (reason === 'size' || reason === 'noSnapshot') setError(reason);
       else setError(file || err instanceof SyntaxError || reason.startsWith('Invalid rule data') ? 'invalid' : 'connection');
     } finally {
       if (!controller.signal.aborted) setBusy(false);
