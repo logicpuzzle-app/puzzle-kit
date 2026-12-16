@@ -24,6 +24,7 @@ test('the first frame after closing the number pad is safe to tap, including at 
     await document.fonts.ready;
     await frame();
     const before = await frame();
+    if (!(button instanceof HTMLButtonElement)) throw Error('Expected the excluded cell tool');
     button.click();
     const first = await frame();
     await frame();
