@@ -139,3 +139,75 @@ it('resolves opaque sites only on the current board, even with equal vertex, edg
   expect(() => read(renamed, 'a|b')).toThrow();
   expect(() => read(file, 'cell-9-9')).toThrow();
 });
+
+const enclosed: Constraint[] = [
+  ...base,
+  { type: 'tool', tool: 'tapa:region' },
+  { type: 'rule', rule: { type: 'ringRuns' } },
+  { type: 'rule', rule: { type: 'placement', operator: 'inner-and-outer' } },
+];
+const square = (slot: number, t: string) => ({ k: 'region', v: 0, c: [slot], t });
+const inner = (items: unknown[], clues: unknown[] = [[0, [1]]]) =>
+  ({ ...sheet(items, clues), size: 4, w: 4, h: 4 });
+
+it('maps a printed square and an ordinary clue to the same editor without enabling a room tool', () => {
+  const board = boardPlan([...enclosed].reverse())!;
+  expect(board).toMatchObject({ background: 'enclosed', region: false, ring: 'runs', numberClues: 'white' });
+  expect(nativeShape(enclosed)?.tools).toEqual(new Set(['ring-runs', 'gray']));
+  const sample = ringSample(inner([square(9, '3·3'), gray([9, 5]), square(5, '0')]), board);
+  expect(sample.cells[0]).toBe('seq:1');
+  expect(sample.cells[5]).toBe('seq:0');
+  expect(sample.cells[9]).toBe('seq:3,3');
+  expect(ringProblem(enclosed, sample)).toEqual(inner([gray([5]), gray([9]), square(5, '0'), square(9, '3·3')]));
+  // The alternative exchange form with a plain number on a gray cell has the same meaning.
+  expect(ringSample(inner([gray([5, 9])], [[5, [0]], [9, [3, 3]], [0, [1]]]), board)).toEqual(sample);
+  for (const constraint of enclosed) {
+    if (constraint.type !== 'output' && constraint.type !== 'action')
+      expect(boardPlan(enclosed.filter(c => c !== constraint))).toBeUndefined();
+  }
+  expect(boardPlan([...enclosed, { type: 'tool', tool: 'tapa:out' }])).toBeUndefined();
+  expect(boardPlan([...enclosed, { type: 'rule', rule: { type: 'placement', operator: 'matching-regions' } }])).toBeUndefined();
+});
+
+it('changes the reachability clue and the number independently, including after a resize', () => {
+  const input = inner([gray([5]), square(5, '1·2')]);
+  const sample = ringSample(input, boardPlan(enclosed)!);
+  const program = { ...unrelated, constraints: enclosed, board: boardPlan(enclosed, sample) };
+  const { store } = createProgramSession(program, 'Another label', true);
+  const state = store.getState();
+  const [site] = Object.values(state.puzzle.problem.surfaces);
+  const send = () => ringProblem(enclosed, programRequest(enclosed, store.getState(), 'check').puzzle);
+  state.setActiveLayer('problem');
+  state.removeSurface(site.id);
+  expect(send()).toEqual(inner([], [[0, [1]], [5, [1, 2]]]));
+  state.undo();
+  expect(send()).toEqual(input);
+  state.resizeGrid({ cols: 5 });
+  expect(send().items).toEqual([gray([6]), square(6, '1·2')]);
+  state.undo();
+  expect(send()).toEqual(input);
+  const next = store.getState();
+  expect(next.setRingClue(site.cellId, '?')).toBe(true);
+  expect(send()).toEqual(inner([gray([5])], [[0, [1]], [5, [-1]]]));
+  expect(next.setRingClue(site.cellId, '')).toBe(true);
+  expect(send()).toEqual(inner([gray([5])]));
+  next.setActiveLayer('answer');
+  expect(programRequest(enclosed, store.getState(), 'check').state.shade?.[5]).toBe(0);
+  expect(next.addSurface({ ...ink, cellId: site.cellId })).toBe('');
+  const view = solverBoard(store.getState());
+  const { result } = prepareRuleBoard(enclosed, view.grid, view.problem);
+  const shade = Array(16).fill(0);
+  shade[5] = 1;
+  expect(() => result({ status: 'unique', facts: { shade } })).toThrow('Shaded white clue');
+});
+
+it('requires one unambiguous gray site per printed number and rejects malformed groups', () => {
+  const board = boardPlan(enclosed)!;
+  for (const bad of [
+    square(6, '1'), square(-1, '2'), square(16, '2'), square(5, '1,2'), square(5, '1·6'),
+    square(5, '0·2'), square(5, '2·'), square(5, '11'), square(5, '?'), { ...square(5, '1'), v: 3 },
+    { ...square(5, '1'), c: [5, 6] }, { ...square(5, '1'), extra: true }, gray([5]), null,
+  ]) expect(() => ringSample(inner([gray([5]), bad]), board)).toThrow();
+  expect(() => ringSample(inner([gray([5]), square(5, '1'), square(5, '2')]), board)).toThrow();
+  expect(() => ringSample(inner([gray([5]), square(5, '1')], [[5, [1]]]), board)).toThrow();
+});
