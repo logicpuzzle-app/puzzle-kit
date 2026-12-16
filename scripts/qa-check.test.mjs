@@ -20,6 +20,7 @@ const { existsSync } = require('node:fs');
 const script = process.argv[3];
 console.log('started:' + script);
 console.error('stderr:' + script);
+if (process.env.QA_VITE_DEV === '1') console.log('checking local packs');
 if (script === 'test:e2e') console.log('artifacts:' + process.env.QA_ARTIFACT_DIR);
 if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemaps') {
   // The check cannot finish until the test observes its output through the runner.
@@ -35,7 +36,7 @@ if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemap
 `, { mode: 0o755 });
       const release = join(cwd, 'output-observed');
       const child = spawn(process.execPath, [runner], {
-        cwd, env: { ...process.env, FIXTURE_MODE: mode, FIXTURE_RELEASE: release, PATH: mode === 'spawn-error' ? bin + '/missing' : bin + ':' + process.env.PATH },
+        cwd, env: { ...process.env, QA_VITE_DEV: '', FIXTURE_MODE: mode, FIXTURE_RELEASE: release, PATH: mode === 'spawn-error' ? bin + '/missing' : bin + ':' + process.env.PATH },
       });
       let stdout = '', stderr = '', acknowledged = false;
       child.stdout.on('data', chunk => {
@@ -62,6 +63,7 @@ if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemap
           const log = await logFor(script);
           assert.ok(log.includes('started:' + script));
           assert.ok(log.includes('stderr:' + script));
+          assert.equal(log.includes('checking local packs'), script === 'test:e2e');
         }
         assert.ok((await logFor('test:e2e')).includes('artifacts:' + join(directory, 'e2e')));
         assert.match(stderr, /stderr:test:e2e/);
