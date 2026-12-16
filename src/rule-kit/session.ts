@@ -153,6 +153,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
+  if (plan.answer === 'star') store.setState({ workspaceCellAnswers: ['star-filled', 'cross'] });
+  if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
@@ -160,8 +162,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
-  state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
+  if (plan.answer === 'star') state.setSavedNormalToolSettings('answer', 'symbol-star', 'symbol');
+  else state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
   state.setActiveLayer('problem');
+  if (plan.clusterSize && !state.setClusterSize(sample?.clusterSize ?? 1)) throw Error('Invalid group quota');
   if (sample) {
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });

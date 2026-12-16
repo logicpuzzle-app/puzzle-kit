@@ -1,3 +1,4 @@
+import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRuns } from '../../constraints/helpers/runClues';
 import { givenShading, locksGivens, outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
@@ -357,6 +358,19 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     get().removeLine(id);
   },
 
+  setClusterSize: (size) => {
+    const state = get();
+    if (state.currentSchemaId !== null || !state.workspaceClusterSize || !validClusterSize(size) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const before = state.puzzle.problem.ruleParameters;
+    if (before?.clusterSize === size) return true;
+    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, clusterSize: size } } };
+    set(current => applyActionToState(current, action));
+    state.historyManager.addAction(action);
+    return true;
+  },
+
   setOutsideClue: (axis, index, text) => {
     const state = get();
     const kind = outsideKind(state.currentSchemaId) ?? (state.currentSchemaId === null ? state.workspaceOutside : undefined);
@@ -531,9 +545,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
       return id;
     }
-    // A scoped point has one editable text entry; other symbol kinds may coexist.
-    const previous = element.symbolType.startsWith('text-')
-      ? Object.values(get().puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId && pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, get())?.type === pointType && s.symbolType.startsWith('text-'))
+    // Scoped answer symbols share one slot on a cell. Keep unrelated text,
+    // other point kinds, and free drawing symbols independent.
+    const state = get();
+    const choices = element.layer === 'answer' && pointType === 'cell' && state.currentSchemaId === null
+      ? state.workspaceCellAnswers : undefined;
+    const exclusive = choices?.includes(element.symbolType);
+    const previous = exclusive || element.symbolType.startsWith('text-')
+      ? Object.values(state.puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId &&
+        pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, state)?.type === pointType &&
+        (exclusive ? choices?.includes(s.symbolType) : s.symbolType.startsWith('text-')))
       : [];
     const id = previous[0]?.id ?? generateSymbolId();
     const fullElement: SymbolElement = { ...element, ...(pointType && { pointType }), id };
@@ -547,7 +568,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const addition = createAddSymbolAction(fullElement);
     get().historyManager.addAction(previous.length ? createBatchAction([
       ...previous.map(s => createRemoveSymbolAction(s.id, s)), addition,
-    ], 'Edit text') : addition);
+    ], exclusive ? 'Replace answer symbol' : 'Edit text') : addition);
     return id;
   },
 

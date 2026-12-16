@@ -190,6 +190,12 @@ export interface EditRoomBordersAction {
 
 type OutsideFields = Pick<import('../types').PuzzleElements, 'rowClues' | 'colClues'>;
 
+export interface SetRuleParametersAction {
+  type: 'SET_RULE_PARAMETERS';
+  before: Pick<PuzzleState['problem'], 'ruleParameters'>;
+  after: Pick<PuzzleState['problem'], 'ruleParameters'>;
+}
+
 export interface SetOutsideCluesAction {
   type: 'SET_OUTSIDE_CLUES';
   before: OutsideFields;
@@ -207,6 +213,7 @@ export type PuzzleAction =
   | EditRoomBordersAction
   | SetKakuroCluesAction
   | SetOutsideCluesAction
+  | SetRuleParametersAction
   // Element operations
   | AddVertexSurfaceAction
   | RemoveVertexSurfaceAction
@@ -359,6 +366,8 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
       return { ...action, before: action.after, after: action.before };
     case 'EDIT_ROOM_BORDERS':
       return { ...action, before: action.after, after: action.before };
+    case 'SET_RULE_PARAMETERS':
+      return { ...action, before: action.after, after: action.before };
     case 'SET_OUTSIDE_CLUES':
       return { ...action, before: action.after, after: action.before };
     case 'SET_KAKURO_CLUES':
@@ -448,6 +457,8 @@ export function getActionDescription(action: PuzzleAction): string {
 
   // Handle special cases
   switch (action.type) {
+    case 'SET_RULE_PARAMETERS':
+      return 'Edit rule parameters';
     case 'SET_OUTSIDE_CLUES':
       return 'Edit outside clues';
     case 'SET_KAKURO_CLUES':

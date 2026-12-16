@@ -17,6 +17,7 @@ type Edge = [string, string];
 export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
+  clusterSize?: number;
 };
 type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
@@ -138,6 +139,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
   if (tools.has('region')) {
@@ -189,6 +191,11 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
           if (!edges.blocked.has(pair(...pairs[i]))) line(requireBoard(edges.between.get(pair(...pairs[i]))), n);
         } else if (layer === 'vertexLine') {
           line(perimeter[i], n);
+        } else if (layer === 'shade' && plan?.answer === 'star') {
+          if (fixedShade(marks.get(key)) === 1) continue;
+          const id = generateId('y');
+          answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'star-filled', rotation: 0,
+            size: 'large', layer: 'answer', color: '#00a000' };
         } else if (layer === 'shade' && tools.has('wall')) {
           const id = generateId('y');
           answer.symbols[id] = { id, cellId: key, pointType: 'cell', symbolType: 'circle', rotation: 0,
