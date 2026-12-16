@@ -122,7 +122,7 @@ For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exac
 
 ## Library
 
-Build with `npm run build:lib`. Run `npm run check:rule-kit` to test the generated module and its declarations through the package export. The example below runs directly in Node.js 24 as an ES module. It does not require a DOM, a worker, an installed puzzle pack or a bundler.
+Build with `npm run build:lib`. The module and its declarations live in `dist-lib/`. The web application and its optional packs have a separate output in `dist/`. Run `npm run check:rule-kit` to test the generated module and its declarations through the package export. The example below runs directly in Node.js 24 as an ES module. It does not require a DOM, a worker, an installed puzzle pack or a bundler.
 
 Catalog loading uses the declared number ranges, directions and allowed clue slots. Looking up a mark on a live board is a separate step. The application uses the same declarations when it projects a board for a worker.
 

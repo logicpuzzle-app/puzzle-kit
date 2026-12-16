@@ -31,8 +31,10 @@ npm run dev
 # Build for production
 npm run build
 
-# Build library artifacts
+# Build library artifacts independently of the app in dist/
 npm run build:lib
+npm run check:rule-kit
+npm run check:package
 ```
 
 ## Development and QA
@@ -85,11 +87,9 @@ See [testing and before/after capture](docs/testing.md) for development debuggin
 
 ## Library Usage
 
-Headless and embedded-UI usage entrypoints are documented here:
-- `puzzle-kit/docs/library-usage.md`
-
-Embedded example page:
-- `puzzle-kit/docs/embedded-example.md`
+Use the [library entry points](docs/library-usage.md) or the [embedded example](docs/embedded-example.md).
+The library builds into `dist-lib/`. Use the package names such as `puzzle-kit/rule-kit` to import it.
+The web application, including any locally installed puzzle packs, builds into `dist/`.
 
 ## Environment Variables
 
