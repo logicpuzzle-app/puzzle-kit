@@ -1,4 +1,4 @@
-import { matchesPartition } from '../constraints/helpers/fixedPartition';
+import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { ringRoomTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
@@ -20,6 +20,12 @@ import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
 import { validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
+
+function matchesPartition(partition: FixedPartition, grid: GridConfig) {
+  const style = partitionStyle(partition, grid.rows, grid.cols);
+  return !!style && grid.gridType === 'square' && grid.showGrid === style.showGrid &&
+    grid.gridStyle === style.gridStyle && grid.blockRows === style.blockRows && grid.blockCols === style.blockCols;
+}
 
 type Clue = string | number | null;
 export type ProgramProblem = {
