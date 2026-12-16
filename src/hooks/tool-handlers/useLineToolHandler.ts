@@ -48,6 +48,8 @@ export function useLineToolHandler({
     isPlayerMode,
     addLine,
     removeLine,
+    workspaceBorders,
+    currentSchemaId,
     puzzle,
     useTopology,
     topology,
@@ -82,16 +84,19 @@ export function useLineToolHandler({
   const findExistingLine = useCallback((lines: Record<string, LineElement>, candidate: Pick<LineElement, 'lineTarget' | 'edgeId' | 'from' | 'to' | 'fromType' | 'toType'>) =>
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
 
+  const interior = !!editableLayer && (currentSchemaId === null && !!workspaceBorders?.[editableLayer] ||
+    editableLayer === 'problem' && !!toolSettings.boundaryClue);
+
   // Helper to find vertex ID considering topology mode
   const findVertexId = useCallback((point: Point): string | null => {
-    // A typed boundary may start on the outside half of the frame.
-    if (toolSettings.boundaryClue && editableLayer === 'problem')
+    // An interior divider can start or end on either half of a frame stroke.
+    if (interior)
       return resolveVertexClue(point, { grid, useTopology, topology })?.id ?? null;
     const vertex = findNearestGridPoint(point, ['vertex'], false, {
       maxDistance: grid.cellSize * 0.85,
     });
     return vertex ? vertex.id : null;
-  }, [findNearestGridPoint, grid, useTopology, topology, editableLayer, toolSettings.boundaryClue]);
+  }, [findNearestGridPoint, grid, useTopology, topology, interior]);
 
   // Helper to find edge ID considering topology mode
   const findEdgeId = useCallback((point: Point): string | null => {
@@ -294,7 +299,7 @@ export function useLineToolHandler({
     });
     let previous = from;
     const segments = path.map(next => { const result = segment(previous, next); previous = next; return result; });
-    if (clue && !segments.every(data => isInteriorEdge(data.from, data.to, { grid, useTopology, topology }))) return;
+    if (target === 'edge' && interior && !segments.every(data => isInteriorEdge(data.from, data.to, { grid, useTopology, topology }))) return;
     if (!straight && lineFillModeRef.current === null) {
       const allExisting = segments.every(data => match(findExistingLine(lines, data)) === ink);
       lineFillModeRef.current = allExisting ? 'erase' : determineFillMode(shift, match(findExistingLine(lines, segments[0])), ink);
@@ -310,7 +315,7 @@ export function useLineToolHandler({
       });
       if (id) addDrawingLineId(id);
     }
-  }, [editableLayer, store, grid, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId]);
+  }, [editableLayer, store, grid, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId, interior]);
 
   const handleLineTool = useCallback(
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
