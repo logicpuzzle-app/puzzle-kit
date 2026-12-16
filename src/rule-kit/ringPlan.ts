@@ -1,4 +1,4 @@
-import { isRunCount, type RunCount } from '../constraints/helpers/perimeter.js';
+import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
@@ -20,7 +20,7 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-interface RingPlan { ring: RingFormat; region: boolean; runCount?: RunCount; outlines?: boolean; partition?: FixedPartition }
+type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; outlines?: boolean; partition?: FixedPartition }
 
 function usesRooms(operator: unknown) {
   return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
@@ -50,9 +50,9 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const outside = tools.includes(perimeterTool);
   if (!tools.includes('ring-runs') || tools.length !== (region || outside ? 2 : 1)) return;
   const placements = rules.filter(r => r.type === 'placement');
-  const runCount = placements[0]?.operator;
-  if (outside && (placements.length !== 1 || !isRunCount(runCount) || Object.keys(placements[0]).length !== 2)) return;
-  if (!outside && placements.some(r => isRunCount(r.operator))) return;
+  const readingAtEdge = placements[0]?.operator;
+  if (outside && (placements.length !== 1 || !isPerimeterReading(readingAtEdge) || Object.keys(placements[0]).length !== 2)) return;
+  if (!outside && placements.some(r => isPerimeterReading(r.operator))) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -68,7 +68,10 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (readings.length !== 1) return;
   const [reading] = readings;
   if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) {
-    if (outside && isRunCount(runCount)) return { ring: 'runs', region: false, runCount };
+    if (outside && isPerimeterReading(readingAtEdge)) {
+      const edge = isOutsideSymbol(readingAtEdge) ? { outsideSymbol: readingAtEdge } : { runCount: readingAtEdge };
+      return { ring: 'runs', region: false, ...edge };
+    }
     return { ring: 'runs', region: region && !partition && !outlines, outlines, partition };
   }
   if (outside) return;

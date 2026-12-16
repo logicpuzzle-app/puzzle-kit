@@ -1,4 +1,6 @@
-import { allowedSides, outsideMinimum, readOutsideSlot, type OutsideCount } from '../constraints/helpers/perimeter.js';
+import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol.js';
+import { allowedSides, isOutsideSymbol, outsidePositions, outsideMinimum, readOutsideSlot, sideAxis,
+  type OutsideCount, type OutsideSymbol } from '../constraints/helpers/perimeter.js';
 import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
 import type { VertexClue } from '../utils/vertexClueSymbols.js';
 import type { RulePredicate } from './sets.js';
@@ -33,10 +35,12 @@ export function validVertex(values: readonly VertexClue[], h: number, w: number,
   return values.some(v => v === clue) && (clue !== 'checker' || inside);
 }
 
-export function validOutside(h: number, w: number, slot: number, value: unknown, kind: OutsideCount = 'outside-number-zero') {
+export function validOutside(h: number, w: number, slot: number, value: unknown, kind: OutsideCount | OutsideSymbol = 'outside-number-zero') {
   const at = readOutsideSlot(h, w, slot);
   if (!at) return false;
   if (value === null) return true;
-  return allowedSides(kind).includes(at.side) && typeof value === 'number' && Number.isInteger(value) &&
+  if (!allowedSides(kind).includes(at.side) || at.index >= outsidePositions(kind, sideAxis(at.side) === 'row' ? h : w)) return false;
+  if (isOutsideSymbol(kind)) return typeof value === 'string' && readOutsideSymbol(kind, value, at.length) === value;
+  return typeof value === 'number' && Number.isInteger(value) &&
     value >= outsideMinimum(kind) && value <= at.length;
 }
