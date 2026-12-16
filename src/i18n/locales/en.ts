@@ -1585,6 +1585,7 @@ export const en = {
   'solver.solve': 'Solve',
   'solver.solving': 'Solving...',
   'solver.failed': 'Failed to solve',
+  'solver.invalidSolution': 'The solver returned a result that does not match this puzzle. Your puzzle and answer are unchanged.',
   'solver.notAvailable': 'Solver not available for this puzzle',
   'solver.mode': 'Solver Mode',
   'solver.status': 'Status',

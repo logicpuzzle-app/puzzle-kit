@@ -8,6 +8,7 @@ import { puzzleKitHost } from './host';
 import { selectRuleSolver } from './bindings';
 import type { InstalledProgram } from './runtime';
 import { solveProgram } from './worker';
+import { InvalidSolution } from './programResult';
 import { solverBoard } from './solverBoard';
 
 type ActiveProgram = { schemaId: string | null; program: InstalledProgram };
@@ -30,7 +31,8 @@ export function cancelBoardSolve(state: PuzzleStore) {
 }
 
 /** The ribbon and compact editor must use identical projection and invalidation. */
-export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: ActiveProgram | null, panel = false) {
+export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: ActiveProgram | null,
+  panel = false, invalidSolution?: string) {
   const state = store.getState();
   if (state.isSolving) return;
   const { backend, provider, program } = selection(state.currentSchemaId, active);
@@ -61,7 +63,8 @@ export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: Active
       current.cancelSolver();
       return;
     }
-    const message = error instanceof Error ? error.message : String(error);
+    const message = error instanceof InvalidSolution && invalidSolution
+      ? invalidSolution : error instanceof Error ? error.message : String(error);
     current.enterSolverMode({ success: false, status: 'error', error: message });
     return message;
   } finally {
@@ -76,7 +79,7 @@ export function useBoardSolver(panel = false, onError?: (message: string) => voi
   const schema = usePuzzleStore(state => state.currentSchemaId);
   const { provider, backend } = selection(schema, active);
   const handleSolve = useCallback(async () => {
-    const message = await runBoardSolve(store, active, panel);
+    const message = await runBoardSolve(store, active, panel, t('solver.invalidSolution'));
     if (message !== undefined) onError?.(message || t('solver.failed'));
   }, [active, onError, panel, store, t]);
   const handleCancelSolver = useCallback(() => cancelBoardSolve(store.getState()), [store]);

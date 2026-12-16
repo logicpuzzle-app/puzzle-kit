@@ -1585,6 +1585,7 @@ export const ja = {
   'solver.solve': '解く',
   'solver.solving': '解答中...',
   'solver.failed': '解答に失敗しました',
+  'solver.invalidSolution': '解析結果が問題の条件と一致しないため、盤面に反映しませんでした。問題と解答はそのままです。',
   'solver.notAvailable': 'このパズルのソルバーは利用できません',
   'solver.mode': 'ソルバーモード',
   'solver.status': '状態',
