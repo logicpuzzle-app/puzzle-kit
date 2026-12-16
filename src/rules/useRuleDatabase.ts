@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { combineRuleRuntimes, type RuntimeFamily } from '../lib/rule-kit';
+import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
 import { puzzleKitHost } from '../rule-kit/host';
 import { attachRuntime, fetchRuntime, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
 
@@ -17,7 +18,7 @@ export function useRuleDatabase() {
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
 
-  const load = useCallback(async (file?: File) => {
+  const load = useCallback(async (file?: File, english = false) => {
     current.current?.abort();
     const controller = new AbortController();
     current.current = controller;
@@ -43,7 +44,16 @@ export function useRuleDatabase() {
         if (file.size > maxBytes) throw new Error('size');
         const text = await file.text();
         if (controller.signal.aborted) return;
-        next = { source: 'file', filename: file.name, rows: importRows(JSON.parse(text)) };
+        const data: unknown = JSON.parse(text);
+        if (isBoardFile(data)) {
+          try {
+            return readBoardFile(data, runtime, english);
+          } catch {
+            setError('invalidBoardFile');
+            return;
+          }
+        }
+        next = { source: 'file', filename: file.name, rows: importRows(data) };
       } else if (origin) {
         next = await fetchRules(origin, controller.signal);
       } else {
@@ -52,6 +62,7 @@ export function useRuleDatabase() {
       if (!controller.signal.aborted) {
         const snapshot = attachRuntime(next, runtime);
         setCatalog(previous => ({ snapshot, revision: previous.revision + 1 }));
+        if (file) return 'catalog' as const;
       }
     } catch (err) {
       if (controller.signal.aborted) return;

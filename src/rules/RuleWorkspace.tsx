@@ -15,10 +15,11 @@ export type BoardMode = 'edit' | 'play';
 interface WorkspaceProps {
   session: BoardSession;
   initialMode: BoardMode;
+  imported?: boolean;
   onClose: () => void;
 }
 
-export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps) {
+export function RuleWorkspace({ session, initialMode, imported, onClose }: WorkspaceProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
@@ -50,7 +51,7 @@ export function RuleWorkspace({ session, initialMode, onClose }: WorkspaceProps)
           <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}
         </button>
         <strong>{'plan' in session ? session.name : 'manual' in session ? session.manual.name : t(session.schema.nameKey, session.schema.name)}</strong>
-        <span className="text-office-text-secondary text-xs">{t(session.example ? 'ruleDb.sample' : 'ruleDb.session')}</span>
+        <span className="text-office-text-secondary text-xs">{t(imported ? 'ruleDb.importedBoard' : session.example ? 'ruleDb.sample' : 'ruleDb.session')}</span>
         {current !== (schema?.pid ?? null) && (
           <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
         )}
