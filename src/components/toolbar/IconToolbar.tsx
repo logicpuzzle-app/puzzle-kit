@@ -137,7 +137,7 @@ const ToolbarDivider: React.FC = () => (
   <div className="w-px h-5 bg-office-border mx-1" />
 );
 
-export const IconToolbar: React.FC = () => {
+export const IconToolbar: React.FC<{ zoom: (factor?: number) => void }> = ({ zoom }) => {
   const { t } = useTranslation();
   const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
 
@@ -148,8 +148,6 @@ export const IconToolbar: React.FC = () => {
     undo,
     redo,
     clearAll,
-    setZoom,
-    setPan,
     setPanMode,
     canUndo,
     canRedo,
@@ -269,12 +267,12 @@ export const IconToolbar: React.FC = () => {
         {/* View actions */}
         <ToolbarButton
           icon={<ZoomInIcon />}
-          onClick={() => setZoom(canvas.zoom * 1.2)}
+          onClick={() => zoom(1.2)}
           title={`${t('view.zoomIn')} (Ctrl++)`}
         />
         <ToolbarButton
           icon={<ZoomOutIcon />}
-          onClick={() => setZoom(canvas.zoom / 1.2)}
+          onClick={() => zoom(1 / 1.2)}
           title={`${t('view.zoomOut')} (Ctrl+-)`}
         />
         <ToolbarButton
@@ -285,7 +283,7 @@ export const IconToolbar: React.FC = () => {
         />
         <button
           className="h-6 px-2 text-xs border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
-          onClick={() => { setZoom(1); setPan(0, 0); }}
+          onClick={() => zoom()}
           title={`${t('view.zoom100')} (Ctrl+0)`}
         >
           {Math.round(canvas.zoom * 100)}%

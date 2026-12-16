@@ -1,0 +1,31 @@
+{
+  "issue": 270,
+  "viewport": {
+    "width": 390,
+    "height": 855
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "75552d903d8b6daaf4983349de4946c703127d2d",
+    "route": "/rules?rule=rule-9909",
+    "sha256": "9b00608b2c6ec394e4c241970b0a17b7cbabc4e630bc5b8af3d287b35db7ca88"
+  },
+  "after": {
+    "commit": "7866ffad7a3ca2b368f6b5e33b298a39132d9633",
+    "route": "/rules?rule=rule-9909",
+    "sha256": "f014a91535ad49737ae3b5ce2a65a088b9963b67ef291f482a74d013830dba6e"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "作問で拡大後に左下へ数字を置いた画面",
+      "sha256": "a8075786c43a9edc171c54a855a7440a4fce15d6b6baec31428cf664159f6c5c",
+      "commit": "7866ffad7a3ca2b368f6b5e33b298a39132d9633",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
