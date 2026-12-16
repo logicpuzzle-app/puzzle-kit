@@ -3,9 +3,8 @@ import { borders, type Lattice } from '../constraints/helpers/lattice';
 import type { LitsContext } from '../constraints/helpers/litsBorders';
 import { lineLayout } from './lineSlots';
 import { pathActions, type PathLayer } from './answerLayers.js';
-import type { CheckMode } from './programCheck';
 
-export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, op: CheckMode) {
+export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, blank: null | 0) {
   const { point, target } = pathActions[layer];
   const strokes = Object.values(ctx.puzzle.answer.lines);
   for (const line of strokes) {
@@ -32,6 +31,5 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   const allowed = new Set(slots.map(slot => slot.key));
   if (allowed.size !== slots.length || [...selected.keys()].some(key => !allowed.has(key)))
     throw Error('Outside or ambiguous answer line');
-  const blank = op === 'check' ? null : 0;
   return { [layer]: slots.map(({ key }) => selected.get(key) ?? blank) };
 }
