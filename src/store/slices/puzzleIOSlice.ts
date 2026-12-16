@@ -1,3 +1,4 @@
+import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
 /**
  * Puzzle IO Slice - New puzzle, export, and import operations
@@ -53,6 +54,11 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       ...(isometricView !== undefined && { isometricView }),
     }, state.useTopology);
 
+    if (state.currentSchemaId === null && state.workspacePartition && !schemaId) {
+      const style = partitionStyle(state.workspacePartition, rows, cols);
+      if (!style || gridType !== 'square') return;
+      Object.assign(baseGrid, style);
+    }
     const baseTopology = gridConfigToTopology(baseGrid);
     const topology = state.useTopology
       ? applyTopologyPreset(baseTopology, {

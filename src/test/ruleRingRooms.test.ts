@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { createPuzzleStore } from '../store/puzzleStore';
 import { digitLimits } from '../rule-kit/answerPlan';
 import { boardPlan } from '../rule-kit/boardPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
@@ -32,9 +33,9 @@ it('resolves a complete partition by the tools and predicates, independently of 
   }
 });
 
-it('reserves fixed and partial regions for their installed providers and refuses ambiguous inputs', () => {
+it('reserves partial regions for their installed providers and refuses ambiguous inputs', () => {
   for (const set of [constraints(), constraints(quota, quota), constraints({ ...quota, count: -1 }),
-    constraints({ ...quota, groups: ['room', 'row'] }), constraints(placement('incremental-regions')),
+    constraints({ ...quota, groups: ['room', 'row'] }), constraints({ ...placement('incremental-regions'), extra: true }),
     constraints(placement('distinct-regions')), constraints(placement('unknown')),
     constraints(placement('two-visits'), quota), constraints({ ...placement('two-visits'), extra: true })]) {
     expect(boardPlan(set)).toBeUndefined();
@@ -75,4 +76,52 @@ it('uses supplied row geometry even for opaque and misleading references', () =>
       else expect(sampleBorders(h, w, sampleRooms(h, w, borders, true))).toEqual(borders);
     }
   }
+});
+
+const partitionRule = placement('incremental-regions');
+const divided = constraints(partitionRule);
+const bands = boardPlan(divided)!;
+const four = { ...puzzle, h: 2, size: 2, w: 4,
+  items: [region([6, 7]), region([3, 2]), region([5, 4]), region([0, 1])] };
+
+it('derives equal bands from the constraint and checks every cell of the supplied partition', () => {
+  expect(bands).toMatchObject({ partition: { down: 2, across: 2 }, region: false, ring: 'runs' });
+  expect(nativeShape(divided)?.tools).toEqual(new Set(['ring-runs']));
+  expect(boardPlan(divided.slice(1))).toBeUndefined();
+  expect(boardPlan(constraints(quota, partitionRule))).toBeUndefined();
+  const loaded = ringSample(four, bands);
+  expect(loaded).not.toHaveProperty('borders');
+  expect(ringProblem([...divided].reverse(), loaded).items)
+    .toEqual([[0, 1], [2, 3], [4, 5], [6, 7]].map(region));
+  expect(() => ringSample({ ...four, items: [[0, 4], [1, 5], [2, 6], [3, 7]].map(region) }, bands)).toThrow();
+  expect(() => ringSample({ ...four, items: [] }, bands)).toThrow();
+  expect(() => ringSample(puzzle, bands)).toThrow();
+  expect(() => ringProblem(divided, { ...loaded, borders: Array(10).fill(0) })).toThrow();
+  expect(() => ringProblem(divided, { ...sample, borders: undefined })).toThrow();
+  expect(boardPlan(divided, { h: 3, w: 4, cells: Array(12).fill(null) })?.sample).toBeUndefined();
+});
+
+it('limits a fixed partition to its own board through resize, undo and new drafts', () => {
+  const store = createPuzzleStore().useStore;
+  const read = () => store.getState().grid;
+  store.setState({ workspacePartition: bands.partition });
+  const api = store.getState();
+  api.newPuzzle({ rows: 6, cols: 8 });
+  const initial = read();
+  expect(initial).toMatchObject({ rows: 6, cols: 8, gridStyle: 'sudoku', blockRows: 3, blockCols: 4 });
+  api.resizeGrid({ rows: 5 });
+  api.newPuzzle({ rows: 5, cols: 8 });
+  api.setGrid({ gridType: 'hex' });
+  expect(read()).toBe(initial);
+  api.setGrid({ showGrid: false, gridStyle: 'dashed', blockCols: 2 });
+  expect(read()).toMatchObject({ showGrid: true, gridStyle: 'sudoku', blockCols: 4 });
+  api.resizeGrid({ rows: 10, cols: 6 });
+  expect(read()).toMatchObject({ rows: 10, cols: 6, blockRows: 5, blockCols: 3 });
+  api.undo();
+  expect(read()).toMatchObject({ rows: 6, cols: 8, blockRows: 3, blockCols: 4 });
+  api.redo();
+  expect(read()).toMatchObject({ rows: 10, cols: 6, blockRows: 5, blockCols: 3 });
+  const other = createPuzzleStore().useStore;
+  other.getState().newPuzzle({ rows: 5, cols: 7 });
+  expect(other.getState().grid).toMatchObject({ rows: 5, cols: 7, gridStyle: 'normal' });
 });

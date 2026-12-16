@@ -154,6 +154,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const sample = example ? plan?.sample : undefined;
   if (!plan || (example && !sample)) throw Error('Unavailable rule board');
   const { useStore: store } = createPuzzleStore();
+  if (plan.partition) store.setState({ workspacePartition: plan.partition });
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
