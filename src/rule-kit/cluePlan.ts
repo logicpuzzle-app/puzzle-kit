@@ -40,7 +40,7 @@ export function validOutside(h: number, w: number, slot: number, value: unknown,
   if (!at) return false;
   if (value === null) return true;
   if (!allowedSides(kind).includes(at.side) || at.index >= outsidePositions(kind, sideAxis(at.side) === 'row' ? h : w)) return false;
-  if (isOutsideSymbol(kind)) return typeof value === 'string' && readOutsideSymbol(kind, value, at.length) === value;
+  if (isOutsideSymbol(kind)) return typeof value === 'string' && readOutsideSymbol(kind, value, at.length, at.side) === value;
   return typeof value === 'number' && Number.isInteger(value) &&
     value >= outsideMinimum(kind) && value <= at.length;
 }

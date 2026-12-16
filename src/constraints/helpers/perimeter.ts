@@ -4,7 +4,22 @@ export const perimeterSides = ['top', 'right', 'bottom', 'left'] as const;
 export type PerimeterSide = typeof perimeterSides[number];
 export type PerimeterAxis = 'row' | 'col';
 const leading = ['top', 'left'] as const;
+// The same outside entry can describe a whole line or a group of
+// surrounding runs. Style is an exchange field, never a puzzle identifier.
+export const hintGroups = {
+  'first-hint': { sides: perimeterSides, style: 'easyas', inside: undefined },
+  'outside-hints': { sides: perimeterSides, style: 'taca', inside: 'wall-and-runs' },
+} as const;
+export type HintGroup = keyof typeof hintGroups;
+export const isHintGroup = (kind: unknown): kind is HintGroup =>
+  typeof kind === 'string' && Object.hasOwn(hintGroups, kind);
+
+export function orderedRuns(kind: unknown, side: PerimeterSide) {
+  return kind === 'outside-hints' && (side === 'left' || side === 'top');
+}
+
 const symbols = {
+  ...hintGroups,
   'line-comparison': { sides: ['right', 'bottom'] },
   'balanced-counts': { sides: ['bottom'] },
   'run-arithmetic': { sides: perimeterSides },

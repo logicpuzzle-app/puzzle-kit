@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -48,6 +48,7 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * length, a letter count or a symbol, so the ordinary run budget is invalid.
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
+  if (format === 'perimeter-only') return null;
   if (isDirectionFormat(format)) {
     const text = readDirections(raw, format);
     return text ? [text] : null;

@@ -62,7 +62,7 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind | OutsideS
       if (index === undefined || !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, count) || target.has(index) || !Array.isArray(clue.values)) return null;
       if (isOutsideSymbol(kind)) {
         if (clue.values.length || (kind === 'balanced-counts' && target.size)) return null;
-        const text = readOutsideSymbol(kind, clue.text, length);
+        const text = readOutsideSymbol(kind, clue.text, length, side);
         if (!text || text !== clue.text) return null;
         target.set(index, [text]);
         continue;

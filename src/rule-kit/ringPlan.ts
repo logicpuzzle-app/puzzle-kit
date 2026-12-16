@@ -4,7 +4,7 @@ import { isPairMode, type PairMode } from '../types/boundaryClue.js';
 import { isCircleReading, circleTool, type CircleReading } from '../constraints/helpers/circleHints.js';
 import type { Background } from '../constraints/helpers/cellBackground.js';
 import { backgroundMode, usesBackground, backgroundTool } from './background.js';
-import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
+import { hintGroups, isHintGroup, isOutsideSymbol, isPerimeterReading, type HintGroup, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { directionFormats, isDirectionFormat, type DirectionFormat, isTextRing, readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
@@ -117,10 +117,28 @@ function directedPlan(tools: string[], rules: RulePredicate[], rule: RulePredica
   return { ring, region: false };
 }
 
+function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): RingPlan | undefined {
+  const { style, inside } = hintGroups[kind];
+  if (!tools.includes(perimeterTool) || tools.length !== (inside ? 2 : 1) ||
+      tools.includes('ring-runs') !== !!inside) return;
+  const boards = rules.filter(r => r.type === 'tapaBoard');
+  const placements = rules.filter(r => r.type === 'placement');
+  const readings = rules.filter(r => r.type === 'readClue');
+  if (boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== style ||
+      Object.keys(boards[0]).length !== 3 || placements.length !== 1 || Object.keys(placements[0]).length !== 2 ||
+      placements[0].operator !== kind || readings.length !== Number(!!inside) ||
+      readings.some(r => r.operator !== inside || Object.keys(r).length !== 2) ||
+      rules.some(r => r.type !== 'tapaBoard' && r.type !== 'readClue' && !shading.has(r.type))) return;
+  return { ring: inside ? 'runs' : 'perimeter-only', region: false, outsideSymbol: kind };
+}
+
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
   for (const rule of rules) {
+    if (isHintGroup(rule.operator)) return groupPlan(tools, rules, rule.operator);
     if (isDirectionFormat(rule.operator)) return directedPlan(tools, rules, rule, rule.operator);
   }
+  // A covered clue has meaning only with its corresponding outside tool.
+  if (rules.some(r => r.operator === hintGroups['outside-hints'].inside)) return;
   // Some placements encode all numbers as marked cells and have no
   // separate ring-runs tool or numeric clue array.
   if (tools.length === 1 && (tools[0] === writtenTool || tools[0] === glyphTool)) {

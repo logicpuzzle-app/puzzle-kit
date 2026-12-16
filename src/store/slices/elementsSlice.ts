@@ -454,7 +454,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
         !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, axis === 'row' ? rows : cols)) return false;
     const length = axis === 'row' ? cols : rows;
-    const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length) : null;
+    const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length, side) : null;
     const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, length);
     if (!values && text.trim()) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
