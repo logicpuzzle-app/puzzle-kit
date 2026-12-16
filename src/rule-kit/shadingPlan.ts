@@ -2,7 +2,8 @@ import { validClusterSize } from '../constraints/helpers/clusterSize';
 import type { VertexClue } from '../utils/vertexClueSymbols';
 import { isVertexTool, validOutside, validVertex, vertexTools } from './vertexClues';
 import type { Constraint } from './sets';
-import type { PuzzleElements } from '../types';
+import type { BoundaryClue, PuzzleElements } from '../types';
+import { boundaryClues, isBoundaryClue, isBoundaryTool } from './edgeClues';
 import { isBlackSurface } from '../constraints/helpers/lattice';
 
 const ranges = new Map<string, readonly [number, number?]>([
@@ -34,6 +35,7 @@ export interface CellSample {
   w: number;
   cells: (string | number | null)[];
   borders?: number[];
+  edgeClues?: (BoundaryClue | null)[];
   vertexClues?: (VertexClue | null)[];
   outside?: (number | null)[];
   clusterSize?: number;
@@ -46,6 +48,7 @@ export interface ShadingPlan {
   clusterSize: boolean;
   number?: string;
   region: boolean;
+  typedEdges: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
   outside: boolean;
@@ -56,9 +59,14 @@ export interface ShadingPlan {
 export function shadingPlan(constraints: readonly Constraint[], sample?: unknown): ShadingPlan | undefined {
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const numbers = tools.filter(t => ranges.has(t));
-  const region = tools.includes('region');
+  const typedEdges = tools.some(isBoundaryTool);
+  const region = tools.includes('region') || typedEdges;
   const fixed = tools.filter(fixedClue);
   const rules = constraints.flatMap(c => c.type === 'rule' ? [c.rule] : []);
+  const regions = rules.filter(r => r.type === 'region');
+  if (typedEdges !== regions.some(r => r.check === 'oneTile')) return;
+  if (typedEdges && (tools.includes('region') || !boundaryClues.every(c => tools.includes('edge-' + c)) ||
+      regions.some(r => r.check !== 'oneTile' && r.check !== 'uniform'))) return;
   const answer = constraints.find(c => c.type === 'action')?.action;
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
   if (answer !== 'shade' && answer !== 'star') return;
@@ -73,7 +81,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   })) return;
   if (tools.length !== new Set(tools).size || numbers.length > 1 ||
       (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
-      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
+      !tools.every(t => t === 'region' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
   if (!rules.length ||
       constraints.filter(c => c.type === 'output').length !== 1 ||
@@ -86,7 +94,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan: ShadingPlan = { answer, clusterSize, region, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -104,10 +112,10 @@ function validClue(plan: ShadingPlan, area: number, value: unknown) {
 
 function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells, borders, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
+  const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
   if (plan.clusterSize) fields.add('clusterSize');
-  if (plan.region) fields.add('borders');
+  if (plan.region) fields.add(plan.typedEdges ? 'edgeClues' : 'borders');
   if (plan.vertices.length) fields.add('vertexClues');
   if (plan.outside) fields.add('outside');
   if (!h || !w || ![h, w].every(n => Number.isInteger(n) && n >= 1 && n <= 50) ||
@@ -119,8 +127,13 @@ function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
     if (clusterSize !== undefined && !validClusterSize(clusterSize)) return;
     sample.clusterSize = clusterSize ?? 1;
   }
-  if (plan.region) {
-    if (!Array.isArray(borders) || borders.length !== h * (w-1) + (h-1) * w ||
+  const shared = h * (w-1) + (h-1) * w;
+  if (plan.typedEdges) {
+    if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
+        !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v))) return;
+    sample.edgeClues = [...edgeClues];
+  } else if (plan.region) {
+    if (!Array.isArray(borders) || borders.length !== shared ||
         !Array.from(borders).every(v => v === 0 || v === 1)) return;
     sample.borders = [...borders];
   }
@@ -146,7 +159,8 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 
 export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
-  if (plan.region) allowed.push('lines', 'walls', 'roomMap');
+  if (plan.typedEdges) allowed.push('lines');
+  else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
   if (plan.clusterSize) {
     allowed.push('ruleParameters');
     const parameters = problem.ruleParameters;
@@ -166,6 +180,8 @@ export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements,
     painted.add(surface.cellId);
   }
   if (plan.region) for (const line of Object.values(problem.lines)) {
+    if (plan.typedEdges ? !isBoundaryClue(line.boundaryClue) : line.boundaryClue !== undefined)
+      throw Error('Unexpected boundary type');
     if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
         (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))
       throw Error('Unexpected line on a room border');

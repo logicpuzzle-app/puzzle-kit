@@ -1,4 +1,5 @@
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { clueText, fixedAppearance, fixedClue } from './shadingPlan';
@@ -170,22 +171,23 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
     if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
-    if (sample.borders) {
+    const boundaries = sample.edgeClues ?? sample.borders;
+    if (boundaries) {
       const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
       const slots = orderedAdjacencies(board.rows);
-      if (!walls || slots.length !== sample.borders.length) throw Error('Invalid room geometry');
+      if (!walls || slots.length !== boundaries.length) throw Error('Invalid room geometry');
       // The file describes divisions between cells. Resolve the actual shared
       // edge including both vertex references before drawing any boundaries.
-      const segments = sample.borders.flatMap((marked, i) => {
+      const segments = boundaries.flatMap((marked, i) => {
         if (!marked) return [];
         const [a, b] = slots[i];
         const edge = walls.between.get(pair(a, b));
         if (!edge) throw Error('Unresolved room boundary');
-        return [edge];
+        return [{ edge, clue: typeof marked === 'string' ? marked : undefined }];
       });
-      for (const edge of segments) {
+      for (const { edge, clue } of segments) {
         state.addLine({ edgeId: edge.id, from: edge.from, to: edge.to, fromType: 'vertex', toType: 'vertex',
-          lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal', color: '#000000' });
+          lineTarget: 'edge', layer: 'problem', ...boundaryAppearance(clue) });
       }
     }
     if (sample.vertexClues) {
