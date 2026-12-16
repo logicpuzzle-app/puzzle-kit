@@ -57,6 +57,9 @@ export const en = {
   'ruleDb.tool.bridge-count': 'Bridge count',
   'ruleDb.tool.outside-runs': 'Outside runs',
   'ruleDb.tool.ring-runs': 'Surrounding runs',
+  'ruleDb.arrowClue': 'Arrow direction',
+  'ruleDb.arrowBlack': 'Black arrow',
+  'ruleDb.arrowWhite': 'White arrow',
   'ruleDb.tool.circle': 'Circle',
   'ruleDb.changes': 'Reviewed gaps in Puzzle Kit',
   'ruleDb.engineOnly': 'puzzle-engine only',
@@ -1096,6 +1099,10 @@ export const en = {
   'prop.autoMode.direc.desc': 'Click to enter directional numbers',
 
   // Directions
+  'direction.upRight': 'Up right',
+  'direction.downRight': 'Down right',
+  'direction.downLeft': 'Down left',
+  'direction.upLeft': 'Up left',
   'direction.up': 'Up',
   'direction.down': 'Down',
   'direction.left': 'Left',

@@ -57,6 +57,9 @@ export const ja = {
   'ruleDb.tool.bridge-count': '橋の本数',
   'ruleDb.tool.outside-runs': '盤外の連続数',
   'ruleDb.tool.ring-runs': '周囲の連続数',
+  'ruleDb.arrowClue': '矢印の向き',
+  'ruleDb.arrowBlack': '黒い矢印',
+  'ruleDb.arrowWhite': '白い矢印',
   'ruleDb.tool.circle': '丸印',
   'ruleDb.changes': 'Puzzle Kit の改修点あり',
   'ruleDb.engineOnly': 'puzzle-engine のみ対応',
@@ -1096,6 +1099,10 @@ export const ja = {
   'prop.autoMode.direc.desc': 'クリックで方向付き数字を入力',
 
   // Directions
+  'direction.upRight': '右上',
+  'direction.downRight': '右下',
+  'direction.downLeft': '左下',
+  'direction.upLeft': '左上',
   'direction.up': '上',
   'direction.down': '下',
   'direction.left': '左',
