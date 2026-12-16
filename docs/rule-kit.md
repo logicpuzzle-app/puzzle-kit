@@ -14,6 +14,20 @@ Open the Tapa preset in a clean checkout, then repeat with the packs installed. 
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
 
+## Opening a saved constraint set
+
+When the Engine replaces a single operator with a set of rules, its installed
+manifest can retain the old operator as `legacyOperator` on the new record.
+The old form consists of that single relation and exactly the current tools
+and output layers. The operator must have a single owner. Reordering the set
+or changing a title preserves the match. Extra predicates, missing tools or
+a different output layer prevent it.
+
+Opening an older JSON file then keeps its rule text, links and original
+constraint editor. Examples come from the installed program. The catalog
+lists the new definition once. Importing a file cannot register an operator,
+select a solver by puzzle name or install executable code.
+
 ## Using a constraint set on the Kit board
 
 Open a rule and look for **Open in Puzzle Kit**. Use **Editor** to select a cell and enter a number or an allowed mark. For a partition, choose **Region borders** and drag from one grid vertex to the next. Drag again to remove the segment. The same border edits are used by the player and solver, including after Undo and Redo. **Play example** opens a separate board when the installed pack contains a compatible example. **Check progress** asks if the marks still admit a solution. Mark white cells explicitly with **White** to include them in this check. **Submit answer** counts untouched cells as white. An edit clears the previous check. To inspect a solution without replacing your marks, switch to the editor and choose **Solve**.
