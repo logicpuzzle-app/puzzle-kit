@@ -2,7 +2,8 @@ import type { PuzzleStore } from '../store/slices/types';
 import { isBlackSurface, lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
 import { prepareRuleBoard } from './nativeProgram';
-import { fixedShade, onlyMarks, boardPlan } from './boardPlan';
+import { readLineAnswer } from './lineAnswer';
+import { fixedShade, onlyMarks } from './boardPlan';
 import type { Constraint } from './sets';
 import { requestProgram } from './worker';
 
@@ -12,14 +13,20 @@ export type CheckMode = 'check' | 'judge';
 /** Only the worker sees the external row-major numbering. Derive it from
  * the same rectangular board as the clues, including any display margins. */
 export function programRequest(constraints: readonly Constraint[], board: Board, op: CheckMode) {
-  const plan = boardPlan(constraints);
-  if (!plan || board.currentSchemaId !== null) throw Error('Wrong board');
+  if (board.currentSchemaId !== null) throw Error('Wrong board');
   const view = solverBoard(board);
-  const { request, limits } = prepareRuleBoard(constraints, view.grid, view.problem);
-  const b = lattice({ ...board, referenceMode: board.useTopology ? 'topology' : 'grid' });
+  const { plan, request, limits } = prepareRuleBoard(constraints, view.grid, view.problem);
+  if (!plan) throw Error('Unsupported answer');
+  const context = { ...board, referenceMode: board.useTopology ? 'topology' as const : 'grid' as const };
+  const b = lattice(context);
   if (!b || b.h !== request.puzzle.h || b.w !== request.puzzle.w ||
       b.rows.some(row => row.length !== b.w) || b.cells.size !== b.h * b.w) throw Error('Incomplete board');
   const answer = board.puzzle.answer;
+  if (plan.answer === 'path') {
+    onlyMarks(answer, ['lines']);
+    const state = readLineAnswer(plan.path, context, b, op);
+    return { ...request, op, state };
+  }
   if (plan.answer === 'number') {
     onlyMarks(answer, ['numbers']);
     if (!limits) throw Error('Missing number bounds');
