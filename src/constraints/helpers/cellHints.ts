@@ -1,5 +1,6 @@
 import { circleColors, type CircleReading } from './circleHints.js';
 
+export const glyphTool = 'tapa:sym';
 export const arrowTool = 'tapa:arrow';
 export const arrowDirections = ['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'] as const;
 
@@ -11,7 +12,7 @@ export interface CellHint {
 }
 
 interface SymbolSet {
-  tool: string;
+  tool: 'arrow' | 'circle' | 'piece' | 'letter';
   white: boolean;
   marks: readonly CellHint[];
   sizes?: readonly number[];
@@ -37,9 +38,35 @@ function arrows(): SymbolSet {
   };
 }
 
+export const pieces = [
+  ['♔', 'king'], ['♕', 'queen'], ['♖', 'rook'], ['♗', 'bishop'], ['♘', 'knight'],
+  ['♚', 'king'], ['♛', 'queen'], ['♜', 'rook'], ['♝', 'bishop'], ['♞', 'knight'],
+] as const;
+
+function glyphs(tool: 'piece' | 'letter', endpoint = false): SymbolSet {
+  const chars = tool === 'piece' ? pieces.map(([char]) => char) : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  return {
+    tool, white: tool === 'piece',
+    marks: chars.map(t => ({
+      token: 'glyph:' + t, symbolType: 'text-clue:' + t, rotation: 0, item: { k: 'sym', t, v: endpoint ? 1 : 0 },
+    })),
+  };
+}
+
+const placements = {
+  'equal-attacks': glyphs('piece'),
+  'one-per-symbol': glyphs('letter'),
+  'unshaded-symbols': glyphs('letter'),
+};
+export function isGlyphPlacement(value: unknown): value is keyof typeof placements {
+  return typeof value === 'string' && Object.hasOwn(placements, value);
+}
+
 // The same vocabulary describes the file, the editor and the solver.
 // The ink used to draw a mark need not be the shading of its cell.
 const sets = {
+  ...placements,
+  'match-letters': glyphs('letter', true),
   'circle-turns': circles('circle-turns'),
   'snake-cover': circles('snake-cover'),
   'directional-shading': arrows(),

@@ -1,4 +1,4 @@
-import { arrowTool, type SymbolReading } from '../constraints/helpers/cellHints.js';
+import { arrowTool, glyphTool, isGlyphPlacement, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import { isPairMode, type PairMode } from '../types/boundaryClue.js';
 import { isCircleReading, circleTool, type CircleReading } from '../constraints/helpers/circleHints.js';
 import type { Background } from '../constraints/helpers/cellBackground.js';
@@ -41,6 +41,7 @@ type ReadInput = (operator: unknown) => ExtraInput | undefined;
 // palette that can draw them. Use the same registry in nativeShape.
 const extraInputs = new Map<string, ReadInput>([
   [pairTool, op => isPairMode(op) ? { pairMode: op } : undefined],
+  [glyphTool, op => isGlyphPlacement(op) ? { symbolReading: op } : undefined],
   [circleTool, op => isCircleReading(op) ? { circles: op, symbolReading: op } : undefined],
   [arrowTool, op => op === 'directional-shading' ? { symbolReading: op } : undefined],
   [perimeterTool, op => {
@@ -53,8 +54,13 @@ export function isRingInput(tool: string) {
   return extraInputs.has(tool) || tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
 }
 
-function matchExtraInput(tools: string[], placements: RulePredicate[]) {
+function matchExtraInput(tools: string[], placements: RulePredicate[], annotations: RulePredicate[]): ExtraInput | undefined | null {
   const key = tools.find(tool => extraInputs.has(tool));
+  // Endpoints use the same alphabet as placements. The path annotation
+  // requires a second answer layer and a distinct encoding in the file.
+  if (placements.some(r => r.operator === 'match-letters')) return;
+  if (annotations[0]?.operator === 'match-letters')
+    return key === glyphTool && !placements.length ? { symbolReading: 'match-letters' } : undefined;
   if (key) {
     if (placements.length !== 1 || Object.keys(placements[0]).length !== 2) return;
     return extraInputs.get(key)!(placements[0].operator);
@@ -66,7 +72,7 @@ function matchExtraInput(tools: string[], placements: RulePredicate[]) {
   return null;
 }
 
-export type LineReading = 'straight-segments' | 'wall-tour' | 'single-cycle';
+export type LineReading = 'match-letters' | 'straight-segments' | 'wall-tour' | 'single-cycle';
 
 type RingPlan = ExtraInput & {
   lineReading?: LineReading;
@@ -102,7 +108,8 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
   const placements = rules.filter(r => r.type === 'placement');
-  const extra = matchExtraInput(tools, placements);
+  const annotations = rules.filter(r => r.type === 'annotation');
+  const extra = matchExtraInput(tools, placements, annotations);
   if (extra === undefined) return;
   const region = tools.includes(ringRoomTool);
   const layered = tools.includes(backgroundTool);
@@ -127,15 +134,14 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (white.length > 1 || white.some(r => Object.keys(r).length !== 1)) return;
   const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' &&
     !shading.has(r.type) && !partitions.includes(r) && r.type !== 'equalColors');
-  const annotations = readings.filter(r => r.type === 'annotation');
   if (annotations.length) {
-    if (tools.length !== 1 || !white.length || placements.length || readings.length !== 2 ||
+    if (tools.length !== (extra ? 2 : 1) || !white.length || placements.length || readings.length !== 2 ||
         annotations.length !== 1 || Object.keys(annotations[0]).length !== 2) return;
     const op = annotations[0].operator, clue = readings.find(r => r !== annotations[0])!;
     if (op === 'single-cycle' && clue.type === 'readClue' && clue.operator === 'loop-contacts' &&
         Object.keys(clue).length === 2) return { ring: 'digits', region: false, lineReading: op };
-    if ((op === 'straight-segments' || op === 'wall-tour') && clue.type === 'ringRuns' &&
-        Object.keys(clue).length === 1) return { ring: 'runs', region: false, lineReading: op };
+    if ((op === 'straight-segments' || op === 'wall-tour' || op === 'match-letters') && clue.type === 'ringRuns' &&
+        Object.keys(clue).length === 1) return { ring: 'runs', region: false, lineReading: op, ...extra };
     return;
   }
   if (readings.length !== 1 || readings[0].operator === 'loop-contacts') return;
