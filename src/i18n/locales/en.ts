@@ -1113,6 +1113,8 @@ export const en = {
   // Grid settings
   'grid.title': 'Grid',
   'grid.fixedPartition': 'This rule divides the board into {{down}} equal rows of regions and {{across}} equal columns.',
+  'grid.areaLimit': 'This grid has {{total}} cells. Use at most {{max}}.',
+  'grid.sideLimit': 'Use whole numbers from 1 to {{max}} for rows and columns.',
   'grid.invalidPartition': 'Use a multiple of {{down}} for rows and a multiple of {{across}} for columns.',
   'grid.settings': 'Grid Settings',
   'grid.size': 'Size',

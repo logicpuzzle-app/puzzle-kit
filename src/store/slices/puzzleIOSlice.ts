@@ -1,3 +1,4 @@
+import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
 /**
@@ -54,6 +55,7 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       ...(isometricView !== undefined && { isometricView }),
     }, state.useTopology);
 
+    if (!schemaId && state.workspaceBounds && !fitsBoard(state.workspaceBounds, baseGrid)) return;
     if (state.currentSchemaId === null && state.workspacePartition && !schemaId) {
       const style = partitionStyle(state.workspacePartition, rows, cols);
       if (!style || gridType !== 'square') return;
@@ -123,6 +125,8 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
           }
         }
 
+        const bounds = get().workspaceBounds;
+        if (bounds && data.constraintSettings?.currentSchemaId == null && !fitsBoard(bounds, data.grid)) return false;
         const loaded = restorePuzzle(data);
         syncCountersFromPuzzleState(loaded.puzzle);
         set({

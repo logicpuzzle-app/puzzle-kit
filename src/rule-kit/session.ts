@@ -1,3 +1,4 @@
+import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
 import { answerControls } from './answerControls';
@@ -154,8 +155,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const sample = example ? plan?.sample : undefined;
   if (!plan || (example && !sample)) throw Error('Unavailable rule board');
   const { useStore: store } = createPuzzleStore();
-  if (plan.partition) store.setState({ workspacePartition: plan.partition });
-  store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
+  const rows = sample?.h ?? 8, cols = sample?.w ?? 8;
+  if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
+  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition });
+  store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
   const state = store.getState();
   state.setCurrentSchemaId(null);
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });

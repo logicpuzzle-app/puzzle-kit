@@ -1,3 +1,4 @@
+import { sizeIssue } from '../../constraints/helpers/boardBounds';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,15 +15,18 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({ isOpen, 
 );
 
 const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ onClose }) => {
-  const { t } = useTranslation();
-  const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition } = usePuzzleStore();
+  const { t, i18n } = useTranslation();
+  const messageId = React.useId();
+  const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition, workspaceBounds } = usePuzzleStore();
+  const bounds = currentSchemaId === null ? workspaceBounds : undefined;
   const partition = currentSchemaId === null ? workspacePartition : undefined;
 
   const [draft, setDraft] = useState<{ source: GridConfig; value: GridConfig } | null>(null);
   if (draft && draft.source !== grid) setDraft(null);
   const localGrid = draft?.source === grid ? draft.value : grid;
 
-  const invalid = !!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols);
+  const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
+  const invalid = !!issue || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
 
   const handleChange = (key: keyof GridConfig, value: string | number | boolean) => {
     setDraft(prev => ({
@@ -32,6 +36,10 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   };
 
   const handleNumberChange = (key: keyof GridConfig, value: string) => {
+    if (bounds && (key === 'rows' || key === 'cols')) {
+      handleChange(key, value === '' ? NaN : Number(value));
+      return;
+    }
     const num = parseInt(value, 10);
     if (!isNaN(num) && num >= 0) {
       handleChange(key, num);
@@ -86,10 +94,12 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
                 type="number"
                 className="input-office w-full"
                 aria-label={t('grid.rows')}
-                value={localGrid.rows}
+                value={Number.isNaN(localGrid.rows) ? '' : localGrid.rows}
                 onChange={(e) => handleNumberChange('rows', e.target.value)}
                 min={1}
-                max={50}
+                max={bounds?.maxSide ?? 50}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? messageId : undefined}
               />
             </div>
             <div>
@@ -100,16 +110,23 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
                 type="number"
                 className="input-office w-full"
                 aria-label={t('grid.cols')}
-                value={localGrid.cols}
+                value={Number.isNaN(localGrid.cols) ? '' : localGrid.cols}
                 onChange={(e) => handleNumberChange('cols', e.target.value)}
                 min={1}
-                max={50}
+                max={bounds?.maxSide ?? 50}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? messageId : undefined}
               />
             </div>
           </div>
         </div>
 
-        {partition && <p role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
+        {bounds && issue ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {issue === 'area' ? t('grid.areaLimit', {
+            total: (localGrid.rows * localGrid.cols).toLocaleString(i18n.language),
+            max: bounds.maxArea.toLocaleString(i18n.language),
+          }) : t('grid.sideLimit', { max: bounds.maxSide })}
+        </p> : partition && <p id={messageId} role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
           {t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
         </p>}
 
@@ -190,7 +207,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
         </div>
 
         {/* Grid Type */}
-        {!partition && <div className="mb-4">
+        {!bounds && !partition && <div className="mb-4">
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.type') || 'Grid Type'}
           </label>
@@ -319,7 +336,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           <button type="button" className="btn-office" onClick={onClose}>
             {t('action.cancel')}
           </button>
-          <button type="button" className="btn-office-primary" disabled={invalid} onClick={handleApply}>
+          <button type="button" className="btn-office-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled={invalid} onClick={handleApply}>
             {t('action.apply')}
           </button>
         </div>

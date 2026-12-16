@@ -1,3 +1,4 @@
+import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { ringRoomTool } from './ringPlan';
@@ -83,11 +84,12 @@ export function nativeShape(constraints: readonly Constraint[]) {
 export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, problem: PuzzleElements) {
   const { constraints, variants } = programInput(source);
   const { tools, outputs, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
+  const plan = boardPlan(constraints);
+  if (plan && !fitsBoard(plan.bounds, grid)) throw Error('Unsupported board size or shape');
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
-  const plan = boardPlan(constraints);
   if (plan?.partition && !matchesPartition(plan.partition, grid)) throw Error('Unexpected fixed partition');
   if (plan) validateBoardInput(plan, problem, w*h);
   const keys = rows.flat();

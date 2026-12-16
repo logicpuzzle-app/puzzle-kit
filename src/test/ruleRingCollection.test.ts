@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import shading from '../../e2e/fixtures/shading-set.json';
 import { readRingInput } from '../constraints/helpers/runValues';
 import { puzzleKitHost } from '../rule-kit/host';
 import { boardPlan } from '../rule-kit/boardPlan';
@@ -263,4 +264,48 @@ it('isolates pending workers and rejects wrong IDs, failure envelopes, stale job
   await expect(example).rejects.toThrow();
   expect(job.terminate).toHaveBeenCalledOnce();
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+it('uses the playable area accepted by the ring provider at every sample and request boundary', () => {
+  for (const [h, w] of [[40, 40], [50, 32], [32, 50], [50, 33], [41, 40], [50, 50], [1, 51], [0, 1]]) {
+    const input = { h, w, cells: Array(h * w).fill(null) };
+    const external = { ...puzzle, size: h, h, w, clues: [] };
+    if (h < 1 || w > 50 || w * h > 1600) {
+      expect(boardPlan(constraints, input)?.sample).toBeUndefined();
+      expect(() => ringProblem(constraints, input)).toThrow();
+      expect(() => ringSample(external, program.board!)).toThrow();
+      expect(() => createProgramSession({ ...program, board: { ...program.board!, sample: input } }, 'Oversized', true)).toThrow();
+    } else {
+      expect(boardPlan(constraints, input)?.sample).toEqual(input);
+      expect(ringSample(external, program.board!)).toEqual(input);
+      expect(ringProblem(constraints, input)).toEqual(external);
+    }
+  }
+  const ordinary = readRuleRuntime(shading, puzzleKitHost).programs[0].constraints;
+  const full = { h: 50, w: 50, cells: Array(2500).fill(null) };
+  expect(boardPlan(ordinary, full)?.sample).toEqual(full);
+});
+
+it('keeps the active board and its history when a size change or file exceeds the installed limits', () => {
+  const store = session();
+  const current = store.getState();
+  const original = JSON.parse(current.exportPuzzle());
+  const clue = Object.values(current.puzzle.problem.numbers)[0];
+  expect(current.setRingClue(clue.cellId, '2')).toBe(true);
+  const before = store.getState();
+  for (const update of [{ rows: 50, cols: 33 }, { rows: 51 }, { cols: 1.5 }, { rows: 0 },
+    { gridType: 'hex' as const }]) {
+    current.newPuzzle(update);
+    current.resizeGrid(update);
+    current.setGrid(update);
+    const grid = { ...original.grid, ...update };
+    expect(current.importPuzzle(JSON.stringify({ ...original, grid }))).toBe(false);
+    expect(() => prepareRuleBoard(program, grid, createEmptyElements())).toThrow('Unsupported board');
+    expect(store.getState()).toBe(before);
+  }
+  current.undo();
+  expect(programRequest(program, store.getState(), 'check').puzzle).toEqual(sample);
+  current.resizeGrid({ rows: 50, cols: 32, marginTop: 1, marginRight: 1 });
+  expect(store.getState().grid).toMatchObject({ rows: 50, cols: 32, marginTop: 1, marginRight: 1 });
+  expect(programRequest(program, store.getState(), 'check').puzzle.cells).toHaveLength(1600);
 });

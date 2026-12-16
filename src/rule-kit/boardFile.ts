@@ -1,3 +1,4 @@
+import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { PUZZLE_EXPORT_VERSION } from '../constants/version';
 import { branchProgram, branchTitle } from './branchExamples';
 import { puzzleKitHost } from './host';
@@ -42,7 +43,8 @@ export function readBoardFile(data: unknown, runtime: RuleRuntime | undefined, e
   const program = resolveBranch(base, data.branch);
   check(object(board) && board.version === PUZZLE_EXPORT_VERSION && object(board.grid));
   const { rows, cols, gridType } = board.grid;
-  check(gridType === 'square' && [rows, cols].every(n => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 50));
+  check(gridType === base.board.bounds.gridType && typeof rows === 'number' && typeof cols === 'number' &&
+    !sizeIssue(base.board.bounds, rows, cols));
   check(object(board.constraintSettings) && board.constraintSettings.currentSchemaId === null &&
     object(board.topologySettings) && typeof board.topologySettings.useTopology === 'boolean' &&
     (!board.topologySettings.useTopology || object(board.topologySettings.topology)));

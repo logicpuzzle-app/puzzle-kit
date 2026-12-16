@@ -1,3 +1,4 @@
+import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { sampleBorders, sampleOutlines, sampleRooms } from './rooms';
 import { boardPlan, type CellSample, type ProgramBoardPlan } from './boardPlan';
@@ -10,7 +11,6 @@ const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'param
 type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
-const validSize = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 50;
 
 /** Only the installed worker can supply the collection key. It is a file
  * component, never derived from a document ID, title or variant number. */
@@ -33,7 +33,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // In the collection files a shadable clue is flagged with 1. The
   // installed constraints decide its behavior, never a file override.
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
-  if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || !validSize(h) || !validSize(w) || size !== h ||
+  if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
+      typeof h !== 'number' || typeof w !== 'number' || sizeIssue(ringBounds, h, w) ||
       !Array.isArray(items) || (!board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
