@@ -325,6 +325,7 @@ export interface ConstraintSlice {
   workspaceAreaArrows?: boolean;
   // A set with its own numeric controls should not cover the board with a second pad.
   workspaceInlineNumbers?: boolean;
+  workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
   workspaceOutside?: 'outside-number-zero';
   workspaceCellAnswers?: readonly string[];
   workspaceClusterSize?: boolean;

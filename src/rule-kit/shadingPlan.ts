@@ -1,3 +1,4 @@
+import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberDomain';
 import { areaArrowKey, readAreaArrow } from './areaArrow';
 import { validClusterSize } from '../constraints/helpers/clusterSize';
 import type { VertexClue } from '../utils/vertexClueSymbols';
@@ -48,6 +49,7 @@ export interface ShadingPlan {
   answer: 'shade' | 'star';
   clusterSize: boolean;
   number?: string;
+  numeric?: NumberSpec;
   region: boolean;
   typedEdges: boolean;
   areaArrow: boolean;
@@ -99,7 +101,11 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const marks = tools.filter(t => tokens.has(t));
+  const range = ranges.get(numbers[0]);
+  const numeric = range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
+  const plan: ShadingPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
+    number: numbers[0], marks, numeric };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -111,9 +117,7 @@ function validClue(plan: ShadingPlan, area: number, value: unknown) {
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
-  if (!plan.number) return false;
-  const [min, max = area] = ranges.get(plan.number)!;
-  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+  return typeof value === 'number' && !!plan.numeric && inDomain(numberDomain(plan.numeric, area), String(value));
 }
 
 function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
@@ -193,12 +197,12 @@ export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements,
       throw Error('Unexpected line on a room border');
   }
   const placed = new Set<string>();
+  const domain = plan.numeric && numberDomain(plan.numeric, area);
   for (const number of Object.values(problem.numbers)) {
     const { cellId, value, position } = number;
-    const mark = plan.marks.find(t => tokens.get(t) === value);
-    const clue = plan.areaArrow ? areaArrowKey(number) : mark ?? (/^(?:0|[1-9]\d*)$/.test(value) ? Number(value) : undefined);
-    if (placed.has(cellId) || position !== 'center' || !validClue(plan, area, clue))
-      throw Error('Unexpected or overlapping clues');
+    if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
+    if (plan.areaArrow) areaArrowKey(number);
+    else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
     placed.add(cellId);
   }
 }
