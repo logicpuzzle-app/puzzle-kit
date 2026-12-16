@@ -53,7 +53,7 @@ export async function loadCollectionExample(program: InstalledProgram, number: n
   const data: unknown = await response.json();
   signal.throwIfAborted();
   if (!Array.isArray(data) || data.length !== examples.base) throw Error('Unexpected example count');
-  const sample = ringSample(data[number - 1], board.ring);
+  const sample = ringSample(data[number - 1], board);
   return { ...program, board: { ...board, sample } };
 }
 

@@ -16,6 +16,8 @@ In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a num
 
 On square boards with a single `ring-runs` input and a shade output, Kit can handle `whiteClues` with either `ringRuns` or one `readClue` operator directly. The ordinary run editor accepts `11` as two runs. The custom reading editor keeps `11` as a single number. Enter `1,1` to supply two entries, and use `?` or `+` when the rule calls for a symbol. The custom input checks the collection format (one to eight entries from 0 to 127 or either symbol). The installed solver checks each reading's meaning.
 
+A `readClue` set without `whiteClues` allows the player to shade a clue. Try **Twilight Tapa**. A shaded clue counts white groups and an unshaded clue counts black groups. Editing the clue preserves the player's mark. Kit verifies the collection's shading flag against the constraints before showing the example.
+
 Kit verifies the collection before opening an example. It asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. A branch with additional tools or another geometry keeps the embedded controls.
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
