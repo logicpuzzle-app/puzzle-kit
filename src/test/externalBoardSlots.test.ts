@@ -1,6 +1,7 @@
 import { solverCell, solverEdge, solverSlots } from '../solver/gridSlots';
 import { gridVertexAt } from '../utils/gridReferences';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import * as gridUtils from '../utils/gridUtils';
 import type { GridConfig, PuzzleState } from '../types';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { gridCellAt, gridEdgeAt } from '../utils/gridReferences';
@@ -56,4 +57,26 @@ it('round-trips solver cells and edges without accepting margins as solution slo
   expect(() => slots.cell(-1, 0)).toThrow();
   expect(() => solverCell(gridCellAt(grid, -1, 0)!, grid)).toThrow();
   expect(() => slots.vertex(0.5, 2)).toThrow();
+});
+
+it('resolves the requested solver cell by its current unique position and entity kind', () => {
+  const at = { row: 0, col: 1 };
+  const other = { row: 1, col: 2 };
+  const shared = gridVertexAt(grid, grid.marginTop, grid.marginLeft)!;
+  const positions = vi.spyOn(gridUtils, 'getCellIndexMap');
+  try {
+    positions.mockReturnValue(new Map([['opaque', at]]));
+    expect(solverSlots(grid).cell(0, 1)).toBe('opaque');
+    positions.mockReturnValue(new Map([['opaque', other], [shared, at]]));
+    const moved = solverSlots(grid);
+    expect(moved.cell(0, 1)).toBe(shared);
+    expect(moved.vertex(0, 0)).toBe(shared);
+    expect(moved.cell(1, 2)).toBe('opaque');
+    positions.mockReturnValue(new Map([[shared, other]]));
+    expect(() => solverSlots(grid).cell(0, 1)).toThrow();
+    positions.mockReturnValue(new Map([['left', at], ['right', at]]));
+    expect(() => solverSlots(grid).cell(0, 1)).toThrow();
+  } finally {
+    positions.mockRestore();
+  }
 });

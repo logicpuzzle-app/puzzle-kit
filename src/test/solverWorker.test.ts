@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { solverSlots } from '../solver/gridSlots';
 import { parsePuzzlinkUrl } from '../utils/penpaCompat';
 import type { SolverWorkerRequest, SolverWorkerResponse } from '../solver/solver.worker';
 
@@ -22,15 +23,18 @@ async function solve(path: string, canonicalWalls = false) {
     id: 'test', pid: puzzle.puzzleType === 'slitherlink' ? 'slither' : puzzle.puzzleType,
     grid: puzzle.grid, problem: puzzle.state.problem,
   } } as MessageEvent<SolverWorkerRequest>);
-  return (postMessage.mock.calls[0][0] as SolverWorkerResponse).result;
+  const { result } = postMessage.mock.calls[0][0] as SolverWorkerResponse;
+  return { ...result, slots: solverSlots(puzzle.grid) };
 }
 
 // This case includes the cold transform/import of the bundled solver modules.
 test('bundled Nurikabe returns the unique cross of shaded cells', async () => {
   const result = await solve('nurikabe/3/3/1g1i1g1');
   expect(result.status).toBe('solved');
-  expect(Object.values(result.answer!.surfaces).map(cell => cell.cellId).sort())
-    .toEqual(['cell-0-1', 'cell-1-0', 'cell-1-1', 'cell-1-2', 'cell-2-1']);
+  const cells = Object.values(result.answer!.surfaces).map(cell => cell.cellId);
+  const { cell } = result.slots;
+  expect(cells).toHaveLength(5);
+  expect(new Set(cells)).toEqual(new Set([cell(0, 1), cell(1, 0), cell(1, 1), cell(1, 2), cell(2, 1)]));
 }, 15_000);
 
 test('bundled Nurikabe rejects adjacent single-cell islands', async () => {
@@ -48,7 +52,7 @@ test('bundled Heyawake respects canonical room walls', async () => {
   const legacy = await solve('heyawake/2/2/o8010');
   const canonical = await solve('heyawake/2/2/o8010', true);
   expect(legacy.status).toBe('solved');
-  expect(Object.values(legacy.answer!.surfaces).map(cell => cell.cellId)).toEqual(['cell-0-1']);
+  expect(Object.values(legacy.answer!.surfaces).map(cell => cell.cellId)).toEqual([legacy.slots.cell(0, 1)]);
   expect(canonical.status).toBe('solved');
   expect(canonical.answer).toEqual(legacy.answer);
 });
