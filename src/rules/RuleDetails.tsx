@@ -180,7 +180,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           {cs.map((constraint, i) => {
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
-            const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool), constraint.tool) :
+            const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}

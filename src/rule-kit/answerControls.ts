@@ -63,7 +63,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   return { choices: cells ? [...cellControls(cells, plan.region), path] : [path], edges };
 }
 
-export function clueLabel(tool: string) {
-  if (tool === ringRoomTool) return 'ruleDb.tool.region';
+export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === ringRoomTool) return plan?.partition ? 'ruleDb.fixedRegions' : 'ruleDb.tool.region';
   return tool === 'side-count' || tool === 'wall-number' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool;
 }

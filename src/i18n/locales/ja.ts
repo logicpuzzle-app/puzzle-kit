@@ -86,6 +86,7 @@ export const ja = {
   'ruleDb.arrowArea': '面積',
   'ruleDb.eraseArrow': 'ヒントを消す',
   'ruleDb.pickArrow': 'マスを選んで向きと面積を指定します。面積が不明なら「？」を選びます。',
+  'ruleDb.fixedRegions': '固定の区画',
   'ruleDb.tool.region': '領域の境界',
   'ruleDb.tool.wall-number': '数字のある壁',
   'ruleDb.tool.wall': '壁',
@@ -1109,6 +1110,8 @@ export const ja = {
 
   // Grid settings
   'grid.title': '盤面',
+  'grid.fixedPartition': '盤面を縦に{{down}}等分、横に{{across}}等分します。',
+  'grid.invalidPartition': '行数は{{down}}の倍数、列数は{{across}}の倍数にしてください。',
   'grid.settings': 'グリッド設定',
   'grid.size': 'サイズ',
   'grid.rows': '行数',

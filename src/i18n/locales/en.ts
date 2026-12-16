@@ -86,6 +86,7 @@ export const en = {
   'ruleDb.arrowArea': 'Area',
   'ruleDb.eraseArrow': 'Erase clue',
   'ruleDb.pickArrow': 'Select a cell and set its direction and area. Choose ? for an unknown area.',
+  'ruleDb.fixedRegions': 'Fixed regions',
   'ruleDb.tool.region': 'Region borders',
   'ruleDb.tool.wall-number': 'Numbered wall',
   'ruleDb.tool.wall': 'Wall',
@@ -1109,6 +1110,8 @@ export const en = {
 
   // Grid settings
   'grid.title': 'Grid',
+  'grid.fixedPartition': 'This rule divides the board into {{down}} equal rows of regions and {{across}} equal columns.',
+  'grid.invalidPartition': 'Use a multiple of {{down}} for rows and a multiple of {{across}} for columns.',
   'grid.settings': 'Grid Settings',
   'grid.size': 'Size',
   'grid.rows': 'Rows',

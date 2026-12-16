@@ -1,3 +1,4 @@
+import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 /**
  * Grid Slice - Grid configuration, topology, and cell operations
  */
@@ -178,6 +179,11 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         return recordGeometryEdit(state, clearSculptOperations(state), 'Clear sculpt operations');
       }
       const newGrid = normalizeTriangleColumns({ ...state.grid, ...gridUpdate }, state.useTopology);
+      if (state.currentSchemaId === null && state.workspacePartition) {
+        const style = partitionStyle(state.workspacePartition, newGrid.rows, newGrid.cols);
+        if (!style || newGrid.gridType !== 'square') return state;
+        Object.assign(newGrid, style);
+      }
       if (Object.keys(gridUpdate).length === 1 && Object.prototype.hasOwnProperty.call(gridUpdate, 'mergedCells')) {
         return recordGeometryEdit(state, setMergedCellGroups(state, gridUpdate.mergedCells), 'Edit cell merges');
       }

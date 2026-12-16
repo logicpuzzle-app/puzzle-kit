@@ -1,3 +1,4 @@
+import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { ringRoomTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
@@ -19,6 +20,12 @@ import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
 import { validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
+
+function matchesPartition(partition: FixedPartition, grid: GridConfig) {
+  const style = partitionStyle(partition, grid.rows, grid.cols);
+  return !!style && grid.gridType === 'square' && grid.showGrid === style.showGrid &&
+    grid.gridStyle === style.gridStyle && grid.blockRows === style.blockRows && grid.blockCols === style.blockCols;
+}
 
 type Clue = string | number | null;
 export type ProgramProblem = {
@@ -46,8 +53,9 @@ export function nativeShape(constraints: readonly Constraint[]) {
   for (const c of constraints) {
     if (c.type === 'tool') {
       if (c.tool === ringRoomTool) {
-        if (!boardPlan(constraints)?.ring) return null;
-        tools.add('region');
+        const plan = boardPlan(constraints);
+        if (!plan?.ring) return null;
+        if (plan.region) tools.add('region');
         continue;
       }
       if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
@@ -77,6 +85,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
   const plan = boardPlan(constraints);
+  if (plan?.partition && !matchesPartition(plan.partition, grid)) throw Error('Unexpected fixed partition');
   if (plan) validateBoardInput(plan, problem, w*h);
   const keys = rows.flat();
   const edges = requireBoard(borders(ctx, b, problem));
