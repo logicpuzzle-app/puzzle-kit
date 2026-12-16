@@ -322,6 +322,8 @@ export const en = {
   'ruleDb.missing': 'The requested rule is unavailable in this catalog.',
   'ruleDb.invalidBoardFile': 'Cannot open this board. Check the file version, installed rules, extra conditions and board data.',
   'ruleDb.importedBoard': 'Imported',
+  'ruleDb.saveBoard': 'Save with rules',
+  'ruleDb.boardSaveError': 'Could not save. Check the puzzle, player marks, installed rules and file size (up to 16 MiB).',
   'ruleDb.resumeBoard': 'Resume imported board',
   'ruleDb.invalid': 'Invalid mapping. Choose a rules JSON file exported by puzzle-engine.',
   'ruleDb.size': 'Choose a JSON file no larger than 16 MB.',

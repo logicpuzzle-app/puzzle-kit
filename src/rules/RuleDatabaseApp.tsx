@@ -11,7 +11,7 @@ import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
 import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
-import { branchTitle, constraintSetKey, manualSet, structuralKey, type InstalledProgram, type RuntimeDraft } from '../lib/rule-kit';
+import { branchTitle, constraintSetKey, manualSet, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -34,7 +34,7 @@ export default function RuleDatabaseApp() {
   const [category, setCategory] = useState('');
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
-  const [board, setBoard] = useState<{ session: BoardSession; mode: BoardMode } | null>(null);
+  const [board, setBoard] = useState<{ session: BoardSession; mode: BoardMode; runtime?: RuleRuntime } | null>(null);
   const [opened, setOpened] = useState<typeof board>(null);
   const [program, setProgram] = useState<ProgramStart | null>(null);
   // Keep the local workspace while a file is open. Separate imports may
@@ -186,7 +186,8 @@ export default function RuleDatabaseApp() {
   }
 
   return <>
-    {board && <RuleWorkspace session={board.session} initialMode={board.mode} imported={board === opened} onClose={closeBoard} />}
+    {board && <RuleWorkspace session={board.session} initialMode={board.mode} imported={board === opened}
+      runtime={board.runtime ?? snapshot.runtime} onClose={closeBoard} />}
     {program && snapshot.runtime && <ProgramWorkspace start={program} runtime={snapshot.runtime}
       drafts={drafts} onClose={closeBoard} />}
     <div className="rule-db" hidden={!!board || !!program} lang={lang}>
