@@ -1,6 +1,8 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { solverSlots } from '../src/solver/gridSlots';
 import { parsePuzzlinkUrl } from '../src/utils/penpaCompat';
 import type { SolveResult } from '../src/solver/types';
 
@@ -66,16 +68,22 @@ test('solver: bundled Heyawake respects room walls from parsed input', { tag: ['
   const path = 'heyawake/2/2/o8010';
   await page.goto('/master');
   const puzzle = parsePuzzlinkUrl(`https://puzz.link/p?${path}`)!;
-  const production = testInfo.project.use.baseURL?.endsWith(':4176');
-  const workerURL = production
-    ? `/assets/${readdirSync('dist/assets').find(name => /^solver\.worker-.*\.js$/.test(name))}`
-    : '/src/solver/solver.worker.ts?worker_file&type=module';
+  const expectedCell = solverSlots(puzzle.grid).cell(0, 1);
+  const development = await page.locator('script[type="module"][src="/@vite/client"]').count();
+  let workerURL = '/src/solver/solver.worker.ts?worker_file&type=module';
+  if (!development) {
+    const assets = join(process.env.QA_STATIC_DIR ?? 'dist', 'assets');
+    const workers = readdirSync(assets).filter(name => /^solver\.worker-[\w-]+\.js$/.test(name));
+    expect(workers, 'Expected one bundled solver worker').toHaveLength(1);
+    workerURL = '/assets/' + workers[0];
+  }
+  await testInfo.attach('solver-worker-url', { body: workerURL, contentType: 'text/plain' });
   const result = await page.evaluate(async ({ workerURL, grid, problem }) => {
     const worker = new Worker(workerURL, { type: 'module' });
     try {
       return await new Promise<SolveResult>((resolve, reject) => {
         worker.onmessage = event => resolve(event.data.result);
-        worker.onerror = event => reject(new Error(event.message));
+        worker.onerror = event => reject(new Error(`Cannot run ${workerURL}: ${event.message}`));
         worker.postMessage({ id: 'qa', pid: 'heyawake', grid, problem });
       });
     } finally {
@@ -84,7 +92,7 @@ test('solver: bundled Heyawake respects room walls from parsed input', { tag: ['
   }, { workerURL, grid: puzzle.grid, problem: puzzle.state.problem });
   await testInfo.attach('bundled-worker-result', { body: JSON.stringify(result), contentType: 'application/json' });
   expect(result.status).toBe('solved');
-  expect(Object.values(result.answer!.surfaces).map(cell => cell.cellId)).toEqual(['cell-0-1']);
+  expect(Object.values(result.answer!.surfaces).map(cell => cell.cellId)).toEqual([expectedCell]);
 });
 
 test('solver: cancels loading and solves again with a fresh worker', { tag: '@production' }, async ({ page, context }) => {
