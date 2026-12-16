@@ -1,3 +1,4 @@
+import { pairItems, samplePairs } from './pairClues';
 import { readCircle, placeCircles } from '../constraints/helpers/circleHints';
 import { readBackground } from './background';
 import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
@@ -13,7 +14,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
@@ -52,7 +53,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
       cs !== written?.style ||
-      !Array.isArray(items) || (!written && !board.circles && !board.background && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      !Array.isArray(items) || (!written && !board.pairMode && !board.circles && !board.background && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written) {
@@ -79,6 +80,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
   if (board.circles) {
     placeCircles(cells, items, board.circles);
     return { h, w, cells };
@@ -162,6 +164,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
+  if (plan.pairMode && plan.sample.edgeClues) {
+    const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
+    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+  }
   if (plan.circles) return { topo: 'square', size: h, h, w, m: 'shade', clues, items: circles, params: [] };
   if (plan.sample.background) {
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);

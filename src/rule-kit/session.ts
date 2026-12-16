@@ -171,8 +171,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
-  if (plan.region || controls.edges) {
-    store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
+  const interior = plan.region || plan.typedEdges;
+  if (interior || controls.edges) {
+    store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
   if (plan.circles) store.setState({ workspaceCircles: plan.circles });
   if (plan.background) store.setState({ workspaceBackground: plan.background });

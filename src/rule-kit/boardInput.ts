@@ -38,10 +38,10 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
         isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
     painted.add(surface.cellId);
   }
-  if (plan.region) for (const line of Object.values(problem.lines)) {
-    if (plan.typedEdges ? !isBoundaryClue(line.boundaryClue) : line.boundaryClue !== undefined)
+  if (plan.region || plan.typedEdges) for (const line of Object.values(problem.lines)) {
+    if (plan.typedEdges ? !isBoundaryClue(line.boundaryClue, plan.pairMode) : line.boundaryClue !== undefined)
       throw Error('Unexpected boundary type');
-    if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
+    if (line.layer !== 'problem' || line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
         (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))
       throw Error('Unexpected line on a room border');
   }
