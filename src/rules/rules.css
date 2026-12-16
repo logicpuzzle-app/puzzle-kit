@@ -247,6 +247,7 @@
 
 .rule-board-tools { @apply flex flex-wrap items-center justify-center gap-1.5 text-xs; }
 .rule-board-tools button { @apply inline-flex min-h-8 items-center gap-1 px-2; }
+.rule-board-tools button:disabled { @apply cursor-not-allowed bg-office-ribbon opacity-50; }
 .rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
 .rule-board-tools span { @apply px-1 text-office-text-secondary; }
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }

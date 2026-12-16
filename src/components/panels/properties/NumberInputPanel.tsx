@@ -30,6 +30,7 @@ import { getAutoModeConfig } from '../../../constraints/inputModeMapping';
 import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
+import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
 import { useCellFinder } from '../../../hooks/useCellFinder';
 import { SegmentedToggle } from '../../common';
@@ -74,6 +75,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     setNumberSelection,
     grid,
     currentSchemaId,
+    workspaceNumbers,
     currentInputMode,
     showConstraintLayer,
   } = usePuzzleStore();
@@ -139,6 +141,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   };
 
   const currentValue = getCurrentValue();
+  const domain = inputDomain({ currentSchemaId, workspaceNumbers, grid }, editableLayer);
+  const digitValue = (digit: number) => domain
+    ? nextDigit(domain, currentValue, String(digit))
+    : appendDigit(currentValue === '?' ? null : currentValue, String(digit), maxDigits);
 
   // Update number value in cell (or merged cell group)
   const updateNumberValue = (newValue: string) => {
@@ -215,12 +221,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const handleNumberClick = (num: number) => {
     if (!numberSelection) return;
 
-    // If current value is '?' or null, replace with the new digit
-    const normalized = inline
-      ? currentValue && /^[1-9]\d*$/.test(currentValue) ? currentValue : null
-      : currentValue === '?' ? null : currentValue;
-    const nextValue = appendDigit(normalized, String(num), maxDigits);
-    updateNumberValue(nextValue);
+    const nextValue = digitValue(num);
+    if (nextValue !== undefined) updateNumberValue(nextValue);
   };
 
   // Handle special button click (? replaces entire value)
@@ -354,8 +356,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // board supplies its own special keys, such as ? and 1+, next to the pad.
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex" role="group" aria-label={t('tool.number')}>
     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(digit =>
-      <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled}
-        onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+      <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
+        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
       aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
