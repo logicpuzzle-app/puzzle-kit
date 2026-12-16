@@ -1,4 +1,5 @@
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
@@ -158,7 +159,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
-  if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  if (plan.areaArrow) {
+    store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
+    state.setSavedNormalToolSettings('problem', 'number-directional', 'number');
+  } else if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
@@ -210,6 +214,12 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
+      if (plan.areaArrow) {
+        const arrow = readAreaArrow(clue);
+        if (!arrow || !state.addNumber({ ...arrow, cellId: cell.id, layer: 'problem', position: 'center',
+          size: 'large', color: '#000000' })) throw Error('Invalid sample arrow');
+        return;
+      }
       if (fixedClue(clue)) {
         const { color, symbolType } = fixedAppearance(clue);
         if (symbolType) state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
