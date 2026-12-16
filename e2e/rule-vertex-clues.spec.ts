@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a number on the frame can be replaced and undone without stacking vertex clues', async ({ page }, info) => {
   const { button, mode, verify, tap, cell } = await openBoardExample(page, info, 'vertex-counts.json', 'vertex-side-count');

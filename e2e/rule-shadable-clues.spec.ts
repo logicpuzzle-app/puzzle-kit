@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('a clue that counts the opposite color stays legible and can complete the answer', async ({ page }, info) => {
   const puzzle = { topo: 'square', size: 3, h: 3, w: 3, clues: [[0, [3]], [1, [1]], [3, [1]], [4, [1]], [8, [0]]],

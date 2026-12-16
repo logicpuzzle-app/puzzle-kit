@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { roomBranches } from './fixtures/room-branches';
 import { ruleBoardFile } from './fixtures/rule-board';
+
+requireRulePack('engine');
 
 test('a rule file restores the edited board, additional condition and player marks without replacing the catalog', async ({ page }) => {
   const pack = roomBranches();

@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { readFileSync } from 'node:fs';
+
+requireRulePack('engine');
 
 const current = JSON.parse(readFileSync(new URL('./fixtures/shading-set.json', import.meta.url), 'utf8'));
 const previous = JSON.parse(readFileSync(new URL('./fixtures/saved-relation.json', import.meta.url), 'utf8'));

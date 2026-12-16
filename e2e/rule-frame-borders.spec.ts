@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a room divider can start on the outer half of a frame stroke without marking the perimeter', async ({ page }, info) => {
   const { button, cell, mode, verify, stroke } = await openBoardExample(page, info, 'room-values.json', 'region');

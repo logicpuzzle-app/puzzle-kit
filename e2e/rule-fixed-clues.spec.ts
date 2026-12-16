@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('engine');
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/fixed-circles.json', import.meta.url), 'utf8'));
 

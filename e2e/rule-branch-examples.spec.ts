@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { roomBranches } from './fixtures/room-branches';
+
+requireRulePack('engine');
 
 test('a branch keeps its rule when edited and keeps each example separate from the base board', async ({ page }, info) => {
   const catalog = roomBranches();

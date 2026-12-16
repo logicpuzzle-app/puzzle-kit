@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('number actions lock givens, follow room edits and restore a displaced answer in one undo', async ({ page }, info) => {
   const { button, cell, mode, verify, point } = await openBoardExample(page, info, 'room-values.json', 'number');

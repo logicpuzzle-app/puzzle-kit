@@ -1,5 +1,7 @@
-import { test, expect } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
 
 test('a bounded clue clears at its maximum and rejects a ninth neighbor from every input path', async ({ page }, info) => {
   const { mode, button, cell, verify } = await openBoardExample(page, info, 'shading-set.json', 'neighbor-count');
