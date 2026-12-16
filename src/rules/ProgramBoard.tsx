@@ -1,3 +1,4 @@
+import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
 import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryAppearance, boundaryClues } from '../rule-kit/edgeClues';
 import type { BoundaryClue } from '../types';
@@ -152,6 +153,7 @@ function ClueTools({ session }: Props) {
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.clusterSize && <GroupQuota session={session} />}
     {plan.outside && <OutsideCount session={session} />}
+    {number && plan.number && <NumberInputPanel inline />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
     {hint && <span>{t(hint)}</span>}
