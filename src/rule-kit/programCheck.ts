@@ -22,11 +22,6 @@ export function programRequest(constraints: readonly Constraint[], board: Board,
   if (!b || b.h !== request.puzzle.h || b.w !== request.puzzle.w ||
       b.rows.some(row => row.length !== b.w) || b.cells.size !== b.h * b.w) throw Error('Incomplete board');
   const answer = board.puzzle.answer;
-  if (plan.answer === 'path') {
-    onlyMarks(answer, ['lines']);
-    const state = readLineAnswer(plan.path, context, b, op);
-    return { ...request, op, state };
-  }
   if (plan.answer === 'number') {
     onlyMarks(answer, ['numbers']);
     if (!limits) throw Error('Missing number bounds');
@@ -45,7 +40,13 @@ export function programRequest(constraints: readonly Constraint[], board: Board,
     });
     return { ...request, op, state: { value } };
   }
-  onlyMarks(answer, plan.answer === 'star' ? ['symbols'] : ['surfaces']);
+  const marks = plan.answer === 'path' ? readLineAnswer(plan.path, context, b, op) : {};
+  if (plan.answer === 'path') {
+    onlyMarks(answer, plan.shade ? ['lines', 'surfaces'] : ['lines']);
+    if (!plan.shade) return { ...request, op, state: marks };
+  } else {
+    onlyMarks(answer, plan.answer === 'star' ? ['symbols'] : ['surfaces']);
+  }
   const values = new Map<string, number>();
   for (const symbol of Object.values(answer.symbols)) {
     const { cellId, symbolType, pointType } = symbol;
@@ -64,7 +65,7 @@ export function programRequest(constraints: readonly Constraint[], board: Board,
   // A partial check leaves unmarked cells open. Submit interprets them as white.
   const shade = b.rows.flat().map((id, slot) =>
     values.get(id) ?? fixedShade(request.puzzle.cells[slot]) ?? (op === 'check' ? null : 0));
-  return { ...request, op, state: { shade } };
+  return { ...request, op, state: { ...marks, shade } };
 }
 
 export async function checkProgram(constraints: readonly Constraint[], state: PuzzleStore,
