@@ -1,0 +1,61 @@
+{
+  "issue": 300,
+  "viewport": {
+    "width": 1366,
+    "height": 1000
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "c1ad9718933096b2fa0d97e076a47939aaec33eb",
+    "route": "/rules?rule=weekend-loop",
+    "sha256": "546cf5af4d611702fbb465be4c4fb002f4db353ea954b1a71228ebdad059e1bc"
+  },
+  "after": {
+    "commit": "f49445af0430c4dd79a9d05bbd283a31ded3c432",
+    "route": "/rules?rule=weekend-loop",
+    "sha256": "4ac78114fddbd1aea05306f91a9576f6542147bb9e6af1aac81f8dd57936dbdc"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "幅390px・変更前",
+      "sha256": "cef4bb5b67abc1d74a9fa31d3f0411ad3cd321a7c621f40b4ac9fe5eca48cff2",
+      "commit": "c1ad9718933096b2fa0d97e076a47939aaec33eb",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "幅390px・変更後",
+      "sha256": "06dc18bb9fe3fc58b04b55c577fb4fb0e953ed074caefd27e033263cc0ca4d9d",
+      "commit": "f49445af0430c4dd79a9d05bbd283a31ded3c432",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      }
+    },
+    {
+      "file": "board-before.png",
+      "title": "変更前の手動確認",
+      "sha256": "b613c6c2cbec0a957258f7405e8c767a64b7b9a763a1acae01b858015304ee27",
+      "commit": "c1ad9718933096b2fa0d97e076a47939aaec33eb",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    },
+    {
+      "file": "board-after.png",
+      "title": "変更後の例題と線の入力",
+      "sha256": "83c06f93ee297a1147ed416204ee63fe503837d390b934c9b3130f88cd57f032",
+      "commit": "f49445af0430c4dd79a9d05bbd283a31ded3c432",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    }
+  ]
+}

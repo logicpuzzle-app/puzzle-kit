@@ -16,6 +16,17 @@ The report is calculated from the active catalog. An embedded puzzle can have se
 
 ## Opening a saved constraint set
 
+Kit also builds a local index of the presets described by separate elements.
+The same action-to-layer mapping checks imported programs and constructs the
+preset index. A copy keeps its board and checker after the title, catalog keys
+and member order change. Clauses refer to the copy's own sentences. A file
+with the complete elements but no separate program can use the same index.
+
+For example, the standard Tapa and Ayeheya records both use the genre
+`custom`. Their predicates identify distinct presets even when the Engine
+pack is absent. The preset supplies only the tools and solvers available
+locally. The optional Tapa collection still provides its own variants.
+
 For a saved native program, Kit compares every tool, output layer and
 relation operator with the reviewed preset definitions, even without the
 Engine pack. Labels and member order can change. A missing tool, another

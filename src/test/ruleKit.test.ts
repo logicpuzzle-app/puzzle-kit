@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseRuleCatalog, readRuleRuntime, resolveRule, selectRuleSolver, type RuleValue } from '../lib/rule-kit';
+import renamedLoop from '../../e2e/fixtures/renamed-loop.json';
 import { puzzleKitHost } from '../rule-kit/host';
 
 const record = (id: string) => ({
@@ -81,6 +82,56 @@ describe('Puzzle Kit rule bridge', () => {
         .toEqual(['kakuro.clue-cells']);
       if (pid === 'sudoku') expect(binding!.solver).toBeNull();
     }
+  });
+
+  it('matches a renamed set without a pack and keeps links in the supplied document', () => {
+    const original = bind(simple());
+    const [alias] = parseRuleCatalog(renamedLoop);
+    const renamed = resolveRule(alias, puzzleKitHost);
+    expect(renamed?.schema.pid).toBe('simpleloop');
+    expect(renamed?.solver).toBe(original?.solver);
+    const older = { ...renamedLoop, solver: { genre: renamedLoop.id }, constraintRefs: undefined };
+    expect(bind(older)).toEqual(renamed);
+    expect(renamed?.constraints.find(c => c.rule.id === 'simpleloop.empty-cells')?.refs).toEqual(['/tools/0']);
+    const runtime = readRuleRuntime({
+      format: 'puzzle-engine/rule-kit', version: 1, examples: 0,
+      records: [{ ...renamedLoop, examples: { base: 0, variants: 0 } }],
+    }, puzzleKitHost);
+    expect(resolveRule(alias, puzzleKitHost, runtime.adapters)).toEqual(renamed);
+    expect(bind({ ...renamedLoop, puzzleSpecific: true })).toBeNull();
+    expect(bind({ ...renamedLoop, recordId: 'rule-0012' })?.schema).toBe(original?.schema);
+  });
+
+  it('resolves custom sets with the same genre by their complete predicates, including parameters', () => {
+    const ring: RuleValue[] = [
+      { type: 'noSquare', color: 'black' }, { type: 'connected', color: 'black' },
+      { type: 'whiteClues' }, { type: 'ringRuns' },
+    ];
+    const rooms: RuleValue[] = [
+      { type: 'region', check: 'symmetric' }, { type: 'region', check: 'total' },
+      { type: 'connected', color: 'white' }, { type: 'separate', neighbors: 'orthogonal' },
+      { type: 'crossingLimit', color: 'white', max: 1 }, { type: 'atLeastOne', color: 'black' },
+    ];
+    const custom = (key: string, tools: string[], rules: RuleValue[]) => {
+      const doc = example('custom', key, ['shade'], tools, rules, ['shade']);
+      const constraints = [
+        { type: 'output', layer: 'shade' }, { type: 'action', action: 'shade' },
+        ...rules.map(rule => ({ type: 'rule', rule })), ...tools.map(tool => ({ type: 'tool', tool })),
+      ];
+      return { ...doc, solver: { genre: 'custom', constraints, ruleSet: doc.ruleSet } };
+    };
+    const tapa = custom('rule-9002', ['ring-runs'], ring);
+    const area = custom('rule-9001', ['area-total', 'region'], rooms);
+    const [one, two] = parseRuleCatalog([tapa, area]);
+    const binding = resolveRule(one, puzzleKitHost);
+    expect(binding?.schema.pid).toBe('tapa');
+    expect(binding?.constraints.find(c => c.rule.id === 'tapa.clue-pattern')?.refs).toEqual(['/rules/2', '/rules/3']);
+    expect(resolveRule(two, puzzleKitHost)?.schema.pid).toBe('ayeheya');
+    expect(bind(custom('rule-0026', ['ring-runs'], ring.slice(1)))).toBeNull();
+    expect(bind(custom('rule-0026', ['ring-runs'], [...ring, { type: 'other' }]))).toBeNull();
+    expect(bind(custom('rule-0071', ['region', 'area-total'], [
+      ...rooms.slice(0, 4), { type: 'crossingLimit', color: 'white', max: 2 }, rooms[5],
+    ]))).toBeNull();
   });
 
   it('maps decomposed rectangle and area checks by value and keeps the older descriptor usable', () => {
