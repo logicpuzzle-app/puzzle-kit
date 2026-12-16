@@ -3,6 +3,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
+import { backgroundTool } from './background';
 import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
@@ -36,6 +37,7 @@ export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   variants?: string[];
   outlines?: number[][];
+  background?: boolean[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
@@ -57,9 +59,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
+      if (c.tool === backgroundTool || c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
+        if (plan.background) tools.add('gray');
         if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.runCount) tools.add('outside-number-zero');
         if (plan.outsideSymbol) tools.add('outside-symbol');
@@ -144,8 +147,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     else if (light && tools.has('circle')) mark(symbol.cellId, 'circle');
     else throw Error('Unsupported symbol');
   }
+  const sites = new Set<string>();
   if (plan?.fixed.includes('gray')) for (const s of Object.values(problem.surfaces)) {
-    if (s.color.toLowerCase() === grayClueColor) mark(s.cellId, 'gray');
+    if (s.color.toLowerCase() !== grayClueColor) continue;
+    if (!b.cells.has(s.cellId)) throw Error('Unresolved background');
+    if (plan.background) sites.add(s.cellId);
+    else mark(s.cellId, 'gray');
   }
   for (const id of black) {
     if (tools.has('wall')) {
@@ -161,6 +168,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
   if (variants) puzzle.variants = variants;
+  if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
@@ -200,7 +208,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const bridges = tools.has('bridge-count');
   function result(data: unknown) {
     return restoreSolution({
-      outputs, plan, cells: puzzle.cells, keys, black, limits,
+      outputs, plan, cells: puzzle.cells, keys, black, limits, background: puzzle.background,
       lamps, bridges,
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
     }, data);

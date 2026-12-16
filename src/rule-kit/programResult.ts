@@ -12,6 +12,7 @@ interface Projection {
   outputs: ReadonlySet<NativeLayer>;
   plan?: ProgramBoardPlan;
   cells: CellSample['cells'];
+  background?: CellSample['background'];
   keys: readonly string[];
   black: ReadonlySet<string>;
   limits?: readonly number[];
@@ -42,7 +43,8 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     if (layer === 'value' && limits && (n < 1 || n > limits[i] || clue !== null && n !== clue))
       throw new InvalidSolution('Invalid digit in solution');
     if (layer === 'shade' && plan) {
-      if (n && requiresWhiteClue(plan, clue)) throw new InvalidSolution('Shaded white clue');
+      if (n && (requiresWhiteClue(plan, clue) || plan.background === 'fixed-white' && board.background?.[i]))
+        throw new InvalidSolution('Shaded white clue');
       const fixed = fixedShade(clue);
       if (fixed !== undefined && fixed !== n) throw new InvalidSolution('Inconsistent fixed shading');
     }

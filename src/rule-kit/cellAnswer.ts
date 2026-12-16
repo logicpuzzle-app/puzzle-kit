@@ -25,7 +25,7 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 }
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
-  clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0) {
+  clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0, whiteSites?: readonly boolean[]) {
   const values = new Map<string, number>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number) {
     if (layer !== 'answer' || !board.cells.has(cellId) || values.has(cellId)) throw Error('Invalid answer cell');
@@ -48,5 +48,6 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   } else {
     for (const entry of Object.values(answer.surfaces)) set(entry, shade(entry));
   }
-  return { shade: board.rows.flat().map((id, slot) => values.get(id) ?? fixedShade(clues[slot]) ?? blank) };
+  return { shade: board.rows.flat().map((id, slot) =>
+    values.get(id) ?? fixedShade(clues[slot]) ?? (whiteSites?.[slot] ? 0 : blank)) };
 }
