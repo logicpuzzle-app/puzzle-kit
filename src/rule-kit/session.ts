@@ -1,4 +1,5 @@
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { answerControls } from './answerControls';
 import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
@@ -158,7 +159,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.answer === 'star') store.setState({ workspaceCellAnswers: ['star-filled', 'cross'] });
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
-  if (plan.region) store.setState({ workspaceBorders: { problem: true } });
+  const controls = answerControls(plan);
+  if (plan.region || controls.interior) {
+    store.setState({ workspaceBorders: { problem: plan.region, answer: controls.interior } });
+  }
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
@@ -172,9 +176,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
-  if (plan.answer === 'star') state.setSavedNormalToolSettings('answer', 'symbol-star', 'symbol');
-  else if (plan.answer === 'number') state.setSavedNormalToolSettings('answer', 'number-normal', 'number');
-  else state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
+  const [initial, category] = drawingTools[controls.choices[0].kind];
+  state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
   if (plan.clusterSize && !state.setClusterSize(sample?.clusterSize ?? 1)) throw Error('Invalid group quota');
   if (sample) {
@@ -240,7 +243,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     });
   }
   state.historyManager.clear();
-  return { store, modals: createModalStore(), schema: null, plan, program, text: program.doc, name, example };
+  return { store, modals: createModalStore(), schema: null, plan, program, controls, text: program.doc, name, example };
 }
 
 export type ProgramSession = ReturnType<typeof createProgramSession>;
