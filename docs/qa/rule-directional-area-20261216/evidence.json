@@ -1,0 +1,41 @@
+{
+  "issue": 264,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "52e59febe1628d3bb147cf484533c99e569de652",
+    "route": "/rules?rule=rule-9908",
+    "sha256": "edc0da88bee82668add1c55267c9032547865388341b8bbbeef525e951b328be"
+  },
+  "after": {
+    "commit": "4047e22dea0c3b53be9791c59c623e1383b81b65",
+    "route": "/rules?rule=rule-9908",
+    "sha256": "c90c43f773d044884971d83bef783a154e706e8e06955a33472f6d52b77419f0"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "作問で向きと面積を変更",
+      "sha256": "825774d5f2e85ad24ae27905a1508ae0bcdcfe157e7507f2413bb39f80699d21",
+      "commit": "4047e22dea0c3b53be9791c59c623e1383b81b65",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "player.png",
+      "title": "矢印の先と反対側の２マスをぬって正解",
+      "sha256": "c1859f8743759bd0aa86247162e5e9a0cbb2e87fab18a1bda93440ff18b2864d",
+      "commit": "4047e22dea0c3b53be9791c59c623e1383b81b65",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
