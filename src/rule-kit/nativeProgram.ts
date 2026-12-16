@@ -1,8 +1,9 @@
+import { outsideSlot, perimeterSides } from '../constraints/helpers/perimeter';
 import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
-import { ringRoomTool, writtenTool } from './ringPlan';
+import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
@@ -56,10 +57,11 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (c.tool === ringRoomTool || c.tool === writtenTool) {
+      if (c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
         if (isWritten(plan.ring)) tools.add(writtenTool);
+        if (plan.runCount) tools.add('outside-number-zero');
         if (plan.region) tools.add('region');
         if (plan.outlines) tools.add('cage');
         continue;
@@ -178,12 +180,13 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     puzzle.borders = pairs.map(([a, c]) => Number(walls.has(pair(a, c)) || !!map && map[a] !== map[c]));
   } else if (edges.blocked.size) throw Error('Unsupported room boundary');
   for (const kind of ['outside-sum', 'outside-runs', 'outside-number-zero'] as const) if (tools.has(kind)) {
-    const outside = requireBoard(outsideClues(problem, kind, h, w));
+    const outside = requireBoard(outsideClues(problem, plan?.runCount ?? kind, h, w));
     const rim = Array<Clue>(2 * (w+h)).fill(null);
-    for (const [offset, clues] of [[0, outside.column], [2*w+h, outside.row]] as const) {
-      for (const [index, run] of clues) {
-        if (kind === 'outside-sum' && marks.has(offset ? rows[index][0] : rows[0][index])) throw Error('Blocked outside sum');
-        if (kind === 'outside-number-zero' || run[0] !== 0) rim[offset + index] = kind === 'outside-runs' ? 'seq:' + run.join(',') : run[0];
+    for (const side of perimeterSides) {
+      for (const [index, run] of outside.sides[side]) {
+        const slot = requireBoard(outsideSlot(h, w, side, index));
+        if (kind === 'outside-sum' && marks.has(side === 'left' ? rows[index][0] : rows[0][index])) throw Error('Blocked outside sum');
+        if (kind === 'outside-number-zero' || run[0] !== 0) rim[slot] = kind === 'outside-runs' ? 'seq:' + run.join(',') : run[0];
       }
     }
     puzzle.outside = rim;

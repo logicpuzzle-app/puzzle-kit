@@ -1,3 +1,4 @@
+import { isRunCount, type RunCount } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
@@ -8,6 +9,7 @@ import type { RulePredicate } from './sets.js';
 const shading = new Set(['connected', 'noSquare', 'atLeastOne', 'runLimit', 'touchBoundary', 'placement']);
 
 export const ringRoomTool = 'tapa:region';
+export const perimeterTool = 'tapa:out';
 export const writtenTool = 'tapa:ctext';
 const outlined = new Set(['distinct-regions']);
 const roomOperators = new Set(['matching-regions', 'inverted-regions', 'two-visits', 'dual-region-hints']);
@@ -18,7 +20,7 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-interface RingPlan { ring: RingFormat; region: boolean; outlines?: boolean; partition?: FixedPartition }
+interface RingPlan { ring: RingFormat; region: boolean; runCount?: RunCount; outlines?: boolean; partition?: FixedPartition }
 
 function usesRooms(operator: unknown) {
   return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
@@ -45,7 +47,12 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
   const region = tools.includes(ringRoomTool);
-  if (!tools.includes('ring-runs') || tools.length !== (region ? 2 : 1)) return;
+  const outside = tools.includes(perimeterTool);
+  if (!tools.includes('ring-runs') || tools.length !== (region || outside ? 2 : 1)) return;
+  const placements = rules.filter(r => r.type === 'placement');
+  const runCount = placements[0]?.operator;
+  if (outside && (placements.length !== 1 || !isRunCount(runCount) || Object.keys(placements[0]).length !== 2)) return;
+  if (!outside && placements.some(r => isRunCount(r.operator))) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -60,8 +67,11 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     !shading.has(r.type) && !partitions.includes(r));
   if (readings.length !== 1) return;
   const [reading] = readings;
-  if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1)
+  if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) {
+    if (outside && isRunCount(runCount)) return { ring: 'runs', region: false, runCount };
     return { ring: 'runs', region: region && !partition && !outlines, outlines, partition };
+  }
+  if (outside) return;
   if (!region && reading.type === 'readClue' && Object.keys(reading).length === 2 &&
       typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
 }

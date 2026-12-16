@@ -1,3 +1,5 @@
+import { outsideSlot, perimeterSides, readOutsideSlot } from '../constraints/helpers/perimeter';
+import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
 import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
@@ -9,7 +11,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition' | 'runCount'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
@@ -48,7 +50,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
       cs !== written?.style ||
-      !Array.isArray(items) || (!written && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      !Array.isArray(items) || (!written && !board.runCount && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written) {
@@ -74,6 +76,20 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.runCount) {
+    const outside = Array<number | null>(2 * (h + w)).fill(null);
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || Object.keys(item).length !== 3 || item.k !== 'out' ||
+          !Array.isArray(item.c) || item.c.length !== 2 || typeof item.v !== 'number')
+        throw Error('Unexpected outside hint');
+      const [edge, index] = item.c;
+      const slot = Number.isInteger(edge) ? outsideSlot(h, w, perimeterSides[edge], index) : undefined;
+      if (slot === undefined || outside[slot] !== null || !validOutside(h, w, slot, item.v, board.runCount))
+        throw Error('Invalid or conflicting outside hint');
+      outside[slot] = item.v;
+    }
+    return { h, w, cells, outside };
   }
   if (!board.region && !board.partition && !board.outlines) return { h, w, cells };
   const rooms = items.map(item => {
@@ -128,6 +144,15 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
+  if (plan.runCount && plan.sample.outside) {
+    const items = plan.sample.outside.flatMap((v, slot) => {
+      if (v === null) return [];
+      const at = readOutsideSlot(h, w, slot);
+      if (!at) throw Error('Invalid perimeter');
+      return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index], v }];
+    });
+    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+  }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
   const items = rooms.map(c => ({ k: 'region', c, v: 0 }));
