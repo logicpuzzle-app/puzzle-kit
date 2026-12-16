@@ -13,7 +13,7 @@ import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
-import { validClusterSize } from '../constraints/helpers/clusterSize.js';
+import { boardCounts, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
@@ -47,7 +47,7 @@ export function fixedShade(value: unknown) {
   if (value === 'white' || value === 'gray') return 0;
 }
 
-export interface CellSample {
+export interface CellSample extends RuleParameters {
   h: number;
   w: number;
   cells: (string | number | null)[];
@@ -58,13 +58,14 @@ export interface CellSample {
   background?: boolean[];
   vertexClues?: (VertexClue | null)[];
   outside?: (number | string | null)[];
-  clusterSize?: number;
 }
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
+  count?: BoardCount;
+  /** Compatibility flag for consumers of the star workspace. */
   clusterSize: boolean;
   ring?: RingFormat;
   background?: Background;
@@ -109,7 +110,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const ring = ringPlan(tools, rules);
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
+    const sizes = ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
     const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
@@ -142,7 +143,8 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const marks = tools.filter(t => tokens.has(t));
   const range = ranges.get(numbers[0]);
   const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
-  const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
+  const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize,
+    count: clusterSize ? 'clusterSize' : undefined, region, typedEdges, areaArrow, fixed, vertices, outside,
     number: numbers[0], marks, numeric, numberClues };
   return { ...plan, sample: readSample(plan, sample) };
 }
@@ -167,12 +169,12 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
 
 function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
+  const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
   if (plan.background) fields.add('background');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
-  if (plan.clusterSize) fields.add('clusterSize');
+  if (plan.count) fields.add(plan.count);
   if (plan.typedEdges) fields.add('edgeClues');
   else if (plan.region) fields.add('borders');
   if (plan.vertices.length) fields.add('vertexClues');
@@ -188,9 +190,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
     sample.background = [...background];
   }
-  if (plan.clusterSize) {
-    if (clusterSize !== undefined && !validClusterSize(clusterSize)) return;
-    sample.clusterSize = clusterSize ?? 1;
+  if (plan.count) {
+    const n = readCount(plan.count, (input as RuleParameters)[plan.count], h * w);
+    if (n === undefined) return;
+    sample[plan.count] = n;
   }
   const shared = h * (w-1) + (h-1) * w;
   if (plan.guide) {

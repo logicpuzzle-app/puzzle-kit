@@ -25,6 +25,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
+import { boardCounts, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
 
@@ -35,14 +36,13 @@ function matchesPartition(partition: FixedPartition, grid: GridConfig) {
 }
 
 type Clue = string | number | null;
-export type ProgramProblem = {
+export type ProgramProblem = RuleParameters & {
   h: number; w: number; cells: Clue[];
   variants?: string[];
   outlines?: number[][];
   guides?: number[][];
   background?: boolean[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
-  clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
@@ -60,10 +60,14 @@ export function nativeShape(constraints: readonly Constraint[]) {
   const tools = new Set<string>(), outputs = new Set<NativeLayer>();
   const actions: string[] = [];
   let numberedRooms = false;
+  // An orphaned placement cannot degrade to the bare numeric tool, even
+  // when the missing input was the only one that carried a scalar clue.
+  const needsRing = constraints.some(c => c.type === 'rule' && c.rule.type === 'tapaBoard');
+  const plan = needsRing ? boardPlan(constraints) : undefined;
+  if (needsRing && !plan?.ring) return null;
   for (const c of constraints) {
     if (c.type === 'tool') {
       if (isRingInput(c.tool)) {
-        const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
         if (plan.nodeMode) tools.add(c.tool);
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
@@ -74,6 +78,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.runCount) tools.add('outside-number-zero');
         if (plan.outsideSymbol) tools.add('outside-symbol');
         if (plan.region) tools.add('region');
+        if (plan.count) tools.add(plan.count);
         if (plan.guide) tools.add('special-' + plan.guide);
         if (plan.outlines) tools.add('cage');
         continue;
@@ -183,7 +188,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
   if (variants) puzzle.variants = variants;
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
-  if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
+  if (plan?.count) puzzle[plan.count] = problem.ruleParameters?.[plan.count] ?? boardCounts[plan.count].initial;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
   if (plan?.guide) puzzle.guides = projectGuides(plan.guide, rows, problem.specials);

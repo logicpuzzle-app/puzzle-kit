@@ -1,5 +1,5 @@
 import { isWritten } from '../constraints/helpers/writtenClues.js';
-import { validClusterSize } from '../constraints/helpers/clusterSize.js';
+import { validParameters } from '../constraints/helpers/boardCounts.js';
 import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
 import type { PuzzleElements } from '../types/index.js';
@@ -21,13 +21,11 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   if (plan.outlines) allowed.push('cages');
   else if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
-  if (plan.clusterSize) {
+  const params = problem.ruleParameters;
+  if (plan.count) {
     allowed.push('ruleParameters');
-    const parameters = problem.ruleParameters;
-    if (parameters !== undefined && (!parameters || typeof parameters !== 'object' ||
-        Object.keys(parameters).some(k => k !== 'clusterSize') || !validClusterSize(parameters.clusterSize)))
-      throw Error('Invalid quota');
-  }
+    if (!validParameters(plan.count, params, area)) throw Error('Invalid quota');
+  } else if (params !== undefined) throw Error('Unexpected quota');
   if (plan.outside) allowed.push('rowClues', 'colClues');
   if (plan.vertices.length || plan.symbolReading) allowed.push('symbols');
   if (plan.fixed.length) allowed.push('symbols', 'surfaces');
