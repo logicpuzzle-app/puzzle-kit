@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
 import { getCellCenter, getCellIndexById } from '../utils/gridUtils';
 import type { Point } from '../types';
-import type { TopologyVertex } from '../utils/gridTopology';
+import { getCellPolygon } from '../utils/topology/queries';
 
 export interface SpecialPreviewCell {
   center: Point;
@@ -47,7 +47,7 @@ export function useSpecialPreview({ specialPath, hoverCell }: UseSpecialPreviewO
     const pathCells = [...specialPath];
 
     // Add hover cell if it's a special tool and we have a hover cell
-    if (specialToolType && hoverCell) {
+    if (specialToolType && hoverCell !== null) {
       if (!pathCells.includes(hoverCell)) {
         pathCells.push(hoverCell);
       }
@@ -56,38 +56,32 @@ export function useSpecialPreview({ specialPath, hoverCell }: UseSpecialPreviewO
     if (pathCells.length === 0) return [];
 
     const cells: SpecialPreviewCell[] = [];
+    // A partial path invents a segment across a missing cell. Use one
+    // reference mode for the entire gesture, including the hover target.
     for (const cellId of pathCells) {
-      // In topology mode, use topology cell data
-      if (useTopology && topology) {
-        const cell = topology.cells.get(cellId);
-        if (cell) {
-          const polygon = cell.boundaryVertices
-            .map(vId => topology.vertices.get(vId))
-            .filter((v): v is TopologyVertex => v !== undefined)
-            .map(v => v.position);
-          cells.push({
-            center: cell.center,
-            polygon,
-            cellId,
-          });
-        }
+      if (grid.disabledCells?.includes(cellId) || grid.voidCells?.includes(cellId)) return [];
+      if (useTopology) {
+        const cell = topology?.cells.get(cellId);
+        if (!topology || !cell || cell.outboard ||
+            !Number.isFinite(cell.center?.x) || !Number.isFinite(cell.center?.y)) return [];
+        const polygon = getCellPolygon(topology, cellId);
+        if (!polygon.length) return [];
+        cells.push({ center: cell.center, polygon, cellId });
       } else {
-        // Standard mode
         const index = getCellIndexById(cellId, grid);
-        if (index) {
-          const center = getCellCenter(index.row, index.col, grid);
-          const half = grid.cellSize / 2;
-          cells.push({
-            center,
-            polygon: [
-              { x: center.x - half, y: center.y - half },
-              { x: center.x + half, y: center.y - half },
-              { x: center.x + half, y: center.y + half },
-              { x: center.x - half, y: center.y + half },
-            ],
-            cellId,
-          });
-        }
+        if (!index) return [];
+        const center = getCellCenter(index.row, index.col, grid);
+        const half = grid.cellSize / 2;
+        cells.push({
+          center,
+          polygon: [
+            { x: center.x - half, y: center.y - half },
+            { x: center.x + half, y: center.y - half },
+            { x: center.x + half, y: center.y + half },
+            { x: center.x - half, y: center.y + half },
+          ],
+          cellId,
+        });
       }
     }
     return cells;
