@@ -1,0 +1,61 @@
+{
+  "issue": 292,
+  "viewport": {
+    "width": 1366,
+    "height": 1000
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "25ac3eadb4e89f3dae5e5a329275a31492125d99",
+    "route": "/rules?rule=rule-9901",
+    "sha256": "03eb462a8ab1d0c261b26794cd87562223d244bdc543687fe65035027703da24"
+  },
+  "after": {
+    "commit": "6bd8e41e642a35d490e22126125264ed6398f54d",
+    "route": "/rules?rule=rule-9901",
+    "sha256": "0ca0389e1ba88f643e3879dfde08eefb3d77c2a74fb08705cc5f4ffe3ce1b8c5"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "幅390px・修正前",
+      "sha256": "aaeb129f12a46d8e9d60fdbd13686faf256cd622c80f931bfab173bb137abace",
+      "commit": "25ac3eadb4e89f3dae5e5a329275a31492125d99",
+      "viewport": {
+        "width": 390,
+        "height": 876
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "幅390px・修正後",
+      "sha256": "2adc1d815a966961fae844f7d2ddaab8f7fec8283d298739294366508ebadecf",
+      "commit": "6bd8e41e642a35d490e22126125264ed6398f54d",
+      "viewport": {
+        "width": 390,
+        "height": 876
+      }
+    },
+    {
+      "file": "english-before.png",
+      "title": "英語・修正前",
+      "sha256": "30cf534c8141b359caee9e66e66d326b420df9eaf51bcd58978065f91bd663e4",
+      "commit": "25ac3eadb4e89f3dae5e5a329275a31492125d99",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    },
+    {
+      "file": "english-after.png",
+      "title": "英語・修正後",
+      "sha256": "01844fde5a28b035706d52df3a70981b50bb9b4d4ac55934ad42a00232513051",
+      "commit": "6bd8e41e642a35d490e22126125264ed6398f54d",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    }
+  ]
+}

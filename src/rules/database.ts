@@ -54,6 +54,28 @@ function installedBoard(doc: RuleDocument, program: InstalledProgram, runtime: R
   return { binding, board, changes, program };
 }
 
+// Only used after the complete, duplicate-free sets have matched. The JSON
+// pointers refer to array slots in one document. Keep the file's own order.
+function documentConstraintRefs(doc: RuleDocument, installed: RuleDocument): RuleDocument['constraintRefs'] {
+  const source = installed.solver?.constraints;
+  const target = doc.solver?.constraints;
+  if (doc === installed || !source || !target || !installed.constraintRefs) return doc.constraintRefs;
+
+  const byMember = new Map(target.map((c, i) => [structuralKey(c), '/constraints/' + i]));
+  const pointers = new Map(source.map((c, i) => ['/constraints/' + i, byMember.get(structuralKey(c))]));
+  const refs = { ...doc.constraintRefs };
+  for (const lang of ['ja', 'en'] as const) {
+    const lines = installed.constraintRefs[lang];
+    if (!lines || structuralKey(doc[lang]) !== structuralKey(installed[lang])) continue;
+    refs[lang] = lines.map(line => line.map(key => {
+      const match = pointers.get(key);
+      if (!match) throw new Error('Invalid rule data (constraintRefs.member)');
+      return match;
+    }));
+  }
+  return refs.ja || refs.en ? refs : undefined;
+}
+
 /** An explicit file import remains a view of that file. The normal catalog
  * includes both the database and local definitions missing from that DB. */
 export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): RuleSnapshot {
@@ -70,9 +92,7 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       ? { name: matched.name, doc, constraints: matched.previous.constraints, examples: matched.examples }
       : matched;
     const resolved = doc ?? program.doc;
-    const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
-      structuralKey([program.constraints, program.doc.ja, program.doc.en]);
-    const constraintRefs = exact ? program.doc.constraintRefs : resolved.constraintRefs;
+    const constraintRefs = documentConstraintRefs(resolved, program.doc);
     return { ...row, ...installedBoard(resolved, program, runtime),
       doc: { ...resolved, constraintRefs, examples: program.examples } };
   });
