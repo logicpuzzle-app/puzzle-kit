@@ -35,6 +35,7 @@ export default function RuleDatabaseApp() {
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
   const [expanded, setExpanded] = useState(false);
   const [board, setBoard] = useState<{ session: BoardSession; mode: BoardMode } | null>(null);
+  const [opened, setOpened] = useState<typeof board>(null);
   const [program, setProgram] = useState<ProgramStart | null>(null);
   // Keep the local workspace while a file is open. Separate imports may
   // describe identical rules but their work in progress belongs to each file.
@@ -43,6 +44,7 @@ export default function RuleDatabaseApp() {
     snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
   const upload = useRef<HTMLInputElement>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const trees = useVariantTrees(snapshot);
   const rows = trees.rows;
@@ -163,6 +165,15 @@ export default function RuleDatabaseApp() {
     setBoard({ session: { ...cached, name, text: branch?.text ?? doc }, mode: 'play' });
   }
 
+  async function openFile(file: File) {
+    const result = await load(file, lang === 'en');
+    if (!result) return;
+    if (result === 'catalog') { clear(); return; }
+    opener.current = openButton.current;
+    setOpened(result);
+    setBoard(result);
+  }
+
   function openProgram(start: ProgramStart) {
     opener.current = document.activeElement as HTMLElement;
     setProgram(start);
@@ -175,7 +186,7 @@ export default function RuleDatabaseApp() {
   }
 
   return <>
-    {board && <RuleWorkspace session={board.session} initialMode={board.mode} onClose={closeBoard} />}
+    {board && <RuleWorkspace session={board.session} initialMode={board.mode} imported={board === opened} onClose={closeBoard} />}
     {program && snapshot.runtime && <ProgramWorkspace start={program} runtime={snapshot.runtime}
       drafts={drafts} onClose={closeBoard} />}
     <div className="rule-db" hidden={!!board || !!program} lang={lang}>
@@ -195,11 +206,15 @@ export default function RuleDatabaseApp() {
           <input ref={upload} type="file" hidden accept=".json,application/json" onChange={e => {
             const file = e.currentTarget.files?.[0];
             e.currentTarget.value = '';
-            if (file) { clear(); void load(file); }
+            if (file) void openFile(file);
           }} />
-          <button type="button" className="btn-office" onClick={() => upload.current?.click()}>
+          <button ref={openButton} type="button" className="btn-office" onClick={() => upload.current?.click()}>
             <FileUp size={15} aria-hidden />{t('ruleDb.open')}
           </button>
+          {opened && <button type="button" className="btn-office" disabled={busy} onClick={e => {
+            opener.current = e.currentTarget;
+            setBoard(opened);
+          }}>{t('ruleDb.resumeBoard')}</button>}
           <button type="button" className="btn-office" lang={lang === 'ja' ? 'en' : 'ja'}
             onClick={() => void i18n.changeLanguage(lang === 'ja' ? 'en' : 'ja')}>
             {lang === 'ja' ? 'English' : '日本語'}

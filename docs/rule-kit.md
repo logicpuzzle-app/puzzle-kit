@@ -104,6 +104,23 @@ The local installer can supply `variantSamples` for a branch when the provider c
 
 **Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
 
+### Reopening a board from JSON
+
+Use **Open JSON** in the rule database. A rule board opens a separate workspace with the saved givens, player marks and mode. **Resume imported board** returns to the most recently imported workspace in that tab. Opening a rule catalog still loads a list of rules. Ordinary editor files still open in the editor.
+
+A rule board has exactly six fields. The following table describes version 1.
+
+| Field | Value |
+| --- | --- |
+| `format` | `"puzzle-kit/rule-board"` |
+| `version` | `1` |
+| `mode` | `"edit"` or `"play"` |
+| `constraints` | The complete, duplicate-free constraints in any order. Kit matches an installed program with a direct board. |
+| `branch` | `null` for the base set, or `{ "condition": "adjacent-knight", "number": 61 }` for an installed example with that condition and external number. |
+| `board` | A native Kit puzzle export with both layers, board references, topology settings and a null schema ID. This version supports square grids up to 50 rows and 50 columns. |
+
+The program and translated guide come from the installation. The example number selects the extra condition within its set. Edits to the puzzle are retained. Kit verifies the file in a separate store, checks both layers against the current board and refuses unknown versions or unresolved references. A failed import leaves the previous workspace available.
+
 ## Local data
 
 Start with `npm ci` and `npm run dev`. To use an existing export, open the catalog JSON file from the database screen. A malformed file leaves the current catalog intact. This imports data only. The compiler and worker must come from a trusted build.
