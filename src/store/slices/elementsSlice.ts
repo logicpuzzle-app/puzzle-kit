@@ -1,6 +1,7 @@
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRuns } from '../../constraints/helpers/runClues';
+import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
 import { isBlackSurface } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
@@ -432,6 +433,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Number operations
   addNumber: (element) => {
+    const domain = inputDomain(get(), element.layer);
+    if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     if (element.layer === 'answer' &&
       (fixedNumber(element.cellId) || !validAnswerNumber(get().currentSchemaId, element.value))) return '';
@@ -504,6 +507,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    const domain = inputDomain(state, layer);
+    if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {

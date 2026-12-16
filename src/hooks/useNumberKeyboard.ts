@@ -16,6 +16,7 @@ import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCellFinder } from './useCellFinder';
 import { getEditableDataLayer } from '../utils/editPolicy';
+import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { toPenpaDirection } from '../utils/directionalClue';
 import {
   findDirectionalNumberByCellId,
@@ -368,6 +369,13 @@ export function useNumberKeyboard() {
       return;
     }
 
+    const domain = inputDomain(store.getState(), dataLayerForNumbers);
+    if (domain && /^[0-9]$/.test(value)) {
+      const next = nextDigit(domain, existingEntry?.number.value, value);
+      if (next === undefined) return;
+      value = next;
+    }
+
     // Add or update number for center/corner/side
     if (existingId && existingEntry) {
       updateNumber(existingId, value);
@@ -385,6 +393,7 @@ export function useNumberKeyboard() {
     }
   }, [
     resolveSelection,
+    store,
     editableLayer,
     puzzle,
     toolSettings.numberPosition,

@@ -65,7 +65,11 @@ it('isolates examples and drafts and rejects extra, overlapping or out-of-range 
   const verify = () => shadingRequest(constraints, store.getState(), 'judge');
   for (const value of ['9', '-2', '1+', '02', '8 ']) {
     store.getState().updateNumber(clue.id, value);
-    expect(verify).toThrow();
+    expect(verify().puzzle.cells[4]).toBe(8);
+    // Malformed imports must still fail at the worker boundary even if the
+    // editor prevents those values from being typed.
+    const problem = { ...start.puzzle.problem, numbers: { [clue.id]: { ...clue, value } } };
+    expect(() => shadingRequest(constraints, { ...start, puzzle: { ...start.puzzle, problem } }, 'judge')).toThrow();
   }
   store.getState().updateNumber(clue.id, '?');
   expect(verify().puzzle.cells[4]).toBe('question');

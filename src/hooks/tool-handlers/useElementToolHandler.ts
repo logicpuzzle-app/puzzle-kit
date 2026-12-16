@@ -2,7 +2,8 @@ import { getVertexIndexById } from '../../utils/gridUtils';
 import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { inputDomain } from '../../constraints/helpers/numberDomain';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../utils/lineReferences';
 import type { Point } from '../../types';
 import {
@@ -64,6 +65,7 @@ export function useElementToolHandler({
     showConstraintLayer,
   } = usePuzzleStore();
 
+  const store = usePuzzleStoreApi();
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const isPaintSchema = freeDrawing(currentSchemaId);
   useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, setSpecialPath]);
@@ -186,8 +188,10 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const currentNum = existingNumber ? parseInt(existingNumber.value, 10) : null;
-      const nonConstraintRange = { min: 0, max: 99 };
+      const domain = inputDomain(store.getState(), dataLayer);
+      const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
+        ? parseInt(existingNumber.value, 10) : null;
+      const nonConstraintRange = domain ?? { min: 0, max: 99 };
       const newValue = calculateNextValue(
         isNaN(currentNum as number) ? null : currentNum,
         nonConstraintRange,
@@ -217,7 +221,7 @@ export function useElementToolHandler({
       }
       return null;
     },
-    [puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema]
+    [store, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema]
   );
 
   /**
