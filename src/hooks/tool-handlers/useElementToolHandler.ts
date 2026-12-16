@@ -63,6 +63,7 @@ export function useElementToolHandler({
     currentInputMode,
     currentSchemaId,
     showConstraintLayer,
+    workspaceRing,
   } = usePuzzleStore();
 
   const store = usePuzzleStoreApi();
@@ -100,7 +101,7 @@ export function useElementToolHandler({
       if (!editableLayer) return null;
       const cellId = options?.cellId ?? findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
       if (!cellId) return null;
-      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer)) return null;
+      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer, !!workspaceRing)) return null;
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
@@ -221,7 +222,7 @@ export function useElementToolHandler({
       }
       return null;
     },
-    [store, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema]
+    [store, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema, workspaceRing]
   );
 
   /**

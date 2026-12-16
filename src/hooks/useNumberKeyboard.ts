@@ -89,6 +89,7 @@ export function useNumberKeyboard() {
     currentInputMode,
     currentSchemaId,
     showConstraintLayer,
+    workspaceRing,
     workspaceAreaArrows,
   } = usePuzzleStore();
   const isPaintSchema = freeDrawing(currentSchemaId);
@@ -123,10 +124,11 @@ export function useNumberKeyboard() {
       currentInputMode,
       currentSchemaId,
       showConstraintLayer,
+      ring: !!workspaceRing,
       tool: toolSettings.currentTool,
       isPaintSchema,
     });
-  }, [currentInputMode, currentSchemaId, editableLayer, showConstraintLayer, toolSettings.currentTool, isPaintSchema]);
+  }, [currentInputMode, currentSchemaId, editableLayer, showConstraintLayer, toolSettings.currentTool, isPaintSchema, workspaceRing]);
 
   // ============================================================================
   // Max Digits Calculation

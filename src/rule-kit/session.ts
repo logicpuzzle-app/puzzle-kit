@@ -1,4 +1,5 @@
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { ringValues } from './ringPlan';
 import { answerControls } from './answerControls';
 import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
@@ -165,7 +166,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
-  if (plan.areaArrow) {
+  if (plan.ring) {
+    store.setState({ workspaceRing: plan.ring, workspaceInlineNumbers: true });
+    state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  } else if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');
   } else if (plan.numeric) {
@@ -220,6 +224,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
+      if (plan.ring) {
+        const values = ringValues(clue);
+        if (!values || !state.setRingClue(cell.id, values.join(','))) throw Error('Invalid sample ring');
+        return;
+      }
       if (plan.areaArrow) {
         const arrow = readAreaArrow(clue);
         if (!arrow || !state.addNumber({ ...arrow, cellId: cell.id, layer: 'problem', position: 'center',

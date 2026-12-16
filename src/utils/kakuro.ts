@@ -27,7 +27,8 @@ export function isKakuroClueInput(tool: string, layer: LayerType | null, schema:
 
 /** Clue panels own these inputs. The ordinary numeric keypad must not create
  * a center digit while a line clue or multi-digit ring is being edited. */
-export function usesCluePanel(tool: string, layer: LayerType | null, schema: string | null, constraints: boolean) {
+export function usesCluePanel(tool: string, layer: LayerType | null, schema: string | null, constraints: boolean, ring = false) {
+  if (schema === null && ring && layer === 'problem' && tool.startsWith('number')) return true;
   return isKakuroClueInput(tool, layer, schema, constraints) ||
     (layer === 'problem' && constraints && tool.startsWith('number') &&
       (usesRingClues(schema) || outsideKind(schema) === 'outside-runs'));

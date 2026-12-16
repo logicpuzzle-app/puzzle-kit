@@ -101,6 +101,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
   };
+  const activeRing = () => get().currentSchemaId === null && get().workspaceRing;
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
@@ -384,7 +385,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   setRingClue: (cellId, text) => {
     const state = get();
-    if (!usesRingClues(state.currentSchemaId) ||
+    if ((!activeRing() && !usesRingClues(state.currentSchemaId)) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     if (!board?.cells.has(cellId)) return false;
@@ -480,7 +481,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(get(), element.layer, element.cellId);
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
-    if (element.layer === 'problem' && element.position === 'center' && usesRingClues(get().currentSchemaId) &&
+    if (activeRing() && (element.layer !== 'problem' || element.position !== 'center' ||
+        !readRuns(element.value, 'ring-runs', 8))) return '';
+    if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
       (fixedNumber(element.cellId) || !validAnswerNumber(get().currentSchemaId, element.value))) return '';
@@ -555,6 +558,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
+    if (activeRing() && (layer !== 'problem' || !readRuns(value, 'ring-runs', 8))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {
