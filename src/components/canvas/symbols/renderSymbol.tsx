@@ -1,4 +1,4 @@
-import { readVertexSymbol } from '../../../utils/vertexClueSymbols';
+import { readVertexSymbol, turnCount } from '../../../utils/vertexClueSymbols';
 import { getTextSymbolValue } from '../../../utils/textSymbols';
 /**
  * Main symbol rendering function
@@ -112,7 +112,9 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
   const clue = readVertexSymbol(type);
   if (clue !== undefined) {
     const { x, y, size, color } = props;
-    const r = size * (typeof clue === 'number' ? 0.265 : 0.17);
+    const turns = turnCount(clue);
+    const number = typeof clue === 'number' ? clue : turns;
+    const r = size * (number === undefined ? 0.17 : 0.265);
     // The white backing keeps the glyph readable over a submitted answer.
     return <g transform={`translate(${x} ${y})`} data-vertex-clue={clue}>
       {clue === 'checker' ? <>
@@ -121,10 +123,14 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
         <rect x={-r} y={-r} width={r} height={r} fill={color} />
         <rect x={0} y={0} width={r} height={r} fill={color} />
       </> : <>
-        <circle r={r + 1.5} fill="white" />
-        <circle r={r} fill={clue === 'black' ? color : 'white'} stroke={color} strokeWidth={1.4} />
-        {typeof clue === 'number' && <text fill={color} textAnchor="middle" dominantBaseline="central"
-          fontFamily="Arial, sans-serif" fontSize={size * .43}>{clue}</text>}
+        {turns !== undefined ?
+          <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke={color} strokeWidth={1.2} /> :
+          <>
+            <circle r={r + 1.5} fill="white" />
+            <circle r={r} fill={clue === 'black' || clue === 'center' ? color : 'white'} stroke={color} strokeWidth={1.4} />
+          </>}
+        {number !== undefined && <text fill={color} textAnchor="middle" dominantBaseline="central"
+          fontFamily="Arial, sans-serif" fontSize={size * .43}>{number}</text>}
       </>}
     </g>;
   }
