@@ -21,6 +21,7 @@ import { isKakuroClueInput } from '../../../utils/kakuro';
  *   - cells >= 3000: 4 digits
  */
 
+import { Delete, Eraser } from 'lucide-react';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
@@ -43,6 +44,7 @@ import {
 type InputPanelMode = 'number' | 'alphabet' | 'hiragana' | 'custom';
 
 type NumberInputPanelProps = {
+  inline?: boolean;
   onLayoutChange?: (height: number) => void;
 };
 
@@ -54,7 +56,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = props => {
     ? <KakuroCluePanel {...props} /> : <NumericInputPanel {...props} />;
 };
 
-const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) => {
+const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, inline }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const [customInput, setCustomInput] = useState('');
@@ -214,7 +216,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
     if (!numberSelection) return;
 
     // If current value is '?' or null, replace with the new digit
-    const normalized = currentValue === '?' ? null : currentValue;
+    const normalized = inline
+      ? currentValue && /^[1-9]\d*$/.test(currentValue) ? currentValue : null
+      : currentValue === '?' ? null : currentValue;
     const nextValue = appendDigit(normalized, String(num), maxDigits);
     updateNumberValue(nextValue);
   };
@@ -265,7 +269,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
   const handleBackspace = () => {
     if (!numberSelection || !currentValue) return;
 
-    if (currentValue.length <= 1) {
+    if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
       // Remove entirely if only one character
       updateNumberValue('');
     } else {
@@ -345,6 +349,18 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) 
       setToolSettings({ numberInputMode: 'number' });
     }
   }, [isNonNumericDisabled, panelMode, setToolSettings]);
+
+  // The two layouts share selection resolution, editing and history. A rule
+  // board supplies its own special keys, such as ? and 1+, next to the pad.
+  if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex" role="group" aria-label={t('tool.number')}>
+    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(digit =>
+      <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled}
+        onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
+      aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
+    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
+      aria-label={t('action.clear')} title={t('action.clear')} onClick={handleClear}><Eraser size={15} /></button>
+  </div>;
 
   return (
     <div className="space-y-1" ref={panelRef}>
