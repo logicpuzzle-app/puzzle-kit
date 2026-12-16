@@ -6,7 +6,8 @@ import { NumberInputPanel } from '../components/panels/properties/NumberInputPan
 import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
 import { boundaryAppearance } from '../rule-kit/edgeClues';
-import { OutsideCount, VertexTools } from './VertexTools';
+import { PerimeterTools } from './PerimeterTools';
+import { VertexTools } from './VertexTools';
 import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -158,7 +159,7 @@ function ClueTools({ session }: Props) {
     </button>)}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.clusterSize && <GroupQuota session={session} />}
-    {plan.outside && <OutsideCount session={session} />}
+    {plan.outside && <PerimeterTools session={session} />}
     {number && plan.ring && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
