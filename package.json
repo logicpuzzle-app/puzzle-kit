@@ -45,6 +45,7 @@
     "build:npgen-wasm": "node scripts/build-npgen-wasm.mjs",
     "build": "tsc -b && vite build",
     "build:lib": "tsc -p tsconfig.lib.json",
+    "check:rule-kit": "node scripts/check-rule-library.mjs && tsc --noEmit --strict --allowJs --checkJs --types node --target ES2023 --module NodeNext scripts/check-rule-library.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
