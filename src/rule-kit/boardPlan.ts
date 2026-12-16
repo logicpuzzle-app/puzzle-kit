@@ -1,4 +1,5 @@
-import { ringFormat, ringValues, type RingFormat } from './ringPlan.js';
+import type { RingFormat } from '../constraints/helpers/runValues.js';
+import { ringFormat, ringValues } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -123,11 +124,11 @@ export function clueText(clue: number | string) {
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
   return plan.numberClues === 'white' &&
-    (plan.ring ? !!ringValues(value) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
+    (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
-  if (plan.ring) return !!ringValues(value);
+  if (plan.ring) return !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);

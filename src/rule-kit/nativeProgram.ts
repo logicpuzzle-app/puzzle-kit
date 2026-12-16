@@ -13,6 +13,7 @@ import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/h
 import { lineLayout } from './lineSlots';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
+import { readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
 import { validateBoardInput } from './boardInput';
@@ -84,6 +85,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (tools.has('clone-arrow')) {
     if (!plan?.areaArrow) throw Error('Unsupported area arrow tools');
     for (const clue of Object.values(problem.numbers)) mark(clue.cellId, areaArrowKey(clue));
+  } else if (plan?.ring) {
+    // Board input has been restricted to unique, centered cell labels.
+    for (const [id, label] of labels) {
+      const values = requireBoard(readRingInput(label, plan.ring));
+      mark(id, 'seq:' + values.join(','));
+    }
   } else if (tools.has('ring-runs')) {
     for (const [id, run] of requireBoard(ringClues(b, labels, problem))) mark(id, 'seq:' + run.join(','));
   } else if (tools.has('arrow-number')) {
