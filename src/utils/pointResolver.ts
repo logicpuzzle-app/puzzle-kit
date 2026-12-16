@@ -116,18 +116,34 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
 }
 
 export function resolveVertex(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): TargetResult | null {
-  const { grid, useTopology, topology } = ctx;
-  const threshold = options.maxDistance ?? grid.cellSize * 0.6;
+  if (!isPointInBounds(point, ctx)) return null;
+  return nearestVertex(point, ctx, options.maxDistance);
+}
 
-  if (!isPointInBounds(point, ctx)) {
-    return null;
+// Vertex clues straddle the frame, including its outside half. Limit the
+// snap to the mark, even inside the board. Other tools keep their old bounds.
+export function resolveVertexClue(point: Point, ctx: ResolveContext): TargetResult | null {
+  if (ctx.useTopology && !ctx.topology) return null;
+  const radius = ctx.grid.cellSize * 0.35;
+  if (!(radius > 0) || ![point.x, point.y, radius].every(Number.isFinite)) return null;
+  const result = nearestVertex(point, ctx, radius);
+  if (result && ctx.useTopology && ctx.topology) {
+    if (ctx.topology.vertices.get(result.id)?.id !== result.id) return null;
+    for (const [id, v] of ctx.topology.vertices) {
+      if (id !== result.id && distance(point, v.position) <= result.distance) return null;
+    }
   }
+  return result;
+}
 
+function nearestVertex(point: Point, ctx: ResolveContext, maxDistance?: number): TargetResult | null {
+  const { grid, useTopology, topology } = ctx;
+  const threshold = maxDistance ?? grid.cellSize * 0.6;
   if (useTopology && topology) {
     const vertex = findNearestVertexInTopology(topology, point);
     if (!vertex) return null;
     const dist = distance(point, vertex.position);
-    if (options.maxDistance !== undefined && dist > threshold) return null;
+    if (maxDistance !== undefined && dist > threshold) return null;
     return {
       id: vertex.id,
       type: 'vertex',

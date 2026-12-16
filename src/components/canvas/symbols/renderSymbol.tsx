@@ -1,3 +1,4 @@
+import { readVertexSymbol } from '../../../utils/vertexClueSymbols';
 import { getTextSymbolValue } from '../../../utils/textSymbols';
 /**
  * Main symbol rendering function
@@ -108,6 +109,25 @@ const renderAnimalSymbol = (
 export const renderSymbol = (type: string, props: SymbolProps): React.ReactElement | null => {
   if (isCornerSymbol(type)) return <CornerSymbol type={type} {...props} />;
   if (isBattleshipSymbol(type)) return <BattleshipSymbol type={type} {...props} />;
+  const clue = readVertexSymbol(type);
+  if (clue !== undefined) {
+    const { x, y, size, color } = props;
+    const r = size * (typeof clue === 'number' ? 0.265 : 0.17);
+    // The white backing keeps the glyph readable over a submitted answer.
+    return <g transform={`translate(${x} ${y})`} data-vertex-clue={clue}>
+      {clue === 'checker' ? <>
+        <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke="white" strokeWidth={4} />
+        <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke={color} strokeWidth={1.25} />
+        <rect x={-r} y={-r} width={r} height={r} fill={color} />
+        <rect x={0} y={0} width={r} height={r} fill={color} />
+      </> : <>
+        <circle r={r + 1.5} fill="white" />
+        <circle r={r} fill={clue === 'black' ? color : 'white'} stroke={color} strokeWidth={1.4} />
+        {typeof clue === 'number' && <text fill={color} textAnchor="middle" dominantBaseline="central"
+          fontFamily="Arial, sans-serif" fontSize={size * .43}>{clue}</text>}
+      </>}
+    </g>;
+  }
   // Handle text symbols (format: text-{type}:{value})
   if (type.startsWith('text-') && type.includes(':')) {
     const text = getTextSymbolValue(type);

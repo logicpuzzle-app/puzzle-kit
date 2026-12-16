@@ -1,3 +1,5 @@
+import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
+import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { clueText, fixedAppearance, fixedClue } from './shadingPlan';
 import { lattice, borders, pair } from '../constraints/helpers/lattice';
@@ -151,11 +153,13 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   store.getState().newPuzzle({ rows: sample?.h ?? 8, cols: sample?.w ?? 8, gridType: 'square' });
   const state = store.getState();
   state.setCurrentSchemaId(null);
+  if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
-  else if (fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
-  else state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
+  else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+  else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
+  else state.setSavedNormalToolSettings('problem', 'select', 'select');
   state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
   state.setActiveLayer('problem');
   if (sample) {
@@ -180,6 +184,22 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal', color: '#000000' });
       }
     }
+    if (sample.vertexClues) {
+      const keys = vertexRows(state.grid, state).flat();
+      sample.vertexClues.forEach((clue, slot) => {
+        if (clue === null) return;
+        const cellId = keys[slot];
+        if (cellId === undefined || !state.addSymbol({ layer: 'problem', cellId, pointType: 'vertex',
+          objectKey: vertexClueSlot, symbolType: vertexSymbol(clue), rotation: 0, size: 'large', color: '#000000' }))
+          throw Error('Unresolved sample vertex');
+      });
+    }
+    sample.outside?.forEach((value, slot) => {
+      if (value === null) return;
+      const col = slot < sample.w;
+      if (!state.setOutsideClue(col ? 'col' : 'row', col ? slot : slot - 2 * sample.w - sample.h, String(value)))
+        throw Error('Invalid sample perimeter clue');
+    });
     sample.cells.forEach((clue, slot) => {
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);

@@ -1,3 +1,4 @@
+import { getVertexIndexById } from '../../utils/gridUtils';
 import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
@@ -256,6 +257,18 @@ export function useElementToolHandler({
           removeSymbol(existingSymbol.id);
         }
         return;
+      }
+
+      if (symbolType === 'vertex-checker' && !existingSymbol) {
+        if (target.type !== 'vertex') return;
+        if (useTopology) {
+          if (topology?.vertices.get(target.id)?.adjacentCells.length !== 4) return;
+        } else {
+          const index = getVertexIndexById(target.id, grid);
+          if (!index) return;
+          const row = index.row - (grid.marginTop ?? 0), col = index.col - (grid.marginLeft ?? 0);
+          if (row <= 0 || row >= grid.rows || col <= 0 || col >= grid.cols) return;
+        }
       }
 
       // Helper: remove line at the same edge when adding peke

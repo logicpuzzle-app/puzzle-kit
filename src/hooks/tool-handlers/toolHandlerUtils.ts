@@ -1,3 +1,4 @@
+import { readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
 import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
 /**
  * Shared utilities for tool handlers
@@ -10,7 +11,7 @@ import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { getCellIndexById } from '../../utils/gridUtils';
 import { resolveBoardPoint } from '../../utils/lineReferences';
-import { resolveCell, resolveTarget, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
+import { resolveCell, resolveTarget, resolveVertexClue, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
 import { findNumberEntry } from '../../utils/numberEntries';
 
 // ============================================================================
@@ -121,7 +122,8 @@ export function resolveSymbolTarget(
   context: ResolveContext,
   options: ResolveOptions
 ) {
-  const target = resolveTarget(point, context, targetTypes, options);
+  const target = targetTypes.length === 1 && targetTypes[0] === 'vertex' && readVertexSymbol(symbolType) !== undefined
+    ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes, options);
   if (!target) return null;
   const metadata = getSymbolMetadata(symbolType);
   const objectKey = metadata.objectKey ?? symbolType;
@@ -305,6 +307,9 @@ export { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS };
  * Get metadata for a symbol type
  */
 export function getSymbolMetadata(symbolType: string): SymbolMetadata {
+  if (readVertexSymbol(symbolType) !== undefined) return {
+    type: symbolType, category: 'mark', objectKey: vertexClueSlot, singleDirection: false, multiDirection: false,
+  };
   // Check if single direction arrow
   if (SINGLE_DIRECTION_ARROWS.includes(symbolType)) {
     return {
