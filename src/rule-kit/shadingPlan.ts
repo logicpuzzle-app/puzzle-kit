@@ -1,3 +1,4 @@
+import { validClusterSize } from '../constraints/helpers/clusterSize';
 import type { VertexClue } from '../utils/vertexClueSymbols';
 import { isVertexTool, validOutside, validVertex, vertexTools } from './vertexClues';
 import type { Constraint } from './sets';
@@ -35,11 +36,14 @@ export interface CellSample {
   borders?: number[];
   vertexClues?: (VertexClue | null)[];
   outside?: (number | null)[];
+  clusterSize?: number;
 }
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export interface ShadingPlan {
+  answer: 'shade' | 'star';
+  clusterSize: boolean;
   number?: string;
   region: boolean;
   fixed: FixedClue[];
@@ -55,6 +59,10 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   const region = tools.includes('region');
   const fixed = tools.filter(fixedClue);
   const rules = constraints.flatMap(c => c.type === 'rule' ? [c.rule] : []);
+  const answer = constraints.find(c => c.type === 'action')?.action;
+  const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
+  if (answer !== 'shade' && answer !== 'star') return;
+  if (clusterSize && answer !== 'star') return;
   const vertices = vertexTools(tools, rules);
   const outside = tools.includes('outside-number-zero');
   if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
@@ -73,12 +81,12 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   if (constraints.some(c => {
     switch (c.type) {
       case 'tool': case 'rule': return false;
-      case 'action': return c.action !== 'shade';
+      case 'action': return c.action !== answer;
       case 'output': return c.layer !== 'shade';
       default: return true;
     }
   })) return;
-  const plan = { region, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan: ShadingPlan = { answer, clusterSize, region, fixed, vertices, outside, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -96,8 +104,9 @@ function validClue(plan: ShadingPlan, area: number, value: unknown) {
 
 function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells, borders, outside, vertexClues } = input as Partial<CellSample>;
+  const { h, w, cells, borders, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
+  if (plan.clusterSize) fields.add('clusterSize');
   if (plan.region) fields.add('borders');
   if (plan.vertices.length) fields.add('vertexClues');
   if (plan.outside) fields.add('outside');
@@ -106,6 +115,10 @@ function readSample(plan: ShadingPlan, input: unknown): CellSample | undefined {
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.clusterSize) {
+    if (clusterSize !== undefined && !validClusterSize(clusterSize)) return;
+    sample.clusterSize = clusterSize ?? 1;
+  }
   if (plan.region) {
     if (!Array.isArray(borders) || borders.length !== h * (w-1) + (h-1) * w ||
         !Array.from(borders).every(v => v === 0 || v === 1)) return;
@@ -134,6 +147,13 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
   if (plan.region) allowed.push('lines', 'walls', 'roomMap');
+  if (plan.clusterSize) {
+    allowed.push('ruleParameters');
+    const parameters = problem.ruleParameters;
+    if (parameters !== undefined && (!parameters || typeof parameters !== 'object' ||
+        Object.keys(parameters).some(k => k !== 'clusterSize') || !validClusterSize(parameters.clusterSize)))
+      throw Error('Invalid quota');
+  }
   if (plan.outside) allowed.push('rowClues', 'colClues');
   if (plan.vertices.length) allowed.push('symbols');
   if (plan.fixed.length) allowed.push('symbols', 'surfaces');

@@ -49,8 +49,8 @@ async function includeBoardSamples(directory) {
       (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
       isDeepStrictEqual(g.constraints, row.solver.constraints));
     if (matches.length !== 1 || !matches[0].sample) continue;
-    const { h, w, cells, borders, outside, vertexClues } = matches[0].sample;
-    row.boardSample = { h, w, cells, borders, outside, vertexClues };
+    const { h, w, cells, borders, outside, vertexClues, clusterSize } = matches[0].sample;
+    row.boardSample = { h, w, cells, borders, outside, vertexClues, clusterSize };
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
 }
