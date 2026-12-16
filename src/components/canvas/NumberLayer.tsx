@@ -5,6 +5,9 @@ import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gri
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
+import { usesRingClues } from '../../constraints/inputProfile';
+import { lattice } from '../../constraints/helpers/lattice';
+import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
   layer: LayerType;
@@ -41,9 +44,26 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
+    const ring = layer === 'problem' && usesRingClues(currentSchemaId);
+    const stored = ring && layerData.tapaClues ? storedRings(layerData) : null;
+    const hints: React.ReactElement[] = [];
+    if (stored?.size) {
+      const board = lattice({ grid, topology, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      for (const [id, entry] of stored) {
+        const cell = board?.cells.get(id);
+        if (!cell) continue;
+        const center = useTopology ? topology?.cells.get(id)?.center : getCellCenter(cell.row, cell.col, grid);
+        if (!center) continue;
+        const text = entry?.values?.join(',') ?? '!';
+        const size = cellSize * Math.min(0.5, 1.45 / text.length);
+        hints.push(<text key={id} x={center.x} y={center.y} fontSize={size}
+          fill={textColor(id, '#000000')}>{text}</text>);
+      }
+    }
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
+      if (num.position === 'center' && stored?.has(num.cellId)) return;
       if (isDirectionalNumber(num)) {
         return;
       }
@@ -51,9 +71,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       let corners: Point[];
 
       // In topology mode, use topology positions
-      if (useTopology && topology) {
-        const cell = topology.cells.get(num.cellId);
-        if (!cell) return;
+      if (useTopology) {
+        const cell = topology?.cells.get(num.cellId);
+        if (!topology || !cell || cell.id !== num.cellId) return;
 
         center = cell.center;
 
@@ -259,7 +279,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
     });
 
-    return elements;
+    return <>
+      {elements}
+      {hints.length > 0 && <g className="ring-hints" textAnchor="middle" dominantBaseline="central"
+        fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
+    </>;
   }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, textColor]);
 
   if (!isVisible) return null;

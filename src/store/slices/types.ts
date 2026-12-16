@@ -176,6 +176,7 @@ export interface ElementsSlice {
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
   setClusterSize: (size: number) => boolean;
+  setRingClue: (cellId: string, text: string) => boolean;
   setOutsideClue: (axis: 'row' | 'col', index: number, text: string) => boolean;
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;

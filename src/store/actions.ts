@@ -196,6 +196,12 @@ export interface SetRuleParametersAction {
   after: Pick<PuzzleState['problem'], 'ruleParameters'>;
 }
 
+export interface SetRingCluesAction {
+  type: 'SET_RING_CLUES';
+  before: Pick<PuzzleState['problem'], 'tapaClues'>;
+  after: Pick<PuzzleState['problem'], 'tapaClues'>;
+}
+
 export interface SetOutsideCluesAction {
   type: 'SET_OUTSIDE_CLUES';
   before: OutsideFields;
@@ -212,6 +218,7 @@ export type PuzzleAction =
   | EditLineGroupsAction
   | EditRoomBordersAction
   | SetKakuroCluesAction
+  | SetRingCluesAction
   | SetOutsideCluesAction
   | SetRuleParametersAction
   // Element operations
@@ -368,6 +375,8 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
       return { ...action, before: action.after, after: action.before };
     case 'SET_RULE_PARAMETERS':
       return { ...action, before: action.after, after: action.before };
+    case 'SET_RING_CLUES':
+      return { ...action, before: action.after, after: action.before };
     case 'SET_OUTSIDE_CLUES':
       return { ...action, before: action.after, after: action.before };
     case 'SET_KAKURO_CLUES':
@@ -459,6 +468,8 @@ export function getActionDescription(action: PuzzleAction): string {
   switch (action.type) {
     case 'SET_RULE_PARAMETERS':
       return 'Edit rule parameters';
+    case 'SET_RING_CLUES':
+      return 'Edit ring clue';
     case 'SET_OUTSIDE_CLUES':
       return 'Edit outside clues';
     case 'SET_KAKURO_CLUES':

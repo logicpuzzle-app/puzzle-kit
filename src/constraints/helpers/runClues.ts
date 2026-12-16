@@ -36,6 +36,19 @@ export function readRingClue(clue: TapaClue): Run[] | null {
   return parseRuns(parts, 'ring-runs', 8);
 }
 
+/** A null entry means this cell has more than one clue. Do not pick a winner. */
+export function storedRings(layer: PuzzleElements) {
+  const entries = new Map<string, { key: string; clue: TapaClue; values: Run[] | null } | null>();
+  for (const [key, clue] of Object.entries(layer.tapaClues ?? {})) {
+    if (!clue || typeof clue.cellId !== 'string') continue;
+    entries.set(clue.cellId, entries.has(clue.cellId) ? null : { key, clue, values: readRingClue(clue) });
+  }
+  if (entries.size) for (const n of Object.values(layer.numbers)) {
+    if (n.position === 'center' && entries.has(n.cellId)) entries.set(n.cellId, null);
+  }
+  return entries;
+}
+
 export function ringClues(b: Lattice, labels: Map<string, string>, layer: PuzzleElements) {
   const result = new Map<string, Run[]>();
   const add = (id: string, values: Run[] | null) => {
