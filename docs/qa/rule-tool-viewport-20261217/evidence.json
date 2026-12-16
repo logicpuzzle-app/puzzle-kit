@@ -1,0 +1,991 @@
+{
+  "issue": 357,
+  "viewport": {
+    "width": 390,
+    "height": 855
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "85a84540988304ced9cdcd66b8d54cc500506b02",
+    "route": "/rules?rule=rule-9914",
+    "sha256": "fe32bc87eee14fd1ee58bc613789464f9a3be2a62349e3051c19592810fcc2e9"
+  },
+  "after": {
+    "commit": "5ff1e30b670123c6fd5bc42ee0c328d10a3ff998",
+    "route": "/rules?rule=rule-9914",
+    "sha256": "5c7cca46d06c7390929d6101e3a72dc1ffd669f40e23a02ded452b0c90c1fe7d"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "toolViewport": [
+    {
+      "side": "before",
+      "width": 390,
+      "lang": "ja",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "fffde2748cd339f3ee7db2bdba7492afcbef4b11b4f8117289befe4c31a9a439",
+      "points": {
+        "initial": [
+          135,
+          431.5,
+          120,
+          80,
+          128
+        ],
+        "immediate": [
+          135,
+          431.5,
+          120,
+          80,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            431.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ]
+        ]
+      },
+      "shift": 37,
+      "left": 1,
+      "sha256": "fe32bc87eee14fd1ee58bc613789464f9a3be2a62349e3051c19592810fcc2e9"
+    },
+    {
+      "side": "before",
+      "width": 390,
+      "lang": "ja",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "045976bed279b7cb3c7037b916601e1928f4182ed19fe9ffccb68562480c596f",
+      "points": {
+        "initial": [
+          135,
+          411.5,
+          120,
+          120,
+          128
+        ],
+        "immediate": [
+          135,
+          411.5,
+          120,
+          120,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            411.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ]
+        ]
+      },
+      "shift": 37,
+      "left": 2,
+      "sha256": "ec8fd5af5798df64b27f678a9457157c91463d91841c9468d5648eb2ca231a11"
+    },
+    {
+      "side": "after",
+      "width": 390,
+      "lang": "ja",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "fffde2748cd339f3ee7db2bdba7492afcbef4b11b4f8117289befe4c31a9a439",
+      "points": {
+        "initial": [
+          135,
+          431.5,
+          120,
+          80,
+          128
+        ],
+        "immediate": [
+          135,
+          468.5,
+          120,
+          80,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "5c7cca46d06c7390929d6101e3a72dc1ffd669f40e23a02ded452b0c90c1fe7d"
+    },
+    {
+      "side": "after",
+      "width": 390,
+      "lang": "ja",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "045976bed279b7cb3c7037b916601e1928f4182ed19fe9ffccb68562480c596f",
+      "points": {
+        "initial": [
+          135,
+          411.5,
+          120,
+          120,
+          128
+        ],
+        "immediate": [
+          135,
+          448.5,
+          120,
+          120,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "11a36aeb8ffe075157f8a43939b717079f1c1f68b00121a0be8ef1f19e2a4cc6"
+    },
+    {
+      "side": "before",
+      "width": 390,
+      "lang": "en",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "c6620e8e1dcc842a68e70873d1b89c4bd9ba5ffbc2cb3ac0d4bd9c415223c23e",
+      "points": {
+        "initial": [
+          135,
+          431.5,
+          120,
+          80,
+          128
+        ],
+        "immediate": [
+          135,
+          431.5,
+          120,
+          80,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            431.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ]
+        ]
+      },
+      "shift": 37,
+      "left": 1,
+      "sha256": "0adba61ba998c788a6bed3646b4f8c66fa13563373ae9de376564ead440d9e46"
+    },
+    {
+      "side": "before",
+      "width": 390,
+      "lang": "en",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "b44a3ff285e7bf6a6588a70454cf06f0f20711a5a2ec7442fa560b9bb1240e18",
+      "points": {
+        "initial": [
+          135,
+          411.5,
+          120,
+          120,
+          128
+        ],
+        "immediate": [
+          135,
+          411.5,
+          120,
+          120,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            411.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ]
+        ]
+      },
+      "shift": 37,
+      "left": 2,
+      "sha256": "e63db922c540bb87460cddbf5f6dab0423e9cc0648ab75e5bb3f42a117f3f2fe"
+    },
+    {
+      "side": "after",
+      "width": 390,
+      "lang": "en",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "c6620e8e1dcc842a68e70873d1b89c4bd9ba5ffbc2cb3ac0d4bd9c415223c23e",
+      "points": {
+        "initial": [
+          135,
+          431.5,
+          120,
+          80,
+          128
+        ],
+        "immediate": [
+          135,
+          468.5,
+          120,
+          80,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ],
+          [
+            135,
+            468.5,
+            120,
+            80,
+            54
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "5c64405c31d323d4a1b865e290d973edb68fe35f78242e7ddf6d1de4e1a86203"
+    },
+    {
+      "side": "after",
+      "width": 390,
+      "lang": "en",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "b44a3ff285e7bf6a6588a70454cf06f0f20711a5a2ec7442fa560b9bb1240e18",
+      "points": {
+        "initial": [
+          135,
+          411.5,
+          120,
+          120,
+          128
+        ],
+        "immediate": [
+          135,
+          448.5,
+          120,
+          120,
+          54
+        ],
+        "frames": [
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ],
+          [
+            135,
+            448.5,
+            120,
+            120,
+            54
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "fbfef87a0abc62e43bc29eeb09184d99f0fad086d21db212d9d2b9148763a041"
+    },
+    {
+      "side": "before",
+      "width": 1220,
+      "lang": "ja",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "27c1df51bc84df606001ba3df2c3148be3e317115fd98d6d5813825286bd20bb",
+      "points": {
+        "initial": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "immediate": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "ac13ad4183534fab0dc544952f940213cff7589a93ae89e0495b8439f4c4f835"
+    },
+    {
+      "side": "before",
+      "width": 1220,
+      "lang": "ja",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "e959252953404f33b8032f8109fc09ff7c688a511e9aa442aa379b9a232dfd10",
+      "points": {
+        "initial": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "immediate": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "15a40ee7115691d31b1752598205f7eeb2a25005072a1480eaac1f02426e54b3"
+    },
+    {
+      "side": "after",
+      "width": 1220,
+      "lang": "ja",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "27c1df51bc84df606001ba3df2c3148be3e317115fd98d6d5813825286bd20bb",
+      "points": {
+        "initial": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "immediate": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "ac13ad4183534fab0dc544952f940213cff7589a93ae89e0495b8439f4c4f835"
+    },
+    {
+      "side": "after",
+      "width": 1220,
+      "lang": "ja",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "e959252953404f33b8032f8109fc09ff7c688a511e9aa442aa379b9a232dfd10",
+      "points": {
+        "initial": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "immediate": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "15a40ee7115691d31b1752598205f7eeb2a25005072a1480eaac1f02426e54b3"
+    },
+    {
+      "side": "before",
+      "width": 1220,
+      "lang": "en",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "e9766feb22a077f9f680a9147b081bd85d0be7cb274156bd6ff45bbfbf7cfa0f",
+      "points": {
+        "initial": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "immediate": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "7b30d0265b73984667effec5cbd3a1cd4a756f9041d1bf2273aabff8b831eb4a"
+    },
+    {
+      "side": "before",
+      "width": 1220,
+      "lang": "en",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "aff9e7eb4dad702574a7ba0b373f26b31e2a2047c0d594331ad466af96dd4bfe",
+      "points": {
+        "initial": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "immediate": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "77e3953a6f04b09ead862363f18f994e6b087f060f6604737e6c357720ebde44"
+    },
+    {
+      "side": "after",
+      "width": 1220,
+      "lang": "en",
+      "fixture": "shade-and-loop",
+      "route": "/rules?rule=rule-9914",
+      "start": "e9766feb22a077f9f680a9147b081bd85d0be7cb274156bd6ff45bbfbf7cfa0f",
+      "points": {
+        "initial": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "immediate": [
+          550,
+          466,
+          120,
+          80,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ],
+          [
+            550,
+            466,
+            120,
+            80,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 0,
+      "sha256": "7b30d0265b73984667effec5cbd3a1cd4a756f9041d1bf2273aabff8b831eb4a"
+    },
+    {
+      "side": "after",
+      "width": 1220,
+      "lang": "en",
+      "fixture": "room-shading-set",
+      "route": "/rules?rule=rule-9902",
+      "start": "aff9e7eb4dad702574a7ba0b373f26b31e2a2047c0d594331ad466af96dd4bfe",
+      "points": {
+        "initial": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "immediate": [
+          550,
+          446,
+          120,
+          120,
+          32
+        ],
+        "frames": [
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ],
+          [
+            550,
+            446,
+            120,
+            120,
+            32
+          ]
+        ]
+      },
+      "shift": 0,
+      "left": 2,
+      "sha256": "77e3953a6f04b09ead862363f18f994e6b087f060f6604737e6c357720ebde44"
+    }
+  ],
+  "examples": [
+    {
+      "file": "initial.png",
+      "title": "道具を選ぶ前の数字入力欄",
+      "sha256": "fffde2748cd339f3ee7db2bdba7492afcbef4b11b4f8117289befe4c31a9a439",
+      "commit": "5ff1e30b670123c6fd5bc42ee0c328d10a3ff998",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "edge.png",
+      "title": "部屋の境界に切り替えてなぞった結果",
+      "sha256": "11a36aeb8ffe075157f8a43939b717079f1c1f68b00121a0be8ef1f19e2a4cc6",
+      "commit": "5ff1e30b670123c6fd5bc42ee0c328d10a3ff998",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "desktop.png",
+      "title": "幅1,220pxの確認",
+      "sha256": "ac13ad4183534fab0dc544952f940213cff7589a93ae89e0495b8439f4c4f835",
+      "commit": "5ff1e30b670123c6fd5bc42ee0c328d10a3ff998",
+      "viewport": {
+        "width": 1220,
+        "height": 868
+      }
+    }
+  ]
+}
