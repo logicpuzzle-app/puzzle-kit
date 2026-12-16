@@ -1,6 +1,6 @@
 import type { ConstraintCatalog, ConstraintRule, ConstraintSchema } from '../constraints/types.js';
 import { ConstraintIndex, type Constraint, type Layer } from './sets.js';
-import { sameElement, type RuleDocument, type RuleGroup, type RuleValue } from './catalog.js';
+import { elementConstraints, sameElement, type RuleDocument, type RuleGroup, type RuleValue } from './catalog.js';
 
 export interface RuleHost {
   catalog: Pick<ConstraintCatalog, 'getSchema'> & { getProvider?: (pid: string) => string | undefined };
@@ -175,17 +175,6 @@ const individual = new Map<string, {
     tools: { region: 'akichi.rooms', 'area-total': 'akichi.room-number' } }],
 ]);
 
-const nativeSets = new ConstraintIndex<Preset>();
-for (const preset of presets) {
-  const entry = individual.get(preset[2]);
-  if (!entry?.operator) continue;
-  nativeSets.register([
-    ...Object.keys(entry.tools).map((tool): Constraint => ({ type: 'tool', tool })),
-    { type: 'output', layer: entry.layer },
-    { type: 'relation', operator: entry.operator },
-  ], preset);
-}
-
 function partitionLinks(pid: string, count: 'total' | 'largestWhite', symmetry?: 'symmetric' | 'optionalSymmetry'): Link[] {
   const links: Link[] = [
     ['actions', 'shade', pid + '.shading'],
@@ -218,6 +207,27 @@ const decomposed = new Map<string, Link[]>([
   ]],
 ]);
 
+function definitionsOf([, , pid, links]: Preset) {
+  return links ?? decomposed.get(pid);
+}
+
+const reviewedSets = new ConstraintIndex<Preset>();
+for (const preset of presets) {
+  const definitions = definitionsOf(preset);
+  if (definitions) {
+    const elements = definitions.map(([group, value]) => ({ group, value }));
+    reviewedSets.register(elementConstraints(elements), preset);
+    continue;
+  }
+  const entry = individual.get(preset[2]);
+  if (!entry?.operator) continue;
+  reviewedSets.register([
+    ...Object.keys(entry.tools).map((tool): Constraint => ({ type: 'tool', tool })),
+    { type: 'output', layer: entry.layer },
+    { type: 'relation', operator: entry.operator },
+  ], preset);
+}
+
 /** Inventory for the compatibility report only. Runtime resolution still
  * requires a complete match of the declared definition. */
 export function expectedMapping(recordId: string, genre: string | null) {
@@ -225,18 +235,19 @@ export function expectedMapping(recordId: string, genre: string | null) {
 }
 export function knownClueTools() {
   const tools = new Set<string>();
-  for (const [, , pid, definitions] of presets) {
-    for (const [group, tool, ...targets] of definitions ?? decomposed.get(pid) ?? []) {
+  for (const preset of presets) {
+    for (const [group, tool, ...targets] of definitionsOf(preset) ?? []) {
       if (group === 'tools' && typeof tool === 'string' && targets.length) tools.add(tool);
     }
-    for (const [tool, target] of Object.entries(individual.get(pid)?.tools ?? {})) if (target) tools.add(tool);
+    for (const [tool, target] of Object.entries(individual.get(preset[2])?.tools ?? {})) if (target) tools.add(tool);
   }
   return tools;
 }
 
 function reviewedPreset(doc: RuleDocument) {
-  if (doc.source === 'native' && doc.solver?.constraints) return nativeSets.resolve(doc.solver.constraints);
-  // Older descriptors have no operator. Element sets also check every link in bindSchema.
+  if (doc.solver?.constraints) return reviewedSets.resolve(doc.solver.constraints);
+  if (doc.source === 'elements') return reviewedSets.resolve(elementConstraints(doc.elements));
+  // Older native descriptors and text-only records have no complete set.
   return presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
 }
 
@@ -248,9 +259,7 @@ export interface RuleAdapters {
 export function createRuleAdapters(installed: RuleDocument[], host: RuleHost): RuleAdapters {
   const index = new ConstraintIndex<{ preset: Preset; definition: RuleDocument }>();
   for (const doc of installed) {
-    const preset = doc.id === 'custom' && doc.recordId
-      ? presets.find(([record, genre]) => record === doc.recordId && genre === null)
-      : reviewedPreset(doc);
+    const preset = reviewedPreset(doc);
     if (!preset || !doc.solver?.constraints || !bindPreset(doc, host, preset)) continue;
     index.register(doc.solver.constraints, { preset, definition: doc });
   }
@@ -273,7 +282,7 @@ export function resolveRule(doc: RuleDocument, host: RuleHost, adapters?: RuleAd
 function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBinding | null {
   const [, genre, pid, links] = preset;
   if (doc.source === 'elements') {
-    const definitions = links ?? decomposed.get(pid);
+    const definitions = definitionsOf(preset);
     return definitions ? bindSchema(host, pid, definitions, doc.elements) : null;
   }
   if (links || doc.source !== (genre ? 'native' : 'database')) return null;
@@ -289,8 +298,9 @@ function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBind
 /** Discover the local presets even when no snapshot is available. This
  * does not manufacture any database records or sentence references. */
 export function listRulePresets(host: RuleHost) {
-  return presets.flatMap(([recordId, id, pid, links]) => {
-    const binding = bindSchema(host, pid, links ?? []);
+  return presets.flatMap(preset => {
+    const [recordId, id, pid] = preset;
+    const binding = bindSchema(host, pid, definitionsOf(preset) ?? []);
     return binding ? [{ recordId, id, binding }] : [];
   });
 }

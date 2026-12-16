@@ -1,5 +1,5 @@
 import { readRuleVariants, type RuleVariant } from './variants.js';
-import { constraintSetKey, readConstraints, type Constraint, type RulePredicate } from './sets.js';
+import { constraintSetKey, readConstraints, type Constraint, type Layer, type RulePredicate } from './sets.js';
 
 /** The portable subset of puzzle-engine's rules.mjs JSON documents. */
 export type RuleLanguage = 'ja' | 'en';
@@ -111,11 +111,33 @@ function readRefs(value: unknown, byRef: Map<string, RuleElement>) {
   return value;
 }
 
-const actionLayers = new Map([
+const actionLayers = new Map<string, Layer>([
   ['shade', 'shade'], ['lamp', 'shade'], ['star', 'shade'], ['number', 'value'],
   ['cellLine', 'line'], ['cellValue', 'value'],
   ['cellLoop', 'line'], ['vertexLoop', 'vertexLine'], ['rectangles', 'border'],
 ]);
+
+/** Translate both preset links and catalog elements through the same action
+ * and output mapping. A clause's text and its position are document-local. */
+export function elementConstraints(elements: readonly Pick<RuleElement, 'group' | 'value'>[]): Constraint[] {
+  const result: Constraint[] = [];
+  for (const { group, value } of elements) {
+    if (group === 'rules') {
+      check(typeof value !== 'string', 'rule');
+      result.push({ type: 'rule', rule: value });
+      continue;
+    }
+    check(typeof value === 'string', 'element');
+    if (group === 'tools') {
+      result.push({ type: 'tool', tool: value });
+    } else {
+      const layer = actionLayers.get(value);
+      check(layer, 'actions.layers');
+      result.push({ type: 'action', action: value }, { type: 'output', layer });
+    }
+  }
+  return result;
+}
 
 function elementsOf(row: Record<string, unknown>, tools: string[], layers: string[]) {
   const set = row.ruleSet;
@@ -184,14 +206,7 @@ function readProgram(input: unknown, tools: string[], layers: string[], elements
   check(sameList(actualInputs.sort(), [...tools].sort()) && sameList(actualOutputs.sort(), [...layers].sort()),
     'constraints.interface');
   if (elements.length) {
-    const entries = elements.map(({ group, value }): Constraint => {
-      if (group === 'actions') return { type: 'action', action: String(value) };
-      if (group === 'tools') return { type: 'tool', tool: String(value) };
-      check(typeof value !== 'string', 'rule');
-      return { type: 'rule', rule: value };
-    });
-    const outputs = constraints.filter(c => c.type === 'output');
-    check(constraintSetKey(constraints) === constraintSetKey([...entries, ...outputs]), 'constraints.elements');
+    check(constraintSetKey(constraints) === constraintSetKey(elementConstraints(elements)), 'constraints.elements');
   }
   return constraints;
 }

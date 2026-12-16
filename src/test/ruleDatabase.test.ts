@@ -45,6 +45,8 @@ it('separates missing tools from missing solvers and definitions without a match
     .toEqual(['fillomino', 'hashikake', 'hitori', 'kakuro', 'nonogram', 'numlin', 'shikaku', 'simplegako', 'sudoku', 'tapa']);
   expect(gaps.filter(change => change.tool)).toEqual([]);
   for (const [pid, tool, expected] of [
+    ['ayeheya', 'area-total', 'ayeheya.room-number'],
+    ['ayeheya', 'region', 'ayeheya.rooms'],
     ['yajilin', 'unused', 'yajilin.arrow-number'],
     ['nurikabe', 'sea', 'nurikabe.island-numbers'],
     ['sudoku', 'region', 'sudoku.given-numbers'],
