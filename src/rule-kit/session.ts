@@ -158,6 +158,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.answer === 'star') store.setState({ workspaceCellAnswers: ['star-filled', 'cross'] });
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
+  if (plan.region) store.setState({ workspaceBorders: { problem: true } });
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
