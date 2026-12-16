@@ -1,5 +1,6 @@
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { isWritten } from '../constraints/helpers/writtenClues.js';
+import { backgroundTool } from './background.js';
 import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
@@ -66,6 +67,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === backgroundTool) return 'ruleDb.background';
+  if (tool === 'ring-runs' && plan?.ring === 'candidates') return 'ruleDb.candidateDigits';
   const rim = plan && perimeterReading(plan);
   if (tool === perimeterTool && rim) return 'ruleDb.rim.' + rim;
   if (tool === writtenTool && isWritten(plan?.ring)) return 'ruleDb.written.' + plan.ring;

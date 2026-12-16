@@ -40,7 +40,7 @@ function selectVertex(store: ProgramSession['store'], clue: VertexClue) {
 function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
   const { color, symbolType } = fixedAppearance(clue);
   const state = store.getState();
-  state.setToolSettings({ color, overrideSymbolType: symbolType, symbolGridPoints: ['cell'],
+  state.setToolSettings({ color, ...(state.workspaceBackground && { secondaryColor: color }), overrideSymbolType: symbolType, symbolGridPoints: ['cell'],
     surfaceTarget: 'cell', symbolRotation: 0, symbolSize: 'large' });
   if (symbolType) state.setTool('symbol-circle', 'symbol');
   else state.setTool('surface-fill', 'surface');
@@ -147,16 +147,17 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.region || plan.outlines) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t('ruleDb.tool.ring-runs')}
+    {plan.ring && (plan.region || plan.outlines || plan.background) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+      {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
     </button>}
     {plan.fixed.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t('ruleDb.tool.' + clue)}
+      {t(plan.background && clue === 'gray' ? 'ruleDb.background' : 'ruleDb.tool.' + clue)}
     </button>)}
+    {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.clusterSize && <GroupQuota session={session} />}
     {plan.outside && <PerimeterTools session={session} />}
