@@ -126,6 +126,7 @@ export class ActionExecutor {
     set: (fn: (state: PuzzleStateSlice) => Partial<PuzzleStateSlice>) => void
   ): PuzzleAction | null {
     switch (action.type) {
+      case 'SET_RING_CLUES':
       case 'SET_OUTSIDE_CLUES':
       case 'EDIT_ROOM_BORDERS':
         set(state => ({ puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } }));

@@ -1,9 +1,9 @@
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
-import { readRuns } from '../../constraints/helpers/runClues';
+import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
-import { givenShading, locksGivens, outsideKind, validAnswerNumber } from '../../constraints/inputProfile';
-import { isBlackSurface } from '../../constraints/helpers/lattice';
+import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
 import { findKakuroClue, isKakuroSum } from '../../utils/kakuro';
@@ -377,6 +377,42 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return true;
   },
 
+  setRingClue: (cellId, text) => {
+    const state = get();
+    if (!usesRingClues(state.currentSchemaId) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+    if (!board?.cells.has(cellId)) return false;
+    const values = readRuns(text, 'ring-runs', 8);
+    if (!values && text.trim()) return false;
+
+    const { problem } = state.puzzle;
+    const stored = storedRings(problem).get(cellId);
+    if (stored === null) return false;
+    if (stored) {
+      const { key, clue } = stored;
+      if (values && stored.values?.join(',') === values.join(',')) return true;
+      const next = { ...problem.tapaClues };
+      if (!values) delete next[key];
+      else if (clue.values === undefined) next[key] = { ...clue, value: values.join(',') };
+      else next[key] = { ...clue, values };
+      const action: PuzzleAction = { type: 'SET_RING_CLUES',
+        before: { tapaClues: problem.tapaClues }, after: { tapaClues: next } };
+      set(current => applyActionToState(current, action));
+      state.historyManager.addAction(action);
+      return true;
+    }
+
+    const existing = Object.values(problem.numbers).filter(n => n.cellId === cellId && n.position === 'center');
+    if (existing.length > 1) return false;
+    const [number] = existing;
+    if (!values) { if (number) state.removeNumber(number.id); return true; }
+    const value = values.join(',');
+    if (!number) return !!state.addNumber({ cellId, value, position: 'center', size: 'medium', layer: 'problem', color: '#000000' });
+    if (number.value !== value) state.updateNumber(number.id, value);
+    return true;
+  },
+
   setOutsideClue: (axis, index, text) => {
     const state = get();
     const kind = outsideKind(state.currentSchemaId) ?? (state.currentSchemaId === null ? state.workspaceOutside : undefined);
@@ -439,6 +475,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(get(), element.layer, element.cellId);
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
+    if (element.layer === 'problem' && element.position === 'center' && usesRingClues(get().currentSchemaId) &&
+        storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
       (fixedNumber(element.cellId) || !validAnswerNumber(get().currentSchemaId, element.value))) return '';
     const id = generateNumberId();
