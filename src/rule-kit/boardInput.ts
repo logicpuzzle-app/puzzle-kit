@@ -3,7 +3,7 @@ import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
 import type { PuzzleElements } from '../types/index.js';
 import { areaArrowKey } from './areaArrow.js';
-import { readRuns } from '../constraints/helpers/runClues.js';
+import { readRuns } from '../constraints/helpers/runValues.js';
 import { grayClueColor, type ProgramBoardPlan } from './boardPlan.js';
 import { isBoundaryClue } from './cluePlan.js';
 
