@@ -1,5 +1,6 @@
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { kakuroCellCorners } from '../../utils/kakuroGeometry';
+import { perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
 import { outsideClues } from '../../constraints/helpers/runClues';
 import { outsideKind } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -14,23 +15,26 @@ export function OutsideClueLayer() {
   const clues = outsideClues(puzzle.problem, kind ?? 'outside-runs', b.h, b.w);
   if (!clues) return null;
   return <g className="outside-clue-layer" pointerEvents="none" fill="#1a2637" fontFamily="Arial,sans-serif"
-    textAnchor="middle" dominantBaseline="central">
-    {(['row', 'column'] as const).flatMap(axis => Array.from(clues[axis], ([index, values]) => {
-      const horizontal = axis === 'row';
-      const leading = horizontal ? b.cell(index, 0) : b.cell(0, index);
-      if (!leading) return null;
-      const corners = kakuroCellCorners(state, leading.id);
+    textAnchor="middle">
+    {perimeterSides.flatMap(side => Array.from(clues.sides[side], ([index, values]) => {
+      const horizontal = sideAxis(side) === 'row';
+      const far = side === 'right' || side === 'bottom';
+      const cell = horizontal ? b.cell(index, far ? b.w - 1 : 0) : b.cell(far ? b.h - 1 : 0, index);
+      if (!cell) return null;
+      const corners = kakuroCellCorners(state, cell.id);
       if (!corners) return null;
-      const [a, c, , d] = corners;
-      const other = horizontal ? d : c;
-      const x = (a.x + other.x) / 2, y = (a.y + other.y) / 2;
-      const space = Math.max(10, grid.outerPadding + grid.cellSize * (horizontal ? b.left : b.top) - 4);
+      const [nw, ne, se, sw] = corners;
+      const [start, end] = horizontal ? (far ? [ne, se] : [nw, sw]) : (far ? [sw, se] : [nw, ne]);
+      const x = (start.x + end.x) / 2, y = (start.y + end.y) / 2;
+      const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
+      const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
       const parts = horizontal ? [values.join(' ')] : values.map(String);
       const size = Math.min(grid.cellSize * 0.38, horizontal ? space / (0.64 * parts[0].length) : space / (1.12 * parts.length));
       const width = horizontal ? Math.min(space, (0.64 * parts[0].length) * size) : Math.min(space, parts.length * size * 1.12);
-      return <g key={axis + index} data-clue-axis={axis} data-clue-index={index}>
-        {parts.map((part, i) => <text key={i} x={horizontal ? x - 3 - width/2 : x}
-          y={horizontal ? y : y - 3 - width + (i + 0.5) * size * 1.12} fontSize={size}>{part}</text>)}
+      const offset = (far ? 1 : -1) * (3 + width/2);
+      return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'} data-clue-side={side} data-clue-index={index}>
+        {parts.map((part, i) => <text key={i} dominantBaseline="central" x={horizontal ? x + offset : x}
+          y={horizontal ? y : y + offset - width/2 + (i + 0.5) * size * 1.12} fontSize={size}>{part}</text>)}
       </g>;
     }))}
   </g>;
