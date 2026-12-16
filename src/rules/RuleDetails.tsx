@@ -173,7 +173,9 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
             const label = tool ? t(tool === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool, tool) :
-              [t('ruleDb.ink'), t('ruleDb.whiteDot')].join(' / ');
+              constraint.type === 'action' && constraint.action === 'star' ?
+                [t('ruleDb.draw.star'), t('ruleDb.noStar')].join(' / ') :
+                [t('ruleDb.ink'), t('ruleDb.whiteDot')].join(' / ');
             const key = 'kit' + i;
             return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
               data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, memberRefs[i])}>

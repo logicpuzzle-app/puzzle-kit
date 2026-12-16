@@ -2,7 +2,7 @@ import { OutsideCount, VertexTools } from './VertexTools';
 import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Circle, Square } from 'lucide-react';
+import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
 import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/shadingPlan';
@@ -35,6 +35,27 @@ function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
     surfaceTarget: 'cell', symbolRotation: 0, symbolSize: 'large' });
   if (symbolType) state.setTool('symbol-circle', 'symbol');
   else state.setTool('surface-fill', 'surface');
+}
+
+function GroupQuota({ session }: Props) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const quota = useBoard(s => s.puzzle.problem.ruleParameters?.clusterSize ?? 1);
+  const editing = useBoard(s => s.activeLayer === 'problem');
+  if (!editing) return <span>{t('ruleDb.starQuota', { count: quota })}</span>;
+  return <label className="inline-flex items-center gap-1">{t('ruleDb.starSize')}
+    <select className="input-office" aria-label={t('ruleDb.starSize')} value={quota}
+      onChange={e => useBoard.getState().setClusterSize(Number(e.target.value))}>
+      {Array.from({ length: 144 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+    </select>
+  </label>;
+}
+
+function chooseStar(store: ProgramSession['store'], excluded: boolean) {
+  const state = store.getState();
+  state.setToolSettings({ color: '#000000', overrideSymbolType: excluded ? 'cross' : 'star-filled',
+    symbolGridPoints: ['cell'], symbolSize: excluded ? 'medium' : 'large', symbolRotation: 0 });
+  state.setTool(excluded ? 'symbol-cross' : 'symbol-star', 'symbol');
 }
 
 function ClueTools({ session }: Props) {
@@ -107,6 +128,7 @@ function ClueTools({ session }: Props) {
       {t('ruleDb.tool.' + clue)}
     </button>)}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
+    {plan.clusterSize && <GroupQuota session={session} />}
     {plan.outside && <OutsideCount session={session} />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
@@ -123,11 +145,14 @@ function AnswerTools({ session }: Props) {
   const [message, setMessage] = useState<Result>();
   const pending = useRef<AbortController | null>(null);
   // Follow Kit's shading palette so black borders remain visible over filled cells.
+  const stars = session.plan.answer === 'star';
   const ink = session.plan.region ? '#444444' : '#000000';
   useEffect(() => {
-    if (useBoard.getState().activeLayer === 'answer')
-      useBoard.getState().setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
-  }, [useBoard, ink]);
+    const state = useBoard.getState();
+    if (state.activeLayer !== 'answer') return;
+    if (stars) chooseStar(useBoard, state.toolSettings.currentTool === 'symbol-cross');
+    else state.setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
+  }, [useBoard, ink, stars]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
@@ -159,19 +184,29 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
-    <button type="button" className="btn-office" aria-pressed={current === 'surface-fill'} onClick={() => choose(false)}>
-      <Square size={13} fill="currentColor" />{t('ruleDb.ink')}
-    </button>
-    <button type="button" className="btn-office" aria-pressed={current === 'surface-dot'} onClick={() => choose(true)}>
-      <Circle size={7} fill="currentColor" />{t('ruleDb.whiteDot')}
-    </button>
+    {session.plan.clusterSize && <GroupQuota session={session} />}
+    {stars ? <>
+      <button type="button" className="btn-office" aria-pressed={current === 'symbol-star'} onClick={() => chooseStar(useBoard, false)}>
+        <Star size={14} fill="currentColor" />{t('ruleDb.draw.star')}
+      </button>
+      <button type="button" className="btn-office" aria-pressed={current === 'symbol-cross'} onClick={() => chooseStar(useBoard, true)}>
+        <X size={14} />{t('ruleDb.noStar')}
+      </button>
+    </> : <>
+      <button type="button" className="btn-office" aria-pressed={current === 'surface-fill'} onClick={() => choose(false)}>
+        <Square size={13} fill="currentColor" />{t('ruleDb.ink')}
+      </button>
+      <button type="button" className="btn-office" aria-pressed={current === 'surface-dot'} onClick={() => choose(true)}>
+        <Circle size={7} fill="currentColor" />{t('ruleDb.whiteDot')}
+      </button>
+    </>}
     <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>
       {t('ruleDb.partial')}
     </button>
     <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
-    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? 'blankWhite'))}</span>
+    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? (stars ? 'blankStar' : 'blankWhite')))}</span>
   </div>;
 }
 
