@@ -1,11 +1,13 @@
 import type { GridConfig, OutsideClue, PuzzleElements } from '../../types';
+import { isOutsideSymbol, outsidePositions, type OutsideSymbol } from './perimeter';
+import { readOutsideSymbol } from './outsideSymbol';
 import { outsideKind } from '../inputProfile';
 import { outsideClues, readRuns, type OutsideKind } from './runClues';
 
 interface Source {
   grid: GridConfig;
   currentSchemaId: string | null;
-  workspaceOutside?: OutsideKind;
+  workspaceOutside?: OutsideKind | OutsideSymbol;
 }
 
 /** A row/column clue is indexed relative to the playable area. A change to
@@ -27,7 +29,8 @@ export function resizeOutside(source: Source, problem: PuzzleElements, target: G
   ] as const) {
     const records = problem[field];
     if (!records) continue;
-    const fits = (clue: OutsideClue) => clue[axis]! < count && readRuns(clue.values.join(',') || '0', kind, length);
+    const fits = (clue: OutsideClue) => clue[axis]! < outsidePositions(kind, count) &&
+      (isOutsideSymbol(kind) ? readOutsideSymbol(kind, clue.text, length) : readRuns(clue.values.join(',') || '0', kind, length));
     const retained = Object.entries(records).filter(([, clue]) => fits(clue));
     const lost = Object.keys(records).length - retained.length;
     if (!lost) continue;

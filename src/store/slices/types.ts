@@ -333,7 +333,8 @@ export interface ConstraintSlice {
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
-  workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount;
+  workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
+    import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
   workspaceClusterSize?: boolean;
   // Current puzzle schema ID (null = no preset selected)

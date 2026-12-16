@@ -1,7 +1,8 @@
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput } from '../../constraints/helpers/runValues';
-import { allowedSides, leadingSide, sideAxis } from '../../constraints/helpers/perimeter';
+import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
+import { allowedSides, isOutsideSymbol, leadingSide, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
@@ -429,12 +430,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const { rows, cols, gridType } = state.grid;
     if (!kind || !allowedSides(kind).includes(side) || sideAxis(side) !== axis ||
         gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
-        !Number.isInteger(index) || index < 0 || index >= (axis === 'row' ? rows : cols)) return false;
-    const values = readRuns(text, kind, axis === 'row' ? cols : rows);
+        !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, axis === 'row' ? rows : cols)) return false;
+    const length = axis === 'row' ? cols : rows;
+    const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length) : null;
+    const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, length);
     if (!values && text.trim()) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
     const old = state.puzzle.problem[field];
-    const entries = Object.entries(old ?? {}).filter(([, clue]) => clue?.[axis] === index &&
+    // A single pivot can move to another column in one undoable edit.
+    const move = kind === 'balanced-counts' && !!symbol;
+    const entries = Object.entries(old ?? {}).filter(([, clue]) => (move || clue?.[axis] === index) &&
       (clue.side === undefined ? leadingSide(axis) : clue.side) === side);
     if (entries.length > 1) return false;
     if (!values && !entries.length) return true;
@@ -443,7 +448,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (key === undefined) {
       do { key = generateId(); } while (Object.hasOwn(updated, key));
     }
-    if (values) updated[key] = { [axis]: index, values, ...(side !== leadingSide(axis) && { side }) };
+    if (values) updated[key] = { [axis]: index, values, ...(symbol && { text: symbol }),
+      ...(side !== leadingSide(axis) && { side }) };
     else delete updated[key];
     const action: PuzzleAction = { type: 'SET_OUTSIDE_CLUES', before: { [field]: old }, after: { [field]: updated } };
     set(current => applyActionToState(current, action));
