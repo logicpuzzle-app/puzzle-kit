@@ -7,7 +7,7 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
-import { storedRings } from '../../constraints/helpers/runClues';
+import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
   layer: LayerType;
@@ -28,8 +28,17 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
+// Each group is inside the cell already resolved by the board renderer.
+const runOffsets = [
+  [],
+  [[0, 0]],
+  [[-0.2, -0.2], [0.2, 0.2]],
+  [[0, -0.22], [-0.22, 0.22], [0.22, 0.22]],
+  [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]],
+];
+
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId } = useCanvasRenderState();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -44,7 +53,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
-    const ring = layer === 'problem' && usesRingClues(currentSchemaId);
+    const collection = layer === 'problem' && currentSchemaId === null && workspaceRing;
+    const ring = collection || layer === 'problem' && usesRingClues(currentSchemaId);
     const stored = ring && layerData.tapaClues ? storedRings(layerData) : null;
     const hints: React.ReactElement[] = [];
     if (stored?.size) {
@@ -95,6 +105,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (collection && num.position === 'center') {
+        const values = readRuns(num.value, 'ring-runs', 8) ?? ['!'];
+        hints.push(<g key={num.id} aria-label={values.join(',')} fill={textColor(num.cellId, num.color)}
+          fontSize={cellSize * (values.length === 1 ? 0.56 : 0.42)}>
+          {runOffsets[values.length].map(([dx, dy], i) =>
+            <text key={i} x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{values[i]}</text>)}
+        </g>);
+        return;
       }
       const fontSize = getFontSize(num.size, cellSize);
 
@@ -284,7 +303,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle" dominantBaseline="central"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
     </>;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, textColor]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, textColor]);
 
   if (!isVisible) return null;
 

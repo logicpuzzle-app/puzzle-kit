@@ -7,6 +7,7 @@ import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '.
 import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import type { RuleRow } from './database';
+import { CollectionExample, type OpenExample } from './CollectionExample';
 import { RuleChangeSummary } from './RuleChanges';
 import type { BoardMode } from './RuleWorkspace';
 
@@ -18,6 +19,7 @@ interface DetailProps {
   lang: RuleLanguage;
   onOpen: (mode: BoardMode, example?: boolean) => void;
   onProgram: (start: ProgramStart) => void;
+  onExample: OpenExample;
 }
 
 function elementName({ value }: RuleElement) {
@@ -32,7 +34,8 @@ function EngineLink({ url, children }: { url: string; children: ReactNode }) {
   </a>;
 }
 
-export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProgram }: DetailProps) {
+export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProgram, onExample }: DetailProps) {
+  const [number, setNumber] = useState(1);
   const { t } = useTranslation();
   const { doc, binding, program } = row;
   const set = program && { name: title, constraints: program.constraints };
@@ -112,6 +115,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
         <button type="button" className="btn-office" onClick={() => onOpen('play')}>
           <Play size={15} aria-hidden />{t('ruleDb.play')}
         </button>
+        {row.board?.ring && program?.collection && program.examples.base > 0 &&
+          <CollectionExample program={program} number={number} select={setNumber} open={onExample} />}
         {example && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
           {t('ruleDb.example')}
         </button>}
@@ -186,7 +191,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             </button>;
           })}
           <h4>{t('ruleDb.validation')}<span>{t('ruleDb.partial')} / {t('ruleDb.submit')}</span></h4>
-          <h4>{t('ruleDb.analyzer')}<span>rule-engine</span></h4>
+          <h4>{t('ruleDb.analyzer')}<span>{row.board.ring ? 'rule-tapa' : 'rule-engine'}</span></h4>
         </section>}
         {binding && schema && <section className="rule-section" data-source="kit">
           <h3>{t('ruleDb.kitRules')}</h3>

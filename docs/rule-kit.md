@@ -7,10 +7,14 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
 | Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
-| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed engine can solve all 24 presets and each additional set supported by the Kit board. The embedded workspace handles analysis for the remaining programs. |
+| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed Engine can solve all 24 presets. Each additional board sends its constraint set to its installed solver. The embedded workspace handles analysis for the remaining programs. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
 Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a numbered example. During editing, select a cell, enter runs such as `1,2` and apply the clue. A white clue cannot be shaded. The original embedded editor and player are also available.
+
+On square boards with a single `ring-runs` input and a shade output, Kit can handle `ringRuns` with `whiteClues` directly. It asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. A branch with additional tools or another geometry keeps the embedded controls.
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
 

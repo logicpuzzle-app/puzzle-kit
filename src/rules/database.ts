@@ -47,7 +47,7 @@ export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 
 
 function installedBoard(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {
   const preset = resolveRule(doc, puzzleKitHost, runtime.adapters);
-  const canRun = runtimeFamily(program.constraints) === 'engine' && !!nativeShape(program.constraints);
+  const canRun = (runtimeFamily(program.constraints) === 'engine' || !!program.board?.ring) && !!nativeShape(program.constraints);
   const binding = preset && canRun ? { ...preset, solver: 'rule-engine' as const, solverChecked: true } : preset;
   const board = !binding && canRun ? program.board : undefined;
   const changes = board ? [] : ruleKitChanges(doc.key, doc.id, binding, doc, true);

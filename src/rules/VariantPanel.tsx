@@ -9,6 +9,7 @@ import {
 import { searchable, type RuleRow } from './database';
 import type { ProgramStart } from './ProgramWorkspace';
 import type { useVariantTrees } from './useVariantTrees';
+import { CollectionExample } from './CollectionExample';
 import { VariantForm } from './VariantForm';
 import { databaseUrl } from './useVariantPreview';
 import { variantParents } from './variantStore';
@@ -20,7 +21,7 @@ interface Props {
   title: (row: RuleRow) => string;
   visit: (key: string, branch?: string) => void;
   start: (program: ProgramStart) => void;
-  startBoard: (program: InstalledProgram) => void;
+  startBoard: (program: InstalledProgram, number?: number) => void;
 }
 
 function ancestry(nodes: RuleVariant[], id?: string) {
@@ -69,6 +70,8 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const installed = !readOnly && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
   const direct = installed && program && selected && example && target?.board
     ? branchProgram(program, selected, example) : undefined;
+  const collection = installed && selected?.target && !selected.constraints && !selected.examples &&
+    target?.board?.ring && program?.collection && program.examples.base > 0;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
@@ -236,6 +239,8 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
                   className="select-office" value={example} onChange={e => setNumber(Number(e.target.value))}>
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
+                {collection && program && example && <CollectionExample inTree key={selected.id}
+                  program={program} number={example} select={setNumber} open={startBoard} />}
                 {direct && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>

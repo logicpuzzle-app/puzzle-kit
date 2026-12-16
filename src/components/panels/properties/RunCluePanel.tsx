@@ -41,7 +41,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [onLayoutChange]);
-  const ring = usesRingClues(s.currentSchemaId);
+  const ring = s.currentSchemaId === null && !!s.workspaceRing || usesRingClues(s.currentSchemaId);
   const kind = outsideKind(s.currentSchemaId);
   if (!ring && !kind) return null;
   const board = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' });

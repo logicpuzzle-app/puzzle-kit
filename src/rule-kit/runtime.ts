@@ -74,8 +74,8 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
       throw Error('Invalid rule data (runtime.provider)');
     // parseRuleCatalog validates these exact records without reordering them.
     // Never read a board preview from a file selected in the database view.
-    const board = family === 'engine' && doc.source === 'elements'
-      ? boardPlan(constraints, doc.examples.base > 0 ? records[index].boardSample : undefined) : undefined;
+    const preview = family === 'engine' && doc.examples.base > 0 ? records[index].boardSample : undefined;
+    const board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];
     if (operator !== undefined) {

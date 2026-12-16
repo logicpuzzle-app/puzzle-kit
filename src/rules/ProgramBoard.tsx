@@ -1,3 +1,4 @@
+import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { clueLabel } from '../rule-kit/answerControls';
 import { drawingTools } from '../rule-kit/manual';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
@@ -122,7 +123,7 @@ function ClueTools({ session }: Props) {
   const hint = chosen ? 'ruleDb.pickFixed' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
-    number ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
+    number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
     plan.vertices.length ? plan.vertices.includes('checker') ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
     {plan.typedEdges && boundaryClues.map(clue =>
@@ -148,6 +149,7 @@ function ClueTools({ session }: Props) {
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.clusterSize && <GroupQuota session={session} />}
     {plan.outside && <OutsideCount session={session} />}
+    {number && plan.ring && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}

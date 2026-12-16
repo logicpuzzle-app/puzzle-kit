@@ -262,6 +262,8 @@ export const en = {
   'ruleDb.cancelBranch': 'Cancel',
   'ruleDb.branchSaveHelp': 'Save a named set in the constraint editor to select it here.',
   'ruleDb.branchSet': '{{count}} constraints',
+  'ruleDb.exampleLoading': 'Loading example…',
+  'ruleDb.exampleError': 'Unable to open this example. Check the number and try again.',
   'ruleDb.branchBoard': 'Open in Kit',
   'ruleDb.branchNumbers': 'Example numbers (optional, comma-separated)',
   'ruleDb.branchReturn': 'Tree for {{name}}',

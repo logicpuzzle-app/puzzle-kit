@@ -15,6 +15,7 @@ interface NumberInputFlagOptions {
   currentInputMode: string | null;
   currentSchemaId: string | null;
   showConstraintLayer: boolean;
+  ring?: boolean;
   tool: string;
   isPaintSchema: boolean;
 }
@@ -24,10 +25,11 @@ export function getNumberInputFlags({
   currentInputMode,
   currentSchemaId,
   showConstraintLayer,
+  ring,
   tool,
   isPaintSchema,
 }: NumberInputFlagOptions): NumberInputFlags {
-  if (!editableLayer || usesCluePanel(tool, editableLayer, currentSchemaId, showConstraintLayer)) {
+  if (!editableLayer || usesCluePanel(tool, editableLayer, currentSchemaId, showConstraintLayer, ring)) {
     return { isNumberTool: false, isConstraintNumberInput: false, allowNonNumeric: false };
   }
 

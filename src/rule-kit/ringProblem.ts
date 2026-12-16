@@ -1,0 +1,58 @@
+import { boardPlan, type CellSample } from './boardPlan';
+import { ringValues } from './ringPlan';
+import type { ProgramProblem } from './nativeProgram';
+import type { InstalledProgram } from './runtime';
+import { constraintSetKey, type Constraint } from './sets';
+
+const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc']);
+const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
+const validSize = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 50;
+
+/** Only the installed worker can supply the collection key. It is a file
+ * component, never derived from a document ID, title or variant number. */
+export function exampleFile(program: InstalledProgram, description: unknown) {
+  const d = description as Record<string, unknown> | null;
+  if (!program.collection || !program.board?.ring || !d || 'error' in d || d.id !== program.doc.id ||
+      typeof d.key !== 'string' || !/^[a-z0-9_-]+$/.test(d.key) || d.modes !== 'shade' ||
+      !empty(d.shapes) || d.paintClues !== false || d.composite !== false ||
+      !Array.isArray(d.constraints) || constraintSetKey(d.constraints) !== constraintSetKey(program.constraints))
+    throw Error('Incompatible rule collection');
+  return '/rule-tapa/data/' + d.key + '.json';
+}
+
+/** Convert numbered slots in the provider's file to the common rectangular
+ * sample. Only createProgramSession resolves the sample onto a Kit board. */
+export function ringSample(input: unknown): CellSample {
+  if (!input || typeof input !== 'object' || Object.keys(input).some(k => !sampleFields.has(k)))
+    throw Error('Unexpected puzzle fields');
+  const { topo, size, h, w, clues, items, params, m, pc } = input as Record<string, unknown>;
+  if (topo !== 'square' || m !== 'shade' || !validSize(h) || !validSize(w) || size !== h ||
+      (pc !== undefined && pc !== false) || !empty(items) || !empty(params) || !Array.isArray(clues))
+    throw Error('Unexpected puzzle format');
+  const cells = Array<string | null>(h * w).fill(null);
+  for (const entry of clues) {
+    if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
+    const [slot, values] = entry;
+    if (!Number.isInteger(slot) || cells[slot] !== null || !Array.isArray(values) ||
+        !Array.from(values).every(v => Number.isInteger(v) && v >= -1 && v <= 8))
+      throw Error('Invalid or conflicting ring clue');
+    const mark = 'seq:' + values.map(n => n === -1 ? '?' : n).join(',');
+    if (!ringValues(mark)) throw Error('Invalid ring clue');
+    cells[slot] = mark;
+  }
+  return { h, w, cells };
+}
+
+export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramProblem) {
+  const plan = boardPlan(constraints, puzzle);
+  if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
+  const { h, w, cells } = plan.sample;
+  const clues: [number, number[]][] = [];
+  cells.forEach((value, slot) => {
+    if (value === null) return;
+    const numbers = ringValues(value);
+    if (!numbers) throw Error('Invalid ring token');
+    clues.push([slot, numbers.map(n => n === '?' ? -1 : n)]);
+  });
+  return { topo: 'square', size: h, h, w, m: 'shade', clues, items: [], params: [] };
+}
