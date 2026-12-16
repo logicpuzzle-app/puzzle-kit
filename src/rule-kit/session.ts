@@ -163,8 +163,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.region || controls.edges) {
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
-  const locksNumbers = plan.areaArrow || plan.answer === 'number' || (plan.answer === 'path' && plan.path === 'line');
-  if (locksNumbers || plan.fixed.length) store.setState({ workspaceFixedClues: locksNumbers ? 'all' : 'marks' });
+  if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');

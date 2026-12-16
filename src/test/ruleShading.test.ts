@@ -82,9 +82,66 @@ it('isolates examples and drafts and rejects extra, overlapping or out-of-range 
   const original = Object.values(view.problem.numbers)[0];
   const duplicate = { ...view.problem, numbers: { ...view.problem.numbers, copy: { ...original, id: 'copy' } } };
   expect(() => prepareRuleBoard(constraints, view.grid, duplicate)).toThrow();
-  store.getState().addNumber({ ...cell, layer: 'answer', cellId: clue.cellId, value: '8' });
-  expect(verify).toThrow();
+  const extra = { ...cell, layer: 'answer' as const, cellId: clue.cellId, value: '8' };
+  expect(store.getState().addNumber(extra)).toBe('');
+  const answer = { ...start.puzzle.answer, numbers: { invalid: { ...extra, id: 'invalid' } } };
+  expect(() => programRequest(constraints, { ...start, puzzle: { ...start.puzzle, answer } }, 'judge')).toThrow();
   expect(programRequest(constraints, example().getState(), 'judge').puzzle).toEqual(sample);
+});
+
+it.each([0, 8, 'question', 'one-plus', 'gray'])('protects %s in a white-clue set and rejects contradictory results', value => {
+  const cs = [...constraints, { type: 'tool', tool: 'one-plus' } as const, { type: 'tool', tool: 'gray' } as const].reverse();
+  const board = boardPlan(cs, { h: 1, w: 2, cells: [null, value] });
+  const store = createProgramSession({ ...installed, constraints: cs, board }, 'Changed name', true).store;
+  const state = store.getState();
+  const [clue] = [...Object.values(state.puzzle.problem.numbers), ...Object.values(state.puzzle.problem.surfaces)];
+  const mark = { layer: 'answer', color: '#000', cellId: clue.cellId } as const;
+  expect(state.addSurface(mark)).toBe('');
+  expect(state.addSurface({ ...mark, displayMode: 'dot' })).toBe('');
+  expect(state.canUndo()).toBe(false);
+  const view = solverBoard(state);
+  const { result } = prepareRuleBoard(cs, view.grid, view.problem);
+  expect(result({ status: 'unique', facts: { shade: [1, 0] } }).status).toBe('solved');
+  expect(() => result({ status: 'unique', facts: { shade: [1, 1] } })).toThrow('Shaded white clue');
+  expect(() => result({ status: 'multiple', facts: { shade: [null, 1] } })).toThrow('Shaded white clue');
+  // Already contradictory player data must still reach the checker unchanged.
+  const answer = { ...state.puzzle.answer, surfaces: { old: { id: 'old', ...mark } } };
+  const imported = { ...state, puzzle: { ...state.puzzle, answer } };
+  expect(programRequest(cs, imported, 'check').state.shade).toEqual([null, 1]);
+  expect(programRequest(cs, imported, 'judge').state.shade).toEqual([0, 1]);
+});
+
+it('restores the covered answer including its original identity in one undo', () => {
+  const store = example();
+  const state = store.getState();
+  const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+  const cellId = board!.cell(0, 0)!.id;
+  const mark = { cellId, layer: 'answer', color: '#000' } as const;
+  const id = state.addSurface(mark);
+  expect(id).not.toBe('');
+  const next = state.addNumber({ ...cell, cellId, value: '?' });
+  expect(next).not.toBe('');
+  expect(store.getState().puzzle.answer.surfaces).toEqual({});
+  expect(state.addSurface(mark)).toBe('');
+  state.undo();
+  expect(store.getState().puzzle.answer.surfaces).toEqual({ [id]: { ...mark, id } });
+  expect(store.getState().puzzle.problem.numbers[next]).toBeUndefined();
+  state.redo();
+  expect(store.getState().puzzle.answer.surfaces).toEqual({});
+  expect(store.getState().puzzle.problem.numbers[next]).toMatchObject({ id: next, cellId, value: '?' });
+});
+
+it('allows a number to be shaded with the same tools when whiteClues is absent', () => {
+  const cs = constraints.filter(c => c.type !== 'rule' || c.rule.type !== 'whiteClues');
+  const board = boardPlan(cs, sample);
+  const store = createProgramSession({ ...installed, constraints: cs, board }, 'Same tools', true).store;
+  const state = store.getState();
+  const [{ cellId }] = Object.values(state.puzzle.problem.numbers);
+  expect(state.addSurface({ cellId, layer: 'answer', color: '#000' })).not.toBe('');
+  expect(programRequest(cs, store.getState(), 'check').state.shade![4]).toBe(1);
+  const view = solverBoard(state);
+  const { result } = prepareRuleBoard(cs, view.grid, view.problem);
+  expect(Object.values(result({ status: 'unique', facts: { shade: Array(9).fill(1) } }).answer!.surfaces)).toHaveLength(9);
 });
 
 it('uses the current board and kind when a cell, vertex and edge share a key', () => {

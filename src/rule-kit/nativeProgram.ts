@@ -12,7 +12,7 @@ import type { LitsEdge } from '../constraints/helpers/litsBorders';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { fixedShade, grayClueColor, boardPlan, validateBoardInput } from './boardPlan';
+import { fixedShade, grayClueColor, boardPlan, requiresWhiteClue, validateBoardInput } from './boardPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -200,6 +200,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
         if (layer === 'value' && limits && (n < 1 || n > limits[i] ||
             puzzle.cells[i] !== null && n !== puzzle.cells[i])) throw Error('Invalid digit in solution');
         if (!n) continue;
+        if (layer === 'shade' && plan && requiresWhiteClue(plan, puzzle.cells[i])) throw Error('Shaded white clue');
         const key = keys[i];
         if (layer === 'line') {
           for (const segment of routes[i]) line(requireBoard(edges.between.get(pair(...segment))), n, segment);
