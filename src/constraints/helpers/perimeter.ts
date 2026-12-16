@@ -1,0 +1,48 @@
+// The exchange format numbers the sides clockwise. Indexes within a
+// side are always left-to-right or top-to-bottom, even on the far sides.
+export const perimeterSides = ['top', 'right', 'bottom', 'left'] as const;
+export type PerimeterSide = typeof perimeterSides[number];
+export type PerimeterAxis = 'row' | 'col';
+const leading = ['top', 'left'] as const;
+const readings = {
+  'shortest-run': { sides: leading, min: 1 },
+  'run-sums': { sides: leading, min: 0 },
+  'visible-runs': { sides: perimeterSides, min: 0 },
+} as const;
+export type RunCount = keyof typeof readings;
+export type OutsideCount = RunCount | 'outside-number-zero';
+export const isRunCount = (kind: unknown): kind is RunCount =>
+  typeof kind === 'string' && Object.hasOwn(readings, kind);
+export const isOutsideCount = (kind: unknown): kind is OutsideCount =>
+  kind === 'outside-number-zero' || isRunCount(kind);
+
+export function allowedSides(kind: unknown): readonly PerimeterSide[] {
+  return isRunCount(kind) ? readings[kind].sides : leading;
+}
+
+export function outsideMinimum(kind: OutsideCount) {
+  return isRunCount(kind) ? readings[kind].min : 0;
+}
+
+export const leadingSide = (axis: PerimeterAxis) => axis === 'row' ? 'left' : 'top';
+export const sideAxis = (side: PerimeterSide) => side === 'top' || side === 'bottom' ? 'col' : 'row';
+
+export function edgeRange(h: number, w: number, side: PerimeterSide) {
+  const row = sideAxis(side) === 'row';
+  const start = side === 'top' ? 0 : side === 'right' ? w : side === 'bottom' ? w + h : 2*w + h;
+  return { start, count: row ? h : w, length: row ? w : h };
+}
+
+export function outsideSlot(h: number, w: number, side: PerimeterSide, index: number) {
+  if (!perimeterSides.includes(side)) return;
+  const { start, count } = edgeRange(h, w, side);
+  if (Number.isInteger(index) && index >= 0 && index < count) return start + index;
+}
+
+export function readOutsideSlot(h: number, w: number, slot: number) {
+  if (!Number.isInteger(slot)) return;
+  for (const side of perimeterSides) {
+    const { start, count, length } = edgeRange(h, w, side);
+    if (slot >= start && slot < start + count) return { side, index: slot - start, length };
+  }
+}
