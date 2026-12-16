@@ -147,7 +147,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0, boundaries = 0, arrows = 0, digits = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -164,7 +164,12 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const cellId = board!.cell(0, 0)!.id;
     const changedAnswer = structuredClone(answer);
-    if (program.board.answer === 'star') {
+    if (program.board.answer === 'number') {
+      const [placed] = Object.values(answer.numbers);
+      expect(placed, name).toBeDefined();
+      delete changedAnswer.numbers[placed.id];
+      digits++;
+    } else if (program.board.answer === 'star') {
       const mark = Object.values(answer.symbols).find(s => s.cellId === cellId);
       if (mark) delete changedAnswer.symbols[mark.id];
       else changedAnswer.symbols.added = { id: 'added', cellId, layer: 'answer', pointType: 'cell',
@@ -190,5 +195,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(stars).toBeGreaterThanOrEqual(1);
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
-  expect(count).toBeGreaterThanOrEqual(39);
+  expect(digits).toBeGreaterThanOrEqual(1);
+  expect(count).toBeGreaterThanOrEqual(40);
 }, 120000);

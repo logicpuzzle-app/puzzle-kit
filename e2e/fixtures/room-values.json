@@ -1,0 +1,138 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-room-values",
+      "recordId": "rule-9909",
+      "name": "部屋の数字",
+      "enName": "Digits in rooms",
+      "source": "elements",
+      "ja": ["太線で区切られた部屋のマスの数をＮとして、その部屋の各マスに１からＮまでの数字を１つずつ入れます。", "１つの部屋に同じ数字を２回以上入れてはいけません。"],
+      "en": ["In a room of N cells bounded by thick lines, enter a number from 1 to N in each cell.", "Numbers cannot repeat in a room."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0", "/tools/0", "/tools/1", "/rules/0"],
+          "ja": "太線で区切られた部屋のマスの数をＮとして、その部屋の各マスに１からＮまでの数字を１つずつ入れます。",
+          "en": "In a room of N cells bounded by thick lines, enter a number from 1 to N in each cell."
+        },
+        {
+          "number": 2,
+          "refs": ["/rules/1"],
+          "ja": "１つの部屋に同じ数字を２回以上入れてはいけません。",
+          "en": "Numbers cannot repeat in a room."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "number",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "number",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "region",
+          "numbers": [1]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "numberRange",
+            "max": "roomSize"
+          },
+          "numbers": [1]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "allDifferent",
+            "groups": ["room"]
+          },
+          "numbers": [2]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["number"],
+        "tools": ["number", "region"],
+        "rules": [
+          {
+            "type": "numberRange",
+            "max": "roomSize"
+          },
+          {
+            "type": "allDifferent",
+            "groups": ["room"]
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["number", "region"]
+      },
+      "player": {
+        "layers": ["value"]
+      },
+      "solver": {
+        "genre": "example-room-values",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "value"
+          },
+          {
+            "type": "action",
+            "action": "number"
+          },
+          {
+            "type": "tool",
+            "tool": "number"
+          },
+          {
+            "type": "tool",
+            "tool": "region"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "numberRange",
+              "max": "roomSize"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "allDifferent",
+              "groups": ["room"]
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1", "/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1", "/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": [1, null, null, 1],
+        "borders": [0, 0, 1, 1]
+      }
+    }
+  ]
+}
