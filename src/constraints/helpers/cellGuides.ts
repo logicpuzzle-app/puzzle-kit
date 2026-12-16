@@ -1,5 +1,5 @@
 import { cellGroupSlots } from './cellGroupSlots.js';
-import type { SpecialElement } from '../../types';
+import type { SpecialElement } from '../../types/index.js';
 
 export type Guide = 'thermo' | 'path';
 export const guideSizes = Object.freeze([6, 8, 10]);
