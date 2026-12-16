@@ -52,6 +52,7 @@ export type ProgramBoardPlan = AnswerPlan & {
   clusterSize: boolean;
   number?: string;
   numeric?: NumberSpec;
+  numberClues?: 'white' | 'fixed';
   region: boolean;
   typedEdges: boolean;
   areaArrow: boolean;
@@ -81,12 +82,15 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const areaArrow = tools.includes('clone-arrow');
   if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
   if (areaArrow && (answer !== 'shade' || !tools.includes('region') || numbers.length || fixed.length)) return;
+  const whiteClues = rules.some(r => r.type === 'whiteClues');
+  const locksNumbers = areaArrow || answer === 'number' || (answer === 'path' && solution.path === 'line');
+  const numberClues = answer === 'shade' && whiteClues ? 'white' : locksNumbers ? 'fixed' : undefined;
   const vertices = vertexTools(tools, rules);
   const outside = tools.includes('outside-number-zero');
   if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
   if (fixed.some(mark => {
     if (mark === 'unused') return solution.answer !== 'path' || solution.path !== 'line';
-    if (mark === 'gray') return !rules.some(r => r.type === 'whiteClues');
+    if (mark === 'gray') return !whiteClues;
     if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
     return !rules.some(r => r.type === 'givenColors');
   })) return;
@@ -98,12 +102,17 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const range = ranges.get(numbers[0]);
   const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
   const plan: ProgramBoardPlan = { ...solution, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
-    number: numbers[0], marks, numeric };
+    number: numbers[0], marks, numeric, numberClues };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
 export function clueText(clue: number | string) {
   return typeof clue === 'number' ? String(clue) : tokens.get(clue);
+}
+
+export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
+  return plan.numberClues === 'white' &&
+    (typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
