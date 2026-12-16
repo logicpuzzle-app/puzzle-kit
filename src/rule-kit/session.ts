@@ -225,7 +225,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
       if (plan.ring) {
-        const values = ringValues(clue);
+        const values = ringValues(clue, plan.ring);
         if (!values || !state.setRingClue(cell.id, values.join(','))) throw Error('Invalid sample ring');
         return;
       }

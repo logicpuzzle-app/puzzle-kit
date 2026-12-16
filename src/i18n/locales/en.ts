@@ -291,6 +291,7 @@ export const en = {
   'ruleDb.closePreview': 'Close preview',
   'ruleDb.openDatabase': 'Open in rules database',
   'ruleDb.invalidClue': 'Check the numbers and their order.',
+  'ruleDb.clueEntries': 'Numbers or symbols, separated by commas',
   'ruleDb.ringClue': 'Shaded runs around this cell',
   'ruleDb.externalRuns.row': 'Clues for row {{n}}',
   'ruleDb.externalRuns.col': 'Clues for column {{n}}',

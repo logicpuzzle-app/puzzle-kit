@@ -1,4 +1,5 @@
 import { boardPlan, type CellSample } from './boardPlan';
+import type { RingFormat } from '../constraints/helpers/runValues';
 import { ringValues } from './ringPlan';
 import type { ProgramProblem } from './nativeProgram';
 import type { InstalledProgram } from './runtime';
@@ -22,7 +23,7 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
 
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
-export function ringSample(input: unknown): CellSample {
+export function ringSample(input: unknown, format: RingFormat = 'runs'): CellSample {
   if (!input || typeof input !== 'object' || Object.keys(input).some(k => !sampleFields.has(k)))
     throw Error('Unexpected puzzle fields');
   const { topo, size, h, w, clues, items, params, m, pc } = input as Record<string, unknown>;
@@ -34,10 +35,10 @@ export function ringSample(input: unknown): CellSample {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
     if (!Number.isInteger(slot) || cells[slot] !== null || !Array.isArray(values) ||
-        !Array.from(values).every(v => Number.isInteger(v) && v >= -1 && v <= 8))
+        !Array.from(values).every(v => Number.isInteger(v) && v >= -2 && v <= 127))
       throw Error('Invalid or conflicting ring clue');
-    const mark = 'seq:' + values.map(n => n === -1 ? '?' : n).join(',');
-    if (!ringValues(mark)) throw Error('Invalid ring clue');
+    const mark = 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
+    if (!ringValues(mark, format)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
   return { h, w, cells };
@@ -46,13 +47,14 @@ export function ringSample(input: unknown): CellSample {
 export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramProblem) {
   const plan = boardPlan(constraints, puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
+  const { ring } = plan;
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   cells.forEach((value, slot) => {
     if (value === null) return;
-    const numbers = ringValues(value);
+    const numbers = ringValues(value, ring);
     if (!numbers) throw Error('Invalid ring token');
-    clues.push([slot, numbers.map(n => n === '?' ? -1 : n)]);
+    clues.push([slot, numbers.map(n => n === '?' ? -1 : n === '+' ? -2 : n)]);
   });
   return { topo: 'square', size: h, h, w, m: 'shade', clues, items: [], params: [] };
 }

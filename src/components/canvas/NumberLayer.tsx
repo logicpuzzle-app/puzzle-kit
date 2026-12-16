@@ -7,7 +7,8 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
-import { readRuns, storedRings } from '../../constraints/helpers/runClues';
+import { readRingInput } from '../../constraints/helpers/runValues';
+import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
   layer: LayerType;
@@ -36,6 +37,13 @@ const runOffsets = [
   [[0, -0.22], [-0.22, 0.22], [0.22, 0.22]],
   [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]],
 ];
+
+function hintPosition(count: number, i: number) {
+  if (count <= 4) return runOffsets[count][i];
+  const row = Math.floor(i / 3);
+  const columns = Math.min(3, count - row * 3);
+  return [(i % 3 - (columns - 1) / 2) * 0.31, (row - (Math.ceil(count / 3) - 1) / 2) * 0.31];
+}
 
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing } = useCanvasRenderState();
@@ -107,11 +115,16 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         corners = getCellCorners(index.row, index.col, grid);
       }
       if (collection && num.position === 'center') {
-        const values = readRuns(num.value, 'ring-runs', 8) ?? ['!'];
+        const values = readRingInput(num.value, collection) ?? ['!'];
+        const digits = Math.max(...values.map(v => String(v).length));
+        const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
+          values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
         hints.push(<g key={num.id} aria-label={values.join(',')} fill={textColor(num.cellId, num.color)}
-          fontSize={cellSize * (values.length === 1 ? 0.56 : 0.42)}>
-          {runOffsets[values.length].map(([dx, dy], i) =>
-            <text key={i} x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{values[i]}</text>)}
+          fontSize={cellSize * size}>
+          {values.map((value, i) => {
+            const [dx, dy] = hintPosition(values.length, i);
+            return <text key={i} x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
+          })}
         </g>);
         return;
       }

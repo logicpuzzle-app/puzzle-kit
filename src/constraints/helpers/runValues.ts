@@ -1,4 +1,23 @@
 export type Run = number | '?';
+export type RingFormat = 'runs' | 'digits';
+export type RingValue = Run | '+';
+
+/** A custom reading transforms each entry. It may represent a whole brick
+ * length, a letter count or a symbol, so the ordinary run budget is invalid.
+ * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
+export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | null {
+  if (format === 'runs') return readRuns(raw, 'ring-runs', 8);
+  const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
+  if (parts.length > 8) return null;
+  const values: RingValue[] = [];
+  for (const part of parts) {
+    if (part === '?' || part === '+') values.push(part);
+    else if (/^\d{1,3}$/.test(part) && Number(part) <= 127) values.push(Number(part));
+    else return null;
+  }
+  return values;
+}
+
 export type OutsideKind = 'outside-runs' | 'outside-sum' | 'outside-number-zero';
 
 export function readRuns(raw: string, kind: OutsideKind | 'ring-runs', length: number): Run[] | null {

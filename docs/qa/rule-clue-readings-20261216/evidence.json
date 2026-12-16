@@ -1,0 +1,479 @@
+{
+  "issue": 319,
+  "viewport": {
+    "width": 1280,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "e950d7b609c08407f9277eb91bd2d4f924f34940",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-briquet",
+    "sha256": "ef287f6ee5bccace48139be18f83fb10d870b41977bf8846936fd90ac5ff5199"
+  },
+  "after": {
+    "commit": "4de4d434d47e4c1f4a329830a7dc7811d4666be7",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-briquet",
+    "sha256": "edd7cd0ad64225635348f16e840b44674f1465ffd3ff3e4ce029655a34cecab6"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "911bf06f099d112947ba7b60ef3e703e22f855a1952ce371f5c6bd643b31f181",
+        "star-counts": "ff7b044b6ddbe6e36066c9ac794e6aa6d7aa94ab059ec0792cf7780e1fd4204f",
+        "room-values": "545ca1ca231d1ef8ae44f02cea0366a157b46d0e7514e056d5cb4eb363532ef2",
+        "shade-and-loop": "b53bd4f5c44fe3be0fb5d8e73cd89207e0fa62a76711c93cc7ebed524e21637a"
+      }
+    }
+  ],
+  "rings": {
+    "tested": 3200,
+    "posts": 16000,
+    "reports": [
+      {
+        "width": 1280,
+        "height": 920,
+        "entries": [
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-briquet",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "ef287f6ee5bccace48139be18f83fb10d870b41977bf8846936fd90ac5ff5199",
+              "board": "51da095f9e6f998682d2195d03fa30460a0144e0d4ba060be75c6925da5e18b6"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "edd7cd0ad64225635348f16e840b44674f1465ffd3ff3e4ce029655a34cecab6",
+              "board": "df6c7e263015c1168ba430783a6a9a8dc7cd752a8a38cc75a32d48cbe9a60039",
+              "solved": "b1caeaaf856fabc5446aa7a13de4a162818086f2ab15bdd2b272ad1252b079a9"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "74077c51abcc1355ea5a71575752762c44104fb56ef64b884bd8236195250119",
+              "board": "ccb924abb304cf11a82d359e9e004a0ad306c40422b0ec02f434e9c44d81836f",
+              "solved": "71b6ad8c54c2e85281d3c6b401632fb54c640b239f53668d4fa4045cf21c94ec"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-neanderthal",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "3d081d35121d25c4fd2e6881ef7e4d230d03c29654f89f9bbdc5a5d828fd61ec",
+              "board": "9ae6d5a5d4690d244c9ed21d1290073a5f64fb2e18b1395249e30995a6b17cdc"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "35d1567df22a2dd09adba24b0a6a5276fcfda4762391311a2c21fd1355dfa7eb",
+              "board": "53e12fef6fdeaab95b296ac198d2f3b49101bcb20f467b55ad134b518dce1807",
+              "solved": "b4d69b819378f9226927d431a829eca2027867b0c02004cbe65e70b71edc3432"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "cdff43f2497cc6749e927e1ac7df7d008901e071a32d0982c9a4970520539a75",
+              "board": "0dee6bfd184cec04473d71fa979bf7d3bde5771c94f5c9ba89fa84edd165aec3",
+              "solved": "b8ba23d3c6cc74086eab1207abf8473267a461dadc4a9db8fb36ffb0f4d5f795"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-question",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "3b71d2c7f10bb605e95a054f512330d42cc6e2a5c52c57995fab3e9e9bf748bb",
+              "board": "c708c73dfbc5b2182212227d293bace43e71bf279a4c47810da6b917a3221714"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "b46c08cf14701bcac2de7b8346c45b7dd62774439ea6555876e8f04f70eee87b",
+              "board": "6b7ff0cd9d156896f4253c6d2f68502b96f9f707ca6da083c54b1a4567c994c6",
+              "solved": "04f5fae4dd5f190d21adfcc0aa07ec790a578499311543d6fff2ebdc266f134e"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "3c31f1d0c66689e92fc7a690e6e89e5a535570af717b35eadc1185a20560ea55",
+              "board": "804f8021d3e71a7c7aa5c4257a2efca417e9365ec7af8818cde759374ca95892",
+              "solved": "d73dcfdab66ee8eacdfb02296a8f9e4699df095fe17eef2beff7a23135d2efb7"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-wordic",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "8258da6c47e8742f2cbc1a584dd16a9e022a780a0c640c54822e2403d9a3fcc5",
+              "board": "22703fdd647d06ed00706f98c61502409d89fe2184894bf80c4e962745f71096"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "cf31f5ff8da0436664302cc0f78e0c81d7d59c6f2ae115057e5f7b4f7fa7462f",
+              "board": "57257d5371fbef248383ef840fed3db83c25f4648c91ccbb8c83e9b1c3900e97",
+              "solved": "f1d485056574949a42018098e16a9ae5dfd5552ece4e3025d950d3ea9703fb2d"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "1edb91eac93b93242870099c715d48e7ee49b4aca1f7fd82b513bd62e4cc2b1d",
+              "board": "d8c6f6cfb0c9c9cfc64c5d366ce7c7bc36179ed230a168257d93b71678be9756",
+              "solved": "4f4dab2465c35b35808d9fde7198a18b505edf128f11f171e177b07580cd983a"
+            }
+          }
+        ]
+      },
+      {
+        "width": 390,
+        "height": 855,
+        "entries": [
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-briquet",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "73cb074326ba1919abc544883920816168386347970b535ca2a89bc7a574bbd0",
+              "board": "a731f75418a128fa97d545ed946a470cf57b27d80aff118be22349e5b5ac2f65"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "62df998b8a5a7bc8c1b08a75606af7920fa42e60564d51a1e537cdbd486fe2a2",
+              "board": "7461277b1f6cd00222ac4bba0f21966841cee42cc3f59c4523336622f777994a",
+              "solved": "779a0cb9cef03a8d08c5c1589dda292a9ee531a7b9be23fd74e471a96453cbb5"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "a5db9ec7e2d99c166368f2c07266786f54b6911a50fe572d8dde6c8a0fdbd27f",
+              "board": "d7eb081fc3621392c2f0eb03c47762ae9c6c16b9422a7985aae4cc62d0a83ed6",
+              "solved": "305bb0ad47baa484c7464b15febec9b95e316d9e635e022876bf1d7de52d7ac2"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-neanderthal",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "edbf1beb4f7c840cd19debda8743d4cab13a79225bfbdf40324ac9d1ba5da3e7",
+              "board": "7d9e48bd322d2f70a306751bb8504fae2e80e3d8b09f9c8f1006a6a31d419ebd"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "b237d8e8ec6fe203d3d3ba630bdba967f7b13dd256332c4a126ecfefa3353511",
+              "board": "d5ffb7154d0fcd50c75e10aeb9753970f4bb42acbfd5be6fa67913d01d6d31ef",
+              "solved": "883ca43914bb6241df8fc069c622ad12883c534799443238a7183101320a5c23"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "aae317f8c684a651416d74ef06e57838127c1cdc0ccfd910111ca02658a8bdef",
+              "board": "f26f3a041d5fc33682c8097430ee51d8d6d6fdeed449cd3ccafd9af8252a250a",
+              "solved": "1128a0747fef36c22fc5c6b49468fb6ab2ff52d0436e9786f7fb56079652ada5"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-question",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "7d23558c0b5ab4e2c21bda20b966685a0907eb913c0c0935da1af643032068c4",
+              "board": "231282de23403fd56059f6b40d083bedfcad9c8c15ebda86c6bfd1b880403eba"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "6b67ed59f5961d8a78cd809ebc204447c75b69eacd7cc958bbec9d87778571a7",
+              "board": "863c57b3496976a8eb5623376fc2eec1b877570fb8800c0c0a464bb02d95308c",
+              "solved": "49b0a851ea4f9c3cc41dedc64d756f25cd5da6caec85baeaa0c23c1443889fcd"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "e9e4e28f6c0f231183fefd0cd6d2117331bce51653d3ecb18a646ac6ab0833d0",
+              "board": "a0672df06f40a7c80a02bd4266d0e3c0549eaf381f08ee73208c132c580da795",
+              "solved": "0bc34e3525ad5c311b6d7a3f0e4afbafade8e5f49bea27d0341a6e6597fa63be"
+            }
+          },
+          {
+            "example": 1,
+            "route": "/rules/?rule=rule-0026&branch=rv-tapa-wordic",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "571beb233c6e71020496cf2f3263bb251f918e97b15f4a6c57f41923e495d20a",
+              "board": "bfad3d916b134e1370b1cfeb13285e9d43122b68b4e98e76961e39f08292d572"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "835f8c6513678c6b6bbdfb91ca760f63dc3882f75fc4185b9fd6d20e43d03b0a",
+              "board": "987cec143b45c11626edd80c01a9d635f702254e07497c7f8b29d6b69ee74d9e",
+              "solved": "ac7e422c5560df465ab4ab4698862ea5d94db764275e33c4a2ae85d9b8ac10ae"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "95890ab37e9504e540cbcba7704020e9af8eb9b0b968b65feae77e6f85cd760e",
+              "board": "2c97028b187a1da4af2f045263852df56d2d9afa9611837dbf2f9cfe5ec7ea6d",
+              "solved": "8240b35b9ff9957fd211013f50ebcf0b54044f98a2b78d62e222829913e00f1e"
+            }
+          }
+        ]
+      }
+    ],
+    "rows": [
+      [
+        "tapa-tapa",
+        "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      ],
+      [
+        "tapa-knappdaneben",
+        "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      ],
+      [
+        "tapa-pata",
+        "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      ],
+      [
+        "tapa-elimination",
+        "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      ],
+      [
+        "tapa-question",
+        "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      ],
+      [
+        "tapa-rotator",
+        "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      ],
+      [
+        "tapa-islands",
+        "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      ],
+      [
+        "tapa-magic",
+        "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      ],
+      [
+        "tapa-withborders",
+        "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      ],
+      [
+        "tapa-trimino",
+        "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      ],
+      [
+        "tapa-blackandwhite",
+        "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      ],
+      [
+        "tapa-restoration",
+        "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      ],
+      [
+        "tapa-peers",
+        "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      ],
+      [
+        "tapa-difference",
+        "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      ],
+      [
+        "tapa-1-n",
+        "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      ],
+      [
+        "tapa-line",
+        "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      ],
+      [
+        "tapa-totalfalse",
+        "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      ],
+      [
+        "tapa-nosquares",
+        "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      ],
+      [
+        "tapa-dissected",
+        "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      ],
+      [
+        "tapa-meiosis",
+        "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      ],
+      [
+        "tapa-notalone",
+        "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      ],
+      [
+        "tapa-wordic",
+        "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      ],
+      [
+        "tapa-domino",
+        "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      ],
+      [
+        "tapa-clones",
+        "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      ],
+      [
+        "tapa-diagneighbors",
+        "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      ],
+      [
+        "tapa-briquet",
+        "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      ],
+      [
+        "tapa-antiknight",
+        "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      ],
+      [
+        "tapa-neanderthal",
+        "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      ],
+      [
+        "tapa-noislands",
+        "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      ],
+      [
+        "tapa-lits",
+        "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      ],
+      [
+        "tapa-diagonal",
+        "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      ],
+      [
+        "tapa-lonely",
+        "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      ]
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のスマホ幅",
+      "sha256": "73cb074326ba1919abc544883920816168386347970b535ca2a89bc7a574bbd0",
+      "commit": "e950d7b609c08407f9277eb91bd2d4f924f34940",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のスマホ幅",
+      "sha256": "62df998b8a5a7bc8c1b08a75606af7920fa42e60564d51a1e537cdbd486fe2a2",
+      "commit": "4de4d434d47e4c1f4a329830a7dc7811d4666be7",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

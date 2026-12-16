@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import { readRingInput } from '../constraints/helpers/runValues';
 import { puzzleKitHost } from '../rule-kit/host';
 import { boardPlan } from '../rule-kit/boardPlan';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
@@ -59,6 +60,61 @@ it('selects the direct board by the input vocabulary and keeps other collections
   expect(boardPlan([...constraints, { type: 'tool', tool: 'number' }])).toBeUndefined();
   expect(boardPlan(constraints.map(c => c.type === 'rule' && c.rule.type === 'tapaBoard' ?
     { ...c, rule: { ...c.rule, grid: 'hex' } } : c))).toBeUndefined();
+});
+
+const custom = constraints.map(c => c.type === 'rule' && c.rule.type === 'ringRuns'
+  ? { ...c, rule: { type: 'readClue', operator: 'test-reading' } } : c);
+
+it('recognizes a single named reading with white clues irrespective of order or title', () => {
+  expect(boardPlan(custom)?.ring).toBe('digits');
+  expect(boardPlan([...custom].reverse())?.ring).toBe('digits');
+  for (const operator of ['', ' ', 1, true, ['test']]) {
+    expect(boardPlan(custom.map(c => c.type === 'rule' && c.rule.type === 'readClue'
+      ? { ...c, rule: { ...c.rule, operator } } : c))).toBeUndefined();
+  }
+  expect(boardPlan([...custom, { type: 'rule', rule: { type: 'ringRuns' } }])).toBeUndefined();
+  expect(boardPlan(custom.map(c => c.type === 'rule' && c.rule.type === 'readClue'
+    ? { ...c, rule: { ...c.rule, extra: true } } : c))).toBeUndefined();
+});
+
+it('separates multi-digit clues from compact runs and respects the provider limits', () => {
+  expect(readRingInput('11', 'runs')).toEqual([1, 1]);
+  expect(readRingInput('１１', 'digits')).toEqual([11]);
+  expect(readRingInput('１、１ ？, ＋', 'digits')).toEqual([1, 1, '?', '+']);
+  expect(readRingInput('0 1,2,003,4 ? + 127', 'digits')).toEqual([0, 1, 2, 3, 4, '?', '+', 127]);
+  for (const raw of ['', '1,', ',1', '128', '1000', '-1', '2.1', '1+', '??', '0 1 2 3 4 5 6 7 8'])
+    expect(readRingInput(raw, 'digits')).toBeNull();
+  for (const raw of ['11,5', '0,1', '+']) expect(readRingInput(raw, 'runs')).toBeNull();
+  for (const values of [[128], [-3], [1.2], ['+'], [], Array(9).fill(1)])
+    expect(() => ringSample({ ...puzzle, clues: [[0, values]] }, 'digits')).toThrow();
+  for (const mark of ['seq:01', 'seq:1 1', 'seq:1,+,', 'seq:-2', 'seq:128', 'seq:'])
+    expect(() => ringProblem(custom, { ...sample, cells: [mark, null, null, null] })).toThrow();
+});
+
+it('round-trips digit groups, symbols and edits without weakening ordinary run checks', () => {
+  const external = { ...puzzle, clues: [[0, [11]], [1, [1, 1]], [2, [-1, -2, 127]]] };
+  const input = ringSample(external, 'digits');
+  expect(input.cells).toEqual(['seq:11', 'seq:1,1', 'seq:?,+,127', null]);
+  const board = boardPlan(custom, input);
+  const active = { ...program, constraints: custom, board };
+  const { store } = createProgramSession(active, 'Example', true);
+  const state = store.getState();
+  const read = () => ringProblem(custom, programRequest(active, store.getState(), 'check').puzzle);
+  expect(read()).toEqual(external);
+  expect(() => ringProblem(constraints, input)).toThrow();
+  const clue = Object.values(state.puzzle.problem.numbers).find(n => n.value === '11')!;
+  expect(state.setRingClue(clue.cellId, '128')).toBe(false);
+  state.updateNumber(clue.id, '-2');
+  expect(read()).toEqual(external);
+  expect(state.setRingClue(clue.cellId, '１、＋、？')).toBe(true);
+  expect(read().clues[0]).toEqual([0, [1, -2, -1]]);
+  const reopened = createProgramSession(active, 'Reopened', false).store;
+  expect(reopened.getState().importPuzzle(store.getState().exportPuzzle())).toBe(true);
+  expect(programRequest(active, reopened.getState(), 'check').puzzle.cells[0]).toBe('seq:1,+,?');
+  state.undo();
+  expect(read()).toEqual(external);
+  state.setActiveLayer('answer');
+  expect(state.addSurface({ cellId: clue.cellId, color: '#000', layer: 'answer' })).toBe('');
 });
 
 it('checks the description before any data file is requested', () => {

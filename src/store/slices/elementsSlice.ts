@@ -1,5 +1,6 @@
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
+import { readRingInput } from '../../constraints/helpers/runValues';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
@@ -101,7 +102,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
   };
-  const activeRing = () => get().currentSchemaId === null && get().workspaceRing;
+  const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
@@ -389,13 +390,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     if (!board?.cells.has(cellId)) return false;
-    const values = readRuns(text, 'ring-runs', 8);
-    if (!values && text.trim()) return false;
-
     const { problem } = state.puzzle;
     const stored = storedRings(problem).get(cellId);
     if (stored === null) return false;
     if (stored) {
+      if (activeRing()) return false;
+      const values = readRuns(text, 'ring-runs', 8);
+      if (!values && text.trim()) return false;
       const { key, clue } = stored;
       if (values && stored.values?.join(',') === values.join(',')) return true;
       const next = { ...problem.tapaClues };
@@ -409,6 +410,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return true;
     }
 
+    const values = readRingInput(text, activeRing());
+    if (!values && text.trim()) return false;
     const existing = Object.values(problem.numbers).filter(n => n.cellId === cellId && n.position === 'center');
     if (existing.length > 1) return false;
     const [number] = existing;
@@ -482,7 +485,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     if (activeRing() && (element.layer !== 'problem' || element.position !== 'center' ||
-        !readRuns(element.value, 'ring-runs', 8))) return '';
+        !readRingInput(element.value, activeRing()))) return '';
     if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
@@ -558,7 +561,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
-    if (activeRing() && (layer !== 'problem' || !readRuns(value, 'ring-runs', 8))) return;
+    if (activeRing() && (layer !== 'problem' || !readRingInput(value, activeRing()))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {

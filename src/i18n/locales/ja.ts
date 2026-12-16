@@ -291,6 +291,7 @@ export const ja = {
   'ruleDb.closePreview': 'プレビューを閉じる',
   'ruleDb.openDatabase': 'ルールDBで開く',
   'ruleDb.invalidClue': 'ヒントの数字と並びを確認してください。',
+  'ruleDb.clueEntries': '数字や記号（カンマ区切り）',
   'ruleDb.ringClue': '周囲の黒マスのかたまり',
   'ruleDb.externalRuns.row': '上から{{n}}行目のヒント',
   'ruleDb.externalRuns.col': '左から{{n}}列目のヒント',
