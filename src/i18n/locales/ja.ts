@@ -134,6 +134,7 @@ export const ja = {
   'ruleDb.conflict': '今の入力では完成できません。',
   'ruleDb.correct': '正解です。',
   'ruleDb.incorrect': '条件を満たしていません。',
+  'ruleDb.incompleteBorder': '領域の境界が途中で切れています。線をつなぐか、余分な線を消してください。',
   'ruleDb.checkError': '判定できません。盤面と入力を確認してください。',
   'ruleDb.builtin': '従来のプリセット',
   'ruleDb.bundle': '制約カタログ',

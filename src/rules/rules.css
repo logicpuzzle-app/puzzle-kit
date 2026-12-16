@@ -251,6 +251,7 @@
 .rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
 .rule-board-tools span { @apply px-1 text-office-text-secondary; }
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
+.rule-board-tools [data-result="incompleteBorder"],
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
 .manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
 .manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
