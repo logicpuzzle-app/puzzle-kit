@@ -7,7 +7,7 @@ import { backgroundMode, usesBackground, backgroundTool } from './background.js'
 import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
-import { isTextRing, readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
+import { directionFormats, isDirectionFormat, type DirectionFormat, isTextRing, readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
 import type { RulePredicate } from './sets.js';
 
 // These predicates don't introduce another editable layer. Their actual
@@ -99,7 +99,28 @@ function readsPartition(rule: RulePredicate) {
   return rule.type === 'placement' && Object.keys(rule).length === 2 && usesRooms(rule.operator);
 }
 
+function directedPlan(tools: string[], rules: RulePredicate[], rule: RulePredicate, ring: DirectionFormat): RingPlan | undefined {
+  const { rule: kind, tool, style } = directionFormats[ring];
+  if (rule.type !== kind || Object.keys(rule).length !== 2 ||
+      tools.length !== 2 || !tools.includes('ring-runs') || !tools.includes(tool)) return;
+  const boards = rules.filter(r => r.type === 'tapaBoard');
+  const white = rules.filter(r => r.type === 'whiteClues');
+  const runs = rules.filter(r => r.type === 'ringRuns');
+  if (boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== style ||
+      Object.keys(boards[0]).length !== (style ? 3 : 2) ||
+      white.length !== 1 || Object.keys(white[0]).length !== 1 ||
+      runs.length !== Number(kind === 'placement') || runs.some(r => Object.keys(r).length !== 1)) return;
+  const required = new Set([rule, ...boards, ...white, ...runs]);
+  const rest = rules.filter(r => !required.has(r));
+  if (rest.length + required.size !== rules.length ||
+      rest.some(r => r.type === 'placement' || !shading.has(r.type))) return;
+  return { ring, region: false };
+}
+
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  for (const rule of rules) {
+    if (isDirectionFormat(rule.operator)) return directedPlan(tools, rules, rule, rule.operator);
+  }
   // Some placements encode all numbers as marked cells and have no
   // separate ring-runs tool or numeric clue array.
   if (tools.length === 1 && (tools[0] === writtenTool || tools[0] === glyphTool)) {
@@ -118,11 +139,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (rules.some(r => r.type === 'placement' && (isWritten(r.operator) || r.operator === 'optional-hints'))) return;
   const placements = rules.filter(r => r.type === 'placement');
   const annotations = rules.filter(r => r.type === 'annotation');
-  // A direction legend is part of the reading. The same provider tool
-  // can also hold a separate count when paired with a placement.
-  const directed = rules.some(r => r.type === 'readClue' && r.operator === 'visible-wall');
-  if (directed && (!tools.includes(labelTool) || placements.length || annotations.length)) return;
-  const extra: ExtraInput | undefined | null = directed ? {} : matchExtraInput(tools, placements, annotations);
+  const extra = matchExtraInput(tools, placements, annotations);
   if (extra === undefined) return;
   const region = tools.includes(ringRoomTool);
   const layered = tools.includes(backgroundTool);
@@ -159,10 +176,6 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (readings.length !== 1 || readings[0].operator === 'loop-contacts') return;
   const [reading] = readings;
-  if (directed) {
-    if (white.length && Object.keys(reading).length === 2) return { ring: 'visible-wall', region: false };
-    return;
-  }
   if (background) {
     if (!white.length || placements.some(r => !usesBackground(r))) return;
     if (background === 'candidate-count' && reading === backgrounds[0])
