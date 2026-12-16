@@ -1,0 +1,261 @@
+{
+  "issue": 367,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "e660d025068376ab6c306ebcd52edb5016c931f1",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-twilight",
+    "sha256": "af7c9c42a00e2a250aae29ba22cd97c1c44e9cb9680d711595cc0f63689511a8"
+  },
+  "after": {
+    "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-twilight",
+    "sha256": "5dcdcaec8defebca7386fab39df2a7abaa769060eede89008853150d6e79a064"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "hintDots": {
+    "ui": [
+      {
+        "side": "before",
+        "width": 1220,
+        "commit": "e660d025068376ab6c306ebcd52edb5016c931f1",
+        "sha256": "af7c9c42a00e2a250aae29ba22cd97c1c44e9cb9680d711595cc0f63689511a8",
+        "text": "1",
+        "dot": [
+          0.5,
+          0.5
+        ],
+        "across": true,
+        "inside": true,
+        "overlap": 1
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+        "sha256": "5dcdcaec8defebca7386fab39df2a7abaa769060eede89008853150d6e79a064",
+        "text": "1",
+        "dot": [
+          0.8200004577636719,
+          0.8200000762939453
+        ],
+        "across": false,
+        "inside": true,
+        "overlap": 0
+      },
+      {
+        "side": "after-en",
+        "width": 1220,
+        "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+        "sha256": "acf914806f9be4b1760154f67be988db6572cb0fbc5c876feb78e3fc09a1566d",
+        "text": "1",
+        "dot": [
+          0.8200004577636719,
+          0.8200000762939453
+        ],
+        "across": false,
+        "inside": true,
+        "overlap": 0
+      },
+      {
+        "side": "candidate",
+        "width": 1220,
+        "commit": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+        "sha256": "af7c9c42a00e2a250aae29ba22cd97c1c44e9cb9680d711595cc0f63689511a8",
+        "text": "1",
+        "dot": [
+          0.5,
+          0.5
+        ],
+        "across": true,
+        "inside": true,
+        "overlap": 1
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "commit": "e660d025068376ab6c306ebcd52edb5016c931f1",
+        "sha256": "015e4abf433cee9fe69c1fff19b91360b45dd171e1cb3169bf7f4f98c05a486f",
+        "text": "1",
+        "dot": [
+          0.5,
+          0.5
+        ],
+        "across": true,
+        "inside": true,
+        "overlap": 1
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+        "sha256": "5aec8a5870f958d6019b6b922b6fe831ee2f1d1f163e7bd046d278ffbc3615ef",
+        "text": "1",
+        "dot": [
+          0.819999885559082,
+          0.8200000762939453
+        ],
+        "across": false,
+        "inside": true,
+        "overlap": 0
+      },
+      {
+        "side": "after-en",
+        "width": 390,
+        "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+        "sha256": "dbbee3f22e8319226759aaf1c94de969675ca05eeb4303923369749e436fe23d",
+        "text": "1",
+        "dot": [
+          0.819999885559082,
+          0.8200000762939453
+        ],
+        "across": false,
+        "inside": true,
+        "overlap": 0
+      },
+      {
+        "side": "candidate",
+        "width": 390,
+        "commit": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+        "sha256": "015e4abf433cee9fe69c1fff19b91360b45dd171e1cb3169bf7f4f98c05a486f",
+        "text": "1",
+        "dot": [
+          0.5,
+          0.5
+        ],
+        "across": true,
+        "inside": true,
+        "overlap": 1
+      }
+    ],
+    "replay": [
+      {
+        "id": "tapa-rundweg",
+        "key": "rundweg",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-twilight",
+        "key": "twilight",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-inthecave",
+        "key": "inthecave",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-transparent",
+        "key": "transparent",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "board-before.png",
+      "title": "変更前の左上の1と点",
+      "sha256": "028fa5dd6ce0eb2729fbf4599e1d9ae8c6f88c95f93ea1aafa86ee7649c0cadb",
+      "commit": "e660d025068376ab6c306ebcd52edb5016c931f1",
+      "viewport": {
+        "width": 510,
+        "height": 510
+      }
+    },
+    {
+      "file": "board-after.png",
+      "title": "変更後の1の右下の点",
+      "sha256": "f02fdb8b37ff824691e30829b70053a9812bbf61154b6e90b9ed1dff9bd3368c",
+      "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+      "viewport": {
+        "width": 510,
+        "height": 510
+      }
+    },
+    {
+      "file": "phone-before.png",
+      "title": "変更前の幅390pxの解答画面",
+      "sha256": "015e4abf433cee9fe69c1fff19b91360b45dd171e1cb3169bf7f4f98c05a486f",
+      "commit": "e660d025068376ab6c306ebcd52edb5016c931f1",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "phone-after.png",
+      "title": "変更後の幅390pxの解答画面",
+      "sha256": "5aec8a5870f958d6019b6b922b6fe831ee2f1d1f163e7bd046d278ffbc3615ef",
+      "commit": "4ec6e5349b33b507d29330dd416c739a4fb7149b",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
