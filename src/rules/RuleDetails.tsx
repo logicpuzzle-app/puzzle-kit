@@ -52,6 +52,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
   const [active, setActive] = useState<{ key: string; refs: string[] } | null>(null);
   const collection = program?.collection;
+  const fileOnly = !engine && !program && !!doc?.solver;
   const engineId = !collection && engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
   const related = (refs: string[]) => !!active && refs.some(ref => active.refs.includes(ref));
   const toggle = (key: string, refs: string[]) => setActive(active?.key === key ? null : { key, refs });
@@ -80,7 +81,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           {doc?.recordId || (!doc && row.key) ? <code>{row.key}</code> : null}
           {collection && <><code>Tapa Variants / #{collection.no}</code>
             <span>{t('ruleDb.category.' + collection.category)} · {collection.author}</span></>}
-          {row.id && !collection && <code>puzzle-engine / {row.id}</code>}
+          {row.id && !collection && <code>{fileOnly ? row.id : `puzzle-engine / ${row.id}`}</code>}
           {schema && <code>Puzzle Kit / {schema.pid}</code>}
         </div>
       </div>
@@ -245,11 +246,13 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           ))}
         </section>}
         {doc?.solver && <section className="rule-section" data-source="bindings">
-          <h3>{collection ? 'Tapa Variants' : t('ruleDb.engine')}</h3>
+          <h3>{collection ? 'Tapa Variants' : t(fileOnly ? 'ruleDb.fileDefinition' : 'ruleDb.engine')}</h3>
           <dl className="rule-targets">
             <dt>{t('ruleDb.editor')}</dt><dd>{doc.editor?.tools.join(', ') || '—'}</dd>
             <dt>{t('ruleDb.player')}</dt><dd>{doc.player?.layers.join(', ')}</dd>
-            <dt>{t('ruleDb.analyzer')}</dt><dd>{program ? t('ruleDb.bySet') : 'kgen / ' + doc.solver.genre}</dd>
+            <dt>{t('ruleDb.analyzer')}</dt>
+            <dd>{program ? t('ruleDb.bySet') : engine ? 'kgen / ' + doc.solver.genre :
+              binding?.solver ?? t('ruleDb.noSolver')}</dd>
           </dl>
           {engine && doc?.id === 'custom' && doc.recordId && <div className="rule-buttons">
             <EngineLink url={`${engine}/rules?g=${encodeURIComponent(doc.recordId)}`}>{t('ruleDb.analyze')}</EngineLink>

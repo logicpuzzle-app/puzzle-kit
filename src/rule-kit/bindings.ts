@@ -1,5 +1,5 @@
 import type { ConstraintCatalog, ConstraintRule, ConstraintSchema } from '../constraints/types.js';
-import { ConstraintIndex, type Constraint } from './sets.js';
+import { ConstraintIndex, type Constraint, type Layer } from './sets.js';
 import { sameElement, type RuleDocument, type RuleGroup, type RuleValue } from './catalog.js';
 
 export interface RuleHost {
@@ -142,22 +142,49 @@ const presets: Preset[] = [
   ['rule-0515', 'akichiwake', 'akichi'],
 ];
 
-// Individual genres have no clause references. Match their entire tool set
-// and answer layer before exposing any of the reviewed problem constraints.
-const individual = new Map<string, [layer: string, tools: Record<string, string | null>]>([
-  ['hashikake', ['line', { 'bridge-count': 'hashikake.island-numbers', circle: 'hashikake.island-numbers', question: 'hashikake.island-numbers' }]],
-  ['fillomino', ['border', { number: 'fillomino.clue-numbers', question: 'fillomino.clue-numbers', unused: 'fillomino.clue-numbers', region: 'fillomino.clue-numbers' }]],
-  ['nonogram', ['shade', { 'outside-runs': 'nonogram.row-clues' }]],
-  ['numlin', ['line', { 'ingredient-number': 'numlin.numbers', question: 'numlin.numbers' }]],
-  ['heyawake', ['shade', { region: 'heyawake.rooms', 'area-total': 'heyawake.room-number' }]],
-  ['lits', ['shade', { region: 'lits.rooms' }]],
-  ['kakuro', ['value', { 'split-counts': 'kakuro.clue-cells', 'outside-sum': 'kakuro.clue-cells', unused: 'kakuro.clue-cells' }]],
-  ['nurimisaki', ['shade', { number: 'nurimisaki.clue-numbers', question: 'nurimisaki.clue-numbers' }]],
-  ['nanro', ['value', { region: 'nanro.rooms', number: 'nanro.given-numbers', question: 'nanro.given-numbers' }]],
-  ['simplegako', ['value', { number: 'simplegako.given-numbers' }]],
-  ['cbanana', ['shade', { number: 'cbanana.clue-numbers' }]],
-  ['akichi', ['shade', { region: 'akichi.rooms', 'area-total': 'akichi.room-number' }]],
+// Bind native programs by their complete definition. Entries without an
+// operator describe v1 interfaces for sets now expressed as separate rules.
+const individual = new Map<string, {
+  layer: Layer;
+  operator?: string;
+  tools: Record<string, string | null>;
+}>([
+  ['hashikake', { layer: 'line', operator: 'island_bridges::Bridges::Hashi',
+    tools: { 'bridge-count': 'hashikake.island-numbers', circle: 'hashikake.island-numbers', question: 'hashikake.island-numbers' } }],
+  ['fillomino', { layer: 'border', operator: 'fillomino::Fillomino',
+    tools: { number: 'fillomino.clue-numbers', question: 'fillomino.clue-numbers', unused: 'fillomino.clue-numbers', region: 'fillomino.clue-numbers' } }],
+  ['nonogram', { layer: 'shade', operator: 'rim_clues::Kind::Nonogram',
+    tools: { 'outside-runs': 'nonogram.row-clues' } }],
+  ['numlin', { layer: 'line', operator: 'pair_routes::Kind::Numberlink',
+    tools: { 'ingredient-number': 'numlin.numbers', question: 'numlin.numbers' } }],
+  ['heyawake', { layer: 'shade',
+    tools: { region: 'heyawake.rooms', 'area-total': 'heyawake.room-number' } }],
+  ['lits', { layer: 'shade', operator: 'lits::Lits::Classic',
+    tools: { region: 'lits.rooms' } }],
+  ['kakuro', { layer: 'value', operator: 'rim_clues::Kind::Kakuro',
+    tools: { 'split-counts': 'kakuro.clue-cells', 'outside-sum': 'kakuro.clue-cells', unused: 'kakuro.clue-cells' } }],
+  ['nurimisaki', { layer: 'shade', operator: 'sight_shading::Kind::Cape',
+    tools: { number: 'nurimisaki.clue-numbers', question: 'nurimisaki.clue-numbers' } }],
+  ['nanro', { layer: 'value', operator: 'number_islands::Kind::Nanro',
+    tools: { region: 'nanro.rooms', number: 'nanro.given-numbers', question: 'nanro.given-numbers' } }],
+  ['simplegako', { layer: 'value', operator: 'number_rooms::Numbers::SimpleGako',
+    tools: { number: 'simplegako.given-numbers' } }],
+  ['cbanana', { layer: 'shade',
+    tools: { number: 'cbanana.clue-numbers' } }],
+  ['akichi', { layer: 'shade',
+    tools: { region: 'akichi.rooms', 'area-total': 'akichi.room-number' } }],
 ]);
+
+const nativeSets = new ConstraintIndex<Preset>();
+for (const preset of presets) {
+  const entry = individual.get(preset[2]);
+  if (!entry?.operator) continue;
+  nativeSets.register([
+    ...Object.keys(entry.tools).map((tool): Constraint => ({ type: 'tool', tool })),
+    { type: 'output', layer: entry.layer },
+    { type: 'relation', operator: entry.operator },
+  ], preset);
+}
 
 function partitionLinks(pid: string, count: 'total' | 'largestWhite', symmetry?: 'symmetric' | 'optionalSymmetry'): Link[] {
   const links: Link[] = [
@@ -202,12 +229,14 @@ export function knownClueTools() {
     for (const [group, tool, ...targets] of definitions ?? decomposed.get(pid) ?? []) {
       if (group === 'tools' && typeof tool === 'string' && targets.length) tools.add(tool);
     }
-    for (const [tool, target] of Object.entries(individual.get(pid)?.[1] ?? {})) if (target) tools.add(tool);
+    for (const [tool, target] of Object.entries(individual.get(pid)?.tools ?? {})) if (target) tools.add(tool);
   }
   return tools;
 }
 
-function legacyPreset(doc: RuleDocument) {
+function reviewedPreset(doc: RuleDocument) {
+  if (doc.source === 'native' && doc.solver?.constraints) return nativeSets.resolve(doc.solver.constraints);
+  // Older descriptors have no operator. Element sets also check every link in bindSchema.
   return presets.find(([record, genre]) => record === doc.recordId && genre === doc.id);
 }
 
@@ -215,14 +244,13 @@ export interface RuleAdapters {
   resolve: (constraints: readonly Constraint[], host: RuleHost, doc?: RuleDocument) => RuleBinding | null;
 }
 
-/** At installation time only, associate reviewed native adapters with
- * definitions from the trusted local bundle. Imported files cannot add one. */
+/** Index the bundle's reviewed presets. Imported files cannot register adapters. */
 export function createRuleAdapters(installed: RuleDocument[], host: RuleHost): RuleAdapters {
   const index = new ConstraintIndex<{ preset: Preset; definition: RuleDocument }>();
   for (const doc of installed) {
     const preset = doc.id === 'custom' && doc.recordId
       ? presets.find(([record, genre]) => record === doc.recordId && genre === null)
-      : legacyPreset(doc);
+      : reviewedPreset(doc);
     if (!preset || !doc.solver?.constraints || !bindPreset(doc, host, preset)) continue;
     index.register(doc.solver.constraints, { preset, definition: doc });
   }
@@ -238,8 +266,7 @@ export function createRuleAdapters(installed: RuleDocument[], host: RuleHost): R
 export function resolveRule(doc: RuleDocument, host: RuleHost, adapters?: RuleAdapters): RuleBinding | null {
   if (doc.source === 'variant' || doc.puzzleSpecific) return null;
   if (adapters && doc.solver?.constraints) return adapters.resolve(doc.solver.constraints, host, doc);
-  // v1 files without a constraint program can only use reviewed exact pairs.
-  const preset = legacyPreset(doc);
+  const preset = reviewedPreset(doc);
   return preset ? bindPreset(doc, host, preset) : null;
 }
 
@@ -252,9 +279,9 @@ function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBind
   if (links || doc.source !== (genre ? 'native' : 'database')) return null;
   if (doc.source === 'native') {
     const entry = individual.get(pid);
-    if (!entry || !doc.editor || doc.player?.layers.length !== 1 || doc.player.layers[0] !== entry[0] ||
-        doc.editor.tools.length !== Object.keys(entry[1]).length ||
-        !Object.keys(entry[1]).every(tool => doc.editor!.tools.includes(tool))) return null;
+    if (!entry || !doc.editor || doc.player?.layers.length !== 1 || doc.player.layers[0] !== entry.layer ||
+        doc.editor.tools.length !== Object.keys(entry.tools).length ||
+        !Object.keys(entry.tools).every(tool => doc.editor!.tools.includes(tool))) return null;
   }
   return bindSchema(host, pid, links ?? [], doc.elements);
 }
@@ -274,7 +301,7 @@ function bindSchema(host: RuleHost, pid: string, links: Link[], elements?: RuleD
   const rules = [...schema.problem, ...schema.answer, ...schema.validation];
   const refs = new Map(rules.map(rule => [rule.id, [] as string[]]));
   const unmappedRefs: string[] = [];
-  const tools = Object.entries(links.length ? {} : individual.get(pid)?.[1] ?? {}).map(([tool, target]) =>
+  const tools = Object.entries(links.length ? {} : individual.get(pid)?.tools ?? {}).map(([tool, target]) =>
     ({ tool, targets: target ? [target] : [] }));
   const remaining = [...(elements ?? [])];
   for (const [group, value, ...ids] of links) {

@@ -338,6 +338,7 @@ export const en = {
   'ruleDb.unbound': 'Missing clue tool',
   'ruleDb.noKit': 'No matching Puzzle Kit preset.',
   'ruleDb.unavailable': 'Check unavailable',
+  'ruleDb.fileDefinition': 'File definition',
   'ruleDb.engine': 'puzzle-engine implementation',
   'ruleDb.editor': 'Editor',
   'ruleDb.player': 'Player',

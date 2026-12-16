@@ -47,7 +47,7 @@ describe('named sets', () => {
   it('resolves installed adapters by the constraint set, even under a new genre ID', () => {
     const cs: Constraint[] = [
       { type: 'tool', tool: 'region' }, { type: 'output', layer: 'shade' },
-      { type: 'relation', operator: 'fixture' },
+      { type: 'relation', operator: 'lits::Lits::Classic' },
     ];
     const base = { id: 'lits', recordId: 'rule-0012', source: 'native', ja: ['黒く塗ります。'], en: [],
       editor: { tools: ['region'] }, player: { layers: ['shade'] }, solver: { genre: 'lits', constraints: cs } };
@@ -59,6 +59,8 @@ describe('named sets', () => {
     const changed = parseRuleCatalog({ ...base, solver: { genre: 'lits',
       constraints: [...cs.slice(0, 2), { type: 'relation', operator: 'other' }] } })[0];
     expect(resolveRule(changed, puzzleKitHost, adapters)).toBeNull();
+    const incorrect = createRuleAdapters([changed], puzzleKitHost);
+    expect(resolveRule(changed, puzzleKitHost, incorrect)).toBeNull();
     expect(() => parseRuleCatalog({ ...base, editor: { tools: [] } })).toThrow(/interface/);
     expect(() => parseRuleCatalog({ ...base, constraintRefs: { ja: [['/constraints/9']], en: [] } })).toThrow(/key/);
   });
