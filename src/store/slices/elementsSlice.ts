@@ -106,7 +106,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string) => {
     const { currentSchemaId, puzzle } = get();
-    if (currentSchemaId === null && get().workspaceAreaArrows &&
+    if (currentSchemaId === null && (get().workspaceAreaArrows || get().workspaceNumbers?.answer) &&
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) return Object.values(puzzle.problem.surfaces).some(s => s.cellId === id) ||
       Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
@@ -119,6 +119,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const { puzzle: { problem, answer }, historyManager } = get();
     const changes: PuzzleAction[] = [];
     for (const n of Object.values(problem.numbers)) {
+      if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
+    }
+    if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
     for (const s of Object.values(problem.symbols)) {
@@ -433,7 +436,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Number operations
   addNumber: (element) => {
-    const domain = inputDomain(get(), element.layer);
+    const domain = inputDomain(get(), element.layer, element.cellId);
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     if (element.layer === 'answer' &&
@@ -445,13 +448,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const layer = fullElement.layer;
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
-      placeClue(element.cellId, createAddNumberAction(fullElement), !!get().workspaceAreaArrows);
+      placeClue(element.cellId, createAddNumberAction(fullElement), !!(get().workspaceAreaArrows || get().workspaceNumbers?.answer));
       return id;
     }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>
       fullElement.position === 'center' && num.position === 'center' &&
       num.cellId === fullElement.cellId &&
-      (isDirectionalNumber(fullElement) || isDirectionalNumber(num)),
+      (domain !== undefined || isDirectionalNumber(fullElement) || isDirectionalNumber(num)),
     );
     set((state) => {
       const newNumbers = { ...state.puzzle[layer].numbers, [id]: fullElement };
@@ -507,7 +510,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
-    const domain = inputDomain(state, layer);
+    const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {

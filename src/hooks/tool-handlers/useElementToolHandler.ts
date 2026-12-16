@@ -188,7 +188,7 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const domain = inputDomain(store.getState(), dataLayer);
+      const domain = inputDomain(store.getState(), dataLayer, cellId);
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
         ? parseInt(existingNumber.value, 10) : null;
       const nonConstraintRange = domain ?? { min: 0, max: 99 };
