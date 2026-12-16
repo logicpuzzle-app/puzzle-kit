@@ -1,3 +1,4 @@
+import { hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -30,15 +31,6 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
-// Each group is inside the cell already resolved by the board renderer.
-const runOffsets = [
-  [],
-  [[0, 0]],
-  [[-0.2, -0.2], [0.2, 0.2]],
-  [[0, -0.22], [-0.22, 0.22], [0.22, 0.22]],
-  [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]],
-];
-
 function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
   const pairs = format === 'ordered-colors' ? text.split('·') : [];
   const lines = pairs.length > 2 ? [pairs.slice(0, 2).join('·'), pairs.slice(2).join('·')] : [text];
@@ -47,13 +39,6 @@ function writtenHint(text: string, format: WrittenReading, center: Point, cellSi
   const size = Math.min(0.56, width / Math.max(...lines.map(line => line.length)));
   return lines.map((line, i) => <text key={i} dominantBaseline="central" fontSize={cellSize * size}
     x={center.x} y={center.y + (i - (lines.length - 1) / 2) * cellSize * 0.36}>{line}</text>);
-}
-
-function hintPosition(count: number, i: number) {
-  if (count <= 4) return runOffsets[count][i];
-  const row = Math.floor(i / 3);
-  const columns = Math.min(3, count - row * 3);
-  return [(i % 3 - (columns - 1) / 2) * 0.31, (row - (Math.ceil(count / 3) - 1) / 2) * 0.31];
 }
 
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
