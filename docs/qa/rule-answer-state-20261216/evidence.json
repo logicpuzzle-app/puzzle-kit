@@ -1,0 +1,69 @@
+{
+  "issue": 307,
+  "viewport": {
+    "width": 1500,
+    "height": 1313
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "382e8323fd97e31de85508b1eea6c3b36b7337e7",
+    "route": "/rules?rule=rule-9903",
+    "sha256": "9fe93e2105ff9242698799c4b83913750d2840eefa142ffc9428b06e616aedc1"
+  },
+  "after": {
+    "commit": "b0545e0fb7aa3f589af0e2b81f04c8b5df7faaba",
+    "route": "/rules?rule=rule-9903",
+    "sha256": "e2a5e81dd5abab9a16f280df131bd6f0643a072c9f766bd7a91f5c92dbaed3ad"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+        "star-counts": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+        "room-values": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "7f9ce6ffe5e39345bf4920239f868878ee173724bf6817cc55d8463f4080cef6",
+        "vertex-turns": "915cf060d51b8628f54f6ed705fde5c1aadef17ffce1d362c2fc14cd4e4d1df3",
+        "cell-visits": "374fba1aaa63ba4ce20e58d323e76153361c9a28434f6146d95c2c757571b619",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "1bdcd5a017fb0f150e57305f0135bc7a23fe2218f1865dcdd48364146d6924d9",
+        "vertex-turns": "dd9262aa97dd79d063739797dc5205625e2c72f27e845a6d1cfc109cd67cf745",
+        "cell-visits": "bccb61ec40caca0d8545da20d15cedde4e8b26c5659b7acce6cc48a8da9c1940",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ]
+}
