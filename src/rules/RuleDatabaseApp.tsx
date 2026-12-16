@@ -11,7 +11,7 @@ import { RuleChangeReport } from './RuleChanges';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
 import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
-import { constraintSetKey, manualSet, type RuntimeDraft } from '../lib/rule-kit';
+import { branchTitle, constraintSetKey, manualSet, structuralKey, type InstalledProgram, type RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -149,6 +149,18 @@ export default function RuleDatabaseApp() {
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });
   }
+  function openBranch(program: InstalledProgram) {
+    const { branch } = program;
+    if (!branch) return;
+    const key = structuralKey(['variant', program.doc.key, branch.signature]);
+    const name = branchTitle(branch, lang === 'en');
+    const cached = sessions.get(key) ?? createProgramSession(program, name, true);
+    if (!('plan' in cached)) return;
+    sessions.set(key, cached);
+    opener.current = document.activeElement as HTMLElement;
+    setBoard({ session: { ...cached, name, text: branch.text }, mode: 'play' });
+  }
+
   function openProgram(start: ProgramStart) {
     opener.current = document.activeElement as HTMLElement;
     setProgram(start);
@@ -262,7 +274,7 @@ export default function RuleDatabaseApp() {
         </nav>
         {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang])}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
-          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram}
+          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openBranch}
             branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />

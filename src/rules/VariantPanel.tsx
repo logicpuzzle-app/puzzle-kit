@@ -3,8 +3,8 @@ import { ChevronDown, ChevronRight, FileDown, FileUp, Folder, GitBranch, Plus } 
 import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import {
-  putVariant, readVariantFile, removeVariant, runtimeFamily, structuralKey, variantBranches, variantFile,
-  type RuleVariant, type VariantTree,
+  branchProgram, putVariant, readVariantFile, removeVariant, runtimeFamily, structuralKey, variantBranches, variantFile,
+  type InstalledProgram, type RuleVariant, type VariantTree,
 } from '../lib/rule-kit';
 import { searchable, type RuleRow } from './database';
 import type { ProgramStart } from './ProgramWorkspace';
@@ -20,6 +20,7 @@ interface Props {
   title: (row: RuleRow) => string;
   visit: (key: string, branch?: string) => void;
   start: (program: ProgramStart) => void;
+  startBoard: (program: InstalledProgram) => void;
 }
 
 function ancestry(nodes: RuleVariant[], id?: string) {
@@ -29,7 +30,7 @@ function ancestry(nodes: RuleVariant[], id?: string) {
   return expanded;
 }
 
-export function VariantPanel({ row, trees, branch, title, visit, start }: Props) {
+export function VariantPanel({ row, trees, branch, title, visit, start, startBoard }: Props) {
   const { t, i18n } = useTranslation();
   const english = i18n.language.startsWith('en');
   const { rows, records } = trees;
@@ -65,6 +66,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
   const program = target?.program;
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
+  const installed = !readOnly && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
+  const direct = installed && program && selected && example && target?.board
+    ? branchProgram(program, selected, example) : undefined;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
@@ -232,6 +236,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start }: Props)
                   className="select-office" value={example} onChange={e => setNumber(Number(e.target.value))}>
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
+                {direct && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>
                   {t(example ? 'ruleDb.example' : 'ruleDb.playSet')}

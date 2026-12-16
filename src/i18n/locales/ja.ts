@@ -262,6 +262,7 @@ export const ja = {
   'ruleDb.cancelBranch': 'キャンセル',
   'ruleDb.branchSaveHelp': '制約を編集して名前を付けて保存すると、ここで選べます。',
   'ruleDb.branchSet': '制約 {{count}}件',
+  'ruleDb.branchBoard': 'Kit本体で開く',
   'ruleDb.branchNumbers': '例題番号（任意、カンマ区切り）',
   'ruleDb.branchReturn': '{{name}} のツリーへ',
   'ruleDb.branchDraft': '下書き',
