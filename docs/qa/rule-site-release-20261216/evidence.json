@@ -11,7 +11,7 @@
     "html": "7dc6eaaa01082b37d545df9fe5eb8294c648486136a96df4473c1b02c9733969"
   },
   "candidate": {
-    "kit": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+    "kit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
     "engine": "0c26aa547fbd7dd55374ca72254c5a844eb69b68",
     "gym": "6d8c5fed03a733cde0e8b1d5cd5519e01ee0cc5b",
     "catalog": {
@@ -25,8 +25,9 @@
       "rule-tapa": 141
     },
     "files": 1805,
-    "bytes": 49848605,
-    "html": "023f40e4124536a0a110493b19185d9206690052c17430028909f59fcc30d273"
+    "bytes": 49848827,
+    "html": "9dbab671d1b8b0442f195c15d7b88a43b06bd19f404f50bc4d090ad6110d185f",
+    "manifestExceptRelease": "0181c74f888ef96843c074b3fb52179af65a6f096046a3449fc010fbdade62eb"
   },
   "screens": [
     {
@@ -77,5 +78,84 @@
       "height": 855,
       "sha256": "1c8627d047eb7cf8a164d9b6e9040dd4f77552841f70262e33a427d625ac0603"
     }
-  ]
+  ],
+  "rechecked": "2026-12-17",
+  "result": {
+    "source": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+    "selectedRoutes": 6,
+    "verifiedFiles": 1805,
+    "httpChecks": 1831,
+    "failed": 0,
+    "cacheMismatch": 0,
+    "unit": 1218,
+    "hostingGuards": 2,
+    "ruleUI": 192,
+    "browser": 173,
+    "skippedOnNonTouchDesktop": 1,
+    "legacy": {
+      "shapes": 22,
+      "paths": [
+        "menu",
+        "icon",
+        "share"
+      ],
+      "before": 3,
+      "after": 66,
+      "reopened": 66,
+      "evidence": "../legacy-nonsquare-import-20261217/evidence.json"
+    }
+  },
+  "firstCandidate": {
+    "key": "7e72e60054664a45c9f970879815e3ed6413c5af",
+    "count": 1324,
+    "full": true,
+    "boards": {
+      "390": 108,
+      "1310": 108
+    },
+    "tests": [
+      24,
+      84,
+      24,
+      84,
+      568,
+      648,
+      648,
+      568,
+      354,
+      354,
+      354
+    ],
+    "trees": {
+      "nodes": 354,
+      "sets": 61,
+      "numbered": 214,
+      "listedNumbers": 2424,
+      "collection": 140
+    },
+    "text": {
+      "ja": {
+        "lang": "ja",
+        "n": 676,
+        "failures": 0,
+        "lines": 2397,
+        "members": 4399,
+        "links": 3983,
+        "inverse": 3983,
+        "records": 226,
+        "errors": []
+      },
+      "en": {
+        "lang": "en",
+        "n": 676,
+        "failures": 0,
+        "lines": 2391,
+        "members": 4399,
+        "links": 3977,
+        "inverse": 3977,
+        "records": 78,
+        "errors": []
+      }
+    }
+  }
 }
