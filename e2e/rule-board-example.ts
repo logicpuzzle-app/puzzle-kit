@@ -37,5 +37,11 @@ export async function openBoardExample(page: Page, info: TestInfo, file: string,
     else await page.mouse.click(...pos);
   };
   const cell = (r: number, c: number) => tap(r + 0.5, c + 0.5);
-  return { button, mode, verify, point, tap, cell };
+  const stroke = async (r: number, c: number, y: number, x: number) => {
+    await page.mouse.move(...await point(r, c));
+    await page.mouse.down();
+    await page.mouse.move(...await point(y, x), { steps: 24 });
+    await page.mouse.up();
+  };
+  return { button, mode, verify, point, tap, cell, stroke };
 }
