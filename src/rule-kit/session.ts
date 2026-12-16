@@ -3,7 +3,7 @@ import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
-import { clueText, fixedAppearance, fixedClue } from './shadingPlan';
+import { clueText, fixedAppearance, fixedClue } from './boardPlan';
 import { lattice, borders, pair } from '../constraints/helpers/lattice';
 import { orderedAdjacencies } from './nativeProgram';
 import { drawingTools, type DrawingSet } from './manual';
@@ -163,13 +163,16 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');
   } else if (plan.numeric) {
-    store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric } });
+    const answer = plan.answer === 'number' ? plan.digits : undefined;
+    store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric, answer } });
+    if (answer) store.setState({ workspaceFixedClues: true });
     state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
   if (plan.answer === 'star') state.setSavedNormalToolSettings('answer', 'symbol-star', 'symbol');
+  else if (plan.answer === 'number') state.setSavedNormalToolSettings('answer', 'number-normal', 'number');
   else state.setSavedNormalToolSettings('answer', 'surface-fill', 'surface');
   state.setActiveLayer('problem');
   if (plan.clusterSize && !state.setClusterSize(sample?.clusterSize ?? 1)) throw Error('Invalid group quota');
@@ -231,7 +234,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       }
       const value = clueText(clue);
       if (!value) throw Error('Unresolved sample clue');
-      state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' });
+      if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
+        throw Error('Invalid sample number');
     });
   }
   state.historyManager.clear();

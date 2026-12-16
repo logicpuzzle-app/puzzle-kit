@@ -173,6 +173,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
             const label = tool ? t(tool === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool, tool) :
+              constraint.type === 'action' && constraint.action === 'number' ? t('ruleDb.draw.number') :
               constraint.type === 'action' && constraint.action === 'star' ?
                 [t('ruleDb.draw.star'), t('ruleDb.noStar')].join(' / ') :
                 [t('ruleDb.ink'), t('ruleDb.whiteDot')].join(' / ');

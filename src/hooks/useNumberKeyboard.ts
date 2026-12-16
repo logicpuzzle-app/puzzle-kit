@@ -369,7 +369,7 @@ export function useNumberKeyboard() {
       return;
     }
 
-    const domain = inputDomain(store.getState(), dataLayerForNumbers);
+    const domain = inputDomain(store.getState(), dataLayerForNumbers, cellId);
     if (domain && /^[0-9]$/.test(value)) {
       const next = nextDigit(domain, existingEntry?.number.value, value);
       if (next === undefined) return;

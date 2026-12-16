@@ -1,4 +1,4 @@
-import { shadingPlan, type ShadingPlan } from './shadingPlan.js';
+import { boardPlan, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
@@ -27,7 +27,7 @@ export interface InstalledProgram extends NamedConstraintSet {
   examples: { base: number; variants: number };
   doc: RuleDocument;
   collection?: CollectionEntry;
-  board?: ShadingPlan;
+  board?: ProgramBoardPlan;
 }
 export interface RuleRuntime {
   variantTrees: VariantTree[];
@@ -70,7 +70,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // parseRuleCatalog validates these exact records without reordering them.
     // Never read a board preview from a file selected in the database view.
     const board = family === 'engine' && doc.source === 'elements'
-      ? shadingPlan(constraints, doc.examples.base > 0 ? records[index].boardSample : undefined) : undefined;
+      ? boardPlan(constraints, doc.examples.base > 0 ? records[index].boardSample : undefined) : undefined;
     const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board };
     total += doc.examples.base + doc.examples.variants;
     return program;

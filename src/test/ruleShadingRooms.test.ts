@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/room-shading-set.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { puzzleKitHost } from '../rule-kit/host';
-import { shadingRequest } from '../rule-kit/programCheck';
+import { programRequest } from '../rule-kit/programCheck';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
-import { shadingPlan } from '../rule-kit/shadingPlan';
+import { boardPlan } from '../rule-kit/boardPlan';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { lattice } from '../constraints/helpers/lattice';
 
@@ -16,7 +16,7 @@ const example = () => createProgramSession(program, 'Title', true).store;
 
 it('loads a partition as editable edges, keeps zero and reflects undo and redo in the request', () => {
   const store = example();
-  const board = () => shadingRequest(constraints, store.getState(), 'check').puzzle;
+  const board = () => programRequest(constraints, store.getState(), 'check').puzzle;
   const state = store.getState();
   expect(state.canUndo()).toBe(false);
   expect(board()).toEqual(boardSample);
@@ -32,25 +32,25 @@ it('loads a partition as editable edges, keeps zero and reflects undo and redo i
   expect(board()).toEqual(boardSample);
   store.getState().redo();
   expect(board().borders![2]).toBe(0);
-  expect(shadingRequest([...constraints].reverse(), example().getState(), 'judge').puzzle).toEqual(boardSample);
+  expect(programRequest([...constraints].reverse(), example().getState(), 'judge').puzzle).toEqual(boardSample);
 });
 
 it('supports a room-only interface, rejecting malformed previews and undocumented marks', () => {
   const rooms = constraints.filter(c => c.type !== 'tool' || c.tool === 'region');
   const preview = { h: 2, w: 3, cells: Array(6).fill(null), borders: [0, 0, 1, 0, 0, 1, 1] };
-  const plan = shadingPlan(rooms, preview);
+  const plan = boardPlan(rooms, preview);
   expect(plan?.sample).toEqual(preview);
   expect(plan?.number).toBeUndefined();
-  expect(shadingPlan(rooms, boardSample)?.sample).toBeUndefined();
-  expect(shadingPlan(constraints.filter(c => c.type !== 'tool' || c.tool !== 'region'))).toBeUndefined();
+  expect(boardPlan(rooms, boardSample)?.sample).toBeUndefined();
+  expect(boardPlan(constraints.filter(c => c.type !== 'tool' || c.tool !== 'region'))).toBeUndefined();
   for (const borders of [undefined, [], [0, 0, 0], [...preview.borders, 0], [0, 0, 1, 0, 0, 1, 2]]) {
-    expect(shadingPlan(rooms, { ...preview, borders })?.sample).toBeUndefined();
+    expect(boardPlan(rooms, { ...preview, borders })?.sample).toBeUndefined();
   }
   const state = createProgramSession({ ...program, board: plan, constraints: rooms }, 'Borders only', true).store.getState();
   expect(state.toolSettings.currentTool).toBe('edge-normal');
-  expect(shadingRequest(rooms, state, 'judge').puzzle).toEqual(preview);
+  expect(programRequest(rooms, state, 'judge').puzzle).toEqual(preview);
   const other = example().getState();
-  expect(() => shadingRequest(rooms, other, 'judge')).toThrow();
+  expect(() => programRequest(rooms, other, 'judge')).toThrow();
 });
 
 it('uses both cells of an actual shared edge and rejects stale or conflicting endpoints', () => {
@@ -63,7 +63,7 @@ it('uses both cells of an actual shared edge and rejects stale or conflicting en
   // The same characters occur as vertex and cell IDs. Use typed incidence.
   const line = { id: 'record', lineTarget: 'edge', layer: 'problem', style: 'solid', thickness: 'normal',
     color: '#000000', edgeId: 'border / 1', from: 'c', to: 'a', fromType: 'vertex', toType: 'vertex' } as const;
-  const request = () => shadingRequest(constraints, state, 'check').puzzle.borders;
+  const request = () => programRequest(constraints, state, 'check').puzzle.borders;
   problem.lines.record = line;
   expect(request()).toEqual([1, 0, 0, 0]);
   problem.lines.record = { ...line, from: 'a', to: 'c' };

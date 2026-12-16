@@ -1,0 +1,41 @@
+{
+  "issue": 268,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "b534e5788dde61ece829ec8d8b1b500a4c9471c9",
+    "route": "/rules?rule=rule-9909",
+    "sha256": "f114b0229f84082d8d316862022f654b8987a0427429f01bae80d20d0f837ad5"
+  },
+  "after": {
+    "commit": "7ddfeabfd898cb6d67fb8910545d54640a8cfd6f",
+    "route": "/rules?rule=rule-9909",
+    "sha256": "a130581af554d5ddf3780344994cab9a1b70f4c16b735b6a2229df4ad81ac2a1"
+  },
+  "examples": [
+    {
+      "file": "player.png",
+      "title": "２つの部屋に数字を入れて正解した画面",
+      "sha256": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+      "commit": "7ddfeabfd898cb6d67fb8910545d54640a8cfd6f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "editor.png",
+      "title": "左下を問題の数字に変えた作問画面",
+      "sha256": "041f69fc8228a8e239d3d1c207ad67fcfc493c25dd57a2c608cbc70673222491",
+      "commit": "7ddfeabfd898cb6d67fb8910545d54640a8cfd6f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/shading-set.json';
 import { inDomain, inputDomain, nextDigit, numberDomain } from '../constraints/helpers/numberDomain';
 import { puzzleKitHost } from '../rule-kit/host';
-import { shadingRequest } from '../rule-kit/programCheck';
+import { programRequest } from '../rule-kit/programCheck';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
-import { shadingPlan } from '../rule-kit/shadingPlan';
+import { boardPlan } from '../rule-kit/boardPlan';
 
 const [program] = readRuleRuntime(fixture, puzzleKitHost).programs;
 const { constraints } = program;
@@ -16,13 +16,13 @@ it('uses the active tool for the smallest and largest allowed values, including 
     ['number', 1, 9], ['number-zero', 0, 9], ['side-count', 0, 4], ['neighbor-count', 0, 8],
   ] as const) {
     const cs = constraints.map(c => c.type === 'tool' && c.tool === 'neighbor-count' ? { ...c, tool } : c);
-    const spec = shadingPlan(cs)!.numeric!;
+    const spec = boardPlan(cs)!.numeric!;
     const domain = numberDomain(spec, 9);
     const sample = (value: number) => ({ h: 3, w: 3, cells: [value, ...Array(8).fill(null)] });
     for (const n of [min - 1, min, max, max + 1]) {
       const accepted = n >= min && n <= max;
       expect(inDomain(domain, String(n))).toBe(accepted);
-      expect(!!shadingPlan(cs, sample(n))?.sample).toBe(accepted);
+      expect(!!boardPlan(cs, sample(n))?.sample).toBe(accepted);
     }
     expect(inDomain(domain, '?')).toBe(true);
     for (const bad of ['1+', '01', ' 1', '1e0', '1.0', '-0', '']) expect(inDomain(domain, bad)).toBe(false);
@@ -55,10 +55,10 @@ it('ignores invalid input without altering history and rejects out-of-range impo
   state.updateNumber(given.id, '9');
   expect(state.addNumber({ ...given, value: '9' })).toBe('');
   expect(state.canUndo()).toBe(false);
-  expect(shadingRequest(constraints, store.getState(), 'check').puzzle.cells[4]).toBe(8);
+  expect(programRequest(constraints, store.getState(), 'check').puzzle.cells[4]).toBe(8);
   const file = JSON.parse(state.exportPuzzle());
   file.state.problem.numbers[given.id].value = '9';
   expect(state.importPuzzle(JSON.stringify(file))).toBe(true);
-  expect(() => shadingRequest(constraints, store.getState(), 'check')).toThrow();
-  expect(() => shadingRequest(constraints, store.getState(), 'judge')).toThrow();
+  expect(() => programRequest(constraints, store.getState(), 'check')).toThrow();
+  expect(() => programRequest(constraints, store.getState(), 'judge')).toThrow();
 });

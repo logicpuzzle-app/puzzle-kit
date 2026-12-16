@@ -1,3 +1,4 @@
+import { digitLimits } from './answerPlan';
 import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
 import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
@@ -11,7 +12,7 @@ import type { LitsEdge } from '../constraints/helpers/litsBorders';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { fixedShade, grayClueColor, shadingPlan, validateShadingInput } from './shadingPlan';
+import { fixedShade, grayClueColor, boardPlan, validateBoardInput } from './boardPlan';
 import type { Constraint } from './sets';
 
 type Clue = string | number | null;
@@ -89,8 +90,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
-  const plan = shadingPlan(constraints);
-  if (plan) validateShadingInput(plan, problem, w*h);
+  const plan = boardPlan(constraints);
+  if (plan) validateBoardInput(plan, problem, w*h);
   const keys = rows.flat(), pairs = orderedAdjacencies(rows);
   const edges = requireBoard(borders(ctx, b, problem));
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
@@ -167,6 +168,9 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     }
     puzzle.outside = rim;
   }
+  const limits = plan?.answer === 'number' ? digitLimits(plan.digits, puzzle) : undefined;
+  if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
+    throw Error('Given exceeds its range');
   const routes = tools.has('bridge-count') ? bridgeSegments(rows, labels) : pairs.map(edge => [edge]);
   const perimeter = outputs.has('vertexLine') ? vertexLines(grid, edges.edges.values()) : [];
   const count = { line: routes.length, border: pairs.length, vertexLine: perimeter.length, shade: keys.length, value: keys.length };
@@ -191,6 +195,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
       for (const [i, n] of values.entries()) {
         if (n === null && status === 'multiple') continue;
         if (!Number.isInteger(n) || n < 0 || n > max) throw Error('Invalid solution value');
+        if (layer === 'value' && limits && (n < 1 || n > limits[i] ||
+            puzzle.cells[i] !== null && n !== puzzle.cells[i])) throw Error('Invalid digit in solution');
         if (!n) continue;
         const key = keys[i];
         if (layer === 'line') {
@@ -220,5 +226,5 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     return status === 'unique' ? { success: true, status: 'solved', solutionCount: 1, answer }
       : { success: false, status: 'multiple', partialAnswer: answer };
   }
-  return { request: { op: 'analyze', constraints, puzzle }, result };
+  return { request: { op: 'analyze', constraints, puzzle }, result, limits };
 }

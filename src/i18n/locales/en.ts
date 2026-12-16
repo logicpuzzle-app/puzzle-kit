@@ -115,6 +115,7 @@ export const en = {
   'ruleDb.starSize': 'Stars per group',
   'ruleDb.starQuota': 'Stars per group {{count}}',
   'ruleDb.noStar': 'No star',
+  'ruleDb.fillNumbers': 'Fill the empty cells. Given numbers are fixed.',
   'ruleDb.blankStar': 'Unmarked cells count as empty on submission.',
   'ruleDb.pickFixed': 'Select a cell to place or remove the clue.',
   'ruleDb.tool.gray': 'Fixed white cell (gray)',
