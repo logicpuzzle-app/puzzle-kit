@@ -1,14 +1,9 @@
 import { cellPaths } from '../constraints/helpers/cellPaths';
-import { borders, pair, type Lattice } from '../constraints/helpers/lattice';
-import { litsReferenceMode, type LitsContext } from '../constraints/helpers/litsBorders';
-import { orderedAdjacencies, vertexLines } from './nativeProgram';
+import { borders, type Lattice } from '../constraints/helpers/lattice';
+import type { LitsContext } from '../constraints/helpers/litsBorders';
+import { lineLayout, type PathLayer } from './lineSlots';
 import type { CheckMode } from './programCheck';
-import type { AnswerPlan } from './answerPlan';
 
-type PathLayer = Extract<AnswerPlan, { answer: 'path' }>['path'];
-
-/** Values are indexed by solver slots, never by a board key. Only accept
- * strokes whose endpoints and optional edge agree on this board. */
 export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, op: CheckMode) {
   const target = layer === 'line' ? 'cell' : 'edge';
   const kind = layer === 'line' ? 'cell' : 'vertex';
@@ -18,34 +13,25 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
         line.lineTarget !== target || line.fromType !== kind || line.toType !== kind ||
         line.from === undefined || line.to === undefined) throw Error('Unexpected answer line');
   }
-  const blank = op === 'check' ? null : 0;
-  if (layer === 'line') {
-    const paths = cellPaths(ctx, board);
-    if (!paths) throw Error('Invalid cell path');
-    return { [layer]: orderedAdjacencies(board.rows).map(([a, b]) => paths.segments.get(pair(a, b)) ?? blank) };
-  }
-  const edges = borders(ctx, board, ctx.puzzle.problem);
+  const paths = layer === 'line' ? cellPaths(ctx, board) : undefined;
+  if (paths === null) throw Error('Invalid cell path');
+  const edges = paths?.edges ?? borders(ctx, board, ctx.puzzle.problem);
   if (!edges) throw Error('Incomplete edge geometry');
-  const slots = layer === 'vertexLine'
-    ? vertexLines(ctx.grid, edges.edges.values(), {
-      topology: ctx.topology, useTopology: litsReferenceMode(ctx) === 'topology',
-    }).map(edge => edge.id)
-    : orderedAdjacencies(board.rows).map(([a, b]) => {
-      const edge = edges.between.get(pair(a, b));
-      if (!edge) throw Error('Missing shared edge');
-      return edge.id;
-    });
-  const allowed = new Set(slots);
-  if (allowed.size !== slots.length) throw Error('Ambiguous answer edge');
-  const selected = new Set<string>();
-  for (const line of strokes) {
-    const path = edges.resolveLine(line);
-    if (!path?.length) throw Error('Unresolved answer line');
-    for (const { id } of path) {
-      if (!allowed.has(id) || selected.has(id)) throw Error('Outside or overlapping answer line');
-      selected.add(id);
+  const slots = lineLayout(ctx, board.rows, edges).slots(layer);
+  const selected = paths?.segments ?? new Map<string, number>();
+  if (!paths) {
+    for (const line of strokes) {
+      const path = edges.resolveLine(line);
+      if (!path?.length) throw Error('Unresolved answer line');
+      for (const { id } of path) {
+        if (selected.has(id)) throw Error('Overlapping answer line');
+        selected.set(id, 1);
+      }
     }
   }
-  const values = slots.map(id => selected.has(id) ? 1 : blank);
-  return { [layer]: values };
+  const allowed = new Set(slots.map(slot => slot.key));
+  if (allowed.size !== slots.length || [...selected.keys()].some(key => !allowed.has(key)))
+    throw Error('Outside or ambiguous answer line');
+  const blank = op === 'check' ? null : 0;
+  return { [layer]: slots.map(({ key }) => selected.get(key) ?? blank) };
 }

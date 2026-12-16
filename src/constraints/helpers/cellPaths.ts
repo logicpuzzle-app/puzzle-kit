@@ -42,5 +42,5 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
       current = next;
     }
   }
-  return { segments, neighbors };
+  return { segments, neighbors, edges };
 }

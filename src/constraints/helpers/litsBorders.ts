@@ -18,6 +18,7 @@ export interface LitsEdge { id: string; from: string; to: string; cells: string[
 export interface LitsBorders {
   edges: Map<string, LitsEdge>;
   between: Map<string, LitsEdge>;
+  byEndpoints: ReadonlyMap<string, LitsEdge>;
   blocked: Set<string>;
   resolveLine: (line: LineElement) => LitsEdge[] | null;
 }
@@ -139,5 +140,5 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
     if (!resolved) return null;
     for (const edge of resolved) if (edge.cells.length === 2) blocked.add(litsBorderKey(edge.cells[0], edge.cells[1]));
   }
-  return { edges, between, blocked, resolveLine };
+  return { edges, between, byEndpoints, blocked, resolveLine };
 }

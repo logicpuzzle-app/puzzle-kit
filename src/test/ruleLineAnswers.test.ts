@@ -14,6 +14,7 @@ import { createProgramSession } from '../rule-kit/session';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { createEmptyElements } from '../store/slices/elements/state';
 import type { LineElement } from '../types';
+import { gridSlots } from '../utils/gridReferences';
 
 const [program] = readRuleRuntime(example, puzzleKitHost).programs;
 const { constraints } = program;
@@ -235,4 +236,58 @@ it('projects both answer layers on one board without losing a white mark or a co
   answer.lines.segment.fromType = 'cell';
   answer.surfaces.black.cellId = 'cell-0-1';
   expect(() => submit('judge')).toThrow();
+});
+
+// A non-square board separates the two external orders. Check the physical
+// endpoints as well as the round trip so two inverse mistakes cannot cancel.
+it('restores the last vertical slot of each layer on a board with asymmetric margins', () => {
+  const grid = { ...make().store.getState().grid, rows: 2, cols: 3, marginTop: 2, marginLeft: 1, marginBottom: 1 };
+  const { cell, edge, vertex } = gridSlots(grid);
+  const problem = createEmptyElements();
+  for (const [cs, layer, size, from, to, edgeId] of [
+    [visits.constraints, 'line', 7, cell(0, 2), cell(1, 2), edge('h', 3, 3)],
+    [constraints, 'border', 7, vertex(3, 3), vertex(3, 4), edge('h', 3, 3)],
+    [loop.constraints, 'vertexLine', 17, vertex(3, 4), vertex(4, 4), edge('v', 3, 4)],
+  ] as const) {
+    const view = prepareRuleBoard(cs, grid, problem);
+    const values = [...Array(size - 1).fill(null), 1];
+    const facts = { [layer]: values };
+    const answer = view.result({ status: 'multiple', facts }).partialAnswer!;
+    const kind = layer === 'line' ? 'cell' : 'vertex';
+    expect(Object.values(answer.lines)).toMatchObject([{ from, to, fromType: kind, toType: kind, edgeId }]);
+    const state = { grid, currentSchemaId: null, useTopology: false, topology: null, puzzle: { problem, answer } };
+    expect(programRequest(cs, state, 'check').state).toEqual(facts);
+    expect(programRequest(cs, state, 'judge').state).toEqual({ [layer]: values.map(n => n ?? 0) });
+    expect(() => view.result({ status: 'unique', facts })).toThrow();
+    expect(() => view.result({ status: 'multiple', facts: { [layer]: values.slice(1) } })).toThrow();
+  }
+});
+
+it('draws all segments of a double bridge from a single fact and no segment for a given divider', () => {
+  const grid = { ...make().store.getState().grid, rows: 2, cols: 3 };
+  const { cell, vertex, edge } = gridSlots(grid);
+  const islands = createEmptyElements();
+  for (const [id, col] of [['start', 0], ['end', 2]] as const) {
+    islands.numbers[id] = { id, cellId: cell(0, col), value: '2', position: 'center', layer: 'problem',
+      color: '#000000', size: 'large' };
+  }
+  const bridge = prepareRuleBoard([
+    { type: 'tool', tool: 'bridge-count' }, { type: 'output', layer: 'line' },
+  ], grid, islands);
+  const result = bridge.result({ status: 'unique', facts: { line: [2] } });
+  expect(Object.values(result.answer!.lines)).toMatchObject([
+    { from: cell(0, 0), to: cell(0, 1), edgeId: edge('v', 0, 1), style: 'double', lineTarget: 'cell' },
+    { from: cell(0, 1), to: cell(0, 2), edgeId: edge('v', 0, 2), style: 'double', lineTarget: 'cell' },
+  ]);
+  expect(() => bridge.result({ status: 'unique', facts: { line: [2, 2] } })).toThrow();
+
+  const rooms = createEmptyElements();
+  rooms.lines.given = { ...stroke, id: 'given', layer: 'problem', edgeId: edge('v', 0, 1),
+    from: vertex(0, 1), to: vertex(1, 1) };
+  const partition = prepareRuleBoard([
+    { type: 'tool', tool: 'region' }, { type: 'output', layer: 'border' },
+  ], grid, rooms);
+  expect(partition.request.puzzle.borders).toEqual([1, 0, 0, 0, 0, 0, 0]);
+  const solved = partition.result({ status: 'unique', facts: { border: [1, 1, 0, 0, 0, 0, 0] } });
+  expect(Object.values(solved.answer!.lines)).toMatchObject([{ edgeId: edge('v', 0, 2), lineTarget: 'edge' }]);
 });

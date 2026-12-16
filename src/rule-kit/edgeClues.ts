@@ -1,6 +1,6 @@
 import type { BoundaryClue, LineElement, PuzzleElements } from '../types';
 import type { LitsBorders } from '../constraints/helpers/litsBorders';
-import { pair } from '../constraints/helpers/lattice';
+import { sharedEdge, type PointPair } from './lineSlots';
 
 export const boundaryClues = ['room-wall', 'tile-seam'] as const;
 export const isBoundaryTool = (key: string) => boundaryClues.some(kind => key === 'edge-' + kind);
@@ -17,7 +17,7 @@ export function boundaryAppearance(boundaryClue?: BoundaryClue):
 
 /** One clue belongs to exactly one internal edge. Only the wire format
  * indexes the resulting values by its ordered cell pairs. */
-export function projectBoundaryClues(problem: PuzzleElements, edges: LitsBorders, pairs: [string, string][]) {
+export function projectBoundaryClues(problem: PuzzleElements, edges: LitsBorders, pairs: PointPair[]) {
   const clues = new Map<string, BoundaryClue>();
   for (const line of Object.values(problem.lines)) {
     const resolved = edges.resolveLine(line);
@@ -26,9 +26,5 @@ export function projectBoundaryClues(problem: PuzzleElements, edges: LitsBorders
       throw Error('Invalid or overlapping boundary clue');
     clues.set(resolved[0].id, line.boundaryClue);
   }
-  return pairs.map(([a, b]) => {
-    const edge = edges.between.get(pair(a, b));
-    if (!edge) throw Error('Missing shared edge');
-    return clues.get(edge.id) ?? null;
-  });
+  return pairs.map(cells => clues.get(sharedEdge(edges, cells).id) ?? null);
 }

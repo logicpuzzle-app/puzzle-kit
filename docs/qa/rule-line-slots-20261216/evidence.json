@@ -1,0 +1,57 @@
+{
+  "issue": 304,
+  "viewport": {
+    "width": 1500,
+    "height": 1313
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "e48c30f92b7e2552a7454ef4db9401f920aae5be",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "1fcc8e3e57fadd103d5ca66d6a5228a226e43374321b6d55966792b66f4d904e"
+  },
+  "after": {
+    "commit": "10741f25aab641e0be76c8f89a23fc604d3d2d84",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "1c58818d6a0fc7b803d378d0a0a49679cbee31e964c59fed2d218298f904123e"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "7f9ce6ffe5e39345bf4920239f868878ee173724bf6817cc55d8463f4080cef6",
+        "vertex-turns": "915cf060d51b8628f54f6ed705fde5c1aadef17ffce1d362c2fc14cd4e4d1df3",
+        "cell-visits": "374fba1aaa63ba4ce20e58d323e76153361c9a28434f6146d95c2c757571b619",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "1bdcd5a017fb0f150e57305f0135bc7a23fe2218f1865dcdd48364146d6924d9",
+        "vertex-turns": "dd9262aa97dd79d063739797dc5205625e2c72f27e845a6d1cfc109cd67cf745",
+        "cell-visits": "bccb61ec40caca0d8545da20d15cedde4e8b26c5659b7acce6cc48a8da9c1940",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "9f633cd37fcadb35c4e95b21dd76cc46fe18fc13b6935dc6b4d0bee0cdfc9279",
+        "vertex-turns": "d25fae8fc621ba035e2802e187de0102adea5b79165bc2a6074ab016a6b2062c",
+        "cell-visits": "afd4af2e6d3fcc0951ab64376862527405446376e6c48e2ab67b6a10c7637abe",
+        "shade-and-loop": "ab96f3d46fd85dc0c1b515989d7c13c5d971afc8bec29a30a613536dc39229d3"
+      }
+    }
+  ]
+}
