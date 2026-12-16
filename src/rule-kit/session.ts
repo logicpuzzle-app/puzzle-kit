@@ -162,8 +162,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceFixedClues: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');
-  } else if (plan.number) state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
-  else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
+  } else if (plan.number) {
+    store.setState({ workspaceInlineNumbers: true });
+    state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+  } else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
