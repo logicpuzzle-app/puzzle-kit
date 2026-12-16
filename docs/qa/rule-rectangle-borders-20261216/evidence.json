@@ -1,0 +1,41 @@
+{
+  "issue": 272,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "e489a4b05e1e4247d09315acd54b6943eec41361",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "d065322971e426f82245b35f6d79d6a60a0da8b576038ff9813fa9bd1bfab351"
+  },
+  "after": {
+    "commit": "edad73ca070ffa57002f4585d665d1cc75c6f97f",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "bbe6bca12c94f5808ca58f72441240f6b8b04ef2474b39aed18d70639a381cee"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "作問で数字と「？」を入力",
+      "sha256": "8d4d4bb9df8993b73dacece8fbd26bc1e0349f5e981b307c0a6347c0bbe45a90",
+      "commit": "edad73ca070ffa57002f4585d665d1cc75c6f97f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "answer.png",
+      "title": "中央に境界を引いた正解",
+      "sha256": "a694a5fb3cc53115e4c007f80beaec596782b9c9d2cb0f4819cb2fe41e88cae9",
+      "commit": "edad73ca070ffa57002f4585d665d1cc75c6f97f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
