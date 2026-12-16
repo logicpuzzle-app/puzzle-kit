@@ -2,7 +2,7 @@ import type { PuzzleStore } from '../store/slices/types';
 import { isBlackSurface, lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
 import { prepareRuleBoard } from './nativeProgram';
-import { onlyMarks, shadingPlan } from './shadingPlan';
+import { fixedShade, onlyMarks, shadingPlan } from './shadingPlan';
 import type { Constraint } from './sets';
 import { requestProgram } from './worker';
 
@@ -29,7 +29,8 @@ export function shadingRequest(constraints: readonly Constraint[], board: Board,
     else throw Error('Unknown shading');
   }
   // A partial check leaves unmarked cells open. Submit interprets them as white.
-  const shade = b.rows.flat().map(id => values.get(id) ?? (op === 'check' ? null : 0));
+  const shade = b.rows.flat().map((id, slot) =>
+    values.get(id) ?? fixedShade(request.puzzle.cells[slot]) ?? (op === 'check' ? null : 0));
   return { ...request, op, state: { shade } };
 }
 

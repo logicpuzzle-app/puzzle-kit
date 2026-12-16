@@ -1,10 +1,30 @@
 import type { Constraint } from './sets';
 import type { PuzzleElements } from '../types';
+import { isBlackSurface } from '../constraints/helpers/lattice';
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
+
+export type FixedClue = 'white' | 'black' | 'gray' | 'sea';
+export function fixedClue(value: unknown): value is FixedClue {
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea';
+}
+
+export const grayClueColor = '#d4d4d4';
+
+export function fixedAppearance(clue: FixedClue) {
+  if (clue === 'white' || clue === 'black') {
+    return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
+  }
+  return { color: clue === 'gray' ? grayClueColor : '#444444' };
+}
+
+export function fixedShade(value: unknown) {
+  if (value === 'black' || value === 'sea') return 1;
+  if (value === 'white' || value === 'gray') return 0;
+}
 
 export interface CellSample {
   h: number;
@@ -18,6 +38,7 @@ export interface CellSample {
 export interface ShadingPlan {
   number?: string;
   region: boolean;
+  fixed: FixedClue[];
   marks: string[];
   sample?: CellSample;
 }
@@ -26,11 +47,18 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const numbers = tools.filter(t => ranges.has(t));
   const region = tools.includes('region');
+  const fixed = tools.filter(fixedClue);
+  const rules = constraints.flatMap(c => c.type === 'rule' ? [c.rule] : []);
+  if (fixed.some(mark => {
+    if (mark === 'gray') return !rules.some(r => r.type === 'whiteClues');
+    if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
+    return !rules.some(r => r.type === 'givenColors');
+  })) return;
   if (tools.length !== new Set(tools).size || numbers.length > 1 ||
-      (!numbers.length && !(region && tools.length === 1)) ||
-      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t)) ||
+      (!numbers.length && ((!region && !fixed.length) || tools.some(t => tokens.has(t)))) ||
+      !tools.every(t => t === 'region' || ranges.has(t) || tokens.has(t) || fixedClue(t)) ||
       (numbers[0] === 'area-total' && !region)) return;
-  if (!constraints.some(c => c.type === 'rule') ||
+  if (!rules.length ||
       constraints.filter(c => c.type === 'output').length !== 1 ||
       constraints.filter(c => c.type === 'action').length !== 1) return;
   if (constraints.some(c => {
@@ -41,7 +69,7 @@ export function shadingPlan(constraints: readonly Constraint[], sample?: unknown
       default: return true;
     }
   })) return;
-  const plan = { region, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
+  const plan = { region, fixed, number: numbers[0], marks: tools.filter(t => tokens.has(t)) };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -50,6 +78,7 @@ export function clueText(clue: number | string) {
 }
 
 function validClue(plan: ShadingPlan, area: number, value: unknown) {
+  if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
   if (!plan.number) return false;
   const [min, max = area] = ranges.get(plan.number)!;
@@ -77,7 +106,17 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 }
 
 export function validateShadingInput(plan: ShadingPlan, problem: PuzzleElements, area: number) {
-  onlyMarks(problem, plan.region ? ['numbers', 'lines', 'walls', 'roomMap'] : ['numbers']);
+  const allowed: (keyof PuzzleElements)[] = ['numbers'];
+  if (plan.region) allowed.push('lines', 'walls', 'roomMap');
+  if (plan.fixed.length) allowed.push('symbols', 'surfaces');
+  onlyMarks(problem, allowed);
+  const painted = new Set<string>();
+  for (const surface of Object.values(problem.surfaces)) {
+    const gray = surface.color.toLowerCase() === grayClueColor && surface.displayMode !== 'dot';
+    if (painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
+        isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
+    painted.add(surface.cellId);
+  }
   if (plan.region) for (const line of Object.values(problem.lines)) {
     if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
         (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))

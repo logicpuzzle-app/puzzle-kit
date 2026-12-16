@@ -318,6 +318,9 @@ export interface ValidationResultState {
 }
 
 export interface ConstraintSlice {
+  // On a fixed-clue board, a cell takes one problem mark. A problem
+  // symbol or surface locks the answer. Scoped to a store, never serialized.
+  workspaceFixedClues?: boolean;
   // Current puzzle schema ID (null = no preset selected)
   currentSchemaId: string | null;
   setCurrentSchemaId: (schemaId: string | null) => void;

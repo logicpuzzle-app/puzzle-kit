@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
-import { clueText } from '../rule-kit/shadingPlan';
+import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/shadingPlan';
 import { resolveCellSelection } from '../utils/cellSelection';
 import { sameSolverInput } from '../store/slices/solverSlice';
 
@@ -19,16 +19,43 @@ export function ProgramGuide({ session }: Props) {
   </details>;
 }
 
+function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
+  const { color, symbolType } = fixedAppearance(clue);
+  const state = store.getState();
+  state.setToolSettings({ color, overrideSymbolType: symbolType, symbolGridPoints: ['cell'],
+    surfaceTarget: 'cell', symbolRotation: 0, symbolSize: 'large' });
+  if (symbolType) state.setTool('symbol-circle', 'symbol');
+  else state.setTool('surface-fill', 'surface');
+}
+
 function ClueTools({ session }: Props) {
   const { t } = useTranslation();
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
+  const chosen = useBoard(s => {
+    const { currentTool, overrideSymbolType, color } = s.toolSettings;
+    return plan.fixed.find(clue => {
+      const style = fixedAppearance(clue);
+      return style.symbolType ? currentTool === 'symbol-circle' && overrideSymbolType === style.symbolType :
+        currentTool === 'surface-fill' && color === style.color;
+    });
+  });
   useEffect(() => {
-    if (plan.region && useBoard.getState().activeLayer === 'problem')
-      useBoard.getState().setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
-  }, [plan.region, useBoard]);
+    const state = useBoard.getState();
+    if (state.activeLayer !== 'problem') return;
+    // Kit remembers each layer's tool. Restore the clue appearance as well
+    // when returning from an answer or a solver preview.
+    const { currentTool, overrideSymbolType } = state.toolSettings;
+    const fixed = plan.fixed.filter(c => fixedAppearance(c).symbolType
+      ? currentTool === 'symbol-circle' : currentTool === 'surface-fill');
+    if (fixed.length) {
+      selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
+    } else if (plan.region || plan.fixed.length) {
+      state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
+    }
+  }, [plan, useBoard]);
 
   function drawBorders() {
     const state = useBoard.getState();
@@ -59,9 +86,14 @@ function ClueTools({ session }: Props) {
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(plan.number === 'side-count' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + plan.number)}
     </button>}
+    {plan.fixed.map(clue => <button key={clue} type="button" className="btn-office"
+      aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
+      {t('ruleDb.tool.' + clue)}
+    </button>)}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
-    <span>{t(plan.region && edge ? 'ruleDb.pickBorder' : plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
+    <span>{t(chosen ? 'ruleDb.pickFixed' : plan.region && edge ? 'ruleDb.pickBorder' :
+      plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber')}</span>
   </div>;
 }
 

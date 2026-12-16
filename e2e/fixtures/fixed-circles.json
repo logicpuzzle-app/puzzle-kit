@@ -1,0 +1,145 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "fixed-example",
+      "recordId": "rule-9903",
+      "name": "丸と黒マス",
+      "enName": "Fixed circles",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "白丸のあるマスは白マス、黒丸のあるマスは黒マスです。", "すべての黒マスは、タテヨコにひとつながりになります。"],
+      "en": ["Shade some cells black.", "White and black circles fix the colors of their cells.", "All black cells must form a single group connected along edges."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells black."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "白丸のあるマスは白マス、黒丸のあるマスは黒マスです。",
+          "en": "White and black circles fix the colors of their cells."
+        },
+        {
+          "number": 3,
+          "refs": ["/rules/1"],
+          "ja": "すべての黒マスは、タテヨコにひとつながりになります。",
+          "en": "All black cells must form a single group connected along edges."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "white",
+          "numbers": [2]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "black",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "givenColors"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "connected",
+            "color": "black",
+            "nonempty": true
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["white", "black"],
+        "rules": [
+          {
+            "type": "givenColors"
+          },
+          {
+            "type": "connected",
+            "color": "black",
+            "nonempty": true
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["white", "black"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "fixed-example",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "white"
+          },
+          {
+            "type": "tool",
+            "tool": "black"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "givenColors"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "connected",
+              "color": "black",
+              "nonempty": true
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": ["black", null, "black", "white", "white", "white", "white", "white", "white"]
+      }
+    }
+  ]
+}
