@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
+import conditions from '../src/rule-kit/branchConditions.json' with { type: 'json' };
+
 const project = fileURLToPath(new URL('../', import.meta.url));
 const tapa = process.argv[2] === '--tapa';
 const engine = tapa ? process.argv[3] ?? process.env.TAPA_DIR : process.argv[2] ?? process.env.PUZZLE_ENGINE_DIR;
@@ -30,6 +32,44 @@ function verify(directory) {
   }
 }
 
+// Keep the provider's public example numbers. These are offsets within one
+// matched catalog entry, unrelated to a puzzle's own serial number or IDs.
+function variantSamples(directory, genre, row, trees, describe) {
+  const { examples } = row;
+  const nodes = trees?.find(t => t.root === (row.recordId ?? row.id))?.nodes;
+  if (!Array.isArray(nodes) || typeof describe !== 'function') return;
+  if (!examples.variants || examples.variants !== genre.variantCount || examples.base !== genre.count ||
+      !/^[a-z0-9][a-z0-9-]*$/.test(genre.id) || !Array.isArray(genre.variants)) return;
+  const file = path.join(directory, 'data/variants', genre.id + '.json');
+  if (!fs.existsSync(file)) return;
+  const records = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!Array.isArray(records) || records.length !== examples.variants) return;
+  const samples = [];
+  for (const [offset, puzzle] of records.entries()) {
+    if (puzzle?.genre !== genre.id || !Array.isArray(puzzle.variants) || puzzle.variants.length !== 1 ||
+        !genre.variants.includes(puzzle.variants[0])) continue;
+    const [condition] = puzzle.variants;
+    if (!Object.hasOwn(conditions, condition)) continue;
+    const number = examples.base + offset + 1;
+    const owners = nodes.filter(n => n.target === row.id && n.examples?.includes(number));
+    if (owners.length !== 1) continue;
+    const [node] = owners;
+    const descriptions = describe(puzzle);
+    // Cross-check the public branch against the provider before associating
+    // it with a condition. Node IDs and titles encode no program semantics.
+    if (descriptions.length !== 1 || descriptions[0].id !== condition ||
+        !node.ja || descriptions[0].description !== node.ja) continue;
+    const { layer, rule } = conditions[condition];
+    if (!genre.constraints.some(c => c.type === 'output' && c.layer === layer) ||
+        !genre.constraints.some(c => c.type === 'rule' && c.rule.type === rule)) continue;
+    // Never strip an unfamiliar feature to make a board appear compatible.
+    const { genre: _genre, variants: _variants, n: _serial, hash: _hash, ...sample } = puzzle;
+    if (!Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+    samples.push({ nodeId: node.id, number, condition, sample });
+  }
+  return samples.length ? samples : undefined;
+}
+
 // Add a small, data-only preview to this local installation. Some providers
 // have several programs called "custom". Match each record and its complete
 // constraint program before copying any clues. Never copy an answer or hash.
@@ -43,6 +83,8 @@ async function includeBoardSamples(directory) {
     const { collections } = await import(pathToFileURL(definitions).href);
     if (Array.isArray(collections)) catalog.push(...collections);
   }
+  const source = path.join(directory, 'js/variants.js');
+  const describe = fs.existsSync(source) ? (await import(pathToFileURL(source).href)).variantDescriptions : undefined;
   for (const row of manifest.records) {
     if (row.source !== 'elements' || !row.examples?.base) continue;
     const matches = catalog.filter(g => g?.id === row.id &&
@@ -51,6 +93,7 @@ async function includeBoardSamples(directory) {
     if (matches.length !== 1 || !matches[0].sample) continue;
     const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
     row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
+    row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
 }

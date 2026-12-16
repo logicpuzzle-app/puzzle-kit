@@ -1,5 +1,6 @@
 import { boardPlan, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
+import { readBranchExamples, type BranchExample } from './branchExamples.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
 import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
@@ -28,6 +29,8 @@ export interface InstalledProgram extends NamedConstraintSet {
   doc: RuleDocument;
   collection?: CollectionEntry;
   board?: ProgramBoardPlan;
+  branchExamples?: readonly BranchExample[];
+  branch?: BranchExample;
   /** A former operator published by this installation for the same inputs and outputs. */
   previous?: { operator: string; constraints: Constraint[] };
 }
@@ -95,6 +98,10 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     if (!preset || node.examples?.some(n => n > preset.examples.base + preset.examples.variants))
       throw Error('Invalid rule data (runtime.variant)');
   }
+  if (family === 'engine') programs.forEach((program: InstalledProgram, i) => {
+    const examples = readBranchExamples(program, trees, records[i].variantSamples);
+    if (examples.length) program.branchExamples = examples;
+  });
   return createRuntime(programs, host, trees);
 }
 

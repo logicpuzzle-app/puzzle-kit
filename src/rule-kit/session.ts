@@ -240,7 +240,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     });
   }
   state.historyManager.clear();
-  return { store, modals: createModalStore(), schema: null, plan, program, controls, text: program.doc, name, example };
+  return { store, modals: createModalStore(), schema: null, plan, program, controls, text: program.branch?.text ?? program.doc, name, example };
 }
 
 export type ProgramSession = ReturnType<typeof createProgramSession>;
