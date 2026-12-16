@@ -1,0 +1,141 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "vertex-rim-example",
+      "recordId": "rule-9905",
+      "name": "市松模様と黒マス",
+      "enName": "Marked checkerboards",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "盤面の外の数字は、そのタテ列またはヨコ列の黒マスの数を表します。", "市松模様の印は、その格子点に接する４マスが黒と白に交互にぬり分けられるところにすべてついています。"],
+      "en": ["Shade some cells black.", "Each outside number counts the black cells in its row or column.", "A grid point is marked exactly when the four cells around it alternate between black and white."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells black."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/rules/0"],
+          "ja": "盤面の外の数字は、そのタテ列またはヨコ列の黒マスの数を表します。",
+          "en": "Each outside number counts the black cells in its row or column."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/1", "/rules/1"],
+          "ja": "市松模様の印は、その格子点に接する４マスが黒と白に交互にぬり分けられるところにすべてついています。",
+          "en": "A grid point is marked exactly when the four cells around it alternate between black and white."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "outside-number-zero",
+          "numbers": [2]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "vertex-checker",
+          "numbers": [3]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "outsideShadeCount"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "checkerMarks"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["outside-number-zero", "vertex-checker"],
+        "rules": [
+          {
+            "type": "outsideShadeCount"
+          },
+          {
+            "type": "checkerMarks"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["outside-number-zero", "vertex-checker"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "vertex-rim-example",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "outside-number-zero"
+          },
+          {
+            "type": "tool",
+            "tool": "vertex-checker"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "outsideShadeCount"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "checkerMarks"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/4"],
+          ["/constraints/3", "/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/4"],
+          ["/constraints/3", "/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, null, null, null, null, null],
+        "vertexClues": [null, null, null, null, null, "checker", null, null, null, null, null, null, null, null, null, null],
+        "outside": [1, 1, 0, null, null, null, null, null, null, 1, 1, 0]
+      }
+    }
+  ]
+}

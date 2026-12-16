@@ -1,23 +1,30 @@
-import { useCallback } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import {
-  findNearestCell,
-  findNearestVertex,
-  findNearestEdge,
-  getCellId,
-  getVertexId,
-  getEdgeHId,
-  getEdgeVId,
-  getCellCenter,
-  getVertexPosition,
-  getEdgePosition,
-} from '../../utils/gridUtils';
-import {
-  findNearestCellInTopology,
-  findNearestVertexInTopology,
-  findNearestEdgeInTopology,
-} from '../../utils/gridTopology';
+import { getVertexIndexById } from '../../utils/gridUtils';
+import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { useCallback, useMemo, useEffect } from 'react';
+import { usesCluePanel } from '../../utils/kakuro';
+import { inputDomain } from '../../constraints/helpers/numberDomain';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../utils/lineReferences';
 import type { Point } from '../../types';
+import {
+  resolveAutoMode,
+  findCellIdFromPoint,
+  resolveSymbolTarget,
+  getNumberRange,
+  calculateNextValue,
+  findExistingNumber,
+  findConflictingSymbols,
+  MULTI_DIRECTION_ARROWS,
+  buildNumberObjectKey,
+} from './toolHandlerUtils';
+import { handlePathContinuation, finalizeCellPath } from './usePathBuilder';
+import { shouldAllowOutboardForTool } from '../../utils/outboardPolicy';
+import { getEditableDataLayer } from '../../utils/editPolicy';
+import {
+  findDirectionalNumberByCellId,
+  hasNumberAtCell,
+  isNumericString,
+} from '../../utils/numberEntries';
 
 interface UseElementToolHandlerOptions {
   specialPath: string[];
@@ -35,238 +42,339 @@ export function useElementToolHandler({
     grid,
     toolSettings,
     activeLayer,
+    isPlayerMode,
+    addNumber,
     removeNumber,
+    updateNumber,
     addSymbol,
     removeSymbol,
+    rotateSymbol,
+    removeLine,
     addCage,
     removeCage,
     addSpecial,
     removeSpecial,
     addBoxLine,
     removeBoxLine,
-    updateBoxLine,
+    addDirectionalClue,
     puzzle,
     useTopology,
     topology,
+    currentInputMode,
+    currentSchemaId,
+    showConstraintLayer,
+    workspaceRing,
   } = usePuzzleStore();
 
+  const store = usePuzzleStoreApi();
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+  const isPaintSchema = freeDrawing(currentSchemaId);
+  useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, setSpecialPath]);
+
+  // Unified auto mode detection - replaces 3 separate useMemo blocks
+  const autoModeInfo = useMemo(
+    () => resolveAutoMode(currentInputMode, currentSchemaId),
+    [currentInputMode, currentSchemaId]
+  );
+
   // Helper to find cell ID considering topology mode
-  const findCellId = useCallback((point: Point): string | null => {
-    if (useTopology && topology) {
-      const topoCell = findNearestCellInTopology(topology, point);
-      if (topoCell) {
-        return topoCell.id;
-      }
-      return null;
-    }
-    const cell = findNearestCell(point, grid);
-    if (cell) {
-      return getCellId(cell.row, cell.col);
-    }
-    return null;
-  }, [grid, useTopology, topology]);
+  const findCellId = useCallback(
+    (point: Point, options?: { allowOutboard?: boolean }): string | null =>
+      findCellIdFromPoint(
+        point,
+        grid,
+        useTopology,
+        topology,
+        { allowOutboard: options?.allowOutboard }
+      ),
+    [grid, useTopology, topology]
+  );
+
+  // Get number range based on current mode
+  const numberRange = useMemo(
+    () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
+    [grid, autoModeInfo, currentSchemaId, editableLayer]
+  );
 
   const handleNumberTool = useCallback(
-    (point: Point, isRightClick: boolean) => {
-      const cellId = findCellId(point);
-      if (!cellId) return;
-      const layerData = puzzle[activeLayer];
-      const { numberPosition, cornerIndex, sideIndex, selectedCandidates } = toolSettings;
+    (point: Point, isRightClick: boolean, options?: { cellId?: string }) => {
+      if (!editableLayer) return null;
+      const cellId = options?.cellId ?? findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
+      if (!cellId) return null;
+      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer, !!workspaceRing)) return null;
+
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
+      const { numberPosition, cornerIndex, sideIndex, selectedCandidates, color, numberSize } = toolSettings;
+      const numberObjectKey = buildNumberObjectKey(numberPosition, cornerIndex, sideIndex);
 
       // Find existing number at this position with same submode
-      let existingNumber;
-      if (numberPosition === 'center') {
-        existingNumber = Object.values(layerData.numbers).find(
-          (n) => n.cellId === cellId && n.position === 'center'
-        );
-      } else if (numberPosition === 'corner') {
-        existingNumber = Object.values(layerData.numbers).find(
-          (n) => n.cellId === cellId && n.position === 'corner' && n.cornerIndex === cornerIndex
-        );
-      } else if (numberPosition === 'side') {
-        existingNumber = Object.values(layerData.numbers).find(
-          (n) => n.cellId === cellId && n.position === 'side' && n.sideIndex === sideIndex
-        );
-      } else if (numberPosition === 'candidates') {
-        existingNumber = Object.values(layerData.numbers).find(
-          (n) => n.cellId === cellId && n.position === 'candidates'
-        );
+      const existingResult = findExistingNumber(
+        layerData.numbers,
+        cellId,
+        numberPosition,
+        cornerIndex,
+        sideIndex,
+        numberObjectKey
+      );
+      const existingNumber = existingResult?.number;
+      const existingId = existingResult?.id;
+
+      const isConstraintNumberMode =
+        showConstraintLayer && currentSchemaId !== null && autoModeInfo.isConstraintNumberMode;
+
+      // Check if in constraint number mode (handled by resolveAutoMode)
+      if (isConstraintNumberMode) {
+        const isPlayMode = editableLayer === 'answer';
+        if (locksGivens(currentSchemaId) && isPlayMode) {
+          const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
+            Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
+          if (hasProblemNumber) {
+            return null;
+          }
+        }
+
+        const existingDirectionalEntry = findDirectionalNumberByCellId(layerData.numbers, cellId);
+        const existingDirectionalNumber = existingDirectionalEntry?.number ?? null;
+        const existingClueId = existingDirectionalEntry?.id ?? null;
+
+        // Get current value from directional numbers or fallback to regular number
+        const hasChar = existingDirectionalNumber ? !isNumericString(existingDirectionalNumber.value) : false;
+        const currentNum = hasChar ? null :
+          (existingDirectionalNumber ? parseInt(existingDirectionalNumber.value, 10) :
+            (existingNumber ? parseInt(existingNumber.value, 10) : null));
+
+        // Determine increment mode
+        const incrementMode = currentInputMode === 'number-' ? 'reverse' : 'normal';
+        const newValue = calculateNextValue(currentNum, numberRange, isRightClick, incrementMode);
+
+        // Apply the change using directional numbers
+        if (newValue === null) {
+          // Clear - remove both directional number and legacy number
+          if (existingClueId) {
+            removeNumber(existingClueId);
+          }
+          if (existingId) {
+            removeNumber(existingId);
+          }
+        } else {
+          // Preserve existing direction and angle if updating
+          const direction = existingDirectionalNumber?.direction ?? 0;
+          const angle = existingDirectionalNumber?.angle ?? null;
+          addDirectionalClue({
+            cellId,
+            direction: direction as 0 | 1 | 2 | 3 | 4,
+            value: newValue,
+            layer: dataLayer,
+            angle: angle,
+            color: isPaintSchema ? toolSettings.color : existingDirectionalNumber?.color || toolSettings.color,
+            objectKey: 'directional-clue',
+          });
+          // Remove legacy number if it exists (migrate to directional number)
+          if (existingId) {
+            removeNumber(existingId);
+          }
+        }
+        return null;
       }
 
-      if (isRightClick && existingNumber) {
-        removeNumber(existingNumber.id);
-        return null;
-      } else if (!isRightClick) {
-        // For candidates mode, toggle the candidate directly
-        if (numberPosition === 'candidates') {
-          return {
-            cellId,
-            existingNumber,
-            numberPosition,
-            selectedCandidates: existingNumber?.candidates || selectedCandidates,
-          };
-        }
-        // Open number input dialog - handled by component
+      // Non-constraint mode
+      if (numberPosition === 'candidates') {
         return {
           cellId,
           existingNumber,
           numberPosition,
-          cornerIndex: numberPosition === 'corner' ? cornerIndex : undefined,
-          sideIndex: numberPosition === 'side' ? sideIndex : undefined,
+          selectedCandidates: existingNumber?.candidates || selectedCandidates,
         };
+      }
+
+      // For center/corner/side modes: click +1/-1
+      const domain = inputDomain(store.getState(), dataLayer, cellId);
+      const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
+        ? parseInt(existingNumber.value, 10) : null;
+      const nonConstraintRange = domain ?? { min: 0, max: 99 };
+      const newValue = calculateNextValue(
+        isNaN(currentNum as number) ? null : currentNum,
+        nonConstraintRange,
+        isRightClick
+      );
+
+      if (newValue === null) {
+        if (existingId) {
+          removeNumber(existingId);
+        }
+      } else {
+        if (existingId) {
+          updateNumber(existingId, String(newValue));
+        } else {
+          addNumber({
+            cellId,
+            value: String(newValue),
+            size: numberSize || 'large',
+            position: numberPosition,
+            cornerIndex: numberPosition === 'corner' ? cornerIndex : 0,
+            sideIndex: numberPosition === 'side' ? sideIndex : 0,
+            color: color || '#000000',
+            layer: dataLayer,
+            objectKey: numberObjectKey,
+          });
+        }
       }
       return null;
     },
-    [grid, puzzle, activeLayer, toolSettings, removeNumber, findCellId]
+    [store, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema, workspaceRing]
   );
 
+  /**
+   * Handle symbol tool input
+   */
   const handleSymbolTool = useCallback(
-    (point: Point, isRightClick: boolean, _isShiftKey: boolean = false) => {
-      const layerData = puzzle[activeLayer];
+    // Dispatchers also pass a Shift flag. Symbol actions are determined by the input mode.
+    (point: Point, isRightClick: boolean, ...[, options]: [shift?: boolean, options?: {
+      symbolTypeOverride?: string;
+      inputMode?: 'add' | 'remove' | 'toggle';
+      colorOverride?: string;
+      symbolGridPointsOverride?: ('cell' | 'vertex' | 'edge')[];
+      rotationOverride?: number;
+    }]) => {
+      if (!editableLayer) return;
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
 
-      // Get symbol type from current tool
-      const symbolType = toolSettings.currentTool.replace('symbol-', '');
+      const symbolType = options?.symbolTypeOverride || toolSettings.overrideSymbolType || toolSettings.currentTool.replace('symbol-', '');
+      const color = options?.colorOverride || toolSettings.color;
+      const symbolGridPoints = options?.symbolGridPointsOverride || toolSettings.symbolGridPoints || ['cell'];
+      const rotation = options?.rotationOverride ?? toolSettings.symbolRotation;
+      const inputMode = options?.inputMode || 'toggle';
 
-      // Find the nearest grid point based on symbolGridPoints settings
-      const symbolGridPoints = toolSettings.symbolGridPoints || ['cell'];
-      let targetId: string | null = null;
-      let minDistance = Infinity;
+      const resolved = resolveSymbolTarget(
+        point, symbolGridPoints, symbolType, layerData.symbols,
+        { grid, useTopology, topology },
+        { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) }
+      );
+      if (!resolved) return;
+      const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
+      const targetId = target.id;
 
-      // Check cell centers
-      if (symbolGridPoints.includes('cell')) {
-        if (useTopology && topology) {
-          const topoCell = findNearestCellInTopology(topology, point);
-          if (topoCell) {
-            const dist = Math.sqrt(Math.pow(point.x - topoCell.center.x, 2) + Math.pow(point.y - topoCell.center.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = topoCell.id;
-            }
-          }
-        } else {
-          const cell = findNearestCell(point, grid);
-          if (cell) {
-            const center = getCellCenter(cell.row, cell.col, grid);
-            const dist = Math.sqrt(Math.pow(point.x - center.x, 2) + Math.pow(point.y - center.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = getCellId(cell.row, cell.col);
-            }
-          }
-        }
-      }
-
-      // Check vertices
-      if (symbolGridPoints.includes('vertex')) {
-        if (useTopology && topology) {
-          const topoVertex = findNearestVertexInTopology(topology, point);
-          if (topoVertex) {
-            const dist = Math.sqrt(Math.pow(point.x - topoVertex.position.x, 2) + Math.pow(point.y - topoVertex.position.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = topoVertex.id;
-            }
-          }
-        } else {
-          const vertex = findNearestVertex(point, grid, grid.cellSize * 0.6);
-          if (vertex) {
-            const pos = getVertexPosition(vertex.row, vertex.col, grid);
-            const dist = Math.sqrt(Math.pow(point.x - pos.x, 2) + Math.pow(point.y - pos.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = getVertexId(vertex.row, vertex.col);
-            }
-          }
-        }
-      }
-
-      // Check edges
-      if (symbolGridPoints.includes('edge')) {
-        if (useTopology && topology) {
-          const topoEdge = findNearestEdgeInTopology(topology, point);
-          if (topoEdge) {
-            const dist = Math.sqrt(Math.pow(point.x - topoEdge.midpoint.x, 2) + Math.pow(point.y - topoEdge.midpoint.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = topoEdge.id;
-            }
-          }
-        } else {
-          const edge = findNearestEdge(point, grid, grid.cellSize * 0.6);
-          if (edge) {
-            const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
-            const dist = Math.sqrt(Math.pow(point.x - pos.x, 2) + Math.pow(point.y - pos.y, 2));
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetId = edge.type === 'h'
-                ? getEdgeHId(edge.row, edge.col)
-                : getEdgeVId(edge.row, edge.col);
-            }
-          }
-        }
-      }
-
-      if (!targetId) return;
-
-      // Right-click: delete any symbol at this position
+      // Right-click: delete
       if (isRightClick) {
-        const existingSymbol = Object.values(layerData.symbols).find(
-          (s) => s.cellId === targetId
-        );
         if (existingSymbol) {
           removeSymbol(existingSymbol.id);
         }
         return;
       }
 
-      // Left-click: add or toggle symbol
-      const existingSymbol = Object.values(layerData.symbols).find(
-        (s) => s.cellId === targetId && s.symbolType === symbolType
-      );
+      if (symbolType === 'vertex-checker' && !existingSymbol) {
+        if (target.type !== 'vertex') return;
+        if (useTopology) {
+          if (topology?.vertices.get(target.id)?.adjacentCells.length !== 4) return;
+        } else {
+          const index = getVertexIndexById(target.id, grid);
+          if (!index) return;
+          const row = index.row - (grid.marginTop ?? 0), col = index.col - (grid.marginLeft ?? 0);
+          if (row <= 0 || row >= grid.rows || col <= 0 || col >= grid.cols) return;
+        }
+      }
 
+      // Helper: remove line at the same edge when adding peke
+      const applyOnAddEffects = () => {
+        if (metadata.onAdd?.removeLineAtEdge && targetId) {
+          if (target.type !== 'edge') return;
+          const context = { grid, topology, useTopology };
+          const endpoints = resolveLinePoints({ id: '', edgeId: targetId, lineTarget: 'edge',
+            layer: dataLayer, color, style: 'solid', thickness: 'normal' }, context);
+          if (!endpoints) return;
+          const existingLine = Object.values(puzzle[dataLayer].lines).find(line => {
+            const points = resolveLinePoints(line, context);
+            return points && ((sameBoardPoint(points[0], endpoints[0]) && sameBoardPoint(points[1], endpoints[1])) ||
+              (sameBoardPoint(points[0], endpoints[1]) && sameBoardPoint(points[1], endpoints[0])));
+          });
+          if (existingLine) {
+            removeLine(existingLine.id);
+          }
+        }
+      };
+
+      // Remove conflicting symbols
+      const removeConflicts = () => {
+        const conflicts = findConflictingSymbols(
+          Object.fromEntries(Object.entries(layerData.symbols).filter(([, symbol]) => sameTarget(symbol))),
+          targetId,
+          symbolType,
+          objectKey
+        );
+        for (const conflict of conflicts) {
+          removeSymbol(conflict.id);
+        }
+      };
+
+      // Build symbol props
+      const isMultiDirection = (MULTI_DIRECTION_ARROWS as readonly string[]).includes(symbolType);
+      const symbolProps = {
+        cellId: targetId,
+        pointType: target.type,
+        symbolType,
+        size: toolSettings.symbolSize,
+        rotation,
+        color,
+        layer: dataLayer,
+        objectKey,
+        ...(isMultiDirection && {
+          directions: [...toolSettings.multiDirections],
+          directionAngles: [...(toolSettings.multiDirectionAngles || [])],
+        }),
+      };
+
+      // Handle based on inputMode
+      if (inputMode === 'add') {
+        if (existingSymbol && options?.rotationOverride !== undefined) {
+          rotateSymbol(existingSymbol.id, options.rotationOverride);
+        } else if (!existingSymbol) {
+          removeConflicts();
+          applyOnAddEffects();
+          addSymbol(symbolProps);
+        }
+        return;
+      }
+
+      if (inputMode === 'remove') {
+        if (existingSymbol) {
+          removeSymbol(existingSymbol.id);
+        }
+        return;
+      }
+
+      // Toggle mode
       if (existingSymbol) {
-        if (existingSymbol.color === toolSettings.color) {
-          // Same color: toggle off
+        if (existingSymbol.color === color) {
           removeSymbol(existingSymbol.id);
         } else {
-          // Different color: replace
           removeSymbol(existingSymbol.id);
-          addSymbol({
-            cellId: targetId,
-            symbolType,
-            size: toolSettings.symbolSize,
-            rotation: toolSettings.symbolRotation,
-            color: toolSettings.color,
-            layer: activeLayer,
-          });
+          removeConflicts();
+          applyOnAddEffects();
+          addSymbol(symbolProps);
         }
       } else {
-        // Add new symbol
-        addSymbol({
-          cellId: targetId,
-          symbolType,
-          size: toolSettings.symbolSize,
-          rotation: toolSettings.symbolRotation,
-          color: toolSettings.color,
-          layer: activeLayer,
-        });
+        removeConflicts();
+        applyOnAddEffects();
+        addSymbol(symbolProps);
       }
     },
-    [grid, puzzle, activeLayer, toolSettings, addSymbol, removeSymbol, useTopology, topology]
+    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology]
   );
 
   // Handle special tools (thermo, arrow)
   const handleSpecialTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
+      if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
-      const layerData = puzzle[activeLayer];
 
-      // Get special type from current tool (special-thermo -> thermo)
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
       const specialType = toolSettings.currentTool.replace('special-', '') as 'thermo' | 'arrow';
 
       if (isRightClick) {
-        // Right-click to remove existing special at this cell
         const existingSpecial = Object.values(layerData.specials).find(
           (s) => s.type === specialType && s.points.includes(cellId)
         );
@@ -277,86 +385,72 @@ export function useElementToolHandler({
       }
 
       if (isStart) {
-        // Start new path
         setSpecialPath([cellId]);
       } else if (!isEnd) {
-        // Continue path - handle backtracking (remove last cell if returning to previous cell)
-        setSpecialPath((prev) => {
-          if (prev.length === 0) return [cellId];
-          // If returning to second-to-last cell, remove the last cell (backtrack)
-          if (prev.length >= 2 && prev[prev.length - 2] === cellId) {
-            return prev.slice(0, -1);
-          }
-          // If not at the last cell, add it
-          if (prev[prev.length - 1] !== cellId) {
-            return [...prev, cellId];
-          }
-          return prev;
-        });
+        setSpecialPath((prev) => handlePathContinuation(prev, cellId, {
+          allowReuse: true,
+          enforceAdjacency: false,
+        }));
       }
 
       if (isEnd && specialPath.length >= 1) {
-        // End path and create special element
-        const finalPath = [...specialPath];
-        if (finalPath.length === 0 || finalPath[finalPath.length - 1] !== cellId) {
-          finalPath.push(cellId);
-        }
+        const finalPath = finalizeCellPath(specialPath, cellId, {
+          allowReuse: true,
+          enforceAdjacency: false,
+          minCells: 2,
+        });
 
         if (finalPath.length >= 2) {
           addSpecial({
             type: specialType,
             points: finalPath,
             color: specialType === 'thermo' ? '#c0c0c0' : '#000000',
-            layer: activeLayer,
+            layer: dataLayer,
           });
         }
         setSpecialPath([]);
       }
     },
-    [grid, puzzle, activeLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
+    [puzzle, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
   );
 
-  // Handle text tool (similar to number tool - returns info for dialog)
+  // Handle text tool
   const handleTextTool = useCallback(
     (point: Point, isRightClick: boolean) => {
-      const cellId = findCellId(point);
+      if (!editableLayer) return null;
+      const cellId = findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
       if (!cellId) return null;
-      const layerData = puzzle[activeLayer];
 
-      // Get text type from current tool (text-alphabet -> alphabet)
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
       const textType = toolSettings.currentTool.replace('text-', '');
 
-      // Find existing symbol at this cell with text content
-      // Text is stored as a symbol with symbolType starting with 'text-'
       const existingText = Object.values(layerData.symbols).find(
-        (s) => s.cellId === cellId && s.symbolType.startsWith('text-')
+        (s) => s.cellId === cellId && resolveBoardPoint(s.cellId, s.pointType, { grid, useTopology, topology })?.type === 'cell' && s.symbolType.startsWith('text-')
       );
 
       if (isRightClick && existingText) {
         removeSymbol(existingText.id);
         return null;
       } else if (!isRightClick) {
-        // Open text input dialog - handled by component
-        return {
-          cellId,
-          existingText,
-          textType,
-        };
+        return { cellId, existingText, textType };
       }
       return null;
     },
-    [grid, puzzle, activeLayer, toolSettings.currentTool, removeSymbol, findCellId]
+    [puzzle, activeLayer, editableLayer, toolSettings.currentTool, removeSymbol, findCellId, grid, useTopology, topology]
   );
 
-  // Handle cage tool (killer cage style)
+  // Handle cage tool
   const handleCageTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
+      if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
-      const layerData = puzzle[activeLayer];
+
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
 
       if (isRightClick) {
-        // Right-click to remove existing cage at this cell
         const existingCage = Object.values(layerData.cages).find(
           (c) => c.cells.includes(cellId)
         );
@@ -367,84 +461,47 @@ export function useElementToolHandler({
       }
 
       if (isStart) {
-        // Start new cage
         setSpecialPath([cellId]);
       } else if (!isEnd) {
-        // Continue adding cells - handle backtracking
-        setSpecialPath((prev) => {
-          if (prev.length === 0) return [cellId];
-          // If returning to second-to-last cell, remove the last cell (backtrack)
-          if (prev.length >= 2 && prev[prev.length - 2] === cellId) {
-            return prev.slice(0, -1);
-          }
-          // Add new cell if not already in path
-          if (!prev.includes(cellId)) {
-            return [...prev, cellId];
-          }
-          return prev;
-        });
+        setSpecialPath((prev) => handlePathContinuation(prev, cellId, {
+          allowReuse: false,
+          enforceAdjacency: false,
+        }));
       }
 
       if (isEnd && specialPath.length >= 1) {
-        // End and create cage element
-        const finalCells = [...specialPath];
-        if (!finalCells.includes(cellId)) {
-          finalCells.push(cellId);
-        }
+        const finalCells = finalizeCellPath(specialPath, cellId, {
+          allowReuse: false,
+          enforceAdjacency: false,
+          minCells: 1,
+        });
 
         if (finalCells.length >= 1) {
           addCage({
             cells: finalCells,
             style: 'dashed',
             color: '#000000',
-            layer: activeLayer,
+            layer: dataLayer,
           });
         }
         setSpecialPath([]);
       }
     },
-    [grid, puzzle, activeLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
+    [puzzle, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
   );
 
-  // Helper to check if two cells are adjacent
-  const areCellsAdjacent = useCallback((cellId1: string, cellId2: string): boolean => {
-    // For topology mode, use the topology's adjacency information
-    if (useTopology && topology) {
-      const cell1 = topology.cells.get(cellId1);
-      if (cell1) {
-        return cell1.adjacentCells.includes(cellId2);
-      }
-      return false;
-    }
-
-    // For standard grid, check orthogonal adjacency
-    const match1 = cellId1.match(/^cell-(\d+)-(\d+)$/);
-    const match2 = cellId2.match(/^cell-(\d+)-(\d+)$/);
-
-    if (match1 && match2) {
-      const [, row1, col1] = match1.map(Number);
-      const [, row2, col2] = match2.map(Number);
-      const rowDiff = Math.abs(row2 - row1);
-      const colDiff = Math.abs(col2 - col1);
-
-      // Only orthogonally adjacent cells
-      return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
-    }
-
-    return false;
-  }, [useTopology, topology]);
-
-  // Handle BoxLine tool (hybrid of filled cell and line)
-  // Creates connected boxes that can form snake-like paths
+  // Handle BoxLine tool
   const handleBoxLineTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
+      if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
-      const layerData = puzzle[activeLayer];
+
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
       const boxLines = layerData.boxLines || {};
 
       if (isRightClick) {
-        // Right-click to remove existing boxline at this cell
         const existingBoxLine = Object.values(boxLines).find(
           (b) => b.cells.includes(cellId)
         );
@@ -455,54 +512,38 @@ export function useElementToolHandler({
       }
 
       if (isStart) {
-        // Start new boxline path
         setSpecialPath([cellId]);
       } else if (!isEnd) {
-        // Continue path - handle backtracking and only add adjacent cells
-        setSpecialPath((prev) => {
-          if (prev.length === 0) return [cellId];
-
-          // If returning to second-to-last cell, remove the last cell (backtrack)
-          if (prev.length >= 2 && prev[prev.length - 2] === cellId) {
-            return prev.slice(0, -1);
-          }
-
-          // Check if cell is already in path
-          if (prev.includes(cellId)) return prev;
-
-          // Check if new cell is adjacent to the last cell
-          const lastCellId = prev[prev.length - 1];
-          if (areCellsAdjacent(lastCellId, cellId)) {
-            return [...prev, cellId];
-          }
-
-          return prev;
-        });
+        setSpecialPath((prev) => handlePathContinuation(prev, cellId, {
+          allowReuse: false,
+          enforceAdjacency: true,
+          useTopology,
+          topology,
+          grid,
+        }));
       }
 
       if (isEnd && specialPath.length >= 1) {
-        // End path and create boxline element
-        const finalPath = [...specialPath];
-
-        // Check if end cell is adjacent and should be added
-        if (finalPath.length > 0 && !finalPath.includes(cellId)) {
-          const lastCellId = finalPath[finalPath.length - 1];
-          if (areCellsAdjacent(lastCellId, cellId)) {
-            finalPath.push(cellId);
-          }
-        }
+        const finalPath = finalizeCellPath(specialPath, cellId, {
+          allowReuse: false,
+          enforceAdjacency: true,
+          useTopology,
+          topology,
+          grid,
+          minCells: 1,
+        });
 
         if (finalPath.length >= 1) {
           addBoxLine({
             cells: finalPath,
             color: toolSettings.color,
-            layer: activeLayer,
+            layer: dataLayer,
           });
         }
         setSpecialPath([]);
       }
     },
-    [grid, puzzle, activeLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, updateBoxLine, setSpecialPath, findCellId, areCellsAdjacent]
+    [grid, puzzle, editableLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, setSpecialPath, findCellId, useTopology, topology]
   );
 
   return {

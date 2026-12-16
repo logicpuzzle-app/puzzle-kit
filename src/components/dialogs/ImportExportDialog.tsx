@@ -1,3 +1,6 @@
+import { workerBoard } from '../../solver/workerBoard';
+import { projectBoardReferences } from '../../utils/referenceModeMigration';
+import { captureConstraintSettings } from '../../utils/constraintPersistence';
 /**
  * Import/Export Dialog Component
  *
@@ -9,26 +12,25 @@
  */
 
 import React, { useState, useCallback, useRef } from 'react';
-import {
-  parsePenpaUrl,
-  generatePenpaUrl,
-  isPenpaUrl,
-  type PenpaExportData,
-} from '../../utils/penpaSerializer';
-import { parsePuzzlinkUrl, type PuzzlinkData } from '../../utils/penpaCompat';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
+import type { PenpaExportData } from '../../utils/penpaSerializer';
+import { exportToPenpaFormat, parsePuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle, type PuzzlinkData } from '../../utils/penpaCompat';
 import {
   exportToJson,
   exportSvgToPng,
   exportSvgToSvg,
   downloadDataUrl,
   copyToClipboard,
-  copyImageToClipboard,
 } from '../../utils/export';
+import { getBoardLayout } from '../../utils/boardLayout';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import type { PuzzleState, GridConfig } from '../../types';
+import type { GridTopology } from '../../utils/gridTopology';
+import { generatePuzzlinkUrl, type PuzzlinkType } from '../../utils/puzzlinkExporter';
 
 export type DialogMode = 'import' | 'export';
 export type ImportFormat = 'penpa' | 'puzzlink' | 'json' | 'auto';
-export type ExportFormat = 'penpa' | 'png' | 'svg' | 'json';
+export type ExportFormat = 'penpa' | 'puzzlink' | 'png' | 'svg' | 'json';
 
 interface ImportExportDialogProps {
   isOpen: boolean;
@@ -41,6 +43,17 @@ interface ImportExportDialogProps {
   onExport?: (format: ExportFormat, data: string) => void;
 }
 
+/**
+ * Get export dimensions considering topology bounds
+ */
+function getExportDimensions(
+  gridConfig: GridConfig,
+  useTopology: boolean,
+  topology: GridTopology | null
+): { width: number; height: number } {
+  return getBoardLayout(gridConfig, topology, useTopology);
+}
+
 export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   isOpen,
   mode,
@@ -51,12 +64,35 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   onImport,
   onExport,
 }) => {
+  // Get topology info from store
+  const { useTopology, topology, topologyPreset, topologyIntensity, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes } = usePuzzleStore();
+
+  const schemaToPuzzlink: Partial<Record<string, PuzzlinkType>> = {
+    nurikabe: 'nurikabe',
+    slither: 'slither',
+    mashu: 'masyu',
+    yajilin: 'yajilin',
+    heyawake: 'heyawake',
+    lightup: 'akari',
+    ayeheya: 'ayeheya',
+    akichi: 'akichi',
+    lits: 'lits',
+    norinori: 'norinori',
+    cbanana: 'cbanana',
+    nurimisaki: 'nurimisaki',
+    simpleloop: 'simpleloop',
+    nanro: 'nanro',
+  };
+  const puzzlinkType = currentSchemaId ? schemaToPuzzlink[currentSchemaId] : undefined;
+  const puzzlinkSupported = Boolean(puzzlinkType);
+
   const [inputValue, setInputValue] = useState('');
   const [exportFormat, setExportFormat] = useState<ExportFormat>('penpa');
   const [exportUrl, setExportUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const copyRequest = useRef<symbol | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Clear messages on mode change
@@ -65,7 +101,15 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     setSuccess(null);
     setInputValue('');
     setExportUrl('');
-  }, [mode, isOpen]);
+    return () => { copyRequest.current = null; };
+  }, [mode, isOpen, exportFormat]);
+
+  // If puzz.link export is not supported for the current preset, fall back to Penpa
+  React.useEffect(() => {
+    if (exportFormat === 'puzzlink' && !puzzlinkSupported) {
+      setExportFormat('penpa');
+    }
+  }, [exportFormat, puzzlinkSupported]);
 
   // Handle import
   const handleImport = useCallback(async () => {
@@ -91,6 +135,15 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
         } else {
           setError('Invalid JSON format');
         }
+      } else if (isPuzsqUrl(input)) {
+        // puzsq URL - needs async fetch
+        const data = await fetchPuzsqPuzzle(input);
+        if (data) {
+          onImport?.(data);
+          setSuccess('Puzzle imported from Puzzle Square!');
+        } else {
+          setError('Failed to fetch puzzle from Puzzle Square');
+        }
       } else if (input.includes('puzz.link') || input.includes('pzv.jp')) {
         // puzz.link URL
         const data = parsePuzzlinkUrl(input);
@@ -100,19 +153,22 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
         } else {
           setError('Failed to parse puzz.link URL');
         }
-      } else if (isPenpaUrl(input) || input.includes('penpa')) {
-        // Penpa URL
-        const data = parsePenpaUrl(input);
-        if (data) {
-          onImport?.(data);
-          setSuccess('Puzzle imported from Penpa!');
-        } else {
-          setError('Failed to parse Penpa URL');
-        }
       } else {
+        const { isPenpaUrl, parsePenpaUrl, deserializePenpa } = await import('../../utils/penpaSerializer');
+        if (isPenpaUrl(input) || input.includes('penpa')) {
+          // Penpa URL
+          const data = parsePenpaUrl(input);
+          if (data) {
+            onImport?.(data);
+            setSuccess('Puzzle imported from Penpa!');
+          } else {
+            setError('Failed to parse Penpa URL');
+          }
+          return;
+        }
+
         // Try as raw Penpa data
         try {
-          const { deserializePenpa } = await import('../../utils/penpaSerializer');
           const data = deserializePenpa(input);
           onImport?.(data);
           setSuccess('Puzzle imported successfully!');
@@ -142,6 +198,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 
   // Handle export
   const handleExport = useCallback(async () => {
+    copyRequest.current = null;
+    setExportUrl('');
     setError(null);
     setSuccess(null);
     setIsProcessing(true);
@@ -149,25 +207,26 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     try {
       switch (exportFormat) {
         case 'penpa': {
-          const penpaData: PenpaExportData = {
-            gridtype: gridConfig.gridType === 'square' ? 'square' : gridConfig.gridType as any,
-            nx: gridConfig.cols,
-            ny: gridConfig.rows,
-            space: [
-              gridConfig.marginTop,
-              gridConfig.marginRight,
-              gridConfig.marginBottom,
-              gridConfig.marginLeft,
-            ],
-            // Convert puzzle state to Penpa format
-            pu_q: convertStateToPenpa(puzzleState.problem),
-            pu_a: convertStateToPenpa(puzzleState.answer),
-          };
-
-          const url = generatePenpaUrl('https://swaroopg92.github.io/penpa-edit/', penpaData);
+          const input = { grid: gridConfig, puzzle: puzzleState, topology, useTopology };
+          const view = useTopology ? projectBoardReferences(input, false) : input;
+          const encoded = exportToPenpaFormat(view.grid, view.puzzle);
+          if (!encoded) throw new Error('Could not convert this board to Penpa');
+          const url = `https://swaroopg92.github.io/penpa-edit/?m=edit&p=${encoded}`;
           setExportUrl(url);
           onExport?.('penpa', url);
           setSuccess('Penpa URL generated!');
+          break;
+        }
+
+        case 'puzzlink': {
+          if (!puzzlinkType) {
+            throw new Error('puzz.link export is available only for supported constraint presets');
+          }
+          const view = workerBoard({ grid: gridConfig, puzzle: puzzleState, topology, useTopology, currentSchemaId });
+          const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
+          setExportUrl(url);
+          onExport?.('puzzlink', url);
+          setSuccess('puzz.link URL generated!');
           break;
         }
 
@@ -176,7 +235,15 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
             setError('SVG element not available');
             return;
           }
-          const dataUrl = await exportSvgToPng(svgRef.current, { scale: 2 });
+          // Get dimensions considering topology for non-square grids
+          const pngDims = getExportDimensions(gridConfig, useTopology, topology);
+          console.log('[Export Dialog PNG] dims:', pngDims, 'useTopology:', useTopology, 'topology.bounds:', topology?.bounds);
+          const dataUrl = await exportSvgToPng(svgRef.current, {
+            scale: 2,
+            width: pngDims.width,
+            height: pngDims.height,
+            backgroundColor: gridConfig.backgroundColor || '#ffffff',
+          });
           downloadDataUrl(dataUrl, 'puzzle.png');
           onExport?.('png', dataUrl);
           setSuccess('PNG downloaded!');
@@ -188,7 +255,14 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
             setError('SVG element not available');
             return;
           }
-          const svgUrl = exportSvgToSvg(svgRef.current);
+          // Get dimensions considering topology for non-square grids
+          const svgDims = getExportDimensions(gridConfig, useTopology, topology);
+          console.log('[Export Dialog SVG] dims:', svgDims, 'useTopology:', useTopology, 'topology.bounds:', topology?.bounds);
+          const svgUrl = exportSvgToSvg(svgRef.current, {
+            width: svgDims.width,
+            height: svgDims.height,
+            backgroundColor: gridConfig.backgroundColor || '#ffffff',
+          });
           downloadDataUrl(svgUrl, 'puzzle.svg');
           onExport?.('svg', svgUrl);
           setSuccess('SVG downloaded!');
@@ -196,7 +270,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
         }
 
         case 'json': {
-          const json = exportToJson(puzzleState, gridConfig);
+          const json = exportToJson(puzzleState, gridConfig, undefined, captureTopologySettings({
+            useTopology, topology, topologyPreset, topologyIntensity,
+          }), captureConstraintSettings({ currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes }));
           const blob = new Blob([json], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           downloadDataUrl(url, 'puzzle.json');
@@ -211,12 +287,17 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     } finally {
       setIsProcessing(false);
     }
-  }, [exportFormat, gridConfig, puzzleState, svgRef, onExport]);
+  }, [exportFormat, gridConfig, puzzleState, svgRef, onExport, useTopology, topology, topologyPreset, topologyIntensity, puzzlinkType, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes]);
 
   // Copy URL to clipboard
   const handleCopyUrl = useCallback(async () => {
     if (exportUrl) {
+      const attempt = Symbol();
+      copyRequest.current = attempt;
+      setSuccess(null);
+      setError(null);
       const success = await copyToClipboard(exportUrl);
+      if (attempt !== copyRequest.current) return;
       if (success) {
         setSuccess('URL copied to clipboard!');
       } else {
@@ -273,22 +354,35 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
               <div style={styles.section}>
                 <label style={styles.label}>Export format:</label>
                 <div style={styles.formatButtons}>
-                  {(['penpa', 'png', 'svg', 'json'] as ExportFormat[]).map((format) => (
-                    <button
-                      key={format}
-                      style={{
-                        ...styles.formatButton,
-                        ...(exportFormat === format ? styles.formatButtonActive : {}),
-                      }}
-                      onClick={() => setExportFormat(format)}
-                    >
-                      {format.toUpperCase()}
-                    </button>
-                  ))}
+                  {(['penpa', 'puzzlink', 'png', 'svg', 'json'] as ExportFormat[]).map((format) => {
+                    const isDisabled = format === 'puzzlink' && !puzzlinkSupported;
+                    return (
+                      <button
+                        key={format}
+                        style={{
+                          ...styles.formatButton,
+                          ...(exportFormat === format ? styles.formatButtonActive : {}),
+                          ...(isDisabled ? styles.formatButtonDisabled : {}),
+                        }}
+                        onClick={() => {
+                          if (isDisabled) return;
+                          setExportFormat(format);
+                        }}
+                        disabled={isDisabled}
+                        title={
+                          isDisabled
+                            ? 'puzz.link export is available when a supported constraint preset is active'
+                            : undefined
+                        }
+                      >
+                        {format.toUpperCase()}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {exportUrl && exportFormat === 'penpa' && (
+              {exportUrl && (exportFormat === 'penpa' || exportFormat === 'puzzlink') && (
                 <div style={styles.section}>
                   <label style={styles.label}>Generated URL:</label>
                   <div style={styles.urlContainer}>
@@ -331,63 +425,6 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     </div>
   );
 };
-
-/**
- * Convert PuzzleKit state to Penpa puzzle data format
- */
-function convertStateToPenpa(elements: PuzzleState['problem']): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  // Convert surfaces
-  if (Object.keys(elements.surfaces).length > 0) {
-    const surface: Record<string, number> = {};
-    for (const [id, el] of Object.entries(elements.surfaces)) {
-      // Convert cell ID to Penpa index (simplified)
-      surface[el.cellId] = parseInt(el.color.replace('#', ''), 16) || 1;
-    }
-    result.surface = surface;
-  }
-
-  // Convert lines
-  if (Object.keys(elements.lines).length > 0) {
-    const line: Record<string, number> = {};
-    for (const [id, el] of Object.entries(elements.lines)) {
-      const key = `${el.from},${el.to}`;
-      line[key] = 1; // Style
-    }
-    result.line = line;
-  }
-
-  // Convert edges
-  if (Object.keys(elements.edges).length > 0) {
-    const lineE: Record<string, number> = {};
-    for (const [id, el] of Object.entries(elements.edges)) {
-      const key = `${el.from},${el.to}`;
-      lineE[key] = 1;
-    }
-    result.lineE = lineE;
-  }
-
-  // Convert numbers
-  if (Object.keys(elements.numbers).length > 0) {
-    const number: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.numbers)) {
-      number[el.cellId] = [el.value, 1, '1']; // [value, style, color]
-    }
-    result.number = number;
-  }
-
-  // Convert symbols
-  if (Object.keys(elements.symbols).length > 0) {
-    const symbol: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.symbols)) {
-      symbol[el.cellId] = [el.symbolType, 1]; // [type, style]
-    }
-    result.symbol = symbol;
-  }
-
-  return result;
-}
 
 const styles: Record<string, React.CSSProperties> = {
   overlay: {
@@ -483,6 +520,10 @@ const styles: Record<string, React.CSSProperties> = {
     backgroundColor: '#4a90d9',
     borderColor: '#4a90d9',
     color: '#fff',
+  },
+  formatButtonDisabled: {
+    opacity: 0.4,
+    cursor: 'not-allowed',
   },
   urlContainer: {
     display: 'flex',

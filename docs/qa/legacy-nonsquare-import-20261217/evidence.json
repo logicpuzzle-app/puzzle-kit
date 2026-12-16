@@ -1,0 +1,810 @@
+{
+  "issue": 331,
+  "viewport": {
+    "width": 1220,
+    "height": 900
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "c8e5caa94891bad7d8a77e72629090e3f63cc427",
+    "route": "/master",
+    "sha256": "0d0c027ef0f89a38fde40ee01480c190eda91811120da955accd8716492b2fa1"
+  },
+  "after": {
+    "commit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+    "route": "/master",
+    "sha256": "72cdb702dfc96854359f85762a8b6bbc21e78559be3b4cc57ae6907a93b83e1b"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "legacy": {
+    "version": "1.0.0",
+    "sourceHTML": "7dc6eaaa01082b37d545df9fe5eb8294c648486136a96df4473c1b02c9733969",
+    "baselineRelease": "7e72e60054664a45c9f970879815e3ed6413c5af",
+    "output": "1.8.0",
+    "tests": 66,
+    "matchedBefore": 3,
+    "hiddenBefore": 57,
+    "misplacedBefore": 6,
+    "matchedAfter": 66,
+    "files": [
+      {
+        "shape": "cairo",
+        "source": "1a421d96d3b6375c304320054ded80feb359d886f137c386ae111cb6a36e9e77",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ],
+        "before": "bccc92434ec965d3aeea9f9a992cbc104e2271d86a9789f1585a627ba968973a",
+        "after": "60b44412ac757adf7579298c1d9c08893be9f57824965c7746ee77caa898df85"
+      },
+      {
+        "shape": "deltoidal-trihexagonal",
+        "source": "a6da8156ae612cc0740278f10f87f263e8017b77b412b3ec20314d30cf3a0778",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "elongated-triangular",
+        "source": "606c28f36ce8eb036eade80f5126c5c49664dbb073f995c3df35b4afdba3cd6e",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "floret-pentagonal",
+        "source": "1a8d25cb29398e7232495cb03ddbb3d59b2930d6790b9e803fa9d7b9de784913",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "hex",
+        "source": "fd7a3b2465fabcb7fcd03e1c9bc5250d16c9a869a7f84b88ac1a622e358c5ba6",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ],
+        "before": "0d0c027ef0f89a38fde40ee01480c190eda91811120da955accd8716492b2fa1",
+        "after": "72cdb702dfc96854359f85762a8b6bbc21e78559be3b4cc57ae6907a93b83e1b"
+      },
+      {
+        "shape": "iso",
+        "source": "2f7847f814979b6877be1ab0ab36d61c96a39171d2bc59155eb54334054e1a0f",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "kisrhombille",
+        "source": "33b9036b749c8cedb405cc366e566dba61936d247560af41d87cef7ef609cd59",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "penrose_P3",
+        "source": "edbf59a5c83f17526c6ff025b48596f10517a0ca3f526ad3c0529f950b2eeeb4",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 2,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ],
+        "before": "8e05faa54700aa42535df4b8bdb2445826cad6dd8f23ce4e55c2fc3b99b06542",
+        "after": "c6f936c3e9c6b1e93dd2d151fb1fbfc4b73c02c13bf4c797bf390ee3dc28d757"
+      },
+      {
+        "shape": "prismatic-pentagonal",
+        "source": "c0fd915c0e7aaf63979986785049c1de41dff6858b039395ab647eceab7f58e2",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "pyramid",
+        "source": "6d9a9f16fdd724b2118130cc3b573419ac86a860460de0b7cb1e396c6d66af96",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "rhombille",
+        "source": "eba404a39d5db6c7170cede0a9b8fa9a180ac07b34af300a67d3feafa091639e",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "rhombitrihexagonal",
+        "source": "dcde6d0cbb3d1c6720828c99f02f25b3f609aee9ecbb6529987c5431a20cf865",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "snub-square",
+        "source": "75402045324a976e5600a34d4599713d1dedaf5e7009ee0010e929b6e0e1dcb8",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "snub-trihexagonal",
+        "source": "f99e265750b9b61e4422f60d2676a22f7dbff9beaca2a4166f2dfb941dcada03",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "square",
+        "source": "bd10d802565c70dfb370f1c2a74ed34a1f3f742aa6da9a0cbde11e12d314601b",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 2,
+            "matchedBefore": true,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 2,
+            "matchedBefore": true,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 2,
+            "matchedBefore": true,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "tetrakis-square",
+        "source": "d81aff00ff6dda521ac478a1262d864e8e62741bddff97fbcb29a43ab879e60b",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "triakis-triangular",
+        "source": "d58cdb58ca145130e2edd6aad51679590380a908a6ffc3f08b75dcdfc1b559d4",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "triangle",
+        "source": "6e69a6c3742211776aca8488e8977e44a11714a2bdcfcccf48d1eb5748870ea1",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ],
+        "before": "efc48e57d252e26a631391f444f3b2306d4ab8a6aabd3632c8282bbe19a5a167",
+        "after": "cbb533026ee9b668be537d41d05420704f1412559c30cbb9c61df2359641c9e8"
+      },
+      {
+        "shape": "trihexagonal",
+        "source": "e21ee6572cf9a6ecee964698c21771f9e752c7450d88b8ebfa9b5a525271b0aa",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ],
+        "before": "261405f999e012f2b153a4e79741ccff7134bd737c2e3848cc2c44e3c9bdf36b",
+        "after": "21b5b8e24d2f71ddb49afef54c758c928ddc06ca6e8928929df5d8b80ca311e5"
+      },
+      {
+        "shape": "truncated-hexagonal",
+        "source": "54a2c665ce4d8005104a0b0d4c002faa1a35c7598708aaa18e11a72184696a7b",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "truncated-square",
+        "source": "8c05c1f76eea57954e59d293ebcc38c606510073d6e999dace5cf2ef9cc8e90b",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      },
+      {
+        "shape": "truncated-trihexagonal",
+        "source": "4690e878e4e86ecb783e39a4a2324dafc70233df78b78c7a8d5dd78b61d72a2a",
+        "tests": [
+          {
+            "method": "menu",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "icon",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          },
+          {
+            "method": "share",
+            "before": 0,
+            "matchedBefore": false,
+            "after": 2,
+            "matchedAfter": true,
+            "reopened": true
+          }
+        ]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "cairo-before.png",
+      "title": "カイロ格子の変更前",
+      "sha256": "bccc92434ec965d3aeea9f9a992cbc104e2271d86a9789f1585a627ba968973a",
+      "commit": "c8e5caa94891bad7d8a77e72629090e3f63cc427",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "cairo-after.png",
+      "title": "カイロ格子の変更後",
+      "sha256": "60b44412ac757adf7579298c1d9c08893be9f57824965c7746ee77caa898df85",
+      "commit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "penrose-p3-before.png",
+      "title": "ペンローズ格子の変更前",
+      "sha256": "8e05faa54700aa42535df4b8bdb2445826cad6dd8f23ce4e55c2fc3b99b06542",
+      "commit": "c8e5caa94891bad7d8a77e72629090e3f63cc427",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "penrose-p3-after.png",
+      "title": "ペンローズ格子の変更後",
+      "sha256": "c6f936c3e9c6b1e93dd2d151fb1fbfc4b73c02c13bf4c797bf390ee3dc28d757",
+      "commit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "triangle-before.png",
+      "title": "三角格子の変更前",
+      "sha256": "efc48e57d252e26a631391f444f3b2306d4ab8a6aabd3632c8282bbe19a5a167",
+      "commit": "c8e5caa94891bad7d8a77e72629090e3f63cc427",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "triangle-after.png",
+      "title": "三角格子の変更後",
+      "sha256": "cbb533026ee9b668be537d41d05420704f1412559c30cbb9c61df2359641c9e8",
+      "commit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "trihexagonal-before.png",
+      "title": "三角形と六角形の格子の変更前",
+      "sha256": "261405f999e012f2b153a4e79741ccff7134bd737c2e3848cc2c44e3c9bdf36b",
+      "commit": "c8e5caa94891bad7d8a77e72629090e3f63cc427",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    },
+    {
+      "file": "trihexagonal-after.png",
+      "title": "三角形と六角形の格子の変更後",
+      "sha256": "21b5b8e24d2f71ddb49afef54c758c928ddc06ca6e8928929df5d8b80ca311e5",
+      "commit": "d25b1ed3fa444cb2725cd32446f7712549ba812b",
+      "viewport": {
+        "width": 1220,
+        "height": 900
+      }
+    }
+  ]
+}

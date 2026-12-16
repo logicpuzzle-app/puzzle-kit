@@ -33,8 +33,10 @@ export function useToolHandlers({
   const {
     handleSurfaceTool,
     handleGridTool,
+    finishGridTool,
     handleMulticolorSurfaceTool,
     handleSolutionAreaTool,
+    handleSurfaceCycleTool,
     resetSurfaceFillModes,
   } = useSurfaceToolHandler();
 
@@ -45,6 +47,8 @@ export function useToolHandlers({
     handleWallTool,
     handleStraightLineEnd,
     resetLineFillMode,
+    finalizeLineSelection,
+    cancelLineSelection,
   } = useLineToolHandler({
     drawStartPoint,
     setDrawStartPoint,
@@ -76,6 +80,7 @@ export function useToolHandlers({
   return {
     handleSurfaceTool,
     handleGridTool,
+    finishGridTool,
     handleLineTool,
     handleEdgeTool,
     handleWallTool,
@@ -84,10 +89,13 @@ export function useToolHandlers({
     handleSpecialTool,
     handleMulticolorSurfaceTool,
     handleSolutionAreaTool,
+    handleSurfaceCycleTool,
     handleTextTool,
     handleCageTool,
     handleBoxLineTool,
     handleStraightLineEnd,
     resetFillModes,
+    finalizeLineSelection,
+    cancelLineSelection,
   };
 }

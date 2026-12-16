@@ -1,19 +1,26 @@
-import { useCallback, useRef } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { useCallback, useEffect, useRef } from 'react';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import {
-  findNearestVertex,
-  findNearestEdge,
-  getVertexId,
-  getEdgeHId,
-  getEdgeVId,
-} from '../../utils/gridUtils';
-import {
-  findNearestVertexInTopology,
-  findNearestEdgeInTopology,
+  getEdgeBetweenVertices,
+  getEdgeBetweenCells,
 } from '../../utils/gridTopology';
-import { generateLineId } from '../../utils/lineNormalization';
+import { findLineByReferences, sameBoardPoint, resolveBoardPoint, type BoardPointRef } from '../../utils/lineReferences';
+import {
+  isInteriorEdge,
+  determineFillMode,
+  determineSegmentAction,
+  determineLineAction,
+  pointDistance,
+  executeLineAction,
+  FREEHAND_MIN_DISTANCE,
+} from '../../utils/lineUtils';
 import { useGridPointUtils } from '../useGridPointUtils';
-import type { Point } from '../../types';
+import type { Point, LineTargetType, LineElement, LineDirection } from '../../types';
+import { resolveEdge, resolveVertexClue } from '../../utils/pointResolver';
+import { gridVertexAt } from '../../utils/gridReferences';
+import { getVertexIndexById } from '../../utils/gridUtils';
+import { generateId } from '../../utils/idGenerator';
+import { getEditableDataLayer } from '../../utils/editPolicy';
 
 interface UseLineToolHandlerOptions {
   drawStartPoint: string | null;
@@ -30,7 +37,6 @@ interface UseLineToolHandlerOptions {
 export function useLineToolHandler({
   drawStartPoint,
   setDrawStartPoint,
-  drawStartPosition,
   setDrawStartPosition,
   currentStrokeId,
   setCurrentStrokeId,
@@ -39,61 +45,283 @@ export function useLineToolHandler({
     grid,
     toolSettings,
     activeLayer,
+    isPlayerMode,
     addLine,
     removeLine,
-    addEdge,
-    removeEdge,
-    addWall,
-    removeWall,
+    workspaceBorders,
+    currentSchemaId,
     puzzle,
     useTopology,
     topology,
+    setHighlightedLineIds,
+    setDrawingLineIds,
+    addLineGroup,
+    addLinesToGroup,
   } = usePuzzleStore();
 
-  const { findNearestGridPoint, getInterpolatedPath } = useGridPointUtils(grid);
+  const { findNearestGridPoint, getInterpolatedPointPath } = useGridPointUtils(grid);
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+
+  const store = usePuzzleStoreApi();
+  const startReference = useRef<BoardPointRef | null>(null);
+  const freehand = useRef<{ id: string; position: Point } | null>(null);
+  useEffect(() => { if (drawStartPoint === null) startReference.current = null; }, [drawStartPoint]);
+  useEffect(() => { if (currentStrokeId === null) freehand.current = null; }, [currentStrokeId]);
+
+  // Pointer samples may arrive in the same render. Resolve at the time of the event.
+  const rememberPoint = useCallback((point: BoardPointRef) => {
+    startReference.current = point;
+    setDrawStartPoint(point.id);
+  }, [setDrawStartPoint]);
+  const resolveStart = useCallback(() => {
+    const start = startReference.current;
+    const state = store.getState();
+    if (!start || state.grid !== grid || state.topology !== topology || state.useTopology !== useTopology ||
+      getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== editableLayer) return null;
+    return resolveBoardPoint(start.id, start.type, state);
+  }, [store, grid, topology, useTopology, editableLayer]);
+
+  const findExistingLine = useCallback((lines: Record<string, LineElement>, candidate: Pick<LineElement, 'lineTarget' | 'edgeId' | 'from' | 'to' | 'fromType' | 'toType'>) =>
+    findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
+
+  const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
+  const interior = scope === 'interior' || (editableLayer === 'problem' && !!toolSettings.boundaryClue);
+  const frameEndpoints = interior || scope === 'all';
 
   // Helper to find vertex ID considering topology mode
   const findVertexId = useCallback((point: Point): string | null => {
-    if (useTopology && topology) {
-      const topoVertex = findNearestVertexInTopology(topology, point);
-      if (topoVertex) {
-        return topoVertex.id;
-      }
-      return null;
-    }
-    const vertex = findNearestVertex(point, grid, grid.cellSize * 0.3);
-    if (vertex) {
-      return getVertexId(vertex.row, vertex.col);
-    }
-    return null;
-  }, [grid, useTopology, topology]);
+    // Both dividers and vertex loops can start on either half of a frame
+    // stroke. Only the latter may follow the perimeter.
+    if (frameEndpoints)
+      return resolveVertexClue(point, { grid, useTopology, topology })?.id ?? null;
+    const vertex = findNearestGridPoint(point, ['vertex'], false, {
+      maxDistance: grid.cellSize * 0.85,
+    });
+    return vertex ? vertex.id : null;
+  }, [findNearestGridPoint, grid, useTopology, topology, frameEndpoints]);
 
   // Helper to find edge ID considering topology mode
   const findEdgeId = useCallback((point: Point): string | null => {
-    if (useTopology && topology) {
-      const topoEdge = findNearestEdgeInTopology(topology, point);
-      if (topoEdge) {
-        return topoEdge.id;
-      }
-      return null;
-    }
-    const edge = findNearestEdge(point, grid, grid.cellSize * 0.3);
-    if (edge) {
-      return edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
-    }
-    return null;
+    const edge = resolveEdge(
+      point,
+      { grid, useTopology, topology },
+      { maxDistance: grid.cellSize * 0.3 }
+    );
+    return edge ? edge.id : null;
   }, [grid, useTopology, topology]);
 
   // Ref for tracking line fill mode during drag
   const lineFillModeRef = useRef<'draw' | 'erase' | null>(null);
 
+  // Ref for accumulating added line IDs during a single drag operation
+  const addedLineIdsRef = useRef<string[]>([]);
+
+  const clearDrag = useCallback(() => {
+    startReference.current = null;
+    freehand.current = null;
+    lineFillModeRef.current = null;
+    if (addedLineIdsRef.current.length) {
+      addedLineIdsRef.current = [];
+      setDrawingLineIds([]);
+    }
+  }, [setDrawingLineIds]);
+
+  useEffect(() => {
+    const unsubscribe = store.subscribe((next, prev) => {
+      if (next.grid !== prev.grid || next.topology !== prev.topology || next.useTopology !== prev.useTopology ||
+        next.activeLayer !== prev.activeLayer || next.isPlayerMode !== prev.isPlayerMode ||
+        next.toolSettings.currentTool !== prev.toolSettings.currentTool ||
+        next.toolSettings.lineDirections !== prev.toolSettings.lineDirections ||
+        next.toolSettings.lineGridPoints !== prev.toolSettings.lineGridPoints) clearDrag();
+    });
+    return () => { unsubscribe(); clearDrag(); };
+  }, [store, clearDrag]);
+
+  // Helper to add a line ID and update drawing preview in store
+  const addDrawingLineId = useCallback((id: string) => {
+    addedLineIdsRef.current.push(id);
+    setDrawingLineIds([...addedLineIdsRef.current]);
+  }, [setDrawingLineIds]);
+
   // Reset line fill mode (call on mouse down/touch start)
+  // Note: addedLineIdsRef is reset in finalizeLineSelection, not here,
+  // because RESET_FILL_MODES is called before CLEAR_DRAW_STATE in the state machine
   const resetLineFillMode = useCallback(() => {
     lineFillModeRef.current = null;
   }, []);
 
+  const getVertexPath = useCallback(
+    (startId: string, endId: string, allowedDirections: string[]): string[] | null => {
+      if (grid.gridType && grid.gridType !== 'square') return null;
+      const start = getVertexIndexById(startId, grid);
+      const end = getVertexIndexById(endId, grid);
+      if (!start || !end) return null;
+
+      const allowOrth = allowedDirections.includes('orthogonal');
+      const allowDiag = allowedDirections.includes('diagonal');
+      if (!allowOrth && !allowDiag) return null;
+
+      const { rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
+      const maxRow = rows + marginTop + marginBottom;
+      const maxCol = cols + marginLeft + marginRight;
+      const totalCols = maxCol + 1;
+
+      const dr = Math.sign(end.row - start.row);
+      const dc = Math.sign(end.col - start.col);
+      const primaryDirs: Array<[number, number]> = [];
+
+      if (allowDiag && dr !== 0 && dc !== 0) {
+        primaryDirs.push([dr, dc]);
+      }
+      if (allowOrth) {
+        const prioritizeHorizontal = Math.abs(end.col - start.col) >= Math.abs(end.row - start.row);
+        if (prioritizeHorizontal) {
+          if (dc !== 0) primaryDirs.push([0, dc]);
+          if (dr !== 0) primaryDirs.push([dr, 0]);
+        } else {
+          if (dr !== 0) primaryDirs.push([dr, 0]);
+          if (dc !== 0) primaryDirs.push([0, dc]);
+        }
+      }
+
+      const baseDirs: Array<[number, number]> = [];
+      if (allowOrth) {
+        baseDirs.push([1, 0], [-1, 0], [0, 1], [0, -1]);
+      }
+      if (allowDiag) {
+        baseDirs.push([1, 1], [1, -1], [-1, 1], [-1, -1]);
+      }
+
+      const toKey = (row: number, col: number) => row * totalCols + col;
+      const preferredKeys = new Set(primaryDirs.map(([r, c]) => `${r},${c}`));
+      const directions = [
+        ...primaryDirs,
+        ...baseDirs.filter(([r, c]) => !preferredKeys.has(`${r},${c}`)),
+      ];
+
+      const startKey = toKey(start.row, start.col);
+      const endKey = toKey(end.row, end.col);
+      const queue: number[] = [startKey];
+      const visited = new Set<number>([startKey]);
+      const parent = new Map<number, number>();
+
+      while (queue.length > 0) {
+        const current = queue.shift();
+        if (current === undefined) break;
+        if (current === endKey) break;
+        const row = Math.floor(current / totalCols);
+        const col = current % totalCols;
+
+        for (const [stepR, stepC] of directions) {
+          const nextRow = row + stepR;
+          const nextCol = col + stepC;
+          if (nextRow < 0 || nextRow > maxRow || nextCol < 0 || nextCol > maxCol) continue;
+          const nextKey = toKey(nextRow, nextCol);
+          if (visited.has(nextKey)) continue;
+          visited.add(nextKey);
+          parent.set(nextKey, current);
+          queue.push(nextKey);
+        }
+      }
+
+      if (!visited.has(endKey)) return null;
+
+      const path: string[] = [];
+      let currentKey = endKey;
+      while (currentKey !== startKey) {
+        const row = Math.floor(currentKey / totalCols);
+        const col = currentKey % totalCols;
+        const id = gridVertexAt(grid, row, col);
+        if (id === undefined) return null;
+        path.push(id);
+        const nextKey = parent.get(currentKey);
+        if (nextKey === undefined) return null;
+        currentKey = nextKey;
+      }
+
+      path.reverse();
+      return path;
+    },
+    [grid]
+  );
+
+  // Finalize line selection (call on mouse up/touch end)
+  // Also resets addedLineIdsRef for the next drag operation
+  // If directed lines were added, automatically create/extend a line group
+  const finalizeLineSelection = useCallback(() => {
+    const current = store.getState();
+    const layer = getEditableDataLayer(current.activeLayer, current.isPlayerMode);
+    const ids = addedLineIdsRef.current;
+    clearDrag();
+    if (!layer || layer !== editableLayer || !ids.length) return;
+    const layerData = current.puzzle[layer];
+    const addedIds = [...new Set(ids)].filter(id => Object.hasOwn(layerData.lines, id));
+    if (addedIds.length > 0) {
+      setHighlightedLineIds(addedIds);
+      const lineGroups = layerData.lineGroups || {};
+
+      // Filter to only directed (arrow) lines that were added
+      const directedLineIds = addedIds.filter(id => {
+        const line = layerData.lines[id];
+        return line && line.directed && !line.isFree;
+      });
+
+      if (directedLineIds.length > 0) {
+        const existingGroupWithAddedLine = Object.values(lineGroups).find(
+          group => group.groupType === 'arrow' && group.lineIds.some(id => directedLineIds.includes(id))
+        );
+
+        if (existingGroupWithAddedLine) {
+          // Add new lines to existing group
+          const newLineIds = directedLineIds.filter(id => !existingGroupWithAddedLine.lineIds.includes(id));
+          if (newLineIds.length > 0) {
+            addLinesToGroup(existingGroupWithAddedLine.id, newLineIds);
+          }
+        } else if (directedLineIds.length >= 2) {
+          // Create new group with all directed lines from this drag
+          addLineGroup(directedLineIds, 'arrow');
+        }
+      }
+    }
+  }, [store, clearDrag, setHighlightedLineIds, editableLayer, addLineGroup, addLinesToGroup]);
+
+  const drawPath = useCallback((from: BoardPointRef, path: BoardPointRef[], target: LineTargetType, color: string, shift: boolean, straight = false) => {
+    if (!editableLayer) return;
+    const lines = store.getState().puzzle[editableLayer].lines;
+    const clue = target === 'edge' && editableLayer === 'problem' ? toolSettings.boundaryClue : undefined;
+    const ink = clue ?? color;
+    const match = (line?: LineElement) => line ? (clue ? line.boundaryClue ?? 'untyped' : line.color) : null;
+    const segment = (a: BoardPointRef, b: BoardPointRef) => ({
+      ...(clue && { boundaryClue: clue }),
+      from: a.id, to: b.id, fromType: a.type, toType: b.type, lineTarget: target,
+      edgeId: useTopology && topology
+        ? a.type === 'cell' && b.type === 'cell' ? getEdgeBetweenCells(topology, a.id, b.id) ?? undefined
+        : target === 'edge' && a.type === 'vertex' && b.type === 'vertex' ? getEdgeBetweenVertices(topology, a.id, b.id) ?? undefined : undefined
+        : undefined,
+    });
+    let previous = from;
+    const segments = path.map(next => { const result = segment(previous, next); previous = next; return result; });
+    if (target === 'edge' && interior && !segments.every(data => isInteriorEdge(data.from, data.to, { grid, useTopology, topology }))) return;
+    if (!straight && lineFillModeRef.current === null) {
+      const allExisting = segments.every(data => match(findExistingLine(lines, data)) === ink);
+      lineFillModeRef.current = allExisting ? 'erase' : determineFillMode(shift, match(findExistingLine(lines, segments[0])), ink);
+    }
+    for (const data of segments) {
+      const existing = findExistingLine(lines, data);
+      const action = straight ? determineLineAction(shift, match(existing), ink)
+        : determineSegmentAction(lineFillModeRef.current!, shift, match(existing), ink);
+      const id = executeLineAction(action, addLine, removeLine, existing?.id, {
+        ...data, style: toolSettings.lineStyle, thickness: toolSettings.lineThickness,
+        color, layer: editableLayer, directed: toolSettings.lineDirected,
+        arrowDirection: toolSettings.lineDirected ? toolSettings.lineArrowDirection || 'forward' : undefined,
+      });
+      if (id) addDrawingLineId(id);
+    }
+  }, [editableLayer, store, grid, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId, interior]);
+
   const handleLineTool = useCallback(
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
+      if (!editableLayer) return;
       const allowedGridPoints = toolSettings.lineGridPoints || ['cell'];
       const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
       const halfMode = toolSettings.lineHalfMode || false;
@@ -101,20 +329,22 @@ export function useLineToolHandler({
       const isStraightMode = allowedDirections.includes('straight');
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
+      if (isStart) clearDrag();
+      const resolvedStart = isStart ? null : resolveStart();
+
       // Freehand mode - use raw SVG coordinates without grid snap
       if (isFreehandMode) {
         if (isStart) {
           // Generate a new stroke ID for this drawing session
-          const newStrokeId = `stroke-${Date.now()}`;
+          const newStrokeId = 'stroke-' + Date.now() + '-' + generateId('x');
+          freehand.current = { id: newStrokeId, position: point };
           setCurrentStrokeId(newStrokeId);
-          setDrawStartPoint('freehand-start');
+          setDrawStartPoint(null);
           setDrawStartPosition(point);
-        } else if (drawStartPosition && currentStrokeId) {
-          // Don't draw if start and end are too close (less than 5 pixels)
-          const dx = point.x - drawStartPosition.x;
-          const dy = point.y - drawStartPosition.y;
-          const distance = Math.sqrt(dx * dx + dy * dy);
-          if (distance < 5) return;
+        } else if (freehand.current) {
+          const { id, position } = freehand.current;
+          // Don't draw if start and end are too close
+          if (pointDistance(point, position) < FREEHAND_MIN_DISTANCE) return;
 
           if (!isShiftKey) {
             // Add freehand line segment with stroke ID
@@ -124,17 +354,19 @@ export function useLineToolHandler({
               style: toolSettings.lineStyle,
               thickness: toolSettings.lineThickness,
               color: colorToUse,
-              layer: activeLayer,
+              layer: editableLayer,
+              directed: toolSettings.lineDirected,
+              arrowDirection: toolSettings.lineArrowDirection,
               isFree: true,
-              fromX: drawStartPosition.x,
-              fromY: drawStartPosition.y,
+              fromX: position.x,
+              fromY: position.y,
               toX: point.x,
               toY: point.y,
-              strokeId: currentStrokeId,
+              strokeId: id,
             });
           }
 
-          // Continue from current end point
+          freehand.current = { id, position: point };
           setDrawStartPosition(point);
         }
         return;
@@ -142,278 +374,151 @@ export function useLineToolHandler({
 
       // Straight mode - single straight line from mouse down to mouse up
       if (isStraightMode) {
-        const gridPoint = findNearestGridPoint(point, allowedGridPoints);
+        const gridPoint = findNearestGridPoint(point, allowedGridPoints, halfMode);
         if (!gridPoint) return;
-
-        const pointId = gridPoint.id;
 
         if (isStart) {
           // Store starting point
-          setDrawStartPoint(pointId);
+          rememberPoint(gridPoint);
           setDrawStartPosition(gridPoint.position);
         }
         return;
       }
 
       // Grid-snapped line mode (orthogonal/diagonal with interpolation)
-      const gridPoint = findNearestGridPoint(point, allowedGridPoints);
+      const gridPoint = findNearestGridPoint(point, allowedGridPoints, halfMode);
       if (!gridPoint) return;
 
-      const pointId = gridPoint.id;
-
       if (isStart) {
-        setDrawStartPoint(pointId);
+        rememberPoint(gridPoint);
         setDrawStartPosition(gridPoint.position);
-      } else if (drawStartPoint && drawStartPoint !== pointId) {
-        // Get interpolated path between start and end points
-        const interpolatedPath = getInterpolatedPath(drawStartPoint, pointId, allowedDirections, halfMode);
-
-        if (!interpolatedPath) {
-          // Path not possible with allowed directions - skip (don't update start point)
-          return;
-        }
-
-        // Draw lines for each segment in the path
-        const layerData = puzzle[activeLayer];
-        let currentFrom = drawStartPoint;
-
-        for (const toPoint of interpolatedPath) {
-          // Check if line already exists using normalized ID
-          const lineId = generateLineId(currentFrom, toPoint);
-          const existingLine = layerData.lines[lineId];
-
-          const hasSameColorLine = existingLine && existingLine.color === colorToUse;
-
-          // Determine fill mode on first line segment of drag
-          if (lineFillModeRef.current === null) {
-            if (isShiftKey) {
-              // Shift always means erase
-              lineFillModeRef.current = 'erase';
-            } else if (hasSameColorLine) {
-              // First segment has same color line -> erase mode
-              lineFillModeRef.current = 'erase';
-            } else {
-              // First segment is empty or has different color -> draw mode
-              lineFillModeRef.current = 'draw';
-            }
-          }
-
-          // Apply action based on current fill mode
-          if (lineFillModeRef.current === 'erase') {
-            // Erase mode: only remove lines
-            if (existingLine) {
-              if (isShiftKey || existingLine.color === colorToUse) {
-                removeLine(existingLine.id);
-              }
-            }
-          } else {
-            // Draw mode: add or replace lines
-            if (existingLine) {
-              if (existingLine.color !== colorToUse) {
-                // Different color: replace
-                removeLine(existingLine.id);
-                addLine({
-                  from: currentFrom,
-                  to: toPoint,
-                  style: toolSettings.lineStyle,
-                  thickness: toolSettings.lineThickness,
-                  color: colorToUse,
-                  layer: activeLayer,
-                });
-              }
-              // Same color: do nothing (already drawn)
-            } else {
-              // No existing line: add new one
-              addLine({
-                from: currentFrom,
-                to: toPoint,
-                style: toolSettings.lineStyle,
-                thickness: toolSettings.lineThickness,
-                color: colorToUse,
-                layer: activeLayer,
-              });
-            }
-          }
-
-          currentFrom = toPoint;
-        }
-
-        setDrawStartPoint(pointId);
+      } else if (resolvedStart && !sameBoardPoint(resolvedStart, gridPoint)) {
+        const path = getInterpolatedPointPath(resolvedStart, gridPoint, allowedDirections, halfMode);
+        if (!path?.length) return;
+        drawPath(resolvedStart, path, 'cell', colorToUse, isShiftKey);
+        rememberPoint(gridPoint);
         setDrawStartPosition(gridPoint.position);
       }
     },
     [
-      grid,
-      drawStartPoint,
-      drawStartPosition,
-      currentStrokeId,
-      puzzle,
-      activeLayer,
-      toolSettings,
-      addLine,
-      removeLine,
-      findNearestGridPoint,
-      getInterpolatedPath,
-      setDrawStartPoint,
-      setDrawStartPosition,
-      setCurrentStrokeId,
+      editableLayer, toolSettings, addLine, findNearestGridPoint, getInterpolatedPointPath,
+      rememberPoint, resolveStart, drawPath, clearDrag, setDrawStartPoint, setDrawStartPosition, setCurrentStrokeId,
     ]
   );
 
   const handleEdgeTool = useCallback(
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
+      if (!editableLayer) return;
+      if (isStart) clearDrag();
+      const resolvedStart = isStart ? null : resolveStart();
       const vertexId = findVertexId(point);
       if (!vertexId) return;
 
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
+      const allowedDirections = (toolSettings.lineDirections || ['orthogonal']).filter(
+        (dir) => dir === 'orthogonal' || dir === 'diagonal'
+      );
+      const effectiveDirections: LineDirection[] = allowedDirections.length > 0 ? allowedDirections : ['orthogonal'];
 
+      const vertex = { id: vertexId, type: 'vertex' as const };
       if (isStart) {
-        setDrawStartPoint(vertexId);
-      } else if (drawStartPoint && drawStartPoint !== vertexId) {
-        // Check if edge already exists
-        const layerData = puzzle[activeLayer];
-        const existingEdge = Object.values(layerData.edges).find(
-          (e) =>
-            (e.from === drawStartPoint && e.to === vertexId) ||
-            (e.from === vertexId && e.to === drawStartPoint)
-        );
-
-        if (existingEdge) {
-          if (isShiftKey) {
-            // Shift+click removes edge regardless of color
-            removeEdge(existingEdge.id);
-          } else if (existingEdge.color === colorToUse) {
-            removeEdge(existingEdge.id);
-          } else {
-            // Replace with new color
-            removeEdge(existingEdge.id);
-            addEdge({
-              from: drawStartPoint,
-              to: vertexId,
-              style: toolSettings.lineStyle,
-              thickness: toolSettings.lineThickness,
-              color: colorToUse,
-              layer: activeLayer,
-            });
+        rememberPoint(vertex);
+      } else if (resolvedStart && !sameBoardPoint(resolvedStart, vertex)) {
+        let target = vertex;
+        let path = getInterpolatedPointPath(resolvedStart, target, effectiveDirections, false);
+        // Grid compatibility snapping is never used for a topology reference.
+        if (!path && !useTopology && effectiveDirections.includes('orthogonal')) {
+          const startIndex = getVertexIndexById(resolvedStart.id, grid);
+          const endIndex = getVertexIndexById(target.id, grid);
+          if (startIndex && endIndex && startIndex.row !== endIndex.row && startIndex.col !== endIndex.col) {
+            const dx = point.x - resolvedStart.position.x, dy = point.y - resolvedStart.position.y;
+            const horizontal = Math.abs(dx) >= Math.abs(dy);
+            const id = gridVertexAt(grid, horizontal ? startIndex.row : endIndex.row, horizontal ? endIndex.col : startIndex.col);
+            if (id === undefined) return;
+            const snapped = { id, type: 'vertex' as const };
+            const snappedPath = getInterpolatedPointPath(resolvedStart, snapped, ['orthogonal'], false);
+            if (snappedPath) { target = snapped; path = snappedPath; }
           }
-        } else if (!isShiftKey) {
-          // Add new edge (shift doesn't add, only removes)
-          addEdge({
-            from: drawStartPoint,
-            to: vertexId,
-            style: toolSettings.lineStyle,
-            thickness: toolSettings.lineThickness,
-            color: colorToUse,
-            layer: activeLayer,
-          });
         }
-
-        setDrawStartPoint(vertexId);
+        if (!path && !useTopology) path = getVertexPath(resolvedStart.id, target.id, effectiveDirections)?.map(id => ({ id, type: 'vertex' as const })) ?? null;
+        if (path?.length) drawPath(resolvedStart, path, 'edge', colorToUse, isShiftKey);
+        rememberPoint(target);
       }
     },
     [
-      grid,
-      drawStartPoint,
-      puzzle,
-      activeLayer,
-      toolSettings,
-      addEdge,
-      removeEdge,
-      setDrawStartPoint,
-      findVertexId,
+      grid, editableLayer, useTopology, getInterpolatedPointPath, rememberPoint, resolveStart,
+      drawPath, getVertexPath, toolSettings, findVertexId, clearDrag,
     ]
   );
 
   const handleWallTool = useCallback(
     (point: Point, isRightClick: boolean, isShiftKey: boolean = false) => {
+      if (!editableLayer) return;
       const edgeId = findEdgeId(point);
       if (!edgeId) return;
 
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
-      const layerData = puzzle[activeLayer];
-      const existingWall = Object.values(layerData.walls).find(
-        (w) => w.position === edgeId
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
+
+      // Look in unified lines collection for existing element
+      const existing = findExistingLine(layerData.lines, {
+        lineTarget: 'wall',
+        edgeId,
+      });
+
+      const existingColor = existing?.color ?? null;
+      if (lineFillModeRef.current === null) {
+        lineFillModeRef.current = determineFillMode(isShiftKey, existingColor, colorToUse);
+      }
+      const action = determineSegmentAction(
+        lineFillModeRef.current,
+        isShiftKey,
+        existingColor,
+        colorToUse
       );
 
-      if (existingWall) {
-        if (isShiftKey) {
-          // Shift+click removes wall regardless of color
-          removeWall(existingWall.id);
-        } else if (existingWall.color === colorToUse) {
-          // Same color: toggle off
-          removeWall(existingWall.id);
-        } else {
-          // Different color: replace
-          removeWall(existingWall.id);
-          addWall({
-            position: edgeId,
-            style: toolSettings.lineStyle,
-            color: colorToUse,
-            layer: activeLayer,
-          });
-        }
-      } else if (!isShiftKey) {
-        // Add new wall (shift doesn't add, only removes)
-        addWall({
-          position: edgeId,
+      // Use addLine with lineTarget='wall' for new unified representation
+      const addedId = executeLineAction(
+        action,
+        addLine,
+        removeLine,
+        existing?.id,
+        {
+          edgeId,
+          lineTarget: 'wall' as LineTargetType,
           style: toolSettings.lineStyle,
+          thickness: toolSettings.lineThickness,
           color: colorToUse,
-          layer: activeLayer,
-        });
+          layer: editableLayer,
+          directed: toolSettings.lineDirected,
+          arrowDirection: toolSettings.lineArrowDirection,
+        }
+      );
+
+      // Accumulate added line ID for selection on drag end
+      if (addedId) {
+        addDrawingLineId(addedId);
       }
     },
-    [grid, puzzle, activeLayer, toolSettings, addWall, removeWall, findEdgeId]
+    [puzzle, editableLayer, toolSettings, addLine, addDrawingLineId, removeLine, findEdgeId, findExistingLine]
   );
 
   // Handle straight line completion on mouse up
   const handleStraightLineEnd = useCallback(
     (point: Point, isRightClick: boolean, isShiftKey: boolean) => {
+      if (!editableLayer) return;
       const allowedGridPoints = toolSettings.lineGridPoints || ['cell'];
+      const halfMode = toolSettings.lineHalfMode || false;
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
-      const gridPoint = findNearestGridPoint(point, allowedGridPoints);
-      if (!gridPoint || !drawStartPoint) return;
-
-      const pointId = gridPoint.id;
-
-      // Skip if same point as start
-      if (drawStartPoint === pointId) return;
-
-      const layerData = puzzle[activeLayer];
-
-      // Check if line already exists using normalized ID
-      const lineId = generateLineId(drawStartPoint, pointId);
-      const existingLine = layerData.lines[lineId];
-
-      if (existingLine) {
-        if (isShiftKey) {
-          removeLine(existingLine.id);
-        } else if (existingLine.color === colorToUse) {
-          removeLine(existingLine.id);
-        } else {
-          removeLine(existingLine.id);
-          addLine({
-            from: drawStartPoint,
-            to: pointId,
-            style: toolSettings.lineStyle,
-            thickness: toolSettings.lineThickness,
-            color: colorToUse,
-            layer: activeLayer,
-          });
-        }
-      } else if (!isShiftKey) {
-        // Add single straight line
-        addLine({
-          from: drawStartPoint,
-          to: pointId,
-          style: toolSettings.lineStyle,
-          thickness: toolSettings.lineThickness,
-          color: colorToUse,
-          layer: activeLayer,
-        });
-      }
+      const gridPoint = findNearestGridPoint(point, allowedGridPoints, halfMode);
+      const resolvedStart = resolveStart();
+      if (!gridPoint || !resolvedStart || sameBoardPoint(resolvedStart, gridPoint)) return;
+      drawPath(resolvedStart, [gridPoint], 'cell', colorToUse, isShiftKey, true);
+      finalizeLineSelection();
     },
-    [drawStartPoint, puzzle, activeLayer, toolSettings, addLine, removeLine, findNearestGridPoint]
+    [editableLayer, toolSettings, findNearestGridPoint, finalizeLineSelection, resolveStart, drawPath]
   );
 
   return {
@@ -422,5 +527,7 @@ export function useLineToolHandler({
     handleWallTool,
     handleStraightLineEnd,
     resetLineFillMode,
+    finalizeLineSelection,
+    cancelLineSelection: clearDrag,
   };
 }

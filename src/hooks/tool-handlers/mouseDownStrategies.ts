@@ -1,0 +1,301 @@
+/**
+ * MouseDown Strategy Functions
+ *
+ * Extracted from InputHandlerLayer to reduce nesting and improve testability.
+ * Each strategy handles a specific tool/mode combination.
+ */
+
+import type { Point, SurfaceDisplayMode } from '../../types';
+import type { AutoModeConfig } from '../../constraints/inputModeMapping';
+import type { FlickState } from '../inputStrategies';
+import { toDataLayer, type DataLayerType } from '../../types';
+
+// ============================================================================
+// Types
+// ============================================================================
+
+/**
+ * Cell information from cell finder
+ */
+export interface CellInfo {
+  cellId: string;
+  row?: number;
+  col?: number;
+  center?: Point;
+}
+
+/**
+ * Context for mousedown strategies
+ */
+export interface MouseDownContext {
+  /** Current mouse point in SVG coordinates */
+  point: Point;
+  /** Whether right mouse button was used */
+  isRightButton: boolean;
+  /** Grid configuration */
+  grid: { cols: number; cellSize: number };
+  /** Active layer */
+  activeLayer: 'problem' | 'answer' | 'grid' | 'constraint';
+  /** Current tool */
+  currentTool: string;
+  /** Current input mode (for constraint mode) */
+  currentInputMode: string | null;
+  /** Current constraint schema ID */
+  currentSchemaId: string | null;
+  /** Whether constraint layer is shown with schema selected */
+  isConstraintEnabled: boolean;
+  /** Auto mode config */
+  autoConfig: AutoModeConfig | null;
+}
+
+/**
+ * Result from mousedown strategy
+ */
+export interface MouseDownResult {
+  /** Whether the event was handled (should return early) */
+  handled: boolean;
+  /** New flick state if updated */
+  flickState?: FlickState;
+  /** Action to perform */
+  action?: MouseDownAction;
+}
+
+/**
+ * Actions that strategies can request
+ */
+export type MouseDownAction =
+  | { type: 'setNumberSelection'; cellId: string }
+  | { type: 'handleNumberTool'; point: Point; isRightButton: boolean; options?: { cellId: string } }
+  | { type: 'handleSelectTool'; point: Point; shiftKey: boolean }
+  | { type: 'handleTextTool'; point: Point; isRightButton: boolean }
+  | { type: 'handleSymbolTool'; point: Point; options: SymbolToolOptions }
+  | { type: 'addSurface'; cellId: string; color: string; layer: DataLayerType; displayMode: SurfaceDisplayMode }
+  | { type: 'setCursorCell'; cellId: string }
+  | { type: 'resetFillModes' }
+  | { type: 'baseMouseDown' };
+
+export interface SymbolToolOptions {
+  symbolTypeOverride?: string;
+  inputMode?: 'add' | 'remove' | 'toggle';
+  colorOverride?: string;
+  symbolGridPointsOverride?: ('cell' | 'vertex' | 'edge')[];
+}
+
+// ============================================================================
+// Strategy: Number Input Mode (Click increment/decrement)
+// ============================================================================
+
+/**
+ * Handle number/number- input modes or auto number/border-number mode
+ */
+export function handleNumberInputMouseDown(
+  ctx: MouseDownContext,
+  cellInfo: CellInfo | null
+): MouseDownResult {
+  if (!cellInfo) {
+    return { handled: false };
+  }
+
+  return {
+    handled: true,
+    action: { type: 'handleNumberTool', point: ctx.point, isRightButton: ctx.isRightButton },
+  };
+}
+
+// ============================================================================
+// Strategy: Line-Cell Mode (Yajilin style)
+// ============================================================================
+
+/**
+ * Check if auto mode is line-cell type
+ */
+export function isLineCellMode(autoConfig: AutoModeConfig | null): boolean {
+  return autoConfig?.type === 'line-cell';
+}
+
+/**
+ * Handle line-cell auto mode
+ * Left drag: line, Left click: shade cycle, Right drag: dot painting
+ */
+export function handleLineCellMouseDown(
+  ctx: MouseDownContext,
+  cellInfo: CellInfo | null
+): MouseDownResult {
+  const flickState: FlickState = {
+    startCellId: cellInfo?.cellId ?? null,
+    startPoint: ctx.point,
+    inputted: false,
+    rightButton: ctx.isRightButton,
+    lineDrawn: false,
+    pekeInputMode: null,
+  };
+
+  // Right click drag: start dot painting immediately
+  if (ctx.isRightButton && cellInfo) {
+    const rightButtonSettings = ctx.autoConfig?.rightButton.settings;
+    const dotColor = rightButtonSettings?.secondaryColor || '#A0FFA0';
+    const dataLayer = toDataLayer(ctx.activeLayer);
+
+    return {
+      handled: true,
+      flickState: { ...flickState, inputted: true },
+      action: {
+        type: 'addSurface',
+        cellId: cellInfo.cellId,
+        color: dotColor,
+        layer: dataLayer,
+        displayMode: 'dot',
+      },
+    };
+  }
+
+  // Left button: let base handler handle line drawing
+  return {
+    handled: false,
+    flickState,
+  };
+}
+
+// ============================================================================
+// Strategy: Line Mode (Slitherlink style)
+// ============================================================================
+
+/**
+ * Check if auto mode is line type
+ */
+export function isLineMode(autoConfig: AutoModeConfig | null): boolean {
+  return autoConfig?.type === 'line';
+}
+
+export function getCrossOptions(config: AutoModeConfig | null) {
+  const settings = config?.rightButton.settings;
+  return {
+    symbolTypeOverride: 'cross',
+    colorOverride: settings?.color || '#007F00',
+    symbolGridPointsOverride: settings?.symbolGridPoints ?? ['edge'],
+  } satisfies SymbolToolOptions;
+}
+
+/**
+ * Handle line auto mode
+ * Left drag: line, Left click: peke (toggle), Right drag: peke (continuous)
+ */
+export function handleLineMouseDown(
+  ctx: MouseDownContext,
+  pekeExists: boolean
+): MouseDownResult {
+  const flickState: FlickState = {
+    startCellId: null,
+    startPoint: ctx.point,
+    inputted: false,
+    rightButton: ctx.isRightButton,
+    lineDrawn: false,
+    pekeInputMode: null,
+  };
+
+  // Right click: start peke input mode
+  if (ctx.isRightButton) {
+    const inputMode: 'add' | 'remove' = pekeExists ? 'remove' : 'add';
+
+    return {
+      handled: true, // The cross gesture owns the drag. Do not start a line as well.
+      flickState: { ...flickState, inputted: true, pekeInputMode: inputMode },
+      action: {
+        type: 'handleSymbolTool',
+        point: ctx.point,
+        options: { ...getCrossOptions(ctx.autoConfig), inputMode },
+      },
+    };
+  }
+
+  // Left click: let base handler start line drawing
+  return {
+    handled: false,
+    flickState,
+  };
+}
+
+// ============================================================================
+// Strategy: Select Tool
+// ============================================================================
+
+/**
+ * Handle select tool
+ */
+export function handleSelectMouseDown(
+  ctx: MouseDownContext,
+  shiftKey: boolean
+): MouseDownResult {
+  return {
+    handled: true,
+    action: { type: 'handleSelectTool', point: ctx.point, shiftKey },
+  };
+}
+
+// ============================================================================
+// Strategy: Number Tool (standard)
+// ============================================================================
+
+/**
+ * Handle number tools after directional gestures have been routed
+ */
+export function handleNumberToolMouseDown(
+  ctx: MouseDownContext,
+  cellInfo: CellInfo | null
+): MouseDownResult {
+  if (!cellInfo) {
+    return { handled: false };
+  }
+
+  // Directional gestures are handled by useDirectionalNumberGesture.
+  return {
+    handled: true,
+    action: {
+      type: 'handleNumberTool',
+      point: ctx.point,
+      isRightButton: ctx.isRightButton,
+    },
+  };
+}
+
+// ============================================================================
+// Strategy: Text Tool
+// ============================================================================
+
+/**
+ * Handle text tool clicks
+ */
+export function handleTextMouseDown(ctx: MouseDownContext): MouseDownResult {
+  return {
+    handled: true,
+    action: { type: 'handleTextTool', point: ctx.point, isRightButton: ctx.isRightButton },
+  };
+}
+
+// ============================================================================
+// Strategy Router
+// ============================================================================
+
+/**
+ * Check if mode is direc input mode or auto mode with direc type
+ */
+export function isDirecInputMode(
+  currentInputMode: string | null,
+  autoConfig: AutoModeConfig | null
+): boolean {
+  return currentInputMode === 'direc' ||
+    (currentInputMode === 'auto' && autoConfig?.type === 'direc');
+}
+
+/**
+ * Check if mode is number input mode or auto number mode
+ */
+export function isNumberInputMode(
+  currentInputMode: string | null,
+  autoConfig: AutoModeConfig | null
+): boolean {
+  return currentInputMode === 'number' ||
+    currentInputMode === 'number-' ||
+    (currentInputMode === 'auto' && autoConfig?.type === 'number') ||
+    (currentInputMode === 'auto' && autoConfig?.type === 'border-number');
+}

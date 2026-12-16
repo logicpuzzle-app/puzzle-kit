@@ -1,0 +1,23 @@
+{
+  "id": "lits",
+  "recordId": "rule-0012",
+  "source": "native",
+  "name": "各領域に黒マスを２つ（テスト用）",
+  "enName": "Two shaded cells per region (test)",
+  "ja": ["太線で囲まれた各領域の中で、２マスずつ黒くぬります。"],
+  "en": ["Shade two cells in each outlined region."],
+  "editor": { "tools": ["region"] },
+  "player": { "layers": ["shade"] },
+  "solver": {
+    "genre": "lits",
+    "constraints": [
+      { "type": "tool", "tool": "region" },
+      { "type": "output", "layer": "shade" },
+      { "type": "relation", "operator": "demo::Unknown" }
+    ]
+  },
+  "constraintRefs": {
+    "ja": [["/constraints/2"]],
+    "en": [["/constraints/2"]]
+  }
+}

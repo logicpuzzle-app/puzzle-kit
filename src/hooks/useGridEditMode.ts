@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useState } from 'react';
-import { usePuzzleStore } from '../store/puzzleStore';
+import { usePuzzleStore } from '../store/puzzleStoreContext';
 import type { Point } from '../types';
 import type { GridTopology } from '../utils/gridTopology';
 
@@ -16,7 +16,7 @@ interface UseGridEditModeOptions {
 }
 
 export function useGridEditMode({ topology }: UseGridEditModeOptions) {
-  const { mergeCells, unmergeCells, addSplitLine } = usePuzzleStore();
+  const { mergeCells, unmergeCells, addSplitLine, removeSplitLine } = usePuzzleStore();
 
   // Merge mode state
   const [mergingCells, setMergingCells] = useState<string[]>([]);
@@ -113,6 +113,8 @@ export function useGridEditMode({ topology }: UseGridEditModeOptions) {
   const handleSplitMode = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
       if (isRightClick) {
+        const cellId = findCellAtPoint(point);
+        if (cellId) removeSplitLine(cellId);
         setSplitStartVertex(null);
         setSplitHoverVertex(null);
         return;
@@ -145,7 +147,7 @@ export function useGridEditMode({ topology }: UseGridEditModeOptions) {
         setSplitHoverVertex(vertexId);
       }
     },
-    [findNearestVertexAtPoint, splitStartVertex, topology, addSplitLine]
+    [findNearestVertexAtPoint, findCellAtPoint, splitStartVertex, topology, addSplitLine, removeSplitLine]
   );
 
   /**
@@ -159,7 +161,14 @@ export function useGridEditMode({ topology }: UseGridEditModeOptions) {
     [findNearestVertexAtPoint]
   );
 
+  const cancelGridEdit = useCallback(() => {
+    setMergingCells([]);
+    setSplitStartVertex(null);
+    setSplitHoverVertex(null);
+  }, []);
+
   return {
+    cancelGridEdit,
     // Merge mode
     mergingCells,
     handleMergeMode,

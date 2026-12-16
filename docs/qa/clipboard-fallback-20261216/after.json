@@ -1,0 +1,16 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "first": "URLのコピーに失敗しました",
+  "retry": "URLをクリップボードにコピーしました",
+  "attempts": {
+    "write": 2,
+    "legacy": 2,
+    "allowed": true
+  },
+  "errors": [],
+  "sha256": "530128a404bc7e2e7f699ab63f64478cdc97cdd0999e0b96da424011fc51f6ea"
+}

@@ -1,0 +1,12 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "selected": true,
+  "color": "#C3352E",
+  "mode": "number",
+  "errors": [],
+  "sha256": "ec2967b01f2d8d57c29375677fcdcc5f14360ab5eebc60dc8dcee2549927a661"
+}

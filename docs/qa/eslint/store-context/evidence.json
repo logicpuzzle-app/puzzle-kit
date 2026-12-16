@@ -1,0 +1,98 @@
+{
+  "issue": 195,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/store/ModalStoreProvider.tsx",
+    "src/store/PuzzleStoreProvider.tsx",
+    "src/store/modalStoreContext.ts",
+    "src/store/modalStoreContext.tsx",
+    "src/store/modalStoreScope.ts",
+    "src/store/puzzleStoreContext.ts",
+    "src/store/puzzleStoreContext.tsx",
+    "src/store/puzzleStoreScope.ts",
+    "src/test/storeProviders.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/store/modalStoreContext.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 23,
+            "column": 17,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 33,
+            "column": 17,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      },
+      {
+        "file": "src/store/puzzleStoreContext.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 23,
+            "column": 17,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 33,
+            "column": 17,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      }
+    ],
+    "errors": 4,
+    "warnings": 0,
+    "sha256": "9681fe272987e1fb76dee905a95dfee0a67ca6c0018613eaf8252c1abe183f68"
+  },
+  "after": {
+    "commit": "95ce4320050002adcf9580d1b95eadcff9b1f93c",
+    "entries": [
+      {
+        "file": "src/store/ModalStoreProvider.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/PuzzleStoreProvider.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/modalStoreContext.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/modalStoreScope.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/puzzleStoreContext.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/puzzleStoreScope.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/storeProviders.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "fd632baed4e249d7cfd468338e006ce69aba481857a09def35228e441cf95ed3"
+  },
+  "browser": "159.0.8154.59"
+}

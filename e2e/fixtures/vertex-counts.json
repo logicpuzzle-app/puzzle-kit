@@ -1,0 +1,126 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "vertex-example",
+      "recordId": "rule-9904",
+      "name": "格子点の数字と黒マス",
+      "enName": "Vertex counts",
+      "source": "elements",
+      "ja": ["１マス以上を黒くぬります。", "格子点の数字は、その点に接する黒マスの数を表します。"],
+      "en": ["Shade at least one cell black.", "Each number counts the black cells touching that vertex."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0", "/rules/0"],
+          "ja": "１マス以上を黒くぬります。",
+          "en": "Shade at least one cell black."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/rules/1"],
+          "ja": "格子点の数字は、その点に接する黒マスの数を表します。",
+          "en": "Each number counts the black cells touching that vertex."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "vertex-side-count",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "atLeastOne",
+            "color": "black"
+          },
+          "numbers": [1]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "vertexCount"
+          },
+          "numbers": [2]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["vertex-side-count"],
+        "rules": [
+          {
+            "type": "atLeastOne",
+            "color": "black"
+          },
+          {
+            "type": "vertexCount"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["vertex-side-count"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "vertex-example",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "vertex-side-count"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "atLeastOne",
+              "color": "black"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "vertexCount"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1", "/constraints/3"],
+          ["/constraints/2", "/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1", "/constraints/3"],
+          ["/constraints/2", "/constraints/4"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, null, null, null, null, null],
+        "vertexClues": [1, 2, null, 1, null, null, null, null, null, 0, 0, null, null, null, null, null]
+      }
+    }
+  ]
+}

@@ -1,110 +1,290 @@
+import { isTextInputTarget } from '../utils/textInputTarget';
 import { useEffect, useCallback } from 'react';
-import { usePuzzleStore } from '../store/puzzleStore';
+import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { getEditableDataLayer } from '../utils/editPolicy';
+import { gridCellAt } from '../utils/gridReferences';
+import { getCellIndexById } from '../utils/gridUtils';
+import { resolveBoardPoint } from '../utils/lineReferences';
+import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
 
-export function useKeyboardShortcuts() {
+type Shortcut = {
+  keys: string[];
+  ctrl?: boolean;
+  shift?: boolean;
+  preventDefault?: boolean;
+  when?: () => boolean;
+  run: () => void;
+};
+
+type KeyboardShortcutOptions = {
+  allowLayerToggle?: boolean;
+};
+
+export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
   const {
     undo,
     redo,
     setToolSettings,
     toolSettings,
     activeLayer,
+    isPlayerMode,
     setActiveLayer,
-    setZoom,
-    setPan,
     setPanMode,
     canvas,
+    cursorCell,
+    setCursorCell,
+    grid,
+    topology,
+    useTopology,
+    puzzle,
+    addSymbol,
+    removeSymbol,
+    highlightedLineIds,
+    setHighlightedLineIds,
+    removeLine,
+    removeSelectedAnnotations,
   } = usePuzzleStore();
+
+  const allowLayerToggle = options.allowLayerToggle !== false;
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+
+  const moveCursorByDelta = useCallback(
+    (dRow: number, dCol: number) => {
+      let newCellId: string | null = null;
+
+      if (useTopology) {
+        if (!topology) return;
+        if (cursorCell) {
+          const currentCell = topology.cells.get(cursorCell);
+          if (currentCell) {
+            const angle = Math.atan2(dRow, dCol);
+            let bestNeighbor: string | null = null;
+            let bestScore = -Infinity;
+
+            for (const neighborId of currentCell.adjacentCells) {
+              const neighbor = topology.cells.get(neighborId);
+              if (neighbor && !neighbor.outboard) {
+                const dx = neighbor.center.x - currentCell.center.x;
+                const dy = neighbor.center.y - currentCell.center.y;
+                const neighborAngle = Math.atan2(dy, dx);
+                const angleDiff = Math.abs(neighborAngle - angle);
+                const wrappedDiff = Math.min(angleDiff, 2 * Math.PI - angleDiff);
+                const score = Math.cos(wrappedDiff);
+                if (score > bestScore && score > 0.5) {
+                  bestScore = score;
+                  bestNeighbor = neighborId;
+                }
+              }
+            }
+
+            if (bestNeighbor) {
+              newCellId = bestNeighbor;
+            }
+          }
+        } else {
+          for (const [cellId, cell] of topology.cells) {
+            if (!cell.outboard) {
+              newCellId = cellId;
+              break;
+            }
+          }
+        }
+      } else {
+        if (cursorCell) {
+          const index = getCellIndexById(cursorCell, grid);
+          if (index) {
+            const { row, col } = index;
+            const newRow = Math.max(0, Math.min(grid.rows - 1, row + dRow));
+            const newCol = Math.max(0, Math.min(grid.cols - 1, col + dCol));
+            newCellId = gridCellAt(grid, newRow, newCol) ?? null;
+          }
+        } else {
+          newCellId = gridCellAt(grid, 0, 0) ?? null;
+        }
+      }
+
+      if (newCellId && newCellId !== cursorCell) {
+        setCursorCell(newCellId);
+      }
+    },
+    [cursorCell, grid, setCursorCell, topology, useTopology]
+  );
+
+  const canEditCursorCell = useCallback(() => {
+    if (!editableLayer || cursorCell === null) return false;
+    if (useTopology) {
+      const cell = topology?.cells.get(cursorCell);
+      return !!cell && (!cell.outboard || shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer));
+    }
+    return resolveBoardPoint(cursorCell, 'cell', { grid, topology, useTopology }) !== null;
+  }, [editableLayer, cursorCell, useTopology, topology, grid, toolSettings.currentTool, activeLayer]);
+
+  const deleteSymbolAtCursor = useCallback(() => {
+    if (!editableLayer || !canEditCursorCell()) return;
+    const dataLayer = editableLayer;
+    const layerData = puzzle[dataLayer];
+    const symbolEntry = Object.entries(layerData.symbols).find(([, s]) => s.cellId === cursorCell
+      && resolveBoardPoint(s.cellId, s.pointType, { grid, topology, useTopology })?.type === 'cell');
+    if (symbolEntry) {
+      removeSymbol(symbolEntry[0]);
+    }
+  }, [cursorCell, puzzle, removeSymbol, editableLayer, canEditCursorCell, grid, topology, useTopology]);
+
+  const deleteHighlightedLines = useCallback(() => {
+    if (!editableLayer) return;
+    if (highlightedLineIds.length === 0) return;
+    highlightedLineIds.forEach((id) => removeLine(id));
+    setHighlightedLineIds([]);
+  }, [editableLayer, highlightedLineIds, removeLine, setHighlightedLineIds]);
+
+  const addTextSymbolAtCursor = useCallback((text: string) => {
+    if (!editableLayer || cursorCell === null || !canEditCursorCell()) return;
+    addSymbol({
+      cellId: cursorCell,
+      pointType: 'cell',
+      symbolType: `text-free:${text}`,
+      size: toolSettings.symbolSize,
+      rotation: 0,
+      color: toolSettings.color,
+      layer: editableLayer,
+    });
+  }, [addSymbol, cursorCell, toolSettings.color, toolSettings.symbolSize, editableLayer, canEditCursorCell]);
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
-      // Ignore if focus is on input element
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return;
-      }
+      if (isTextInputTarget(e.target)) return;
 
       const ctrl = e.ctrlKey || e.metaKey;
       const shift = e.shiftKey;
       const key = e.key.toLowerCase();
+      const directionMode = toolSettings.symbolSubMode === 'direction';
 
-      // Undo/Redo
-      if (ctrl && key === 'z') {
-        e.preventDefault();
-        if (shift) {
-          redo();
-        } else {
-          undo();
+      const shortcuts: Shortcut[] = [
+        {
+          keys: ['z'],
+          ctrl: true,
+          preventDefault: true,
+          run: () => (shift ? redo() : undo()),
+        },
+        {
+          keys: ['y'],
+          ctrl: true,
+          preventDefault: true,
+          run: () => redo(),
+        },
+        {
+          keys: ['tab'],
+          preventDefault: true,
+          when: () => allowLayerToggle,
+          run: () => setActiveLayer(activeLayer === 'problem' ? 'answer' : 'problem'),
+        },
+        {
+          keys: [' '],
+          preventDefault: true,
+          run: () =>
+            setToolSettings({
+              color: toolSettings.secondaryColor,
+              secondaryColor: toolSettings.color,
+            }),
+        },
+        {
+          keys: ['arrowup'],
+          preventDefault: true,
+          when: () => directionMode,
+          run: () => moveCursorByDelta(-1, 0),
+        },
+        {
+          keys: ['arrowdown'],
+          preventDefault: true,
+          when: () => directionMode,
+          run: () => moveCursorByDelta(1, 0),
+        },
+        {
+          keys: ['arrowleft'],
+          preventDefault: true,
+          when: () => directionMode,
+          run: () => moveCursorByDelta(0, -1),
+        },
+        {
+          keys: ['arrowright'],
+          preventDefault: true,
+          when: () => directionMode,
+          run: () => moveCursorByDelta(0, 1),
+        },
+        {
+          keys: ['delete', 'backspace'],
+          preventDefault: true,
+          when: () => toolSettings.currentTool === 'select' || highlightedLineIds.length > 0 || Boolean(cursorCell),
+          run: () => {
+            if (toolSettings.currentTool === 'select') {
+              removeSelectedAnnotations();
+            } else if (highlightedLineIds.length > 0) {
+              deleteHighlightedLines();
+            } else {
+              deleteSymbolAtCursor();
+            }
+          },
+        },
+        {
+          keys: ['.'],
+          preventDefault: true,
+          when: () => toolSettings.currentTool.startsWith('symbol') && Boolean(cursorCell),
+          run: () => addTextSymbolAtCursor('.'),
+        },
+        {
+          keys: ['?'],
+          preventDefault: true,
+          when: () => toolSettings.currentTool.startsWith('symbol') && Boolean(cursorCell),
+          run: () => addTextSymbolAtCursor('?'),
+        },
+        {
+          keys: ['escape'],
+          preventDefault: true,
+          run: () => {
+            // Reserved for future deselect/cancel
+          },
+        },
+        {
+          keys: ['h'],
+          preventDefault: true,
+          run: () => setPanMode(!canvas.panMode),
+        },
+      ];
+
+      for (const shortcut of shortcuts) {
+        const matchesKey = shortcut.keys.includes(key);
+        const matchesCtrl = shortcut.ctrl === undefined ? true : shortcut.ctrl === ctrl;
+        const matchesShift = shortcut.shift === undefined ? true : shortcut.shift === shift;
+        const enabled = shortcut.when ? shortcut.when() : true;
+
+        if (matchesKey && matchesCtrl && matchesShift && enabled) {
+          if (shortcut.preventDefault) e.preventDefault();
+          shortcut.run();
+          break;
         }
-        return;
-      }
-
-      if (ctrl && key === 'y') {
-        e.preventDefault();
-        redo();
-        return;
-      }
-
-      // Zoom shortcuts
-      if (ctrl && (key === '=' || key === '+')) {
-        e.preventDefault();
-        setZoom(canvas.zoom * 1.2);
-        return;
-      }
-
-      if (ctrl && key === '-') {
-        e.preventDefault();
-        setZoom(canvas.zoom / 1.2);
-        return;
-      }
-
-      if (ctrl && key === '0') {
-        e.preventDefault();
-        setZoom(1);
-        setPan(0, 0);
-        return;
-      }
-
-      // Tab to toggle layer
-      if (key === 'tab' && !ctrl) {
-        e.preventDefault();
-        setActiveLayer(activeLayer === 'problem' ? 'answer' : 'problem');
-        return;
-      }
-
-      // Color swap with Space
-      if (key === ' ' && !ctrl) {
-        e.preventDefault();
-        setToolSettings({
-          color: toolSettings.secondaryColor,
-          secondaryColor: toolSettings.color,
-        });
-        return;
-      }
-
-      // Delete/Backspace - clear selection or current layer content
-      if (key === 'delete' || key === 'backspace') {
-        // This would require selection support to be useful
-        return;
-      }
-
-      // Escape - deselect / cancel
-      if (key === 'escape') {
-        e.preventDefault();
-        // Could clear selection here
-        return;
-      }
-
-      // H - toggle pan mode
-      if (key === 'h' && !ctrl) {
-        e.preventDefault();
-        setPanMode(!canvas.panMode);
-        return;
       }
     },
-    [undo, redo, setToolSettings, toolSettings, activeLayer, setActiveLayer, setZoom, setPan, setPanMode, canvas.zoom, canvas.panMode]
+    [
+      activeLayer,
+      allowLayerToggle,
+      canvas.panMode,
+      cursorCell,
+      addTextSymbolAtCursor,
+      deleteHighlightedLines,
+      deleteSymbolAtCursor,
+      highlightedLineIds.length,
+      moveCursorByDelta,
+      redo,
+      setActiveLayer,
+      setPanMode,
+      setToolSettings,
+      toolSettings.color,
+      toolSettings.secondaryColor,
+      toolSettings.currentTool,
+      toolSettings.symbolSubMode,
+      undo,
+      removeSelectedAnnotations,
+    ]
   );
 
   useEffect(() => {

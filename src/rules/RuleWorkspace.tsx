@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useState } from 'react';
+import { cancelBoardSolve, RuleSolverContext } from '../rule-kit/useBoardSolver';
+import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Download } from 'lucide-react';
+import { writeBoardFile } from '../rule-kit/boardFile';
+import type { RuleRuntime } from '../rule-kit/runtime';
+import { maxBytes } from './database';
+import EditApp from '../EditApp';
+import PlayerApp from '../PlayerApp';
+import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
+import { ModalStoreProvider } from '../store/modalStoreContext';
+import { ManualTools, ManualReview } from './ManualBoard';
+import type { BoardSession } from '../rule-kit/session';
+import { ProgramGuide, ProgramTools } from './ProgramBoard';
+
+export type BoardMode = 'edit' | 'play';
+
+interface WorkspaceProps {
+  session: BoardSession;
+  initialMode: BoardMode;
+  imported?: boolean;
+  runtime?: RuleRuntime;
+  onClose: () => void;
+}
+
+export function RuleWorkspace({ session, initialMode, imported, runtime, onClose }: WorkspaceProps) {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState(initialMode);
+  const { store: useBoard, modals, schema } = session;
+  const drawingTools = 'manual' in session ? <ManualTools session={session} /> :
+    'plan' in session ? <ProgramTools session={session} /> : undefined;
+  const active = useMemo(() => 'program' in session && session.program
+    ? { program: session.program, schemaId: session.schema?.pid ?? null } : null, [session]);
+  useEffect(() => () => {
+    const state = useBoard.getState();
+    if (state.isSolving) cancelBoardSolve(state);
+  }, [useBoard]);
+  const solving = useBoard(s => s.isSolving);
+  const preview = useBoard(s => s.isSolverMode);
+  const [saveError, setSaveError] = useState(false);
+  function save() {
+    if (!('plan' in session)) return;
+    try {
+      const file = new Blob([writeBoardFile(session, mode, runtime)], { type: 'application/json' });
+      if (file.size > maxBytes) throw Error('File too large');
+      const link = document.createElement('a');
+      link.download = 'rule-board.json';
+      link.href = URL.createObjectURL(file);
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }
+  const current = useBoard(s => s.currentSchemaId);
+  function switchMode(next?: BoardMode) {
+    const state = useBoard.getState();
+    if (state.isSolverMode) state.exitSolverMode();
+    if (next) setMode(next);
+    else onClose();
+  }
+  function restore() {
+    const state = useBoard.getState();
+    state.setCurrentSchemaId(schema?.pid ?? null);
+    state.setActiveLayer(mode === 'edit' ? 'problem' : 'answer');
+  }
+  return (
+    <div className="rule-workspace rule-canvas-workspace">
+      <div className="rule-workspace-bar">
+        <button type="button" className="btn-office" disabled={solving} onClick={() => switchMode()}>
+          <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}
+        </button>
+        <strong>{'plan' in session ? session.name : 'manual' in session ? session.manual.name : t(session.schema.nameKey, session.schema.name)}</strong>
+        <span className="text-office-text-secondary text-xs">{t(imported ? 'ruleDb.importedBoard' : session.example ? 'ruleDb.sample' : 'ruleDb.session')}</span>
+        {current !== (schema?.pid ?? null) && (
+          <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
+        )}
+        <div className="ml-auto flex gap-1">
+          {'plan' in session && <button type="button" className="btn-office" disabled={solving || preview}
+            onClick={save}><Download size={14} aria-hidden />{t('ruleDb.saveBoard')}</button>}
+          {(['edit', 'play'] as const).map(m => (
+            <button key={m} type="button" className={mode === m ? 'btn-office-primary' : 'btn-office'}
+              disabled={solving} aria-pressed={mode === m} onClick={() => switchMode(m)}>
+              {t(m === 'edit' ? 'ruleDb.problem' : 'ruleDb.answer')}
+            </button>
+          ))}
+        </div>
+        {saveError && <span className="text-red-800 text-xs" role="alert">{t('ruleDb.boardSaveError')}</span>}
+      </div>
+      {'manual' in session && <ManualReview session={session} />}
+      {'plan' in session && <ProgramGuide session={session} />}
+      <PuzzleStoreProvider store={useBoard}>
+        <ModalStoreProvider store={modals}>
+          <RuleSolverContext.Provider value={active}>
+            {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+          </RuleSolverContext.Provider>
+        </ModalStoreProvider>
+      </PuzzleStoreProvider>
+    </div>
+  );
+}

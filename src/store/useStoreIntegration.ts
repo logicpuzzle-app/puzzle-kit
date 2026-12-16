@@ -1,3 +1,4 @@
+import { captureConstraintSettings } from '../utils/constraintPersistence';
 /**
  * Store Integration Hook
  *
@@ -6,11 +7,22 @@
  */
 
 import { useEffect, useCallback, useMemo, useState } from 'react';
-import { usePuzzleStore } from './puzzleStore';
-import { actionExecutor, type PuzzleStateSlice } from './actionExecutor';
-import { historyManager, type HistoryState } from './historyManager';
-import { persistenceManager, type PersistedState } from './persistence';
+import { usePuzzleStore, usePuzzleStoreApi } from './puzzleStoreContext';
+import type { PuzzleStateSlice } from './actionExecutor';
+import type { HistoryState } from './historyManager';
+import { usePersistenceStatus, type PersistedState } from './persistence';
 import type { PuzzleAction } from './actions';
+import { captureTopologySettings } from '../utils/topologyPersistence';
+import type { PuzzleStore } from './slices/types';
+import { PUZZLE_EXPORT_VERSION } from '../constants/version';
+
+function capturePersistedState(state: PuzzleStore): PersistedState {
+  return {
+    version: PUZZLE_EXPORT_VERSION, grid: state.grid, puzzle: state.puzzle,
+    constraintSettings: captureConstraintSettings(state),
+    toolSettings: state.toolSettings, ...captureTopologySettings(state),
+  };
+}
 
 // ========================================
 // Integration Hook
@@ -30,18 +42,46 @@ export function useStoreIntegration(options?: {
 
   // Get store state and setters
   const puzzle = usePuzzleStore((state) => state.puzzle);
-  const activeLayer = usePuzzleStore((state) => state.activeLayer);
+  const manager = usePuzzleStore(state => state.persistenceManager);
+  const { slots: savedSlots, hasAutoSave } = usePersistenceStatus(manager);
   const grid = usePuzzleStore((state) => state.grid);
   const toolSettings = usePuzzleStore((state) => state.toolSettings);
+  const store = usePuzzleStoreApi();
+  const currentSchemaId = usePuzzleStore(state => state.currentSchemaId);
+  const currentInputMode = usePuzzleStore(state => state.currentInputMode);
+  const validationOverrides = usePuzzleStore(state => state.validationOverrides);
+  const highlightOverrides = usePuzzleStore(state => state.highlightOverrides);
+  const showConstraintLayer = usePuzzleStore(state => state.showConstraintLayer);
+  const savedInputModes = usePuzzleStore(state => state.savedInputModes);
+  const topology = usePuzzleStore(state => state.topology);
+  const useTopology = usePuzzleStore(state => state.useTopology);
+  const topologyPreset = usePuzzleStore(state => state.topologyPreset);
+  const topologyIntensity = usePuzzleStore(state => state.topologyIntensity);
+
+  const restorePersistedState = useCallback((saved: PersistedState) => {
+    const current = store.getState();
+    const loaded = current.importPuzzle(JSON.stringify({
+      version: saved.version, grid: saved.grid, state: saved.puzzle,
+      constraintSettings: saved.constraintSettings,
+      topologySettings: {
+        useTopology: saved.useTopology ?? current.useTopology,
+        topologyPreset: saved.topologyPreset ?? current.topologyPreset,
+        topologyIntensity: saved.topologyIntensity ?? current.topologyIntensity,
+        topology: saved.topology,
+      },
+    }));
+    if (loaded && saved.toolSettings) current.setToolSettings(saved.toolSettings);
+    return loaded;
+  }, [store]);
 
   // History state from HistoryManager
   const [historyState, setHistoryState] = useState<HistoryState>(
-    historyManager.getState()
+    store.getState().historyManager.getState()
   );
 
   // Connect ActionExecutor to store on mount
   useEffect(() => {
-    const store = usePuzzleStore.getState();
+    const storeState = store.getState();
 
     // Create a mutator that uses Zustand's set
     const mutator = (
@@ -50,7 +90,7 @@ export function useStoreIntegration(options?: {
       ) => void
     ) => {
       applyFn((fn) => {
-        usePuzzleStore.setState((state) => {
+        store.setState((state) => {
           const result = fn({
             puzzle: state.puzzle,
             activeLayer: state.activeLayer,
@@ -61,159 +101,105 @@ export function useStoreIntegration(options?: {
       });
     };
 
-    actionExecutor.setMutator(mutator);
+    storeState.actionExecutor.setMutator(mutator);
 
     // Subscribe to history changes
-    const unsubscribeHistory = historyManager.subscribe(setHistoryState);
+    const unsubscribeHistory = storeState.historyManager.subscribe(setHistoryState);
 
     return () => {
       unsubscribeHistory();
     };
-  }, []);
+  }, [store]);
 
   // Auto-save effect
   useEffect(() => {
     if (!enableAutoSave) return;
 
-    persistenceManager.setAutoSaveDelay(autoSaveDelay);
+    store.getState().persistenceManager.setAutoSaveDelay(autoSaveDelay);
 
-    const state: PersistedState = {
-      version: '1.0.0',
-      grid,
-      puzzle,
-      toolSettings,
-    };
+    const state = capturePersistedState(store.getState());
 
-    persistenceManager.autoSave(state);
-  }, [enableAutoSave, autoSaveDelay, grid, puzzle, toolSettings]);
+    store.getState().persistenceManager.autoSave(state);
+  }, [enableAutoSave, autoSaveDelay, grid, puzzle, toolSettings, topology, useTopology, topologyPreset, topologyIntensity, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes, store]);
 
   // Execute action through ActionExecutor
   const executeAction = useCallback((action: PuzzleAction) => {
-    actionExecutor.execute(action);
-  }, []);
+    store.getState().actionExecutor.execute(action);
+  }, [store]);
 
   // Execute multiple actions
   const executeActions = useCallback((actions: PuzzleAction[]) => {
-    actionExecutor.executeAll(actions);
-  }, []);
+    store.getState().actionExecutor.executeAll(actions);
+  }, [store]);
 
   // Undo using HistoryManager
   const undo = useCallback(() => {
-    const actions = historyManager.getUndoActions();
+    const actions = store.getState().historyManager.getUndoActions();
     if (actions.length === 0) return;
 
     actions.forEach((action) => {
-      actionExecutor.executeWithoutHistory(action);
+      store.getState().actionExecutor.executeWithoutHistory(action);
     });
-    historyManager.moveToUndo();
-  }, []);
+    store.getState().historyManager.moveToUndo();
+  }, [store]);
 
   // Redo using HistoryManager
   const redo = useCallback(() => {
-    const actions = historyManager.getRedoActions();
+    const actions = store.getState().historyManager.getRedoActions();
     if (actions.length === 0) return;
 
     actions.forEach((action) => {
-      actionExecutor.executeWithoutHistory(action);
+      store.getState().actionExecutor.executeWithoutHistory(action);
     });
-    historyManager.moveToRedo();
-  }, []);
+    store.getState().historyManager.moveToRedo();
+  }, [store]);
 
   // Start a history group
   const startHistoryGroup = useCallback(() => {
-    return historyManager.startGroup();
-  }, []);
+    return store.getState().historyManager.startGroup();
+  }, [store]);
 
   // End a history group
   const endHistoryGroup = useCallback(() => {
-    historyManager.endGroup();
-  }, []);
+    store.getState().historyManager.endGroup();
+  }, [store]);
 
   // Clear history
   const clearHistory = useCallback(() => {
-    historyManager.clear();
-  }, []);
+    store.getState().historyManager.clear();
+  }, [store]);
 
   // Save current state to a slot
   const saveToSlot = useCallback(
     (slotId: string, name?: string) => {
-      const state: PersistedState = {
-        version: '1.0.0',
-        grid,
-        puzzle,
-        toolSettings,
-      };
-      return persistenceManager.saveToSlot(slotId, state, name);
+      const state = capturePersistedState(store.getState());
+      return store.getState().persistenceManager.saveToSlot(slotId, state, name);
     },
-    [grid, puzzle, toolSettings]
+    [store]
   );
 
-  // Load state from a slot
-  const loadFromSlot = useCallback((slotId: string) => {
-    const saved = persistenceManager.loadFromSlot(slotId);
-    if (!saved) return false;
+  // Restore the document and graph atomically through the same native loader.
+  const loadFromSlot = useCallback(async (slotId: string) => {
+    const saved = await store.getState().persistenceManager.loadFromSlot(slotId);
+    return saved ? restorePersistedState(saved) : false;
+  }, [store, restorePersistedState]);
 
-    // Apply loaded state to store
-    usePuzzleStore.setState({
-      grid: saved.grid,
-      puzzle: saved.puzzle,
-      toolSettings: saved.toolSettings
-        ? { ...usePuzzleStore.getState().toolSettings, ...saved.toolSettings }
-        : usePuzzleStore.getState().toolSettings,
-    });
-
-    // Clear history after load
-    historyManager.clear();
-
-    return true;
-  }, []);
-
-  // Load auto-save
-  const loadAutoSave = useCallback(() => {
-    const saved = persistenceManager.loadAutoSave();
-    if (!saved) return false;
-
-    usePuzzleStore.setState({
-      grid: saved.grid,
-      puzzle: saved.puzzle,
-      toolSettings: saved.toolSettings
-        ? { ...usePuzzleStore.getState().toolSettings, ...saved.toolSettings }
-        : usePuzzleStore.getState().toolSettings,
-    });
-
-    historyManager.clear();
-
-    return true;
-  }, []);
+  const loadAutoSave = useCallback(async () => {
+    const saved = await store.getState().persistenceManager.loadAutoSave();
+    return saved ? restorePersistedState(saved) : false;
+  }, [store, restorePersistedState]);
 
   // Export as JSON
   const exportAsJson = useCallback(() => {
-    const state: PersistedState = {
-      version: '1.0.0',
-      grid,
-      puzzle,
-      toolSettings,
-    };
-    return persistenceManager.exportAsJson(state);
-  }, [grid, puzzle, toolSettings]);
+    const state = capturePersistedState(store.getState());
+    return store.getState().persistenceManager.exportAsJson(state);
+  }, [store]);
 
   // Import from JSON
   const importFromJson = useCallback((json: string) => {
-    const saved = persistenceManager.importFromJson(json);
-    if (!saved) return false;
-
-    usePuzzleStore.setState({
-      grid: saved.grid,
-      puzzle: saved.puzzle,
-      toolSettings: saved.toolSettings
-        ? { ...usePuzzleStore.getState().toolSettings, ...saved.toolSettings }
-        : usePuzzleStore.getState().toolSettings,
-    });
-
-    historyManager.clear();
-
-    return true;
-  }, []);
+    const saved = store.getState().persistenceManager.importFromJson(json);
+    return saved ? restorePersistedState(saved) : false;
+  }, [store, restorePersistedState]);
 
   return useMemo(
     () => ({
@@ -226,8 +212,8 @@ export function useStoreIntegration(options?: {
       redo,
       canUndo: historyState.currentIndex >= 0,
       canRedo: historyState.currentIndex < historyState.entries.length - 1,
-      undoDescription: historyManager.getUndoDescription(),
-      redoDescription: historyManager.getRedoDescription(),
+      undoDescription: store.getState().historyManager.getUndoDescription(),
+      redoDescription: store.getState().historyManager.getRedoDescription(),
       startHistoryGroup,
       endHistoryGroup,
       clearHistory,
@@ -238,8 +224,8 @@ export function useStoreIntegration(options?: {
       loadAutoSave,
       exportAsJson,
       importFromJson,
-      hasAutoSave: persistenceManager.loadAutoSave() !== null,
-      savedSlots: persistenceManager.getSlots(),
+      hasAutoSave,
+      savedSlots,
     }),
     [
       executeAction,
@@ -255,6 +241,9 @@ export function useStoreIntegration(options?: {
       loadAutoSave,
       exportAsJson,
       importFromJson,
+      hasAutoSave,
+      savedSlots,
+      store,
     ]
   );
 }
@@ -267,15 +256,17 @@ export function useStoreIntegration(options?: {
  * Hook for just history functionality
  */
 export function useHistory() {
-  const [historyState, setHistoryState] = useState<HistoryState>(
-    historyManager.getState()
+  const store = usePuzzleStoreApi();
+  const [historyState, setHistoryState] = useState<HistoryState>(() =>
+    store.getState().historyManager.getState()
   );
 
   useEffect(() => {
-    return historyManager.subscribe(setHistoryState);
-  }, []);
+    return store.getState().historyManager.subscribe(setHistoryState);
+  }, [store]);
 
   const undo = useCallback(() => {
+    const { historyManager, actionExecutor } = store.getState();
     const actions = historyManager.getUndoActions();
     if (actions.length === 0) return;
 
@@ -283,9 +274,10 @@ export function useHistory() {
       actionExecutor.executeWithoutHistory(action);
     });
     historyManager.moveToUndo();
-  }, []);
+  }, [store]);
 
   const redo = useCallback(() => {
+    const { historyManager, actionExecutor } = store.getState();
     const actions = historyManager.getRedoActions();
     if (actions.length === 0) return;
 
@@ -293,18 +285,22 @@ export function useHistory() {
       actionExecutor.executeWithoutHistory(action);
     });
     historyManager.moveToRedo();
-  }, []);
+  }, [store]);
 
   return {
     undo,
     redo,
     canUndo: historyState.currentIndex >= 0,
     canRedo: historyState.currentIndex < historyState.entries.length - 1,
-    undoDescription: historyManager.getUndoDescription(),
-    redoDescription: historyManager.getRedoDescription(),
-    startGroup: historyManager.startGroup.bind(historyManager),
-    endGroup: historyManager.endGroup.bind(historyManager),
-    clear: historyManager.clear.bind(historyManager),
+    undoDescription: store.getState().historyManager.getUndoDescription(),
+    redoDescription: store.getState().historyManager.getRedoDescription(),
+    startGroup: store.getState().historyManager.startGroup.bind(
+      store.getState().historyManager
+    ),
+    endGroup: store.getState().historyManager.endGroup.bind(
+      store.getState().historyManager
+    ),
+    clear: store.getState().historyManager.clear.bind(store.getState().historyManager),
   };
 }
 

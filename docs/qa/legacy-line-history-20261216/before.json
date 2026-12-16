@@ -1,0 +1,24 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "initial": {
+    "orange": 5,
+    "blue": 5,
+    "drawnOrange": 5
+  },
+  "undone": {
+    "orange": 0,
+    "blue": 0,
+    "drawnOrange": 0
+  },
+  "redone": {
+    "orange": 0,
+    "blue": 5,
+    "drawnOrange": 0
+  },
+  "errors": [],
+  "sha256": "71895be2e4197aaf141530c0f1361a804a45e9526ad6b73c71ac191646f0ee67"
+}

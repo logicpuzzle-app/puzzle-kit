@@ -1,0 +1,290 @@
+import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const shading = JSON.parse(readFileSync(new URL('./fixtures/shading-set.json', import.meta.url), 'utf8'));
+
+async function open(page: Page, rule = 'rule-0008') {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=' + rule);
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  if (process.env.RULE_KIT_REQUIRE_DB) {
+    await expect(page.locator('.rule-db-status strong')).toHaveText('puzsq-rules');
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+  }
+}
+
+test('rule database opens a native board, returns to the list and reports tool gaps', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(page.locator('.rule-index')).toContainText('rule-0008');
+  await page.getByRole('button', { name: 'Play example', exact: true }).click();
+  await expect(page.locator('#puzzle-canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+  await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Required changes in Puzzle Kit' })).toBeVisible();
+  await expect(page.getByText('nurikabe / sea', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('kakuro / outside-sum', { exact: true })).toHaveCount(0);
+  const search = page.locator('.rule-gap-search input');
+  if (await page.locator('[data-kind=tool]').count()) {
+    await search.fill('rule-0008');
+    await expect(page.locator('.rule-report li')).toHaveCount(0);
+  } else {
+    await search.fill('kakuro');
+    await expect(page.locator('.rule-report li')).toHaveCount(1);
+    await expect(page.locator('.rule-report li')).toContainText('kakuro');
+  }
+});
+
+test('invalid data cannot replace the current catalog', async ({ page }) => {
+  await open(page);
+  const original = await page.locator('#rule-heading').innerText();
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('[{"name":"fake"}]'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('#rule-heading')).toHaveText(original);
+});
+
+test('optional runtime edits, validates and runs a renamed constraint set', async ({ page }) => {
+  await open(page);
+  test.skip(await page.locator('[data-source=program]').count() === 0, 'Requires an installed runtime');
+  await page.getByRole('button', { name: /[0-9]+ examples$/ }).click();
+  const frame = page.frameLocator('iframe.program-board');
+  await expect(frame.locator('#answer-mode')).toHaveAttribute('aria-pressed', 'true');
+  await frame.locator('#evaluation-mode').click();
+  await frame.locator('#analyze').click();
+  await expect(frame.locator('#evaluation-result')).toContainText('唯一解');
+  await page.getByRole('button', { name: 'Edit constraints', exact: true }).click();
+  await page.getByLabel('Set name', { exact: true }).fill('Another <set>');
+  await page.getByLabel('Minimum').fill('0');
+  await page.getByLabel('Maximum').fill('0');
+  await page.getByRole('button', { name: 'Add condition' }).click();
+  await expect(page.locator('.program-members li')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Save locally', exact: true }).click();
+  await expect(page.getByText('Set saved on this device.')).toBeVisible();
+  await page.getByRole('button', { name: 'Apply to board', exact: true }).click();
+  await expect(page.locator('.program-name')).toHaveText('Another <set>');
+  await page.getByRole('button', { name: 'Edit constraints', exact: true }).click();
+  await expect(frame.locator('h1')).toHaveText('Another <set>');
+  await frame.locator('#evaluation-mode').click();
+  await frame.locator('#analyze').click();
+  await expect(frame.locator('#evaluation-result')).toContainText('解がありません');
+  await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+  await expect(page.locator('#rule-heading')).toBeVisible();
+});
+
+async function importManual(page: Page, name = 'Manual example') {
+  const record = {
+    id: 'rule-9999', name, source: 'puzsq-rules', schemaVersion: '0.7.0', ja: null,
+    en: 'Draw a line.\nLook at each cell.', corpusHash: 'a'.repeat(64), fetchedAt: '2026-01-01T00:00:00Z',
+    drawing: { writes: 'lines', targets: ['cell'] },
+  };
+  const data = { id: null, recordId: record.id, source: 'database', record, ja: [], en: record.en.split('\n'),
+    editor: null, player: null, solver: null };
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'manual.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
+  });
+  await expect(page.locator('#rule-heading')).toHaveText(name);
+}
+
+test('a new import closes the previous variant form even with the same filename, record and hash', async ({ page }) => {
+  await open(page);
+  await importManual(page);
+  await page.locator('.variant-head button[aria-expanded=false]').click();
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  const name = page.getByLabel('Variant name', { exact: true });
+  await name.fill('Previous file draft');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'manual.json', mimeType: 'application/json', buffer: Buffer.from('invalid'),
+  });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(name).toHaveValue('Previous file draft');
+  await importManual(page, 'New example');
+  await expect(page.locator('.variant-form')).toHaveCount(0);
+  await expect(page.locator('.variant-head button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  await expect(name).toHaveValue('');
+});
+
+test('a text-only record opens a drawing board with manual review and no automatic result', async ({ page }) => {
+  await open(page);
+  await importManual(page);
+  await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
+  await expect(page.locator('#puzzle-canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Cell lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.manual-review summary').click();
+  await page.getByLabel('Draw a line.').check();
+  await expect(page.locator('.manual-review summary')).toContainText('1 / 2');
+  await page.getByRole('button', { name: 'Shade', exact: true }).click();
+  await page.locator('#puzzle-canvas').click();
+  await expect(page.locator('.manual-review summary')).toContainText('0 / 2');
+  await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+  await expect(page.locator('#rule-heading')).toHaveText('Manual example');
+  await importManual(page, 'New example');
+  await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
+  await expect(page.locator('.rule-workspace-bar strong')).toHaveText('New example');
+  await expect(page.getByRole('button', { name: 'Cell lines', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('an installed data-only set can edit its clues and solve its example', async ({ page }) => {
+  await open(page, 'rule-0026');
+  test.skip(await page.locator('[data-source=program]').count() === 0, 'Requires an installed runtime');
+  await expect(page.locator('#rule-heading')).toHaveText('Tapa');
+  await page.getByRole('button', { name: /[0-9]+ examples$/ }).click();
+  const frame = page.frameLocator('iframe.program-board');
+  await expect(frame.locator('#answer-mode')).toHaveAttribute('aria-pressed', 'true');
+  await frame.locator('#problem-mode').click();
+  await expect(frame.locator('[data-series="ring-runs"] input').first()).toBeVisible();
+  await frame.locator('#evaluation-mode').click();
+  await frame.locator('#analyze').click();
+  await expect(frame.locator('#evaluation-result')).toContainText('唯一解');
+});
+
+test('the Kit editor solves native samples using only the installed constraint program', async ({ page }) => {
+  test.setTimeout(180_000);
+  const all = ['0003','0004','0005','0007','0008','0009','0010','0012','0014','0017','0018','0020',
+    '0021','0022','0023','0026','0047','0062','0071','0154','0162','0182','0283','0515'];
+  for (const n of process.env.RULE_KIT_FULL_QA ? all : ['0026']) {
+    await open(page, 'rule-' + n);
+    if (!process.env.RULE_KIT_FULL_QA) {
+      test.skip(await page.locator('[data-source=program]').count() === 0, 'Requires an installed runtime');
+    }
+    await expect(page.locator('[data-source=kit]')).toContainText('rule-engine');
+    await page.getByRole('button', { name: 'Play example', exact: true }).click();
+    await page.locator('.rule-workspace-bar').getByRole('button', { name: 'Editor', exact: true }).click();
+    const worker = page.waitForEvent('worker', w => new URL(w.url()).pathname === '/rule-engine/js/solver.worker.js');
+    await page.getByRole('button', { name: 'Solve', exact: true }).first().click();
+    await worker;
+    await expect(page.getByText('Solved', { exact: true }).first()).toBeVisible();
+    await expect(page.locator('#puzzle-canvas [class*="solver"] *').first()).toBeAttached();
+    await expect(page.locator('iframe.program-board')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Exit', exact: true }).first().click();
+    await expect(page.locator('#puzzle-canvas [class*="solver"] *')).toHaveCount(0);
+  }
+});
+
+test('an unresolved rule does not open an unrelated editor or a shared implementation', async ({ page }) => {
+  await open(page, 'custom');
+  await expect(page.getByText('The requested rule is unavailable in this catalog.')).toBeVisible();
+  await expect(page.locator('#rule-heading')).toHaveCount(0);
+  await expect(page.locator('.rule-results [aria-current=true]')).toHaveCount(0);
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+  const first = page.locator('.rule-results button').first();
+  await expect(first).toHaveAttribute('tabindex', '0');
+  await first.click();
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(page).not.toHaveURL(/rule=custom/);
+});
+
+test('a named shading set opens the Kit board and checks actual edits without a preset', async ({ page }, info) => {
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', async route => {
+    installed = true;
+    await route.fulfill({ json: shading });
+  });
+  // Exercise the real local worker. Neither an external DB nor its examples are required.
+  await open(page, shading.records[0].recordId);
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const tool = page.locator('[data-source=kit] [data-tool=neighbor-count]');
+  await tool.click();
+  await expect(page.locator('[data-source=engine] .is-linked')).toHaveCount(2);
+  const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
+  await button('Play example').click();
+  const grid = page.locator('.topology-grid-lines, .square-grid-lines').first();
+  await expect(grid).toBeVisible();
+  await expect(page.locator('iframe.program-board')).toHaveCount(0);
+  await expect(page.getByText('No preset selected', { exact: true })).toHaveCount(0);
+  const mark = async (row: number, col: number) => {
+    const box = (await grid.boundingBox())!;
+    const x = box.x + (col + .5) * box.width / 3, y = box.y + (row + .5) * box.height / 3;
+    if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  const status = page.locator('.rule-board-tools [role=status]');
+  const check = async (action: string, result: string) => {
+    await button(action).click();
+    await expect(status).toHaveAttribute('data-result', result);
+  };
+  await check('Check progress', 'possible');
+  await button('White').click();
+  await mark(0, 0);
+  await expect(status).not.toHaveAttribute('data-result', 'possible');
+  await check('Check progress', 'conflict');
+  await button('Undo').click();
+  await check('Submit answer', 'incorrect');
+  await button('Black').click();
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+    if (r !== 1 || c !== 1) await mark(r, c);
+  }
+  await check('Submit answer', 'correct');
+
+  // The two actions share an ink color. Overwriting a fill with a dot
+  // commits a white cell, so the eight-neighbor clue can no longer be met.
+  const dot = page.locator('#puzzle-canvas .surface-layer-answer circle');
+  await button('White').click();
+  await mark(0, 0);
+  await expect(dot).toHaveCount(1);
+  await check('Check progress', 'conflict');
+  await button('Undo').click();
+  await expect(dot).toHaveCount(0);
+  await check('Submit answer', 'correct');
+  await button('Redo').click();
+  await expect(dot).toHaveCount(1);
+  await check('Check progress', 'conflict');
+  await button('Black').click();
+  await mark(0, 0);
+  await expect(dot).toHaveCount(0);
+  await check('Submit answer', 'correct');
+
+  await button('Editor').click();
+  await mark(0, 0);
+  await page.locator('.rule-board-tools').getByRole('button', { name: '?', exact: true }).click();
+  await expect(page.locator('#puzzle-canvas text').filter({ hasText: /^\?$/ }).first()).toBeVisible();
+  await button('Player').click();
+  await check('Submit answer', 'incorrect');
+  await button('Back to rules').click();
+  await page.locator('.rule-builtin button').first().click();
+  await expect(grid).toBeVisible();
+  await expect(page.locator('#puzzle-canvas text').filter({ hasText: /^8$/ })).toHaveCount(0);
+});
+
+if (process.env.RULE_KIT_HOSTING) {
+  test('a published catalog reloads without a development API and preserves the current file on failure', async ({ page }) => {
+    const paths: string[] = [];
+    page.on('request', request => paths.push(new URL(request.url()).pathname));
+    const route = '**/rule-catalog.json';
+    const reload = page.getByRole('button', { name: 'Reload', exact: true });
+    await open(page);
+    const original = await page.locator('#rule-heading').innerText();
+    await importManual(page);
+    await page.route(route, request => request.fulfill({ json: [] }));
+    await reload.click();
+    await expect(page.getByRole('alert')).toContainText('The published rules could not be loaded');
+    await expect(page.locator('#rule-heading')).toHaveText('Manual example');
+    await page.unroute(route);
+    await reload.click();
+    await expect(page.locator('.rule-db-status strong')).toHaveText('puzsq-rules');
+    await expect(page.locator('#rule-heading')).toHaveText(original);
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+    expect(paths.filter(path => path === '/rule-catalog.json').length).toBeGreaterThanOrEqual(3);
+    expect(paths).not.toContain('/api/rules');
+  });
+
+  test('installed boards remain available if the first catalog request fails', async ({ page }) => {
+    const route = '**/rule-catalog.json';
+    await page.route(route, request => request.fulfill({ status: 503, body: 'temporarily unavailable' }));
+    await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+    await page.goto('/rules/?rule=rule-0008');
+    await expect(page.getByRole('alert')).toContainText('The published rules could not be loaded');
+    await expect(page.locator('[data-source=record]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play example', exact: true }).click();
+    await expect(page.locator('#puzzle-canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+    await page.unroute(route);
+    await page.getByRole('button', { name: 'Reload', exact: true }).click();
+    await expect(page.locator('[data-source=record]')).toBeVisible();
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+  });
+}

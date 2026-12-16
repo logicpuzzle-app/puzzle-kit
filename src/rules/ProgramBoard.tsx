@@ -1,0 +1,240 @@
+import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
+import { clueLabel } from '../rule-kit/answerControls';
+import { drawingTools } from '../rule-kit/manual';
+import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
+import { AreaArrowTools } from './AreaArrowTools';
+import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
+import { boundaryAppearance } from '../rule-kit/edgeClues';
+import { OutsideCount, VertexTools } from './VertexTools';
+import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Check, Circle, Square, Star, X } from 'lucide-react';
+import type { ProgramSession } from '../rule-kit/session';
+import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
+import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/boardPlan';
+import { resolveCellSelection } from '../utils/cellSelection';
+import { sameSolverInput } from '../store/slices/solverSlice';
+
+type Props = { session: ProgramSession };
+
+export function ProgramGuide({ session }: Props) {
+  const { i18n, t } = useTranslation();
+  const doc = session.text;
+  const lang = (i18n.language.startsWith('ja') && doc.ja.length) || !doc.en.length ? 'ja' : 'en';
+  return <details className="manual-review">
+    <summary>{t('ruleDb.directRules')}<span>{t('ruleDb.directStatus')}</span></summary>
+    <ol lang={lang}>{doc[lang].map((line, index) => <li key={index}>{line}</li>)}</ol>
+  </details>;
+}
+
+function selectVertex(store: ProgramSession['store'], clue: VertexClue) {
+  const state = store.getState();
+  state.setToolSettings({ color: '#000000', overrideSymbolType: vertexSymbol(clue),
+    symbolGridPoints: ['vertex'], symbolRotation: 0, symbolSize: 'large' });
+  state.setTool('symbol-circle', 'symbol');
+}
+
+function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
+  const { color, symbolType } = fixedAppearance(clue);
+  const state = store.getState();
+  state.setToolSettings({ color, overrideSymbolType: symbolType, symbolGridPoints: ['cell'],
+    surfaceTarget: 'cell', symbolRotation: 0, symbolSize: 'large' });
+  if (symbolType) state.setTool('symbol-circle', 'symbol');
+  else state.setTool('surface-fill', 'surface');
+}
+
+function GroupQuota({ session }: Props) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const quota = useBoard(s => s.puzzle.problem.ruleParameters?.clusterSize ?? 1);
+  const editing = useBoard(s => s.activeLayer === 'problem');
+  if (!editing) return <span>{t('ruleDb.starQuota', { count: quota })}</span>;
+  return <label className="inline-flex items-center gap-1">{t('ruleDb.starSize')}
+    <select className="input-office" aria-label={t('ruleDb.starSize')} value={quota}
+      onChange={e => useBoard.getState().setClusterSize(Number(e.target.value))}>
+      {Array.from({ length: 144 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+    </select>
+  </label>;
+}
+
+function borderSettings(clue?: BoundaryClue) {
+  const { style, thickness, color } = boundaryAppearance(clue);
+  return { boundaryClue: clue, lineStyle: style, lineThickness: thickness, color, ...(clue && { secondaryColor: color }) };
+}
+
+function ClueTools({ session }: Props) {
+  const { t } = useTranslation();
+  const { store: useBoard, plan } = session;
+  const cursor = useBoard(s => s.numberSelection);
+  const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const boundary = useBoard(s => s.toolSettings.boundaryClue);
+  const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
+  const chosen = useBoard(s => {
+    const { currentTool, overrideSymbolType, color } = s.toolSettings;
+    return plan.fixed.find(clue => {
+      const style = fixedAppearance(clue);
+      return style.symbolType ? currentTool === 'symbol-circle' && overrideSymbolType === style.symbolType :
+        currentTool === 'surface-fill' && color === style.color;
+    });
+  });
+  useEffect(() => {
+    const state = useBoard.getState();
+    if (state.activeLayer !== 'problem') return;
+    // Kit remembers each layer's tool. Restore the clue appearance as well
+    // when returning from an answer or a solver preview.
+    const { currentTool, overrideSymbolType } = state.toolSettings;
+    const fixed = plan.fixed.filter(c => fixedAppearance(c).symbolType
+      ? currentTool === 'symbol-circle' : currentTool === 'surface-fill');
+    if (plan.vertices.length && currentTool === 'symbol-circle' &&
+        (!fixed.length || plan.vertices.some(v => vertexSymbol(v) === overrideSymbolType))) {
+      selectVertex(useBoard, plan.vertices.find(v => vertexSymbol(v) === overrideSymbolType) ?? plan.vertices[0]);
+    } else if (plan.typedEdges && currentTool === 'edge-normal') {
+      state.setToolSettings({ ...borderSettings(state.toolSettings.boundaryClue ?? boundaryClues[0]), lineGridPoints: ['vertex'] });
+    } else if (fixed.length) {
+      selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
+    } else if (plan.region || plan.fixed.length) {
+      state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
+    }
+  }, [plan, useBoard]);
+
+  function drawBorders(clue?: BoundaryClue) {
+    const state = useBoard.getState();
+    state.setToolSettings({ ...borderSettings(clue), lineGridPoints: ['vertex'] });
+    state.setTool('edge-normal', 'edge');
+  }
+  function select() {
+    const state = useBoard.getState();
+    state.setToolSettings({ color: '#000000', numberPosition: 'center', numberInputMode: 'number' });
+    state.setTool('number-normal', 'number');
+  }
+  function place(mark: string) {
+    const state = useBoard.getState();
+    const selection = resolveCellSelection(state, state.numberSelection);
+    const value = clueText(mark);
+    if (!value || !selection || state.activeLayer !== 'problem') return;
+    const { cellId } = selection;
+    const matches = Object.entries(state.puzzle.problem.numbers).filter(([, n]) => n.cellId === cellId && n.position === 'center');
+    if (matches.length > 1) return;
+    if (!matches.length) state.addNumber({ cellId, value, position: 'center', layer: 'problem', size: 'large', color: '#000000' });
+    else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
+    else state.updateNumber(matches[0][0], value);
+  }
+  const hint = chosen ? 'ruleDb.pickFixed' :
+    plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
+    plan.region && edge ? 'ruleDb.pickBorder' :
+    number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
+    plan.vertices.length ? plan.vertices.includes('checker') ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
+  return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
+    {plan.typedEdges && boundaryClues.map(clue =>
+      <button type="button" className="btn-office" key={clue}
+        aria-pressed={edge && boundary === clue} onClick={() => drawBorders(clue)}>
+        <svg width="22" height="8" aria-hidden="true">
+          <path d="M0 4 H22" stroke="currentColor" strokeWidth={clue === 'room-wall' ? 4 : 2}
+            strokeDasharray={clue === 'tile-seam' ? '5 3' : undefined} />
+        </svg>
+        {t('ruleDb.tool.edge-' + clue)}
+      </button>)}
+    {plan.region && !plan.typedEdges && <button type="button" className="btn-office" aria-pressed={edge} onClick={() => drawBorders()}>
+      {t('ruleDb.tool.region')}
+    </button>}
+    {plan.areaArrow && <AreaArrowTools session={session} />}
+    {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+      {t(clueLabel(plan.number))}
+    </button>}
+    {plan.fixed.map(clue => <button key={clue} type="button" className="btn-office"
+      aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
+      {t('ruleDb.tool.' + clue)}
+    </button>)}
+    {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
+    {plan.clusterSize && <GroupQuota session={session} />}
+    {plan.outside && <OutsideCount session={session} />}
+    {number && plan.ring && <RunCluePanel />}
+    {number && plan.number && <NumberInputPanel inline />}
+    {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
+      onClick={() => place(mark)}>{clueText(mark)}</button>)}
+    {hint && <span>{t(hint)}</span>}
+  </div>;
+}
+
+type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError';
+
+type Choice = ProgramSession['controls']['choices'][number];
+
+function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
+  const state = store.getState();
+  if (state.activeLayer !== 'answer') return;
+  const [tool, category] = drawingTools[choice.kind];
+  state.setToolSettings(choice.settings);
+  state.setTool(tool, category);
+}
+
+function AnswerTools({ session }: Props) {
+  const { t } = useTranslation();
+  const { store: useBoard, program } = session;
+  const current = useBoard(s => s.toolSettings.currentTool);
+  const [message, setMessage] = useState<Result>();
+  const pending = useRef<AbortController | null>(null);
+  const { choices } = session.controls;
+  const { hint } = choices.find(choice => drawingTools[choice.kind][0] === current) ?? choices[0];
+  useEffect(() => {
+    const tool = useBoard.getState().toolSettings.currentTool;
+    chooseAnswer(useBoard, choices.find(c => drawingTools[c.kind][0] === tool) ?? choices[0]);
+  }, [useBoard, choices]);
+  useEffect(() => {
+    const unsubscribe = useBoard.subscribe((next, last) => {
+      if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
+      pending.current?.abort();
+      setMessage(undefined);
+    });
+    return () => { unsubscribe(); pending.current?.abort(); };
+  }, [useBoard]);
+
+  async function check(op: CheckMode) {
+    pending.current?.abort();
+    const controller = new AbortController();
+    pending.current = controller;
+    setMessage('checking');
+    try {
+      const ok = await checkProgram(program, useBoard.getState(), op, controller.signal);
+      if (controller.signal.aborted) return;
+      setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
+    } catch {
+      if (!controller.signal.aborted) setMessage('checkError');
+    } finally {
+      if (controller === pending.current) pending.current = null;
+    }
+  }
+
+  return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+    {session.plan.clusterSize && <GroupQuota session={session} />}
+    {choices.map(choice => choice.kind === 'number'
+      ? <NumberInputPanel inline key={choice.kind} />
+      : <button type="button" key={choice.kind} className="btn-office"
+        aria-pressed={current === drawingTools[choice.kind][0]} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
+        {choice.kind === 'cross' && <X size={14} />}
+        {choice.kind === 'shade' && <Square size={13} fill="currentColor" />}
+        {choice.kind === 'dot' && <Circle size={7} fill="currentColor" />}
+        {t(choice.label)}
+      </button>)}
+    <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>
+      {t('ruleDb.partial')}
+    </button>
+    <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
+      <Check size={14} />{t('ruleDb.submit')}
+    </button>
+    <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
+  </div>;
+}
+
+export function ProgramTools({ session }: Props) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const layer = useBoard(state => state.activeLayer);
+  const available = useBoard(s => s.currentSchemaId === null && !s.isSolverMode && !s.isSolving);
+  if (!available) return null;
+  if (layer === 'problem') return <ClueTools session={session} />;
+  if (layer === 'answer') return <AnswerTools session={session} />;
+  return <span>{t('ruleDb.restore')}</span>;
+}

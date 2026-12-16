@@ -1,0 +1,17 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "lines": 1,
+  "display": [
+    "dot"
+  ],
+  "colors": [
+    "#cc0000"
+  ],
+  "undo": false,
+  "errors": [],
+  "sha256": "31cf932992ed012f502e3433a44f06e91e931a3ddfd983287288bc00cd3190e7"
+}

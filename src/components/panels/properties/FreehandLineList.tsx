@@ -1,8 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
-import { usePuzzleStore } from '../../../store/puzzleStore';
-import { LineElement } from '../../../types';
+import { usePuzzleStore } from '../../../store/puzzleStoreContext';
+import { LineElement, toDataLayer } from '../../../types';
+import { getEditableDataLayer } from '../../../utils/editPolicy';
 
 // Group freehand lines by strokeId
 interface FreehandStroke {
@@ -17,11 +18,15 @@ interface FreehandStroke {
 // Freehand line list component - shows list of strokes that can be deleted
 export const FreehandLineList: React.FC = () => {
   const { t } = useTranslation();
-  const { puzzle, activeLayer, removeLine } = usePuzzleStore();
+  const { puzzle, activeLayer, isPlayerMode, removeLine } = usePuzzleStore();
+
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+  const dataLayer = editableLayer ?? toDataLayer(activeLayer);
+  const canEdit = Boolean(editableLayer);
 
   // Get all freehand lines grouped by strokeId
   const strokes = React.useMemo(() => {
-    const layerData = puzzle[activeLayer];
+    const layerData = puzzle[dataLayer];
     const freeLines = Object.values(layerData.lines).filter((line: LineElement) => line.isFree);
 
     // Group lines by strokeId
@@ -60,10 +65,11 @@ export const FreehandLineList: React.FC = () => {
     });
 
     return result;
-  }, [puzzle, activeLayer]);
+  }, [puzzle, dataLayer]);
 
   // Delete all lines in a stroke
   const deleteStroke = (stroke: FreehandStroke) => {
+    if (!canEdit) return;
     stroke.lines.forEach((line) => removeLine(line.id));
   };
 
@@ -80,7 +86,7 @@ export const FreehandLineList: React.FC = () => {
       <label className="block text-xs text-office-text-secondary mb-2">
         {t('tool.line.freehand.list')} ({strokes.length})
       </label>
-      <div className="max-h-40 overflow-y-auto space-y-1">
+      <div className="max-h-80 overflow-y-auto space-y-1">
         {strokes.map((stroke, index) => {
           // Calculate SVG viewBox to show the stroke
           const padding = 2;
@@ -125,8 +131,11 @@ export const FreehandLineList: React.FC = () => {
               </div>
               {/* Delete button */}
               <button
-                className="p-1 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                className={`p-1 rounded transition-colors ${
+                  canEdit ? 'text-gray-400 hover:text-red-500 hover:bg-red-50' : 'text-gray-300 cursor-not-allowed'
+                }`}
                 onClick={() => deleteStroke(stroke)}
+                disabled={!canEdit}
                 title={t('action.delete')}
               >
                 <Trash2 size={14} />

@@ -1,0 +1,76 @@
+{
+  "issue": 314,
+  "viewport": {
+    "width": 1280,
+    "height": 865
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "cb7d344fa0416340f154921578dd49a5d0b0f2bb",
+    "route": "npm pack --offline --dry-run --ignore-scripts --json",
+    "sha256": "ab18c624adc12d040ce84f29d075b13cfdd3d445c50e0a70b74791b316298eb7"
+  },
+  "after": {
+    "commit": "2901020d31c651afd0ba620e6a46f69760103ab4",
+    "route": "npm pack --offline --dry-run --ignore-scripts --json",
+    "sha256": "87446f190ab08fad9cd9cc6a8ac008e9ffa56588f092e97dc903b9efdf22f8d0"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+        "star-counts": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+        "room-values": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ],
+  "packaging": {
+    "before": {
+      "sha": "cb7d344fa0416340f154921578dd49a5d0b0f2bb",
+      "side": "before",
+      "entryCount": 3250,
+      "bytes": 52272452,
+      "engine": 1555,
+      "tapa": 158,
+      "html": 4,
+      "assets": 31,
+      "targets": 10,
+      "missing": 10,
+      "esm": "ERR_MODULE_NOT_FOUND",
+      "sha256": "ab18c624adc12d040ce84f29d075b13cfdd3d445c50e0a70b74791b316298eb7"
+    },
+    "after": {
+      "sha": "2901020d31c651afd0ba620e6a46f69760103ab4",
+      "side": "after",
+      "entryCount": 1449,
+      "bytes": 3959059,
+      "engine": 0,
+      "tapa": 0,
+      "html": 0,
+      "assets": 0,
+      "targets": 10,
+      "missing": 0,
+      "esm": "ok",
+      "sha256": "87446f190ab08fad9cd9cc6a8ac008e9ffa56588f092e97dc903b9efdf22f8d0"
+    },
+    "sameArchive": "0769e2244227fa23879f3b857b8abfd2ffc408e812c2b6c71f65ff946cfcaf14"
+  }
+}

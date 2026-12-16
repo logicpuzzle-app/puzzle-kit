@@ -1,0 +1,31 @@
+{
+  "issue": 283,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "75552d903d8b6daaf4983349de4946c703127d2d",
+    "route": "/master",
+    "sha256": "833b85a8ad913aaed452252c164574dbdcaf26069948506ad33083566485dad5"
+  },
+  "after": {
+    "commit": "f519174c9fa0b283cc1e17037eae93226e06d264",
+    "route": "/master",
+    "sha256": "9d75e29293d3e437a63b75b489239dd129a663fa065e043bd366f1a2e6b708a6"
+  },
+  "examples": [
+    {
+      "file": "two-runs.png",
+      "title": "配列に１と１が入っている場合の判定",
+      "sha256": "833b85a8ad913aaed452252c164574dbdcaf26069948506ad33083566485dad5",
+      "commit": "f519174c9fa0b283cc1e17037eae93226e06d264",
+      "viewport": {
+        "width": 1340,
+        "height": 1040
+      }
+    }
+  ]
+}

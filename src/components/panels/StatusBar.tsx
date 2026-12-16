@@ -1,17 +1,22 @@
 import React, { useState, useEffect } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import { historyManager } from '../../store/historyManager';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 
-export const StatusBar: React.FC = () => {
+export const StatusBar = React.memo(function StatusBar() {
   const { t } = useTranslation();
-  const { grid, activeLayer, toolSettings, canvas, isGridMode } = usePuzzleStore();
+  const { rows, cols, zoom } = usePuzzleStore(useShallow(state => ({
+    rows: state.grid.rows, cols: state.grid.cols, zoom: state.canvas.zoom,
+  })));
+  const store = usePuzzleStoreApi();
 
   // Subscribe to history changes for reactive updates
-  const [historyState, setHistoryState] = useState(() => historyManager.getState());
+  const [historyState, setHistoryState] = useState(() =>
+    store.getState().historyManager.getState()
+  );
   useEffect(() => {
-    return historyManager.subscribe(setHistoryState);
-  }, []);
+    return store.getState().historyManager.subscribe(setHistoryState);
+  }, [store]);
 
   const historyLength = historyState.entries.length;
   const historyIndex = historyState.currentIndex;
@@ -34,22 +39,8 @@ export const StatusBar: React.FC = () => {
 
       {/* Grid info */}
       <span>
-        {grid.rows} × {grid.cols}
+        {rows} × {cols}
       </span>
-
-      {/* Separator */}
-      <div className="mx-3 h-4 border-l border-office-border" />
-
-      {/* Active layer */}
-      <span>
-        {t('layer.active')}: {isGridMode ? t('layer.grid') : t(`layer.${activeLayer}`)}
-      </span>
-
-      {/* Separator */}
-      <div className="mx-3 h-4 border-l border-office-border" />
-
-      {/* Current tool */}
-      <span>{t(`tool.${toolSettings.currentTool.replace('-', '.')}`)}</span>
 
       {/* Right side */}
       <div className="ml-auto flex items-center gap-4">
@@ -60,9 +51,9 @@ export const StatusBar: React.FC = () => {
 
         {/* Zoom */}
         <span>
-          {t('status.zoom')}: {Math.round(canvas.zoom * 100)}%
+          {t('status.zoom')}: {Math.round(zoom * 100)}%
         </span>
       </div>
     </div>
   );
-};
+});

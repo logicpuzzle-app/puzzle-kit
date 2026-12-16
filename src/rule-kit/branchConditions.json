@@ -1,0 +1,34 @@
+{
+  "adjacent-knight": {
+    "layer": "value",
+    "rule": "differentNeighbors",
+    "replace": true,
+    "ja": "タテに２マス、ヨコに１マス離れたマスどうしや、タテに１マス、ヨコに２マス離れたマスどうしに、同じ数字を入れてはいけません。",
+    "en": "Cells a knight’s move apart must contain different numbers, even across region borders.",
+    "enName": "Knight adjacency"
+  },
+  "adjacent-ortho": {
+    "layer": "value",
+    "rule": "differentNeighbors",
+    "replace": true,
+    "ja": "同じ数字のマスどうしがタテヨコに接してはいけません。",
+    "en": "Cells that share an edge must contain different numbers, even across region borders.",
+    "enName": "Orthogonal adjacency"
+  },
+  "full": {
+    "layer": "vertexLine",
+    "rule": "turnCount",
+    "replace": false,
+    "ja": "輪っかは、盤面の外枠や四隅の格子点も含め、すべての格子点を通ります。",
+    "en": "The loop passes through every grid point, including those on the outer boundary.",
+    "enName": "All grid points"
+  },
+  "unequal-lengths": {
+    "layer": "vertexLine",
+    "rule": "turnCount",
+    "replace": false,
+    "ja": "輪っかが曲がる格子点では、曲がる前と後の直線の長さが同じになってはいけません。",
+    "en": "At each turn, the straight segments immediately before and after the turn must have different lengths.",
+    "enName": "Unequal lengths"
+  }
+}

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 
 /**
  * AdjacencyOverlay - Draws dotted lines between adjacent cell centers
@@ -13,7 +13,7 @@ export const AdjacencyOverlay: React.FC = () => {
     previewTopology,
     useTopology,
     grid,
-  } = usePuzzleStore();
+  } = useCanvasRenderState();
 
   // Use preview topology if available
   const topology = previewTopology ?? storeTopology;
@@ -39,9 +39,8 @@ export const AdjacencyOverlay: React.FC = () => {
         for (const adjCellId of edge.adjacentCells) {
           if (adjCellId === cellId) continue;
 
-          // Create a unique pair key to avoid duplicate lines
-          const pairKey = [cellId, adjCellId].sort().join('-');
-          if (processedPairs.has(pairKey)) continue;
+          const pairKey = JSON.stringify([cellId, adjCellId]);
+          if (processedPairs.has(pairKey) || processedPairs.has(JSON.stringify([adjCellId, cellId]))) continue;
           processedPairs.add(pairKey);
 
           const adjCell = topology.cells.get(adjCellId);

@@ -13,6 +13,7 @@ import {
   type GridPoints,
   createGridPoints,
 } from './point';
+import { getTriangleColumnAtPixel } from './triangleLookup';
 
 // ========================================
 // Triangle Grid Constants
@@ -297,13 +298,11 @@ export function pixelToTri(
   size: number
 ): { col: number; row: number; isUpward: boolean } {
   const triHeight = size * TRI_HEIGHT_FACTOR;
-  const halfWidth = size / 2;
 
   // Approximate row
   const row = Math.floor(y / triHeight);
 
-  // Approximate column
-  const col = Math.floor(x / halfWidth);
+  const col = getTriangleColumnAtPixel(x, y - row * triHeight, size, row);
 
   // Determine if upward or downward
   const isUpward = isUpwardTriangle(row, col);
@@ -401,7 +400,8 @@ export function getTriNeighbors(
 
 /**
  * Calculate distance between two triangle cells (in grid units)
- * Uses a simple BFS-based approach for accuracy
+ * Estimates distance from coordinate deltas. The public signature retains
+ * the grid dimensions for compatibility with existing callers.
  */
 export function triDistance(
   col1: number,
@@ -410,7 +410,8 @@ export function triDistance(
   row2: number,
   nx: number,
   ny: number
-): number {
+): number;
+export function triDistance(col1: number, row1: number, col2: number, row2: number): number {
   if (col1 === col2 && row1 === row2) {
     return 0;
   }

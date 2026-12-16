@@ -1,0 +1,345 @@
+{
+  "issue": 192,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/dialogs/ImportExportDialog.tsx",
+    "src/constraints/helpers/runClues.ts",
+    "src/test/fileLayers.test.ts",
+    "src/test/multicolorLayerExport.test.ts",
+    "src/test/puzzleSession.test.ts",
+    "src/types/index.ts",
+    "src/utils/export.ts",
+    "src/utils/legacyDirectionalClues.ts",
+    "src/utils/penpaCompat.ts",
+    "src/utils/puzzleExport.ts",
+    "src/utils/puzzlinkExporter.ts",
+    "src/utils/referenceModeMigration.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/dialogs/ImportExportDialog.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 24,
+            "column": 3,
+            "severity": 2,
+            "message": "'copyImageToClipboard' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/constraints/helpers/runClues.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/multicolorLayerExport.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/puzzleSession.test.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 55,
+            "column": 24,
+            "severity": 2,
+            "message": "'_version' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/types/index.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 624,
+            "column": 29,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 625,
+            "column": 29,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 626,
+            "column": 30,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/export.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 294,
+            "column": 12,
+            "severity": 2,
+            "message": "'err' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 306,
+            "column": 14,
+            "severity": 2,
+            "message": "'e' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/legacyDirectionalClues.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 19,
+            "column": 31,
+            "severity": 2,
+            "message": "'_unused' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 63,
+            "column": 31,
+            "severity": 2,
+            "message": "'_unused' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 67,
+            "column": 29,
+            "severity": 2,
+            "message": "'_unused' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/penpaCompat.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 7,
+            "column": 49,
+            "severity": 2,
+            "message": "'SymbolColorPalette' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 130,
+            "column": 10,
+            "severity": 2,
+            "message": "'decodeBase64ToBinary' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 1029,
+            "column": 7,
+            "severity": 2,
+            "message": "'variantFlags' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/puzzleExport.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 36,
+            "column": 28,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 37,
+            "column": 19,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 38,
+            "column": 32,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 41,
+            "column": 15,
+            "severity": 2,
+            "message": "'layer' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 51,
+            "column": 81,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 53,
+            "column": 48,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 83,
+            "column": 28,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 85,
+            "column": 19,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 86,
+            "column": 32,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 97,
+            "column": 28,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 108,
+            "column": 72,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 130,
+            "column": 88,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 144,
+            "column": 67,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 146,
+            "column": 40,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 147,
+            "column": 21,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 149,
+            "column": 34,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/puzzlinkExporter.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 52,
+            "column": 10,
+            "severity": 2,
+            "message": "'encodeNumber' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/referenceModeMigration.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 30,
+    "warnings": 0,
+    "sha256": "2f32bde37209ec4fd1c96305713bd1af88143d5da3e66409f46b631cad57ecaa"
+  },
+  "after": {
+    "commit": "3558f4ea0b981ffc3539af775e67131d670d868d",
+    "entries": [
+      {
+        "file": "src/components/dialogs/ImportExportDialog.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/constraints/helpers/runClues.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/fileLayers.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/multicolorLayerExport.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/puzzleSession.test.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/types/index.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/export.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/legacyDirectionalClues.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/penpaCompat.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/puzzleExport.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/puzzlinkExporter.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/referenceModeMigration.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "10f7b9103885c21ffd90db83dc04053239cc276263eab5a2ecab18f651821e43"
+  },
+  "browser": "159.0.8154.59"
+}

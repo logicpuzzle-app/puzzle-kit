@@ -21,7 +21,7 @@
  */
 
 import type { GridConfig, Point } from '../../../types';
-import type { GridTopology, CellDefinition } from '../types';
+import type { GridTopology, CellDefinition, TopologyVertex, TopologyEdge, TopologyCell } from '../types';
 import { buildTopologyFromCells } from '../builder';
 
 /**
@@ -40,19 +40,19 @@ export function applyIsometricTransform(base: GridTopology): GridTopology {
   });
 
   // 1. Transform Vertices
-  const newVertices = new Map<string, any>();
+  const newVertices = new Map<string, TopologyVertex>();
   base.vertices.forEach((v, key) => {
     newVertices.set(key, { ...v, position: transform(v.position) });
   });
 
   // 2. Transform Cells (Centers)
-  const newCells = new Map<string, any>();
+  const newCells = new Map<string, TopologyCell>();
   base.cells.forEach((cell, key) => {
     newCells.set(key, { ...cell, center: transform(cell.center) });
   });
 
   // 3. Transform Edges (Midpoints)
-  const newEdges = new Map<string, any>();
+  const newEdges = new Map<string, TopologyEdge>();
   base.edges.forEach((edge, key) => {
     const v1 = newVertices.get(edge.startVertex)!;
     const v2 = newVertices.get(edge.endVertex)!;
@@ -79,29 +79,33 @@ export function applyIsometricTransform(base: GridTopology): GridTopology {
   // 5. Shift Everything by Offset (Padding)
   const shiftPoint = (p: Point) => ({ x: p.x + offsetX, y: p.y + offsetY });
 
-  const shiftedVertices = new Map<string, any>();
+  const shiftedVertices = new Map<string, TopologyVertex>();
   newVertices.forEach((v, k) => shiftedVertices.set(k, { ...v, position: shiftPoint(v.position) }));
 
-  const shiftedCells = new Map<string, any>();
+  const shiftedCells = new Map<string, TopologyCell>();
   newCells.forEach((c, k) => shiftedCells.set(k, { ...c, center: shiftPoint(c.center) }));
 
-  const shiftedEdges = new Map<string, any>();
+  const shiftedEdges = new Map<string, TopologyEdge>();
   newEdges.forEach((e, k) => shiftedEdges.set(k, { ...e, midpoint: shiftPoint(e.midpoint) }));
 
+  const contentWidth = maxX - minX;
+  const contentHeight = maxY - minY;
+  const totalWidth = contentWidth + padding * 2;
+  const totalHeight = contentHeight + padding * 2;
   const bounds = {
     minX: padding,
     minY: padding,
-    maxX: maxX - minX + padding,
-    maxY: maxY - minY + padding,
-    width: maxX - minX,
-    height: maxY - minY,
+    maxX: padding + contentWidth,
+    maxY: padding + contentHeight,
+    width: totalWidth,
+    height: totalHeight,
   };
 
   return {
     ...base,
-    cells: shiftedCells as unknown as GridTopology['cells'],
-    vertices: shiftedVertices as unknown as GridTopology['vertices'],
-    edges: shiftedEdges as unknown as GridTopology['edges'],
+    cells: shiftedCells,
+    vertices: shiftedVertices,
+    edges: shiftedEdges,
     bounds,
   };
 }
@@ -131,6 +135,7 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
 
   const disabledSet = new Set(disabledCells);
   const cellDefs: CellDefinition[] = [];
+  const cellFaces = new Map<string, 'top' | 'bottom' | 'left' | 'right'>();
   const facesToGenerate = new Set(isometricFaces);
 
   // Isometric factor: 2 * tan(30°) ≈ 1.155 for cube proportions
@@ -163,6 +168,7 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
       for (let c = 0; c < cols; c++) {
         const cellId = `cell-top-${r}-${c}`;
         if (disabledSet.has(cellId)) continue;
+        cellFaces.set(cellId, 'top');
 
         // Order: Top, Right, Bottom, Left (Clockwise visually)
         const p1 = project(r, c, z);         // Top-Center
@@ -183,6 +189,7 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
       for (let c = 0; c < cols; c++) {
         const cellId = `cell-bottom-${r}-${c}`;
         if (disabledSet.has(cellId)) continue;
+        cellFaces.set(cellId, 'bottom');
 
         // Order: Top, Right, Bottom, Left (Clockwise visually)
         const p1 = project(r, c, z);         // Top-Center
@@ -206,6 +213,7 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
         const lv = (level - 1) - z;
         const cellId = `cell-left-${lv}-${c}`;
         if (disabledSet.has(cellId)) continue;
+        cellFaces.set(cellId, 'left');
 
         // A vertical rectangle in 3D
         // Top-Left (in 2D space), Top-Right, Bottom-Right, Bottom-Left
@@ -229,6 +237,7 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
         const lv = (level - 1) - z;
         const cellId = `cell-right-${lv}-${r}`;
         if (disabledSet.has(cellId)) continue;
+        cellFaces.set(cellId, 'right');
 
         // A vertical rectangle in 3D
         const p1 = project(r, c, z + 1);     // Top-Left
@@ -260,35 +269,40 @@ export function isometricGridToTopology(config: GridConfig): GridTopology {
   const shift = (p: Point): Point => ({ x: p.x + offsetX, y: p.y + offsetY });
 
   // Apply Shift to All Components
-  const finalVertices = new Map<string, any>();
+  const finalVertices = new Map<string, TopologyVertex>();
   rawTopology.vertices.forEach((v, k) => {
     finalVertices.set(k, { ...v, position: shift(v.position) });
   });
 
-  const finalCells = new Map<string, any>();
+  const finalCells = new Map<string, TopologyCell>();
   rawTopology.cells.forEach((c, k) => {
-    finalCells.set(k, { ...c, center: shift(c.center) });
+    finalCells.set(k, { ...c, isometricFace: cellFaces.get(k), center: shift(c.center) });
   });
 
-  const finalEdges = new Map<string, any>();
+  const finalEdges = new Map<string, TopologyEdge>();
   rawTopology.edges.forEach((e, k) => {
     finalEdges.set(k, { ...e, midpoint: shift(e.midpoint) });
   });
 
+  const contentWidth = maxX - minX;
+  const contentHeight = maxY - minY;
+  const totalWidth = contentWidth + outerPadding * 2;
+  const totalHeight = contentHeight + outerPadding * 2;
+
   const bounds = {
     minX: outerPadding,
     minY: outerPadding,
-    maxX: maxX - minX + outerPadding,
-    maxY: maxY - minY + outerPadding,
-    width: maxX - minX,
-    height: maxY - minY,
+    maxX: outerPadding + contentWidth,
+    maxY: outerPadding + contentHeight,
+    width: totalWidth,
+    height: totalHeight,
   };
 
   return {
     ...rawTopology,
-    vertices: finalVertices as unknown as GridTopology['vertices'],
-    cells: finalCells as unknown as GridTopology['cells'],
-    edges: finalEdges as unknown as GridTopology['edges'],
+    vertices: finalVertices,
+    cells: finalCells,
+    edges: finalEdges,
     bounds,
   };
 }

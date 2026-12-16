@@ -1,0 +1,21 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "center": [
+    54,
+    133,
+    149
+  ],
+  "tileCenter": [
+    54,
+    133,
+    149
+  ],
+  "gridImages": 1,
+  "errors": [],
+  "sha256": "1673de86bd45a53721598fd1b0c3b3d4828504a556ce6fdac40f6f5ea78d555b",
+  "tiled": "7368a2230b326ff0638bf1e4708111f1e48cf4d1ead44ddf3dcee971cf28d4ff"
+}

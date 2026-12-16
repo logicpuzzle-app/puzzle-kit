@@ -1,0 +1,41 @@
+{
+  "issue": 276,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "0ff20b25730feaeb64738e17e2a82a25cfeec514",
+    "route": "/rules?rule=rule-9912",
+    "sha256": "2104fae85a4511057221b46d455214f7ddd33e4f771819792ae5d56cc243865d"
+  },
+  "after": {
+    "commit": "6ee3e469954bc1c0fc2eca1a85d53aa2875ac5a6",
+    "route": "/rules?rule=rule-9912",
+    "sha256": "822dced03e20abcb2d4d8f1a43b7de566f4e161a699a97d2a812064d9492d3fc"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "左上の数字に接する線だけを取り除いた作問画面",
+      "sha256": "d30fb4ccb0809e4cb5ba345cd101ddc405a82a9097300de8eeb9035e3b1650de",
+      "commit": "6ee3e469954bc1c0fc2eca1a85d53aa2875ac5a6",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "answer.png",
+      "title": "左の４マスで輪を作った正解",
+      "sha256": "978c37401ead26aa94396428235f634291c778c66bc0f27dc19cfa4b855c5868",
+      "commit": "6ee3e469954bc1c0fc2eca1a85d53aa2875ac5a6",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

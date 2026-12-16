@@ -1,0 +1,65 @@
+{
+  "version": "1.0.0",
+  "grid": {
+    "rows": 9,
+    "cols": 9,
+    "cellSize": 40,
+    "outerPadding": 20,
+    "showGrid": true,
+    "gridStyle": "normal",
+    "gridType": "hex",
+    "marginTop": 0,
+    "marginBottom": 0,
+    "marginLeft": 0,
+    "marginRight": 0,
+    "frameStyle": "normal",
+    "frameColor": "#000000",
+    "gridColor": "#000000",
+    "backgroundColor": "#ffffff",
+    "level": 1
+  },
+  "state": {
+    "problem": {
+      "surfaces": {
+        "s0": {
+          "cellId": "cell-0-1",
+          "color": "#444444",
+          "layer": "problem",
+          "displayMode": "fill",
+          "id": "s0"
+        }
+      },
+      "lines": {},
+      "edges": {},
+      "walls": {},
+      "numbers": {},
+      "symbols": {},
+      "cages": {},
+      "specials": {},
+      "boxLines": {}
+    },
+    "answer": {
+      "surfaces": {
+        "s1": {
+          "cellId": "cell-0-3",
+          "color": "#444444",
+          "layer": "answer",
+          "displayMode": "fill",
+          "id": "s1"
+        }
+      },
+      "lines": {},
+      "edges": {},
+      "walls": {},
+      "numbers": {},
+      "symbols": {},
+      "cages": {},
+      "specials": {},
+      "boxLines": {}
+    }
+  },
+  "metadata": {
+    "title": "Puzzle",
+    "modified": "2026-12-16T15:21:46.733Z"
+  }
+}

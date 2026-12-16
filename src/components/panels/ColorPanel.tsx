@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useState, useRef } from 'react';
-import { PENPA_COLORS, getPenpaColor } from '../../types/penpaElements';
+import { getPenpaColor } from '../../types/penpaElements';
 
 interface ColorPanelProps {
   selectedColor: number | string;

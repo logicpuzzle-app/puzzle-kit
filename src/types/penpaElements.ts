@@ -237,15 +237,38 @@ export interface PenpaArrow {
 
 /**
  * Directional number clue (Yajilin-style)
- * Stores a direction (1=Up,2=Down,3=Left,4=Right) and clue value on a cell.
+ * Stores a direction (0=None,1=Up,2=Down,3=Left,4=Right) and clue value on a cell.
+ * For arbitrary angles, use the `angle` field (in degrees, 0=right, 90=down, etc.)
+ *
+ * NOTE: cellId is the primary identifier. Convert to row/col via grid/topology lookups when needed.
  */
 export interface PenpaDirectionalClue {
   id?: string;
-  cell: number;
-  direction: 1 | 2 | 3 | 4;
+  /** Cell ID (e.g., "cell-0-0"). Primary identifier for the clue cell. */
+  cellId: string;
+  /** Cell index (row * cols + col). Optional, for penpa compatibility. */
+  cell?: number;
+  direction: 0 | 1 | 2 | 3 | 4; // 0 = no direction (number only), legacy discrete directions
+  /** Clue value as number. Use -2 for "?" (hatena/unknown). For alphabet display, use char field. */
   value: number;
+  /** Optional character to display instead of value (e.g., "A", "B"). When set, this takes precedence over value for display. */
+  char?: string;
   color?: string;
   layer: 'problem' | 'answer';
+  /** Arbitrary angle in degrees (0=right, 90=down, 180=left, 270=up). Overrides direction if set and non-null. */
+  angle?: number | null;
+  /** Logical uniqueness key per cell (same key cannot be placed twice on one cell) */
+  objectKey?: string;
+}
+
+/**
+ * Helper function to get display string for clue
+ * Priority: char > value (-2 = "?")
+ */
+export function getClueDisplayValue(clue: { value: number; char?: string }): string {
+  if (clue.char) return clue.char;
+  if (clue.value === -2) return '?';
+  return String(clue.value);
 }
 
 /**

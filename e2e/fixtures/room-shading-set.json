@@ -1,0 +1,127 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "room-example",
+      "recordId": "rule-9902",
+      "name": "部屋の黒マス数",
+      "enName": "Count by room",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "太線で区切られた部分を部屋と呼びます。", "数字は、その部屋にある黒マスの個数を表します。"],
+      "en": ["Shade some cells black.", "Thick lines divide the grid into rooms.", "A number counts the black cells in its room."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells black."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0"],
+          "ja": "太線で区切られた部分を部屋と呼びます。",
+          "en": "Thick lines divide the grid into rooms."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/1", "/rules/0"],
+          "ja": "数字は、その部屋にある黒マスの個数を表します。",
+          "en": "A number counts the black cells in its room."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "region",
+          "numbers": [2]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "area-total",
+          "numbers": [3]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "region",
+            "check": "total"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["region", "area-total"],
+        "rules": [
+          {
+            "type": "region",
+            "check": "total"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["region", "area-total"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "room-example",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "region"
+          },
+          {
+            "type": "tool",
+            "tool": "area-total"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "region",
+              "check": "total"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2"],
+          ["/constraints/3", "/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2"],
+          ["/constraints/3", "/constraints/4"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [3, 0, null, null, null, null, null, null, null],
+        "borders": [1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]
+      }
+    }
+  ]
+}

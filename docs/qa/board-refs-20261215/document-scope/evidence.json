@@ -1,0 +1,24 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "document-scope",
+  "before": {
+    "commit": "3302342d9bd85563722983bba0f0d479de69f866",
+    "observed": {
+      "useTopology": true,
+      "preset": "radial"
+    },
+    "sha256": "296c088cc5c5ae59e3e78bb4c402ac4867e6315dbe2ce0a1382020d6c059fce1"
+  },
+  "after": {
+    "commit": "b6e82e00e3403e77bea2174ab4433ff17f34381b",
+    "observed": {
+      "useTopology": false,
+      "preset": "square"
+    },
+    "sha256": "95ce7ecf972707f6565ef003f190d193d6866733c9cf5865c073fbc182426f12"
+  }
+}

@@ -1,3 +1,4 @@
+import { applyLineEdit } from './lineGroupHistory';
 /**
  * Action Executor for PuzzleKit
  *
@@ -7,15 +8,18 @@
  * - Integrates with HistoryManager for undo/redo
  */
 
-import type { PuzzleAction } from './actions';
+import type { PuzzleAction, GridGeometrySnapshot } from './actions';
+import { applyLegacyLine } from './legacyLineHistory';
 import type { PuzzleElements, LayerType, GridConfig } from '../types';
-import { historyManager } from './historyManager';
+import type { HistoryManager } from './historyManager';
+import { historyManager as defaultHistoryManager } from './historyManager';
 
 // ========================================
 // Types
 // ========================================
 
-export interface PuzzleStateSlice {
+export interface PuzzleStateSlice extends Partial<NonNullable<GridGeometrySnapshot['editingState']>>,
+  Partial<Pick<GridGeometrySnapshot, 'topology' | 'useTopology' | 'topologyPreset' | 'topologyIntensity'>> {
   puzzle: {
     problem: PuzzleElements;
     answer: PuzzleElements;
@@ -48,6 +52,11 @@ export type StateMutator = (
 export class ActionExecutor {
   private mutator: StateMutator | null = null;
   private recordHistory: boolean = true;
+  private historyManager: HistoryManager;
+
+  constructor(history: HistoryManager = defaultHistoryManager) {
+    this.historyManager = history;
+  }
 
   /**
    * Set the state mutator (connected to Zustand store)
@@ -72,15 +81,7 @@ export class ActionExecutor {
       return;
     }
 
-    // Execute the action
-    this.mutator((set) => {
-      this.applyAction(action, set);
-    });
-
-    // Add to history if enabled
-    if (addToHistory && this.recordHistory) {
-      historyManager.addAction(action);
-    }
+    this.executeAll([action], addToHistory);
   }
 
   /**
@@ -89,14 +90,16 @@ export class ActionExecutor {
   executeAll(actions: PuzzleAction[], addToHistory: boolean = true): void {
     if (!this.mutator || actions.length === 0) return;
 
-    // Execute all actions in a single state update
+    const applied: PuzzleAction[] = [];
     this.mutator((set) => {
-      actions.forEach(action => this.applyAction(action, set));
+      for (const action of actions) {
+        const recorded = this.applyAction(action, set);
+        if (recorded) applied.push(recorded);
+      }
     });
 
-    // Add to history
     if (addToHistory && this.recordHistory) {
-      actions.forEach(action => historyManager.addAction(action));
+      applied.forEach(action => this.historyManager.addAction(action));
     }
   }
 
@@ -121,8 +124,24 @@ export class ActionExecutor {
   private applyAction(
     action: PuzzleAction,
     set: (fn: (state: PuzzleStateSlice) => Partial<PuzzleStateSlice>) => void
-  ): void {
+  ): PuzzleAction | null {
     switch (action.type) {
+      case 'SET_RING_CLUES':
+      case 'SET_OUTSIDE_CLUES':
+      case 'EDIT_ROOM_BORDERS':
+        set(state => ({ puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } }));
+        break;
+      case 'ADD_VERTEX_SURFACE':
+      case 'REMOVE_VERTEX_SURFACE':
+        set((state) => {
+          const layer = action.element.layer;
+          const vertexSurfaces = { ...state.puzzle[layer].vertexSurfaces };
+          if (action.type === 'ADD_VERTEX_SURFACE') vertexSurfaces[action.element.id] = action.element;
+          else delete vertexSurfaces[action.id];
+          return { puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], vertexSurfaces } } };
+        });
+        break;
+
       case 'ADD_SURFACE':
         set((state) => ({
           puzzle: {
@@ -155,6 +174,10 @@ export class ActionExecutor {
         });
         break;
 
+      case 'EDIT_LINE_GROUPS':
+      case 'UPDATE_LINE':
+        set(state => ({ puzzle: applyLineEdit(state.puzzle, action) }));
+        break;
       case 'ADD_LINE':
         set((state) => ({
           puzzle: {
@@ -188,68 +211,22 @@ export class ActionExecutor {
         break;
 
       case 'ADD_EDGE':
-        set((state) => ({
-          puzzle: {
-            ...state.puzzle,
-            [action.element.layer]: {
-              ...state.puzzle[action.element.layer],
-              edges: {
-                ...state.puzzle[action.element.layer].edges,
-                [action.element.id]: action.element,
-              },
-            },
-          },
-        }));
-        break;
-
       case 'REMOVE_EDGE':
-        set((state) => {
-          const layer = action.element.layer;
-          const newEdges = { ...state.puzzle[layer].edges };
-          delete newEdges[action.id];
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [layer]: {
-                ...state.puzzle[layer],
-                edges: newEdges,
-              },
-            },
-          };
-        });
-        break;
-
       case 'ADD_WALL':
-        set((state) => ({
-          puzzle: {
-            ...state.puzzle,
-            [action.element.layer]: {
-              ...state.puzzle[action.element.layer],
-              walls: {
-                ...state.puzzle[action.element.layer].walls,
-                [action.element.id]: action.element,
-              },
-            },
-          },
-        }));
-        break;
-
-      case 'REMOVE_WALL':
-        set((state) => {
-          const layer = action.element.layer;
-          const newWalls = { ...state.puzzle[layer].walls };
-          delete newWalls[action.id];
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [layer]: {
-                ...state.puzzle[layer],
-                walls: newWalls,
-              },
-            },
-          };
+      case 'REMOVE_WALL': {
+        // A rejected add/remove must not create an inverse that deletes or
+        // resurrects an unrelated line on undo, including inside a batch.
+        let recorded: PuzzleAction | null = null;
+        set(state => {
+          const puzzle = applyLegacyLine(state.puzzle, action);
+          if (puzzle === state.puzzle) return {};
+          recorded = 'id' in action ? {
+            ...action, element: state.puzzle[action.element.layer].lines[action.id],
+          } : action;
+          return { puzzle };
         });
-        break;
+        return recorded;
+      }
 
       case 'ADD_NUMBER':
         set((state) => ({
@@ -408,7 +385,7 @@ export class ActionExecutor {
         set((state) => ({
           puzzle: {
             ...state.puzzle,
-            [action.layer]: {
+            [action.layer]: action.restore ? action.previousState : {
               surfaces: {},
               lines: {},
               edges: {},
@@ -417,9 +394,28 @@ export class ActionExecutor {
               symbols: {},
               cages: {},
               specials: {},
+              boxLines: {},
             },
           },
         }));
+        break;
+
+      case 'EDIT_GRID_GEOMETRY':
+        set(() => ({
+          grid: action.after.grid, topology: action.after.topology,
+          ...(action.after.topology?.appliedPreset && { topologyPreset: action.after.topology.appliedPreset.preset, topologyIntensity: action.after.topology.appliedPreset.intensity }),
+          ...(action.after.useTopology !== undefined && { useTopology: action.after.useTopology }),
+          ...(action.after.topologyPreset !== undefined && { topologyPreset: action.after.topologyPreset }),
+          ...(action.after.topologyIntensity !== undefined && { topologyIntensity: action.after.topologyIntensity }),
+          ...action.after.editingState,
+        }));
+        break;
+
+      case 'SET_KAKURO_CLUES':
+        set(state => ({ puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, clueCells: action.after } } }));
+        break;
+      case 'SET_BOARD_ROTATION':
+        set((state) => ({ grid: { ...state.grid, boardRotation: action.after } }));
         break;
 
       case 'SET_GRID':
@@ -428,10 +424,13 @@ export class ActionExecutor {
         }));
         break;
 
-      case 'BATCH':
-        action.actions.forEach(subAction => this.applyAction(subAction, set));
-        break;
+      case 'BATCH': {
+        const actions = action.actions.map(subAction => this.applyAction(subAction, set))
+          .filter((applied): applied is PuzzleAction => applied !== null);
+        return actions.length ? { ...action, actions } : null;
+      }
     }
+    return action;
   }
 }
 

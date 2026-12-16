@@ -27,6 +27,7 @@ export class GridTopologyBuilder {
    * Add a cell to the topology
    */
   addCell(cell: TopologyCell): this {
+    if (this.cells.has(cell.id)) throw new Error('Duplicate cell ID');
     this.cells.set(cell.id, cell);
     return this;
   }
@@ -35,6 +36,7 @@ export class GridTopologyBuilder {
    * Add a vertex to the topology
    */
   addVertex(vertex: TopologyVertex): this {
+    if (this.vertices.has(vertex.id)) throw new Error('Duplicate vertex ID');
     this.vertices.set(vertex.id, vertex);
     return this;
   }
@@ -43,6 +45,7 @@ export class GridTopologyBuilder {
    * Add an edge to the topology
    */
   addEdge(edge: TopologyEdge): this {
+    if (this.edges.has(edge.id)) throw new Error('Duplicate edge ID');
     this.edges.set(edge.id, edge);
     return this;
   }
@@ -77,6 +80,18 @@ export class GridTopologyBuilder {
       maxY = Math.max(maxY, vertex.position.y);
     }
 
+    // A fully excluded board still needs a finite, serializable empty extent.
+    if (this.vertices.size === 0) {
+      minX = minY = maxX = maxY = this.sourceConfig?.outerPadding ?? 0;
+    }
+
+    // Calculate total width/height including padding on both sides
+    // Content starts at outerPadding and ends at maxX/maxY
+    // Total size = maxX + outerPadding (for right padding)
+    const outerPadding = this.sourceConfig?.outerPadding ?? 0;
+    const totalWidth = maxX + outerPadding;
+    const totalHeight = maxY + outerPadding;
+
     return {
       cells: this.cells,
       vertices: this.vertices,
@@ -86,8 +101,8 @@ export class GridTopologyBuilder {
         minY,
         maxX,
         maxY,
-        width: maxX - minX,
-        height: maxY - minY,
+        width: totalWidth,
+        height: totalHeight,
       },
       sourceConfig: this.sourceConfig,
     };
@@ -125,16 +140,18 @@ export function buildTopologyFromCells(
     return vertexMap.get(key)!;
   };
 
-  // Edge deduplication
-  const edgeMap = new Map<string, string>(); // "v1,v2" -> edgeId
-  let edgeCounter = 0;
-
-  const getOrCreateEdge = (v1: string, v2: string): string => {
-    const key = v1 < v2 ? `${v1},${v2}` : `${v2},${v1}`;
-    if (!edgeMap.has(key)) {
-      edgeMap.set(key, `edge-${edgeCounter++}`);
-    }
-    return edgeMap.get(key)!;
+  // The persisted graph format canonicalizes unordered vertex pairs. Keep
+  // that wire representation for legacy snapshots and structural edit replay.
+  // Directional strokes separately retain their ordered, typed endpoints.
+  const edgeMap = new Map<string, { id: string; start: string; end: string }>();
+  const getOrCreateEdge = (a: string, b: string): string => {
+    const [start, end] = a < b ? [a, b] : [b, a];
+    const key = JSON.stringify([start, end]);
+    const existing = edgeMap.get(key);
+    if (existing) return existing.id;
+    const id = `edge-${edgeMap.size}`;
+    edgeMap.set(key, { id, start, end });
+    return id;
   };
 
   // First pass: collect all vertices and create cell vertex mappings
@@ -146,13 +163,30 @@ export function buildTopologyFromCells(
   }
 
   // Create TopologyVertex objects
+  // For regular grids with sourceConfig, calculate vertex row/col from position
   for (const [id, pos] of vertexPositions) {
+    let index: [number, number] | null = null;
+
+    if (sourceConfig && sourceConfig.cellSize > 0) {
+      // Calculate vertex row/col from position
+      // Vertex at top-left of cell (row, col) has position:
+      //   x = outerPadding + col * cellSize
+      //   y = outerPadding + row * cellSize
+      const { cellSize, outerPadding } = sourceConfig;
+      const col = Math.round((pos.x - outerPadding) / cellSize);
+      const row = Math.round((pos.y - outerPadding) / cellSize);
+      index = [row, col];
+    }
+
     builder.addVertex({
       id,
       position: pos,
       adjacentCells: [],
       adjacentEdges: [],
       adjacentVertices: [],
+      index,
+      row: index?.[0],
+      col: index?.[1],
     });
   }
 
@@ -173,6 +207,14 @@ export function buildTopologyFromCells(
     }
   }
 
+  // Build a set of outboard cell IDs for quick lookup
+  const outboardCellIds = new Set<string>();
+  for (const cellDef of cellDefs) {
+    if (cellDef.outboard) {
+      outboardCellIds.add(cellDef.id);
+    }
+  }
+
   // Create cells with proper adjacency
   for (const cellDef of cellDefs) {
     const vIds = cellVertexIds.get(cellDef.id)!;
@@ -181,6 +223,7 @@ export function buildTopologyFromCells(
     const originalCells = cellDef.originalCells ?? [cellDef.id];
 
     // Find adjacent cells (cells sharing an edge)
+    // Exclude outboard cells from adjacency lists
     const adjacentCells = new Set<string>();
     const boundaryEdges: string[] = [];
 
@@ -193,7 +236,12 @@ export function buildTopologyFromCells(
       const cellsOnEdge = edgeToCells.get(edgeId) || [];
       for (const otherId of cellsOnEdge) {
         if (otherId !== cellDef.id) {
-          adjacentCells.add(otherId);
+          // Exclude outboard cells from adjacency
+          // Normal cells don't see outboard cells as adjacent
+          // Outboard cells don't see any cells as adjacent
+          if (!outboardCellIds.has(otherId) && !cellDef.outboard) {
+            adjacentCells.add(otherId);
+          }
         }
       }
     }
@@ -204,9 +252,12 @@ export function buildTopologyFromCells(
       boundaryVertices: vIds,
       adjacentCells: Array.from(adjacentCells),
       boundaryEdges,
+      // Include index from cellDef, or derive from row/col if available
+      index: cellDef.index ?? (cellDef.row !== undefined && cellDef.col !== undefined ? [cellDef.row, cellDef.col] : null),
       row: cellDef.row,
       col: cellDef.col,
       originalCells,
+      outboard: cellDef.outboard,
     });
 
     // Update vertex -> cell adjacency
@@ -221,8 +272,7 @@ export function buildTopologyFromCells(
 
   // Create edges
   const builderVertices = builder.getVertices();
-  for (const [key, edgeId] of edgeMap) {
-    const [v1, v2] = key.split(',');
+  for (const { id: edgeId, start: v1, end: v2 } of edgeMap.values()) {
     const pos1 = vertexPositions.get(v1)!;
     const pos2 = vertexPositions.get(v2)!;
     const adjacentCells = edgeToCells.get(edgeId) || [];

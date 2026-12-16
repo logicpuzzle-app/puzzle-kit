@@ -1,5 +1,5 @@
 import React from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { HexGrid, TriangleGrid, PyramidGrid } from './HexGrid';
 import { SquareGrid, SquareGridBackground, SquareGridLines } from './SquareGrid';
 import { TopologyGrid, TopologyGridBackground, TopologyGridLines } from './TopologyGrid';
@@ -19,15 +19,19 @@ interface GridBackgroundProps {
  * Used to render surfaces between background and grid lines
  */
 export const GridBackground: React.FC<GridBackgroundProps> = ({ children }) => {
-  const { grid, useTopology, topology, previewTopology, previewGrid } = usePuzzleStore();
+  const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
   const { gridType = 'square' } = effectiveGrid;
   const isPreview = previewTopology !== null;
 
-  // Use topology-based background when in topology mode
-  if (useTopology && effectiveTopology) {
+  // Prefer topology-based rendering for non-rectangular grids
+  const topologyPreferred =
+    useTopology || gridType === 'pyramid' || gridType === 'iso' || gridType === 'penrose_P3';
+
+  // Use topology-based background when enabled and topology available
+  if (topologyPreferred && effectiveTopology) {
     const content = <TopologyGridBackground topology={effectiveTopology}>{children}</TopologyGridBackground>;
     return isPreview ? <g opacity={PREVIEW_OPACITY}>{content}</g> : content;
   }
@@ -45,15 +49,19 @@ export const GridBackground: React.FC<GridBackgroundProps> = ({ children }) => {
  * GridLines - Renders grid lines and frame (without background)
  */
 export const GridLines: React.FC = () => {
-  const { grid, useTopology, topology, previewTopology, previewGrid } = usePuzzleStore();
+  const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
   const { gridType = 'square' } = effectiveGrid;
   const isPreview = previewTopology !== null;
 
-  // Use topology-based lines when in topology mode
-  if (useTopology && effectiveTopology) {
+  // Prefer topology-based rendering for non-rectangular grids
+  const topologyPreferred =
+    useTopology || gridType === 'pyramid' || gridType === 'iso' || gridType === 'penrose_P3';
+
+  // Use topology-based lines when enabled and topology available
+  if (topologyPreferred && effectiveTopology) {
     const content = <TopologyGridLines topology={effectiveTopology} grid={effectiveGrid} />;
     return isPreview ? <g opacity={PREVIEW_OPACITY}>{content}</g> : content;
   }
@@ -70,8 +78,8 @@ export const GridLines: React.FC = () => {
 /**
  * Grid - Full grid component (background + lines + frame)
  */
-export const Grid: React.FC = () => {
-  const { grid, useTopology, topology, previewTopology, previewGrid } = usePuzzleStore();
+export const Grid: React.FC<GridBackgroundProps> = ({ children }) => {
+  const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
@@ -79,22 +87,23 @@ export const Grid: React.FC = () => {
   const isPreview = previewTopology !== null;
 
   // For pyramid/iso, force topology rendering if available
-  const topologyPreferred = useTopology || gridType === 'pyramid' || gridType === 'iso';
+  const topologyPreferred =
+    useTopology || gridType === 'pyramid' || gridType === 'iso' || gridType === 'penrose_P3';
 
   // Prefer topology-based rendering when enabled and topology available
   if (topologyPreferred && effectiveTopology) {
-    const content = <TopologyGrid topology={effectiveTopology} grid={effectiveGrid} />;
+    const content = <TopologyGrid topology={effectiveTopology} grid={effectiveGrid}>{children}</TopologyGrid>;
     return isPreview ? <g opacity={PREVIEW_OPACITY}>{content}</g> : content;
   }
 
   // Render non-square grid types
   let content: React.ReactElement;
   if (gridType === 'hex') {
-    content = <HexGrid grid={effectiveGrid} />;
+    content = <HexGrid grid={effectiveGrid}>{children}</HexGrid>;
   } else if (gridType === 'triangle') {
-    content = <TriangleGrid grid={effectiveGrid} />;
+    content = <TriangleGrid grid={effectiveGrid}>{children}</TriangleGrid>;
   } else if (gridType === 'pyramid') {
-    content = <PyramidGrid grid={effectiveGrid} />;
+    content = <PyramidGrid grid={effectiveGrid}>{children}</PyramidGrid>;
   } else {
     // Use square grid
     content = <SquareGrid />;

@@ -1,0 +1,267 @@
+{
+  "issue": 197,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/panels/ColorPalettePanel.tsx",
+    "src/components/panels/ColorPanel.tsx",
+    "src/components/panels/DirectionPanel.tsx",
+    "src/components/panels/StylePanel.tsx",
+    "src/components/panels/properties/ColorSelector.tsx",
+    "src/components/panels/properties/FreeLineList.tsx",
+    "src/components/panels/properties/MulticolorSettings.tsx",
+    "src/components/panels/properties/NumberInputPanel.tsx",
+    "src/components/panels/properties/ToolPropertiesPanel.tsx",
+    "src/components/panels/properties/index.ts",
+    "src/components/panels/properties/palettes.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/panels/ColorPalettePanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 4,
+            "column": 10,
+            "severity": 2,
+            "message": "'DEFAULT_COLORS' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/ColorPanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 10,
+            "severity": 2,
+            "message": "'PENPA_COLORS' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/DirectionPanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 247,
+            "column": 9,
+            "severity": 2,
+            "message": "'applySelectionPattern' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 418,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'activeLayer'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 526,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'activeLayer'. Either exclude it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/StylePanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 7,
+            "column": 17,
+            "severity": 2,
+            "message": "'useCallback' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 57,
+            "column": 21,
+            "severity": 2,
+            "message": "'props' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/ColorSelector.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 16,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 91,
+            "column": 41,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 167,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'findExistingNumberAtPosition'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/FreeLineList.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 712,
+            "column": 45,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 753,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook React.useCallback has a missing dependency: 'storeApi'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/MulticolorSettings.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 9,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 28,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/NumberInputPanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 102,
+            "column": 9,
+            "severity": 2,
+            "message": "'isRegularNumberMode' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 336,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'grid.cols' and 'grid.rows'. Either exclude them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/ToolPropertiesPanel.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 62,
+            "column": 44,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 76,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook React.useMemo has a missing dependency: 'lineGroups'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 158,
+            "column": 9,
+            "severity": 2,
+            "message": "'handleArrowDirectionChange' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 222,
+            "column": 9,
+            "severity": 2,
+            "message": "'selectedLinesColor' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/panels/properties/index.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 14,
+    "warnings": 6,
+    "sha256": "dbb8143a36299d3ddb7bd1f64329cd8caaf9c0dc0d730973372996b0723e1fb4"
+  },
+  "after": {
+    "commit": "327c8b7e48d83b51e610093010f482b300c787fd",
+    "entries": [
+      {
+        "file": "src/components/panels/ColorPalettePanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/ColorPanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/DirectionPanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/StylePanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/ColorSelector.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/FreeLineList.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/MulticolorSettings.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/NumberInputPanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/ToolPropertiesPanel.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/index.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/panels/properties/palettes.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "be0fb628ef6c34c475d9d5d7db8547d2084c199775b482078f5370df83cb720e"
+  },
+  "browser": "159.0.8154.59"
+}

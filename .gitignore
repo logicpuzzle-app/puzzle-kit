@@ -9,8 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-lib
 dist-ssr
 *.local
+playwright-report
+test-results
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +25,27 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.npmrc
+
+# Environment files (contain secrets)
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+
+# Firebase
+.firebase/
+.firebaserc
+firebase.json
+
+# Local QA recordings and reports
+artifacts/
+coverage/
+
+# Private working notes and UI reviews
+.work/
+
+# Optional local build output from npm run rules:sync
+/public/rule-engine/
+/public/rule-tapa/

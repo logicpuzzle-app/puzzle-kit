@@ -1,14 +1,18 @@
+import { captureConstraintSettings } from '../../utils/constraintPersistence';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { useModalStore, useModalStoreApi } from '../../store/modalStoreContext';
 import {
   generateShareUrl,
   downloadAsJson,
   exportToPng,
   downloadAsPng,
 } from '../../utils/serialization';
-import { parsePenpaUrl, isPenpaUrl, parsePuzzlinkUrl, isPuzzlinkUrl } from '../../utils/penpaCompat';
+import { getExportDimensions, prepareSvgForExport } from './menu/exportHandlers';
+import { createImportHandlers, loadPuzzleData } from './menu/importHandlers';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
 import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 
 // SVG Icon components
@@ -133,7 +137,7 @@ const ToolbarDivider: React.FC = () => (
   <div className="w-px h-5 bg-office-border mx-1" />
 );
 
-export const IconToolbar: React.FC = () => {
+export const IconToolbar: React.FC<{ zoom: (factor?: number) => void }> = ({ zoom }) => {
   const { t } = useTranslation();
   const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
 
@@ -143,18 +147,18 @@ export const IconToolbar: React.FC = () => {
     canvas,
     undo,
     redo,
-    clearLayer,
     clearAll,
-    newPuzzle,
-    setZoom,
-    setPan,
     setPanMode,
     canUndo,
     canRedo,
   } = usePuzzleStore();
+  const store = usePuzzleStoreApi();
+
+  const { showConfirm, showAlert } = useModalStore();
+  const modalStore = useModalStoreApi();
 
   const handleExportJson = () => {
-    downloadAsJson(grid, puzzle, { title: 'Puzzle' });
+    downloadAsJson(grid, puzzle, { title: 'Puzzle' }, captureTopologySettings(store.getState()), undefined, captureConstraintSettings(store.getState()));
   };
 
   const handleImportJson = () => {
@@ -170,13 +174,16 @@ export const IconToolbar: React.FC = () => {
             const content = e.target?.result as string;
             const data = JSON.parse(content);
             if (data.grid && data.state) {
-              usePuzzleStore.setState({
-                grid: data.grid,
-                puzzle: data.state,
-              });
+              loadPuzzleData(store, data);
+            } else {
+              throw new Error('Invalid puzzle file');
             }
           } catch {
-            alert(t('error.invalidFile') || 'Invalid file');
+            showAlert({
+              title: t('error.invalidFile'),
+              message: t('error.invalidFile'),
+              variant: 'error',
+            });
           }
         };
         reader.readAsText(file);
@@ -186,51 +193,42 @@ export const IconToolbar: React.FC = () => {
   };
 
   const handleExportPng = async () => {
-    const svg = document.querySelector('svg');
-    if (!svg) return;
+    const svg = document.getElementById('puzzle-canvas');
+    if (!(svg instanceof SVGSVGElement)) return;
 
-    const blob = await exportToPng(svg as SVGSVGElement, 2);
+    const { topology, useTopology } = store.getState();
+    const { width, height } = getExportDimensions(grid, topology, useTopology);
+    const clone = prepareSvgForExport(svg, width, height);
+    const blob = await exportToPng(clone, 2);
     if (blob) {
       downloadAsPng(blob, 'puzzle.png');
     }
   };
 
   const handleShareUrl = () => {
-    const url = generateShareUrl(grid, puzzle);
+    const url = generateShareUrl(grid, puzzle, undefined, captureTopologySettings(store.getState()), captureConstraintSettings(store.getState()));
     navigator.clipboard.writeText(url).then(() => {
-      alert(t('share.copied') || 'URL copied to clipboard!');
+      showAlert({
+        title: t('share.copied'),
+        message: t('share.copied'),
+        variant: 'success',
+      });
     });
   };
 
-  const handleImportPenpaUrl = () => {
-    const url = prompt(t('file.importPenpaUrl') || 'Enter Penpa or puzz.link URL:');
-    if (!url) return;
-
-    let result = null;
-
-    if (isPuzzlinkUrl(url)) {
-      result = parsePuzzlinkUrl(url);
-    } else if (isPenpaUrl(url)) {
-      result = parsePenpaUrl(url);
-    } else {
-      alert(t('error.invalidPenpaUrl') || 'Invalid Penpa/puzz.link URL');
-      return;
-    }
-
-    if (result) {
-      usePuzzleStore.setState({
-        grid: result.grid,
-        puzzle: result.state,
-      });
-      alert(t('file.importSuccess') || 'Puzzle imported successfully!');
-    } else {
-      alert(t('error.importFailed') || 'Failed to import puzzle');
-    }
-  };
+  const { handleImportPenpaUrl } = createImportHandlers({
+    store,
+    modalStore,
+    grid,
+    puzzle,
+    setActiveMenu: () => {},
+    setCurrentSchemaId: store.getState().setCurrentSchemaId,
+    t,
+  });
 
   return (
     <>
-      <div className="flex items-center bg-office-ribbon border-b border-office-border h-8 px-2 gap-0.5">
+      <div className="flex items-center bg-office-ribbon border-b border-office-border h-8 px-2 gap-0.5 shrink-0 max-md:overflow-x-auto max-md:[&>*]:shrink-0">
         {/* File actions */}
         <ToolbarButton
           icon={<NewIcon />}
@@ -269,12 +267,12 @@ export const IconToolbar: React.FC = () => {
         {/* View actions */}
         <ToolbarButton
           icon={<ZoomInIcon />}
-          onClick={() => setZoom(canvas.zoom * 1.2)}
+          onClick={() => zoom(1.2)}
           title={`${t('view.zoomIn')} (Ctrl++)`}
         />
         <ToolbarButton
           icon={<ZoomOutIcon />}
-          onClick={() => setZoom(canvas.zoom / 1.2)}
+          onClick={() => zoom(1 / 1.2)}
           title={`${t('view.zoomOut')} (Ctrl+-)`}
         />
         <ToolbarButton
@@ -285,7 +283,7 @@ export const IconToolbar: React.FC = () => {
         />
         <button
           className="h-6 px-2 text-xs border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
-          onClick={() => { setZoom(1); setPan(0, 0); }}
+          onClick={() => zoom()}
           title={`${t('view.zoom100')} (Ctrl+0)`}
         >
           {Math.round(canvas.zoom * 100)}%
@@ -316,9 +314,13 @@ export const IconToolbar: React.FC = () => {
         <ToolbarButton
           icon={<TrashIcon />}
           onClick={() => {
-            if (confirm(t('edit.confirmClearAll') || 'Clear all layers?')) {
-              clearAll();
-            }
+            showConfirm({
+              title: t('confirm.clearAll.title'),
+              message: t('confirm.clearAll.message'),
+              variant: 'danger',
+              confirmLabel: t('common.delete'),
+              onConfirm: () => clearAll(),
+            });
           }}
           title={t('edit.clearAll')}
         />

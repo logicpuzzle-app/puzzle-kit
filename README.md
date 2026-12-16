@@ -1,73 +1,129 @@
-# React + TypeScript + Vite
+# Puzzle Kit
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> **Warning**: This project is under active development. Breaking changes may occur frequently.
 
-Currently, two official plugins are available:
+A web-based puzzle editor for creating and solving logic puzzles. Built with React + TypeScript + Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+**Demo:** https://puzzle-kit.logicpuzzle.app/
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Multiple grid types: Square, Hexagonal, Triangular, Isometric (3D cube)
+- Drawing tools: Lines, surfaces, numbers, symbols, cages, thermometers, arrows
+- Problem/Answer layer separation
+- Export/Import puzzles as JSON
+- PNG export
+- Undo/Redo support
+- [Rule database and constraint sets](docs/rule-kit.md) for editing, playing and checking named sets and variants
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+```bash
+# Install locked dependencies
+npm ci
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+# Copy environment file and configure Firebase (optional)
+cp .env.example .env.local
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+# Start development server
+npm run dev
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Build the standalone app
+npm run build
+
+# Build library artifacts independently of the app in dist/
+npm run build:lib
+npm run check:rule-kit
+npm run check:package
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+See [Publishing the catalog on Firebase Hosting](docs/rule-kit.md#publishing-the-catalog-on-firebase-hosting) for the site build with approved rules, Engine and the Tapa collection.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Development and QA
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Board and reference changes follow the [board ID contract](docs/board-id-contract.md)
+and its [migration inventory](docs/board-id-migration.md).
+
+See [Testing and development harness](docs/testing.md) for unit/E2E commands,
+local scenario debugging, and before/after video capture. The latest verification is in [touch and WebKit QA results](docs/qa/2026-09-06-touch-webkit.md),
+with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md).
+
+## Solver Backend
+
+Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
+steps are required for solver functionality.
+
+## NPGenerator WebAssembly
+
+Choose **New → NPGenerator…** to open the Number Place generator. The dialog
+exposes solve/evaluate, pattern generation, symmetric random generation,
+benchmarking, all solver-method and uniqueness switches, difficulty bounds,
+forbidden numbers, sizes 2–25, rectangular/random/custom blocks, diagonal
+constraints, deterministic seeds, and NPGenerator XML import/export.
+
+The checked-in Wasm artifact is rebuilt from the verified Rust port with:
+
+```bash
+npm run build:npgen-wasm
 ```
+
+Generation runs in a Web Worker so the editor UI remains responsive.
+
+### Browser test
+
+Install the Playwright-managed browsers once, then run the development and built-app
+end-to-end tests:
+
+```bash
+npx playwright install chromium webkit
+npm run test:e2e
+npm run build
+npm run qa:production
+```
+
+The built-app Chromium cases use `@production` and run once against the build.
+`npm run qa:check` and `npm run qa:production` keep the newest 5 timestamped runs of each kind in
+`artifacts/check/` and delete older ones before starting. Set `QA_KEEP_RUNS` to another number,
+or to `all` to keep everything. Named folders there are never deleted.
+See [testing and before/after capture](docs/testing.md) for development debugging and optional UI recordings.
+
+## Library Usage
+
+Use the [library entry points](docs/library-usage.md) or the [embedded example](docs/embedded-example.md).
+The library builds into `dist-lib/`. Use the package names such as `puzzle-kit/rule-kit` to import it.
+The web application, including any locally installed puzzle packs, builds into `dist/`.
+
+## Environment Variables
+
+Firebase integration is optional. To enable it, create `.env.local` with your Firebase credentials:
+
+```
+VITE_FIREBASE_API_KEY=your-api-key
+VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your-project-id
+...
+```
+
+See `.env.example` for all available options.
+
+## Acknowledgments
+
+This project is inspired by these wonderful tools:
+
+**pzpr family**
+- [pzprjs](https://github.com/sabo2/pzprjs)
+- [pzpr-puzzlink](https://github.com/robx/pzpr-puzzlink)
+
+**penpa family**
+- [penpa-edit (original)](https://github.com/opt-pan/penpa-edit/)
+- [penpa-edit (enhanced)](https://github.com/swaroopg92/penpa-edit)
+
+**Kudamono editor**
+- [Kudamono](https://pedros.works/kudamono/)
+
+## License
+
+The pre-existing Puzzle Kit source is MIT-licensed; see [LICENSE](LICENSE).
+The bundled NPGenerator Wasm component is GPL-3.0-or-later. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before distributing the
+combined application.

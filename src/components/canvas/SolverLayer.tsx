@@ -1,0 +1,255 @@
+import { resolveSymbolSize } from '../../utils/symbolSize';
+/**
+ * SolverLayer - Displays solver results as an overlay
+ *
+ * Renders the solver's solution on top of the answer layer
+ * with blue-colored lines and semi-transparent surfaces.
+ */
+
+import React, { useMemo } from 'react';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { resolveBoardPoint } from '../../utils/lineReferences';
+import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
+import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
+import type { TopologyVertex } from '../../utils/gridTopology';
+import { OverlayLines } from './OverlayLine';
+import { renderSymbol } from './symbols';
+
+// Blue color for complete solution
+const SOLVER_LINE_COLOR = '#3B82F6';  // Tailwind blue-500
+const SOLVER_SURFACE_COLOR = '#3B82F6';
+const SOLVER_SURFACE_OPACITY = 0.3;
+
+// Orange color for partial solution
+const PARTIAL_LINE_COLOR = '#F97316';  // Tailwind orange-500
+const PARTIAL_SURFACE_COLOR = '#F97316';
+const PARTIAL_SURFACE_OPACITY = 0.25;
+
+const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
+  switch (size) {
+    case 'large':
+      return cellSize * 0.7;
+    case 'medium':
+      return cellSize * 0.5;
+    case 'small':
+      return cellSize * 0.3;
+    default:
+      return cellSize * 0.5;
+  }
+};
+
+export const SolverLayer: React.FC = () => {
+  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology } = useCanvasRenderState();
+
+  const activeTopology = useTopology ? topology : null;
+  const { cellSize } = grid;
+
+  // Choose colors based on whether result is partial
+  const lineColor = isPartialResult ? PARTIAL_LINE_COLOR : SOLVER_LINE_COLOR;
+  const surfaceColor = isPartialResult ? PARTIAL_SURFACE_COLOR : SOLVER_SURFACE_COLOR;
+  const surfaceOpacity = isPartialResult ? PARTIAL_SURFACE_OPACITY : SOLVER_SURFACE_OPACITY;
+
+  // Render surfaces
+  const surfaces = useMemo(() => {
+    if (!isSolverMode || !solverResult) return null;
+
+    const elements: React.ReactElement[] = [];
+
+    Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      // In topology mode, use cell center and polygon
+      if (activeTopology) {
+        const cell = activeTopology.cells.get(surface.cellId);
+        if (!cell || cell.boundaryVertices.length < 3 || cell.boundaryVertices.some(id => !activeTopology.vertices.has(id))) return;
+        const points = cell.boundaryVertices.map(id => {
+          const { x, y } = activeTopology.vertices.get(id)!.position;
+          return `${x},${y}`;
+        }).join(' ');
+        elements.push(<polygon key={surface.id} points={points} fill={surfaceColor} fillOpacity={surfaceOpacity} stroke="none" />);
+        return;
+      }
+
+      // Standard square grid
+      const index = getCellIndexById(surface.cellId, grid);
+      if (!index) return;
+      const [topLeft] = getCellCorners(index.row, index.col, grid);
+      const x = topLeft.x;
+      const y = topLeft.y;
+
+      elements.push(
+        <rect
+          key={surface.id}
+          x={x}
+          y={y}
+          width={cellSize}
+          height={cellSize}
+          fill={surfaceColor}
+          fillOpacity={surfaceOpacity}
+          stroke="none"
+        />
+      );
+    });
+
+    return elements;
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity]);
+
+  const lines = useMemo(() => {
+    if (!isSolverMode || !solverResult) return null;
+    const context = { grid, useTopology, topology };
+    return <OverlayLines elements={solverResult} context={context} color={lineColor} />;
+  }, [isSolverMode, solverResult, grid, topology, useTopology, lineColor]);
+
+  // Render symbols
+  const symbols = useMemo(() => {
+    if (!isSolverMode || !solverResult) return null;
+
+    const elements: React.ReactElement[] = [];
+
+    Object.values(solverResult.symbols || {}).forEach((symbol: SymbolElement) => {
+      const center = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.position;
+      if (!center) return;
+
+      const sizeMultiplier =
+        resolveSymbolSize(symbol.size);
+
+      elements.push(
+        <g key={symbol.id}>
+          {renderSymbol(symbol.symbolType, {
+            x: center.x,
+            y: center.y,
+            size: cellSize * sizeMultiplier,
+            color: lineColor,
+            fillColor: symbol.fillColor,
+            rotation: symbol.rotation,
+            directions: symbol.directions,
+            directionAngles: symbol.directionAngles,
+          })}
+        </g>
+      );
+    });
+
+    return elements;
+  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor]);
+
+  // Render numbers
+  const numbers = useMemo(() => {
+    if (!isSolverMode || !solverResult) return null;
+
+    const elements: React.ReactElement[] = [];
+
+    Object.values(solverResult.numbers || {}).forEach((num: NumberElement) => {
+      let center: Point;
+      let corners: Point[];
+
+      if (activeTopology) {
+        const cell = activeTopology.cells.get(num.cellId);
+        if (!cell) return;
+
+        center = cell.center;
+        corners = cell.boundaryVertices
+          .map((vId) => activeTopology.vertices.get(vId))
+          .filter((v): v is TopologyVertex => v !== undefined)
+          .map((v) => v.position);
+
+        if (corners.length < 4) {
+          corners = [center, center, center, center];
+        }
+      } else {
+        const index = getCellIndexById(num.cellId, grid);
+        if (!index) return;
+        center = getCellCenter(index.row, index.col, grid);
+        corners = getCellCorners(index.row, index.col, grid);
+      }
+
+      const fontSize = getFontSize(num.size, cellSize);
+      let x = center.x;
+      let y = center.y;
+      let textAnchor: 'start' | 'middle' | 'end' = 'middle';
+      let dominantBaseline: 'auto' | 'middle' | 'hanging' | 'ideographic' = 'middle';
+
+      if (num.position === 'corner' && num.cornerIndex !== undefined) {
+        const cornerOffset = cellSize * 0.2;
+        switch (num.cornerIndex) {
+          case 0:
+            x = corners[0].x + cornerOffset;
+            y = corners[0].y + cornerOffset;
+            textAnchor = 'start';
+            dominantBaseline = 'hanging';
+            break;
+          case 1:
+            x = corners[1].x - cornerOffset;
+            y = corners[1].y + cornerOffset;
+            textAnchor = 'end';
+            dominantBaseline = 'hanging';
+            break;
+          case 2:
+            x = corners[3].x + cornerOffset;
+            y = corners[3].y - cornerOffset;
+            textAnchor = 'start';
+            dominantBaseline = 'ideographic';
+            break;
+          case 3:
+            x = corners[2].x - cornerOffset;
+            y = corners[2].y - cornerOffset;
+            textAnchor = 'end';
+            dominantBaseline = 'ideographic';
+            break;
+          default:
+            break;
+        }
+      } else if (num.position === 'side' && num.sideIndex !== undefined) {
+        switch (num.sideIndex) {
+          case 0:
+            y = corners[0].y + cellSize * 0.15;
+            dominantBaseline = 'hanging';
+            break;
+          case 1:
+            x = corners[1].x - cellSize * 0.15;
+            textAnchor = 'end';
+            break;
+          case 2:
+            y = corners[2].y - cellSize * 0.15;
+            dominantBaseline = 'ideographic';
+            break;
+          case 3:
+            x = corners[0].x + cellSize * 0.15;
+            textAnchor = 'start';
+            break;
+          default:
+            break;
+        }
+      } else {
+        const yOffset = fontSize * 0.05;
+        y += yOffset;
+      }
+
+      elements.push(
+        <text
+          key={num.id}
+          x={x}
+          y={y}
+          fill={lineColor}
+          fontSize={fontSize}
+          fontFamily="Helvetica, Verdana, Arial, sans-serif"
+          fontWeight="normal"
+          textAnchor={textAnchor}
+          dominantBaseline={dominantBaseline}
+        >
+          {num.value}
+        </text>
+      );
+    });
+
+    return elements;
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor]);
+
+  if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
+
+  return (
+    <g className="solver-layer" opacity={0.9}>
+      {surfaces}
+      {lines}
+      {symbols}
+      {numbers}
+    </g>
+  );
+};

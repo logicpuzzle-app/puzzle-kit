@@ -6,99 +6,16 @@
  */
 
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getPenpaColor } from '../../types/penpaElements';
-import type { GridPoints, Point } from '../../types/point';
-import { PointType, PointUse } from '../../types/point';
+import type { GridPoints } from '../../types/point';
+import { PointType } from '../../types/point';
+import { CageRenderer } from './SpecialLayer';
+import { getCellIndexById } from '../../utils/gridUtils';
 
 interface CageLayerProps {
   gridPoints?: GridPoints;
   layer?: 'problem' | 'answer';
-}
-
-/**
- * Calculate the boundary path for a cage
- *
- * Uses a flood-fill like approach to find the outer boundary
- * of a set of cells.
- */
-function calculateCageBoundary(
-  cellIndices: number[],
-  gridPoints: GridPoints
-): string {
-  if (cellIndices.length === 0) return '';
-
-  const cellSet = new Set(cellIndices);
-  const segments: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
-
-  // For each cell, check each edge
-  for (const cellIdx of cellIndices) {
-    const cell = gridPoints.points[cellIdx];
-    if (!cell || cell.type !== PointType.CELL) continue;
-
-    // Get surrounding vertices
-    const surround = cell.surround || [];
-    if (surround.length < 3) continue;
-
-    // Check each edge of the cell
-    for (let i = 0; i < surround.length; i++) {
-      const v1Idx = surround[i];
-      const v2Idx = surround[(i + 1) % surround.length];
-
-      const v1 = gridPoints.points[v1Idx];
-      const v2 = gridPoints.points[v2Idx];
-
-      if (!v1 || !v2) continue;
-
-      // Check if this edge is shared with another cage cell
-      const adjacent = cell.adjacent || [];
-      const neighbor = cell.neighbor || [];
-
-      // Find the adjacent cell for this edge
-      let hasNeighborInCage = false;
-
-      // For square grids, neighbor[i] corresponds to edge i
-      if (neighbor[i] !== undefined) {
-        // Find cells adjacent to this edge
-        for (const adjIdx of adjacent) {
-          if (cellSet.has(adjIdx)) {
-            // Check if this adjacent cell shares this edge
-            const adjCell = gridPoints.points[adjIdx];
-            if (adjCell && adjCell.neighbor) {
-              // Check if they share this edge point
-              if (adjCell.neighbor.includes(neighbor[i])) {
-                hasNeighborInCage = true;
-                break;
-              }
-            }
-          }
-        }
-      }
-
-      // If no neighbor in cage, this is a boundary edge
-      if (!hasNeighborInCage) {
-        segments.push({
-          x1: v1.x,
-          y1: v1.y,
-          x2: v2.x,
-          y2: v2.y,
-        });
-      }
-    }
-  }
-
-  // Build SVG path from segments
-  if (segments.length === 0) return '';
-
-  // Sort and connect segments into a path
-  const path: string[] = [];
-
-  // Simple approach: just draw all segments
-  for (const seg of segments) {
-    path.push(`M ${seg.x1} ${seg.y1} L ${seg.x2} ${seg.y2}`);
-  }
-
-  return path.join(' ');
 }
 
 /**
@@ -251,44 +168,30 @@ export const CageLayer: React.FC<CageLayerProps> = ({
   gridPoints,
   layer = 'problem',
 }) => {
-  const { puzzle, grid } = usePuzzleStore();
+  const { puzzle, grid, useTopology, topology } = useCanvasRenderState();
 
   const cages = useMemo(() => {
-    if (!gridPoints) return [];
+    if (useTopology || !gridPoints) return [];
+    const positions = new Map<string, number | null>();
+    for (const slot of gridPoints.centerList) {
+      const pt = gridPoints.points[slot];
+      if (pt?.type !== PointType.CELL || !pt.index) continue;
+      const key = JSON.stringify(pt.index);
+      positions.set(key, positions.has(key) ? null : slot);
+    }
 
     const puzzleLayer = layer === 'problem' ? puzzle.problem : puzzle.answer;
     const cageElements = puzzleLayer.cages || {};
 
     return Object.entries(cageElements).map(([id, cage]) => {
-      // Parse cell IDs to indices
       const cellIndices: number[] = [];
-      for (const cellId of cage.cells) {
-        // Cell ID format: "cell-row-col" or numeric index
-        if (typeof cellId === 'string') {
-          const match = cellId.match(/cell-(\d+)-(\d+)/);
-          if (match) {
-            const row = parseInt(match[1], 10);
-            const col = parseInt(match[2], 10);
-            // Find cell index in grid points
-            const idx = gridPoints.centerList.find((i) => {
-              const cell = gridPoints.points[i];
-              return cell?.index && cell.index[0] === row && cell.index[1] === col;
-            });
-            if (idx !== undefined) {
-              cellIndices.push(idx);
-            }
-          } else {
-            // Try parsing as number
-            const idx = parseInt(cellId, 10);
-            if (!isNaN(idx)) {
-              cellIndices.push(idx);
-            }
-          }
-        } else if (typeof cellId === 'number') {
-          cellIndices.push(cellId);
-        }
+      for (const id of cage.cells) {
+        const p = getCellIndexById(id, grid);
+        if (!p) return null;
+        const idx = positions.get(JSON.stringify([p.row, p.col]));
+        if (idx == null) return null;
+        cellIndices.push(idx);
       }
-
       if (cellIndices.length === 0) return null;
 
       const path = calculateSimpleCageBoundary(
@@ -312,7 +215,14 @@ export const CageLayer: React.FC<CageLayerProps> = ({
         color: getPenpaColor(cage.color ?? 3),
       };
     }).filter(Boolean);
-  }, [gridPoints, puzzle, layer, grid.cellSize]);
+  }, [gridPoints, puzzle, layer, grid, useTopology]);
+
+  if (useTopology || !gridPoints) {
+    return <g className="cage-layer">
+      {Object.values(puzzle[layer].cages).map(cage =>
+        <CageRenderer key={cage.id} cage={cage} grid={grid} useTopology={useTopology} topology={topology} />)}
+    </g>;
+  }
 
   return (
     <g className="cage-layer">

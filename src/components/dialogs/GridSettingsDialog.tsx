@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import type { GridConfig } from '../../types';
 
 interface GridSettingsDialogProps {
@@ -8,23 +8,23 @@ interface GridSettingsDialogProps {
   onClose: () => void;
 }
 
-export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
-  isOpen,
-  onClose,
-}) => {
+export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({ isOpen, onClose }) => (
+  isOpen ? <GridSettingsForm onClose={onClose} /> : null
+);
+
+const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ onClose }) => {
   const { t } = useTranslation();
   const { grid, setGrid, resizeGrid } = usePuzzleStore();
 
-  const [localGrid, setLocalGrid] = useState<GridConfig>(grid);
-
-  useEffect(() => {
-    if (isOpen) {
-      setLocalGrid(grid);
-    }
-  }, [isOpen, grid]);
+  const [draft, setDraft] = useState<{ source: GridConfig; value: GridConfig } | null>(null);
+  if (draft && draft.source !== grid) setDraft(null);
+  const localGrid = draft?.source === grid ? draft.value : grid;
 
   const handleChange = (key: keyof GridConfig, value: string | number | boolean) => {
-    setLocalGrid((prev) => ({ ...prev, [key]: value }));
+    setDraft(prev => ({
+      source: grid,
+      value: { ...(prev?.source === grid ? prev.value : grid), [key]: value },
+    }));
   };
 
   const handleNumberChange = (key: keyof GridConfig, value: string) => {
@@ -56,8 +56,6 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
       handleApply();
     }
   };
-
-  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">

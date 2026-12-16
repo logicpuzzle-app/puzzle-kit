@@ -1,5 +1,6 @@
 // Hexagonal and Triangular grid utilities
 import { GridConfig, Point } from '../types';
+import { triangleColumns } from './triangleLayout';
 
 // === Hexagonal Grid (pointy-top orientation) ===
 // Hexagons are arranged in an offset coordinate system (odd-q offset)
@@ -20,12 +21,14 @@ export function getHexCenter(row: number, col: number, grid: GridConfig): Point 
   const { width, height } = getHexSize(cellSize);
 
   // Offset for odd rows (odd-r horizontal layout, pointy-top)
-  const xOffset = row % 2 === 1 ? width / 2 : 0;
+  const absoluteRow = row + (grid.marginTop ?? 0);
+  const absoluteCol = col + (grid.marginLeft ?? 0);
+  const xOffset = (absoluteRow + (grid.hexRowOffset ?? 0)) % 2 === 1 ? width / 2 : 0;
   const rowHeight = height * 0.75;
 
   return {
-    x: outerPadding + col * width + xOffset + width / 2,
-    y: outerPadding + row * rowHeight + height / 2,
+    x: outerPadding + absoluteCol * width + xOffset + width / 2,
+    y: outerPadding + absoluteRow * rowHeight + height / 2,
   };
 }
 
@@ -54,7 +57,7 @@ export function findNearestHexCell(
   const { width, height } = getHexSize(cellSize);
   const rowHeight = height * 0.75;
 
-  const approxRow = Math.floor((point.y - outerPadding) / rowHeight);
+  const approxRow = Math.floor((point.y - outerPadding) / rowHeight) - (grid.marginTop ?? 0);
 
   // Check nearby cells and find the closest center
   let bestCell: { row: number; col: number } | null = null;
@@ -65,8 +68,8 @@ export function findNearestHexCell(
       const r = approxRow + dr;
       if (r < 0 || r >= rows) continue;
 
-      const xOffset = r % 2 === 1 ? width / 2 : 0;
-      const approxCol = Math.floor((point.x - outerPadding - xOffset) / width);
+      const xOffset = (r + (grid.marginTop ?? 0) + (grid.hexRowOffset ?? 0)) % 2 === 1 ? width / 2 : 0;
+      const approxCol = Math.floor((point.x - outerPadding - xOffset) / width) - (grid.marginLeft ?? 0);
 
       for (let dc2 = -1; dc2 <= 1; dc2++) {
         const c = approxCol + dc + dc2;
@@ -99,8 +102,8 @@ export function getHexGridDimensions(grid: GridConfig): { width: number; height:
   const rowHeight = height * 0.75;
 
   return {
-    width: cols * width + width / 2 + outerPadding * 2,
-    height: (rows - 1) * rowHeight + height + outerPadding * 2,
+    width: (cols + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0)) * width + width / 2 + outerPadding * 2,
+    height: (rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0) - 1) * rowHeight + height + outerPadding * 2,
   };
 }
 
@@ -124,9 +127,11 @@ export function getTriangleSize(cellSize: number): { width: number; height: numb
 }
 
 export function getTriangleCenter(row: number, col: number, grid: GridConfig): Point {
+  row += grid.marginTop ?? 0;
+  col += grid.marginLeft ?? 0;
   const { cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
-  const orientation = getTriangleOrientation(row, col);
+  const orientation = getTriangleOrientation(row + (grid.trianglePhase ?? 0), col);
 
   // X position: col * (width/2)
   const x = outerPadding + col * (width / 2) + width / 2;
@@ -134,7 +139,6 @@ export function getTriangleCenter(row: number, col: number, grid: GridConfig): P
   // Y position depends on orientation
   // For up-pointing: center is lower (2/3 from top)
   // For down-pointing: center is higher (1/3 from top)
-  const rowOffset = Math.floor(col / 2);
   let y = outerPadding + row * height + height / 2;
 
   if (orientation === 'up') {
@@ -147,9 +151,11 @@ export function getTriangleCenter(row: number, col: number, grid: GridConfig): P
 }
 
 export function getTriangleVertices(row: number, col: number, grid: GridConfig): Point[] {
+  row += grid.marginTop ?? 0;
+  col += grid.marginLeft ?? 0;
   const { cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
-  const orientation = getTriangleOrientation(row, col);
+  const orientation = getTriangleOrientation(row + (grid.trianglePhase ?? 0), col);
 
   // Base X position for the triangle
   const baseX = outerPadding + col * (width / 2);
@@ -174,19 +180,19 @@ export function findNearestTriangleCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
 
   // Approximate position
-  const approxCol = Math.floor((point.x - outerPadding) / (width / 2));
-  const approxRow = Math.floor((point.y - outerPadding) / height);
+  const approxCol = Math.floor((point.x - outerPadding) / (width / 2)) - (grid.marginLeft ?? 0);
+  const approxRow = Math.floor((point.y - outerPadding) / height) - (grid.marginTop ?? 0);
 
   // Check nearby cells
   let bestCell: { row: number; col: number } | null = null;
   let bestDist = Infinity;
 
   // Triangular grids have 2*cols columns per row effectively
-  const maxCols = cols * 2;
+  const maxCols = triangleColumns(grid, 'pair');
 
   for (let dr = -1; dr <= 1; dr++) {
     for (let dc = -2; dc <= 2; dc++) {
@@ -215,12 +221,12 @@ export function findNearestTriangleCell(
 }
 
 export function getTriangleGridDimensions(grid: GridConfig): { width: number; height: number } {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cellSize, outerPadding } = grid;
   const { width, height } = getTriangleSize(cellSize);
 
   return {
-    width: cols * width + outerPadding * 2,
-    height: rows * height + outerPadding * 2,
+    width: (triangleColumns(grid, 'pair') + 1 + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0)) * width / 2 + outerPadding * 2,
+    height: (rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0)) * height + outerPadding * 2,
   };
 }
 
@@ -276,8 +282,7 @@ export function findNearestPyramidCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cellSize, outerPadding } = grid;
-  const { width, height } = getTriangleSize(cellSize);
+  const { rows, cellSize } = grid;
 
   let bestCell: { row: number; col: number } | null = null;
   let bestDist = Infinity;

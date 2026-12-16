@@ -1,0 +1,229 @@
+{
+  "issue": 202,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/hooks/tool-handlers/useLineToolHandler.ts",
+    "src/hooks/tool-handlers/usePathBuilder.ts",
+    "src/hooks/useCanvasInteraction.ts",
+    "src/hooks/useToolHandlers.ts",
+    "src/hooks/useTouchHandlers.ts",
+    "src/test/lineGestureState.test.tsx"
+  ],
+  "before": {
+    "commit": "656b4d058e87d2406364bdea1458b9a9c83b4060",
+    "entries": [
+      {
+        "file": "src/hooks/tool-handlers/useLineToolHandler.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 12,
+            "column": 3,
+            "severity": 2,
+            "message": "'getClickColor' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 71,
+            "column": 22,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 72,
+            "column": 66,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 73,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 73,
+            "column": 33,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 73,
+            "column": 69,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 73,
+            "column": 111,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 74,
+            "column": 25,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 74,
+            "column": 46,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 367,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer', 'drawStartPoint', 'grid', 'puzzle', 'removeLine', and 'topology'. Either exclude them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 425,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer', 'addDrawingLineId', 'addLine', 'drawStartPoint', 'puzzle', 'removeLine', 'setDrawStartPoint', and 'topology'. Either exclude them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 495,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer' and 'grid'. Either exclude them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 511,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer', 'addDrawingLineId', 'addLine', 'drawStartPoint', 'puzzle', and 'removeLine'. Either exclude them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/tool-handlers/usePathBuilder.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 64,
+            "column": 36,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 94,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'grid'. Either include it or remove the dependency array. If 'setPath' needs the current value of 'grid', you can also switch to useReducer instead of useState and read 'grid' in the reducer."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 96,
+            "column": 36,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 120,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'grid'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useCanvasInteraction.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useToolHandlers.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useTouchHandlers.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 16,
+    "warnings": 6,
+    "sha256": "280f71f920818ce4088f5fa5fb05d6a2a6fd6bca18100e04e9d759f9e4892995"
+  },
+  "after": {
+    "commit": "6a709bdaeab92f6536f2e50b2b329c5c6264c36e",
+    "entries": [
+      {
+        "file": "src/hooks/tool-handlers/useLineToolHandler.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/tool-handlers/usePathBuilder.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useCanvasInteraction.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useToolHandlers.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useTouchHandlers.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/lineGestureState.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "6f763193d6ee568631ea54f254a59608ec8421cd7dc3ac76c9ea3cd542496bd7"
+  },
+  "browser": "159.0.8154.59"
+}

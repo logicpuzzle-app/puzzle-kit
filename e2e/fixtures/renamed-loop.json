@@ -1,0 +1,127 @@
+{
+  "id": "weekend-loop",
+  "source": "elements",
+  "name": "マスを巡る輪（別名）",
+  "enName": "Loop through cells (alias)",
+  "ja": [
+    "すべての白マスの中心をタテヨコに通って、１つの輪を作ります。",
+    "黒マスには線を引けません。"
+  ],
+  "en": [
+    "Make a single loop through the center of every white cell using horizontal and vertical lines.",
+    "The loop cannot enter black cells."
+  ],
+  "ruleSet": {
+    "actions": [
+      "cellLoop"
+    ],
+    "tools": [
+      "unused"
+    ],
+    "rules": [
+      {
+        "type": "visit",
+        "cells": "all"
+      }
+    ]
+  },
+  "editor": {
+    "tools": [
+      "unused"
+    ]
+  },
+  "player": {
+    "layers": [
+      "line"
+    ]
+  },
+  "solver": {
+    "genre": "weekend-loop",
+    "constraints": [
+      {
+        "type": "rule",
+        "rule": {
+          "cells": "all",
+          "type": "visit"
+        }
+      },
+      {
+        "type": "action",
+        "action": "cellLoop"
+      },
+      {
+        "type": "output",
+        "layer": "line"
+      },
+      {
+        "type": "tool",
+        "tool": "unused"
+      }
+    ]
+  },
+  "constraintRefs": {
+    "ja": [
+      [
+        "/constraints/0",
+        "/constraints/1"
+      ],
+      [
+        "/constraints/3"
+      ]
+    ],
+    "en": [
+      [
+        "/constraints/0",
+        "/constraints/1"
+      ],
+      [
+        "/constraints/3"
+      ]
+    ]
+  },
+  "elements": [
+    {
+      "ref": "/actions/0",
+      "value": "cellLoop",
+      "numbers": [
+        1
+      ]
+    },
+    {
+      "ref": "/tools/0",
+      "value": "unused",
+      "numbers": [
+        2
+      ]
+    },
+    {
+      "ref": "/rules/0",
+      "value": {
+        "type": "visit",
+        "cells": "all"
+      },
+      "numbers": [
+        1
+      ]
+    }
+  ],
+  "items": [
+    {
+      "number": 1,
+      "refs": [
+        "/actions/0",
+        "/rules/0"
+      ],
+      "ja": "すべての白マスの中心をタテヨコに通って、１つの輪を作ります。",
+      "en": "Make a single loop through the center of every white cell using horizontal and vertical lines."
+    },
+    {
+      "number": 2,
+      "refs": [
+        "/tools/0"
+      ],
+      "ja": "黒マスには線を引けません。",
+      "en": "The loop cannot enter black cells."
+    }
+  ]
+}

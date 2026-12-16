@@ -1,6 +1,7 @@
 // Grid utilities
 export * from './gridUtils';
 export * from './hexGridUtils';
+export * from './gridIds';
 
 // Grid topology (unified representation for irregular grids)
 export {
@@ -14,6 +15,7 @@ export {
   type TopologyPreset,
   type TopologyPresetParams,
   type CellDefinition,
+  type Index,
   // Builder
   GridTopologyBuilder,
   buildTopologyFromCells,

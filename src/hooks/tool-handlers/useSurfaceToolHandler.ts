@@ -1,8 +1,24 @@
-import { useCallback, useRef } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import { findNearestCell, getCellId } from '../../utils/gridUtils';
-import { findNearestCellInTopology } from '../../utils/gridTopology';
-import type { Point } from '../../types';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { resolveLinePoints } from '../../utils/lineReferences';
+import { createGridReferenceMaps } from '../../utils/referenceModeMigration';
+import { prepareExclusionBase } from '../../utils/topology/legacyExclusions';
+import { normalizeMulticolorSlots } from '../../utils/multicolor';
+import type { Point, PuzzleState, SurfaceElement } from '../../types';
+import { getVertexSurfaceRegion, usesVertexSurface, resolveSurfaceVertex } from '../../utils/vertexSurfaces';
+import { resolveCell, resolveVertex } from '../../utils/pointResolver';
+import { getEditableDataLayer } from '../../utils/editPolicy';
+import { findDirectionalNumberByCellId } from '../../utils/numberEntries';
+
+/**
+ * Check if a cell has a directional number (Yajilin arrow+number)
+ */
+function cellHasDirectionalClue(
+  cellId: string,
+  puzzle: PuzzleState,
+): boolean {
+  return Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
+}
 
 /**
  * Hook providing surface-related tool handlers
@@ -12,118 +28,164 @@ export function useSurfaceToolHandler() {
     grid,
     toolSettings,
     activeLayer,
+    isPlayerMode,
     addSurface,
+    addVertexSurface,
+    removeVertexSurface,
     removeSurface,
     puzzle,
     setMulticolorSurface,
     removeMulticolorSurface,
     toggleSolutionAreaCell,
     setCellDisabled,
+    updateTopology,
     useTopology,
     topology,
+    topologyPreset,
+    topologyIntensity,
   } = usePuzzleStore();
 
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+
   // Helper to find cell ID considering topology mode
-  const findCellId = useCallback((point: Point): string | null => {
-    if (useTopology && topology) {
-      const topoCell = findNearestCellInTopology(topology, point);
-      if (topoCell) {
-        return topoCell.id;
-      }
-      return null;
-    }
-    const cell = findNearestCell(point, grid);
-    if (cell) {
-      return getCellId(cell.row, cell.col);
-    }
-    return null;
+  const findCellId = useCallback((point: Point, options?: { allowOutboard?: boolean }): string | null => {
+    const cell = resolveCell(point, { grid, useTopology, topology }, { allowOutboard: options?.allowOutboard });
+    return cell ? cell.cellId : null;
   }, [grid, useTopology, topology]);
 
   // Refs for tracking fill modes during drag
   const processedCellsRef = useRef<Set<string>>(new Set());
   const surfaceFillModeRef = useRef<'fill' | 'erase' | null>(null);
   const gridFillModeRef = useRef<'disable' | 'enable' | null>(null);
+  const shadedInStroke = useRef(new Set<string>());
+  // The active store can retain a graph while editing Grid references.
+  // Translate explicitly before consulting graph adjacency in that mode.
+  const toGraph = useMemo(() => {
+    if (useTopology || !topology || toolSettings.inputConstraint !== 'noAdjacent') return null;
+    try {
+      return createGridReferenceMaps(grid, topology).cell;
+    } catch {
+      return null;
+    }
+  }, [grid, topology, useTopology, toolSettings.inputConstraint]);
 
-  // Reset all fill modes (call on mouse down/touch start)
+  const canShade = useCallback((cellId: string) => {
+    if (cellHasDirectionalClue(cellId, puzzle)) return false;
+    const context = { grid, topology, useTopology };
+    if (Object.values(puzzle.answer.lines).some(line =>
+      resolveLinePoints(line, context)?.some(point => point.type === 'cell' && point.id === cellId))) return false;
+    const key = useTopology ? cellId : toGraph?.get(cellId);
+    const cell = key === undefined ? null : topology?.cells.get(key);
+    if (!cell || cell.adjacentCells.some(id => shadedInStroke.current.has(id))) return false;
+    shadedInStroke.current.add(cell.id);
+    return true;
+  }, [grid, puzzle, topology, useTopology, toGraph]);
+
   const resetSurfaceFillModes = useCallback(() => {
     processedCellsRef.current.clear();
     surfaceFillModeRef.current = null;
     gridFillModeRef.current = null;
+    shadedInStroke.current.clear();
   }, []);
+
+  const store = usePuzzleStoreApi();
+  useEffect(() => store.subscribe((next, previous) => {
+    // Excluding cells edits the grid while the same pointer is down.
+    const editingGrid = next.activeLayer === 'grid' && previous.activeLayer === 'grid';
+    if (next.activeLayer !== previous.activeLayer || next.isPlayerMode !== previous.isPlayerMode ||
+        next.useTopology !== previous.useTopology || next.toolSettings.currentTool !== previous.toolSettings.currentTool ||
+        next.toolSettings.surfaceTarget !== previous.toolSettings.surfaceTarget ||
+        (!editingGrid && (next.grid !== previous.grid || next.topology !== previous.topology))) {
+      resetSurfaceFillModes();
+    }
+  }), [store, resetSurfaceFillModes]);
 
   const handleSurfaceTool = useCallback(
     (point: Point, isRightClick: boolean, isShiftKey: boolean = false) => {
-      const cellId = findCellId(point);
+      if (!editableLayer) return;
+      const vertexMode = usesVertexSurface(toolSettings);
+      const vertexTopology = topology;
+      if (vertexMode && !vertexTopology) return;
+      const cellId = vertexMode
+        ? resolveVertex(point, { grid, useTopology: true, topology: vertexTopology }, { maxDistance: grid.cellSize * 0.75 })?.id
+        : findCellId(point);
       if (!cellId) return;
+      if (vertexMode && !getVertexSurfaceRegion(vertexTopology!, cellId)) return;
+      const removeCurrentSurface = vertexMode ? removeVertexSurface : removeSurface;
+      const addCurrentSurface = ({ cellId, ...element }: Omit<SurfaceElement, 'id'>) => vertexMode
+        ? addVertexSurface({ ...element, vertexId: cellId }) : addSurface({ ...element, cellId });
+
+      // Determine display mode based on current tool
+      const isDotTool = toolSettings.currentTool === 'surface-dot';
+      const displayMode = isDotTool ? 'dot' : 'fill';
 
       // Skip if this cell was already processed during this drag
       if (processedCellsRef.current.has(cellId)) {
         return;
       }
-      processedCellsRef.current.add(cellId);
 
-      const layerData = puzzle[activeLayer];
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
 
       // Determine which color to use
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
-      // Check if surface already exists with the same color
-      const existingSurface = Object.values(layerData.surfaces).find(
-        (s) => s.cellId === cellId
+      // Old files omit displayMode for ordinary fills.
+      const existingSurface = Object.values(vertexMode ? layerData.vertexSurfaces ?? {} : layerData.surfaces).find(
+        (s) => ('vertexId' in s ? vertexTopology && resolveSurfaceVertex(s, vertexTopology) : s.cellId) === cellId
       );
-      const hasSameColorSurface = existingSurface && existingSurface.color === colorToUse;
+      const matches = existingSurface && existingSurface.color === colorToUse &&
+        (existingSurface.displayMode ?? 'fill') === displayMode;
 
-      // Determine fill mode on first cell of drag
-      if (surfaceFillModeRef.current === null) {
-        if (isShiftKey) {
-          // Shift always means erase
-          surfaceFillModeRef.current = 'erase';
-        } else if (hasSameColorSurface) {
-          // First cell has same color surface -> erase mode
-          surfaceFillModeRef.current = 'erase';
-        } else {
-          // First cell is empty or has different color -> fill mode
-          surfaceFillModeRef.current = 'fill';
-        }
-      }
+      // The first target fixes the operation for the entire drag. A different
+      // kind of mark must survive an erase pass, even if the color is equal.
+      surfaceFillModeRef.current ??= isShiftKey || matches ? 'erase' : 'fill';
+      if (!vertexMode && !isDotTool && toolSettings.inputConstraint === 'noAdjacent' &&
+          surfaceFillModeRef.current === 'fill' && !canShade(cellId)) return;
+      processedCellsRef.current.add(cellId);
 
-      // Apply action based on current fill mode
       if (surfaceFillModeRef.current === 'erase') {
-        // Erase mode: only remove surfaces
-        if (existingSurface) {
-          if (isShiftKey || existingSurface.color === colorToUse) {
-            removeSurface(existingSurface.id);
-          }
-        }
-      } else {
-        // Fill mode: add or replace surfaces
-        if (existingSurface) {
-          if (existingSurface.color !== colorToUse) {
-            // Different color: replace
-            removeSurface(existingSurface.id);
-            addSurface({
-              cellId,
-              color: colorToUse,
-              layer: activeLayer,
-            });
-          }
-          // Same color: do nothing (already filled)
-        } else {
-          // No existing surface: add new one
-          addSurface({
-            cellId,
-            color: colorToUse,
-            layer: activeLayer,
-          });
-        }
+        if (existingSurface && (isShiftKey || matches)) removeCurrentSurface(existingSurface.id);
+        return;
       }
+      if (matches) return;
+      // A fixed cell can reject a new mark. Keep the old one in that case.
+      const added = addCurrentSurface({ cellId, color: colorToUse, layer: dataLayer, displayMode });
+      if (added && existingSurface) removeCurrentSurface(existingSurface.id);
     },
-    [grid, puzzle, activeLayer, toolSettings.color, toolSettings.secondaryColor, addSurface, removeSurface, findCellId]
+    [
+      addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings,
+      addSurface, removeSurface, findCellId, canShade, topology,
+    ]
   );
+
+  /**
+   * Topology that still contains the excluded cells.
+   *
+   * A void cell is dropped from the live topology, so the hole it leaves behind has no
+   * click target and the cell could never be re-enabled individually - clearing every
+   * exclusion was the only way back. The exclude tool resolves against this variant so
+   * the hole stays clickable. Outboard exclusions are unaffected: those cells remain in
+   * the live topology.
+   */
+  const topologyWithExcluded = useMemo(() => {
+    if (!useTopology || !topology) return null;
+    const prepared = prepareExclusionBase(topology, grid, topologyPreset, topologyIntensity);
+    return prepared.exclusionBase ?? prepared;
+  }, [grid, useTopology, topology, topologyPreset, topologyIntensity]);
+
+  const findCellIdForExclude = useCallback((point: Point): string | null => {
+    const cell = resolveCell(
+      point,
+      { grid, useTopology, topology: topologyWithExcluded ?? topology },
+      { allowOutboard: true }
+    );
+    return cell ? cell.cellId : null;
+  }, [grid, useTopology, topology, topologyWithExcluded]);
 
   const handleGridTool = useCallback(
     (point: Point, isRightClick: boolean, isShiftKey: boolean = false) => {
-      const cellId = findCellId(point);
+      const cellId = findCellIdForExclude(point);
       if (!cellId) return;
 
       // Skip if this cell was already processed during this drag
@@ -132,8 +194,11 @@ export function useSurfaceToolHandler() {
       }
       processedCellsRef.current.add(cellId);
 
-      const disabledCells = grid.disabledCells || [];
-      const isCurrentlyDisabled = disabledCells.includes(cellId);
+      // Check if cell is currently disabled (either void or outboard)
+      const voidCells = grid.voidCells || [];
+      const outboardCells = grid.outboardCells || [];
+      const legacyDisabled = grid.disabledCells || [];
+      const isCurrentlyDisabled = voidCells.includes(cellId) || outboardCells.includes(cellId) || legacyDisabled.includes(cellId);
 
       // Determine fill mode on first cell of drag
       if (gridFillModeRef.current === null) {
@@ -149,23 +214,31 @@ export function useSurfaceToolHandler() {
         }
       }
 
-      // Apply action based on current fill mode
+      // Apply visibility immediately; surviving nodes retain their IDs.
       if (gridFillModeRef.current === 'disable') {
         if (!isCurrentlyDisabled) {
-          setCellDisabled(cellId, true);
+          setCellDisabled(cellId, true, true);
         }
       } else {
         if (isCurrentlyDisabled) {
-          setCellDisabled(cellId, false);
+          setCellDisabled(cellId, false, true);
         }
       }
     },
-    [grid, setCellDisabled, findCellId]
+    [grid, setCellDisabled, findCellIdForExclude]
   );
+
+  // Finish grid tool operation and regenerate topology if needed
+  const finishGridTool = useCallback(() => {
+    if (useTopology && processedCellsRef.current.size > 0) {
+      updateTopology();
+    }
+  }, [useTopology, updateTopology]);
 
   // Handle multicolor surface tool
   const handleMulticolorSurfaceTool = useCallback(
     (point: Point, isRightClick: boolean) => {
+      if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
 
@@ -174,37 +247,95 @@ export function useSurfaceToolHandler() {
         removeMulticolorSurface(cellId);
       } else {
         // Left-click adds/updates multicolor surface with current colors
-        const colors = toolSettings.multicolorSlots || [
-          toolSettings.color,
-          0, // transparent
-          0, // transparent
-          0, // transparent
-        ];
+        const colors = normalizeMulticolorSlots(toolSettings.multicolorSlots);
         const pattern = toolSettings.multicolorPattern || 'cross';
         const customColors = toolSettings.multicolorCustomColors || [];
         setMulticolorSurface(cellId, colors, pattern, customColors);
       }
     },
-    [grid, toolSettings.color, toolSettings.multicolorSlots, toolSettings.multicolorPattern, toolSettings.multicolorCustomColors, setMulticolorSurface, removeMulticolorSurface, findCellId]
+    [toolSettings.multicolorSlots, toolSettings.multicolorPattern, toolSettings.multicolorCustomColors, setMulticolorSurface, removeMulticolorSurface, findCellId, editableLayer]
   );
 
   // Handle solution area tool
   const handleSolutionAreaTool = useCallback(
-    (point: Point, _isRightClick: boolean) => {
+    (point: Point) => {
+      if (!editableLayer) return;
       const cellId = findCellId(point);
       if (!cellId) return;
 
       // Toggle cell in solution area
       toggleSolutionAreaCell(cellId);
     },
-    [grid, toggleSolutionAreaCell, findCellId]
+    [toggleSolutionAreaCell, findCellId, editableLayer]
+  );
+
+  // Handle surface cycle tool (auto mode: none -> shade -> unshade -> none)
+  // colorOverride allows direct color specification without relying on async state updates
+  const handleSurfaceCycleTool = useCallback(
+    (point: Point, isRightClick: boolean, colorOverride?: { color?: string; secondaryColor?: string }) => {
+      if (!editableLayer) return;
+      const cellId = findCellId(point);
+      if (!cellId) return;
+
+      // Skip if this cell was already processed during this drag
+      if (processedCellsRef.current.has(cellId)) {
+        return;
+      }
+
+      const dataLayer = editableLayer;
+      const layerData = puzzle[dataLayer];
+
+      // Use color override if provided, otherwise fall back to toolSettings
+      const shadeColor = colorOverride?.color ?? toolSettings.color; // black/shade
+      const unshadeColor = colorOverride?.secondaryColor ?? toolSettings.secondaryColor; // green/unshade
+
+      // Find existing surface
+      const existingSurface = Object.values(layerData.surfaces).find(
+        (s) => s.cellId === cellId
+      );
+
+      const willShade = isRightClick ? existingSurface?.displayMode === 'dot' : !existingSurface;
+      if (toolSettings.inputConstraint === 'noAdjacent' && willShade && !canShade(cellId)) return;
+      processedCellsRef.current.add(cellId);
+
+      if (isRightClick) {
+        // Right click: reverse cycle (none -> unshade -> shade -> none)
+        if (!existingSurface) {
+          // none -> unshade (displayed as dot)
+          addSurface({ cellId, color: unshadeColor, layer: dataLayer, displayMode: 'dot' });
+        } else if (existingSurface.displayMode === 'dot') {
+          // unshade (dot) -> shade
+          removeSurface(existingSurface.id);
+          addSurface({ cellId, color: shadeColor, layer: dataLayer, displayMode: 'fill' });
+        } else {
+          // shade -> none
+          removeSurface(existingSurface.id);
+        }
+      } else {
+        // Left click: forward cycle (none -> shade -> unshade -> none)
+        if (!existingSurface) {
+          // none -> shade
+          addSurface({ cellId, color: shadeColor, layer: dataLayer, displayMode: 'fill' });
+        } else if (existingSurface.displayMode !== 'dot') {
+          // shade -> unshade (displayed as dot)
+          removeSurface(existingSurface.id);
+          addSurface({ cellId, color: unshadeColor, layer: dataLayer, displayMode: 'dot' });
+        } else {
+          // unshade (dot) -> none
+          removeSurface(existingSurface.id);
+        }
+      }
+    },
+    [puzzle, editableLayer, toolSettings.color, toolSettings.secondaryColor, toolSettings.inputConstraint, addSurface, removeSurface, findCellId, canShade]
   );
 
   return {
     handleSurfaceTool,
     handleGridTool,
+    finishGridTool,
     handleMulticolorSurfaceTool,
     handleSolutionAreaTool,
+    handleSurfaceCycleTool,
     resetSurfaceFillModes,
   };
 }

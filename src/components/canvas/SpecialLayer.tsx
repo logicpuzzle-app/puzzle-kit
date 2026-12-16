@@ -1,15 +1,117 @@
+import { getEditableDataLayer } from '../../utils/editPolicy';
+import { resolveCellPath } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import { parseCellId, getCellCenter } from '../../utils/gridUtils';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { CageElement, SpecialElement, LayerType, GridConfig } from '../../types';
-import type { GridTopology, TopologyVertex } from '../../utils/gridTopology';
+import type { GridTopology } from '../../utils/gridTopology';
 
 interface SpecialLayerProps {
   layer: LayerType;
 }
 
+function cageSegments(cells: string[], grid: GridConfig, useTopology: boolean, topology: GridTopology | null, offset: number) {
+  const { cellSize } = grid;
+  if (cells.length === 0) return [];
+
+  const cellIdSet = new Set(cells);
+
+  // Build edge segments
+  const segments: { x1: number; y1: number; x2: number; y2: number }[] = [];
+
+  if (useTopology) {
+    if (!topology) return [];
+    // Topology mode: use cell boundary edges from topology
+    for (const cellId of cells) {
+      const topoCell = topology.cells.get(cellId);
+      if (!topoCell) return [];
+
+      // Check each boundary edge
+      for (const edgeId of topoCell.boundaryEdges) {
+        const topoEdge = topology.edges.get(edgeId);
+        if (!topoEdge || !topoEdge.adjacentCells.includes(cellId)) return [];
+
+        // Find adjacent cell (if any)
+        const adjacentCellId = topoEdge.adjacentCells.find(id => id !== cellId);
+
+        // Draw edge if adjacent cell is not in cage
+        if (adjacentCellId === undefined || !cellIdSet.has(adjacentCellId)) {
+          const startVertex = topology.vertices.get(topoEdge.startVertex);
+          const endVertex = topology.vertices.get(topoEdge.endVertex);
+          if (!startVertex || !endVertex) return [];
+          // Calculate inset direction (toward cell center)
+          const center = topoCell.center;
+          const midX = (startVertex.position.x + endVertex.position.x) / 2;
+          const midY = (startVertex.position.y + endVertex.position.y) / 2;
+          const toCenterX = center.x - midX;
+          const toCenterY = center.y - midY;
+          const dist = Math.sqrt(toCenterX * toCenterX + toCenterY * toCenterY);
+          const insetX = dist > 0 ? (toCenterX / dist) * offset : 0;
+          const insetY = dist > 0 ? (toCenterY / dist) * offset : 0;
+
+          segments.push({
+            x1: startVertex.position.x + insetX,
+            y1: startVertex.position.y + insetY,
+            x2: endVertex.position.x + insetX,
+            y2: endVertex.position.y + insetY,
+          });
+        }
+      }
+    }
+  } else {
+    const cellPositions = cells.map(id => getCellIndexById(id, grid));
+    const cellSet = new Set(cellPositions.map(p => p && `${p.row},${p.col}`));
+    for (const cell of cellPositions) {
+      if (!cell) return [];
+      const [topLeft] = getCellCorners(cell.row, cell.col, grid);
+      const x = topLeft.x;
+      const y = topLeft.y;
+
+      // Check each edge
+      // Top edge
+      if (!cellSet.has(`${cell.row - 1},${cell.col}`)) {
+        segments.push({
+          x1: x + offset,
+          y1: y + offset,
+          x2: x + cellSize - offset,
+          y2: y + offset,
+        });
+      }
+      // Bottom edge
+      if (!cellSet.has(`${cell.row + 1},${cell.col}`)) {
+        segments.push({
+          x1: x + offset,
+          y1: y + cellSize - offset,
+          x2: x + cellSize - offset,
+          y2: y + cellSize - offset,
+        });
+      }
+      // Left edge
+      if (!cellSet.has(`${cell.row},${cell.col - 1}`)) {
+        segments.push({
+          x1: x + offset,
+          y1: y + offset,
+          x2: x + offset,
+          y2: y + cellSize - offset,
+        });
+      }
+      // Right edge
+      if (!cellSet.has(`${cell.row},${cell.col + 1}`)) {
+        segments.push({
+          x1: x + cellSize - offset,
+          y1: y + offset,
+          x2: x + cellSize - offset,
+          y2: y + cellSize - offset,
+        });
+      }
+    }
+  }
+
+  return segments;
+}
+
 // Cage rendering - draws a border around a group of cells
-const CageRenderer: React.FC<{
+export const CageRenderer: React.FC<{
   cage: CageElement;
   grid: GridConfig;
   useTopology?: boolean;
@@ -20,148 +122,43 @@ const CageRenderer: React.FC<{
   useTopology = false,
   topology = null,
 }) => {
-  const { cellSize, outerPadding } = grid;
-  const offset = 3; // Inset from cell edge
-
-  // Build path around cage cells
-  const pathData = useMemo(() => {
-    if (cage.cells.length === 0) return [];
-
-    // Get all cell positions
-    const cellPositions = cage.cells
-      .map((cellId) => parseCellId(cellId, grid.gridType))
-      .filter((p): p is { row: number; col: number } => p !== null);
-
-    if (cellPositions.length === 0) return [];
-
-    // Create a set for quick lookup
-    const cellSet = new Set(cellPositions.map((p) => `${p.row},${p.col}`));
-    const cellIdSet = new Set(cage.cells);
-
-    // Build edge segments
-    const segments: { x1: number; y1: number; x2: number; y2: number }[] = [];
-
-    if (useTopology && topology) {
-      // Topology mode: use cell boundary edges from topology
-      for (const cellId of cage.cells) {
-        const topoCell = topology.cells.get(cellId);
-        if (!topoCell) continue;
-
-        // Check each boundary edge
-        for (const edgeId of topoCell.boundaryEdges) {
-          const topoEdge = topology.edges.get(edgeId);
-          if (!topoEdge) continue;
-
-          // Find adjacent cell (if any)
-          const adjacentCellId = topoEdge.adjacentCells.find(id => id !== cellId);
-
-          // Draw edge if adjacent cell is not in cage
-          if (!adjacentCellId || !cellIdSet.has(adjacentCellId)) {
-            const startVertex = topology.vertices.get(topoEdge.startVertex);
-            const endVertex = topology.vertices.get(topoEdge.endVertex);
-            if (startVertex && endVertex) {
-              // Calculate inset direction (toward cell center)
-              const center = topoCell.center;
-              const midX = (startVertex.position.x + endVertex.position.x) / 2;
-              const midY = (startVertex.position.y + endVertex.position.y) / 2;
-              const toCenterX = center.x - midX;
-              const toCenterY = center.y - midY;
-              const dist = Math.sqrt(toCenterX * toCenterX + toCenterY * toCenterY);
-              const insetX = dist > 0 ? (toCenterX / dist) * offset : 0;
-              const insetY = dist > 0 ? (toCenterY / dist) * offset : 0;
-
-              segments.push({
-                x1: startVertex.position.x + insetX,
-                y1: startVertex.position.y + insetY,
-                x2: endVertex.position.x + insetX,
-                y2: endVertex.position.y + insetY,
-              });
-            }
-          }
-        }
-      }
-    } else {
-      // Standard mode
-      for (const cell of cellPositions) {
-        const x = outerPadding + cell.col * cellSize;
-        const y = outerPadding + cell.row * cellSize;
-
-        // Check each edge
-        // Top edge
-        if (!cellSet.has(`${cell.row - 1},${cell.col}`)) {
-          segments.push({
-            x1: x + offset,
-            y1: y + offset,
-            x2: x + cellSize - offset,
-            y2: y + offset,
-          });
-        }
-        // Bottom edge
-        if (!cellSet.has(`${cell.row + 1},${cell.col}`)) {
-          segments.push({
-            x1: x + offset,
-            y1: y + cellSize - offset,
-            x2: x + cellSize - offset,
-            y2: y + cellSize - offset,
-          });
-        }
-        // Left edge
-        if (!cellSet.has(`${cell.row},${cell.col - 1}`)) {
-          segments.push({
-            x1: x + offset,
-            y1: y + offset,
-            x2: x + offset,
-            y2: y + cellSize - offset,
-          });
-        }
-        // Right edge
-        if (!cellSet.has(`${cell.row},${cell.col + 1}`)) {
-          segments.push({
-            x1: x + cellSize - offset,
-            y1: y + offset,
-            x2: x + cellSize - offset,
-            y2: y + cellSize - offset,
-          });
-        }
-      }
-    }
-
-    return segments;
-  }, [cage.cells, cellSize, outerPadding, useTopology, topology, grid.gridType]);
-
-  if (!pathData || pathData.length === 0) return null;
+  const offset = 3;
+  const pathData = useMemo(() => cageSegments(cage.cells, grid, useTopology, topology, offset),
+    [cage.cells, grid, useTopology, topology]);
 
   const strokeDasharray = cage.style === 'dashed' ? '5,3' : undefined;
 
   // Get label position
   const labelPos = useMemo(() => {
-    if (!cage.label || !cage.cells[0]) return null;
+    if (!cage.label || !cage.cells.length) return null;
 
-    if (useTopology && topology) {
-      const topoCell = topology.cells.get(cage.cells[0]);
-      if (topoCell) {
-        // Find top-left vertex
-        let minX = Infinity, minY = Infinity;
-        for (const vId of topoCell.boundaryVertices) {
-          const v = topology.vertices.get(vId);
-          if (v) {
-            if (v.position.x < minX || (v.position.x === minX && v.position.y < minY)) {
-              minX = v.position.x;
-              minY = v.position.y;
-            }
+    if (useTopology) {
+      const topoCell = topology?.cells.get(cage.cells[0]);
+      if (!topology || !topoCell) return null;
+      // Find top-left vertex
+      let minX = Infinity, minY = Infinity;
+      for (const vId of topoCell.boundaryVertices) {
+        const v = topology.vertices.get(vId);
+        if (v) {
+          if (v.position.x < minX || (v.position.x === minX && v.position.y < minY)) {
+            minX = v.position.x;
+            minY = v.position.y;
           }
         }
-        return { x: minX + 5, y: minY + 12 };
       }
+      return Number.isFinite(minX) ? { x: minX + 5, y: minY + 12 } : null;
     }
 
-    const firstCell = parseCellId(cage.cells[0], grid.gridType);
+    const firstCell = getCellIndexById(cage.cells[0], grid);
     if (!firstCell) return null;
+    const [topLeft] = getCellCorners(firstCell.row, firstCell.col, grid);
     return {
-      x: outerPadding + firstCell.col * cellSize + 5,
-      y: outerPadding + firstCell.row * cellSize + 12,
+      x: topLeft.x + 5,
+      y: topLeft.y + 12,
     };
-  }, [cage.label, cage.cells, useTopology, topology, grid.gridType, outerPadding, cellSize]);
+  }, [cage.label, cage.cells, useTopology, topology, grid]);
+
+  if (!pathData.length) return null;
 
   return (
     <g>
@@ -203,19 +200,7 @@ const ThermoRenderer: React.FC<{
   const { cellSize } = grid;
 
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const parsed = parseCellId(pointId, grid.gridType);
-        if (!parsed) return null;
-        return getCellCenter(parsed.row, parsed.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 2) return null;
@@ -261,19 +246,7 @@ const ArrowRenderer: React.FC<{
   const { cellSize } = grid;
 
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const parsed = parseCellId(pointId, grid.gridType);
-        if (!parsed) return null;
-        return getCellCenter(parsed.row, parsed.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 2) return null;
@@ -346,19 +319,7 @@ const PolygonRenderer: React.FC<{
   topology?: GridTopology | null;
 }> = ({ special, grid, useTopology = false, topology = null }) => {
   const points = useMemo(() => {
-    return special.points
-      .map((pointId) => {
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(pointId);
-          if (topoCell) {
-            return { x: topoCell.center.x, y: topoCell.center.y };
-          }
-        }
-        const parsed = parseCellId(pointId, grid.gridType);
-        if (!parsed) return null;
-        return getCellCenter(parsed.row, parsed.col, grid);
-      })
-      .filter((p): p is { x: number; y: number } => p !== null);
+    return resolveCellPath(special.points, { grid, useTopology, topology });
   }, [special.points, grid, useTopology, topology]);
 
   if (points.length < 3) return null;
@@ -377,7 +338,7 @@ const PolygonRenderer: React.FC<{
 };
 
 export const SpecialLayer: React.FC<SpecialLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, selectedElements, activeLayer, isPlayerMode, toolSettings } = useCanvasRenderState();
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -416,6 +377,18 @@ export const SpecialLayer: React.FC<SpecialLayerProps> = ({ layer }) => {
     <g className={`special-layer-${layer}`}>
       {cages}
       {specials}
+      {getEditableDataLayer(activeLayer, isPlayerMode) === layer && toolSettings.currentCategory === 'special' &&
+        selectedElements.map(id => {
+          const special = puzzle[layer].specials[id];
+          if (!special || `special-${special.type}` !== toolSettings.currentTool) return null;
+          const points = resolveCellPath(special.points, { grid, useTopology, topology });
+          if (points.length < 2) return null;
+          const tip = points[points.length - 1];
+          return <g key={id} className={`special-selection-${layer}`} data-preview="true" pointerEvents="none" aria-hidden="true">
+            <polyline points={points.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#0078d4" strokeWidth={5} opacity={0.45} />
+            <circle cx={tip.x} cy={tip.y} r={5} fill="white" stroke="#0078d4" strokeWidth={2} />
+          </g>;
+        })}
     </g>
   );
 };

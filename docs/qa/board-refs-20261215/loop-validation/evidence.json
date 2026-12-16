@@ -1,0 +1,30 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1056,
+    "height": 454
+  },
+  "scenario": "loop-validation",
+  "before": {
+    "commit": "950881e77d3ea81fa16e84f634aa2512bc8d2a21",
+    "observed": [
+      [],
+      [],
+      []
+    ],
+    "sha256": "b2fe578e1c01bb55564df9ad28b7a7935c4a6925732073a0f1464365e7ec3c3e"
+  },
+  "after": {
+    "commit": "f08108cb08b997b39d9475ad1b4a386781bbf766",
+    "observed": [
+      [
+        "a|b"
+      ],
+      [
+        "a|b"
+      ],
+      []
+    ],
+    "sha256": "49c41a5c421c502f30c99246651dca25714ab6dcb9538095fc17bb467755f9cf"
+  }
+}

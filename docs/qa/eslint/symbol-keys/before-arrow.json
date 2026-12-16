@@ -1,0 +1,12 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "operation": "pointercancel",
+  "previewCount": 1,
+  "records": 0,
+  "errors": [],
+  "sha256": "f52b3391a3df60c005c0db37a16d7604e85540ab0ae5e53fde09af193e11585d"
+}

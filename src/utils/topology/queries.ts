@@ -10,6 +10,7 @@ import type {
   TopologyCell,
   TopologyVertex,
   TopologyEdge,
+  Index,
 } from './types';
 import { isPointInPolygon } from './helpers';
 
@@ -76,16 +77,11 @@ export function getSharedEdge(
 ): TopologyEdge | null {
   const cell1 = topology.cells.get(cellId1);
   const cell2 = topology.cells.get(cellId2);
-  if (!cell1 || !cell2) return null;
-
-  const edges1 = new Set(cell1.boundaryEdges);
-  for (const edgeId of cell2.boundaryEdges) {
-    if (edges1.has(edgeId)) {
-      return topology.edges.get(edgeId) || null;
-    }
-  }
-
-  return null;
+  if (!cell1 || !cell2 || cell1 === cell2) return null;
+  const common = cell1.boundaryEdges.filter(id => cell2.boundaryEdges.includes(id));
+  if (common.length !== 1) return null;
+  const edge = topology.edges.get(common[0]);
+  return edge?.adjacentCells.includes(cellId1) && edge.adjacentCells.includes(cellId2) ? edge : null;
 }
 
 /**
@@ -449,4 +445,255 @@ export function getCellPolygon(
   return cell.boundaryVertices
     .map(vId => topology.vertices.get(vId)?.position)
     .filter((p): p is Point => p !== undefined);
+}
+
+// ========================================
+// Index Query Functions
+// ========================================
+
+/**
+ * Get the index [row, col] of a cell.
+ * Returns the cell's index if set, otherwise null.
+ * Use this instead of parsing cellId for stable coordinate access.
+ *
+ * @param topology The topology
+ * @param cellId Cell ID
+ * @returns Index [row, col] or null if not available
+ */
+export function getCellIndex(
+  topology: GridTopology,
+  cellId: string
+): Index {
+  const cell = topology.cells.get(cellId);
+  if (!cell) return null;
+  return cell.index ?? null;
+}
+
+/**
+ * Get the index [row, col] of a vertex.
+ * Returns the vertex's index if set, otherwise null.
+ * Use this instead of parsing vertexId for stable coordinate access.
+ *
+ * @param topology The topology
+ * @param vertexId Vertex ID
+ * @returns Index [row, col] or null if not available
+ */
+export function getVertexIndex(
+  topology: GridTopology,
+  vertexId: string
+): Index {
+  const vertex = topology.vertices.get(vertexId);
+  if (!vertex) return null;
+  return vertex.index ?? null;
+}
+
+/**
+ * Get the index [row, col] of an edge.
+ * Returns the edge's index if set, otherwise null.
+ * Use this instead of parsing edgeId for stable coordinate access.
+ *
+ * @param topology The topology
+ * @param edgeId Edge ID
+ * @returns Index [row, col] or null if not available
+ */
+export function getEdgeIndex(
+  topology: GridTopology,
+  edgeId: string
+): Index {
+  const edge = topology.edges.get(edgeId);
+  if (!edge) return null;
+  return edge.index ?? null;
+}
+
+/**
+ * Check if an index is valid (non-null with both row and col set).
+ *
+ * @param index Index to check
+ * @returns true if index is valid
+ */
+export function isValidIndex(index: Index): index is [number, number] {
+  return index !== null && index[0] !== null && index[1] !== null;
+}
+
+/**
+ * Find a cell by its index [row, col].
+ * Returns the unique cell with this index, or null if missing or ambiguous.
+ *
+ * @param topology The topology
+ * @param row Row
+ * @param col Column
+ * @returns Cell or null
+ */
+export function findCellByIndex(
+  topology: GridTopology,
+  row: number,
+  col: number
+): TopologyCell | null {
+  let result = null;
+  for (const cell of topology.cells.values()) {
+    const idx = cell.index;
+    if (idx && idx[0] === row && idx[1] === col) {
+      if (result) return null;
+      result = cell;
+    }
+  }
+  return result;
+}
+
+/**
+ * Find a vertex by its index [row, col].
+ * Returns the unique vertex with this index, or null if missing or ambiguous.
+ *
+ * @param topology The topology
+ * @param row Row
+ * @param col Column
+ * @returns Vertex or null
+ */
+export function findVertexByIndex(
+  topology: GridTopology,
+  row: number,
+  col: number
+): TopologyVertex | null {
+  let result = null;
+  for (const vertex of topology.vertices.values()) {
+    const idx = vertex.index;
+    if (idx && idx[0] === row && idx[1] === col) {
+      if (result) return null;
+      result = vertex;
+    }
+  }
+  return result;
+}
+
+// ========================================
+// Edge-Based Line Drawing Functions
+// ========================================
+
+/**
+ * Line drawing info for edge-based representation.
+ * Contains all coordinates needed to draw a line.
+ */
+export interface EdgeLineDrawInfo {
+  /** Edge ID */
+  edgeId: string;
+  /** Start vertex position */
+  startVertex: Point;
+  /** End vertex position */
+  endVertex: Point;
+  /** Edge midpoint */
+  midpoint: Point;
+  /** Adjacent cell centers (1 for boundary edge, 2 for internal edge) */
+  adjacentCellCenters: Point[];
+}
+
+/**
+ * Get line drawing info from an edge ID.
+ * Returns all positions needed to draw either vertex-to-vertex (edge) lines
+ * or cell-to-cell (cell) lines.
+ *
+ * @param topology The topology
+ * @param edgeId Edge ID
+ * @returns EdgeLineDrawInfo or null if edge not found
+ */
+export function getEdgeLineDrawInfo(
+  topology: GridTopology,
+  edgeId: string
+): EdgeLineDrawInfo | null {
+  const edge = topology.edges.get(edgeId);
+  if (!edge) return null;
+
+  const startVertex = topology.vertices.get(edge.startVertex);
+  const endVertex = topology.vertices.get(edge.endVertex);
+  if (!startVertex || !endVertex) return null;
+
+  const adjacentCellCenters: Point[] = [];
+  for (const cellId of edge.adjacentCells) {
+    const cell = topology.cells.get(cellId);
+    if (cell) {
+      adjacentCellCenters.push(cell.center);
+    }
+  }
+
+  return {
+    edgeId,
+    startVertex: startVertex.position,
+    endVertex: endVertex.position,
+    midpoint: edge.midpoint,
+    adjacentCellCenters,
+  };
+}
+
+/**
+ * Get the edge ID between two adjacent vertices.
+ *
+ * @param topology The topology
+ * @param vertexId1 First vertex ID
+ * @param vertexId2 Second vertex ID
+ * @returns Edge ID or null if not adjacent
+ */
+export function getEdgeBetweenVertices(
+  topology: GridTopology,
+  vertexId1: string,
+  vertexId2: string
+): string | null {
+  const a = topology.vertices.get(vertexId1), b = topology.vertices.get(vertexId2);
+  if (!a || !b || a === b) return null;
+  const common = a.adjacentEdges.filter(id => b.adjacentEdges.includes(id));
+  if (common.length !== 1) return null;
+  const edge = topology.edges.get(common[0]);
+  if (!edge) return null;
+  return ((edge.startVertex === a.id && edge.endVertex === b.id) ||
+    (edge.startVertex === b.id && edge.endVertex === a.id)) ? edge.id : null;
+}
+
+/**
+ * Get the edge ID between two adjacent cells.
+ * This is an alias for getSharedEdge that returns just the edge ID.
+ *
+ * @param topology The topology
+ * @param cellId1 First cell ID
+ * @param cellId2 Second cell ID
+ * @returns Edge ID or null if not adjacent
+ */
+export function getEdgeBetweenCells(
+  topology: GridTopology,
+  cellId1: string,
+  cellId2: string
+): string | null {
+  const edge = getSharedEdge(topology, cellId1, cellId2);
+  return edge?.id ?? null;
+}
+
+/**
+ * Convert from/to vertex IDs to an edge ID.
+ * For backward compatibility with existing LineElement format.
+ *
+ * @param topology The topology
+ * @param from From vertex ID
+ * @param to To vertex ID
+ * @returns Edge ID or null
+ */
+export function vertexPairToEdgeId(
+  topology: GridTopology,
+  from: string,
+  to: string
+): string | null {
+  return getEdgeBetweenVertices(topology, from, to);
+}
+
+/**
+ * Convert from/to cell IDs to an edge ID.
+ * For backward compatibility with existing LineElement format.
+ *
+ * @param topology The topology
+ * @param from From cell ID
+ * @param to To cell ID
+ * @returns Edge ID or null
+ */
+export function cellPairToEdgeId(
+  topology: GridTopology,
+  from: string,
+  to: string
+): string | null {
+  return getEdgeBetweenCells(topology, from, to);
 }

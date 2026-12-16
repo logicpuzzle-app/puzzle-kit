@@ -1,0 +1,18 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "selected": [
+    "red",
+    "blue"
+  ],
+  "completed": [
+    "blue",
+    "red"
+  ],
+  "displayed": "red",
+  "errors": [],
+  "sha256": "b887cce4327cde41a52cc7db82f6807a31a183ab5f427d2bd073147e7765fa9c"
+}

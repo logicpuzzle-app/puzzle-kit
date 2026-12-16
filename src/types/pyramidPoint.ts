@@ -13,6 +13,7 @@ import {
   type Point,
   type GridPoints,
 } from './point';
+import { getTriangleColumnAtPixel } from './triangleLookup';
 
 // ========================================
 // Pyramid Grid Constants
@@ -104,10 +105,6 @@ export function generatePyramidGridPoints(
 
   const points: Point[] = [];
   const centerList: number[] = [];
-
-  // Calculate offset to center the pyramid
-  // The apex is centered, so we need to offset each row
-  const pyramidCenterX = (baseWidth * halfWidth) / 2 + halfWidth;
 
   let cellIndex = 0;
 
@@ -224,7 +221,6 @@ export function generatePyramidGridPoints(
 
   for (let row = 0; row < height; row++) {
     const cellsInRow = getPyramidRowCellCount(row);
-    const rowOffsetX = (height - 1 - row) * halfWidth;
 
     for (let col = 0; col < cellsInRow; col++) {
       const cellIdx = getPyramidRowStartIndex(row) + col;
@@ -340,7 +336,8 @@ export function pixelToPyramid(
 
   // Calculate column
   const localX = x - rowOffsetX;
-  const col = Math.floor(localX / halfWidth);
+  const localY = y - (border + row) * triHeight;
+  const col = getTriangleColumnAtPixel(localX, localY, size, 0);
 
   const cellsInRow = getPyramidRowCellCount(row);
   if (col < 0 || col >= cellsInRow) {

@@ -1,0 +1,36 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "initial": {
+    "shown": false,
+    "stored": false,
+    "counts": [
+      1,
+      1
+    ],
+    "answer": ""
+  },
+  "restored": {
+    "shown": false,
+    "stored": false,
+    "counts": [
+      1,
+      1
+    ],
+    "answer": ""
+  },
+  "toggled": {
+    "shown": true,
+    "stored": true,
+    "counts": [
+      1,
+      1
+    ],
+    "answer": "7"
+  },
+  "errors": [],
+  "sha256": "ba7eb1a8fcbb6479d5ffbfdf8fb060c7f52972ceb8ba7d993732b291868b628c"
+}

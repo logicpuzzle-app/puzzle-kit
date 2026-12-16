@@ -3,29 +3,95 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/lib/core.d.ts",
+      "default": "./dist-lib/lib/core.js"
+    },
+    "./core": {
+      "types": "./dist-lib/lib/core.d.ts",
+      "default": "./dist-lib/lib/core.js"
+    },
+    "./compat": {
+      "types": "./dist-lib/lib/compat.d.ts",
+      "default": "./dist-lib/lib/compat.js"
+    },
+    "./runtime": {
+      "types": "./dist-lib/lib/runtime.d.ts",
+      "default": "./dist-lib/lib/runtime.js"
+    },
+    "./rule-kit": {
+      "types": "./dist-lib/lib/rule-kit.d.ts",
+      "default": "./dist-lib/lib/rule-kit.js"
+    },
+    "./react": {
+      "types": "./dist-lib/lib/react.d.ts",
+      "default": "./dist-lib/lib/react.js"
+    }
+  },
+  "files": [
+    "dist-lib/**/*.js",
+    "dist-lib/**/*.d.ts",
+    "dist-lib/**/*.d.ts.map",
+    "dist-lib/rule-kit/branchConditions.json",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/rule-kit.md",
+    "LICENSE",
+    "docs/library-usage.md",
+    "docs/embedded-example.md",
+    "docs/licenses/penpa-edit.txt"
+  ],
   "scripts": {
+    "check:solver-sourcemaps": "node scripts/check-solver-sourcemaps.mjs",
     "dev": "vite",
+    "rules:tapa": "node scripts/sync-rule-engine.mjs --tapa",
+    "rules:sync": "node scripts/sync-rule-engine.mjs",
+    "build:npgen-wasm": "node scripts/build-npgen-wasm.mjs",
     "build": "tsc -b && vite build",
+    "build:hosting": "npm run typecheck && npm run build:lib && node scripts/build-hosting.mjs",
+    "build:lib": "tsc -p tsconfig.lib.json",
+    "check:package": "node scripts/check-package.mjs",
+    "check:rule-kit": "node scripts/check-rule-library.mjs && tsc --noEmit --strict --allowJs --checkJs --types node --target ES2023 --module NodeNext scripts/check-rule-library.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "deploy": "npm run build && firebase deploy --only hosting"
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "deploy": "npm run build:hosting -- --deploy",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:report": "playwright show-report",
+    "test:issues": "playwright test e2e/editor-issues.spec.ts",
+    "typecheck": "tsc -b",
+    "qa:capture": "node scripts/qa-capture.mjs",
+    "qa:check": "node scripts/qa-check.mjs",
+    "qa:doctor": "node scripts/qa-doctor.mjs",
+    "dev:harness": "vite --config vite.qa.config.ts --host 127.0.0.1 --port 4175 --strictPort",
+    "qa:compare": "node scripts/qa-compare.mjs",
+    "typecheck:e2e": "tsc -p tsconfig.e2e.json",
+    "qa:production": "node scripts/qa-prune.mjs production && playwright test --config playwright.production.config.ts"
   },
   "dependencies": {
     "firebase": "^12.6.0",
     "i18next": "^25.6.3",
-    "lucide-react": "^0.555.0",
+    "lucide-react": "^0.556.0",
+    "lz-string": "^1.5.0",
     "pako": "^2.1.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-i18next": "^16.3.5",
+    "react-icons": "^5.5.0",
     "uuid": "^13.0.0",
     "zustand": "^5.0.8"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "1.62.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^24.10.1",
@@ -34,6 +100,7 @@
     "@types/react-dom": "^19.2.3",
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^5.1.1",
+    "@vitest/coverage-v8": "4.1.11",
     "autoprefixer": "^10.4.22",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",
@@ -44,7 +111,7 @@
     "tailwindcss": "^3.4.18",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
-    "vite": "^7.2.4",
-    "vitest": "^4.0.14"
+    "vite": "^7.2.7",
+    "vitest": "4.1.11"
   }
 }

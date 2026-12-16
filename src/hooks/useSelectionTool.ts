@@ -1,279 +1,121 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
-import { usePuzzleStore } from '../store/puzzleStore';
-import { findNearestCell, getCellId } from '../utils/gridUtils';
-import { findNearestCellInTopology } from '../utils/gridTopology';
+import { inputScopeChanged } from './inputScope';
+import { usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import { annotationScope, sameAnnotationScope, selectedAnnotations, selectableAnnotations, sameAnnotation } from '../utils/annotationSelection';
+import type { AnnotationSelection, AnnotationRef } from '../utils/annotationSelection';
 import type { Point } from '../types';
 
-// Selection rectangle interface
-export interface SelectionRect {
-  startX: number;
-  startY: number;
-  endX: number;
-  endY: number;
+export interface SelectionRect { startX: number; startY: number; endX: number; endY: number }
+interface PendingSelection {
+  start: Point;
+  scope: Omit<AnnotationSelection, 'refs'>;
+  previous: AnnotationRef[];
+  add: boolean;
 }
 
-interface UseSelectionToolOptions {
-  getMousePosition: (e: MouseEvent) => Point;
-}
-
-/**
- * Hook providing selection tool functionality
- */
-export function useSelectionTool({ getMousePosition }: UseSelectionToolOptions) {
-  const {
-    grid,
-    puzzle,
-    activeLayer,
-    toolSettings,
-    selectedElements,
-    setSelection,
-    clearSelection,
-    useTopology,
-    topology,
-  } = usePuzzleStore();
-
-  // Helper to find cell considering topology mode
-  const findCell = useCallback((point: Point): { row: number; col: number } | null => {
-    if (useTopology && topology) {
-      const topoCell = findNearestCellInTopology(topology, point);
-      if (topoCell) {
-        const match = topoCell.id.match(/^cell-(\d+)-(\d+)$/);
-        if (match) {
-          return { row: parseInt(match[1]), col: parseInt(match[2]) };
-        }
-      }
-      return null;
-    }
-    return findNearestCell(point, grid);
-  }, [grid, useTopology, topology]);
-
-  // Selection state
-  const [isSelecting, setIsSelecting] = useState(false);
+/** Point annotations retain record kinds and board scope through mouse/touch selection. */
+export function useSelectionTool({ getMousePosition }: { getMousePosition: (e: MouseEvent) => Point }) {
+  const store = usePuzzleStoreApi();
   const [selectionRect, setSelectionRect] = useState<SelectionRect | null>(null);
-  const selectionStartRef = useRef<Point | null>(null);
+  const pending = useRef<PendingSelection | null>(null);
+  const pointers = useRef(new Set<number>());
+  const captured = useRef<Element | null>(null);
+  const cancelled = useRef(false);
+  const cancelSelection = useCallback(() => { pending.current = null; setSelectionRect(null); }, []);
 
-  /**
-   * Find element at a given point
-   */
-  const findElementAtPoint = useCallback(
-    (point: Point): string | null => {
-      const cell = findCell(point);
-      if (!cell) return null;
-
-      const cellId = getCellId(cell.row, cell.col);
-      const layer = puzzle[activeLayer];
-
-      // Check surfaces
-      for (const surface of Object.values(layer.surfaces)) {
-        if (surface.cellId === cellId) {
-          return surface.id;
-        }
-      }
-
-      // Check numbers
-      for (const num of Object.values(layer.numbers)) {
-        if (num.cellId === cellId) {
-          return num.id;
-        }
-      }
-
-      // Check symbols
-      for (const sym of Object.values(layer.symbols)) {
-        if (sym.cellId === cellId) {
-          return sym.id;
-        }
-      }
-
-      return null;
-    },
-    [puzzle, activeLayer, findCell]
-  );
-
-  /**
-   * Find elements within a rectangle
-   */
-  const findElementsInRect = useCallback(
-    (rect: SelectionRect): string[] => {
-      const elements: string[] = [];
-      const layer = puzzle[activeLayer];
-
-      const minX = Math.min(rect.startX, rect.endX);
-      const maxX = Math.max(rect.startX, rect.endX);
-      const minY = Math.min(rect.startY, rect.endY);
-      const maxY = Math.max(rect.startY, rect.endY);
-
-      // Check all cells within the rectangle
-      for (let row = 0; row < grid.rows; row++) {
-        for (let col = 0; col < grid.cols; col++) {
-          let cellX: number;
-          let cellY: number;
-
-          if (useTopology && topology) {
-            // Get cell center from topology
-            const cellId = getCellId(row, col);
-            const topoCell = topology.cells.get(cellId);
-            if (!topoCell) continue;
-            cellX = topoCell.center.x;
-            cellY = topoCell.center.y;
-          } else {
-            // Standard grid calculation
-            cellX = grid.outerPadding + col * grid.cellSize + grid.cellSize / 2;
-            cellY = grid.outerPadding + row * grid.cellSize + grid.cellSize / 2;
-          }
-
-          if (cellX >= minX && cellX <= maxX && cellY >= minY && cellY <= maxY) {
-            const cellId = getCellId(row, col);
-
-            // Find elements at this cell
-            for (const surface of Object.values(layer.surfaces)) {
-              if (surface.cellId === cellId && !elements.includes(surface.id)) {
-                elements.push(surface.id);
-              }
-            }
-
-            for (const num of Object.values(layer.numbers)) {
-              if (num.cellId === cellId && !elements.includes(num.id)) {
-                elements.push(num.id);
-              }
-            }
-
-            for (const sym of Object.values(layer.symbols)) {
-              if (sym.cellId === cellId && !elements.includes(sym.id)) {
-                elements.push(sym.id);
-              }
-            }
-          }
-        }
-      }
-
-      return elements;
-    },
-    [grid, puzzle, activeLayer, useTopology, topology]
-  );
-
-  /**
-   * Handle select tool - click to select, drag to marquee select
-   */
-  const handleSelectTool = useCallback(
-    (point: Point, isShiftKey: boolean) => {
-      // Start selection
-      selectionStartRef.current = point;
-      setIsSelecting(true);
-      setSelectionRect({
-        startX: point.x,
-        startY: point.y,
-        endX: point.x,
-        endY: point.y,
-      });
-
-      // If not shift-clicking, check for click on element
-      if (!isShiftKey) {
-        const elementId = findElementAtPoint(point);
-        if (elementId) {
-          // Click on element - select it
-          setSelection([elementId]);
-        } else {
-          // Click on empty space - clear selection
-          clearSelection();
-        }
-      }
-    },
-    [findElementAtPoint, setSelection, clearSelection]
-  );
-
-  /**
-   * Handle select tool mouse move (update selection rect during drag)
-   */
-  const handleSelectMove = useCallback(
-    (point: Point) => {
-      if (!isSelecting || !selectionStartRef.current) return;
-
-      setSelectionRect({
-        startX: selectionStartRef.current.x,
-        startY: selectionStartRef.current.y,
-        endX: point.x,
-        endY: point.y,
-      });
-    },
-    [isSelecting]
-  );
-
-  /**
-   * Handle select tool mouse up (finalize selection)
-   */
-  const handleSelectEnd = useCallback(
-    (point: Point, isShiftKey: boolean) => {
-      if (!isSelecting || !selectionStartRef.current) {
-        setIsSelecting(false);
-        setSelectionRect(null);
-        return;
-      }
-
-      const startPoint = selectionStartRef.current;
-      const dx = Math.abs(point.x - startPoint.x);
-      const dy = Math.abs(point.y - startPoint.y);
-
-      // If dragged more than a threshold, do marquee selection
-      if (dx > 5 || dy > 5) {
-        const rect: SelectionRect = {
-          startX: startPoint.x,
-          startY: startPoint.y,
-          endX: point.x,
-          endY: point.y,
-        };
-        const elements = findElementsInRect(rect);
-
-        if (isShiftKey) {
-          // Add to existing selection
-          const newSelection = [...selectedElements];
-          for (const id of elements) {
-            if (!newSelection.includes(id)) {
-              newSelection.push(id);
-            }
-          }
-          setSelection(newSelection);
-        } else {
-          setSelection(elements);
-        }
-      }
-
-      setIsSelecting(false);
-      setSelectionRect(null);
-      selectionStartRef.current = null;
-    },
-    [isSelecting, findElementsInRect, selectedElements, setSelection]
-  );
-
-  // Update handleMouseMove to include selection handling
   useEffect(() => {
-    if (toolSettings.currentTool === 'select' && isSelecting) {
-      const handleGlobalMouseMove = (e: MouseEvent) => {
-        const point = getMousePosition(e);
-        handleSelectMove(point);
-      };
+    const release = () => {
+      const target = captured.current;
+      captured.current = null;
+      for (const id of pointers.current) if (target?.hasPointerCapture(id)) target.releasePointerCapture(id);
+      pointers.current.clear();
+      cancelled.current = false;
+      pending.current = null;
+    };
+    const clearStaleSelection = () => {
+      const current = store.getState();
+      if (current.annotationSelection && !sameAnnotationScope(current.annotationSelection, annotationScope(current))) {
+        current.clearAnnotationSelection();
+      }
+    };
+    clearStaleSelection();
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (!inputScopeChanged(state, previous) && state.showProblemLayer === previous.showProblemLayer &&
+        state.showAnswerLayer === previous.showAnswerLayer) return;
+      release();
+      setSelectionRect(null);
+      clearStaleSelection();
+    });
+    return () => { unsubscribe(); release(); };
+  }, [store]);
 
-      const handleGlobalMouseUp = (e: MouseEvent) => {
-        const point = getMousePosition(e);
-        handleSelectEnd(point, e.shiftKey);
-      };
-
-      window.addEventListener('mousemove', handleGlobalMouseMove);
-      window.addEventListener('mouseup', handleGlobalMouseUp);
-
-      return () => {
-        window.removeEventListener('mousemove', handleGlobalMouseMove);
-        window.removeEventListener('mouseup', handleGlobalMouseUp);
-      };
+  const handleSelectTool = useCallback((point: Point, add: boolean) => {
+    const current = store.getState(), scope = annotationScope(current);
+    if (!scope) return;
+    pending.current = { start: point, scope, previous: selectedAnnotations(current), add };
+    setSelectionRect({ startX: point.x, startY: point.y, endX: point.x, endY: point.y });
+  }, [store]);
+  const handleSelectMove = useCallback((point: Point) => {
+    const gesture = pending.current;
+    if (!gesture) return;
+    if (!sameAnnotationScope(gesture.scope, annotationScope(store.getState()))) { cancelSelection(); return; }
+    setSelectionRect({ startX: gesture.start.x, startY: gesture.start.y, endX: point.x, endY: point.y });
+  }, [store, cancelSelection]);
+  const handleSelectEnd = useCallback((point: Point) => {
+    const gesture = pending.current, current = store.getState();
+    cancelSelection();
+    if (!gesture || !sameAnnotationScope(gesture.scope, annotationScope(current))) return;
+    const candidates = selectableAnnotations(current);
+    let hits: AnnotationRef[] = [];
+    if (Math.hypot(point.x - gesture.start.x, point.y - gesture.start.y) * current.canvas.zoom > 5) {
+      const minX = Math.min(point.x, gesture.start.x), maxX = Math.max(point.x, gesture.start.x);
+      const minY = Math.min(point.y, gesture.start.y), maxY = Math.max(point.y, gesture.start.y);
+      hits = candidates.filter(a => a.position.x >= minX && a.position.x <= maxX && a.position.y >= minY && a.position.y <= maxY);
+    } else {
+      const distances = candidates.map(a => ({ ...a, distance: Math.hypot(a.position.x - point.x, a.position.y - point.y) }));
+      const distance = Math.min(...distances.map(a => a.distance));
+      if (distance <= current.grid.cellSize * 0.55) {
+        const closest = distances.filter(a => Math.abs(a.distance - distance) < 1e-7);
+        const position = closest[0]?.position;
+        // Different equidistant targets are ambiguous; same-position notes can be selected together.
+        if (position && closest.every(a => Math.hypot(a.position.x - position.x, a.position.y - position.y) < 1e-7)) hits = closest;
+      }
     }
-  }, [toolSettings.currentTool, isSelecting, getMousePosition, handleSelectMove, handleSelectEnd]);
+    current.setAnnotationSelection(gesture.add ? [...gesture.previous, ...hits.filter(a => !gesture.previous.some(b => sameAnnotation(a, b)))] : hits);
+  }, [store, cancelSelection]);
 
-  return {
-    isSelecting,
-    selectionRect,
-    handleSelectTool,
-    handleSelectMove,
-    handleSelectEnd,
-    findElementAtPoint,
-    findElementsInRect,
-  };
+  const handleSelectionPointerDown = useCallback((e: React.PointerEvent) => {
+    e.preventDefault();
+    pointers.current.add(e.pointerId);
+    captured.current = e.currentTarget;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (pointers.current.size > 1) { cancelled.current = true; cancelSelection(); return; }
+    cancelled.current = false;
+    if (e.button === 0) handleSelectTool(getMousePosition(e as unknown as MouseEvent), e.shiftKey || e.ctrlKey || e.metaKey);
+  }, [getMousePosition, handleSelectTool, cancelSelection]);
+  const handleSelectionPointerMove = useCallback((e: React.PointerEvent) => {
+    if (pointers.current.has(e.pointerId) && !cancelled.current) handleSelectMove(getMousePosition(e as unknown as MouseEvent));
+  }, [handleSelectMove, getMousePosition]);
+  const handleSelectionPointerUp = useCallback((e: React.PointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    if (e.type === 'pointercancel') { cancelled.current = true; cancelSelection(); }
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    pointers.current.delete(e.pointerId);
+    if (!pointers.current.size) {
+      if (!cancelled.current) handleSelectEnd(getMousePosition(e as unknown as MouseEvent));
+      cancelled.current = false;
+    }
+  }, [cancelSelection, handleSelectEnd, getMousePosition]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && store.getState().toolSettings.currentTool === 'select') {
+        cancelSelection(); store.getState().clearAnnotationSelection();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [store, cancelSelection]);
+
+  return { isSelecting: selectionRect !== null, selectionRect, handleSelectTool,
+    handleSelectionPointerDown, handleSelectionPointerMove, handleSelectionPointerUp };
 }

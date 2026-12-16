@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import { DEFAULT_COLORS } from '../../types';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 
 // Penpa-compatible color palette
 const SURFACE_COLORS = [

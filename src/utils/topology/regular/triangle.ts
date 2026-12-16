@@ -11,6 +11,7 @@ import type { GridConfig, Point } from '../../../types';
 import type { GridTopology, CellDefinition } from '../types';
 import { buildTopologyFromCells } from '../builder';
 import { TRI_HEIGHT_FACTOR, isUpwardTriangle } from '../helpers';
+import { triangleColumns } from '../../triangleLayout';
 
 /**
  * Convert a triangular GridConfig to GridTopology.
@@ -21,19 +22,25 @@ import { TRI_HEIGHT_FACTOR, isUpwardTriangle } from '../helpers';
 export function triangularGridToTopology(config: GridConfig): GridTopology {
   const {
     rows,
-    cols,
     cellSize,
     outerPadding,
     marginTop = 0,
     marginBottom = 0,
     marginLeft = 0,
     marginRight = 0,
+    // Support both legacy disabledCells and new voidCells/outboardCells
     disabledCells = [],
+    voidCells = [],
+    outboardCells = [],
   } = config;
 
   const totalRows = rows + marginTop + marginBottom;
-  const totalCols = cols + marginLeft + marginRight;
-  const disabledSet = new Set(disabledCells);
+  const columns = triangleColumns(config, 'cell');
+  const totalCols = columns + marginLeft + marginRight;
+
+  // Merge legacy disabledCells into voidCells for backwards compatibility
+  const voidSet = new Set([...voidCells, ...disabledCells]);
+  const outboardSet = new Set(outboardCells);
 
   // Triangle geometry
   const triWidth = cellSize;
@@ -45,9 +52,11 @@ export function triangularGridToTopology(config: GridConfig): GridTopology {
   for (let row = 0; row < totalRows; row++) {
     for (let col = 0; col < totalCols; col++) {
       const cellId = `cell-${row}-${col}`;
-      if (disabledSet.has(cellId)) continue;
 
-      const isUpward = isUpwardTriangle(row, col);
+      // Void cells are completely skipped (no topology)
+      if (voidSet.has(cellId)) continue;
+
+      const isUpward = isUpwardTriangle(row + (config.trianglePhase ?? 0), col);
 
       // Calculate center position
       const centerX = outerPadding + col * halfWidth + halfWidth;
@@ -73,7 +82,24 @@ export function triangularGridToTopology(config: GridConfig): GridTopology {
         ];
       }
 
-      cellDefs.push({ id: cellId, vertices, row, col });
+      // Determine if this cell is outboard:
+      // 1. Margin area cells are always outboard
+      // 2. Cells in outboardCells array are outboard
+      const isInMargin =
+        row < marginTop ||
+        row >= marginTop + rows ||
+        col < marginLeft ||
+        col >= marginLeft + columns;
+      const isOutboard = isInMargin || outboardSet.has(cellId);
+
+      cellDefs.push({
+        id: cellId,
+        vertices,
+        row,
+        col,
+        index: [row, col],
+        outboard: isOutboard || undefined,
+      });
     }
   }
 

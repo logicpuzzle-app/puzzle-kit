@@ -1,0 +1,135 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-loop-areas",
+      "recordId": "rule-9913",
+      "name": "輪が通らない領域",
+      "enName": "Areas outside the path",
+      "source": "elements",
+      "ja": ["タテヨコに隣り合うマスの中心を線でつないで、１つの輪っかを作ります。", "斜線のマスは盤面の外とします。数字や「？」のあるマスに線を通してはいけません。", "線が通らないマスをタテヨコにたどってつながる領域には、数字か「？」が１つずつ入ります。数字はその領域のマス数を表し、「？」の領域のマス数は自由です。"],
+      "en": ["Join the centers of orthogonally adjacent cells to form a single loop.", "Slashed cells are outside the board. Do not draw lines through a number or question mark.", "Each orthogonally connected region of unvisited cells contains one number or question mark. Numbers give the size of their region. A question mark allows any size."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "タテヨコに隣り合うマスの中心を線でつないで、１つの輪っかを作ります。",
+          "en": "Join the centers of orthogonally adjacent cells to form a single loop."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/2", "/tools/0", "/tools/1", "/rules/0"],
+          "ja": "斜線のマスは盤面の外とします。数字や「？」のあるマスに線を通してはいけません。",
+          "en": "Slashed cells are outside the board. Do not draw lines through a number or question mark."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "線が通らないマスをタテヨコにたどってつながる領域には、数字か「？」が１つずつ入ります。数字はその領域のマス数を表し、「？」の領域のマス数は自由です。",
+          "en": "Each orthogonally connected region of unvisited cells contains one number or question mark. Numbers give the size of their region. A question mark allows any size."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "cellLoop",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "number",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "question",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/2",
+          "value": "unused",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "islands",
+            "target": "unvisited"
+          },
+          "numbers": [2, 3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["cellLoop"],
+        "tools": ["number", "question", "unused"],
+        "rules": [
+          {
+            "type": "islands",
+            "target": "unvisited"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["number", "question", "unused"]
+      },
+      "player": {
+        "layers": ["line"]
+      },
+      "solver": {
+        "genre": "example-loop-areas",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "line"
+          },
+          {
+            "type": "action",
+            "action": "cellLoop"
+          },
+          {
+            "type": "tool",
+            "tool": "number"
+          },
+          {
+            "type": "tool",
+            "tool": "question"
+          },
+          {
+            "type": "tool",
+            "tool": "unused"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "islands",
+              "target": "unvisited"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/4", "/constraints/2", "/constraints/3", "/constraints/5"],
+          ["/constraints/2", "/constraints/3", "/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/4", "/constraints/2", "/constraints/3", "/constraints/5"],
+          ["/constraints/2", "/constraints/3", "/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [null, null, "question", null, null, "unused"]
+      }
+    }
+  ]
+}

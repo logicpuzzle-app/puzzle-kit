@@ -1,0 +1,340 @@
+.rule-db:not([hidden]), .rule-workspace {
+  @apply flex min-h-0 flex-col bg-office-bg text-sm text-office-text;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.rule-workspace > .h-screen { @apply min-h-0 flex-1; height: auto; }
+.rule-workspace-bar, .rule-db-bar {
+  @apply flex flex-wrap items-center gap-3 border-b border-office-border bg-white px-5 py-3;
+}
+.rule-workspace-bar { @apply gap-2 py-1.5; }
+.rule-workspace-bar button, .rule-buttons button, .rule-home, .rule-external {
+  @apply inline-flex items-center gap-1.5;
+  min-height: 32px;
+}
+.rule-db :is(button, a, summary):focus-visible, .rule-workspace-bar button:focus-visible {
+  outline: 2px solid #106ebe;
+  outline-offset: -2px;
+}
+.rule-db button:disabled, .rule-workspace-bar button:disabled { @apply cursor-wait opacity-50; }
+.rule-home, .rule-external, .rule-count button, .rule-selection button {
+  @apply text-office-accent-hover hover:underline;
+}
+.rule-home { @apply font-semibold; }
+.rule-db-bar h1 { @apply border-l border-office-border pl-3 text-lg font-semibold; }
+.rule-buttons { @apply flex flex-wrap items-center gap-2; }
+.rule-db-bar .rule-buttons { @apply ml-auto; }
+.rule-db-status {
+  @apply flex flex-wrap items-center gap-x-4 border-b border-office-border px-5 py-1.5 text-xs text-office-text-secondary;
+  overflow-wrap: anywhere;
+}
+.rule-db-error { @apply border-b border-orange-300 bg-orange-50 px-5 py-2 text-orange-950; }
+.rule-catalog {
+  @apply grid min-h-0 flex-1 bg-white;
+  grid-template-columns: clamp(274px, 23vw, 356px) minmax(0, 1fr);
+}
+.rule-index, #rule-index-body { @apply flex min-h-0 flex-1 flex-col; }
+.rule-index { @apply border-r border-office-border; }
+.rule-index-toggle { display: none; }
+.rule-filters { @apply flex flex-col gap-2 border-b border-office-border px-4 pb-2 pt-4; }
+.rule-filters svg { @apply absolute left-2.5 top-2.5 text-office-text-secondary; }
+.rule-filters input { @apply w-full pl-8; min-height: 36px; }
+.rule-filters select { min-height: 34px; }
+.rule-count {
+  @apply flex min-h-5 items-center justify-between text-xs text-office-text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+.rule-results { @apply min-h-0 flex-1 overflow-y-auto; }
+.rule-results li { @apply border-b border-office-bg; }
+.rule-results button {
+  @apply grid w-full items-center gap-x-2 gap-y-1 border-l-[3px] border-transparent px-3 py-2.5 text-left hover:bg-office-bg;
+  grid-template-columns: minmax(0, 1fr) auto;
+  overflow-wrap: anywhere;
+}
+.rule-results [aria-current] { @apply border-office-accent bg-sky-50 font-semibold hover:bg-sky-50; }
+.rule-results small { @apply text-xs text-office-accent-hover; }
+.rule-results code { @apply col-span-full text-xs font-normal text-office-text-secondary; }
+.rule-empty { @apply m-auto flex flex-col items-center gap-3 p-5; }
+.rule-detail {
+  @apply min-h-0 overflow-y-auto;
+  overflow-wrap: anywhere;
+}
+.rule-heading-row {
+  @apply flex flex-wrap items-center justify-between gap-3 border-b border-office-border px-6 py-4;
+}
+.rule-heading-row h2 { @apply text-xl font-semibold; }
+.rule-meta { @apply mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-office-text-secondary; }
+.rule-meta code:first-child { @apply text-office-accent-hover; }
+.rule-detail-columns, .rule-detail-single {
+  @apply mx-auto grid max-w-screen-2xl items-start gap-6 px-6 pb-10 pt-5;
+}
+.rule-detail-columns { grid-template-columns: minmax(0, 1.22fr) minmax(330px, 1fr); }
+.rule-detail-single { @apply mx-0 max-w-4xl; }
+.rule-detail-columns > div { min-width: 0; }
+.rule-detail-columns > div:last-child { @apply border-l border-office-border pl-6; }
+.rule-selection {
+  @apply sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 bg-sky-50 px-6 py-2 text-xs;
+}
+.rule-section + .rule-section { @apply mt-6; }
+.rule-section h3 {
+  @apply border-b border-office-border pb-2 text-base font-semibold;
+}
+.rule-section h4 { @apply flex flex-wrap items-baseline gap-x-3 py-2 font-semibold; }
+.rule-section h4 span { @apply flex-1 text-xs font-normal leading-relaxed text-office-text-secondary; }
+.rule-note { @apply my-3 text-office-text-secondary; }
+.rule-lines { @apply mt-2 list-decimal pl-6; }
+.rule-lines li::marker {
+  @apply text-xs font-semibold text-office-text-secondary;
+  font-variant-numeric: tabular-nums;
+}
+.rule-lines .is-numbered { @apply -ml-6 list-none; }
+.rule-lines li > * {
+  @apply block w-full px-1.5 py-1 text-left;
+  line-height: 1.82;
+  white-space: pre-line;
+}
+.rule-provenance { @apply mt-5 text-xs leading-relaxed text-office-text-secondary; }
+.rule-provenance summary { @apply py-1; }
+.rule-db summary { cursor: pointer; }
+.rule-db summary:hover { @apply text-office-accent-hover; }
+.rule-scope { @apply border-b border-office-border pb-1; }
+.rule-scope li { @apply pb-2; }
+.rule-scope li > :first-child { @apply inline-block w-full px-1.5 py-0.5 text-left; }
+.rule-scope li small, .rule-element small { @apply ml-2 text-office-text-secondary; }
+.rule-scope details { @apply px-1.5 text-xs leading-relaxed text-office-text-secondary; }
+.rule-scope code { @apply block text-office-accent-hover; }
+.rule-element {
+  @apply grid w-full items-baseline gap-2 border-b border-office-bg px-1.5 py-2 text-left text-xs;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.rule-element > span { @apply text-office-text-secondary; }
+.rule-element code { @apply leading-relaxed; }
+.rule-detail [data-refs], .rule-element { @apply hover:bg-sky-50; }
+.rule-detail .is-linked { @apply bg-sky-100 text-sky-950; box-shadow: inset 3px 0 #0078d4; }
+.rule-detail [aria-pressed="true"] { @apply bg-sky-200; }
+.rule-targets { @apply my-3 grid gap-x-4 gap-y-2; grid-template-columns: auto minmax(0, 1fr); }
+.rule-targets dt { @apply text-office-text-secondary; }
+.rule-targets dd { @apply font-mono text-[13px]; }
+.rule-external { @apply mr-1; }
+
+@media (max-width: 1079px) {
+  .rule-detail-columns { grid-template-columns: minmax(0, 1fr); }
+  .rule-detail-columns > div:last-child { @apply border-0 pl-0; }
+}
+
+@media (max-width: 760px) {
+  .rule-db-bar { @apply gap-2 px-3 py-2; }
+  .rule-db-bar h1 { @apply pl-2 text-base; }
+  .rule-home span { @apply sr-only; }
+  .rule-db-bar button { @apply px-2 text-xs; }
+  .rule-db-status { @apply gap-x-2 px-3; }
+  .rule-catalog { @apply flex flex-col; }
+  .rule-index { @apply flex-none border-b border-r-0 border-office-border; }
+  .rule-index-toggle { @apply flex w-full items-center gap-2 px-3 py-2.5 text-left; }
+  .rule-index-toggle span { @apply ml-auto text-xs text-office-text-secondary; }
+  .rule-index.expanded .rule-index-toggle svg:last-child { transform: rotate(180deg); }
+  .rule-index:not(.expanded) #rule-index-body { display: none; }
+  .rule-index.expanded { @apply min-h-0 flex-1; }
+  .rule-index.expanded + * { display: none; }
+  .rule-filters { @apply px-3 pt-1; }
+  .rule-filters input, .rule-filters select { font-size: 16px; }
+  .rule-detail { @apply flex-1; }
+  .rule-heading-row, .rule-detail-columns, .rule-detail-single { @apply px-4 pt-3; }
+  .rule-selection, .rule-workspace-bar { @apply px-3; }
+  .rule-workspace-bar button { @apply px-2 text-xs; }
+}
+
+.rule-change-summary {
+  @apply border-b border-office-border bg-amber-50/60 px-6 py-2 text-xs text-amber-950;
+}
+.rule-change-summary summary { @apply cursor-pointer font-semibold; }
+.rule-change-summary summary span { @apply ml-2 font-normal; }
+.rule-change {
+  @apply grid min-w-0 gap-x-6 gap-y-1 py-3 text-office-text;
+  grid-template-columns: minmax(155px, 1fr) minmax(260px, 2.3fr) minmax(110px, 1fr);
+}
+.rule-change > span { @apply text-xs leading-relaxed text-office-text-secondary; }
+.rule-report code, .rule-change code { @apply mt-1 block text-xs text-office-text-secondary; }
+.rule-report { @apply min-h-0 flex-1 overflow-y-auto bg-white; overflow-wrap: anywhere; }
+.rule-report > div { @apply mx-auto max-w-screen-xl px-6 py-5; }
+.rule-report h2 { @apply text-xl font-semibold; }
+.rule-report h3 { @apply mt-6 border-b border-office-border bg-office-bg px-3 py-2 font-semibold; }
+.rule-report h2 + p { @apply mt-2 text-office-text-secondary; }
+.rule-report li { @apply grid gap-x-6 border-b border-office-border px-3; grid-template-columns: 18% 1fr; }
+.rule-report li > div:first-child { @apply py-3; }
+.rule-report button { @apply text-left font-semibold text-office-accent-hover hover:underline; }
+@media (max-width: 960px) {
+  .rule-change { grid-template-columns: minmax(0, 1fr); }
+  .rule-report li { grid-template-columns: 26% minmax(0, 1fr); }
+  .rule-report > div, .rule-change-summary { @apply px-4; }
+}
+@media (max-width: 540px) {
+  .rule-db-bar .rule-buttons { @apply mr-auto ml-0 gap-1; }
+  .rule-db-bar button { @apply px-1.5; }
+  .rule-report li { @apply block; }
+  .rule-report li > div:first-child { @apply flex flex-wrap items-baseline justify-between gap-x-3 pb-0; }
+  .rule-report .rule-change { @apply pt-1; }
+}
+
+@media (max-width: 760px) {
+  .rule-app-menu { @apply h-auto min-h-7 flex-wrap; }
+  .rule-app-menu > div:first-child { display: none; }
+  .rule-app-menu > div > button { @apply whitespace-nowrap px-1.5 text-xs; }
+}
+
+.rule-tool-links { @apply border-b border-office-border py-2 text-xs; }
+.rule-tool-links summary { @apply cursor-pointer py-1 font-semibold text-office-accent-hover; }
+.rule-tool-links dl > div { @apply grid grid-cols-2 gap-2 border-t border-office-bg py-2; }
+.rule-tool-links code { @apply mt-1 block text-office-text-secondary; }
+.rule-tool-links strong { @apply text-amber-900; }
+
+.rule-builtin {
+  @apply flex flex-wrap items-center gap-3 border-b border-office-border px-6 py-2;
+}
+.rule-builtin > span { @apply text-xs text-office-text-secondary; }
+.rule-program { background: #faf9f5; }
+.program-name { overflow-wrap: anywhere; }
+.program-layout { display: flex; flex: 1; min-height: 0; }
+.program-board { width: 100%; min-width: 0; flex: 1; border: 0; }
+.program-pager { @apply ml-auto flex flex-wrap items-center gap-1; }
+.program-pager input { width: 4.75rem; }
+.program-pager button[aria-pressed="true"], .rule-program .rule-workspace-bar > button[aria-pressed="true"] {
+  @apply border-office-accent text-office-accent;
+  background: #eaf3fc;
+}
+.program-status { @apply bg-white px-4 py-1 text-xs text-office-text-secondary; }
+.program-editor {
+  @apply flex min-h-0 flex-col border-r border-office-border bg-white;
+  width: min(400px, 38vw);
+  overflow-wrap: anywhere;
+}
+.program-editor-head, .program-editor footer { @apply border-office-border px-4 py-2; }
+.program-editor-head { @apply flex items-center justify-between border-b; }
+.program-editor h2, .program-editor h3, .program-editor summary { @apply font-semibold; }
+.program-editor footer { @apply border-t; }
+.program-editor footer p { @apply mb-2 text-xs; }
+.program-scroll { @apply flex-1 overflow-y-auto px-4 py-3; }
+.program-editor fieldset { min-width: 0; }
+.program-editor fieldset[disabled] { opacity: .6; }
+.program-editor :is(input, select) { min-height: 32px; width: 100%; }
+.program-editor label { @apply mb-2 flex flex-col gap-1 text-xs; }
+.program-editor :is(input, select, button) { @apply text-sm; }
+.condition-form, .program-join { @apply my-3 border-l-2 border-office-accent pl-3; }
+.condition-range { @apply grid grid-cols-2 gap-2; }
+.condition-form button { @apply inline-flex items-center gap-1; }
+.program-section { @apply my-3 border-t border-office-border pt-3; }
+.program-section summary { cursor: pointer; }
+.program-section ol { @apply mt-2 list-decimal pl-5 leading-relaxed; }
+.program-section li + li { @apply mt-1; }
+.program-members { @apply mt-2; }
+.program-members li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  @apply items-center gap-2 text-xs;
+}
+.program-members span, .program-members small { @apply block text-office-text-secondary; }
+.program-members button { @apply rounded p-1 hover:bg-office-bg; }
+.program-editor textarea { @apply my-2 w-full rounded border border-office-border p-2 font-mono text-xs; }
+.program-editor button:disabled { @apply cursor-default opacity-50; }
+
+@media (max-width: 850px) {
+  .program-editor { width: 100%; border-right: 0; }
+  .program-editor + .program-board { display: none; }
+  .program-pager { width: 100%; margin-left: 0; }
+  .program-pager > button { padding-inline: 7px; }
+}
+
+.rule-board-tools { @apply flex flex-wrap items-center justify-center gap-1.5 text-xs; }
+.rule-board-tools button { @apply inline-flex min-h-8 items-center gap-1 px-2; }
+.rule-board-tools button:disabled { @apply cursor-not-allowed bg-office-ribbon opacity-50; }
+.rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
+.rule-board-tools span { @apply px-1 text-office-text-secondary; }
+.rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
+.rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
+.manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
+.manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
+/* Short canvases need space for the board even while the guide is open. */
+@media (max-height: 700px) {
+  .rule-canvas-workspace .manual-review { max-height: 22dvh; }
+  .rule-canvas-workspace .manual-review summary { @apply sticky top-0 bg-white py-1; }
+  .rule-canvas-workspace .manual-review ol { @apply py-1; }
+  .rule-canvas-workspace .rule-player-actions { @apply gap-1; }
+  .rule-canvas-workspace .rule-player-actions button { @apply min-h-7 px-1.5 py-0.5 text-xs; }
+  .rule-canvas-workspace .rule-board-tools { @apply gap-1; }
+  .rule-canvas-workspace .rule-board-tools button { @apply min-h-7 px-1.5; }
+  .rule-canvas-workspace .rule-board-tools [role="status"] { text-align: center; }
+  .rule-canvas-workspace .rule-app-menu + div:empty { display: none; }
+  .rule-canvas-workspace .rule-workspace-bar { @apply gap-1 py-1; }
+  .rule-canvas-workspace .rule-workspace-bar strong { overflow-wrap: anywhere; }
+}
+@media (min-width: 660px) and (max-height: 540px) {
+  .rule-canvas-workspace:has(> .manual-review[open]) {
+    display: grid;
+    grid-template: auto minmax(0,1fr) / minmax(14rem,34%) minmax(0,1fr);
+  }
+  .rule-canvas-workspace:has(> .manual-review[open]) > .rule-workspace-bar { grid-column: 1 / -1; }
+  .rule-canvas-workspace > .manual-review[open] { max-height: none; @apply border-r; }
+}
+.manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }
+.manual-review p { @apply px-4 text-xs text-office-text-secondary; }
+.manual-review ol { @apply mx-auto max-w-5xl list-decimal py-3 pl-8 pr-4; }
+.manual-review label { @apply flex cursor-pointer items-baseline gap-2 py-1; }
+.manual-tools { @apply flex flex-wrap items-center gap-1; }
+.manual-tools button { @apply text-xs; min-height: 32px; }
+.manual-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
+@media (max-width: 640px) {
+  .manual-tools { @apply flex-nowrap overflow-x-auto; }
+  .manual-tools button { @apply shrink-0; }
+}
+
+/* Branches follow the rule itself. Their IDs are deliberately outside the board. */
+.rule-variants { @apply border-b border-office-border px-6 py-1; }
+.variant-head { @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-xs; }
+.variant-head button, .variant-up { @apply inline-flex items-center gap-1.5 py-1.5 text-office-accent-hover hover:underline; }
+.variant-head button:first-child { @apply text-sm font-semibold; }
+.variant-head small { @apply bg-amber-50 px-1.5 py-0.5 text-xs text-amber-950; }
+.variant-body { @apply py-2; }
+.variant-body > .rule-buttons { @apply gap-1.5; }
+.variant-body > .rule-buttons input { @apply min-w-0 max-w-52; }
+.variant-grid { @apply mt-3 grid gap-4 border-t border-office-border pt-3; grid-template-columns:minmax(0,35fr) minmax(0,65fr); }
+.variant-grid > * { min-width:0 }
+.variant-nodes { @apply overflow-auto border-r border-office-border pr-3 text-sm; max-height:min(420px,54vh); }
+.variant-nodes ul ul { @apply ml-3 border-l border-office-border pl-1; }
+.variant-nodes li > div { display:grid; grid-template-columns:25px minmax(0,1fr); }
+.variant-nodes button { @apply flex min-w-0 items-center gap-2 rounded-sm px-1.5 py-1 text-left hover:bg-sky-50; }
+.variant-nodes button svg { flex-shrink:0; }
+.variant-nodes button[aria-current] { @apply bg-sky-100 font-semibold text-sky-950; }
+.variant-label small { @apply ml-auto text-xs font-normal text-office-text-secondary; }
+.variant-preview { @apply text-sm; }
+.variant-preview h3 { @apply text-base font-semibold; }
+.variant-preview p { @apply mt-1 whitespace-pre-line leading-relaxed; }
+.variant-preview .rule-buttons { @apply mt-3; }
+.variant-preview .rule-buttons select { @apply max-w-full; }
+.variant-form { @apply grid gap-3; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.variant-form label { @apply flex min-w-0 flex-col gap-1 text-xs text-office-text-secondary; }
+.variant-form .variant-notes, .variant-form .rule-buttons, .variant-form p { grid-column:1/-1; }
+.variant-form :is(input,select,textarea) { width:100%; min-width:0; }
+.variant-form textarea { @apply rounded-sm border border-office-border bg-white p-2 text-sm leading-relaxed text-office-text; }
+@media(max-width:1000px) {
+  .rule-variants { @apply px-4; }
+  .variant-grid, .variant-form { grid-template-columns: minmax(0,1fr); }
+  .variant-body > .rule-buttons input { @apply max-w-full; }
+  .variant-nodes { @apply border-b border-r-0 pb-2 pr-0; max-height:34vh; }
+  .variant-nodes li > div { grid-template-columns:34px minmax(0,1fr); }
+  .variant-nodes button { min-height:36px; }
+}
+.variant-clauses { @apply list-decimal pl-5 text-sm leading-relaxed; }
+.variant-clauses li { @apply mt-1; }
+.variant-clauses li::marker { @apply text-office-text-secondary; }
+
+.rule-gap-tabs { @apply flex flex-wrap gap-2 py-4; }
+.rule-gap-tabs button { @apply rounded border border-office-border bg-white px-3 py-1.5; }
+.rule-gap-tabs button[aria-pressed="true"] { @apply border-office-accent bg-office-accent text-white; }
+.rule-gap-tabs span { @apply ml-1 text-xs tabular-nums; }
+.rule-gap-search { @apply flex flex-wrap items-center gap-3 text-office-text-secondary; }
+.rule-gap-search input { @apply min-w-0 rounded border border-office-border bg-white px-3 py-2 text-office-text; width: min(100%, 30rem); }
+.rule-gap-details { @apply flex min-w-0 flex-wrap items-center justify-between gap-1 py-2 text-sm; }
+.rule-gap-details span { @apply text-xs text-office-text-secondary; }
+.rule-gap-details code { @apply mr-2 max-w-full text-office-text; }
+.rule-gap-more { @apply my-4 px-3 py-2; }

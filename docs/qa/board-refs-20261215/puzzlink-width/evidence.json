@@ -1,0 +1,29 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "puzzlink-width",
+  "before": {
+    "commit": "c9b2402cb45a611ea67e3619ccfb5a809902a8e8",
+    "observed": [
+      "1",
+      "2",
+      "3",
+      "4"
+    ],
+    "sha256": "1d22d703a2dc22433bd65e199e99525796e3af886edb4bc0943794d76e327867"
+  },
+  "after": {
+    "commit": "128c03382138e27aab47300fbe9815d80ac14a49",
+    "observed": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "2"
+    ],
+    "sha256": "1e710e8f1330f0213cbd4647bc9080335c684087d3404680bd6310df3b895eff"
+  }
+}
