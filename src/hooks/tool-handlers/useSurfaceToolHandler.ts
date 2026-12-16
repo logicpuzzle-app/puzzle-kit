@@ -130,64 +130,28 @@ export function useSurfaceToolHandler() {
       // Determine which color to use
       const colorToUse = isRightClick ? toolSettings.secondaryColor : toolSettings.color;
 
-      // Check if surface already exists with the same color
+      // Old files omit displayMode for ordinary fills.
       const existingSurface = Object.values(vertexMode ? layerData.vertexSurfaces ?? {} : layerData.surfaces).find(
         (s) => ('vertexId' in s ? vertexTopology && resolveSurfaceVertex(s, vertexTopology) : s.cellId) === cellId
       );
-      const hasSameColorSurface = existingSurface && existingSurface.color === colorToUse;
+      const matches = existingSurface && existingSurface.color === colorToUse &&
+        (existingSurface.displayMode ?? 'fill') === displayMode;
 
-      // Determine fill mode on first cell of drag
-      const isFirstCell = surfaceFillModeRef.current === null;
-      if (isFirstCell) {
-        if (isShiftKey) {
-          // Shift always means erase
-          surfaceFillModeRef.current = 'erase';
-        } else if (hasSameColorSurface) {
-          // First cell has same color surface -> erase mode
-          surfaceFillModeRef.current = 'erase';
-        } else {
-          // First cell is empty or has different color -> fill mode
-          surfaceFillModeRef.current = 'fill';
-        }
-
-      }
-
-      if (!vertexMode && toolSettings.inputConstraint === 'noAdjacent' &&
+      // The first target fixes the operation for the entire drag. A different
+      // kind of mark must survive an erase pass, even if the color is equal.
+      surfaceFillModeRef.current ??= isShiftKey || matches ? 'erase' : 'fill';
+      if (!vertexMode && !isDotTool && toolSettings.inputConstraint === 'noAdjacent' &&
           surfaceFillModeRef.current === 'fill' && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
-      // Apply action based on current fill mode
       if (surfaceFillModeRef.current === 'erase') {
-        // Erase mode: only remove surfaces
-        if (existingSurface) {
-          if (isShiftKey || existingSurface.color === colorToUse) {
-            removeCurrentSurface(existingSurface.id);
-          }
-        }
-      } else {
-        // Fill mode: add or replace surfaces
-        if (existingSurface) {
-          if (existingSurface.color !== colorToUse || existingSurface.displayMode !== displayMode) {
-            // Different color or display mode: replace
-            removeCurrentSurface(existingSurface.id);
-            addCurrentSurface({
-              cellId,
-              color: colorToUse,
-              layer: dataLayer,
-              displayMode,
-            });
-          }
-          // Same color and display mode: do nothing (already filled)
-        } else {
-          // No existing surface: add new one
-          addCurrentSurface({
-            cellId,
-            color: colorToUse,
-            layer: dataLayer,
-            displayMode,
-          });
-        }
+        if (existingSurface && (isShiftKey || matches)) removeCurrentSurface(existingSurface.id);
+        return;
       }
+      if (matches) return;
+      // A fixed cell can reject a new mark. Keep the old one in that case.
+      const added = addCurrentSurface({ cellId, color: colorToUse, layer: dataLayer, displayMode });
+      if (added && existingSurface) removeCurrentSurface(existingSurface.id);
     },
     [
       addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings,

@@ -68,3 +68,75 @@ it('requires the requested topology and both endpoints to check adjacency', () =
   cells.delete(second.id);
   expect(areCellsAdjacent(first.id, second.id, true, { ...topology!, cells }, grid)).toBe(false);
 });
+
+it.each(['cell', 'vertex'] as const)('replaces fill and dot with identical colors on the same %s, as one stroke', target => {
+  const { store, result, first } = setup();
+  const vertex = store.getState().topology!.vertices.get(first.boundaryVertices[0])!;
+  const point = target === 'cell' ? first.center : vertex.position;
+  const marks = () => {
+    const { answer } = store.getState().puzzle;
+    return Object.values(target === 'cell' ? answer.surfaces : answer.vertexSurfaces ?? {});
+  };
+  act(() => {
+    const s = store.getState();
+    s.setToolSettings({ inputConstraint: 'none', surfaceTarget: target });
+    // Old saves omit displayMode for ordinary filled surfaces.
+    if (target === 'cell') s.addSurface({ cellId: first.id, layer: 'answer', color: '#000000' });
+    else s.addVertexSurface({ vertexId: vertex.id, layer: 'answer', color: '#000000' });
+  });
+  const initial = marks();
+  const stroke = (dot: boolean, shift = false) => {
+    act(() => store.getState().setTool(dot ? 'surface-dot' : 'surface-fill', 'surface'));
+    act(() => {
+      result.current.resetSurfaceFillModes();
+      store.getState().startHistoryGroup();
+      result.current.handleSurfaceTool(point, false, shift);
+      store.getState().endHistoryGroup();
+    });
+  };
+  stroke(true);
+  expect(marks()).toMatchObject([{ displayMode: 'dot', color: '#000000' }]);
+  const dot = marks();
+  act(() => store.getState().undo());
+  expect(marks()).toEqual(initial);
+  act(() => store.getState().redo());
+  expect(marks()).toEqual(dot);
+  stroke(false);
+  expect(marks()).toMatchObject([{ displayMode: 'fill', color: '#000000' }]);
+  stroke(true, true);
+  expect(marks()).toHaveLength(0);
+  act(() => store.getState().undo());
+  stroke(false);
+  expect(marks()).toHaveLength(0);
+});
+
+it('erases only a matching color and mode along a drag and treats legacy fills as fills', () => {
+  const { store, result, first, second } = setup();
+  act(() => {
+    const s = store.getState();
+    s.setToolSettings({ inputConstraint: 'none' });
+    s.addSurface({ cellId: first.id, layer: 'answer', color: '#000000' });
+    s.addSurface({ cellId: second.id, layer: 'answer', color: '#000000', displayMode: 'dot' });
+  });
+  act(() => {
+    result.current.handleSurfaceTool(first.center, false);
+    result.current.handleSurfaceTool(second.center, false);
+  });
+  const marks = () => Object.values(store.getState().puzzle.answer.surfaces);
+  expect(marks()).toMatchObject([{ cellId: second.id, displayMode: 'dot' }]);
+  act(() => {
+    result.current.resetSurfaceFillModes();
+    result.current.handleSurfaceTool(second.center, true);
+  });
+  expect(marks()).toMatchObject([{ cellId: second.id, displayMode: 'fill', color: '#00ff00' }]);
+});
+
+it('allows a dot on each adjacent cell during a no-adjacent stroke', () => {
+  const { store, result, first, second } = setup();
+  act(() => store.getState().setTool('surface-dot', 'surface'));
+  act(() => {
+    result.current.handleSurfaceTool(first.center, false);
+    result.current.handleSurfaceTool(second.center, false);
+  });
+  expect(Object.values(store.getState().puzzle.answer.surfaces)).toMatchObject([{ displayMode: 'dot' }, { displayMode: 'dot' }]);
+});
