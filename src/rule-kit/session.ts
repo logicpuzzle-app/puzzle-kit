@@ -159,6 +159,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const state = store.getState();
   state.setCurrentSchemaId(null);
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
+  if (plan.outlines) store.setState({ workspaceOutlines: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
@@ -189,6 +190,15 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
     if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
+    if (sample.outlines) {
+      const cells = board.rows.flat();
+      for (const region of sample.outlines) {
+        const keys = region.map(slot => cells[slot]);
+        if (keys.some(key => key === undefined) || !state.addCage({
+          cells: keys, layer: 'problem', style: 'solid', color: '#000000',
+        })) throw Error('Unresolved sample outline');
+      }
+    }
     const boundaries = sample.edgeClues ?? sample.borders;
     if (boundaries) {
       const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);

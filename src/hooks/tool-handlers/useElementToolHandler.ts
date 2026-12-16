@@ -8,6 +8,7 @@ import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../util
 import type { Point } from '../../types';
 import {
   resolveAutoMode,
+  areCellsAdjacent,
   findCellIdFromPoint,
   resolveSymbolTarget,
   getNumberRange,
@@ -64,6 +65,7 @@ export function useElementToolHandler({
     currentSchemaId,
     showConstraintLayer,
     workspaceRing,
+    workspaceOutlines,
   } = usePuzzleStore();
 
   const store = usePuzzleStoreApi();
@@ -440,15 +442,43 @@ export function useElementToolHandler({
     [puzzle, activeLayer, editableLayer, toolSettings.currentTool, removeSymbol, findCellId, grid, useTopology, topology]
   );
 
+  const outlining = workspaceOutlines && currentSchemaId === null && editableLayer === 'problem';
+
   // Handle cage tool
   const handleCageTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
       if (!editableLayer) return;
       const cellId = findCellId(point);
-      if (!cellId) return;
+      if (!cellId) {
+        if (outlining && (isEnd || isStart)) setSpecialPath([]);
+        return;
+      }
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
+
+      if (outlining && !isRightClick) {
+        // Unlike freehand cages these are disjoint sets. Revisiting a cell
+        // lets the pointer trace a branch without losing earlier members.
+        if (!isEnd) {
+          setSpecialPath(path => isStart ? [cellId] :
+            !path.length || path.includes(cellId) ? path : [...path, cellId]);
+          return;
+        }
+        setSpecialPath([]);
+        if (!isStart && !specialPath.length) return;
+        const cells = isStart ? [cellId] : specialPath.includes(cellId) ? specialPath : [...specialPath, cellId];
+        const selected = new Set(cells);
+        const hits = Object.values(layerData.cages).filter(cage => cage.cells.some(c => selected.has(c)));
+        if (hits.length) {
+          if (cells.length === 1 && hits.length === 1) removeCage(hits[0].id);
+          return;
+        }
+        const connected = cells.every((c, i) => !i || cells.some((other, j) =>
+          j < i && areCellsAdjacent(c, other, useTopology, topology, grid)));
+        if (connected) addCage({ cells, style: 'solid', color: '#000000', layer: dataLayer });
+        return;
+      }
 
       if (isRightClick) {
         const existingCage = Object.values(layerData.cages).find(
@@ -487,7 +517,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
+    [puzzle, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId, outlining, useTopology, topology, grid]
   );
 
   // Handle BoxLine tool

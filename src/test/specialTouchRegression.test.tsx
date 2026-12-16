@@ -219,3 +219,28 @@ describe('BoxLine update history', () => {
     expect(store.getState().canUndo()).toBe(false);
   });
 });
+
+it('keeps outlined sets disjoint, discards a cancelled drag and removes a region with one tap', () => {
+  const { store, down, move, up, result } = setup('cage');
+  act(() => store.setState({ currentSchemaId: null, workspaceOutlines: true }));
+  const regions = () => Object.values(store.getState().puzzle.problem.cages);
+  down(); move(120); up(120, 'pointercancel');
+  expect(regions()).toEqual([]);
+  down(); move(120); move(160); move(120); up(120);
+  const first = regions();
+  expect(first).toHaveLength(1);
+  expect(first[0].style).toBe('solid');
+  expect(new Set(first[0].cells).size).toBe(3);
+  down(200); move(160); up(160);
+  expect(regions()).toEqual(first);
+  down(120); up(120);
+  expect(regions()).toEqual([]);
+  expect(result.current.specialPath).toEqual([]);
+  act(() => store.getState().undo());
+  expect(regions()).toEqual(first);
+  // A fixed path must not continue after a grid change.
+  down(200); move(240);
+  act(() => store.getState().newPuzzle({ rows: 4, cols: 5 }));
+  up(120);
+  expect(regions()).toEqual([]);
+});
