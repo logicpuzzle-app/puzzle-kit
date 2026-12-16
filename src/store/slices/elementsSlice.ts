@@ -1,3 +1,4 @@
+import { grayClueColor } from '../../constraints/helpers/cellBackground';
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput } from '../../constraints/helpers/runValues';
@@ -112,17 +113,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const { currentSchemaId, puzzle } = get();
     if (exclusiveClues() === 'all' &&
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
-    if (exclusiveClues()) return Object.values(puzzle.problem.surfaces).some(s => s.cellId === id) ||
-      Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
+    if (exclusiveClues()) {
+      const fixedSurface = get().workspaceBackground !== 'candidate-count' &&
+        Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
+      return fixedSurface || Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
+    }
     return !!givenShading(currentSchemaId) &&
       Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean) => {
+  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number') => {
     const { puzzle: { problem, answer }, historyManager } = get();
     const changes: PuzzleAction[] = [];
-    for (const n of Object.values(problem.numbers)) {
+    if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
     if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
@@ -137,6 +141,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (atCell(s, cellId)) changes.push(createRemoveSymbolAction(s.id, s));
     }
     for (const layer of locks ? [problem, answer] : [problem]) {
+      if (slot === 'number' && layer === problem) continue;
       for (const s of Object.values(layer.surfaces)) {
         if (s.cellId === cellId) changes.push(createRemoveSurfaceAction(s.id, s));
       }
@@ -208,7 +213,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
-      placeClue(element.cellId, createAddSurfaceAction(fullElement), true);
+      const mode = get().workspaceBackground;
+      if (mode) {
+        if (element.color.toLowerCase() !== grayClueColor || element.displayMode === 'dot') return '';
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        if (!board?.cells.has(element.cellId)) return '';
+      }
+      placeClue(element.cellId, createAddSurfaceAction(fullElement), mode !== 'candidate-count', mode && 'background');
       return id;
     }
     if (!canEditLayer(fullElement.layer)) {
@@ -506,7 +518,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const layer = fullElement.layer;
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
-      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all');
+      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
+        get().workspaceBackground && 'number');
       return id;
     }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>

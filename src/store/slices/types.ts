@@ -321,8 +321,11 @@ export interface ValidationResultState {
 }
 
 export interface ConstraintSlice {
-  // One clue per cell. Symbols and surfaces lock the answer. 'all' also
-  // protects center numbers. Scoped to a store, never serialized.
+  // A rule may give the background its own slot under a center number.
+  // Only fixed-white backgrounds then lock the answer independently.
+  workspaceBackground?: import('../../constraints/helpers/cellBackground').Background;
+  // Otherwise symbols and surfaces lock the answer. 'all' also protects
+  // center numbers. These controls are local to a store, never serialized.
   workspaceFixedClues?: 'marks' | 'all';
   workspaceBorders?: Partial<Record<DataLayerType, 'interior' | 'all'>>;
   workspaceAreaArrows?: boolean;
