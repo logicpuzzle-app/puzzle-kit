@@ -143,7 +143,7 @@ function run(request: object) {
 
 it.runIf(!!backend)('checks installed examples, solves them, submits the restored marks and detects a changed answer', () => {
   const pack = readRuleRuntime(JSON.parse(readFileSync('public/rule-engine/manifest.json', 'utf8')), puzzleKitHost);
-  let count = 0, rooms = 0, fixed = 0, vertices = 0;
+  let count = 0, rooms = 0, fixed = 0, vertices = 0, stars = 0;
   for (const program of pack.programs) {
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
@@ -159,11 +159,19 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     expect(run(shadingRequest(cs, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const cellId = board!.cell(0, 0)!.id;
-    const mark = Object.values(answer.surfaces).find(s => s.cellId === cellId);
-    const surfaces = { ...answer.surfaces };
-    if (mark) delete surfaces[mark.id];
-    else surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId };
-    const changed = { ...state, puzzle: { ...state.puzzle, answer: { ...answer, surfaces } } };
+    const changedAnswer = structuredClone(answer);
+    if (program.board.answer === 'star') {
+      const mark = Object.values(answer.symbols).find(s => s.cellId === cellId);
+      if (mark) delete changedAnswer.symbols[mark.id];
+      else changedAnswer.symbols.added = { id: 'added', cellId, layer: 'answer', pointType: 'cell',
+        symbolType: 'star-filled', rotation: 0, size: 'large', color: '#000' };
+      stars++;
+    } else {
+      const mark = Object.values(answer.surfaces).find(s => s.cellId === cellId);
+      if (mark) delete changedAnswer.surfaces[mark.id];
+      else changedAnswer.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId };
+    }
+    const changed = { ...state, puzzle: { ...state.puzzle, answer: changedAnswer } };
     expect(run(shadingRequest(cs, changed, 'judge')), name).toMatchObject({ solved: false });
     count++;
     if (program.board.region) rooms++;
@@ -173,5 +181,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(rooms).toBeGreaterThanOrEqual(15);
   expect(fixed).toBeGreaterThanOrEqual(3);
   expect(vertices).toBeGreaterThanOrEqual(3);
-  expect(count).toBeGreaterThanOrEqual(36);
+  expect(stars).toBeGreaterThanOrEqual(1);
+  expect(count).toBeGreaterThanOrEqual(37);
 }, 120000);

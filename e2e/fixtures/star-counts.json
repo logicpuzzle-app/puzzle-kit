@@ -1,0 +1,114 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-star-counts",
+      "recordId": "rule-9906",
+      "name": "星の数と部屋",
+      "enName": "Stars per room",
+      "source": "elements",
+      "ja": ["いくつかのマスに星を１つずつ置きます。", "どのタテ列、ヨコ列、太線で区切られた部屋にも、指定された数の星を置きます。"],
+      "en": ["Place a star in some cells.", "Each column, row and room contains the specified number of stars."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスに星を１つずつ置きます。",
+          "en": "Place a star in some cells."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/rules/0"],
+          "ja": "どのタテ列、ヨコ列、太線で区切られた部屋にも、指定された数の星を置きます。",
+          "en": "Each column, row and room contains the specified number of stars."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "star",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "region",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "quota",
+            "count": "clusterSize",
+            "groups": ["row", "column", "room"]
+          },
+          "numbers": [2]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["star"],
+        "tools": ["region"],
+        "rules": [
+          {
+            "type": "quota",
+            "count": "clusterSize",
+            "groups": ["row", "column", "room"]
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["region"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "example-star-counts",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "star"
+          },
+          {
+            "type": "tool",
+            "tool": "region"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "quota",
+              "count": "clusterSize",
+              "groups": ["row", "column", "room"]
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, null, null, null, null, null],
+        "borders": [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1],
+        "clusterSize": 2
+      }
+    }
+  ]
+}
