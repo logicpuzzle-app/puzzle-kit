@@ -7,6 +7,7 @@ import { attachRuntime, fetchRuntime, engineOrigin, fetchRules, importRows, loca
 const origin = import.meta.env.DEV
   ? engineOrigin(import.meta.env.VITE_RULE_ENGINE_ORIGIN, window.location.hostname) : null;
 
+const hasCatalog = !!origin || import.meta.env.RULE_KIT_CATALOG === true;
 const families: RuntimeFamily[] = [];
 if (import.meta.env.RULE_KIT_RUNTIME) families.push('engine');
 if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
@@ -14,7 +15,7 @@ const installed = families.length > 0;
 
 export function useRuleDatabase() {
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
-  const [busy, setBusy] = useState(!!origin || installed);
+  const [busy, setBusy] = useState(hasCatalog || installed);
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
 
@@ -54,7 +55,7 @@ export function useRuleDatabase() {
           }
         }
         next = { source: 'file', filename: file.name, rows: importRows(data) };
-      } else if (origin) {
+      } else if (hasCatalog) {
         next = await fetchRules(origin, controller.signal);
       } else {
         next = localPresets();
@@ -80,9 +81,9 @@ export function useRuleDatabase() {
   }, []);
 
   useEffect(() => {
-    if (origin || installed) void load();
+    if (hasCatalog || installed) void load();
     return () => current.current?.abort();
   }, [load]);
 
-  return { origin, snapshot, revision, busy, error, load };
+  return { origin, hasCatalog, snapshot, revision, busy, error, load };
 }
