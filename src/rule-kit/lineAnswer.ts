@@ -1,6 +1,6 @@
 import { borders, pair, type Lattice } from '../constraints/helpers/lattice';
-import type { LitsContext } from '../constraints/helpers/litsBorders';
-import { orderedAdjacencies } from './nativeProgram';
+import { litsReferenceMode, type LitsContext } from '../constraints/helpers/litsBorders';
+import { orderedAdjacencies, vertexLines } from './nativeProgram';
 import type { CheckMode } from './programCheck';
 import type { AnswerPlan } from './answerPlan';
 
@@ -11,11 +11,15 @@ type PathLayer = Extract<AnswerPlan, { answer: 'path' }>['path'];
 export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, op: CheckMode) {
   const edges = borders(ctx, board, ctx.puzzle.problem);
   if (!edges) throw Error('Incomplete edge geometry');
-  const slots = orderedAdjacencies(board.rows).map(([a, b]) => {
-    const edge = edges.between.get(pair(a, b));
-    if (!edge) throw Error('Missing shared edge');
-    return edge.id;
-  });
+  const slots = layer === 'vertexLine'
+    ? vertexLines(ctx.grid, edges.edges.values(), {
+      topology: ctx.topology, useTopology: litsReferenceMode(ctx) === 'topology',
+    }).map(edge => edge.id)
+    : orderedAdjacencies(board.rows).map(([a, b]) => {
+      const edge = edges.between.get(pair(a, b));
+      if (!edge) throw Error('Missing shared edge');
+      return edge.id;
+    });
   const allowed = new Set(slots);
   if (allowed.size !== slots.length) throw Error('Ambiguous answer edge');
   const selected = new Set<string>();

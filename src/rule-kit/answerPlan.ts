@@ -4,7 +4,7 @@ import type { Constraint, RulePredicate } from './sets';
 export type AnswerPlan =
   | { answer: 'shade' | 'star' }
   | { answer: 'number'; digits: NumberSpec }
-  | { answer: 'path'; path: 'border' };
+  | { answer: 'path'; path: 'border' | 'vertexLine' };
 
 function rectangleTools(tools: string[], rules: RulePredicate[]) {
   if (rules.length !== 1 || rules[0].type !== 'rectangleClue') return false;
@@ -36,6 +36,12 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
   const [answer] = actions;
   const [layer] = layers;
+  const vertexCounts = rules.filter(r => r.type === 'sideCount' || r.type === 'turnCount');
+  if (vertexCounts.length) {
+    if (answer === 'vertexLoop' && layer === 'vertexLine' && vertexCounts.length === rules.length &&
+        tools.length === 1 && tools[0] === 'side-count') return { answer: 'path', path: layer };
+    return;
+  }
   if (answer === 'rectangles' && layer === 'border' && rectangleTools(tools, rules))
     return { answer: 'path', path: layer };
   if (tools.includes('wall-number') || rules.some(r => r.type === 'rectangleClue')) return;
