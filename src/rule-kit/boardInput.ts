@@ -16,7 +16,8 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
 
 export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, area: number) {
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
-  if (plan.typedEdges) allowed.push('lines');
+  if (plan.outlines) allowed.push('cages');
+  else if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
   if (plan.clusterSize) {
     allowed.push('ruleParameters');

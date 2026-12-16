@@ -47,7 +47,7 @@ export function sampleRooms(h: number, w: number, borders?: readonly number[], r
   return rooms;
 }
 
-export function sampleBorders(h: number, w: number, rooms: readonly unknown[]) {
+function roomLayout(h: number, w: number, rooms: readonly unknown[]) {
   const labels = Array<number>(h * w).fill(-1);
   for (const [label, cells] of rooms.entries()) {
     if (!Array.isArray(cells) || !cells.length) throw Error('Empty room');
@@ -56,10 +56,36 @@ export function sampleBorders(h: number, w: number, rooms: readonly unknown[]) {
       labels[slot] = label;
     }
   }
-  if (labels.includes(-1)) throw Error('Unassigned room slot');
   const borders = slotPairs(h, w).map(([a, b]) => Number(labels[a] !== labels[b]));
   // No two different labels are connected. A higher component count
   // means that a single supplied label would be split on the Kit board.
-  if (sampleRooms(h, w, borders).length !== rooms.length) throw Error('Disconnected room');
+  const groups = sampleRooms(h, w, borders).filter(c => labels[c[0]] !== -1);
+  if (groups.length !== rooms.length) throw Error('Disconnected room');
+  return { labels, borders, groups };
+}
+
+export function sampleBorders(h: number, w: number, rooms: readonly unknown[]) {
+  const { labels, borders } = roomLayout(h, w, rooms);
+  if (labels.includes(-1)) throw Error('Unassigned room slot');
   return borders;
+}
+
+/** Listed regions may leave cells outside. Keep each listed region intact,
+ * including singletons, without turning the gaps into additional regions. */
+export function sampleOutlines(h: number, w: number, rooms: readonly unknown[]) {
+  return roomLayout(h, w, rooms).groups;
+}
+
+export function outlineSlots(rows: readonly (readonly string[])[], groups: readonly (readonly string[])[]) {
+  const w = rows[0]?.length;
+  const keys = rows.flat();
+  const slots = new Map(keys.map((key, slot) => [key, slot]));
+  if (!w || keys.length !== rows.length * w || slots.size !== keys.length ||
+      rows.some(r => r.length !== w) || keys.some(k => typeof k !== 'string')) throw Error('Ambiguous board');
+  const regions = groups.map(group => group.map(key => {
+    const slot = slots.get(key);
+    if (slot === undefined) throw Error('Unresolved outlined cell');
+    return slot;
+  }));
+  return sampleOutlines(rows.length, w, regions);
 }
