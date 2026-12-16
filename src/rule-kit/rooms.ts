@@ -1,3 +1,5 @@
+import { cellGroupSlots } from '../constraints/helpers/cellGroupSlots.js';
+
 // Room borders and most line solvers group neighbours by axis. A second
 // wire format groups right and down neighbours by cell. Preserve every key.
 export type AdjacencyOrder = 'axis' | 'cell';
@@ -85,15 +87,5 @@ export function sampleOutlines(h: number, w: number, rooms: readonly unknown[]) 
 }
 
 export function outlineSlots(rows: readonly (readonly string[])[], groups: readonly (readonly string[])[]) {
-  const w = rows[0]?.length;
-  const keys = rows.flat();
-  const slots = new Map(keys.map((key, slot) => [key, slot]));
-  if (!w || keys.length !== rows.length * w || slots.size !== keys.length ||
-      rows.some(r => r.length !== w) || keys.some(k => typeof k !== 'string')) throw Error('Ambiguous board');
-  const regions = groups.map(group => group.map(key => {
-    const slot = slots.get(key);
-    if (slot === undefined) throw Error('Unresolved outlined cell');
-    return slot;
-  }));
-  return sampleOutlines(rows.length, w, regions);
+  return sampleOutlines(rows.length, rows[0]?.length, cellGroupSlots(rows, groups));
 }
