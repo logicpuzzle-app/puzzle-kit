@@ -1,3 +1,4 @@
+import { pathActions } from './answerLayers.js';
 import type { ToolSettings } from '../types';
 import type { ProgramBoardPlan } from './boardPlan';
 import type { DrawingTool } from './manual';
@@ -33,20 +34,20 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const blue = '#1155aa';
   switch (plan.answer) {
     case 'path': {
-      const cells = plan.path === 'line';
+      const { action, point, tool, edges } = pathActions[plan.path];
+      const cells = point === 'cell';
       const path: Control = {
-        action: cells ? 'cellLoop' : plan.path === 'border' ? 'rectangles' : 'vertexLoop',
-        kind: cells ? 'line' : 'edge',
+        action, kind: tool,
         label: cells ? 'ruleDb.draw.line' : 'ruleDb.layer.' + plan.path,
         hint: cells ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
         settings: {
-          color: blue, secondaryColor: blue, lineGridPoints: [cells ? 'cell' : 'vertex'], lineDirections: ['orthogonal'],
+          color: blue, secondaryColor: blue, lineGridPoints: [point], lineDirections: ['orthogonal'],
           lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
         },
       };
       return {
         choices: plan.shade ? [...shading(plan.region), path] : [path],
-        edges: cells ? undefined : plan.path === 'border' ? 'interior' : 'all',
+        edges,
       };
     }
     case 'number':

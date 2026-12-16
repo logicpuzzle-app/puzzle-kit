@@ -1,11 +1,16 @@
 import { pair } from '../constraints/helpers/lattice';
 import { litsReferenceMode, type LitsBorders, type LitsContext, type LitsEdge } from '../constraints/helpers/litsBorders';
-import type { AnswerPlan } from './answerPlan';
+import { pathActions, type PathLayer } from './answerLayers.js';
 import { vertexRows } from './vertexClues';
 
-export type PathLayer = Extract<AnswerPlan, { answer: 'path' }>['path'];
 export type PointPair = [string, string];
-export type LineSlot = { key: string; edge: LitsEdge; cells?: PointPair; fixed?: boolean };
+
+function placement(layer: PathLayer, edge: LitsEdge, [from, to]: PointPair) {
+  const { point, target } = pathActions[layer];
+  return { edgeId: edge.id, from, to, fromType: point, toType: point, lineTarget: target };
+}
+
+export type LineSlot = { key: string; placement: ReturnType<typeof placement>; fixed?: boolean };
 
 // The external order is horizontal pairs first, then vertical pairs. The
 // caller supplies rows from one board, reference mode and kind of point.
@@ -23,7 +28,7 @@ export function sharedEdge(edges: LitsBorders, cells: PointPair) {
 }
 
 function cellSegment(edges: LitsBorders, cells: PointPair): LineSlot {
-  return { key: pair(...cells), edge: sharedEdge(edges, cells), cells };
+  return { key: pair(...cells), placement: placement('line', sharedEdge(edges, cells), cells) };
 }
 
 function bridgeSegments(rows: string[][], labels: Map<string, string>) {
@@ -48,10 +53,11 @@ export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorder
   /** Use the same order and incidence for reading player strokes and drawing
    * solver facts. Only a vertex loop includes the outside frame. */
   function slots(layer: PathLayer): LineSlot[] {
-    if (layer === 'line') return pairs.map(cells => cellSegment(edges, cells));
-    if (layer === 'border') return pairs.map(cells => {
+    const { point, edges: scope } = pathActions[layer];
+    if (point === 'cell') return pairs.map(cells => cellSegment(edges, cells));
+    if (scope === 'interior') return pairs.map(cells => {
       const edge = sharedEdge(edges, cells);
-      return { key: edge.id, edge, fixed: edges.blocked.has(pair(...cells)) };
+      return { key: edge.id, placement: placement(layer, edge, [edge.from, edge.to]), fixed: edges.blocked.has(pair(...cells)) };
     });
 
     const vertices = vertexRows(ctx.grid, {
@@ -60,7 +66,7 @@ export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorder
     return orderedAdjacencies(vertices).map(points => {
       const edge = edges.byEndpoints.get(pair(...points));
       if (!edge) throw Error('Missing vertex edge');
-      return { key: edge.id, edge };
+      return { key: edge.id, placement: placement(layer, edge, [edge.from, edge.to]) };
     });
   }
 

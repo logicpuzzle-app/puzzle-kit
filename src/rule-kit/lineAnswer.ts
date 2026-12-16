@@ -1,19 +1,19 @@
 import { cellPaths } from '../constraints/helpers/cellPaths';
 import { borders, type Lattice } from '../constraints/helpers/lattice';
 import type { LitsContext } from '../constraints/helpers/litsBorders';
-import { lineLayout, type PathLayer } from './lineSlots';
+import { lineLayout } from './lineSlots';
+import { pathActions, type PathLayer } from './answerLayers.js';
 import type { CheckMode } from './programCheck';
 
 export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, op: CheckMode) {
-  const target = layer === 'line' ? 'cell' : 'edge';
-  const kind = layer === 'line' ? 'cell' : 'vertex';
+  const { point, target } = pathActions[layer];
   const strokes = Object.values(ctx.puzzle.answer.lines);
   for (const line of strokes) {
     if (line.layer !== 'answer' || line.isFree || line.directed || line.boundaryClue !== undefined ||
-        line.lineTarget !== target || line.fromType !== kind || line.toType !== kind ||
+        line.lineTarget !== target || line.fromType !== point || line.toType !== point ||
         line.from === undefined || line.to === undefined) throw Error('Unexpected answer line');
   }
-  const paths = layer === 'line' ? cellPaths(ctx, board) : undefined;
+  const paths = point === 'cell' ? cellPaths(ctx, board) : undefined;
   if (paths === null) throw Error('Invalid cell path');
   const edges = paths?.edges ?? borders(ctx, board, ctx.puzzle.problem);
   if (!edges) throw Error('Incomplete edge geometry');

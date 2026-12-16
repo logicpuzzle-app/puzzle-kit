@@ -1,4 +1,5 @@
 import { digitLimits } from './answerPlan';
+import { pathActions, type PathLayer } from './answerLayers.js';
 import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
 import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
@@ -22,8 +23,8 @@ export type ProgramProblem = {
   clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
 };
-type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
-const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
+type NativeLayer = PathLayer | 'shade' | 'value';
+const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
 const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
   'arrow-number', 'clone-arrow', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
@@ -149,11 +150,9 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     if (status === 'none') return { success: false, status: 'unsolvable', solutionCount: 0 };
     if (status !== 'unique' && status !== 'multiple') throw Error('Invalid solver status');
     const answer = createEmptyElements();
-    function line({ edge, cells }: LineSlot, weight: number) {
+    function line({ placement }: LineSlot, weight: number) {
       const id = generateId('l');
-      const [from, to] = cells ?? [edge.from, edge.to];
-      const kind = cells ? 'cell' : 'vertex';
-      answer.lines[id] = { id, edgeId: edge.id, from, to, fromType: kind, toType: kind, lineTarget: cells ? 'cell' : 'edge',
+      answer.lines[id] = { id, ...placement,
         style: weight === 2 ? 'double' : 'solid', thickness: 'normal', layer: 'answer', color: '#00a000' };
     }
     for (const layer of outputs) {
