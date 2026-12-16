@@ -16,6 +16,14 @@ The report is calculated from the active catalog. An embedded puzzle can have se
 
 ## Opening a saved constraint set
 
+For a saved native program, Kit compares every tool, output layer and
+relation operator with the reviewed preset definitions, even without the
+Engine pack. Labels and member order can change. A missing tool, another
+operator or an added condition prevents the preset from supplying an
+example or checking the answer. Without a matching installed program, the
+file still opens for manual review. Older native files that omit the whole
+constraint program retain their reviewed record, genre and interface check.
+
 When the Engine replaces a single operator with a set of rules, its installed
 manifest can retain the old operator as `legacyOperator` on the new record.
 The old form consists of that single relation and exactly the current tools
