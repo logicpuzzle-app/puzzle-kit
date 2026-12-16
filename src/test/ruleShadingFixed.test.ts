@@ -40,7 +40,7 @@ it('answers only the open cells and leaves a conflicting imported answer visible
   const white = Object.values(state.puzzle.problem.symbols).find(s => s.symbolType === 'circle')!;
   answer.surfaces.import = { ...surface, id: 'import', cellId: white.cellId };
   const changed = { ...state, puzzle: { ...state.puzzle, answer } };
-  expect(programRequest(constraints, changed, 'check').state.shade.filter(v => v === 1)).toHaveLength(3);
+  expect(programRequest(constraints, changed, 'check').state.shade?.filter(v => v === 1)).toHaveLength(3);
 });
 
 it('binds circles to current cells and rejects unknown, overlapping and wrong-kind marks', () => {
@@ -79,7 +79,7 @@ it.each(['gray', 'sea'] as const)('replaces %s, numbers and player marks in one 
   expect(check().puzzle.cells).toContain(3);
   state.addSurface({ layer: 'problem', color: fixedAppearance(clue).color, cellId });
   expect(check().puzzle.cells).toContain(clue);
-  expect(check().state.shade.filter(v => v !== null)).toEqual([clue === 'gray' ? 0 : 1]);
+  expect(check().state.shade?.filter(v => v !== null)).toEqual([clue === 'gray' ? 0 : 1]);
   expect(store.getState().puzzle.answer.surfaces).toEqual({});
   expect(state.addSurface({ ...surface, cellId })).toBe('');
   state.undo();

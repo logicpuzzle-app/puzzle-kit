@@ -1,3 +1,4 @@
+import { digitLimits } from './answerPlan';
 import { areaArrowKey } from './areaArrow';
 import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
 import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
@@ -167,6 +168,9 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     }
     puzzle.outside = rim;
   }
+  const limits = plan?.answer === 'number' ? digitLimits(plan.digits, puzzle) : undefined;
+  if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
+    throw Error('Given exceeds its range');
   const routes = tools.has('bridge-count') ? bridgeSegments(rows, labels) : pairs.map(edge => [edge]);
   const perimeter = outputs.has('vertexLine') ? vertexLines(grid, edges.edges.values()) : [];
   const count = { line: routes.length, border: pairs.length, vertexLine: perimeter.length, shade: keys.length, value: keys.length };
@@ -191,6 +195,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
       for (const [i, n] of values.entries()) {
         if (n === null && status === 'multiple') continue;
         if (!Number.isInteger(n) || n < 0 || n > max) throw Error('Invalid solution value');
+        if (layer === 'value' && limits && (n < 1 || n > limits[i] ||
+            puzzle.cells[i] !== null && n !== puzzle.cells[i])) throw Error('Invalid digit in solution');
         if (!n) continue;
         const key = keys[i];
         if (layer === 'line') {
@@ -220,5 +226,5 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     return status === 'unique' ? { success: true, status: 'solved', solutionCount: 1, answer }
       : { success: false, status: 'multiple', partialAnswer: answer };
   }
-  return { request: { op: 'analyze', constraints, puzzle }, result };
+  return { request: { op: 'analyze', constraints, puzzle }, result, limits };
 }

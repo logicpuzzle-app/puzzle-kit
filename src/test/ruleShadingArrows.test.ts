@@ -62,7 +62,7 @@ it('locks clue cells and restores an obscured answer when a new clue is undone',
   expect(read().puzzle.cells[1]).toBe('none:?');
   expect(Object.values(store.getState().puzzle.answer.surfaces)).toHaveLength(0);
   start.undo();
-  expect(read().state.shade[1]).toBe(1);
+  expect(read().state.shade?.[1]).toBe(1);
   expect(read().puzzle).toEqual(sample);
   start.redo();
   expect(read().puzzle.cells[1]).toBe('none:?');
