@@ -1,3 +1,4 @@
+import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
 import { areaArrowKey } from './areaArrow';
@@ -18,6 +19,7 @@ import type { Constraint } from './sets';
 type Clue = string | number | null;
 export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
+  variants?: string[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
@@ -58,7 +60,8 @@ export function nativeShape(constraints: readonly Constraint[]) {
 
 /** This boundary accepts only the explicit Grid projection from solverBoard.
  * Use its matching result() method to restore Topology references. */
-export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridConfig, problem: PuzzleElements) {
+export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, problem: PuzzleElements) {
+  const { constraints, variants } = programInput(source);
   const { tools, outputs, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
   const b = requireBoard(lattice(ctx));
@@ -123,6 +126,7 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (variants) puzzle.variants = variants;
   if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');

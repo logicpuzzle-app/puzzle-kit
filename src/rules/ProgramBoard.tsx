@@ -194,7 +194,7 @@ function AnswerTools({ session }: Props) {
     pending.current = controller;
     setMessage('checking');
     try {
-      const ok = await checkProgram(program.constraints, useBoard.getState(), op, controller.signal);
+      const ok = await checkProgram(program, useBoard.getState(), op, controller.signal);
       if (controller.signal.aborted) return;
       setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
     } catch {

@@ -1,14 +1,14 @@
 import type { GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
 import { prepareRuleBoard } from './nativeProgram';
-import type { Constraint } from './sets';
+import type { ProgramSource } from './branchExamples';
 
 /** One request per worker. The installed engine has no request IDs and may be
  * busy in synchronous WASM, so cancellation must terminate its own worker. */
-export async function solveProgram(constraints: readonly Constraint[], grid: GridConfig, problem: PuzzleElements,
+export async function solveProgram(source: ProgramSource, grid: GridConfig, problem: PuzzleElements,
   signal: AbortSignal, timeoutMs = 30000): Promise<SolveResult> {
   signal.throwIfAborted();
-  const view = prepareRuleBoard(constraints, grid, problem);
+  const view = prepareRuleBoard(source, grid, problem);
   const started = performance.now();
   try {
     const data = await requestProgram(view.request, signal, timeoutMs);
