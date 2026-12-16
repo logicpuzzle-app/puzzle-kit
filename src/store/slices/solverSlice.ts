@@ -14,7 +14,7 @@ import type { PuzzleElements } from '../../types';
 import type { SolveResult, SolverStatus } from '../../solver/types';
 
 /** Solver backend type */
-export type SolverBackend = 'solver-kit' | 'cspuz' | 'rule-engine';
+export type SolverBackend = 'solver-kit' | 'cspuz' | 'rule-engine' | 'rule-tapa';
 
 export interface SolverSlice {
   /** Current solver backend */

@@ -6,7 +6,7 @@ import type { PuzzleStore } from '../store/slices/types';
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../solver';
 import { puzzleKitHost } from './host';
 import { selectRuleSolver } from './bindings';
-import type { InstalledProgram } from './runtime';
+import { runtimeFamily, type InstalledProgram } from './runtime';
 import { solveProgram } from './worker';
 import { InvalidSolution } from './programResult';
 import { solverBoard } from './solverBoard';
@@ -19,7 +19,8 @@ function selection(schema: string | null, active: ActiveProgram | null) {
     return { provider: undefined, program: undefined, backend: null };
   const provider = puzzleKitHost.catalog.getProvider(schema);
   const program = active && active.schemaId === schema ? active.program : undefined;
-  const backend = selectRuleSolver(provider ?? null, puzzleKitHost.solvers, !!program);
+  const backend = program && runtimeFamily(program.constraints) === 'tapa' ? 'rule-tapa' as const :
+    selectRuleSolver(provider ?? null, puzzleKitHost.solvers, !!program);
   return { backend, provider, program };
 }
 
