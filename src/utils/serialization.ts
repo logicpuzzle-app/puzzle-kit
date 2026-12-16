@@ -1,6 +1,7 @@
 import { projectEdits } from './topology/retainedEdits';
 import pako from 'pako';
 import { encodeStorageJson, decodeStorageJson } from './storageJson';
+import { EDITOR_AUTO_SAVE, legacyStoreAutoSave, writeEditorAutoSave } from './autoSaveStorage';
 import type { PuzzleExport, GridConfig, PuzzleState } from '../types';
 import type { GridTopology, TopologyCell, TopologyVertex, TopologyEdge } from './topology/types';
 import { projectMerges } from './topology/retainedMerge';
@@ -181,7 +182,6 @@ export function parseShareUrl(url: string): PuzzleExport | null {
 }
 
 // Local storage functions
-const STORAGE_KEY = 'puzzlekit_autosave';
 const STORAGE_LIST_KEY = 'puzzlekit_saved_puzzles';
 
 export function autoSave(
@@ -204,22 +204,22 @@ export function autoSave(
   if (topologySettings) {
     data.topologySettings = topologySettings;
   }
-  // One atomic write: a failed save must leave the previous document intact.
-  localStorage.setItem(STORAGE_KEY, encodeStorageJson(data));
+  writeEditorAutoSave(encodeStorageJson(data));
 }
 
 export function loadAutoSave(): PuzzleExport | null {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(EDITOR_AUTO_SAVE);
     if (!saved) return null;
-    return decodeStorageJson<PuzzleExport>(saved);
+    const file = decodeStorageJson<PuzzleExport>(saved);
+    return file?.grid && file.state ? file : null;
   } catch {
     return null;
   }
 }
 
 export function clearAutoSave(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  if (legacyStoreAutoSave() === null) localStorage.removeItem(EDITOR_AUTO_SAVE);
 }
 
 export interface SavedPuzzleInfo {
