@@ -1,0 +1,81 @@
+{
+  "issue": 326,
+  "site": "https://puzzle-kit.logicpuzzle.app",
+  "date": "2026-12-16",
+  "browser": "Chrome, ja-JP",
+  "route": "/rules/",
+  "baseline": {
+    "version": "60deba7dfd6dd0cb",
+    "release": "1766455241464000",
+    "commit": null,
+    "html": "7dc6eaaa01082b37d545df9fe5eb8294c648486136a96df4473c1b02c9733969"
+  },
+  "candidate": {
+    "kit": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+    "engine": "0c26aa547fbd7dd55374ca72254c5a844eb69b68",
+    "gym": "6d8c5fed03a733cde0e8b1d5cd5519e01ee0cc5b",
+    "catalog": {
+      "count": 922,
+      "hash": "c9ae065ecdf6483bf2b9b526c3c9fd2db26402281a5c6d9fc016aee1e01e9950",
+      "fetchedAt": "2026-12-16T14:16:55.758Z",
+      "sha256": "a8ac21bbb4bbcebf2bcfb8ee8eac9321928c62019f66c88a52d6b84681157b2e"
+    },
+    "packs": {
+      "rule-engine": 535,
+      "rule-tapa": 141
+    },
+    "files": 1805,
+    "bytes": 49848605,
+    "html": "023f40e4124536a0a110493b19185d9206690052c17430028909f59fcc30d273"
+  },
+  "screens": [
+    {
+      "file": "before.png",
+      "route": "/rules/",
+      "side": "before",
+      "width": 1280,
+      "height": 900,
+      "sha256": "88a690b95713dee0cc0abbcb6b938c2f798b7720d5ad4c5952e89592399a9575"
+    },
+    {
+      "file": "mobile-before.png",
+      "route": "/rules/",
+      "side": "before",
+      "width": 390,
+      "height": 855,
+      "sha256": "59d564c26ada008fa073d63ebd068fe239d759bda2c288938e12e669ecf2851f"
+    },
+    {
+      "file": "after.png",
+      "route": "/rules/",
+      "side": "after",
+      "width": 1280,
+      "height": 900,
+      "sha256": "82dfeb2c694bfaee4529c2e64067c58aaad2165d908fab6eb3cbf84af121ca11"
+    },
+    {
+      "file": "mobile-after.png",
+      "route": "/rules/",
+      "side": "after",
+      "width": 390,
+      "height": 855,
+      "sha256": "a4b16cbe7d2ec6f6d37abea729300a5da5ac2774ff331359ec76b7b3ea9da9ea"
+    },
+    {
+      "file": "home-after.png",
+      "route": "/",
+      "side": "after",
+      "width": 1280,
+      "height": 900,
+      "sha256": "788809cc6b249ac424eb9d01c2e51f04d9dd5907785493c310b6a46c76dea890"
+    },
+    {
+      "file": "home-mobile-after.png",
+      "route": "/",
+      "side": "after",
+      "width": 390,
+      "height": 855,
+      "sha256": "1c8627d047eb7cf8a164d9b6e9040dd4f77552841f70262e33a427d625ac0603"
+    }
+  ]
+}
