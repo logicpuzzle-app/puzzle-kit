@@ -249,3 +249,42 @@ test('a named shading set opens the Kit board and checks actual edits without a 
   await expect(grid).toBeVisible();
   await expect(page.locator('#puzzle-canvas text').filter({ hasText: /^8$/ })).toHaveCount(0);
 });
+
+if (process.env.RULE_KIT_HOSTING) {
+  test('a published catalog reloads without a development API and preserves the current file on failure', async ({ page }) => {
+    const paths: string[] = [];
+    page.on('request', request => paths.push(new URL(request.url()).pathname));
+    const route = '**/rule-catalog.json';
+    const reload = page.getByRole('button', { name: 'Reload', exact: true });
+    await open(page);
+    const original = await page.locator('#rule-heading').innerText();
+    await importManual(page);
+    await page.route(route, request => request.fulfill({ json: [] }));
+    await reload.click();
+    await expect(page.getByRole('alert')).toContainText('The published rules could not be loaded');
+    await expect(page.locator('#rule-heading')).toHaveText('Manual example');
+    await page.unroute(route);
+    await reload.click();
+    await expect(page.locator('.rule-db-status strong')).toHaveText('puzsq-rules');
+    await expect(page.locator('#rule-heading')).toHaveText(original);
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+    expect(paths.filter(path => path === '/rule-catalog.json').length).toBeGreaterThanOrEqual(3);
+    expect(paths).not.toContain('/api/rules');
+  });
+
+  test('installed boards remain available if the first catalog request fails', async ({ page }) => {
+    const route = '**/rule-catalog.json';
+    await page.route(route, request => request.fulfill({ status: 503, body: 'temporarily unavailable' }));
+    await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+    await page.goto('/rules/?rule=rule-0008');
+    await expect(page.getByRole('alert')).toContainText('The published rules could not be loaded');
+    await expect(page.locator('[data-source=record]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Play example', exact: true }).click();
+    await expect(page.locator('#puzzle-canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+    await page.unroute(route);
+    await page.getByRole('button', { name: 'Reload', exact: true }).click();
+    await expect(page.locator('[data-source=record]')).toBeVisible();
+    await expect(page.locator('.rule-db-error')).toHaveCount(0);
+  });
+}

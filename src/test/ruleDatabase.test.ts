@@ -38,6 +38,25 @@ it('loads only rule mappings and handles missing snapshots without exposing cred
   expect(() => importRows({ records: {} })).toThrow();
 });
 
+it('reads the bundled catalog only from this site and rejects empty or unapproved data', async () => {
+  const record = { id: 'rule-0086', name: 'Example', ja: '例題', en: null, source: 'puzsq-rules',
+    schemaVersion: '0.7.0', corpusHash: 'a'.repeat(64), fetchedAt: '2026-12-16T00:00:00.000Z' };
+  const item = { id: null, recordId: record.id, source: 'database', record, ja: ['例題'], en: [],
+    editor: null, player: null, solver: null };
+  const request = vi.fn().mockResolvedValueOnce(Response.json([item]))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json([{ ...item, record: { ...record, source: 'other' } }]))
+    .mockResolvedValueOnce(new Response('missing', { status: 404 }));
+  vi.stubGlobal('fetch', request);
+  const signal = new AbortController().signal;
+  expect((await fetchRules(null, signal)).rows.map(row => row.key)).toEqual([record.id]);
+  expect(request).toHaveBeenCalledWith('/rule-catalog.json',
+    { signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+  await expect(fetchRules(null, signal)).rejects.toThrow('noSnapshot');
+  await expect(fetchRules(null, signal)).rejects.toThrow('Invalid rule data');
+  await expect(fetchRules(null, signal)).rejects.toThrow('connection');
+});
+
 it('separates missing tools from missing solvers and definitions without a matching adapter', () => {
   const rows = localPresets().rows;
   const gaps = rows.flatMap(row => row.changes);

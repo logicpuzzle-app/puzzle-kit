@@ -27,7 +27,7 @@ function workspaceCache() {
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
-  const { snapshot, revision, busy, error, load, origin } = useRuleDatabase();
+  const { snapshot, revision, busy, error, load, origin, hasCatalog } = useRuleDatabase();
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
@@ -200,9 +200,9 @@ export default function RuleDatabaseApp() {
           <button type="button" className="btn-office" onClick={() => showReport(!report)}>
             {t(report ? 'ruleDb.back' : 'ruleDb.report')}
           </button>
-          {(origin || snapshot.source === 'file') &&
+          {(hasCatalog || snapshot.source === 'file') &&
             <button type="button" className="btn-office" onClick={() => { clear(); void load(); }} disabled={busy}>
-              <RefreshCw size={15} aria-hidden />{t(origin ? 'ruleDb.reload' : 'ruleDb.toLocal')}
+              <RefreshCw size={15} aria-hidden />{t(hasCatalog ? 'ruleDb.reload' : 'ruleDb.toLocal')}
             </button>}
           <input ref={upload} type="file" hidden accept=".json,application/json" onChange={e => {
             const file = e.currentTarget.files?.[0];

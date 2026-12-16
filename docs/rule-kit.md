@@ -147,6 +147,39 @@ Use `http://127.0.0.1:5038/rules`. Kit requests `GET /api/rules?view=catalog` fr
 
 For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exact origin of the database UI when starting Kit. Configure that UI to open the Kit origin. A preview accepts a tree only from its opener at the expected origin and with a matching token. Open `/rules?rule=rule-0026&branch=rv-tapa-double` with the collection installed to check a direct branch link. Saving a set in Kit stores it on this device. Updating a shared tree is a separate operation in the database UI.
 
+## Publishing the catalog on Firebase Hosting
+
+The hosted app loads `/rule-catalog.json` on the same origin. The file contains the approved text and its mappings at build time. Use **Reload** to retry a failed request or return from an imported file. If the initial request fails, installed programs still open. Rebuilding updates the snapshot. Editing a puzzle or importing a local file leaves the shared database unchanged.
+
+Use clean checkouts of Kit, Engine and Gym with Node.js 24. Prepare the published inputs outside Kit.
+
+1. In Engine, run `RULES_ROOT=/path/to/rules node scripts/rule-database.mjs`. This reads the published corpus and prepares an ignored local snapshot. Keep the credentials and `data/rules/active.json` in the source environment.
+2. In Gym, prepare `tapa/public/data` following its README. The Tapa exporter takes the public examples and omits the generation pool and solutions. Both providers need their WebAssembly builds.
+3. From Kit, install locked dependencies with `npm ci --ignore-scripts`. Run the following commands with the **root** of each provider repository. These commands refresh the two ignored packs in Kit.
+
+```sh
+npm run build:hosting -- /path/to/puzzle-engine /path/to/logicpuzzle-gym
+node --test scripts/hosting.test.mjs
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+In another terminal, test the built files. The catalog tests simulate a failed request inside the test browser.
+
+```sh
+QA_EXTERNAL_BASE_URL=http://127.0.0.1:4173 RULE_KIT_HOSTING=1 RULE_KIT_REQUIRE_DB=1 RULE_KIT_FULL_QA=1 \
+  npx playwright test e2e/rule-database.spec.ts e2e/rule-board-file.spec.ts
+```
+
+Check `/rules/` and `/rules/?rule=rule-0026&branch=rv-tapa-islands`. Compare `/release.json` with the three Git revisions and `catalog.sha256` with the SHA-256 of `/rule-catalog.json`. The ordinary `npm run build` leaves out the database snapshot. The library stays in `dist-lib/`.
+
+For a live release, record the existing Hosting release ID and version. After the approved release PR merges into `main`, fetch all three repositories and check out their current `origin/main` commits. Provide the Firebase browser settings from `.env.example` in an ignored `.env.local` and authenticate the Firebase CLI. The following command rebuilds the app, checks all three clean checkouts against their tracking and remote branches before and after building, and deploys only Hosting.
+
+```sh
+npm run deploy -- /path/to/puzzle-engine /path/to/logicpuzzle-gym
+```
+
+Verify the public release metadata, asset hashes and direct links on the production domain and the Hosting domain. Check the usual URLs and fresh requests. Keep the preceding Hosting version available for rollback. The configuration in `firebase.hosting.json` covers only the web app.
+
 ## Library
 
 Build with `npm run build:lib`. The module and its declarations live in `dist-lib/`. The web application and its optional packs have a separate output in `dist/`. Run `npm run check:rule-kit` to test the generated module and its declarations through the package export. The example below runs directly in Node.js 24 as an ES module. It does not require a DOM, a worker, an installed puzzle pack or a bundler.

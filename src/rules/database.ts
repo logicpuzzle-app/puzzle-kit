@@ -126,14 +126,16 @@ export function engineOrigin(value: unknown, hostname: string) {
 
 export const maxBytes = 16 * 1024 * 1024;
 
-export async function fetchRules(origin: string, signal: AbortSignal): Promise<RuleSnapshot> {
-  const response = await fetch(new URL('/api/rules?view=catalog', origin), {
+export async function fetchRules(origin: string | null, signal: AbortSignal): Promise<RuleSnapshot> {
+  const url = origin === null ? '/rule-catalog.json' : new URL('/api/rules?view=catalog', origin);
+  const response = await fetch(url, {
     signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
   });
   if (response.status === 204) throw new Error('noSnapshot');
   if (!response.ok) throw new Error('connection');
   if (Number(response.headers.get('content-length')) > maxBytes) throw new Error('size');
   const rows = importRows(await response.json());
+  if (origin === null && !rows.length) throw new Error('noSnapshot');
   if (rows.some(row => !row.doc?.record)) throw new Error('invalid');
   return { source: 'engine', rows };
 }

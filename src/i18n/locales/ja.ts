@@ -327,6 +327,7 @@ export const ja = {
   'ruleDb.resumeBoard': '読み込んだ盤面に戻る',
   'ruleDb.invalid': '対応表を読み込めません。puzzle-engine で出力したルールの JSON を選んでください。',
   'ruleDb.size': '16 MB 以下の JSON ファイルを選んでください。',
+  'ruleDb.catalogError': '公開ルール一覧を取得できませんでした。しばらくしてから「再読み込み」を押してください。',
   'ruleDb.noSnapshot': 'DB の取得データがありません。puzzle-engine で取得後、再読み込みしてください。',
   'ruleDb.connection': 'ローカルの puzzle-engine に接続できません。起動状態と接続設定を確認してください。',
   'ruleDb.original': '採用済みのルール文',

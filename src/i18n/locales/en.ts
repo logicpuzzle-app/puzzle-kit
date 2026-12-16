@@ -327,6 +327,7 @@ export const en = {
   'ruleDb.resumeBoard': 'Resume imported board',
   'ruleDb.invalid': 'Invalid mapping. Choose a rules JSON file exported by puzzle-engine.',
   'ruleDb.size': 'Choose a JSON file no larger than 16 MB.',
+  'ruleDb.catalogError': 'The published rules could not be loaded. Try Reload in a moment.',
   'ruleDb.noSnapshot': 'No local snapshot. Fetch the rules in puzzle-engine, then reload.',
   'ruleDb.connection': 'Cannot reach the local puzzle-engine. Check the server and connection settings.',
   'ruleDb.original': 'Accepted text',

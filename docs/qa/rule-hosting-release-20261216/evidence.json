@@ -1,0 +1,144 @@
+{
+  "issue": 325,
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "8293286381cc631b843c8dc64166bfc57ca5c97e",
+    "route": "/rules/?rule=rule-0008",
+    "sha256": "2aa99a7e9658f597177e62339910848608cd4c57b6fa8cb1bcf6f42cffce07d1"
+  },
+  "after": {
+    "commit": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+    "route": "/rules/?rule=rule-0008",
+    "sha256": "82dfeb2c694bfaee4529c2e64067c58aaad2165d908fab6eb3cbf84af121ca11"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    }
+  ],
+  "hosting": {
+    "catalog": 922,
+    "counts": {
+      "all": 1324,
+      "kit": 676,
+      "program": 676,
+      "tapa": 141,
+      "withVariants": 62,
+      "builtin": 108,
+      "solver": 676,
+      "changes": 1216,
+      "engineOnly": 0,
+      "elements": 204,
+      "native": 472,
+      "manualFilter": 648
+    },
+    "embedded": 568,
+    "images": [
+      {
+        "width": 1280,
+        "side": "before",
+        "status": "制約カタログ\n676件\nTapa バリアント集 (141)\n制約セット 676件",
+        "sha256": "2aa99a7e9658f597177e62339910848608cd4c57b6fa8cb1bcf6f42cffce07d1"
+      },
+      {
+        "width": 390,
+        "side": "before",
+        "status": "制約カタログ\n676件\nTapa バリアント集 (141)\n制約セット 676件",
+        "sha256": "e6c81b7b4986ab3a6d78f586179b7cbdbb6b8f2bed065f1905b0b037cd15e647"
+      },
+      {
+        "width": 1280,
+        "side": "after",
+        "status": "puzsq-rules\n1324件\nTapa バリアント集 (141)\n制約セット 676件\n2026/12/16 取得",
+        "sha256": "82dfeb2c694bfaee4529c2e64067c58aaad2165d908fab6eb3cbf84af121ca11"
+      },
+      {
+        "width": 390,
+        "side": "after",
+        "status": "puzsq-rules\n1324件\nTapa バリアント集 (141)\n制約セット 676件\n2026/12/16 取得",
+        "sha256": "a4b16cbe7d2ec6f6d37abea729300a5da5ac2774ff331359ec76b7b3ea9da9ea"
+      }
+    ],
+    "input": {
+      "kit": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+      "engine": "0c26aa547fbd7dd55374ca72254c5a844eb69b68",
+      "gym": "6d8c5fed03a733cde0e8b1d5cd5519e01ee0cc5b",
+      "catalog": {
+        "count": 922,
+        "hash": "c9ae065ecdf6483bf2b9b526c3c9fd2db26402281a5c6d9fc016aee1e01e9950",
+        "fetchedAt": "2026-12-16T14:16:55.758Z",
+        "sha256": "a8ac21bbb4bbcebf2bcfb8ee8eac9321928c62019f66c88a52d6b84681157b2e"
+      },
+      "packs": {
+        "rule-engine": 535,
+        "rule-tapa": 141
+      }
+    },
+    "inventory": {
+      "tag": "preflight",
+      "total": 1805,
+      "bytes": 49848605,
+      "release": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+      "types": {
+        "assets": 31,
+        "embedded.html": 1,
+        "favicons": 53,
+        "index.html": 1,
+        "logo.ico": 1,
+        "release.json": 1,
+        "rule-catalog.json": 1,
+        "rule-engine": 1555,
+        "rule-tapa": 158,
+        "solver": 2,
+        "vite.svg": 1
+      },
+      "sha": "995c4505682c6f824de4a14558f511f316000d70ed8591918d29099ecfb0d732"
+    }
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "公開一覧を含めないビルドのスマホ幅",
+      "sha256": "e6c81b7b4986ab3a6d78f586179b7cbdbb6b8f2bed065f1905b0b037cd15e647",
+      "commit": "8293286381cc631b843c8dc64166bfc57ca5c97e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "公開一覧を含めたビルドのスマホ幅",
+      "sha256": "a4b16cbe7d2ec6f6d37abea729300a5da5ac2774ff331359ec76b7b3ea9da9ea",
+      "commit": "cabc3dc4f0e717d588e0717a2f65bff2983dbac4",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

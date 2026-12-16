@@ -28,7 +28,7 @@ cp .env.example .env.local
 # Start development server
 npm run dev
 
-# Build for production
+# Build the standalone app
 npm run build
 
 # Build library artifacts independently of the app in dist/
@@ -36,6 +36,8 @@ npm run build:lib
 npm run check:rule-kit
 npm run check:package
 ```
+
+See [Publishing the catalog on Firebase Hosting](docs/rule-kit.md#publishing-the-catalog-on-firebase-hosting) for the site build with approved rules, Engine and the Tapa collection.
 
 ## Development and QA
 
