@@ -85,6 +85,17 @@ Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black`
 
 The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. For region samples, the first block of border flags corresponds to horizontally adjacent cells and the second to vertically adjacent cells, each in row-major order. Resolve the shared edge of the pair on this board. The two endpoints, when present, must match that edge in either order. An unresolved, duplicate or ambiguous placement fails the request.
 
+### Opening a variant example
+
+Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Ordinary board files do not store the variant selection. Reopen the branch to work with its rules.
+
+The local installer can supply `variantSamples` for a branch when the provider confirms its example numbers, condition and description. Each entry has a `nodeId`, public example `number`, one `condition` and a clue-only `sample`. The runtime checks the node, membership, complete constraint set, clue layout and rule references. Public example numbers are independent of record IDs. The display name never selects a solver.
+
+- For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
+- For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
+
+**Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
+
 ## Local data
 
 Start with `npm ci` and `npm run dev`. To use an existing export, open the catalog JSON file from the database screen. A malformed file leaves the current catalog intact. This imports data only. The compiler and worker must come from a trusted build.
