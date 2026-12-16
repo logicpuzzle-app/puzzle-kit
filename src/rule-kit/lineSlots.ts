@@ -1,3 +1,4 @@
+import { orderedAdjacencies } from './rooms.js';
 import { pair } from '../constraints/helpers/lattice';
 import { litsReferenceMode, type LitsBorders, type LitsContext, type LitsEdge } from '../constraints/helpers/litsBorders';
 import { pathActions, type PathLayer } from './answerLayers.js';
@@ -11,15 +12,6 @@ function placement(layer: PathLayer, edge: LitsEdge, [from, to]: PointPair) {
 }
 
 export type LineSlot = { key: string; placement: ReturnType<typeof placement>; fixed?: boolean };
-
-// The external order is horizontal pairs first, then vertical pairs. The
-// caller supplies rows from one board, reference mode and kind of point.
-function orderedAdjacencies(rows: string[][]): PointPair[] {
-  const pairs: PointPair[] = [];
-  for (const row of rows) for (let c = 1; c < row.length; c++) pairs.push([row[c-1], row[c]]);
-  for (let r = 1; r < rows.length; r++) rows[r].forEach((id, c) => pairs.push([rows[r-1][c], id]));
-  return pairs;
-}
 
 export function sharedEdge(edges: LitsBorders, cells: PointPair) {
   const edge = edges.between.get(pair(...cells));
