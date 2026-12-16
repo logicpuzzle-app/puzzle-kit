@@ -63,10 +63,12 @@ export function useStoreIntegration(options?: {
     const loaded = current.importPuzzle(JSON.stringify({
       version: saved.version, grid: saved.grid, state: saved.puzzle,
       constraintSettings: saved.constraintSettings,
+      // This is a PersistedState, not a toolbar export. Legacy slots without
+      // a mode use Grid. Let the document loader supply any preset defaults.
       topologySettings: {
-        useTopology: saved.useTopology ?? current.useTopology,
-        topologyPreset: saved.topologyPreset ?? current.topologyPreset,
-        topologyIntensity: saved.topologyIntensity ?? current.topologyIntensity,
+        useTopology: saved.useTopology ?? false,
+        topologyPreset: saved.topologyPreset,
+        topologyIntensity: saved.topologyIntensity,
         topology: saved.topology,
       },
     }));
