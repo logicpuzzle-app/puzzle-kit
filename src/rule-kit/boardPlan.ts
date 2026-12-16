@@ -1,3 +1,4 @@
+import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberDomain';
 import { areaArrowKey, readAreaArrow } from './areaArrow';
@@ -83,13 +84,14 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
   if (areaArrow && (answer !== 'shade' || !tools.includes('region') || numbers.length || fixed.length)) return;
   const whiteClues = rules.some(r => r.type === 'whiteClues');
-  const locksNumbers = areaArrow || answer === 'number' || (answer === 'path' && solution.path === 'line');
+  const cellPath = answer === 'path' && pathActions[solution.path].point === 'cell';
+  const locksNumbers = areaArrow || answer === 'number' || cellPath;
   const numberClues = answer === 'shade' && whiteClues ? 'white' : locksNumbers ? 'fixed' : undefined;
   const vertices = vertexTools(tools, rules);
   const outside = tools.includes('outside-number-zero');
   if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
   if (fixed.some(mark => {
-    if (mark === 'unused') return solution.answer !== 'path' || solution.path !== 'line';
+    if (mark === 'unused') return !cellPath;
     if (mark === 'gray') return !whiteClues;
     if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
     return !rules.some(r => r.type === 'givenColors');

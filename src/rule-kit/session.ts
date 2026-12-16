@@ -193,12 +193,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       // edge including both vertex references before drawing any boundaries.
       const segments = boundaries.flatMap((marked, i) => {
         if (!marked) return [];
-        const { edge } = slots[i];
-        return [{ edge, clue: typeof marked === 'string' ? marked : undefined }];
+        return [{ placement: slots[i].placement, clue: typeof marked === 'string' ? marked : undefined }];
       });
-      for (const { edge, clue } of segments) {
-        state.addLine({ edgeId: edge.id, from: edge.from, to: edge.to, fromType: 'vertex', toType: 'vertex',
-          lineTarget: 'edge', layer: 'problem', ...boundaryAppearance(clue) });
+      for (const { placement, clue } of segments) {
+        state.addLine({ ...placement, layer: 'problem', ...boundaryAppearance(clue) });
       }
     }
     if (sample.vertexClues) {

@@ -1,5 +1,6 @@
+import { outputFor } from './answerLayers.js';
 import { readRuleVariants, type RuleVariant } from './variants.js';
-import { constraintSetKey, readConstraints, type Constraint, type Layer, type RulePredicate } from './sets.js';
+import { constraintSetKey, readConstraints, type Constraint, type RulePredicate } from './sets.js';
 
 /** The portable subset of puzzle-engine's rules.mjs JSON documents. */
 export type RuleLanguage = 'ja' | 'en';
@@ -111,12 +112,6 @@ function readRefs(value: unknown, byRef: Map<string, RuleElement>) {
   return value;
 }
 
-const actionLayers = new Map<string, Layer>([
-  ['shade', 'shade'], ['lamp', 'shade'], ['star', 'shade'], ['number', 'value'],
-  ['cellLine', 'line'], ['cellValue', 'value'],
-  ['cellLoop', 'line'], ['vertexLoop', 'vertexLine'], ['rectangles', 'border'],
-]);
-
 /** Translate both preset links and catalog elements through the same action
  * and output mapping. A clause's text and its position are document-local. */
 export function elementConstraints(elements: readonly Pick<RuleElement, 'group' | 'value'>[]): Constraint[] {
@@ -131,7 +126,7 @@ export function elementConstraints(elements: readonly Pick<RuleElement, 'group' 
     if (group === 'tools') {
       result.push({ type: 'tool', tool: value });
     } else {
-      const layer = actionLayers.get(value);
+      const layer = outputFor(value);
       check(layer, 'actions.layers');
       result.push({ type: 'action', action: value }, { type: 'output', layer });
     }
@@ -143,7 +138,7 @@ function elementsOf(row: Record<string, unknown>, tools: string[], layers: strin
   const set = row.ruleSet;
   check(object(set) && strings(set.actions) && set.actions.length && unique(set.actions) &&
     sameList(set.tools, tools) && Array.isArray(set.rules) && set.rules.every(isRule), 'ruleSet');
-  check(sameList(layers, set.actions.map(action => actionLayers.get(action))), 'actions.layers');
+  check(sameList(layers, set.actions.map(outputFor)), 'actions.layers');
   const elements: RuleElement[] = [];
   function add(group: RuleGroup, values: RuleValue[]) {
     values.forEach((value, i) => elements.push({ ref: `/${group}/${i}`, group, value, numbers: [] }));

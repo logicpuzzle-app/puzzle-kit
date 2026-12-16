@@ -1,10 +1,11 @@
+import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
 import type { NumberSpec } from '../constraints/helpers/numberDomain';
 import type { Constraint, RulePredicate } from './sets';
 
 export type AnswerPlan =
   | { answer: 'shade' | 'star' }
   | { answer: 'number'; digits: NumberSpec }
-  | { answer: 'path'; path: 'border' | 'vertexLine'; shade?: never }
+  | { answer: 'path'; path: Exclude<PathLayer, 'line'>; shade?: never }
   | { answer: 'path'; path: 'line'; shade?: true };
 
 function countTool(neighbors: RulePredicate['neighbors']) {
@@ -59,31 +60,30 @@ function digitSpec(rules: RulePredicate[], tools: string[]): NumberSpec | undefi
 export function answerPlan(constraints: readonly Constraint[], tools: string[], rules: RulePredicate[]): AnswerPlan | undefined {
   const actions = constraints.flatMap(c => c.type === 'action' ? [c.action] : []);
   const layers = constraints.flatMap(c => c.type === 'output' ? [c.layer] : []);
-  if (!rules.length || actions.length !== layers.length ||
+  if (!rules.length || !matchingOutputs(actions, layers) ||
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
-  if (actions.length === 2 && actions.includes('shade') && actions.includes('cellLoop') &&
-      layers.includes('shade') && layers.includes('line') && shadedLoopTools(tools, rules))
+  if (actions.length === 2 && actions.includes('shade') && actions.includes(pathActions.line.action) &&
+      shadedLoopTools(tools, rules))
     return { answer: 'path', path: 'line', shade: true };
   if (actions.length !== 1) return;
   const [answer] = actions;
-  const [layer] = layers;
-  if (answer === 'cellLoop' && layer === 'line' && cellLoopTools(tools, rules))
-    return { answer: 'path', path: layer };
+  if (answer === pathActions.line.action && cellLoopTools(tools, rules))
+    return { answer: 'path', path: 'line' };
   if (rules.some(r => r.type === 'visitCount' || r.type === 'visit' || (r.type === 'islands' && r.target === 'unvisited'))) return;
   const vertexCounts = rules.filter(r => r.type === 'sideCount' || r.type === 'turnCount');
   if (vertexCounts.length) {
-    if (answer === 'vertexLoop' && layer === 'vertexLine' && vertexCounts.length === rules.length &&
-        tools.length === 1 && tools[0] === 'side-count') return { answer: 'path', path: layer };
+    if (answer === pathActions.vertexLine.action && vertexCounts.length === rules.length &&
+        tools.length === 1 && tools[0] === 'side-count') return { answer: 'path', path: 'vertexLine' };
     return;
   }
-  if (answer === 'rectangles' && layer === 'border' && rectangleTools(tools, rules))
-    return { answer: 'path', path: layer };
+  if (answer === pathActions.border.action && rectangleTools(tools, rules))
+    return { answer: 'path', path: 'border' };
   if (tools.includes('wall-number') || rules.some(r => r.type === 'rectangleClue')) return;
-  if (answer === 'number' && layer === 'value') {
+  if (answer === 'number') {
     const digits = digitSpec(rules, tools);
     if (digits) return { answer, digits };
   }
-  if ((answer === 'shade' || answer === 'star') && layer === 'shade' &&
+  if ((answer === 'shade' || answer === 'star') &&
       !rules.some(r => ['numberRange', 'allDifferent', 'differentNeighbors'].includes(r.type))) return { answer };
 }
 
