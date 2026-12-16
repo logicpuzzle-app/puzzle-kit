@@ -1,3 +1,4 @@
+import { topologyBlockEdges } from './grid/blockLines';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import type { GridTopology, TopologyVertex, TopologyEdge } from '../../utils/gridTopology';
@@ -111,6 +112,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
 
     const lines: React.ReactElement[] = [];
     const strokeWidth = gridStyle === 'thick' ? 2 : 1;
+    const blocks = topologyBlockEdges(grid, topology);
     const isDashed = gridStyle === 'dashed';
     const dashArray = isDashed ? '4,4' : undefined;
 
@@ -160,7 +162,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
                 x2={endVertex.position.x}
                 y2={endVertex.position.y}
                 stroke={gridColor}
-                strokeWidth={strokeWidth}
+                strokeWidth={blocks?.has(edgeId) ? 3 : strokeWidth}
                 strokeDasharray={dashArray}
               />
             );
@@ -170,7 +172,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     }
 
     return lines;
-  }, [topology, showGrid, gridStyle, gridColor, hiddenEdges]);
+  }, [grid, topology, showGrid, gridStyle, gridColor, hiddenEdges]);
 
   // Render outer frame (boundary edges + outboard boundary edges)
   const outerFrame = useMemo(() => {
@@ -368,6 +370,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
 
     const lines: React.ReactElement[] = [];
     const strokeWidth = gridStyle === 'thick' ? 2 : 1;
+    const blocks = topologyBlockEdges(grid, topology);
     const isDashed = gridStyle === 'dashed';
     const dashArray = isDashed ? '4,4' : undefined;
 
@@ -398,7 +401,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
                 x2={endVertex.position.x}
                 y2={endVertex.position.y}
                 stroke={gridColor}
-                strokeWidth={strokeWidth}
+                strokeWidth={blocks?.has(edgeId) ? 3 : strokeWidth}
                 strokeDasharray={dashArray}
               />
             );
@@ -408,7 +411,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
     }
 
     return lines;
-  }, [topology, showGrid, gridStyle, gridColor]);
+  }, [grid, topology, showGrid, gridStyle, gridColor]);
 
   const outerFrame = useMemo(() => {
     if (!topology || frameStyle === 'none') return null;

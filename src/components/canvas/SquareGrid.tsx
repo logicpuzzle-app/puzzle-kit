@@ -1,23 +1,8 @@
+import { isBlockLine } from './grid/blockLines';
 import { gridCellAt } from '../../utils/gridReferences';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
-
-function isSudokuBoldLine(
-  index: number,
-  margin: number,
-  count: number,
-  blockSize: number,
-): boolean {
-  return (
-    Number.isInteger(blockSize) &&
-    blockSize > 0 &&
-    index >= margin &&
-    index <= margin + count &&
-    count % blockSize === 0 &&
-    (index - margin) % blockSize === 0
-  );
-}
 
 /**
  * SquareGrid - Renders a standard square grid
@@ -84,7 +69,7 @@ export const SquareGrid: React.FC = () => {
         const isInMainGrid = i >= marginTop && i <= marginTop + rows;
         const isBold =
           gridStyle === 'sudoku' &&
-          isSudokuBoldLine(i, marginTop, rows, blockRows);
+          isBlockLine(i, marginTop, rows, blockRows);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -107,7 +92,7 @@ export const SquareGrid: React.FC = () => {
         const isInMainGrid = j >= marginLeft && j <= marginLeft + cols;
         const isBold =
           gridStyle === 'sudoku' &&
-          isSudokuBoldLine(j, marginLeft, cols, blockCols);
+          isBlockLine(j, marginLeft, cols, blockCols);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -382,7 +367,7 @@ export const SquareGridLines: React.FC = () => {
         const isInMainGrid = i >= marginTop && i <= marginTop + rows;
         const isBold =
           gridStyle === 'sudoku' &&
-          isSudokuBoldLine(i, marginTop, rows, blockRows);
+          isBlockLine(i, marginTop, rows, blockRows);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -405,7 +390,7 @@ export const SquareGridLines: React.FC = () => {
         const isInMainGrid = j >= marginLeft && j <= marginLeft + cols;
         const isBold =
           gridStyle === 'sudoku' &&
-          isSudokuBoldLine(j, marginLeft, cols, blockCols);
+          isBlockLine(j, marginLeft, cols, blockCols);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
