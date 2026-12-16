@@ -107,6 +107,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     historyManager.addAction(action);
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
+  // A white number can still be an endpoint for a measured segment.
+  const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
@@ -133,7 +135,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
-    if (locks) for (const line of Object.values(answer.lines)) {
+    if (locks && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
       if (line.isFree || line.lineTarget !== 'cell') continue;
       const ends = resolveLinePoints(line, get());
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
@@ -286,7 +288,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
       const points = resolveLinePoints({ ...element, id: '' }, context);
       if (!points) return '';
-      if (element.layer === 'answer' && points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+      if (element.layer === 'answer' && !linesFromNumbers() &&
+          points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
       const candidate = { ...element, lineTarget: element.lineTarget ??
         (points.every(p => p.type === 'vertex') ? 'edge' as const : 'cell' as const) };
       const existing = findLineByReferences(lines, candidate, context);
