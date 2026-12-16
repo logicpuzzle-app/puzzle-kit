@@ -158,7 +158,7 @@ export function projectBoardReferences(
     Object.fromEntries(Object.entries(items).map(([id, item]) => [id, convert(item)]));
   const cellItem = <T extends { cellId: string },>(item: T): T => ({ ...item, cellId: reference(item.cellId, 'cell') });
   const elements = (layer: PuzzleElements): PuzzleElements => {
-    const known = new Set(['vertexSurfaces', 'surfaces', 'lines', 'edges', 'walls', 'numbers', 'symbols', 'cages',
+    const known = new Set(['ruleParameters', 'vertexSurfaces', 'surfaces', 'lines', 'edges', 'walls', 'numbers', 'symbols', 'cages',
       'specials', 'boxLines', 'lineGroups', 'roomMap', 'borders', 'clueCells', 'rowClues', 'colClues', 'tapaClues']);
     for (const [key, value] of Object.entries(layer)) if (!known.has(key) && value != null &&
       (typeof value !== 'object' || Object.keys(value).length)) fail(`Unknown reference collection: ${key}`);

@@ -175,6 +175,7 @@ export interface ElementsSlice {
   removeEdge: (id: string) => void;
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
+  setClusterSize: (size: number) => boolean;
   setOutsideClue: (axis: 'row' | 'col', index: number, text: string) => boolean;
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
@@ -322,6 +323,8 @@ export interface ConstraintSlice {
   // symbol or surface locks the answer. Scoped to a store, never serialized.
   workspaceFixedClues?: boolean;
   workspaceOutside?: 'outside-number-zero';
+  workspaceCellAnswers?: readonly string[];
+  workspaceClusterSize?: boolean;
   // Current puzzle schema ID (null = no preset selected)
   currentSchemaId: string | null;
   setCurrentSchemaId: (schemaId: string | null) => void;

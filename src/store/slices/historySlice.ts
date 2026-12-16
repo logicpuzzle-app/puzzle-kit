@@ -17,6 +17,7 @@ export const applyActionToState = (
   action: PuzzleAction
 ): Partial<PuzzleStore> => {
   switch (action.type) {
+    case 'SET_RULE_PARAMETERS':
     case 'SET_OUTSIDE_CLUES':
     case 'EDIT_ROOM_BORDERS':
       return { puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } };
