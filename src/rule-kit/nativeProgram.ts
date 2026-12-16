@@ -1,3 +1,4 @@
+import { ringRoomTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
@@ -44,6 +45,11 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
+      if (c.tool === ringRoomTool) {
+        if (!boardPlan(constraints)?.ring) return null;
+        tools.add('region');
+        continue;
+      }
       if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
