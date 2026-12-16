@@ -1,3 +1,4 @@
+import { isTextInputTarget } from '../utils/textInputTarget';
 import { useEffect, useCallback } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
 import { getEditableDataLayer } from '../utils/editPolicy';
@@ -15,14 +16,6 @@ type Shortcut = {
   run: () => void;
 };
 
-const isTextInputTarget = (target: EventTarget | null): boolean => {
-  if (!target || !(target instanceof HTMLElement)) return false;
-  const tag = target.tagName.toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
-  if (target.isContentEditable) return true;
-  return false;
-};
-
 type KeyboardShortcutOptions = {
   allowLayerToggle?: boolean;
 };
@@ -36,8 +29,6 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
     activeLayer,
     isPlayerMode,
     setActiveLayer,
-    setZoom,
-    setPan,
     setPanMode,
     canvas,
     cursorCell,
@@ -182,27 +173,6 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
           run: () => redo(),
         },
         {
-          keys: ['=', '+'],
-          ctrl: true,
-          preventDefault: true,
-          run: () => setZoom(canvas.zoom * 1.2),
-        },
-        {
-          keys: ['-'],
-          ctrl: true,
-          preventDefault: true,
-          run: () => setZoom(canvas.zoom / 1.2),
-        },
-        {
-          keys: ['0'],
-          ctrl: true,
-          preventDefault: true,
-          run: () => {
-            setZoom(1);
-            setPan(0, 0);
-          },
-        },
-        {
           keys: ['tab'],
           preventDefault: true,
           when: () => allowLayerToggle,
@@ -298,7 +268,6 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
       activeLayer,
       allowLayerToggle,
       canvas.panMode,
-      canvas.zoom,
       cursorCell,
       addTextSymbolAtCursor,
       deleteHighlightedLines,
@@ -307,10 +276,8 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
       moveCursorByDelta,
       redo,
       setActiveLayer,
-      setPan,
       setPanMode,
       setToolSettings,
-      setZoom,
       toolSettings.color,
       toolSettings.secondaryColor,
       toolSettings.currentTool,
