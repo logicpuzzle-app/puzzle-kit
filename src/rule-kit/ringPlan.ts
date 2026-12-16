@@ -2,7 +2,7 @@ import type { Guide } from '../constraints/helpers/cellGuides.js';
 import { arrowTool, glyphTool, isGlyphPlacement, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import { isPairMode, type PairMode } from '../types/boundaryClue.js';
 import { isCircleReading, circleTool, type CircleReading } from '../constraints/helpers/circleHints.js';
-import type { Background } from '../constraints/helpers/cellBackground.js';
+import { fixesWhiteCell, type Background } from '../constraints/helpers/cellBackground.js';
 import { backgroundMode, usesBackground, backgroundTool } from './background.js';
 import { hintGroups, isHintGroup, isOutsideSymbol, isPerimeterReading, type HintGroup, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
@@ -159,13 +159,17 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const annotations = rules.filter(r => r.type === 'annotation');
   const extra = matchExtraInput(tools, placements, annotations);
   if (extra === undefined) return;
-  const region = tools.includes(ringRoomTool);
   const layered = tools.includes(backgroundTool);
-  if (!tools.includes('ring-runs') || tools.length !== (region || extra || layered ? 2 : 1)) return;
   const backgrounds = rules.filter(usesBackground);
   if (backgrounds.length !== Number(layered)) return;
   const background = layered ? backgroundMode(backgrounds[0]) : undefined;
   if (layered && !background) return;
+  // A printed number under a gray mask is carried by the region tool,
+  // but introduces neither partitions nor free boundaries.
+  const printed = background === 'enclosed';
+  const region = tools.includes(ringRoomTool) && !printed;
+  if (printed && (!tools.includes(ringRoomTool) || extra)) return;
+  if (!tools.includes('ring-runs') || tools.length !== (printed ? 3 : region || extra || layered ? 2 : 1)) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -198,7 +202,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     if (!white.length || placements.some(r => !usesBackground(r))) return;
     if (background === 'candidate-count' && reading === backgrounds[0])
       return { ring: 'candidates', region: false, background };
-    if (background === 'fixed-white' && reading.type === 'ringRuns' && Object.keys(reading).length === 1)
+    if (fixesWhiteCell(background) && reading.type === 'ringRuns' && Object.keys(reading).length === 1)
       return { ring: 'runs', region: false, background };
     return;
   }

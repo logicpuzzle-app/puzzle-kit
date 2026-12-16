@@ -5,7 +5,7 @@ import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { placeCellHints, readCellHint, type CellHint } from '../constraints/helpers/cellHints';
-import { readBackground } from './background';
+import { readBackground, readPrintedClues, printedClues } from './background';
 import { hintGroups, isHintGroup, outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
@@ -114,6 +114,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     placeCellHints(cells, items, board.symbolReading);
     return { h, w, cells };
   }
+  if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
   if (board.background) return { h, w, cells, background: readBackground(items, h * w) };
   const rim = perimeterReading(board);
   if (rim) {
@@ -229,6 +230,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   }
   if (plan.symbolReading) return { ...wire, items: symbols };
   if (plan.sample.background) {
+    if (plan.background === 'enclosed') return { ...wire, ...printedClues(plan.sample.background, clues) };
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
     const items = c.length ? [{ k: 'grey', c, v: 0 }] : [];
     return { ...wire, items };
