@@ -1,0 +1,223 @@
+{
+  "issue": 339,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "6a4bd3665c30fbddb7738fce91754eb31ef31693",
+    "route": "/rules/?rule=rule-0021",
+    "sha256": "0a44d2616c126fd4c4586b818ae6144a5559902b371cfd525244a3b57a854067"
+  },
+  "after": {
+    "commit": "52179b76d16bc45b59458572f293fab56e77faae",
+    "route": "/rules/?rule=rule-0021",
+    "sha256": "71f01e838016d07c05e02ceb8447cc43cf1aa1c8e38d5557db252953b873653e"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "blocks": [
+    {
+      "before": [
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "作問する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 144,
+            "4": 36
+          },
+          "sha256": "0a44d2616c126fd4c4586b818ae6144a5559902b371cfd525244a3b57a854067"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "解答する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 144,
+            "4": 36
+          },
+          "sha256": "ac09f42fd9a9b0cc77a908e2c62bc6c3b7e7ea8e45a25c3a77f2103489e95179"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "例題を解く",
+          "name": "square-grid-lines",
+          "widths": {
+            "1": 12,
+            "3": 44
+          },
+          "sha256": "02f1041349fcb553e34af19a835966077a7f46fb7089afeab82d97bb6b4c2d23"
+        }
+      ],
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "after": [
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "作問する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 108,
+            "3": 36,
+            "4": 36
+          },
+          "sha256": "71f01e838016d07c05e02ceb8447cc43cf1aa1c8e38d5557db252953b873653e"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "解答する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 108,
+            "3": 36,
+            "4": 36
+          },
+          "sha256": "9553fa94432b943d424a13ae790a8bc215565a9b28a97b38130a39dde8e6deb3"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "例題を解く",
+          "name": "square-grid-lines",
+          "widths": {
+            "1": 12,
+            "3": 44
+          },
+          "sha256": "02f1041349fcb553e34af19a835966077a7f46fb7089afeab82d97bb6b4c2d23"
+        }
+      ]
+    },
+    {
+      "before": [
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "作問する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 144,
+            "4": 36
+          },
+          "sha256": "43394a61fb43bd03d1feae60ef5a3a55c689869cb4a3ec832d8407ac2a3869e3"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "解答する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 144,
+            "4": 36
+          },
+          "sha256": "ade48693a99c5c0995f6c70abaad77b67c2ac7e2b80ea9f78368a86d7ebc283a"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "例題を解く",
+          "name": "square-grid-lines",
+          "widths": {
+            "1": 12,
+            "3": 44
+          },
+          "sha256": "f06d4edb82ed6e77927b7a95c33842f572755eaf948bc5658d46c803270169c6"
+        }
+      ],
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "after": [
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "作問する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 108,
+            "3": 36,
+            "4": 36
+          },
+          "sha256": "ad657a7152f2ed9fc78f9120c2612f32c0cdf1e7e91278b04aeead3220656312"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "解答する",
+          "name": "topology-grid-lines",
+          "widths": {
+            "1": 108,
+            "3": 36,
+            "4": 36
+          },
+          "sha256": "c60b9ddade6c5a81355616d5caeccd5c7138d753734917a6448309bf609b648e"
+        },
+        {
+          "route": "/rules/?rule=rule-0021",
+          "button": "例題を解く",
+          "name": "square-grid-lines",
+          "widths": {
+            "1": 12,
+            "3": 44
+          },
+          "sha256": "f06d4edb82ed6e77927b7a95c33842f572755eaf948bc5658d46c803270169c6"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のスマホでの解答",
+      "sha256": "ade48693a99c5c0995f6c70abaad77b67c2ac7e2b80ea9f78368a86d7ebc283a",
+      "commit": "6a4bd3665c30fbddb7738fce91754eb31ef31693",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のスマホでの解答",
+      "sha256": "c60b9ddade6c5a81355616d5caeccd5c7138d753734917a6448309bf609b648e",
+      "commit": "52179b76d16bc45b59458572f293fab56e77faae",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "sample.png",
+      "title": "既存の例題",
+      "sha256": "f06d4edb82ed6e77927b7a95c33842f572755eaf948bc5658d46c803270169c6",
+      "commit": "52179b76d16bc45b59458572f293fab56e77faae",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
