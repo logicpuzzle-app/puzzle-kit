@@ -1,4 +1,5 @@
-import type { GridConfig, PuzzleElements } from '../types';
+import { isBoundaryTool, projectBoundaryClues } from './edgeClues';
+import type { BoundaryClue, GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { generateId } from '../utils/idGenerator';
@@ -18,6 +19,7 @@ export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   clusterSize?: number;
+  edgeClues?: (BoundaryClue | null)[];
 };
 type NativeLayer = 'line' | 'shade' | 'border' | 'value' | 'vertexLine';
 const layers = new Set(['line', 'shade', 'border', 'value', 'vertexLine']);
@@ -35,7 +37,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (!inputs.has(c.tool) && !isVertexTool(c.tool)) return null;
+      if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
       tools.add(c.tool);
     } else if (c.type === 'output') {
       if (!layers.has(c.layer)) return null;
@@ -142,7 +144,9 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
   if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
-  if (tools.has('region')) {
+  if (plan?.typedEdges) puzzle.edgeClues = projectBoundaryClues(problem, edges, pairs);
+  else if ([...tools].some(isBoundaryTool)) throw Error('Unsupported boundary tools');
+  else if (tools.has('region')) {
     const map = problem.roomMap;
     if (map && Object.keys(map).length) requireBoard(getLitsMappedRooms(ctx, b));
     const walls = numberedRooms ? requireBoard(numberRooms(ctx, b, black)).blocked : edges.blocked;

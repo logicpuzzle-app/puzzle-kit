@@ -19,6 +19,7 @@ export interface LitsBorders {
   edges: Map<string, LitsEdge>;
   between: Map<string, LitsEdge>;
   blocked: Set<string>;
+  resolveLine: (line: LineElement) => LitsEdge[] | null;
 }
 
 /** Resolve room borders through actual incidence. Only the explicit Grid branch
@@ -138,5 +139,5 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
     if (!resolved) return null;
     for (const edge of resolved) if (edge.cells.length === 2) blocked.add(litsBorderKey(edge.cells[0], edge.cells[1]));
   }
-  return { edges, between, blocked };
+  return { edges, between, blocked, resolveLine };
 }

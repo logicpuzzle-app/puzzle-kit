@@ -1,3 +1,5 @@
+import { boundaryAppearance, boundaryClues } from '../rule-kit/edgeClues';
+import type { BoundaryClue } from '../types';
 import { OutsideCount, VertexTools } from './VertexTools';
 import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useRef, useState } from 'react';
@@ -58,11 +60,17 @@ function chooseStar(store: ProgramSession['store'], excluded: boolean) {
   state.setTool(excluded ? 'symbol-cross' : 'symbol-star', 'symbol');
 }
 
+function borderSettings(clue?: BoundaryClue) {
+  const { style, thickness, color } = boundaryAppearance(clue);
+  return { boundaryClue: clue, lineStyle: style, lineThickness: thickness, color, ...(clue && { secondaryColor: color }) };
+}
+
 function ClueTools({ session }: Props) {
   const { t } = useTranslation();
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const boundary = useBoard(s => s.toolSettings.boundaryClue);
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
   const chosen = useBoard(s => {
     const { currentTool, overrideSymbolType, color } = s.toolSettings;
@@ -83,6 +91,8 @@ function ClueTools({ session }: Props) {
     if (plan.vertices.length && currentTool === 'symbol-circle' &&
         (!fixed.length || plan.vertices.some(v => vertexSymbol(v) === overrideSymbolType))) {
       selectVertex(useBoard, plan.vertices.find(v => vertexSymbol(v) === overrideSymbolType) ?? plan.vertices[0]);
+    } else if (plan.typedEdges && currentTool === 'edge-normal') {
+      state.setToolSettings({ ...borderSettings(state.toolSettings.boundaryClue ?? boundaryClues[0]), lineGridPoints: ['vertex'] });
     } else if (fixed.length) {
       selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
     } else if (plan.region || plan.fixed.length) {
@@ -90,9 +100,9 @@ function ClueTools({ session }: Props) {
     }
   }, [plan, useBoard]);
 
-  function drawBorders() {
+  function drawBorders(clue?: BoundaryClue) {
     const state = useBoard.getState();
-    state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
+    state.setToolSettings({ ...borderSettings(clue), lineGridPoints: ['vertex'] });
     state.setTool('edge-normal', 'edge');
   }
   function select() {
@@ -113,11 +123,21 @@ function ClueTools({ session }: Props) {
     else state.updateNumber(matches[0][0], value);
   }
   const hint = chosen ? 'ruleDb.pickFixed' :
+    plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
     plan.vertices.length ? plan.vertices.includes('checker') ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
-    {plan.region && <button type="button" className="btn-office" aria-pressed={edge} onClick={drawBorders}>
+    {plan.typedEdges && boundaryClues.map(clue =>
+      <button type="button" className="btn-office" key={clue}
+        aria-pressed={edge && boundary === clue} onClick={() => drawBorders(clue)}>
+        <svg width="22" height="8" aria-hidden="true">
+          <path d="M0 4 H22" stroke="currentColor" strokeWidth={clue === 'room-wall' ? 4 : 2}
+            strokeDasharray={clue === 'tile-seam' ? '5 3' : undefined} />
+        </svg>
+        {t('ruleDb.tool.edge-' + clue)}
+      </button>)}
+    {plan.region && !plan.typedEdges && <button type="button" className="btn-office" aria-pressed={edge} onClick={() => drawBorders()}>
       {t('ruleDb.tool.region')}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>

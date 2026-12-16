@@ -1,0 +1,41 @@
+{
+  "issue": 263,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "a89229abdfa26a075027b8c190c76861531a2afc",
+    "route": "/rules?rule=rule-9907",
+    "sha256": "a0c3395e350ab0379408f41763af5d23a51f63d86b7a816496f8b4c0b21d201c"
+  },
+  "after": {
+    "commit": "a42a7cba22761391fbcc0d1046c6417000de8940",
+    "route": "/rules?rule=rule-9907",
+    "sha256": "202c0fdac2461eb97cdc11488b1518c38ff3f69631ba4814a097b1af4494ec16"
+  },
+  "examples": [
+    {
+      "file": "editor.png",
+      "title": "作問で破線と太線を描き分ける",
+      "sha256": "35e97b0bef260fda615b36b1b4056c7e99a8b44097cfc36420fb0c2052d5ae2e",
+      "commit": "a42a7cba22761391fbcc0d1046c6417000de8940",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "player.png",
+      "title": "解答で左列のタイルをぬって正解",
+      "sha256": "91908620ab2853b44e98da765870dfdae12c460528a19c7eb08d6b7ccd87aa3c",
+      "commit": "a42a7cba22761391fbcc0d1046c6417000de8940",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
