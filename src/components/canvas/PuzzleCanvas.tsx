@@ -84,8 +84,11 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     previewGrid,
     gridChangeBlocked,
     dismissGridWarning,
-    trialStage,
+    trialStage, currentSchemaId, workspaceSymbolReading, isSolverMode,
   } = useCanvasRenderState();
+  // Some cell symbols are themselves endpoints. Keep them above the
+  // solver's path just as they are above the player's strokes.
+  const clueOnTop = isSolverMode && currentSchemaId === null && !!workspaceSymbolReading;
 
   // Trial mode opacity for current answer layer:
   // - Not in trial: 100%
@@ -322,7 +325,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           {/* Symbol layers */}
-          <SymbolLayer layer="problem" />
+          {!clueOnTop && <SymbolLayer layer="problem" />}
           {/* Answer symbols with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <SymbolLayer layer="answer" />
@@ -348,8 +351,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />
 
-          {/* Solver layer (rendered on top of everything when solver mode is active) */}
           <SolverLayer />
+          {clueOnTop && <SymbolLayer layer="problem" />}
           <AnnotationSelectionLayer />
           </g>
         </g>

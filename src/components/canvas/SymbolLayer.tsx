@@ -1,4 +1,4 @@
-import { placedCellHint } from '../../constraints/helpers/cellHints';
+import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { ArrowBSymbol } from './symbols/ArrowSymbols';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 import { createTextColorResolver } from '../../utils/textContrast';
@@ -41,6 +41,18 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
         const hint = placedCellHint(symbol, workspaceSymbolReading);
+        if (hint?.item.k === 'sym') {
+          const color = textColor(symbol.cellId, '#000000');
+          const piece = symbolSet(workspaceSymbolReading).tool === 'piece';
+          // A path can terminate at a letter. Leave a narrow margin
+          // around the stroke, including on a shaded cell.
+          elements.push(<text key={symbol.id} data-cell-glyph={hint.item.t} x={center.x} y={center.y}
+            textAnchor="middle" dominantBaseline="central" fontWeight={hint.item.v ? 700 : 500}
+            fontSize={cellSize * (piece ? 0.8 : 0.66)} fill={color}
+            fontFamily={piece ? "'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', sans-serif" : undefined} stroke={color === '#ffffff' ? '#000000' : '#ffffff'}
+            strokeWidth={cellSize * 0.07} paintOrder="stroke">{hint.item.t}</text>);
+          return;
+        }
         if (hint?.item.k === 'arrow') {
           elements.push(<g key={symbol.id} data-arrow-clue={hint.token}>
             <ArrowBSymbol x={center.x} y={center.y} size={cellSize * 0.82} rotation={hint.rotation}

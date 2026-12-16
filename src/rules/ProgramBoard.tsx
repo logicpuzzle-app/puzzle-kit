@@ -1,5 +1,4 @@
-import { ArrowTools } from './ArrowTools';
-import { circleColors } from '../constraints/helpers/circleHints';
+import { CellSymbolTools } from './CellSymbolTools';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { clueLabel } from '../rule-kit/answerControls';
@@ -76,7 +75,7 @@ function ClueTools({ session }: Props) {
   const boundaryClues = useMemo(() => boundaryChoices(plan.pairMode), [plan.pairMode]);
   const boundary = useBoard(s => s.toolSettings.boundaryClue);
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
-  const palette = useMemo<FixedClue[]>(() => plan.circles ? circleColors(plan.circles) : plan.fixed, [plan]);
+  const palette = plan.fixed;
   const chosen = useBoard(s => {
     const { currentTool, overrideSymbolType, color } = s.toolSettings;
     return palette.find(clue => {
@@ -160,7 +159,7 @@ function ClueTools({ session }: Props) {
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
     </button>}
-    {plan.symbolReading === 'directional-shading' && <ArrowTools session={session} reading={plan.symbolReading} />}
+    {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
       {t(plan.background && clue === 'gray' ? 'ruleDb.background' : 'ruleDb.tool.' + clue)}
