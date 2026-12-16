@@ -1,0 +1,27 @@
+{
+  "id": "count-around",
+  "recordId": "rule-9973",
+  "source": "native",
+  "name": "周囲の黒マス数（保存版）",
+  "enName": "Saved neighbor count",
+  "ja": [
+    "数字と「？」のマスは白マスです。空きマスのいくつかを黒くぬります。",
+    "数字は、まわりの８マスのうち、黒マスの個数を表します。「？」はどの数字でもかまいません。"
+  ],
+  "en": ["Leave the clues white. Shade some empty cells.", "Count the black neighbors of each number. A question mark allows any count."],
+  "editor": { "tools": ["neighbor-count", "question"] },
+  "player": { "layers": ["shade"] },
+  "solver": {
+    "genre": "count-around",
+    "constraints": [
+      { "type": "relation", "operator": "example::CountAround" },
+      { "type": "output", "layer": "shade" },
+      { "type": "tool", "tool": "question" },
+      { "type": "tool", "tool": "neighbor-count" }
+    ]
+  },
+  "constraintRefs": {
+    "ja": [["/constraints/0", "/constraints/1"], ["/constraints/0", "/constraints/2", "/constraints/3"]],
+    "en": [["/constraints/0", "/constraints/1"], ["/constraints/0", "/constraints/2", "/constraints/3"]]
+  }
+}

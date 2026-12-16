@@ -61,9 +61,14 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
   const installed = new Map(runtime.programs.map(p => [p.doc.key, p]));
   const rows = snapshot.rows.map((row): RuleRow => {
     const doc = row.doc;
-    const program = doc?.solver?.constraints
+    const matched = doc?.solver?.constraints
       ? runtime.index.resolve(doc.solver.constraints) : !doc ? installed.get(row.key) : undefined;
-    if (!program || doc?.puzzleSpecific || doc?.variants.length) return row;
+    if (!matched || doc?.puzzleSpecific || doc?.variants.length) return row;
+    // Preserve the old program and its references in imported documents. Only
+    // the installed pack supplies the executable set and example counts.
+    const program: InstalledProgram = matched.previous && doc?.solver?.constraints?.some(c => c.type === 'relation')
+      ? { name: matched.name, doc, constraints: matched.previous.constraints, examples: matched.examples }
+      : matched;
     const resolved = doc ?? program.doc;
     const exact = structuralKey([resolved.solver?.constraints, resolved.ja, resolved.en]) ===
       structuralKey([program.constraints, program.doc.ja, program.doc.en]);
@@ -79,10 +84,10 @@ export function attachRuntime(snapshot: RuleSnapshot, runtime?: RuleRuntime): Ru
       rows.push({ key: doc.key, id: doc.id, doc, ...installedBoard(doc, program, runtime) });
     }
   }
-  // A palette can be reused even by sets whose other operations still need
-  // the embedded workspace. Only advertise tools installed in this runtime.
-  const covered = new Set(rows.flatMap(row => row.board ?
-    row.program!.constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []) : []));
+  // A file may include only the previous set. The installed palette is
+  // available even if the current definition is outside that file.
+  const covered = new Set(runtime.programs.flatMap(p => p.board && nativeShape(p.constraints) ?
+    p.constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []) : []));
   for (const row of rows) if (row.program && !row.binding) {
     row.changes = row.changes.filter(c => c.kind !== 'tool' || !c.tool || !covered.has(c.tool));
   }

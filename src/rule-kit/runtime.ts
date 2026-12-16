@@ -3,7 +3,7 @@ import { refersToRule, ruleKeys } from './identity.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
 import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
-import { ConstraintIndex, type Constraint, type NamedConstraintSet } from './sets.js';
+import { ConstraintIndex, readConstraints, type Constraint, type NamedConstraintSet } from './sets.js';
 
 export const runtimePath = '/rule-engine/kit/index.html';
 const runtimeFiles = { engine: runtimePath, tapa: '/rule-tapa/kit/index.html' } as const;
@@ -28,6 +28,8 @@ export interface InstalledProgram extends NamedConstraintSet {
   doc: RuleDocument;
   collection?: CollectionEntry;
   board?: ProgramBoardPlan;
+  /** A former operator published by this installation for the same inputs and outputs. */
+  previous?: { operator: string; constraints: Constraint[] };
 }
 export interface RuleRuntime {
   variantTrees: VariantTree[];
@@ -71,7 +73,17 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // Never read a board preview from a file selected in the database view.
     const board = family === 'engine' && doc.source === 'elements'
       ? boardPlan(constraints, doc.examples.base > 0 ? records[index].boardSample : undefined) : undefined;
-    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board };
+    const operator: unknown = records[index].legacyOperator;
+    let previous: InstalledProgram['previous'];
+    if (operator !== undefined) {
+      if (family !== 'engine' || doc.source !== 'elements' || doc.id === 'custom' || typeof operator !== 'string')
+        throw Error('Invalid rule data (runtime.legacyOperator)');
+      previous = { operator, constraints: readConstraints([
+        ...constraints.filter(c => c.type === 'tool' || c.type === 'output'),
+        { type: 'relation', operator },
+      ]) };
+    }
+    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board, previous };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });
@@ -89,12 +101,19 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
 function createRuntime(programs: InstalledProgram[], host: RuleHost, variantTrees: VariantTree[]): RuleRuntime {
   const index = new ConstraintIndex<InstalledProgram>();
   const names = new Set<string>();
+  const operators = new Set(programs.flatMap(p => p.constraints.flatMap(c => c.type === 'relation' ? [c.operator] : [])));
   for (const program of programs) {
     for (const key of ruleKeys(program.doc)) {
       if (names.has(key)) throw Error('Invalid rule data (runtime.key)');
       names.add(key);
     }
     index.register(program.constraints, program);
+    if (program.previous) {
+      const { operator, constraints } = program.previous;
+      if (operators.has(operator)) throw Error('Invalid rule data (runtime.legacyOperator)');
+      operators.add(operator);
+      index.register(constraints, program);
+    }
   }
   return { programs, variantTrees, index, adapters: createRuleAdapters(programs.map(p => p.doc), host) };
 }
