@@ -1,10 +1,9 @@
 import type { PuzzleElements } from '../../types';
 import { cellLabels, type Lattice } from './lattice';
+import { rays } from './rays.js';
 
-export const rays = [
-  { name: '', dr: 0, dc: 0 }, { name: 'up', dr: -1, dc: 0 }, { name: 'down', dr: 1, dc: 0 },
-  { name: 'left', dr: 0, dc: -1 }, { name: 'right', dr: 0, dc: 1 },
-];
+export { rays } from './rays.js';
+
 type Arrow = { ray: typeof rays[number]; value: number | '?' };
 
 export function arrowCounts(b: Lattice, layer: PuzzleElements) {

@@ -1,6 +1,6 @@
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import type { NumberSpec } from '../constraints/helpers/numberDomain';
-import type { Constraint, RulePredicate } from './sets';
+import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
+import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
   | { answer: 'shade' | 'star' }
