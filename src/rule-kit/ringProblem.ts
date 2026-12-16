@@ -54,7 +54,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const layout = written ?? nodeLayout(board.nodeMode);
   const squareSides = layout?.sizes ?? (board.symbolReading && symbolSet(board.symbolReading).sizes);
-  const extra = layout || board.pairMode || board.symbolReading || board.background ||
+  const optional = board.ring === 'optional-runs';
+  const extra = layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
@@ -63,14 +64,16 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
-  if (written) {
+  if (written || optional) {
+    const kind = optional ? 'sym' : 'ctext';
     if (clues.length) throw Error('Unexpected numeric clue');
     for (const item of items) {
-      if (!item || Object.keys(item).length !== 4 || item.k !== 'ctext' || item.v !== 0 ||
+      if (!item || Object.keys(item).length !== 4 || item.k !== kind || item.v !== 0 ||
           !Array.isArray(item.c) || item.c.length !== 1 || typeof item.t !== 'string')
         throw Error('Unexpected written clue');
       const [slot] = item.c;
-      const mark = 'text:' + item.t;
+      if (optional && !/^[0-8](?:·[1-8]){0,3}$/.test(item.t)) throw Error('Invalid run label');
+      const mark = optional ? 'seq:' + item.t.replaceAll('·', ',') : 'text:' + item.t;
       if (!Number.isInteger(slot) || cells[slot] !== null || !ringValues(mark, board.ring))
         throw Error('Invalid or conflicting written clue');
       cells[slot] = mark;
@@ -146,13 +149,14 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
-  if (isWritten(ring)) {
-    const style = writtenReadings[ring].style;
+  if (isWritten(ring) || ring === 'optional-runs') {
+    const style = isWritten(ring) ? writtenReadings[ring].style : undefined;
+    const kind = ring === 'optional-runs' ? 'sym' : 'ctext';
     const items = cells.flatMap((value, slot) => {
       if (value === null) return [];
-      const text = ringValues(value, ring)?.[0];
-      if (typeof text !== 'string') throw Error('Invalid written token');
-      return [{ k: 'ctext', c: [slot], v: 0, t: text }];
+      const values = ringValues(value, ring);
+      if (!values) throw Error('Invalid written token');
+      return [{ k: kind, c: [slot], v: 0, t: values.join('·') }];
     });
     return { ...wire, ...(style && { cs: style }), items };
   }

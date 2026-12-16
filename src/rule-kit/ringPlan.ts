@@ -95,18 +95,22 @@ function readsPartition(rule: RulePredicate) {
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
-  if (tools.length === 1 && tools[0] === writtenTool) {
+  // Some placements encode all numbers as marked cells and have no
+  // separate ring-runs tool or numeric clue array.
+  if (tools.length === 1 && (tools[0] === writtenTool || tools[0] === glyphTool)) {
     const boards = rules.filter(r => r.type === 'tapaBoard');
     const readings = rules.filter(r => r.type === 'placement');
     const op = readings[0]?.operator;
-    if (!isWritten(op) || readings.length !== 1 || Object.keys(readings[0]).length !== 2 ||
+    const reading = tools[0] === glyphTool && op === 'optional-hints' ? 'optional-runs' :
+      tools[0] === writtenTool && isWritten(op) ? op : undefined;
+    if (!reading || readings.length !== 1 || Object.keys(readings[0]).length !== 2 ||
         boards.length !== 1 || boards[0].grid !== 'square' ||
-        boards[0].style !== writtenReadings[op].style ||
+        boards[0].style !== (isWritten(reading) ? writtenReadings[reading].style : undefined) ||
         Object.keys(boards[0]).length !== (boards[0].style ? 3 : 2) ||
         rules.some(r => r.type !== 'tapaBoard' && !shading.has(r.type))) return;
-    return { ring: op, region: false };
+    return { ring: reading, region: false };
   }
-  if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
+  if (rules.some(r => r.type === 'placement' && (isWritten(r.operator) || r.operator === 'optional-hints'))) return;
   const placements = rules.filter(r => r.type === 'placement');
   const annotations = rules.filter(r => r.type === 'annotation');
   const extra = matchExtraInput(tools, placements, annotations);
