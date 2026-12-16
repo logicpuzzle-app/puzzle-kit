@@ -170,13 +170,17 @@ function AnswerTools({ session }: Props) {
   const pending = useRef<AbortController | null>(null);
   // Follow Kit's shading palette so black borders remain visible over filled cells.
   const stars = session.plan.answer === 'star';
+  const digits = session.plan.answer === 'number';
   const ink = session.plan.region ? '#444444' : '#000000';
   useEffect(() => {
     const state = useBoard.getState();
     if (state.activeLayer !== 'answer') return;
-    if (stars) chooseStar(useBoard, state.toolSettings.currentTool === 'symbol-cross');
+    if (digits) {
+      state.setToolSettings({ color: '#1155aa', numberPosition: 'center', numberInputMode: 'number' });
+      state.setTool('number-normal', 'number');
+    } else if (stars) chooseStar(useBoard, state.toolSettings.currentTool === 'symbol-cross');
     else state.setToolSettings({ surfaceTarget: 'cell', color: ink, secondaryColor: '#CFCFCF' });
-  }, [useBoard, ink, stars]);
+  }, [useBoard, ink, stars, digits]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
@@ -209,7 +213,7 @@ function AnswerTools({ session }: Props) {
 
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.clusterSize && <GroupQuota session={session} />}
-    {stars ? <>
+    {digits ? <NumberInputPanel inline /> : stars ? <>
       <button type="button" className="btn-office" aria-pressed={current === 'symbol-star'} onClick={() => chooseStar(useBoard, false)}>
         <Star size={14} fill="currentColor" />{t('ruleDb.draw.star')}
       </button>
@@ -230,7 +234,7 @@ function AnswerTools({ session }: Props) {
     <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
-    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? (stars ? 'blankStar' : 'blankWhite')))}</span>
+    <span role="status" aria-live="polite" data-result={message}>{t('ruleDb.' + (message ?? (digits ? 'fillNumbers' : stars ? 'blankStar' : 'blankWhite')))}</span>
   </div>;
 }
 

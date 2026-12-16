@@ -49,6 +49,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
     toggleConstraintLayer,
     currentInputMode,
     numberSelection,
+    workspaceInlineNumbers,
     setInputMode,
     checkAnswer,
     clearLayer,
@@ -441,7 +442,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
         </footer>
       </div>
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !!numberSelection)}
+        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection)}
         alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
