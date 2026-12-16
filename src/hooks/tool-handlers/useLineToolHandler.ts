@@ -84,19 +84,21 @@ export function useLineToolHandler({
   const findExistingLine = useCallback((lines: Record<string, LineElement>, candidate: Pick<LineElement, 'lineTarget' | 'edgeId' | 'from' | 'to' | 'fromType' | 'toType'>) =>
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
 
-  const interior = !!editableLayer && (currentSchemaId === null && !!workspaceBorders?.[editableLayer] ||
-    editableLayer === 'problem' && !!toolSettings.boundaryClue);
+  const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
+  const interior = scope === 'interior' || (editableLayer === 'problem' && !!toolSettings.boundaryClue);
+  const frameEndpoints = interior || scope === 'all';
 
   // Helper to find vertex ID considering topology mode
   const findVertexId = useCallback((point: Point): string | null => {
-    // An interior divider can start or end on either half of a frame stroke.
-    if (interior)
+    // Both dividers and vertex loops can start on either half of a frame
+    // stroke. Only the latter may follow the perimeter.
+    if (frameEndpoints)
       return resolveVertexClue(point, { grid, useTopology, topology })?.id ?? null;
     const vertex = findNearestGridPoint(point, ['vertex'], false, {
       maxDistance: grid.cellSize * 0.85,
     });
     return vertex ? vertex.id : null;
-  }, [findNearestGridPoint, grid, useTopology, topology, interior]);
+  }, [findNearestGridPoint, grid, useTopology, topology, frameEndpoints]);
 
   // Helper to find edge ID considering topology mode
   const findEdgeId = useCallback((point: Point): string | null => {

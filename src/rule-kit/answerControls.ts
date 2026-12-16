@@ -11,7 +11,7 @@ interface Control {
 interface AnswerControls {
   choices: [Control, ...Control[]];
   hint: string;
-  interior?: boolean;
+  edges?: 'interior' | 'all';
 }
 
 /** The initial tool, the palette and the database description must all
@@ -26,7 +26,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
           lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
         } }],
         hint: 'ruleDb.pickBorder',
-        interior: true,
+        edges: plan.path === 'border' ? 'interior' : 'all',
       };
     case 'number':
       return {

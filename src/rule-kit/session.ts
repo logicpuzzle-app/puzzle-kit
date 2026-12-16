@@ -160,8 +160,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
   const controls = answerControls(plan);
-  if (plan.region || controls.interior) {
-    store.setState({ workspaceBorders: { problem: plan.region, answer: controls.interior } });
+  if (plan.region || controls.edges) {
+    store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
   if (plan.fixed.length) store.setState({ workspaceFixedClues: true });
   if (plan.areaArrow) {
