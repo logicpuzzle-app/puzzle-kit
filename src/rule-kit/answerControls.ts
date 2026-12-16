@@ -71,6 +71,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (tool === nodeTool) return plan?.nodeMode === 'corner-count' ? 'ruleDb.turnCount' : 'ruleDb.tool.vertex-center';
   if (tool === pairTool) return 'ruleDb.pairClues';
+  if (tool === glyphTool && plan?.ring === 'optional-runs') return 'ruleDb.coveredRuns';
   if (tool === glyphTool && plan?.symbolReading)
     return symbolSet(plan.symbolReading).tool === 'piece' ? 'ruleDb.chessPiece' : 'ruleDb.letter';
   if (tool === arrowTool) return 'ruleDb.arrowClue';

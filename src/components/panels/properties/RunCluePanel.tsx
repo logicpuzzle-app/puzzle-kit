@@ -77,7 +77,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
       <Entry key={JSON.stringify([cell.id, stored?.key, text])} written={written}
         label={written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
-          format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
+          format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {
       const index = axis === 'row' ? cell.row - board.top : cell.col - board.left;

@@ -344,6 +344,7 @@ export const en = {
   'ruleDb.written.roman-numerals': 'Roman numerals',
   'ruleDb.written.ordered-colors': 'Black and white run pairs',
   'ruleDb.written.powers': 'Powers',
+  'ruleDb.coveredRuns': 'Runs ignored when shaded',
   'ruleDb.ringClue': 'Shaded runs around this cell',
   'ruleDb.externalRuns.row': 'Clues for row {{n}}',
   'ruleDb.externalRuns.col': 'Clues for column {{n}}',
