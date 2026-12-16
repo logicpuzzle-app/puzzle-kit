@@ -4,17 +4,17 @@ import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import { useCellFinder } from '../../../hooks/useCellFinder';
 import { outsideKind, usesRingClues } from '../../../constraints/inputProfile';
 import { lattice } from '../../../constraints/helpers/lattice';
-import { readRuns } from '../../../constraints/helpers/runClues';
+import { storedRings } from '../../../constraints/helpers/runClues';
 
-function Entry({ label, value, submit, sum }: {
-  label: string; value: string; submit: (text: string) => boolean; sum?: boolean;
+function Entry({ label, value, submit, sum, invalid = false }: {
+  label: string; value: string; submit: (text: string) => boolean; sum?: boolean; invalid?: boolean;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(invalid);
   return <form className="space-y-1" onSubmit={e => {
     e.preventDefault();
-    setError(!submit(text));
+    setError((invalid && !text.trim()) || !submit(text));
   }}>
     <label className="block">{label}
       <input type="text" className="input-office w-full" inputMode={sum ? 'numeric' : 'text'} maxLength={512}
@@ -24,8 +24,8 @@ function Entry({ label, value, submit, sum }: {
     {error && <p role="alert">{t('ruleDb.invalidClue')}</p>}
     <div className="flex gap-2">
       <button type="submit" className="btn-office" aria-label={t('kakuro.apply') + ' ' + label}>{t('kakuro.apply')}</button>
-      <button type="button" className="btn-office" disabled={!value} aria-label={t('kakuro.remove') + ' ' + label}
-        onClick={() => { if (submit('')) setText(''); }}>{t('kakuro.remove')}</button>
+      <button type="button" className="btn-office" disabled={!value && !invalid} aria-label={t('common.delete') + ' ' + label}
+        onClick={() => { if (submit('')) setText(''); }}>{t('common.delete')}</button>
     </div>
   </form>;
 }
@@ -50,18 +50,12 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null : t('kakuro.selectCell')}</div>;
   const problem = s.puzzle.problem;
   const number = Object.values(problem.numbers).find(n => n.cellId === cell.id && n.position === 'center');
-  const submitRing = (text: string) => {
-    const parts = readRuns(text, 'ring-runs', 8);
-    if (!parts && text.trim()) return false;
-    if (!parts) { if (number) s.removeNumber(number.id); return true; }
-    const value = parts.join(',');
-    if (number) s.updateNumber(number.id, value);
-    else return !!s.addNumber({ cellId: cell.id, value, position: 'center', size: 'medium', layer: 'problem', color: '#000000' });
-    return true;
-  };
+  const stored = ring ? storedRings(problem).get(cell.id) : undefined;
+  const text = stored?.values?.join(',') ?? number?.value ?? '';
   return <div ref={ref} className="space-y-2 text-sm">
-    {ring && <Entry key={JSON.stringify([cell.id, number?.value])} label={t('ruleDb.ringClue')}
-      value={number?.value ?? ''} submit={submitRing} />}
+    {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
+      <Entry key={JSON.stringify([cell.id, stored?.key, text])} label={t('ruleDb.ringClue')}
+        value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {
       const index = axis === 'row' ? cell.row - board.top : cell.col - board.left;
       const list = axis === 'row' ? problem.rowClues : problem.colClues;
