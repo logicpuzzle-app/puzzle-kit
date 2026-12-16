@@ -250,3 +250,18 @@ https://puzz.link/p?yajilin/10/10/b41e2121e21o41a41b41g41b41g30d41a41b40a40r31a3
 盤面のseed・表示・ルール判定など、モバイル固有の操作や配置を検証しない回帰ケースには `@desktop` を付けられる。desktop Chromium/WebKitで実行し、mobile Chrome/WebKitの重複実行を外す。`@production` と併用した場合も本番mobile Chromeから除外される。touch・狭幅レイアウト・端末固有APIを確認するケースには付けない。最初の適用対象は `issue-priority.spec.ts` のhalf/contrast/LITS/Akariの4ケース。
 
 `properties-drawer.spec.ts` は幅を固定し全ケースでtouchを有効にするため、mobile-chrome/mobile-webkitで実行します。デスクトップ側の重複設定を除外しても、sidebar/drawer切替・Escape・モーダル競合の検査は残します。合成compositionイベントのケースは `@production` と `@desktop` を併用します（OS IME自体は操作しません）。
+
+## 公開用ビルドを手元で確認する場合
+
+`npm run build:hosting` などでFirebaseの公開設定を含めてビルドした場合も、
+`localhost` とそのサブドメイン、IPv4・IPv6のループバック、`0.0.0.0` と `[::]` では
+Analyticsを開始しない。ストレージアダプターが使うFirebaseアプリの初期化条件は変わらない。
+この判定はブラウザのURLのホスト名で行う。一般のホスト名、LAN上の別の機器、
+共有した確認用ホスト名には適用されない。
+
+外部サービスの計測値やデータを変えずにまとめて試験する場合は、Firebase設定のない
+QAビルドを使うか、専用ブラウザで確認対象以外のオリジンへの通信を遮断する。
+ホスト名による除外はFirebaseのアクセス権を制限する仕組みではない。
+
+`npm run test:unit -- src/test/localAnalytics.test.ts` で、
+公開ホストの挙動が維持され、ローカルで計測だけが無効になることを検査できる。
