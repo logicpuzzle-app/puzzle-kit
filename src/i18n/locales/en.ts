@@ -352,6 +352,8 @@ export const en = {
   'ruleDb.written.roman-numerals': 'Roman numerals',
   'ruleDb.written.ordered-colors': 'Black and white run pairs',
   'ruleDb.written.powers': 'Powers',
+  'ruleDb.directionNumbers': 'Numbers with arrows',
+  'ruleDb.directionEntry': 'For two or more numbers, add an arrow to each.',
   'ruleDb.coveredRuns': 'Runs ignored when shaded',
   'ruleDb.ringClue': 'Shaded runs around this cell',
   'ruleDb.externalRuns.row': 'Clues for row {{n}}',

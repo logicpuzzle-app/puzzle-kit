@@ -3,7 +3,7 @@ import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { circleTool } from '../constraints/helpers/circleHints.js';
 import { backgroundTool } from './background.js';
-import { nodeTool, pairTool, perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
+import { labelTool, nodeTool, pairTool, perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
 import type { ToolSettings } from '../types';
@@ -69,7 +69,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
-  if (tool === 'tapa:label' && plan?.count === 'wallEndpoints') return 'ruleDb.endCount';
+  if (tool === labelTool && plan?.ring === 'visible-wall') return 'ruleDb.directionNumbers';
+  if (tool === labelTool && plan?.count === 'wallEndpoints') return 'ruleDb.endCount';
   if (tool === 'tapa:thermo') return 'ruleDb.guide.thermo';
   if (tool === 'tapa:path') return 'ruleDb.guide.path';
   if (tool === nodeTool) return plan?.nodeMode === 'corner-count' ? 'ruleDb.turnCount' : 'ruleDb.tool.vertex-center';
