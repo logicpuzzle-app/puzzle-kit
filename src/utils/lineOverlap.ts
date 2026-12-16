@@ -8,7 +8,7 @@ export function mergeLineOverlaps(
   grid: GridConfig, topology: GridTopology | null, groups: Record<string, LineGroup> = {}, useTopology = !!topology,
 ): { line: LineElement; removed: LineElement[] } {
   const grouped = new Set(Object.values(groups).flatMap(g => g.lineIds));
-  const eligible = (line: LineElement) => !line.isFree && !line.directed && !grouped.has(line.id) && !!line.from && !!line.to;
+  const eligible = (line: LineElement) => !line.boundaryClue && !line.isFree && !line.directed && !grouped.has(line.id) && !!line.from && !!line.to;
   if (!eligible(incoming)) return { line: incoming, removed: [] };
   const context = { grid, topology, useTopology };
   const points = resolveLinePoints(incoming, context);

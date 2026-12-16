@@ -4,7 +4,8 @@
  */
 
 import { getEdgeBetweenVertices } from './gridTopology';
-import { getVertexIndexById } from './gridUtils';
+import { gridEdgeAt, gridEndpoints } from './gridReferences';
+import { getVertexIndexById, getCellIndexById } from './gridUtils';
 import type { ResolveContext } from './pointResolver';
 import type { LineStyle, LineThickness } from '../types';
 
@@ -149,6 +150,29 @@ export function getClickColor(
   isRightClick: boolean
 ): string {
   return isRightClick ? secondaryColor : primaryColor;
+}
+
+/** A clue between cells cannot be painted on the outer frame or over a void. */
+export function isInteriorEdge(start: string, end: string, ctx: ResolveContext): boolean {
+  const { grid, topology, useTopology } = ctx;
+  const active = (id: string) => !grid.disabledCells?.includes(id) && !grid.voidCells?.includes(id)
+    && !grid.outboardCells?.includes(id);
+  if (useTopology) {
+    if (!topology) return false;
+    const id = getEdgeBetweenVertices(topology, start, end);
+    const cells = id == null ? undefined : topology.edges.get(id)?.adjacentCells;
+    return !!cells && cells.length === 2 && cells[0] !== cells[1] && cells.every(key =>
+      active(key) && topology.cells.has(key) && !topology.cells.get(key)!.outboard);
+  }
+  const a = getVertexIndexById(start, grid), b = getVertexIndexById(end, grid);
+  if (!a || !b || Math.abs(a.row - b.row) + Math.abs(a.col - b.col) !== 1) return false;
+  const r = Math.min(a.row, b.row), c = Math.min(a.col, b.col);
+  const id = gridEdgeAt(grid, a.row === b.row ? 'h' : 'v', r, c);
+  if (id === undefined) return false;
+  return gridEndpoints(grid, id, 'cell')?.every(key => {
+    const cell = getCellIndexById(key, grid);
+    return active(key) && !!cell && cell.row >= 0 && cell.col >= 0 && cell.row < grid.rows && cell.col < grid.cols;
+  }) ?? false;
 }
 
 /** Check a connection on the supplied board. Callers without board

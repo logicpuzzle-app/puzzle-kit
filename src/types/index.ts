@@ -315,7 +315,11 @@ export type LineTargetType = 'edge' | 'cell' | 'wall';
  *
  * Freehand lines use raw SVG coordinates instead of edgeId.
  */
+/** A rule clue is independent of stroke styling. */
+export type BoundaryClue = 'room-wall' | 'tile-seam';
+
 export interface LineElement {
+  boundaryClue?: BoundaryClue;
   id: string;
 
   // Edge-based representation (for grid-snapped lines)
@@ -690,6 +694,7 @@ export interface MulticolorSwatch {
 
 // Tool settings
 export interface ToolSettings {
+  boundaryClue?: BoundaryClue;
   surfaceTarget?: 'cell' | 'vertex';
   currentTool: ToolType;
   currentCategory: ToolCategory;
