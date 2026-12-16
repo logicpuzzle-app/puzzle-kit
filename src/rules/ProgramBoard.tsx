@@ -1,3 +1,4 @@
+import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { clueLabel } from '../rule-kit/answerControls';
 import { drawingTools } from '../rule-kit/manual';
@@ -139,6 +140,9 @@ function ClueTools({ session }: Props) {
       {t('ruleDb.tool.region')}
     </button>}
     {plan.areaArrow && <AreaArrowTools session={session} />}
+    {plan.ring && plan.region && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+      {t('ruleDb.tool.ring-runs')}
+    </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
     </button>}
@@ -157,7 +161,7 @@ function ClueTools({ session }: Props) {
   </div>;
 }
 
-type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError';
+type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError' | 'incompleteBorder';
 
 type Choice = ProgramSession['controls']['choices'][number];
 
@@ -199,8 +203,8 @@ function AnswerTools({ session }: Props) {
       const ok = await checkProgram(program, useBoard.getState(), op, controller.signal);
       if (controller.signal.aborted) return;
       setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
-    } catch {
-      if (!controller.signal.aborted) setMessage('checkError');
+    } catch (error) {
+      if (!controller.signal.aborted) setMessage(error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
     } finally {
       if (controller === pending.current) pending.current = null;
     }

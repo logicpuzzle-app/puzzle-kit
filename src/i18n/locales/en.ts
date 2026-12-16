@@ -134,6 +134,7 @@ export const en = {
   'ruleDb.conflict': 'No solution matches these marks.',
   'ruleDb.correct': 'Correct.',
   'ruleDb.incorrect': 'This answer does not satisfy all the rules.',
+  'ruleDb.incompleteBorder': 'Complete the region borders or remove loose segments.',
   'ruleDb.checkError': 'Could not check this board. Check the grid and clues.',
   'ruleDb.builtin': 'Built-in presets',
   'ruleDb.bundle': 'Constraint catalog',

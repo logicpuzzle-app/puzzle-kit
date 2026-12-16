@@ -1,3 +1,4 @@
+import { ringRoomTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
 import type { ToolSettings } from '../types';
@@ -63,5 +64,6 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string) {
+  if (tool === ringRoomTool) return 'ruleDb.tool.region';
   return tool === 'side-count' || tool === 'wall-number' ? 'ruleDb.sideNumber' : 'ruleDb.tool.' + tool;
 }

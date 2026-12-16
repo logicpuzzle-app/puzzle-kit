@@ -1,5 +1,5 @@
 import type { RingFormat } from '../constraints/helpers/runValues.js';
-import { ringFormat, ringValues } from './ringPlan.js';
+import { ringFormat, ringRoomTool, ringValues } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -85,7 +85,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringFormat(tools, rules);
     if (answer !== 'shade' || !ring) return;
-    const plan: ProgramBoardPlan = { ...solution, ring, clusterSize: false, region: false, typedEdges: false,
+    const plan: ProgramBoardPlan = { ...solution, ring, clusterSize: false, region: tools.includes(ringRoomTool), typedEdges: false,
       areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }

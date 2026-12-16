@@ -1,3 +1,4 @@
+import { sampleRooms } from './rooms.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
 import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
@@ -107,21 +108,7 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
 export function digitLimits(spec: NumberSpec, { h, w, borders }: { h: number; w: number; borders?: number[] }): number[] {
   const size = h * w;
   if (spec.limit !== 'roomSize') return Array(size).fill(spec.max ?? Math.max(h, w));
-  const across = h * (w - 1);
-  if (!borders || borders.length !== across + (h - 1) * w) throw Error('Missing room borders');
-  const links: number[][] = Array.from({ length: size }, () => []);
-  const join = (i: number, j: number) => { links[i].push(j); links[j].push(i); };
-  for (let i = 0; i < size; i++) {
-    const r = Math.floor(i / w), c = i % w;
-    if (c + 1 < w && !borders[r * (w - 1) + c]) join(i, i + 1);
-    if (r + 1 < h && !borders[across + i]) join(i, i + w);
-  }
   const limits = Array<number>(size).fill(0);
-  for (let i = 0; i < size; i++) {
-    if (limits[i]) continue;
-    const room = new Set([i]);
-    for (const slot of room) for (const next of links[slot]) room.add(next);
-    for (const slot of room) limits[slot] = room.size;
-  }
+  for (const room of sampleRooms(h, w, borders)) for (const slot of room) limits[slot] = room.length;
   return limits;
 }
