@@ -1,14 +1,14 @@
 import { pathActions } from './answerLayers.js';
-import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan';
-import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberDomain';
-import { areaArrowKey, readAreaArrow } from './areaArrow';
-import { validClusterSize } from '../constraints/helpers/clusterSize';
-import type { VertexClue } from '../utils/vertexClueSymbols';
-import { isVertexTool, validOutside, validVertex, vertexTools } from './vertexClues';
-import type { Constraint } from './sets';
-import type { BoundaryClue, PuzzleElements } from '../types';
-import { boundaryClues, isBoundaryClue, isBoundaryTool } from './edgeClues';
-import { isBlackSurface } from '../constraints/helpers/lattice';
+import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
+import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { readAreaArrow } from './areaArrow.js';
+import { validClusterSize } from '../constraints/helpers/clusterSize.js';
+import type { VertexClue } from '../utils/vertexClueSymbols.js';
+import {
+  isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
+} from './cluePlan.js';
+import type { Constraint } from './sets.js';
+import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
@@ -166,51 +166,4 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (cells.some((n, i) => typeof n === 'number' && n > limits[i])) return;
   }
   return sample;
-}
-
-export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)[]) {
-  for (const [key, values] of Object.entries(elements)) {
-    if (!keys.includes(key as keyof PuzzleElements) && values && Object.keys(values).length)
-      throw Error('Unexpected marks on the rule board');
-  }
-}
-
-export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, area: number) {
-  const allowed: (keyof PuzzleElements)[] = ['numbers'];
-  if (plan.typedEdges) allowed.push('lines');
-  else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
-  if (plan.clusterSize) {
-    allowed.push('ruleParameters');
-    const parameters = problem.ruleParameters;
-    if (parameters !== undefined && (!parameters || typeof parameters !== 'object' ||
-        Object.keys(parameters).some(k => k !== 'clusterSize') || !validClusterSize(parameters.clusterSize)))
-      throw Error('Invalid quota');
-  }
-  if (plan.outside) allowed.push('rowClues', 'colClues');
-  if (plan.vertices.length) allowed.push('symbols');
-  if (plan.fixed.length) allowed.push('symbols', 'surfaces');
-  onlyMarks(problem, allowed);
-  const painted = new Set<string>();
-  for (const surface of Object.values(problem.surfaces)) {
-    const gray = surface.color.toLowerCase() === grayClueColor && surface.displayMode !== 'dot';
-    if (painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
-        isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
-    painted.add(surface.cellId);
-  }
-  if (plan.region) for (const line of Object.values(problem.lines)) {
-    if (plan.typedEdges ? !isBoundaryClue(line.boundaryClue) : line.boundaryClue !== undefined)
-      throw Error('Unexpected boundary type');
-    if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
-        (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))
-      throw Error('Unexpected line on a room border');
-  }
-  const placed = new Set<string>();
-  const domain = plan.numeric && numberDomain(plan.numeric, area);
-  for (const number of Object.values(problem.numbers)) {
-    const { cellId, value, position } = number;
-    if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
-    if (plan.areaArrow) areaArrowKey(number);
-    else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
-    placed.add(cellId);
-  }
 }

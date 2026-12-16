@@ -1,0 +1,54 @@
+import { validClusterSize } from '../constraints/helpers/clusterSize.js';
+import { isBlackSurface } from '../constraints/helpers/lattice';
+import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
+import type { PuzzleElements } from '../types/index.js';
+import { areaArrowKey } from './areaArrow.js';
+import { grayClueColor, type ProgramBoardPlan } from './boardPlan.js';
+import { isBoundaryClue } from './cluePlan.js';
+
+export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)[]) {
+  for (const [key, values] of Object.entries(elements)) {
+    if (!keys.includes(key as keyof PuzzleElements) && values && Object.keys(values).length)
+      throw Error('Unexpected marks on the rule board');
+  }
+}
+
+export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, area: number) {
+  const allowed: (keyof PuzzleElements)[] = ['numbers'];
+  if (plan.typedEdges) allowed.push('lines');
+  else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
+  if (plan.clusterSize) {
+    allowed.push('ruleParameters');
+    const parameters = problem.ruleParameters;
+    if (parameters !== undefined && (!parameters || typeof parameters !== 'object' ||
+        Object.keys(parameters).some(k => k !== 'clusterSize') || !validClusterSize(parameters.clusterSize)))
+      throw Error('Invalid quota');
+  }
+  if (plan.outside) allowed.push('rowClues', 'colClues');
+  if (plan.vertices.length) allowed.push('symbols');
+  if (plan.fixed.length) allowed.push('symbols', 'surfaces');
+  onlyMarks(problem, allowed);
+  const painted = new Set<string>();
+  for (const surface of Object.values(problem.surfaces)) {
+    const gray = surface.color.toLowerCase() === grayClueColor && surface.displayMode !== 'dot';
+    if (painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
+        isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
+    painted.add(surface.cellId);
+  }
+  if (plan.region) for (const line of Object.values(problem.lines)) {
+    if (plan.typedEdges ? !isBoundaryClue(line.boundaryClue) : line.boundaryClue !== undefined)
+      throw Error('Unexpected boundary type');
+    if (line.isFree || line.directed || (line.lineTarget !== 'edge' && line.lineTarget !== 'wall') ||
+        (line.fromType && line.fromType !== 'vertex') || (line.toType && line.toType !== 'vertex'))
+      throw Error('Unexpected line on a room border');
+  }
+  const placed = new Set<string>();
+  const domain = plan.numeric && numberDomain(plan.numeric, area);
+  for (const number of Object.values(problem.numbers)) {
+    const { cellId, value, position } = number;
+    if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
+    if (plan.areaArrow) areaArrowKey(number);
+    else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
+    placed.add(cellId);
+  }
+}
