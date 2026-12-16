@@ -67,6 +67,7 @@ npm run qa:doctor
 | `npm run test:coverage` | utils/store/hooks/npgenのカバレッジ。`coverage/index.html` |
 | `npm run typecheck:e2e` | Playwright設定とE2Eテストの型チェック |
 | `npm run typecheck` | アプリの型チェック |
+| `npm run lint` | ESLintでコードを検査。エラーがあれば失敗 |
 | `npm run test:e2e` | 開発版E2E。Chromiumは製品版と重複するケースを除外、WebKitは従来の回帰を実行 |
 | `QA_INCLUDE_PRODUCTION_TESTS=1 npm run test:e2e -- --project=chromium` | 製品版に割り当てたケースも開発サーバーで再現 |
 | `npm run test:issues -- --project=chromium` | デスクトップのIssue回帰 |
@@ -154,7 +155,9 @@ npm run qa:capture -- after --config=playwright.capture.config.ts e2e/qa-npgen-c
 
 ## CI
 
-`.github/workflows/qa.yml` はPR/push時に独立した `npm ci` から型検査・unit・E2E・buildを実行する。成功時も動画・trace・レポートを30日保存する。[PlaywrightのCI手順](https://playwright.dev/docs/ci) に従いChromium/WebKitとOS依存をインストールする。UIレビューの `.work/` はアップロード対象に含めない。
+`.github/workflows/qa.yml` は２つのジョブを並列で実行する。`lint` は依存パッケージのインストールスクリプトを実行せずに `npm run lint` を実行する。ESLintのエラーがあっても `verify` は実行される。ローカルで両方を確認するときは `npm run qa:check` に加えて `npm run lint` も実行する。
+
+`verify` は独立した `npm ci` から型検査・unit・E2E・buildを実行する。成功時も動画・trace・レポートを30日保存する。[PlaywrightのCI手順](https://playwright.dev/docs/ci) に従いChromium/WebKitとOS依存をインストールする。UIレビューの `.work/` はアップロード対象に含めない。
 
 ## タッチとWebKitの回帰
 
