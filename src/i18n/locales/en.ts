@@ -169,6 +169,7 @@ export const en = {
   'ruleDb.backgroundHint.candidate-count': 'Use at least two candidates on gray cells and one on other clue cells.',
   'ruleDb.tool.gray': 'Fixed white cell (gray)',
   'ruleDb.pickClue': 'Select a cell to enter a number or a mark.',
+  'ruleDb.selectHintCell': 'Select a cell to enter a clue.',
   'ruleDb.pickNumber': 'Select a cell to enter a number.',
   'ruleDb.tool.number-zero': 'Number (0 and up)',
   'ruleDb.tool.neighbor-count': 'Neighbor count (0–8)',
