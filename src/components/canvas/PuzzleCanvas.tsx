@@ -356,7 +356,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
       </InputHandlerLayer>
 
       {/* Zoom controls */}
-      <div className="absolute bottom-2 right-2 flex items-center gap-1 px-1 py-0.5 bg-white/80 border border-office-border rounded text-xs text-office-text-secondary shadow-sm">
+      <div data-canvas-zoom className="absolute bottom-2 right-2 flex items-center gap-1 px-1 py-0.5 bg-white/80 border border-office-border rounded text-xs text-office-text-secondary shadow-sm">
         <button
           className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-office-ribbon-hover"
           onClick={() => zoom(1 / 1.2)}

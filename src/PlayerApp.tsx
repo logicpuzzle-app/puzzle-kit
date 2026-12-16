@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
@@ -12,7 +12,7 @@ import { useModalStore, useModalStoreApi } from './store/modalStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
 import { LocalPuzzleSession } from './components/LocalPuzzleSession';
-import { useBoardCentering } from './hooks/useBoardCentering';
+import { useBoardViewport } from './hooks/useBoardViewport';
 import { useMenuState } from './hooks/useMenuState';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 import { useImportFromUrl } from './hooks/useImportFromUrl';
@@ -68,8 +68,6 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
     setGrid,
     topology,
     useTopology,
-    setPan,
-    setZoom,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
   const modalStore = useModalStoreApi();
@@ -113,33 +111,12 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
     showConstraintLayer,
     t,
   });
-  const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
-  const { centerBoard } = useBoardCentering({
-    canvasWrapperRef,
-    grid,
-    topology,
-    useTopology,
-    setPan,
-    setZoom,
-    getCurrentZoom,
-  });
-
-  useEffect(() => {
-    centerBoard(true);
-  }, [centerBoard]);
-
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
   });
 
-  useEffect(() => {
-    const handleResize = () => {
-      centerBoard(false);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [centerBoard]);
+  useBoardViewport(canvasWrapperRef, temporary);
 
   const playerMenus = useMemo<PlayerMenu[]>(() => [
     {
@@ -368,7 +345,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
             </select></>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="rule-player-actions flex flex-wrap items-center gap-2">
             <button className="btn-office" onClick={handleImportFromUrl}>
               {t('file.importFromUrl')}
             </button>
