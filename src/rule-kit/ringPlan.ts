@@ -7,6 +7,7 @@ import type { RulePredicate } from './sets.js';
 const shading = new Set(['connected', 'noSquare', 'atLeastOne', 'runLimit', 'touchBoundary', 'placement']);
 
 export const ringRoomTool = 'tapa:region';
+const outlined = new Set(['distinct-regions']);
 const roomOperators = new Set(['matching-regions', 'inverted-regions', 'two-visits', 'dual-region-hints']);
 
 // This placement compares corresponding cells in four congruent quadrants.
@@ -15,10 +16,10 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-interface RingPlan { ring: RingFormat; region: boolean; partition?: FixedPartition }
+interface RingPlan { ring: RingFormat; region: boolean; outlines?: boolean; partition?: FixedPartition }
 
 function usesRooms(operator: unknown) {
-  return typeof operator === 'string' && (roomOperators.has(operator) || fixed.has(operator));
+  return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
 }
 
 function readsPartition(rule: RulePredicate) {
@@ -35,6 +36,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
   const operator = partitions[0]?.operator;
+  const outlines = typeof operator === 'string' && outlined.has(operator);
   const partition = typeof operator === 'string' ? fixed.get(operator) : undefined;
   const boards = rules.filter(r => r.type === 'tapaBoard');
   if (boards.length !== 1 || boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2) return;
@@ -45,7 +47,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (readings.length !== 1) return;
   const [reading] = readings;
   if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1)
-    return { ring: 'runs', region: region && !partition, partition };
+    return { ring: 'runs', region: region && !partition && !outlines, outlines, partition };
   if (!region && reading.type === 'readClue' && Object.keys(reading).length === 2 &&
       typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
 }

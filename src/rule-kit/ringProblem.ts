@@ -1,5 +1,5 @@
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
-import { sampleBorders, sampleRooms } from './rooms';
+import { sampleBorders, sampleOutlines, sampleRooms } from './rooms';
 import { boardPlan, type CellSample, type ProgramBoardPlan } from './boardPlan';
 import { ringValues } from './ringPlan';
 import type { ProgramProblem } from './nativeProgram';
@@ -7,7 +7,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc']);
-type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'partition'>;
+type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 const validSize = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 50;
@@ -34,7 +34,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // installed constraints decide its behavior, never a file override.
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || !validSize(h) || !validSize(w) || size !== h ||
-      !Array.isArray(items) || (!board.region && !board.partition && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      !Array.isArray(items) || (!board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   for (const entry of clues) {
@@ -47,12 +47,13 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
-  if (!board.region && !board.partition) return { h, w, cells };
+  if (!board.region && !board.partition && !board.outlines) return { h, w, cells };
   const rooms = items.map(item => {
     if (!item || typeof item !== 'object' || Object.keys(item).length !== 3 || item.k !== 'region' || item.v !== 0)
       throw Error('Unexpected region properties');
     return item.c;
   });
+  if (board.outlines) return { h, w, cells, outlines: sampleOutlines(h, w, rooms) };
   const borders = sampleBorders(h, w, rooms);
   if (!board.partition) return { h, w, cells, borders };
   const expected = sampleBorders(h, w, fixedRooms(board.partition, h, w));
@@ -84,8 +85,8 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     if (!numbers) throw Error('Invalid ring token');
     clues.push([slot, numbers.map(n => n === '?' ? -1 : n === '+' ? -2 : n)]);
   });
-  const rooms = plan.partition ? fixedRooms(plan.partition, h, w) :
-    plan.region ? sampleRooms(h, w, plan.sample.borders, true) : [];
+  const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
+    plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
   const items = rooms.map(c => ({ k: 'region', c, v: 0 }));
   return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
 }

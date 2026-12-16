@@ -1,3 +1,4 @@
+import { sampleOutlines } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RingFormat } from '../constraints/helpers/runValues.js';
 import { ringPlan, ringValues } from './ringPlan.js';
@@ -44,6 +45,7 @@ export interface CellSample {
   w: number;
   cells: (string | number | null)[];
   borders?: number[];
+  outlines?: number[][];
   edgeClues?: (BoundaryClue | null)[];
   vertexClues?: (VertexClue | null)[];
   outside?: (number | null)[];
@@ -59,6 +61,7 @@ export type ProgramBoardPlan = AnswerPlan & {
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
   region: boolean;
+  outlines?: boolean;
   partition?: FixedPartition;
   typedEdges: boolean;
   areaArrow: boolean;
@@ -139,8 +142,9 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
 
 function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
-  const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
+  const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
+  if (plan.outlines) fields.add('outlines');
   if (plan.clusterSize) fields.add('clusterSize');
   if (plan.region) fields.add(plan.typedEdges ? 'edgeClues' : 'borders');
   if (plan.vertices.length) fields.add('vertexClues');
@@ -156,7 +160,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     sample.clusterSize = clusterSize ?? 1;
   }
   const shared = h * (w-1) + (h-1) * w;
-  if (plan.typedEdges) {
+  if (plan.outlines) {
+    if (!Array.isArray(outlines)) return;
+    try { sample.outlines = sampleOutlines(h, w, outlines); } catch { return; }
+  } else if (plan.typedEdges) {
     if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
         !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v))) return;
     sample.edgeClues = [...edgeClues];

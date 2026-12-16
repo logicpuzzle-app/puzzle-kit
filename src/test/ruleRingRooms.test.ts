@@ -1,10 +1,14 @@
 import { expect, it } from 'vitest';
+import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import { createEmptyElements } from '../store/slices/elements/state';
+import type { CageElement } from '../types';
+import { programRequest } from '../rule-kit/programCheck';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { digitLimits } from '../rule-kit/answerPlan';
 import { boardPlan } from '../rule-kit/boardPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
 import { ringSample, ringProblem } from '../rule-kit/ringProblem';
-import { IncompleteRoomBoundary, orderedAdjacencies, sampleBorders, sampleRooms } from '../rule-kit/rooms';
+import { IncompleteRoomBoundary, orderedAdjacencies, outlineSlots, sampleBorders, sampleRooms } from '../rule-kit/rooms';
 import type { Constraint, RulePredicate } from '../rule-kit/sets';
 
 const quota = { type: 'quota', groups: ['room'], count: 5 };
@@ -33,10 +37,10 @@ it('resolves a complete partition by the tools and predicates, independently of 
   }
 });
 
-it('reserves partial regions for their installed providers and refuses ambiguous inputs', () => {
+it('refuses ambiguous combinations of regions and placement predicates', () => {
   for (const set of [constraints(), constraints(quota, quota), constraints({ ...quota, count: -1 }),
     constraints({ ...quota, groups: ['room', 'row'] }), constraints({ ...placement('incremental-regions'), extra: true }),
-    constraints(placement('distinct-regions')), constraints(placement('unknown')),
+    constraints(placement('distinct-regions'), quota), constraints(placement('unknown')),
     constraints(placement('two-visits'), quota), constraints({ ...placement('two-visits'), extra: true })]) {
     expect(boardPlan(set)).toBeUndefined();
     expect(nativeShape(set)).toBeNull();
@@ -124,4 +128,55 @@ it('limits a fixed partition to its own board through resize, undo and new draft
   const other = createPuzzleStore().useStore;
   other.getState().newPuzzle({ rows: 5, cols: 7 });
   expect(other.getState().grid).toMatchObject({ rows: 5, cols: 7, gridStyle: 'normal' });
+});
+
+const outlined = constraints(placement('distinct-regions'));
+
+it('compares the outlined regions while keeping cells outside in play', () => {
+  expect(() => outlineSlots([['a', 'a']], [['a']])).toThrow();
+  expect(() => outlineSlots([['a'], ['b', 'c']], [['b']])).toThrow();
+  expect(() => outlineSlots([new Array<string>(2)], [])).toThrow();
+  const plan = boardPlan([...outlined].reverse())!;
+  expect(plan).toMatchObject({ outlines: true, region: false, ring: 'runs' });
+  expect(nativeShape(outlined)?.tools).toEqual(new Set(['cage', 'ring-runs']));
+  const original = { ...puzzle, items: [region([5]), region([4, 0, 1])] };
+  const loaded = ringSample(original, plan);
+  expect(loaded).toEqual({ h: 2, w: 3, cells: sample.cells, outlines: [[0, 1, 4], [5]] });
+  expect(ringProblem(outlined, loaded)).toEqual({ ...puzzle, items: [region([0, 1, 4]), region([5])] });
+  expect(ringProblem(outlined, { ...loaded, outlines: [] }).items).toEqual([]);
+  expect(() => ringProblem(outlined, { ...loaded, borders: sample.borders })).toThrow();
+  expect(() => ringProblem(outlined, { ...loaded, outlines: undefined })).toThrow();
+  expect(() => ringSample(original, board)).toThrow();
+  expect(boardPlan(outlined.slice(1))).toBeUndefined();
+  expect(boardPlan(constraints({ ...placement('distinct-regions'), extra: true }))).toBeUndefined();
+  for (const outlines of [[[0, 1], [1, 4]], [[0, 2]], [[0, 4]], [[0, 0]], [[6]], [[-1]], [[0.5]], [[]]]) {
+    expect(() => ringSample({ ...puzzle, items: outlines.map(region) }, plan)).toThrow();
+    expect(boardPlan(outlined, { ...loaded, outlines })?.sample).toBeUndefined();
+  }
+});
+
+it('resolves a cage against cells of the current board only, even if other kinds share a key', () => {
+  const store = createPuzzleStore().useStore;
+  const cage: CageElement = { id: 'group', style: 'solid', color: '#000000', cells: [], layer: 'problem' };
+  const run = (file: string, cells: string[], changes?: Partial<CageElement>) => {
+    expect(store.getState().importPuzzle(file)).toBe(true);
+    const { grid, topology, useTopology } = store.getState();
+    const problem = createEmptyElements();
+    problem.cages.group = { ...cage, cells, ...changes };
+    const state = { grid, topology, useTopology, currentSchemaId: null, puzzle: { problem, answer: createEmptyElements() } };
+    return programRequest(outlined, state, 'check').puzzle.outlines;
+  };
+  const file = JSON.stringify(opaque);
+  expect(run(file, ['a|b', 'A'])).toEqual([[0, 2]]);
+  const renamed = file.replaceAll('"a|b"', '"42"');
+  expect(run(renamed, ['42', 'A'])).toEqual([[0, 2]]);
+  const moved = renamed.replaceAll('"42"', '"swap"').replaceAll('"cell-0-0"', '"42"').replaceAll('"swap"', '"cell-0-0"');
+  expect(run(moved, ['42'])).toEqual([[1]]);
+  expect(() => run(moved, ['42', 'A'])).toThrow();
+  expect(() => run(moved, ['cell-1-0'])).toThrow();
+  expect(() => run(moved, ['vertex-99-99'])).toThrow();
+  for (const changes of [{ id: 'other' }, { label: '4' }, { color: 'transparent' },
+    { style: 'dashed' as const }, { layer: 'answer' as const }]) {
+    expect(() => run(file, ['a|b'], changes)).toThrow();
+  }
 });

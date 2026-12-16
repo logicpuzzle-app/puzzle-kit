@@ -1,3 +1,4 @@
+import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { ringRoomTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
@@ -31,6 +32,7 @@ type Clue = string | number | null;
 export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   variants?: string[];
+  outlines?: number[][];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   clusterSize?: number;
   edgeClues?: (BoundaryClue | null)[];
@@ -56,6 +58,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
         if (plan.region) tools.add('region');
+        if (plan.outlines) tools.add('cage');
         continue;
       }
       if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
@@ -154,6 +157,14 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
+  if (plan?.outlines) {
+    const groups = Object.entries(problem.cages).map(([id, cage]) => {
+      if (id !== cage.id || cage.layer !== 'problem' || cage.label !== undefined || !Array.isArray(cage.cells) ||
+          cage.style !== 'solid' || cage.color !== '#000000') throw Error('Invalid outline');
+      return cage.cells;
+    });
+    puzzle.outlines = outlineSlots(rows, groups);
+  }
   if (plan?.typedEdges) puzzle.edgeClues = projectBoundaryClues(problem, edges, pairs);
   else if ([...tools].some(isBoundaryTool)) throw Error('Unsupported boundary tools');
   else if (tools.has('region')) {

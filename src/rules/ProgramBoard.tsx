@@ -69,6 +69,7 @@ function ClueTools({ session }: Props) {
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const outlining = useBoard(s => s.toolSettings.currentTool === 'special-cage');
   const boundary = useBoard(s => s.toolSettings.boundaryClue);
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
   const chosen = useBoard(s => {
@@ -122,6 +123,7 @@ function ClueTools({ session }: Props) {
     else state.updateNumber(matches[0][0], value);
   }
   const hint = chosen ? 'ruleDb.pickFixed' :
+    plan.outlines && outlining ? 'ruleDb.pickOutline' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
@@ -140,7 +142,11 @@ function ClueTools({ session }: Props) {
       {t('ruleDb.tool.region')}
     </button>}
     {plan.areaArrow && <AreaArrowTools session={session} />}
-    {plan.ring && plan.region && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.outlines && <button type="button" className="btn-office" aria-pressed={outlining}
+      onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
+      {t('ruleDb.outline')}
+    </button>}
+    {plan.ring && (plan.region || plan.outlines) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t('ruleDb.tool.ring-runs')}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>

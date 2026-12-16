@@ -86,6 +86,8 @@ export const ja = {
   'ruleDb.arrowArea': '面積',
   'ruleDb.eraseArrow': 'ヒントを消す',
   'ruleDb.pickArrow': 'マスを選んで向きと面積を指定します。面積が不明なら「？」を選びます。',
+  'ruleDb.outline': '領域を囲む',
+  'ruleDb.pickOutline': 'マスをタテヨコになぞって囲みます。囲みの中を押すと消せます。',
   'ruleDb.fixedRegions': '固定の区画',
   'ruleDb.tool.region': '領域の境界',
   'ruleDb.tool.wall-number': '数字のある壁',
