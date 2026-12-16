@@ -320,9 +320,9 @@ export interface ValidationResultState {
 }
 
 export interface ConstraintSlice {
-  // On a fixed-clue board, a cell takes one problem mark. A problem
-  // symbol or surface locks the answer. Scoped to a store, never serialized.
-  workspaceFixedClues?: boolean;
+  // One clue per cell. Symbols and surfaces lock the answer. 'all' also
+  // protects center numbers. Scoped to a store, never serialized.
+  workspaceFixedClues?: 'marks' | 'all';
   workspaceBorders?: Partial<Record<DataLayerType, 'interior' | 'all'>>;
   workspaceAreaArrows?: boolean;
   // A set with its own numeric controls should not cover the board with a second pad.

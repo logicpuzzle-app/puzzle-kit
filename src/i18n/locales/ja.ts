@@ -98,6 +98,7 @@ export const ja = {
   'ruleDb.sideNumber': '数字（0〜4）',
   'ruleDb.tool.one-plus': '「1+」',
   'ruleDb.directRules': 'ルールを確認',
+  'ruleDb.pickCellLine': 'マスの中心をなぞって、線を引いたり消したりします。',
   'ruleDb.pickBorder': '境界に沿ってドラッグして、線を引いたり消したりします。',
   'ruleDb.tool.vertex-side-count': '格子点の数字（0～4）',
   'ruleDb.tool.vertex-black': '格子点の黒丸',

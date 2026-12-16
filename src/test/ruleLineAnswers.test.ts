@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import example from '../../e2e/fixtures/rectangle-sides.json';
+import neighbors from '../../e2e/fixtures/cell-visits.json';
+import islands from '../../e2e/fixtures/loop-areas.json';
 import turns from '../../e2e/fixtures/vertex-turns.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { boardPlan } from '../rule-kit/boardPlan';
@@ -138,4 +140,59 @@ it('uses the ordered vertex slots on both the example and a board with renamed a
     state.puzzle.answer.lines.answer = { ...edge, ...change };
     expect(check).toThrow();
   }
+});
+
+const [visits] = readRuleRuntime(neighbors, puzzleKitHost).programs;
+const [areas] = readRuleRuntime(islands, puzzleKitHost).programs;
+
+it('matches the counted neighborhood and clue domain to the cell loop, independent of order', () => {
+  const cs = visits.constraints;
+  const example = neighbors.records[0].boardSample;
+  const plan = boardPlan([...cs].reverse(), example);
+  expect(plan).toMatchObject({ path: 'line', numeric: { min: 0, max: 8 }, fixed: ['unused'], sample: example });
+  const sides = cs.map(c => c.type === 'rule' && c.rule.type === 'visitCount'
+    ? { ...c, rule: { ...c.rule, neighbors: 'orthogonal' } } : c);
+  expect(boardPlan(sides)).toBeUndefined();
+  expect(boardPlan(sides.map(c => c.type === 'tool' && c.tool === 'neighbor-count'
+    ? { ...c, tool: 'side-count' } : c))?.numeric).toMatchObject({ min: 0, max: 4 });
+  expect(boardPlan(cs.map(c => c.type === 'output' ? { ...c, layer: 'vertexLine' } : c))).toBeUndefined();
+  expect(boardPlan(cs.filter(c => c.type !== 'rule' || c.rule.type !== 'visit'))).toBeUndefined();
+  expect(boardPlan(cs.filter(c => c.type !== 'tool' || c.tool !== 'unused'), example)?.sample).toBeUndefined();
+  for (const [program, sample] of [[visits, example], [areas, islands.records[0].boardSample]] as const) {
+    const { controls, store } = createProgramSession(program, 'Renamed', true);
+    expect(controls.choices.map(c => c.kind)).toEqual(['line']);
+    const state = store.getState();
+    const request = programRequest(program.constraints, state, 'check');
+    expect(request.puzzle.cells).toEqual(sample.cells);
+    expect(request.state).toEqual({ line: Array(7).fill(null) });
+    const symbol = Object.values(state.puzzle.problem.symbols)[0];
+    expect(symbol).toMatchObject({ pointType: 'cell', symbolType: 'line-d2' });
+    const { grid, problem } = solverBoard(state);
+    const result = prepareRuleBoard(program.constraints, grid, problem).result;
+    const line = [1, 0, 1, 0, 1, 1, 0];
+    const answer = solverBoard(state).result(result({ status: 'unique', facts: { line } })).answer!;
+    expect(programRequest(program.constraints, { ...state, puzzle: { ...state.puzzle, answer } }, 'judge').state).toEqual({ line });
+    symbol.pointType = 'vertex';
+    expect(() => programRequest(program.constraints, state, 'check')).toThrow();
+  }
+});
+
+it('checks a cell path with a colliding vertex key and rejects bad incidence, direction or weight', () => {
+  const state = sharedKeys();
+  const path: LineElement = { ...stroke, from: 'a|b', to: 'cell-0-0', fromType: 'cell', toType: 'cell', lineTarget: 'cell' };
+  const { lines } = state.puzzle.answer;
+  lines.answer = path;
+  const submit = () => programRequest(visits.constraints, state, 'judge').state;
+  expect(submit()).toEqual({ line: [1, 0, 0, 0] });
+  for (const change of [
+    { lineTarget: 'edge' }, { fromType: 'vertex' }, { toType: undefined }, { to: 'cell-0-1', edgeId: undefined },
+    { edgeId: 'a|b' }, { from: 'A', edgeId: undefined }, { from: 'a|b ', edgeId: undefined },
+    { style: 'double' }, { isFree: true }, { layer: 'problem' }, { directed: 'endpoint' },
+  ] satisfies Partial<LineElement>[]) {
+    lines.answer = { ...path, ...change };
+    expect(submit, JSON.stringify(change)).toThrow();
+  }
+  lines.answer = path;
+  lines.reverse = { ...path, id: 'reverse', from: path.to, to: path.from };
+  expect(submit).toThrow();
 });

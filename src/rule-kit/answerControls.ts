@@ -19,15 +19,17 @@ interface AnswerControls {
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const blue = '#1155aa';
   switch (plan.answer) {
-    case 'path':
+    case 'path': {
+      const cells = plan.path === 'line';
       return {
-        choices: [{ kind: 'edge', label: 'ruleDb.layer.' + plan.path, settings: {
-          color: blue, secondaryColor: blue, lineGridPoints: ['vertex'], lineDirections: ['orthogonal'],
+        choices: [{ kind: cells ? 'line' : 'edge', label: cells ? 'ruleDb.draw.line' : 'ruleDb.layer.' + plan.path, settings: {
+          color: blue, secondaryColor: blue, lineGridPoints: [cells ? 'cell' : 'vertex'], lineDirections: ['orthogonal'],
           lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
         } }],
-        hint: 'ruleDb.pickBorder',
-        edges: plan.path === 'border' ? 'interior' : 'all',
+        hint: cells ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
+        edges: cells ? undefined : plan.path === 'border' ? 'interior' : 'all',
       };
+    }
     case 'number':
       return {
         choices: [{ kind: 'number', label: 'ruleDb.draw.number',

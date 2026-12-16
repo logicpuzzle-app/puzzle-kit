@@ -126,7 +126,8 @@ export function prepareRuleBoard(constraints: readonly Constraint[], grid: GridC
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
-    if (light && tools.has('white')) mark(symbol.cellId, 'white');
+    if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
+    else if (light && tools.has('white')) mark(symbol.cellId, 'white');
     else if (dark && tools.has('black')) mark(symbol.cellId, 'black');
     else if (light && tools.has('circle')) mark(symbol.cellId, 'circle');
     else throw Error('Unsupported symbol');

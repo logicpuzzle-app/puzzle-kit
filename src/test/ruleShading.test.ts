@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/shading-set.json';
+import neighbors from '../../e2e/fixtures/cell-visits.json';
 import turns from '../../e2e/fixtures/vertex-turns.json';
 import rectangles from '../../e2e/fixtures/rectangle-sides.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
@@ -128,6 +129,15 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   };
   expect(atVertex(state)).toEqual([2, null, null, null, null, null, null, null, null]);
   expect(atVertex({ ...state, topology: moved })).toEqual([null, null, null, null, null, null, 2, null, null]);
+  const cellLoop = readRuleRuntime(neighbors, puzzleKitHost).programs[0].constraints;
+  const cellPath = (source: typeof state) => {
+    const marks = createEmptyElements();
+    marks.lines.segment = { id: 'segment', layer: 'answer', lineTarget: 'cell', edgeId: 'border / 1',
+      from: 'a|b', fromType: 'cell', to: 'cell-0-0', toType: 'cell', style: 'solid', thickness: 'normal', color: '#1155aa' };
+    return programRequest(cellLoop, { ...source, puzzle: { ...source.puzzle, answer: marks } }, 'judge').state;
+  };
+  expect(cellPath(state)).toEqual({ line: [1, 0, 0, 0] });
+  expect(cellPath({ ...state, topology: moved })).toEqual({ line: [0, 1, 0, 0] });
   const rectangle = readRuleRuntime(rectangles, puzzleKitHost).programs[0].constraints;
   const divider = (source: typeof state) => {
     const marks = createEmptyElements();
@@ -221,6 +231,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
   expect(digits).toBeGreaterThanOrEqual(1);
-  expect(paths).toBeGreaterThanOrEqual(2);
-  expect(count).toBeGreaterThanOrEqual(42);
+  expect(paths).toBeGreaterThanOrEqual(4);
+  expect(count).toBeGreaterThanOrEqual(44);
 }, 120000);

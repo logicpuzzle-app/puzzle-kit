@@ -1,0 +1,145 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-cell-visits",
+      "recordId": "rule-9912",
+      "name": "周囲を通る輪",
+      "enName": "Loop through neighboring cells",
+      "source": "elements",
+      "ja": ["タテヨコに隣り合うマスの中心を線でつないで、１つの輪っかを作ります。", "数字や斜線のあるマスに線を通してはいけません。", "数字は、そのマスの周囲８マスのうち、輪っかが通るマスの個数を表します。"],
+      "en": ["Join the centers of orthogonally adjacent cells to form a single loop.", "The loop may not pass through a cell with a number or diagonal slash.", "A number counts the surrounding cells visited by the loop, including diagonally adjacent cells."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "タテヨコに隣り合うマスの中心を線でつないで、１つの輪っかを作ります。",
+          "en": "Join the centers of orthogonally adjacent cells to form a single loop."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "数字や斜線のあるマスに線を通してはいけません。",
+          "en": "The loop may not pass through a cell with a number or diagonal slash."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/rules/1"],
+          "ja": "数字は、そのマスの周囲８マスのうち、輪っかが通るマスの個数を表します。",
+          "en": "A number counts the surrounding cells visited by the loop, including diagonally adjacent cells."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "cellLoop",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "neighbor-count",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "unused",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "visit",
+            "cells": "avoidClues"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "visitCount",
+            "neighbors": "eight"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["cellLoop"],
+        "tools": ["neighbor-count", "unused"],
+        "rules": [
+          {
+            "type": "visit",
+            "cells": "avoidClues"
+          },
+          {
+            "type": "visitCount",
+            "neighbors": "eight"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["neighbor-count", "unused"]
+      },
+      "player": {
+        "layers": ["line"]
+      },
+      "solver": {
+        "genre": "example-cell-visits",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "line"
+          },
+          {
+            "type": "action",
+            "action": "cellLoop"
+          },
+          {
+            "type": "tool",
+            "tool": "neighbor-count"
+          },
+          {
+            "type": "tool",
+            "tool": "unused"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "visit",
+              "cells": "avoidClues"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "visitCount",
+              "neighbors": "eight"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [null, null, 2, null, null, "unused"]
+      }
+    }
+  ]
+}

@@ -98,6 +98,7 @@ export const en = {
   'ruleDb.sideNumber': 'Number (0–4)',
   'ruleDb.tool.one-plus': '1+',
   'ruleDb.directRules': 'View rules',
+  'ruleDb.pickCellLine': 'Drag between cell centers to draw or erase a line.',
   'ruleDb.pickBorder': 'Drag along a cell edge to draw or erase a border.',
   'ruleDb.tool.vertex-side-count': 'Vertex number (0–4)',
   'ruleDb.tool.vertex-black': 'Black circle on a vertex',
