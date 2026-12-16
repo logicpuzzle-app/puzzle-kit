@@ -322,6 +322,9 @@ export interface ConstraintSlice {
   // On a fixed-clue board, a cell takes one problem mark. A problem
   // symbol or surface locks the answer. Scoped to a store, never serialized.
   workspaceFixedClues?: boolean;
+  workspaceAreaArrows?: boolean;
+  // A set with its own numeric controls should not cover the board with a second pad.
+  workspaceInlineNumbers?: boolean;
   workspaceOutside?: 'outside-number-zero';
   workspaceCellAnswers?: readonly string[];
   workspaceClusterSize?: boolean;

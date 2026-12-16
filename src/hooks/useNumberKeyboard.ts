@@ -88,6 +88,7 @@ export function useNumberKeyboard() {
     currentInputMode,
     currentSchemaId,
     showConstraintLayer,
+    workspaceAreaArrows,
   } = usePuzzleStore();
   const isPaintSchema = freeDrawing(currentSchemaId);
   const panelMode = toolSettings.numberInputMode ?? 'number';
@@ -155,7 +156,6 @@ export function useNumberKeyboard() {
     }
     const cellId = resolveSelection(target);
     if (!cellId) return;
-    const cellIndex = target.row !== undefined && target.col !== undefined ? target.row * grid.cols + target.col : undefined;
     const dataLayer = editableLayer;
 
     if (locksGivens(currentSchemaId) && dataLayer === 'answer') {
@@ -198,7 +198,6 @@ export function useNumberKeyboard() {
         const direction = existingNumber?.direction ?? 0;
         addDirectionalClue({
           cellId,
-          cell: cellIndex,
           direction: direction as 0 | 1 | 2 | 3 | 4,
           value: newValue ? parseInt(newValue, 10) : 0,
           layer: dataLayer,
@@ -217,7 +216,6 @@ export function useNumberKeyboard() {
 
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction: direction as 0 | 1 | 2 | 3 | 4,
         value: numericValue,
         char: keyValue,
@@ -239,7 +237,6 @@ export function useNumberKeyboard() {
 
     addDirectionalClue({
       cellId,
-      cell: cellIndex,
       direction: direction as 0 | 1 | 2 | 3 | 4,
       value: parseInt(newValue, 10),
       layer: dataLayer,
@@ -248,7 +245,6 @@ export function useNumberKeyboard() {
     });
   }, [
     resolveSelection,
-    grid.cols,
     editableLayer,
     puzzle,
     currentSchemaId,
@@ -271,7 +267,6 @@ export function useNumberKeyboard() {
     }
     const cellId = resolveSelection(target);
     if (!cellId) return;
-    const cellIndex = target.row !== undefined && target.col !== undefined ? target.row * grid.cols + target.col : undefined;
     const dataLayer = editableLayer;
 
     const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellId);
@@ -285,13 +280,14 @@ export function useNumberKeyboard() {
       return;
     }
 
-    // Convert arrowDirection to Penpa direction
-    const direction = toPenpaDirection(toolSettings.arrowDirection);
+    // Preserve the selected hint's direction when typing a new area.
+    const areaArrow = workspaceAreaArrows && currentSchemaId === null && dataLayer === 'problem';
+    const direction = (areaArrow && existingNumber?.direction !== undefined)
+      ? existingNumber.direction : toPenpaDirection(toolSettings.arrowDirection);
 
     if (isSingleCharInput) {
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction,
         value: 0,
         char: keyValue,
@@ -301,7 +297,6 @@ export function useNumberKeyboard() {
     } else {
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction,
         value: parseInt(keyValue, 10),
         layer: dataLayer,
@@ -310,11 +305,12 @@ export function useNumberKeyboard() {
     }
   }, [
     resolveSelection,
-    grid.cols,
     editableLayer,
     puzzle,
     addDirectionalClue,
     removeDirectionalClue,
+    currentSchemaId,
+    workspaceAreaArrows,
     toolSettings.arrowDirection,
     toolSettings.color,
     isPaintSchema,

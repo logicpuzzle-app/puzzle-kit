@@ -105,6 +105,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string) => {
     const { currentSchemaId, puzzle } = get();
+    if (currentSchemaId === null && get().workspaceAreaArrows &&
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) return Object.values(puzzle.problem.surfaces).some(s => s.cellId === id) ||
       Object.values(puzzle.problem.symbols).some(s => atCell(s, id));
     return !!givenShading(currentSchemaId) &&
@@ -440,7 +442,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const layer = fullElement.layer;
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
-      placeClue(element.cellId, createAddNumberAction(fullElement), false);
+      placeClue(element.cellId, createAddNumberAction(fullElement), !!get().workspaceAreaArrows);
       return id;
     }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>

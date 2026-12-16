@@ -96,6 +96,7 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     showConstraintLayer,
     toggleConstraintLayer,
     currentInputMode,
+    workspaceInlineNumbers,
     numberSelection,
     setInputMode,
     undo,
@@ -609,7 +610,7 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
       </div>
 
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !!numberSelection && !isSolving && !isSolverMode)}
+        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
         alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
