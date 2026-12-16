@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from './fixtures';
 import { roomBranches } from './fixtures/room-branches';
 import { ruleBoardFile } from './fixtures/rule-board';
@@ -43,4 +44,45 @@ test('a rule file restores the edited board, additional condition and player mar
   await button('Back to rules').click();
   await load(pack.records);
   await expect(page.locator('.rule-db-status')).toContainText('test.json');
+});
+
+test('the downloaded board reopens after a reload in either mode with the same active condition', async ({ page }) => {
+  const pack = roomBranches();
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', async route => {
+    installed = true;
+    await route.fulfill({ json: pack });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=' + pack.records[0].recordId + '&branch=rv-east');
+  const ready = () => expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await ready();
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  await page.locator('.variant-preview').getByRole('button', { name: 'Open in Kit' }).click();
+  const bar = page.locator('.rule-workspace-bar');
+  const save = bar.getByRole('button', { name: 'Save with rules' });
+  for (const mode of ['play', 'edit'] as const) {
+    const tab = bar.getByRole('button', { name: mode === 'play' ? 'Player' : 'Editor' });
+    await tab.click();
+    const [download] = await Promise.all([page.waitForEvent('download'), save.click()]);
+    expect(download.suggestedFilename()).toBe('rule-board.json');
+    const buffer = await readFile(await download.path());
+    const doc = JSON.parse(buffer.toString('utf8'));
+    expect(doc.format).toBe('puzzle-kit/rule-board');
+    expect(doc.mode).toBe(mode);
+    expect(doc.constraints).toEqual(pack.records[0].solver.constraints);
+    expect(doc.branch).toEqual({ condition: 'adjacent-knight', number: 3 });
+    await page.reload();
+    await ready();
+    await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+      name: 'renamed.json', mimeType: 'application/json', buffer,
+    });
+    await expect(tab).toHaveAttribute('aria-pressed', 'true');
+    await expect(bar).toContainText('Knight adjacency #3');
+    await expect(bar).toContainText('Imported');
+    await expect(page.locator('iframe.program-board')).toHaveCount(0);
+    await bar.getByRole('button', { name: 'Player' }).click();
+    await page.getByRole('button', { name: 'Check progress' }).click();
+    await expect(page.locator('.rule-board-tools [role=status]')).toHaveAttribute('data-result', 'possible');
+  }
 });

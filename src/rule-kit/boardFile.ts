@@ -4,7 +4,7 @@ import { puzzleKitHost } from './host';
 import { nativeShape } from './nativeProgram';
 import { programRequest } from './programCheck';
 import type { InstalledProgram, RuleRuntime } from './runtime';
-import { createProgramSession } from './session';
+import { createProgramSession, type ProgramSession } from './session';
 import { readConstraints, structuralKey } from './sets';
 
 const format = 'puzzle-kit/rule-board';
@@ -58,4 +58,24 @@ export function readBoardFile(data: unknown, runtime: RuleRuntime | undefined, e
     check(structuralKey(restored[field]) === structuralKey(board[field]));
   programRequest(program, state, 'check');
   return { session, mode } as const;
+}
+
+/** The native export carries the actual board, including opaque references.
+ * Prove that reopening it gives the same inputs before offering a download. */
+export function writeBoardFile(session: ProgramSession, mode: 'edit' | 'play', runtime: RuleRuntime | undefined) {
+  const state = session.store.getState();
+  check(!state.isSolving && !state.isSolverMode);
+  const { program } = session;
+  const { constraints, branch } = program;
+  const input = programRequest(program, state, 'check');
+  const content = JSON.stringify({
+    format, version: 1, mode, constraints,
+    branch: branch ? { condition: branch.condition, number: branch.number } : null,
+    board: JSON.parse(state.exportPuzzle()),
+  });
+  const { session: copy } = readBoardFile(JSON.parse(content), runtime, false);
+  const verified = programRequest(copy.program, copy.store.getState(), 'check');
+  check(structuralKey({ puzzle: input.puzzle, state: input.state }) ===
+    structuralKey({ puzzle: verified.puzzle, state: verified.state }));
+  return content;
 }

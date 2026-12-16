@@ -322,6 +322,8 @@ export const ja = {
   'ruleDb.missing': '指定のルールはこの一覧にありません。',
   'ruleDb.invalidBoardFile': 'この盤面を開けません。保存形式、インストール済みの制約、追加条件と盤面データを確認してください。',
   'ruleDb.importedBoard': '読込済み',
+  'ruleDb.saveBoard': 'ルール付き保存',
+  'ruleDb.boardSaveError': '保存できません。盤面と解答の入力、ルールの対応、ファイルサイズ（16 MiBまで）を確認してください。',
   'ruleDb.resumeBoard': '読み込んだ盤面に戻る',
   'ruleDb.invalid': '対応表を読み込めません。puzzle-engine で出力したルールの JSON を選んでください。',
   'ruleDb.size': '16 MB 以下の JSON ファイルを選んでください。',

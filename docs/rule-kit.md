@@ -104,7 +104,9 @@ The local installer can supply `variantSamples` for a branch when the provider c
 
 **Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
 
-### Reopening a board from JSON
+### Saving and reopening a board with rules
+
+On a direct rule board, choose **Save with rules** to download `rule-board.json`. Kit checks that the file can be reopened with the same puzzle and player marks. Exit the solver preview before saving. The file keeps the board and current mode. Undo history and the preview stay in the current tab. The file size limit is 16 MiB.
 
 Use **Open JSON** in the rule database. A rule board opens a separate workspace with the saved givens, player marks and mode. **Resume imported board** returns to the most recently imported workspace in that tab. Opening a rule catalog still loads a list of rules. Ordinary editor files still open in the editor.
 

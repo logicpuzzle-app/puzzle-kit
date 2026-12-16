@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cancelBoardSolve, RuleSolverContext } from '../rule-kit/useBoardSolver';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Download } from 'lucide-react';
+import { writeBoardFile } from '../rule-kit/boardFile';
+import type { RuleRuntime } from '../rule-kit/runtime';
+import { maxBytes } from './database';
 import EditApp from '../EditApp';
 import PlayerApp from '../PlayerApp';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
@@ -16,10 +19,11 @@ interface WorkspaceProps {
   session: BoardSession;
   initialMode: BoardMode;
   imported?: boolean;
+  runtime?: RuleRuntime;
   onClose: () => void;
 }
 
-export function RuleWorkspace({ session, initialMode, imported, onClose }: WorkspaceProps) {
+export function RuleWorkspace({ session, initialMode, imported, runtime, onClose }: WorkspaceProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
@@ -32,6 +36,26 @@ export function RuleWorkspace({ session, initialMode, imported, onClose }: Works
     if (state.isSolving) cancelBoardSolve(state);
   }, [useBoard]);
   const solving = useBoard(s => s.isSolving);
+  const preview = useBoard(s => s.isSolverMode);
+  const [saveError, setSaveError] = useState(false);
+  function save() {
+    if (!('plan' in session)) return;
+    try {
+      const file = new Blob([writeBoardFile(session, mode, runtime)], { type: 'application/json' });
+      if (file.size > maxBytes) throw Error('File too large');
+      const link = document.createElement('a');
+      link.download = 'rule-board.json';
+      link.href = URL.createObjectURL(file);
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+      setSaveError(false);
+    } catch {
+      setSaveError(true);
+    }
+  }
   const current = useBoard(s => s.currentSchemaId);
   function switchMode(next?: BoardMode) {
     const state = useBoard.getState();
@@ -56,6 +80,8 @@ export function RuleWorkspace({ session, initialMode, imported, onClose }: Works
           <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
         )}
         <div className="ml-auto flex gap-1">
+          {'plan' in session && <button type="button" className="btn-office" disabled={solving || preview}
+            onClick={save}><Download size={14} aria-hidden />{t('ruleDb.saveBoard')}</button>}
           {(['edit', 'play'] as const).map(m => (
             <button key={m} type="button" className={mode === m ? 'btn-office-primary' : 'btn-office'}
               disabled={solving} aria-pressed={mode === m} onClick={() => switchMode(m)}>
@@ -63,6 +89,7 @@ export function RuleWorkspace({ session, initialMode, imported, onClose }: Works
             </button>
           ))}
         </div>
+        {saveError && <span className="text-red-800 text-xs" role="alert">{t('ruleDb.boardSaveError')}</span>}
       </div>
       {'manual' in session && <ManualReview session={session} />}
       {'plan' in session && <ProgramGuide session={session} />}

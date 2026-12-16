@@ -47,7 +47,7 @@ export function useRuleDatabase() {
         const data: unknown = JSON.parse(text);
         if (isBoardFile(data)) {
           try {
-            return readBoardFile(data, runtime, english);
+            return { ...readBoardFile(data, runtime, english), runtime };
           } catch {
             setError('invalidBoardFile');
             return;

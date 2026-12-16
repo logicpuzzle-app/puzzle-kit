@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ruleBoardFile } from '../../e2e/fixtures/rule-board';
 import { roomBranches } from '../../e2e/fixtures/room-branches';
-import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
+import { isBoardFile, readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { programRequest } from '../rule-kit/programCheck';
 import { puzzleKitHost } from '../rule-kit/host';
 import { readRuleRuntime } from '../rule-kit/runtime';
@@ -26,6 +26,36 @@ it('opens the edited board and player marks, independent of the installed sample
   expect(base.session.store).not.toBe(session.store);
   expect(base.session.text.en.at(-1)).toContain('diagonally');
   expect(programRequest(base.session.program, base.session.store.getState(), 'check').puzzle.variants).toBeUndefined();
+});
+
+it('writes only the program inputs and native board, with no dependency on a display name', () => {
+  const { session } = read(ruleBoardFile());
+  const exportBoard = () => writeBoardFile({ ...session, name: 'Other' }, 'edit', runtime);
+  const before = programRequest(session.program, session.store.getState(), 'check');
+  const content = JSON.parse(exportBoard());
+  expect(Object.keys(content).sort()).toEqual(['board', 'branch', 'constraints', 'format', 'mode', 'version']);
+  expect(content.branch).toEqual({ condition: 'adjacent-knight', number: 2 });
+  const reopened = read(content);
+  expect(reopened.mode).toBe('edit');
+  expect(programRequest(reopened.session.program, reopened.session.store.getState(), 'check')).toEqual(before);
+  expect(() => writeBoardFile(session, 'edit', undefined)).toThrow();
+  session.store.setState({ isSolverMode: true });
+  expect(exportBoard).toThrow();
+  session.store.setState({ isSolverMode: false, isSolving: true });
+  expect(exportBoard).toThrow();
+  session.store.setState({ isSolving: false, currentSchemaId: 'other' });
+  expect(exportBoard).toThrow();
+});
+
+it('never writes a dangling answer reference, even when the key resembles a grid coordinate', () => {
+  const { session } = read({ ...ruleBoardFile(), branch: null });
+  const board = JSON.parse(writeBoardFile(session, 'play', runtime));
+  expect(board.branch).toBeNull();
+  expect(board.mode).toBe('play');
+  const puzzle = structuredClone(session.store.getState().puzzle);
+  puzzle.answer.numbers.entry.cellId = 'cell-1-0';
+  session.store.setState({ puzzle });
+  expect(() => writeBoardFile(session, 'play', runtime)).toThrow();
 });
 
 it('declines missing, mismatched or ambiguous definitions without inferring a program from the file', () => {
