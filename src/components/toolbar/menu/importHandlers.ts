@@ -86,12 +86,7 @@ export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook, layerVisibil
       try {
         const result = await adapter.load(puzzleId);
         if (result) {
-          loadPuzzleData(store, {
-            grid: result.data.grid,
-            state: result.data.state,
-            topologySettings: result.data.topologySettings,
-            constraintSettings: result.data.constraintSettings,
-          });
+          loadPuzzleData(store, result.data);
           // Clear URL params
           window.history.replaceState({}, '', window.location.pathname);
           return;
@@ -108,12 +103,7 @@ export const loadFromUrlOrAutoSave = async (store: PuzzleStoreHook, layerVisibil
     // The child can restore an autosave before the editor subscribes. Attach
     // its local display flags atomically, only for a local editing session.
     const visibility = layerVisibility && !store.getState().isPlayerMode ? loadLayerVisibility() : {};
-    loadPuzzleData(store, {
-      grid: saved.grid,
-      state: saved.state,
-      topologySettings: saved.topologySettings,
-      constraintSettings: saved.constraintSettings,
-    }, visibility);
+    loadPuzzleData(store, saved, visibility);
   }
 };
 
