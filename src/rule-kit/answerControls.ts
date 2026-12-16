@@ -1,4 +1,5 @@
 import { pathActions } from './answerLayers.js';
+import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
 import type { ToolSettings } from '../types';
 import type { ProgramBoardPlan } from './boardPlan';
 import type { DrawingTool } from './manual';
@@ -16,58 +17,49 @@ interface AnswerControls {
   edges?: 'interior' | 'all';
 }
 
-function shading(region: boolean): AnswerControls['choices'] {
+const blue = '#1155aa';
+
+function cellControls(marks: CellMarks, region: boolean): AnswerControls['choices'] {
+  if (marks === 'numbers') {
+    return [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
+      settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }];
+  }
+  if (marks === 'symbols') {
+    const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolRotation: 0 };
+    const mark = { action: 'star', hint: 'ruleDb.blankStar' };
+    return [
+      { ...mark, kind: 'star', label: 'ruleDb.draw.star', settings: { ...common, overrideSymbolType: starSymbols.star, symbolSize: 'large' } },
+      { ...mark, kind: 'cross', label: 'ruleDb.noStar', settings: { ...common, overrideSymbolType: starSymbols.cross, symbolSize: 'medium' } },
+    ];
+  }
   // Lighter ink keeps black room dividers visible over filled cells.
   const settings: Partial<ToolSettings> = {
     surfaceTarget: 'cell', color: region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
   };
-  const marks = { action: 'shade', hint: 'ruleDb.blankWhite', settings };
+  const mark = { action: 'shade', hint: 'ruleDb.blankWhite', settings };
   return [
-    { ...marks, kind: 'shade', label: 'ruleDb.ink' },
-    { ...marks, kind: 'dot', label: 'ruleDb.whiteDot' },
+    { ...mark, kind: 'shade', label: 'ruleDb.ink' },
+    { ...mark, kind: 'dot', label: 'ruleDb.whiteDot' },
   ];
 }
 
 /** The initial tool, the palette and the database description must all
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
-  const blue = '#1155aa';
-  switch (plan.answer) {
-    case 'path': {
-      const { action, point, tool, edges } = pathActions[plan.path];
-      const cells = point === 'cell';
-      const path: Control = {
-        action, kind: tool,
-        label: cells ? 'ruleDb.draw.line' : 'ruleDb.layer.' + plan.path,
-        hint: cells ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
-        settings: {
-          color: blue, secondaryColor: blue, lineGridPoints: [point], lineDirections: ['orthogonal'],
-          lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
-        },
-      };
-      return {
-        choices: plan.shade ? [...shading(plan.region), path] : [path],
-        edges,
-      };
-    }
-    case 'number':
-      return {
-        choices: [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
-          settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }],
-      };
-    case 'star': {
-      const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolRotation: 0 };
-      const mark = { action: 'star', hint: 'ruleDb.blankStar' };
-      return {
-        choices: [
-          { ...mark, kind: 'star', label: 'ruleDb.draw.star', settings: { ...common, overrideSymbolType: 'star-filled', symbolSize: 'large' } },
-          { ...mark, kind: 'cross', label: 'ruleDb.noStar', settings: { ...common, overrideSymbolType: 'cross', symbolSize: 'medium' } },
-        ],
-      };
-    }
-    case 'shade':
-      return { choices: shading(plan.region) };
-  }
+  const { cells, path: layer } = answerInputs(plan);
+  if (!layer) return { choices: cellControls(cells, plan.region) };
+  const { action, point, tool, edges } = pathActions[layer];
+  const centers = point === 'cell';
+  const path: Control = {
+    action, kind: tool,
+    label: centers ? 'ruleDb.draw.line' : 'ruleDb.layer.' + layer,
+    hint: centers ? 'ruleDb.pickCellLine' : 'ruleDb.pickBorder',
+    settings: {
+      color: blue, secondaryColor: blue, lineGridPoints: [point], lineDirections: ['orthogonal'],
+      lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
+    },
+  };
+  return { choices: cells ? [...cellControls(cells, plan.region), path] : [path], edges };
 }
 
 export function clueLabel(tool: string) {

@@ -8,6 +8,21 @@ export type AnswerPlan =
   | { answer: 'path'; path: Exclude<PathLayer, 'line'>; shade?: never }
   | { answer: 'path'; path: 'line'; shade?: true };
 
+export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
+
+const cellMarks = { shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
+export type CellMarks = typeof cellMarks[keyof typeof cellMarks];
+type AnswerInputs =
+  | { cells: CellMarks; path?: never }
+  | { cells?: 'surfaces'; path: PathLayer };
+
+/** Both the palette and the checker must use the same fields. Stars and ink
+ * share a worker output, but have different board marks. */
+export function answerInputs(plan: AnswerPlan): AnswerInputs {
+  if (plan.answer !== 'path') return { cells: cellMarks[plan.answer] };
+  return plan.shade ? { path: plan.path, cells: cellMarks.shade } : { path: plan.path };
+}
+
 function countTool(neighbors: RulePredicate['neighbors']) {
   if (neighbors === 'eight') return 'neighbor-count';
   if (neighbors === 'orthogonal') return 'side-count';
