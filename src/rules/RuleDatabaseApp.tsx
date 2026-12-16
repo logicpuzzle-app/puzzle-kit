@@ -149,16 +149,18 @@ export default function RuleDatabaseApp() {
     opener.current = document.activeElement as HTMLElement;
     setBoard({ session, mode });
   }
-  function openBranch(program: InstalledProgram) {
-    const { branch } = program;
-    if (!branch) return;
-    const key = structuralKey(['variant', program.doc.key, branch.signature]);
-    const name = branchTitle(branch, lang === 'en');
+  function openExample(program: InstalledProgram, number?: number) {
+    const { branch, doc } = program;
+    if (!branch && (!program.collection || !number || !program.board?.sample)) return;
+    const key = structuralKey(branch ? ['variant', doc.key, branch.signature] :
+      ['collection', doc.key, number, constraintSetKey(program.constraints), program.board?.sample]);
+    const name = branch ? branchTitle(branch, lang === 'en') :
+      (lang === 'en' && doc.enName || program.name) + ' #' + number;
     const cached = sessions.get(key) ?? createProgramSession(program, name, true);
     if (!('plan' in cached)) return;
     sessions.set(key, cached);
     opener.current = document.activeElement as HTMLElement;
-    setBoard({ session: { ...cached, name, text: branch.text }, mode: 'play' });
+    setBoard({ session: { ...cached, name, text: branch?.text ?? doc }, mode: 'play' });
   }
 
   function openProgram(start: ProgramStart) {
@@ -273,8 +275,8 @@ export default function RuleDatabaseApp() {
           </div>
         </nav>
         {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang])}
-          row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram}
-          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openBranch}
+          row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram} onExample={openExample}
+          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
             branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
