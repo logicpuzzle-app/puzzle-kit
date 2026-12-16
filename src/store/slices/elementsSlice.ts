@@ -2,7 +2,7 @@ import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { grayClueColor } from '../../constraints/helpers/cellBackground';
 import { validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
-import { readRingInput } from '../../constraints/helpers/runValues';
+import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
 import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
 import { allowedSides, isOutsideSymbol, leadingSide, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
@@ -515,8 +515,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(get(), element.layer, element.cellId);
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
-    if (activeRing() && (element.layer !== 'problem' || element.position !== 'center' ||
-        !readRingInput(element.value, activeRing()))) return '';
+    const ring = activeRing();
+    if (ring && (element.layer !== 'problem' || element.position !== 'center' || !validStoredRing(element.value, ring))) return '';
     if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
@@ -593,7 +593,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
-    if (activeRing() && (layer !== 'problem' || !readRingInput(value, activeRing()))) return;
+    const ring = activeRing();
+    if (ring && (layer !== 'problem' || !validStoredRing(value, ring))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {

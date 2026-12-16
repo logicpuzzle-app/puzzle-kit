@@ -22,7 +22,7 @@ import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/h
 import { lineLayout } from './lineSlots';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
-import { readRingInput } from '../constraints/helpers/runValues';
+import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
 import { boardCounts, type RuleParameters } from '../constraints/helpers/boardCounts.js';
@@ -130,7 +130,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     // Board input has been restricted to unique, centered cell labels.
     for (const [id, label] of labels) {
       const values = requireBoard(readRingInput(label, plan.ring));
-      mark(id, (isWritten(plan.ring) ? 'text:' : 'seq:') + values.join(','));
+      mark(id, (isTextRing(plan.ring) ? 'text:' : 'seq:') + values.join(','));
     }
   } else if (tools.has('ring-runs')) {
     for (const [id, run] of requireBoard(ringClues(b, labels, problem))) mark(id, 'seq:' + run.join(','));

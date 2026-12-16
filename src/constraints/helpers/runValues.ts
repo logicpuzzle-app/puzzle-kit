@@ -2,13 +2,37 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'optional-runs' | 'digits' | 'candidates' | WrittenReading;
+export type RingFormat = 'runs' | 'optional-runs' | 'digits' | 'candidates' | 'visible-wall' | WrittenReading;
 export type RingValue = Run | '+';
+
+export const directions = Object.freeze({
+  keys: '↑→↓←',
+  example: '↓1 →2',
+  sizes: Object.freeze([5, 6, 7]),
+});
+
+export const isTextRing = (format: RingFormat) => isWritten(format) || format === 'visible-wall';
+
+// An unlabeled number may use any direction. With multiple runs every
+// number has its own arrow. Preserve the order of the pairs, even for ties.
+function readDirections(raw: string): string | null {
+  const text = raw.normalize('NFKC').trim();
+  if (/^[0-8]$/.test(text)) return text;
+  if (!/^[↑→↓←][1-8](?:\s*(?:[,、]\s*)?[↑→↓←][1-8]){1,3}$/u.test(text)) return null;
+  const pairs = text.match(/[↑→↓←][1-8]/gu)!;
+  if (new Set(pairs.map(p => p[0])).size !== pairs.length ||
+      !parseRuns(pairs.map(p => p[1]), 'ring-runs', 8)) return null;
+  return pairs.join(' ');
+}
 
 /** A custom reading transforms each entry. It may represent a whole brick
  * length, a letter count or a symbol, so the ordinary run budget is invalid.
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
+  if (format === 'visible-wall') {
+    const text = readDirections(raw);
+    return text ? [text] : null;
+  }
   if (isWritten(format)) {
     const text = readWritten(raw, format);
     return text ? [text] : null;
@@ -27,6 +51,13 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
     else return null;
   }
   return values;
+}
+
+// Input controls may normalize a typed expression. Stored text has to
+// be canonical so that exports and subsequent edits agree with the display.
+export function validStoredRing(value: string, format: RingFormat) {
+  const values = readRingInput(value, format);
+  return !!values && (!isTextRing(format) || values[0] === value);
 }
 
 export type OutsideKind = 'outside-runs' | 'outside-sum' | OutsideCount;

@@ -7,7 +7,7 @@ import { backgroundMode, usesBackground, backgroundTool } from './background.js'
 import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
-import { readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
+import { isTextRing, readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
 import type { RulePredicate } from './sets.js';
 
 // These predicates don't introduce another editable layer. Their actual
@@ -17,6 +17,7 @@ const shading = new Set(['connected', 'noSquare', 'atLeastOne', 'runLimit', 'tou
 export const ringRoomTool = 'tapa:region';
 export const pairTool = 'tapa:edge';
 export const perimeterTool = 'tapa:out';
+export const labelTool = 'tapa:label';
 export const writtenTool = 'tapa:ctext';
 const outlined = new Set(['distinct-regions']);
 const roomOperators = new Set(['matching-regions', 'inverted-regions', 'two-visits', 'dual-region-hints']);
@@ -41,7 +42,7 @@ type ReadInput = (operator: unknown) => ExtraInput | undefined;
 // An installed placement describes both the meaning of marks and the
 // palette that can draw them. Use the same registry in nativeShape.
 const extraInputs = new Map<string, ReadInput>([
-  ['tapa:label', op => op === 'wall-endpoints' ? { count: 'wallEndpoints' } : undefined],
+  [labelTool, op => op === 'wall-endpoints' ? { count: 'wallEndpoints' } : undefined],
   ['tapa:thermo', op => op === 'prefix-filled' ? { guide: 'thermo' } : undefined],
   ['tapa:path', op => op === 'reflected-paths' ? { guide: 'path' } : undefined],
   [pairTool, op => isPairMode(op) ? { pairMode: op } : undefined],
@@ -117,7 +118,11 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (rules.some(r => r.type === 'placement' && (isWritten(r.operator) || r.operator === 'optional-hints'))) return;
   const placements = rules.filter(r => r.type === 'placement');
   const annotations = rules.filter(r => r.type === 'annotation');
-  const extra = matchExtraInput(tools, placements, annotations);
+  // A direction legend is part of the reading. The same provider tool
+  // can also hold a separate count when paired with a placement.
+  const directed = rules.some(r => r.type === 'readClue' && r.operator === 'visible-wall');
+  if (directed && (!tools.includes(labelTool) || placements.length || annotations.length)) return;
+  const extra: ExtraInput | undefined | null = directed ? {} : matchExtraInput(tools, placements, annotations);
   if (extra === undefined) return;
   const region = tools.includes(ringRoomTool);
   const layered = tools.includes(backgroundTool);
@@ -154,6 +159,10 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (readings.length !== 1 || readings[0].operator === 'loop-contacts') return;
   const [reading] = readings;
+  if (directed) {
+    if (white.length && Object.keys(reading).length === 2) return { ring: 'visible-wall', region: false };
+    return;
+  }
   if (background) {
     if (!white.length || placements.some(r => !usesBackground(r))) return;
     if (background === 'candidate-count' && reading === backgrounds[0])
@@ -174,7 +183,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
 /** Check the canonical exchange format. A multi-digit item must never
  * turn into two runs or lose its leading zero. */
 export function ringValues(mark: unknown, format: RingFormat) {
-  const prefix = isWritten(format) ? 'text:' : 'seq:';
+  const prefix = isTextRing(format) ? 'text:' : 'seq:';
   if (typeof mark !== 'string' || !mark.startsWith(prefix)) return;
   const text = mark.slice(prefix.length);
   const values = readRingInput(text, format);

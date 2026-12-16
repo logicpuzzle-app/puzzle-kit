@@ -7,7 +7,7 @@ import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
 import { sampleOutlines, type AdjacencyOrder } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
-import type { RingFormat } from '../constraints/helpers/runValues.js';
+import { directions, type RingFormat } from '../constraints/helpers/runValues.js';
 import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
@@ -110,7 +110,8 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const ring = ringPlan(tools, rules);
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
+    const sizes = ring.ring === 'visible-wall' ? directions.sizes :
+      ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
     const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
