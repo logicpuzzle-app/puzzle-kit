@@ -7,6 +7,7 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
+import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
 
@@ -37,6 +38,16 @@ const runOffsets = [
   [[0, -0.22], [-0.22, 0.22], [0.22, 0.22]],
   [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]],
 ];
+
+function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
+  const pairs = format === 'ordered-colors' ? text.split('·') : [];
+  const lines = pairs.length > 2 ? [pairs.slice(0, 2).join('·'), pairs.slice(2).join('·')] : [text];
+  // Keep each pair and each arithmetic expression on the same line.
+  const width = format === 'hint-parity' ? 0.84 : format === 'substitute-letters' ? 1.05 : 1.3;
+  const size = Math.min(0.56, width / Math.max(...lines.map(line => line.length)));
+  return lines.map((line, i) => <text key={i} fontSize={cellSize * size}
+    x={center.x} y={center.y + (i - (lines.length - 1) / 2) * cellSize * 0.36}>{line}</text>);
+}
 
 function hintPosition(count: number, i: number) {
   if (count <= 4) return runOffsets[count][i];
@@ -121,7 +132,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
         hints.push(<g key={num.id} aria-label={values.join(',')} fill={textColor(num.cellId, num.color)}
           fontSize={cellSize * size}>
-          {values.map((value, i) => {
+          {isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
             const [dx, dy] = hintPosition(values.length, i);
             return <text key={i} x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
           })}

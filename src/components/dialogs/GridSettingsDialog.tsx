@@ -25,6 +25,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   if (draft && draft.source !== grid) setDraft(null);
   const localGrid = draft?.source === grid ? draft.value : grid;
 
+  const sizes = bounds?.squareSides;
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const invalid = !!issue || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
 
@@ -85,7 +86,15 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           <h3 className="text-sm font-medium text-office-text-secondary mb-2">
             {t('grid.size') || 'Size'}
           </h3>
-          <div className="grid grid-cols-2 gap-3">
+          {sizes ? <select aria-label={t('grid.size')} className="input-office w-full"
+            value={issue ? '' : localGrid.rows} aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? messageId : undefined} onChange={e => {
+              const side = Number(e.target.value);
+              setDraft({ source: grid, value: { ...localGrid, rows: side, cols: side } });
+            }}>
+            {issue && <option disabled value="">—</option>}
+            {sizes.map(side => <option value={side} key={side}>{side} × {side}</option>)}
+          </select> : <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-office-text-secondary mb-1">
                 {t('grid.rows')}
@@ -118,11 +127,11 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
                 aria-describedby={invalid ? messageId : undefined}
               />
             </div>
-          </div>
+          </div>}
         </div>
 
         {bounds && issue ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
-          {issue === 'area' ? t('grid.areaLimit', {
+          {sizes ? t('grid.chooseSize') : issue === 'area' ? t('grid.areaLimit', {
             total: (localGrid.rows * localGrid.cols).toLocaleString(i18n.language),
             max: bounds.maxArea.toLocaleString(i18n.language),
           }) : t('grid.sideLimit', { max: bounds.maxSide })}

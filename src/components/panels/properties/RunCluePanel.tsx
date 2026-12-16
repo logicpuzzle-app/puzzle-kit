@@ -4,24 +4,42 @@ import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import { useCellFinder } from '../../../hooks/useCellFinder';
 import { outsideKind, usesRingClues } from '../../../constraints/inputProfile';
 import { lattice } from '../../../constraints/helpers/lattice';
+import { isWritten, writtenReadings, type WrittenReading } from '../../../constraints/helpers/writtenClues';
 import { storedRings } from '../../../constraints/helpers/runClues';
 
-function Entry({ label, value, submit, sum, invalid = false }: {
-  label: string; value: string; submit: (text: string) => boolean; sum?: boolean; invalid?: boolean;
+function Entry({ label, value, submit, sum, written, invalid = false }: {
+  label: string; value: string; submit: (text: string) => boolean; sum?: boolean; written?: WrittenReading; invalid?: boolean;
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(value);
   const [error, setError] = useState(invalid);
+  const ref = useRef<HTMLInputElement>(null);
+  const format = written && writtenReadings[written];
+  const insert = (key: string) => {
+    const input = ref.current;
+    if (!input) return;
+    const start = input.selectionStart ?? text.length;
+    const next = text.slice(0, start) + key + text.slice(input.selectionEnd ?? start);
+    if (next.length > input.maxLength) return;
+    setText(next);
+    setError(false);
+    input.focus();
+    requestAnimationFrame(() => ref.current?.setSelectionRange(start + 1, start + 1));
+  };
   return <form className="space-y-1" onSubmit={e => {
     e.preventDefault();
     setError((invalid && !text.trim()) || !submit(text));
   }}>
     <label className="block">{label}
-      <input type="text" className="input-office w-full" inputMode={sum ? 'numeric' : 'text'} maxLength={512}
-        value={text} placeholder={sum ? '1 – 45' : '1, 2'} aria-invalid={error}
+      <input ref={ref} type="text" className="input-office w-full" inputMode={sum ? 'numeric' : 'text'} maxLength={512}
+        value={text} placeholder={format?.example ?? (sum ? '1 – 45' : '1, 2')} aria-invalid={error}
         onChange={e => { setText(e.target.value); setError(false); }} />
     </label>
-    {error && <p role="alert">{t('ruleDb.invalidClue')}</p>}
+    {format && <div className="flex flex-wrap gap-1">
+      {[...format.keys].map(key => <button type="button" className="btn-office min-w-8 min-h-8" key={key}
+        onMouseDown={e => e.preventDefault()} onClick={() => insert(key)}>{key}</button>)}
+    </div>}
+    {error && <p role="alert">{format ? t('ruleDb.writtenExample', { example: format.example }) : t('ruleDb.invalidClue')}</p>}
     <div className="flex gap-2">
       <button type="submit" className="btn-office" aria-label={t('kakuro.apply') + ' ' + label}>{t('kakuro.apply')}</button>
       <button type="button" className="btn-office" disabled={!value && !invalid} aria-label={t('common.delete') + ' ' + label}
@@ -42,6 +60,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
     return () => observer.disconnect();
   }, [onLayoutChange]);
   const format = s.currentSchemaId === null ? s.workspaceRing : undefined;
+  const written = isWritten(format) ? format : undefined;
   const ring = !!format || usesRingClues(s.currentSchemaId);
   const kind = outsideKind(s.currentSchemaId);
   if (!ring && !kind) return null;
@@ -55,7 +74,8 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const text = stored?.values?.join(',') ?? number?.value ?? '';
   return <div ref={ref} className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
-      <Entry key={JSON.stringify([cell.id, stored?.key, text])} label={format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
+      <Entry key={JSON.stringify([cell.id, stored?.key, text])} written={written}
+        label={written ? t('ruleDb.written.' + written) : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {
       const index = axis === 'row' ? cell.row - board.top : cell.col - board.left;
