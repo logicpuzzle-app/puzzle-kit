@@ -9,11 +9,13 @@ export function ringFormat(tools: string[], rules: RulePredicate[]): RingFormat 
   if (tools.length !== 1 || tools[0] !== 'ring-runs') return;
   const boards = rules.filter(r => r.type === 'tapaBoard');
   if (boards.length !== 1 || boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2) return;
-  const readings = rules.filter(r => r.type !== 'tapaBoard' && !shading.has(r.type));
-  if (readings.length !== 2 || !readings.some(r => r.type === 'whiteClues' && Object.keys(r).length === 1)) return;
-  const reading = readings.find(r => r.type !== 'whiteClues');
-  if (reading?.type === 'ringRuns' && Object.keys(reading).length === 1) return 'runs';
-  if (reading?.type === 'readClue' && Object.keys(reading).length === 2 &&
+  const white = rules.filter(r => r.type === 'whiteClues');
+  if (white.length > 1 || white.some(r => Object.keys(r).length !== 1)) return;
+  const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' && !shading.has(r.type));
+  if (readings.length !== 1) return;
+  const [reading] = readings;
+  if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) return 'runs';
+  if (reading.type === 'readClue' && Object.keys(reading).length === 2 &&
       typeof reading.operator === 'string' && reading.operator.trim()) return 'digits';
 }
 

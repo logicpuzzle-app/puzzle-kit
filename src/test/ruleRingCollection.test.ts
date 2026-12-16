@@ -38,7 +38,7 @@ const [program] = runtime.programs;
 const constraints = [...program.constraints].reverse();
 const puzzle = { topo: 'square', size: 2, h: 2, w: 2, clues: [[0, [1, -1]]], m: 'shade', items: [], params: [] };
 const description = { id, key: 'example', modes: 'shade', shapes: [], paintClues: false, composite: false, constraints };
-const sample = ringSample(puzzle);
+const sample = ringSample(puzzle, program.board!);
 const request = { op: 'analyze', constraints, puzzle: sample };
 
 function session() {
@@ -65,6 +65,8 @@ it('selects the direct board by the input vocabulary and keeps other collections
 const custom = constraints.map(c => c.type === 'rule' && c.rule.type === 'ringRuns'
   ? { ...c, rule: { type: 'readClue', operator: 'test-reading' } } : c);
 
+const customBoard = boardPlan(custom)!;
+
 it('recognizes a single named reading with white clues irrespective of order or title', () => {
   expect(boardPlan(custom)?.ring).toBe('digits');
   expect(boardPlan([...custom].reverse())?.ring).toBe('digits');
@@ -86,14 +88,14 @@ it('separates multi-digit clues from compact runs and respects the provider limi
     expect(readRingInput(raw, 'digits')).toBeNull();
   for (const raw of ['11,5', '0,1', '+']) expect(readRingInput(raw, 'runs')).toBeNull();
   for (const values of [[128], [-3], [1.2], ['+'], [], Array(9).fill(1)])
-    expect(() => ringSample({ ...puzzle, clues: [[0, values]] }, 'digits')).toThrow();
+    expect(() => ringSample({ ...puzzle, clues: [[0, values]] }, customBoard)).toThrow();
   for (const mark of ['seq:01', 'seq:1 1', 'seq:1,+,', 'seq:-2', 'seq:128', 'seq:'])
     expect(() => ringProblem(custom, { ...sample, cells: [mark, null, null, null] })).toThrow();
 });
 
 it('round-trips digit groups, symbols and edits without weakening ordinary run checks', () => {
   const external = { ...puzzle, clues: [[0, [11]], [1, [1, 1]], [2, [-1, -2, 127]]] };
-  const input = ringSample(external, 'digits');
+  const input = ringSample(external, customBoard);
   expect(input.cells).toEqual(['seq:11', 'seq:1,1', 'seq:?,+,127', null]);
   const board = boardPlan(custom, input);
   const active = { ...program, constraints: custom, board };
@@ -117,6 +119,52 @@ it('round-trips digit groups, symbols and edits without weakening ordinary run c
   expect(state.addSurface({ cellId: clue.cellId, color: '#000', layer: 'answer' })).toBe('');
 });
 
+const shadable = custom.filter(c => c.type !== 'rule' || c.rule.type !== 'whiteClues');
+const paintBoard = boardPlan(shadable)!;
+
+it('keeps the installed clue policy authoritative over the example file and the description', () => {
+  expect(paintBoard.ring).toBe('digits');
+  expect(paintBoard.numberClues).toBeUndefined();
+  expect(customBoard.numberClues).toBe('white');
+  const active = { ...program, board: paintBoard, constraints: shadable };
+  const spec = { ...description, constraints: shadable, paintClues: true };
+  expect(exampleFile(active, spec)).toBe('/rule-tapa/data/example.json');
+  for (const paintClues of [undefined, false, 1, 'true'])
+    expect(() => exampleFile(active, { ...spec, paintClues })).toThrow();
+  for (const pc of [false, undefined, 0, '1', 2]) expect(() => ringSample({ ...puzzle, pc }, paintBoard)).toThrow();
+  for (const pc of [1, true]) {
+    expect(() => ringSample({ ...puzzle, pc }, customBoard)).toThrow();
+    expect(ringSample({ ...puzzle, pc }, paintBoard)).toEqual(sample);
+  }
+  expect(boardPlan([...custom, { type: 'rule', rule: { type: 'whiteClues' } }])).toBeUndefined();
+  expect(boardPlan([...shadable, { type: 'rule', rule: { type: 'whiteClues', invalid: true } }])).toBeUndefined();
+});
+
+it('allows a shadable clue in player input, undo, hint edits and solver projection', () => {
+  const board = boardPlan(shadable, sample);
+  const active = { ...program, constraints: shadable, board };
+  const { store } = createProgramSession(active, 'Shadable', true);
+  const state = store.getState();
+  const [clue] = Object.values(state.puzzle.problem.numbers);
+  const value = (op: 'check' | 'judge') => programRequest(active, store.getState(), op).state;
+  state.setActiveLayer('answer');
+  expect(value('check')).toEqual({ shade: [null, null, null, null] });
+  expect(state.addSurface({ cellId: clue.cellId, color: '#000', layer: 'answer' })).not.toBe('');
+  expect(value('check')).toEqual({ shade: [1, null, null, null] });
+  const shade = [1, 0, 0, 0];
+  expect(value('judge')).toEqual({ shade });
+  state.undo();
+  expect(value('judge')).toEqual({ shade: [0, 0, 0, 0] });
+  state.redo();
+  state.setActiveLayer('problem');
+  expect(state.setRingClue(clue.cellId, '2')).toBe(true);
+  expect(value('judge')).toEqual({ shade });
+  const view = solverBoard(store.getState());
+  const { result } = prepareRuleBoard(active, view.grid, view.problem);
+  const answer = view.result(result({ status: 'unique', facts: { shade } })).answer!;
+  expect(Object.values(answer.surfaces).map(cell => cell.cellId)).toEqual([clue.cellId]);
+});
+
 it('checks the description before any data file is requested', () => {
   expect(exampleFile(program, description)).toBe('/rule-tapa/data/example.json');
   for (const override of [{ id: 'other' }, { key: '../test' }, { composite: true }, { constraints: constraints.slice(1) },
@@ -128,9 +176,9 @@ it('rejects malformed or overlapping external slots and unsupported extra fields
   expect(ringProblem(constraints, sample)).toEqual(puzzle);
   for (const clues of [[[0, [1]], [0, [1]]], [[-1, [2]]], [[4, [1]]], [[false, [2]]], [[1, [0, 1]]],
     [[0, []]], [[0, [11]]], [[0, [1, 6]]], [[0, ['1']]], [[0, [1], 1]], [[0, [-2]]], [null]])
-    expect(() => ringSample({ ...puzzle, clues })).toThrow();
+    expect(() => ringSample({ ...puzzle, clues }, program.board!)).toThrow();
   for (const fields of [{ m: 'line' }, { topo: 'hex' }, { items: [1] }, { extra: [] }, { w: 51 }, { pc: true }, { size: 3 }])
-    expect(() => ringSample({ ...puzzle, ...fields })).toThrow();
+    expect(() => ringSample({ ...puzzle, ...fields }, program.board!)).toThrow();
   for (const mark of ['seq:11', 'seq:1,01', 'seq:1,', 'seq:8,?', '1', 1])
     expect(() => ringProblem(constraints, { ...sample, cells: [mark, null, null, null] })).toThrow();
   expect(() => ringProblem(constraints, { ...sample, variants: [] })).toThrow();

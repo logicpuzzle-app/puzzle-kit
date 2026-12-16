@@ -81,11 +81,12 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const solution = answerPlan(constraints, tools, rules);
   if (!solution) return;
   const { answer } = solution;
+  const whiteClues = rules.some(r => r.type === 'whiteClues');
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringFormat(tools, rules);
     if (answer !== 'shade' || !ring) return;
     const plan: ProgramBoardPlan = { ...solution, ring, clusterSize: false, region: false, typedEdges: false,
-      areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: 'white' };
+      areaArrow: false, fixed: [], vertices: [], outside: false, marks: [], numberClues: whiteClues ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -93,7 +94,6 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const areaArrow = tools.includes('clone-arrow');
   if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
   if (areaArrow && (answer !== 'shade' || !tools.includes('region') || numbers.length || fixed.length)) return;
-  const whiteClues = rules.some(r => r.type === 'whiteClues');
   const cellPath = answer === 'path' && pathActions[solution.path].point === 'cell';
   const locksNumbers = areaArrow || answer === 'number' || cellPath;
   const numberClues = answer === 'shade' && whiteClues ? 'white' : locksNumbers ? 'fixed' : undefined;
