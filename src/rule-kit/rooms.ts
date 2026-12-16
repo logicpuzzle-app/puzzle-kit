@@ -9,7 +9,7 @@ export function orderedAdjacencies<T>(rows: readonly (readonly T[])[]): [T, T][]
 
 // Only external sample slots live here. Actual board references are
 // resolved by the chosen Grid or Topology before crossing this boundary.
-function slotPairs(h: number, w: number) {
+export function slotPairs(h: number, w: number) {
   return orderedAdjacencies(Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => y * w + x)));
 }
 

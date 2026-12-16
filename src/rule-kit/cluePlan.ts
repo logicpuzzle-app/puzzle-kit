@@ -1,15 +1,15 @@
 import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol.js';
 import { allowedSides, isOutsideSymbol, outsidePositions, outsideMinimum, readOutsideSlot, sideAxis,
   type OutsideCount, type OutsideSymbol } from '../constraints/helpers/perimeter.js';
-import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
+import { boundaryChoices, boundaryClues, type PairMode, type BoundaryClue } from '../types/boundaryClue.js';
 import type { VertexClue } from '../utils/vertexClueSymbols.js';
 import type { RulePredicate } from './sets.js';
 
 // The rule catalog describes tools and ordered clue slots. Reading marks
 // from a particular board is a separate step in edgeClues and vertexClues.
 export const isBoundaryTool = (key: string) => boundaryClues.some(kind => key === 'edge-' + kind);
-export function isBoundaryClue(value: unknown): value is BoundaryClue {
-  return boundaryClues.some(kind => value === kind);
+export function isBoundaryClue(value: unknown, mode?: PairMode): value is BoundaryClue {
+  return boundaryChoices(mode).some(kind => value === kind);
 }
 
 const rules = new Map([
