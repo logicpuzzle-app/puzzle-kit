@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import fixture from '../../e2e/fixtures/shading-set.json';
+import turns from '../../e2e/fixtures/vertex-turns.json';
 import rectangles from '../../e2e/fixtures/rectangle-sides.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -136,6 +137,15 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   };
   expect(divider(state)).toEqual({ border: [1, 0, 0, 0] });
   expect(divider({ ...state, topology: moved })).toEqual({ border: [0, 1, 0, 0] });
+  const loop = readRuleRuntime(turns, puzzleKitHost).programs[0].constraints;
+  const turnLine = (source: typeof state) => {
+    const marks = createEmptyElements();
+    marks.lines.top = { id: 'top', layer: 'answer', lineTarget: 'edge', edgeId: 'a|b',
+      from: 'a|b', fromType: 'vertex', to: 'c', toType: 'vertex', style: 'solid', thickness: 'normal', color: '#1155aa' };
+    return programRequest(loop, { ...source, puzzle: { ...source.puzzle, answer: marks } }, 'judge').state;
+  };
+  expect(turnLine(state)).toEqual({ vertexLine: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] });
+  expect(turnLine({ ...state, topology: moved })).toEqual({ vertexLine: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0] });
   const current = programRequest(constraints, { ...state, topology: moved }, 'check');
   expect(current.state.shade).toEqual([0, null, 1, null]);
   expect(current.puzzle.cells).toEqual([null, null, null, 2]);
@@ -211,6 +221,6 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
   expect(digits).toBeGreaterThanOrEqual(1);
-  expect(paths).toBeGreaterThanOrEqual(1);
-  expect(count).toBeGreaterThanOrEqual(41);
+  expect(paths).toBeGreaterThanOrEqual(2);
+  expect(count).toBeGreaterThanOrEqual(42);
 }, 120000);

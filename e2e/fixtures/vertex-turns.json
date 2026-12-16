@@ -1,0 +1,114 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-turns",
+      "recordId": "rule-9911",
+      "name": "格子点の曲がり",
+      "enName": "Turns on grid points",
+      "source": "elements",
+      "ja": ["タテヨコに隣り合う格子点どうしを線でつないで、１つの輪っかを作ります。", "線は交差したり枝分かれしたりしてはいけません。", "数字は、そのマスの四隅のうち、線が曲がる格子点の個数を表します。"],
+      "en": ["Join orthogonally adjacent grid points to form a single loop.", "The loop cannot cross itself or branch.", "A number counts the corners of its cell where the loop turns."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "タテヨコに隣り合う格子点どうしを線でつないで、１つの輪っかを作ります。",
+          "en": "Join orthogonally adjacent grid points to form a single loop."
+        },
+        {
+          "number": 2,
+          "refs": ["/actions/0"],
+          "ja": "線は交差したり枝分かれしたりしてはいけません。",
+          "en": "The loop cannot cross itself or branch."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/rules/0"],
+          "ja": "数字は、そのマスの四隅のうち、線が曲がる格子点の個数を表します。",
+          "en": "A number counts the corners of its cell where the loop turns."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "vertexLoop",
+          "numbers": [1, 2]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "side-count",
+          "numbers": [3]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "turnCount"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["vertexLoop"],
+        "tools": ["side-count"],
+        "rules": [
+          {
+            "type": "turnCount"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["side-count"]
+      },
+      "player": {
+        "layers": ["vertexLine"]
+      },
+      "solver": {
+        "genre": "example-turns",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "vertexLine"
+          },
+          {
+            "type": "action",
+            "action": "vertexLoop"
+          },
+          {
+            "type": "tool",
+            "tool": "side-count"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "turnCount"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": [1, 1, 1, 1]
+      }
+    }
+  ]
+}
