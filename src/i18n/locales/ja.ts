@@ -3,6 +3,9 @@
  */
 export const ja = {
   'file.autoSaveFailed': '自動保存できませんでした。このページを開いたまま、ファイル → 保存で変更を保存してください。',
+  'file.tabLoadFailed': '盤面を復元できませんでした。入力中の内容はファイルに保存し、元のリンクを開き直してください。',
+  'file.tabSaveFailed': 'このタブに保存できませんでした。再読み込みの前にファイルに保存してください。',
+  'file.downloadCurrent': '現在の盤面を保存',
   'file.retryAutoSave': '再試行',
   'surface.target': '塗りの対象',
   'surface.target.cell': 'マス',

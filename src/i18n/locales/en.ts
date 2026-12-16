@@ -3,6 +3,9 @@
  */
 export const en = {
   'file.autoSaveFailed': 'Automatic saving failed. Keep this page open and use File → Save to keep your changes.',
+  'file.tabLoadFailed': 'Could not restore the puzzle. Save any changes to a file and reopen the original link.',
+  'file.tabSaveFailed': 'Could not save in this tab. Save to a file before reloading.',
+  'file.downloadCurrent': 'Download current puzzle',
   'file.retryAutoSave': 'Retry',
   'surface.target': 'Shading target',
   'surface.target.cell': 'Cell',

@@ -268,7 +268,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
 
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
-      {!temporary && <LocalPuzzleSession layerVisibility={false} />}
+      {!temporary && <LocalPuzzleSession player />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
         <header className="sticky top-0 z-30 flex flex-col gap-2 px-3 pb-2 pt-0 border-b border-office-border bg-white">
           <div
