@@ -39,11 +39,15 @@ export function getAdjacentCells(topology: GridTopology, cellId: string): Topolo
  */
 export function getCellVertices(topology: GridTopology, cellId: string): TopologyVertex[] {
   const cell = topology.cells.get(cellId);
-  if (!cell) return [];
-
-  return cell.boundaryVertices
-    .map(id => topology.vertices.get(id))
-    .filter((v): v is TopologyVertex => v !== undefined);
+  if (!cell || cell.id !== cellId || !Array.isArray(cell.boundaryVertices)) return [];
+  // Omitting a missing corner would connect two non-neighbouring vertices.
+  const vertices: TopologyVertex[] = [];
+  for (const id of cell.boundaryVertices) {
+    const vertex = topology.vertices.get(id);
+    if (!vertex || vertex.id !== id) return [];
+    vertices.push(vertex);
+  }
+  return vertices;
 }
 
 /**
@@ -439,12 +443,9 @@ export function getCellPolygon(
   topology: GridTopology,
   cellId: string
 ): Point[] {
-  const cell = topology.cells.get(cellId);
-  if (!cell) return [];
-
-  return cell.boundaryVertices
-    .map(vId => topology.vertices.get(vId)?.position)
-    .filter((p): p is Point => p !== undefined);
+  const vertices = getCellVertices(topology, cellId);
+  if (vertices.length < 3 || vertices.some(v => !Number.isFinite(v.position?.x) || !Number.isFinite(v.position?.y))) return [];
+  return vertices.map(v => v.position);
 }
 
 // ========================================
