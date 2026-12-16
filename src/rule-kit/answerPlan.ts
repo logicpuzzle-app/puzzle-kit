@@ -1,0 +1,57 @@
+import type { NumberSpec } from '../constraints/helpers/numberDomain';
+import type { Constraint, RulePredicate } from './sets';
+
+export type AnswerPlan = { answer: 'shade' | 'star' } | { answer: 'number'; digits: NumberSpec };
+
+function digitSpec(rules: RulePredicate[], tools: string[]): NumberSpec | undefined {
+  const ranges = rules.filter(r => r.type === 'numberRange');
+  if (ranges.length !== 1 || !tools.includes('number') || tools.some(t => t !== 'number' && t !== 'region') ||
+      !rules.every(r => ['numberRange', 'allDifferent', 'differentNeighbors'].includes(r.type))) return;
+  const { max } = ranges[0];
+  if (!tools.includes('region') && (max === 'roomSize' || rules.some(r =>
+    r.type === 'allDifferent' && Array.isArray(r.groups) && r.groups.includes('room')))) return;
+  if (max === 'roomSize' || max === 'longSide') return { min: 1, limit: max, marks: [] };
+  if (typeof max === 'number' && Number.isInteger(max) && max >= 1 && max <= 50 * 50)
+    return { min: 1, max, marks: [] };
+}
+
+/** A tool declares what the author places. Only the action and its matching
+ * output tell us what to accept from the player and how to read the result. */
+export function answerPlan(constraints: readonly Constraint[], tools: string[], rules: RulePredicate[]): AnswerPlan | undefined {
+  const actions = constraints.flatMap(c => c.type === 'action' ? [c.action] : []);
+  const layers = constraints.flatMap(c => c.type === 'output' ? [c.layer] : []);
+  if (!rules.length || actions.length !== 1 || layers.length !== 1 ||
+      actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
+  const [answer] = actions;
+  const [layer] = layers;
+  if (answer === 'number' && layer === 'value') {
+    const digits = digitSpec(rules, tools);
+    if (digits) return { answer, digits };
+  }
+  if ((answer === 'shade' || answer === 'star') && layer === 'shade' &&
+      !rules.some(r => ['numberRange', 'allDifferent', 'differentNeighbors'].includes(r.type))) return { answer };
+}
+
+/** Work only in the external sample/solver format here. Its border slots
+ * enumerate horizontal pairs before vertical pairs. No Kit IDs enter it. */
+export function digitLimits(spec: NumberSpec, { h, w, borders }: { h: number; w: number; borders?: number[] }): number[] {
+  const size = h * w;
+  if (spec.limit !== 'roomSize') return Array(size).fill(spec.max ?? Math.max(h, w));
+  const across = h * (w - 1);
+  if (!borders || borders.length !== across + (h - 1) * w) throw Error('Missing room borders');
+  const links: number[][] = Array.from({ length: size }, () => []);
+  const join = (i: number, j: number) => { links[i].push(j); links[j].push(i); };
+  for (let i = 0; i < size; i++) {
+    const r = Math.floor(i / w), c = i % w;
+    if (c + 1 < w && !borders[r * (w - 1) + c]) join(i, i + 1);
+    if (r + 1 < h && !borders[across + i]) join(i, i + w);
+  }
+  const limits = Array<number>(size).fill(0);
+  for (let i = 0; i < size; i++) {
+    if (limits[i]) continue;
+    const room = new Set([i]);
+    for (const slot of room) for (const next of links[slot]) room.add(next);
+    for (const slot of room) limits[slot] = room.size;
+  }
+  return limits;
+}

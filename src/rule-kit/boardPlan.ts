@@ -1,3 +1,4 @@
+import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberDomain';
 import { areaArrowKey, readAreaArrow } from './areaArrow';
 import { validClusterSize } from '../constraints/helpers/clusterSize';
@@ -45,8 +46,7 @@ export interface CellSample {
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
-export interface ProgramBoardPlan {
-  answer: 'shade' | 'star';
+export type ProgramBoardPlan = AnswerPlan & {
   clusterSize: boolean;
   number?: string;
   numeric?: NumberSpec;
@@ -71,9 +71,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (typedEdges !== regions.some(r => r.check === 'oneTile')) return;
   if (typedEdges && (tools.includes('region') || !boundaryClues.every(c => tools.includes('edge-' + c)) ||
       regions.some(r => r.check !== 'oneTile' && r.check !== 'uniform'))) return;
-  const answer = constraints.find(c => c.type === 'action')?.action;
+  const solution = answerPlan(constraints, tools, rules);
+  if (!solution) return;
+  const { answer } = solution;
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
-  if (answer !== 'shade' && answer !== 'star') return;
   if (clusterSize && answer !== 'star') return;
   const areaArrow = tools.includes('clone-arrow');
   if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
@@ -90,21 +91,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
       !tools.every(t => t === 'region' || t === 'clone-arrow' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
-  if (!rules.length ||
-      constraints.filter(c => c.type === 'output').length !== 1 ||
-      constraints.filter(c => c.type === 'action').length !== 1) return;
-  if (constraints.some(c => {
-    switch (c.type) {
-      case 'tool': case 'rule': return false;
-      case 'action': return c.action !== answer;
-      case 'output': return c.layer !== 'shade';
-      default: return true;
-    }
-  })) return;
   const marks = tools.filter(t => tokens.has(t));
   const range = ranges.get(numbers[0]);
-  const numeric = range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
-  const plan: ProgramBoardPlan = { answer, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
+  const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
+  const plan: ProgramBoardPlan = { ...solution, clusterSize, region, typedEdges, areaArrow, fixed, vertices, outside,
     number: numbers[0], marks, numeric };
   return { ...plan, sample: readSample(plan, sample) };
 }
@@ -156,6 +146,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (!Array.isArray(vertexClues) || vertexClues.length !== (h + 1) * (w + 1) ||
       !Array.from(vertexClues).every((v, i) => validVertex(plan.vertices, h, w, i, v))) return;
     sample.vertexClues = [...vertexClues];
+  }
+  if (plan.answer === 'number') {
+    const limits = digitLimits(plan.digits, sample);
+    if (cells.some((n, i) => typeof n === 'number' && n > limits[i])) return;
   }
   return sample;
 }
