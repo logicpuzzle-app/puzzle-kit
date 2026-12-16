@@ -4,7 +4,17 @@ import type { Constraint, RulePredicate } from './sets';
 export type AnswerPlan =
   | { answer: 'shade' | 'star' }
   | { answer: 'number'; digits: NumberSpec }
-  | { answer: 'path'; path: 'border' | 'vertexLine' };
+  | { answer: 'path'; path: 'border' | 'vertexLine' | 'line' };
+
+function cellLoopTools(tools: string[], rules: RulePredicate[]) {
+  if (rules.length === 1 && rules[0].type === 'islands' && rules[0].target === 'unvisited') {
+    return tools.includes('number') && tools.every(t => ['number', 'question', 'unused'].includes(t));
+  }
+  if (rules.length !== 2 || !rules.some(r => r.type === 'visit' && r.cells === 'avoidClues')) return false;
+  const count = rules.find(r => r.type === 'visitCount');
+  const clue = count?.neighbors === 'eight' ? 'neighbor-count' : count?.neighbors === 'orthogonal' ? 'side-count' : undefined;
+  return !!clue && tools.includes(clue) && tools.every(t => t === clue || t === 'unused');
+}
 
 function rectangleTools(tools: string[], rules: RulePredicate[]) {
   if (rules.length !== 1 || rules[0].type !== 'rectangleClue') return false;
@@ -36,6 +46,9 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
   const [answer] = actions;
   const [layer] = layers;
+  if (answer === 'cellLoop' && layer === 'line' && cellLoopTools(tools, rules))
+    return { answer: 'path', path: layer };
+  if (rules.some(r => r.type === 'visitCount' || r.type === 'visit' || (r.type === 'islands' && r.target === 'unvisited'))) return;
   const vertexCounts = rules.filter(r => r.type === 'sideCount' || r.type === 'turnCount');
   if (vertexCounts.length) {
     if (answer === 'vertexLoop' && layer === 'vertexLine' && vertexCounts.length === rules.length &&

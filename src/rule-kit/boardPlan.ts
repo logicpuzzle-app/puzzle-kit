@@ -15,14 +15,15 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'white' | 'black' | 'gray' | 'sea';
+export type FixedClue = 'white' | 'black' | 'gray' | 'sea' | 'unused';
 export function fixedClue(value: unknown): value is FixedClue {
-  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea';
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused';
 }
 
 export const grayClueColor = '#d4d4d4';
 
 export function fixedAppearance(clue: FixedClue) {
+  if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
   if (clue === 'white' || clue === 'black') {
     return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
   }
@@ -84,6 +85,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const outside = tools.includes('outside-number-zero');
   if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
   if (fixed.some(mark => {
+    if (mark === 'unused') return solution.answer !== 'path' || solution.path !== 'line';
     if (mark === 'gray') return !rules.some(r => r.type === 'whiteClues');
     if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
     return !rules.some(r => r.type === 'givenColors');
