@@ -5,8 +5,9 @@ import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
+import { copySheets, validSheets } from '../../constraints/helpers/clueSheets';
 import { validList } from '../../constraints/helpers/boardLists';
-import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
+import { countKeys, validCount, type RuleParameters } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
 import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
@@ -131,6 +132,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const liveCell = (id: string) => {
     const state = get();
     return lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' })?.cells.has(id);
+  };
+  const updateParameters = (values: RuleParameters) => {
+    const before = get().puzzle.problem.ruleParameters;
+    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, ...values } } };
+    set(current => applyActionToState(current, action));
+    get().historyManager.addAction(action);
+    return true;
   };
   const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
@@ -482,6 +491,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   setClusterSize: size => get().setRuleCount('clusterSize', size),
 
+  setRuleSheets: sheets => {
+    const state = get();
+    if (!state.workspaceSheets || state.currentSchemaId !== null || state.isSolverMode || state.isSolving ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !validSheets(state.workspaceSheets, sheets, state.grid.rows)) return false;
+    if (JSON.stringify(sheets) === JSON.stringify(state.puzzle.problem.ruleParameters?.sheets)) return true;
+    return updateParameters({ sheets: copySheets(sheets) });
+  },
+
   setRuleList: entries => {
     const state = get();
     if (!state.workspaceList || state.currentSchemaId !== null ||
@@ -489,11 +507,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
     if (before?.list?.length === entries.length && entries.every((e, i) => e === before.list?.[i])) return true;
-    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
-      after: { ruleParameters: { ...before, list: [...entries] } } };
-    set(current => applyActionToState(current, action));
-    state.historyManager.addAction(action);
-    return true;
+    return updateParameters({ list: [...entries] });
   },
 
   setRuleCount: (key, size) => {

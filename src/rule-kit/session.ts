@@ -169,7 +169,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const rows = sample?.h ?? initialSize?.rows ?? 8, cols = sample?.w ?? initialSize?.cols ?? 8;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
   store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition, workspaceGrids: !!plan.grids,
-    workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
+    workspaceSheets: plan.sheets, workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
   if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
   const state = store.getState();
@@ -202,7 +202,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
     store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
-    if (plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
+    if (plan.sheets) state.setSavedNormalToolSettings('problem', 'select', 'select');
+    else if (plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
     else if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
@@ -220,6 +221,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
   if (sample) {
+    if (plan.sheets && (!sample.sheets || !state.setRuleSheets(sample.sheets))) throw Error('Invalid clue diagrams');
     if (plan.list && (!sample.list || !state.setRuleList(sample.list))) throw Error('Invalid clue list');
     for (const field of countKeys(plan.count)) {
       const n = sample[field];

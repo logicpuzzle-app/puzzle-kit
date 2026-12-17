@@ -1,3 +1,4 @@
+import { emptySheets } from '../../constraints/helpers/clueSheets';
 import { usesOutsideList } from '../../constraints/helpers/perimeter';
 import { boardLists } from '../../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys } from '../../constraints/helpers/boardCounts.js';
@@ -74,6 +75,9 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       : applyTopologyPreset(baseTopology, { preset: 'square', intensity: 0.5 });
 
     const puzzle = createEmptyState();
+    if (!schemaId && state.workspaceSheets) {
+      puzzle.problem.ruleParameters = { sheets: emptySheets(state.workspaceSheets) };
+    }
     if (!schemaId && state.workspaceList) {
       puzzle.problem.ruleParameters = { list: [...boardLists[state.workspaceList].initial] };
     }

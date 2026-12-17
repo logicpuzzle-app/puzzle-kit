@@ -176,6 +176,7 @@ export interface ElementsSlice {
   removeEdge: (id: string) => void;
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
+  setRuleSheets: (sheets: import('../../constraints/helpers/clueSheets').ClueSheet[]) => boolean;
   setRuleList: (entries: string[]) => boolean;
   setRuleCount: (key: import('../../constraints/helpers/boardCounts').BoardCount, size: number) => boolean;
   setClusterSize: (size: number) => boolean;
@@ -351,6 +352,7 @@ export interface ConstraintSlice {
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
     import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
+  workspaceSheets?: import('../../constraints/helpers/clueSheets').SheetMode;
   workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
   workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;
   workspaceClusterSize?: boolean;

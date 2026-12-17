@@ -1,3 +1,4 @@
+import { validSheets } from '../../constraints/helpers/clueSheets';
 import { resizePairedNumbers } from './pairedNumbers';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
@@ -211,6 +212,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const newGrid = normalizeTriangleColumns({ ...state.grid, ...gridUpdate }, state.useTopology);
       if (state.currentSchemaId === null && state.workspaceBounds &&
           (!fitsBoard(state.workspaceBounds, newGrid) || !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, newGrid) ||
+            (state.workspaceSheets && !validSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, newGrid.rows)) ||
             (state.workspaceList && !validList(state.workspaceList, state.puzzle.problem.ruleParameters?.list, newGrid.rows * newGrid.cols)) ||
             !stepsFit(state, newGrid))) return state;
       if (state.currentSchemaId === null && state.workspacePartition) {
