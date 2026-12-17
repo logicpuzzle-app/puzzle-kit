@@ -266,14 +266,14 @@ function ClueTools({ session }: Props) {
       {t(plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
           plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
-    {plan.background && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
+    {plan.background && !plan.grids?.sheets && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.sheets && <ClueSheets session={session} mode={plan.sheets} />}
     {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
     {plan.fold && <span className="text-xs">{t('ruleDb.foldEntry')}</span>}
-    {plan.grids && !plan.grids.transfer && <span className="text-xs">{t(plan.grids.countRows ? 'ruleDb.pairedRows' :
+    {plan.grids && !plan.grids.sheets && !plan.grids.transfer && <span className="text-xs">{t(plan.grids.countRows ? 'ruleDb.pairedRows' :
       plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
       plan.grids.shared ? 'ruleDb.exchangeableGrids' : 'ruleDb.separateGrids')}</span>}
     {plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
@@ -373,7 +373,7 @@ function AnswerTools({ session }: Props) {
       <Check size={14} />{t('ruleDb.submit')}
     </button>
     {session.plan.fold && <span className="text-xs">{t('ruleDb.foldAnswer')}</span>}
-    {session.plan.grids && <span className="text-xs">{t(session.plan.grids.transfer
+    {session.plan.grids && !session.plan.grids.sheets && <span className="text-xs">{t(session.plan.grids.transfer
       ? `ruleDb.backgroundHint.${session.plan.grids.transfer}` : session.plan.grids.countRows ? 'ruleDb.pairedRows' :
       session.plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
       session.plan.grids.shared ? 'ruleDb.exchangeableGrids' : 'ruleDb.separateGrids')}</span>}

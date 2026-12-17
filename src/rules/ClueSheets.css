@@ -299,3 +299,20 @@
     max-height: clamp(6rem, 32dvh - 9.25rem, 10rem);
   }
 }
+
+.rule-sheets[data-sheets="distribute-hints"] .rule-sheet-editor > div {
+  max-width: 10rem;
+}
+
+@media (min-height: 761px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-sheets="distribute-hints"]) {
+    max-height: 31dvh;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has([data-sheets="distribute-hints"]) > .manual-review[open] {
+    max-height: 3.5rem;
+  }
+}
