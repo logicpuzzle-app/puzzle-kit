@@ -65,7 +65,9 @@ it('preserves multiplicity and order and rejects a partial pair or a hole in the
   expect(read('１－２、 3 – 1, 1-2')).toEqual(['1–2', '3–1', '1–2']);
   for (const raw of ['', '1–2,', '1–2,,1–3', '1–2 1–3', '1', '3–4', '2–0', '01–1', '1–2–3'])
     expect(read(raw)).toBeUndefined();
-  for (const list of [null, {}, '', [], [, '1–1'], ['2-3'], ['1–2', 3], Array(17).fill('1–1')])
+  const sparse = new Array<string>(2);
+  sparse[1] = '1–1';
+  for (const list of [null, {}, '', [], sparse, ['2-3'], ['1–2', 3], Array(17).fill('1–1')])
     expect(validList('dominoes', list, 16)).toBe(false);
 });
 
