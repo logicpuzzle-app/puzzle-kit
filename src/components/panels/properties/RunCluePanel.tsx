@@ -100,6 +100,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           format === 'paired-walls' ? t('ruleDb.reading.paired-walls') :
           format === 'circle-counts' ? t('ruleDb.reading.circle-counts') :
           written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
+          s.workspaceCluePair === 'adjacent-grids' ? t('ruleDb.sharedRuns') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {
