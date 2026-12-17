@@ -43,6 +43,7 @@ export const isPerimeterReading = (kind: unknown): kind is PerimeterReading =>
   isRunCount(kind) || isOutsideSymbol(kind);
 
 const readings = {
+  'path-length': { sides: perimeterSides, min: 1 },
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
@@ -61,6 +62,11 @@ export function allowedSides(kind: unknown): readonly PerimeterSide[] {
 
 export function outsidePositions(kind: unknown, count: number) {
   return kind === 'line-comparison' ? Math.max(0, count - 1) : count;
+}
+
+// A path entering the board may turn and visit any cell once.
+export function outsideLimit(kind: unknown, length: number, count: number) {
+  return kind === 'path-length' ? length * count : length;
 }
 
 export function outsideMinimum(kind: OutsideCount | OutsideSymbol) {
@@ -86,7 +92,7 @@ export function readOutsideSlot(h: number, w: number, slot: number) {
   if (!Number.isInteger(slot)) return;
   for (const side of perimeterSides) {
     const { start, count, length } = edgeRange(h, w, side);
-    if (slot >= start && slot < start + count) return { side, index: slot - start, length };
+    if (slot >= start && slot < start + count) return { side, index: slot - start, length, count };
   }
 }
 

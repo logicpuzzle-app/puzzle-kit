@@ -8,7 +8,7 @@ import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
 import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
-import { allowedSides, isOutsideSymbol, leadingSide, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
+import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
@@ -530,7 +530,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, axis === 'row' ? rows : cols)) return false;
     const length = axis === 'row' ? cols : rows;
     const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length, side) : null;
-    const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, length);
+    const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, outsideLimit(kind, length, axis === 'row' ? rows : cols));
     if (!values && text.trim()) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
     const old = state.puzzle.problem[field];
