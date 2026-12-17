@@ -12,6 +12,7 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
+  readonly sheets?: 'distribute-hints';
   readonly list?: 'pairedPieces';
   readonly transfer?: GridTransfer;
   readonly countRows?: 'paired-rows';
@@ -32,6 +33,13 @@ const layouts = new Map<string, Layout>([
 export function independentGrids(tools: string[], rules: RulePredicate[]): GridGroup | undefined {
   const board = rules.find(r => r.type === 'tapaBoard');
   if (board?.grid !== 'cells' || typeof board.geometry !== 'string' || Object.keys(board).length !== 3) return;
+  if (board.geometry === 'split-four') {
+    const sheets = 'distribute-hints';
+    if (rules.length !== 3 || !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
+        !rules.some(r => r.type === 'placement' && r.operator === sheets && Object.keys(r).length === 2) ||
+        tools.length !== 2 || !tools.includes('tapa:panel') || !tools.includes('tapa:grey')) return;
+    return { partition: Object.freeze({ down: 2, across: 2 }), sides: Object.freeze([3, 4]), sheets };
+  }
   const layout = layouts.get(board.geometry);
   if (!layout || rules.length !== 5 || !tools.includes('ring-runs')) return;
   const extra = layout.list ? ['tapa:grey', 'tapa:panel'] : layout.transfer ? ['tapa:grey', 'tapa:region'] : layout.countRows ? ['tapa:out'] : [];
@@ -118,7 +126,7 @@ export function gridOrder(group: GridGroup, side: number) {
     if (rest.topo !== frame.topo || rest.h !== side || rest.w !== frame.w || rest.size !== side ||
         !Array.isArray(coords) || coords.length !== pos.length ||
         !pos.every(([y, x], i) => Array.isArray(coords[i]) && coords[i].length === 2 && coords[i][0] === y && coords[i][1] === x) ||
-        !Array.isArray(items) || (!group.list && !group.countRows && !group.transfer && items.length) || !Array.isArray(clues))
+        !Array.isArray(items) || (!group.sheets && !group.list && !group.countRows && !group.transfer && items.length) || !Array.isArray(clues))
       throw Error('Invalid grid layout');
     const marks = clues.flatMap(c => {
       if (!Array.isArray(c) || c.length !== 2 || !Number.isInteger(c[0]) || local[c[0]] === undefined)
@@ -132,7 +140,13 @@ export function gridOrder(group: GridGroup, side: number) {
       return [mark, [other[0] * w + other[1], c[1]]];
     });
     return { ...rest, topo: 'square', size: h, h, w, clues: marks,
-      items: group.list ? reservedItems(items) : group.transfer ? transferredMask(group.transfer, items) : items };
+      items: group.list || group.sheets ? reservedItems(items) : group.transfer ? transferredMask(group.transfer, items) : items };
+  }
+  function writeDistribution(diagrams: unknown[], background?: readonly boolean[]) {
+    if (!group.sheets || diagrams.length !== 1 || background?.length !== local.length)
+      throw Error('Missing distribution diagram or destinations');
+    const targets = local.flatMap((slot, i) => background[slot] ? [{ k: 'grey', v: 0, c: [i] }] : []);
+    return { ...frame, clues: [], items: [...diagrams, ...targets], m: 'shade', params: [] };
   }
   function write(marks: Clue[], background?: readonly boolean[], list?: readonly string[]) {
     // The board plan has already checked that both copies agree.
@@ -153,5 +167,5 @@ export function gridOrder(group: GridGroup, side: number) {
     if (!value || typeof value !== 'object' || !('facts' in value)) return value;
     return { ...value, facts: reorder(value.facts, provider) };
   }
-  return { read, write, state, result };
+  return { read, write, writeDistribution, state, result };
 }

@@ -3,6 +3,8 @@ import { readRuns } from './runValues.js';
 /** The sheets supply clues for one board. The star is attached to a corner
  * of a piece, so resizing the piece preserves the corner, not the old slot. */
 export const sheetModes = {
+  'distribute-hints': { extent: (n: number) => n / 2, corner: false, sizes: Object.freeze([6, 8]),
+    resizeError: 'ruleDb.losesSource', label: 'ruleDb.distributedClues', hint: 'ruleDb.distributionHint' },
   'assemble-tiles': { extent: () => 2, corner: false, sizes: Object.freeze([4, 6, 8]),
     resizeError: 'ruleDb.losesTile', label: 'ruleDb.coloredTiles', hint: 'ruleDb.tileHint' },
   'translate-pieces': { extent: (n: number) => n, corner: false, sizes: Object.freeze([4, 6]),
@@ -28,7 +30,7 @@ export function sheetLabels(mode: SheetMode, side: number): readonly string[] {
     if (!sheetModes[mode].sizes.includes(side)) return [];
     return Array.from({ length: side * side / 4 }, (_, i) => String(i + 1));
   }
-  return mode === 'shift-hints' ? ['A'] : ['A', 'B', 'C', 'D'];
+  return mode === 'shift-hints' || mode === 'distribute-hints' ? ['A'] : ['A', 'B', 'C', 'D'];
 }
 
 export function cornerAt(n: number, y: number, x: number): PieceCorner | undefined {
@@ -137,4 +139,16 @@ export function copySheets(sheets: ClueSheet[]): ClueSheet[] {
     ...(sheet.black && { black: sheet.black.map(([y, x]): [number, number] => [y, x]) }),
     ...(sheet.mask && { mask: sheet.mask.map(row => [...row]) }),
   }));
+}
+
+/** This diagram supplies one clue per printed position. The mask is
+ * in local, rectangular workspace order. Positions repeat across
+ * subgrids. A clue cannot have more than one fixed destination. */
+export function validDestinations(side: number, sheets?: ClueSheet[], mask?: readonly boolean[]) {
+  const mode = 'distribute-hints';
+  if (!validSheets(mode, sheets, side) || mask?.length !== side * side) return false;
+  const n = sheetModes[mode].extent(side);
+  const free = new Set(sheets[0].clues.map(([y, x]) => y * n + x));
+  return mask.every((marked, slot) => !marked ||
+    free.delete((Math.floor(slot / side) % n) * n + slot % n));
 }

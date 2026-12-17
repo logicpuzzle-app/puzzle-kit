@@ -2,6 +2,7 @@ import { cornerAt, filledMask, sheetLabels, sheetModes, validSheets, type ClueSh
 
 // Localized captions belong to the external file format.
 function captions(mode: SheetMode, side: number): readonly string[] {
+  if (mode === 'distribute-hints') return ['配るヒント'];
   if (mode === 'shift-hints') return ['移動前の数字'];
   if (mode === 'assemble-tiles') return sheetLabels(mode, side).map(value => 'タイル ' + value);
   if (mode === 'restore-photo') return sheetLabels(mode, side).map((_, i) => '写真' + (i + 1));

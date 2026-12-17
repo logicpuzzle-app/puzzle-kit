@@ -159,6 +159,8 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
+    if (grids?.sheets) return { ring: 'sheet-runs', sheets: grids.sheets, background: 'hint-site',
+      region: false, grids, partition: grids.partition };
     if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition, runCount: grids.countRows,
       list: grids.list, background: grids.list ? 'reserved' : grids.transfer };
     return;
@@ -189,7 +191,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     // The placement chooses where the clues come from. None of these
     // inputs occupy cells of the answer board.
     if (isSheetMode(assignment.operator)) {
-      if (tools.length !== 1 || tools[0] !== 'tapa:panel') return;
+      if (assignment.operator === 'distribute-hints' || tools.length !== 1 || tools[0] !== 'tapa:panel') return;
       return { ring: 'sheet-runs', sheets: assignment.operator, region: false };
     }
     const listed = assignment.operator === 'place-hint-sets';

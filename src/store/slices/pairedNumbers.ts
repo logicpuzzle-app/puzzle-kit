@@ -63,7 +63,9 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
   const fixed = new Set<string>();
   const transfer = state.workspaceBackground;
   let problemSurfaces: PuzzleElements['surfaces'] | undefined;
-  const reserved = transfer === 'reserved' && state.workspaceGrids;
+  // Destinations belong to one of the grids even when their source is
+  // on a separate diagram. Keep the same local row and column on resize.
+  const reserved = state.workspaceGrids && (transfer === 'reserved' || transfer === 'hint-site');
   if (reserved || isGridTransfer(transfer)) {
     if (!project) return;
     problemSurfaces = {};
