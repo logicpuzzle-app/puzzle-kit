@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const glyph = (page: Page, value: string) => page.locator('.symbol-layer-problem [data-cell-glyph="' + value + '"]');
 const clues = (page: Page) => page.locator('.ring-hints > [aria-label]');

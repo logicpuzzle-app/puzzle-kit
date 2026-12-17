@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('a white clue can start a segment and both answer layers survive a file round trip', async ({ page }, info) => {
   const { mark, key, verify, lines, paint } = await playCellBoard(page, 'lines', 4, !!info.project.use.hasTouch);
