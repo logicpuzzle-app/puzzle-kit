@@ -73,7 +73,11 @@ test('one palette links both actions and the meaning of the two colors to the wr
   for (const text of ['shade', 'cellValue', 'two-independent-walls']) {
     await expect(linked.filter({ hasText: text })).toHaveCount(1);
   }
-  await expect(page.locator('.rule-lines button.is-linked')).toHaveCount(4);
+  const lines = page.locator('.rule-lines button');
+  // The paragraph about empty clue cells has no wall action. Additional
+  // sentences about reading the two colors belong to the same palette.
+  await expect(page.locator('.rule-lines button.is-linked')).toHaveCount(await lines.count() - 1);
+  await expect(lines.nth(1)).not.toHaveClass(/is-linked/);
   await controls.filter({ hasText: 'Runs of either black or gray' }).click();
   await expect(linked.filter({ hasText: 'one-of-two-colors' })).toHaveCount(1);
   await expect(ink).not.toHaveClass(/is-linked/);
