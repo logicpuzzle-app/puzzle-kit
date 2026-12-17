@@ -202,7 +202,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
     store.setState({ workspaceRing: plan.ring, workspaceFold: plan.fold, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
-    if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+    if (plan.ring === 'listed-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
+    else if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });

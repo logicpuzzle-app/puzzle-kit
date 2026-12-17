@@ -115,6 +115,10 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   } else {
     for (const entry of Object.values(answer.surfaces)) set(entry, shade(entry));
   }
-  return { shade: board.rows.flat().map((id, slot) =>
-    values.get(id) ?? fixedShade(clues[slot]) ?? (whiteSites?.[slot] ? 0 : blank)) };
+  return { shade: board.rows.flat().map((id, slot) => {
+    const value = values.get(id);
+    // Imported answers can bypass the editor's fixed-cell check.
+    if (whiteSites?.[slot] && value === 1) throw Error('Black answer on a fixed white cell');
+    return value ?? fixedShade(clues[slot]) ?? (whiteSites?.[slot] ? 0 : blank);
+  }) };
 }
