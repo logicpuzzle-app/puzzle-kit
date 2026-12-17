@@ -10,16 +10,9 @@ import { programRequest } from '../rule-kit/programCheck';
 import { ringProblem, ringSample } from '../rule-kit/ringProblem';
 import { createProgramSession } from '../rule-kit/session';
 import { readRuleRuntime } from '../rule-kit/runtime';
-import type { Constraint } from '../rule-kit/sets';
+import { perimeterSet as set } from './perimeterInputs';
 import { createEmptyElements } from '../store/slices/elements/state';
 
-const set = (operator: string): Constraint[] => [
-  { type: 'action', action: 'shade' }, { type: 'output', layer: 'shade' },
-  { type: 'tool', tool: 'ring-runs' }, { type: 'tool', tool: 'tapa:out' },
-  { type: 'rule', rule: { type: 'whiteClues' } }, { type: 'rule', rule: { type: 'ringRuns' } },
-  { type: 'rule', rule: { type: 'tapaBoard', grid: 'square' } },
-  { type: 'rule', rule: { type: 'placement', operator } },
-];
 const constraints = set('visible-runs');
 const board = boardPlan(constraints)!;
 const [renamed] = readRuleRuntime(checker, puzzleKitHost).programs;

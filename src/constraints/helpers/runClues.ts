@@ -1,4 +1,5 @@
-import { allowedSides, isOutsideCount, leadingSide, sideAxis } from './perimeter.js';
+import { readOutsideSymbol } from './outsideSymbol.js';
+import { allowedSides, isOutsideCount, isOutsideSymbol, leadingSide, outsidePositions, sideAxis, type OutsideSymbol } from './perimeter.js';
 import type { PuzzleElements, TapaClue } from '../../types';
 import type { Lattice } from './lattice';
 import { parseRuns, readRuns, type OutsideKind, type Run } from './runValues.js';
@@ -47,9 +48,9 @@ export function ringClues(b: Lattice, labels: Map<string, string>, layer: Puzzle
 
 // Outside entries belong to logical rows/columns, not a particular cell.
 // Each side is explicitly indexed from the top or left of the playable area.
-export function outsideClues(layer: PuzzleElements, kind: OutsideKind, h: number, w: number) {
-  const row = new Map<number, Run[]>(), column = new Map<number, Run[]>();
-  const sides = { top: column, left: row, right: new Map<number, Run[]>(), bottom: new Map<number, Run[]>() };
+export function outsideClues(layer: PuzzleElements, kind: OutsideKind | OutsideSymbol, h: number, w: number) {
+  const row = new Map<number, Run[] | [string]>(), column = new Map<number, Run[] | [string]>();
+  const sides = { top: column, left: row, right: new Map<number, Run[] | [string]>(), bottom: new Map<number, Run[] | [string]>() };
   for (const [axis, clues, count, length] of [
     ['row', layer.rowClues, h, w], ['col', layer.colClues, w, h],
   ] as const) {
@@ -58,7 +59,15 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind, h: number
       if (!allowedSides(kind).includes(side) || sideAxis(side) !== axis || clue?.[axis === 'row' ? 'col' : 'row'] !== undefined) return null;
       const target = sides[side];
       const index = clue?.[axis];
-      if (index === undefined || !Number.isInteger(index) || index < 0 || index >= count || target.has(index) || !Array.isArray(clue.values)) return null;
+      if (index === undefined || !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, count) || target.has(index) || !Array.isArray(clue.values)) return null;
+      if (isOutsideSymbol(kind)) {
+        if (clue.values.length || (kind === 'balanced-counts' && target.size)) return null;
+        const text = readOutsideSymbol(kind, clue.text, length);
+        if (!text || text !== clue.text) return null;
+        target.set(index, [text]);
+        continue;
+      }
+      if (clue.text !== undefined) return null;
       if (isOutsideCount(kind) && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
       const list = readRuns(clue.values.join(',') || '0', kind, length);
       if (!list) return null;

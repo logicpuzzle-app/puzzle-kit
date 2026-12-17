@@ -1,6 +1,6 @@
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { kakuroCellCorners } from '../../utils/kakuroGeometry';
-import { perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
+import { isOutsideSymbol, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
 import { outsideClues } from '../../constraints/helpers/runClues';
 import { outsideKind } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -8,12 +8,16 @@ import { lattice } from '../../constraints/helpers/lattice';
 export function OutsideClueLayer() {
   const state = useCanvasRenderState();
   const { puzzle, showProblemLayer, grid, currentSchemaId, useTopology } = state;
-  if (!showProblemLayer || (!puzzle.problem.rowClues && !puzzle.problem.colClues)) return null;
+  const kind = currentSchemaId === null ? state.workspaceOutside : outsideKind(currentSchemaId);
+  if (!showProblemLayer || (!puzzle.problem.rowClues && !puzzle.problem.colClues && kind !== 'balanced-counts')) return null;
   const b = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
   if (!b) return null;
-  const kind = currentSchemaId === null ? state.workspaceOutside : outsideKind(currentSchemaId);
   const clues = outsideClues(puzzle.problem, kind ?? 'outside-runs', b.h, b.w);
   if (!clues) return null;
+  // A missing pivot is the midpoint in the solver, including the boundary
+  // between the two central columns on an even-width board. Only draw it.
+  const midpoint = kind === 'balanced-counts' && clues.sides.bottom.size === 0;
+  if (midpoint) clues.sides.bottom.set(Math.floor((b.w - 1) / 2), ['▲']);
   return <g className="outside-clue-layer" pointerEvents="none" fill="#1a2637" fontFamily="Arial,sans-serif"
     textAnchor="middle">
     {perimeterSides.flatMap(side => Array.from(clues.sides[side], ([index, values]) => {
@@ -25,9 +29,26 @@ export function OutsideClueLayer() {
       if (!corners) return null;
       const [nw, ne, se, sw] = corners;
       const [start, end] = horizontal ? (far ? [ne, se] : [nw, sw]) : (far ? [sw, se] : [nw, ne]);
-      const x = (start.x + end.x) / 2, y = (start.y + end.y) / 2;
+      const joint = kind === 'line-comparison' || (midpoint && b.w % 2 === 0);
+      const x = joint ? end.x : (start.x + end.x) / 2, y = joint ? end.y : (start.y + end.y) / 2;
       const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
       const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
+      if (isOutsideSymbol(kind)) {
+        const label = String(values[0]);
+        const rotate = horizontal && kind === 'line-comparison' && label !== '=';
+        // Turning an inequality for a row makes its height the horizontal extent.
+        const extent = horizontal && !rotate ? 0.65 * label.length : 1.16;
+        const alongEdge = horizontal ? 1.16 : 0.65 * label.length;
+        const size = Math.min(grid.cellSize * 0.4, space / extent, (grid.cellSize - 3) / alongEdge);
+        const offset = (far ? 1 : -1) * (3 + extent * size / 2);
+        const tx = horizontal ? x + offset : x;
+        const ty = horizontal ? y : y + offset;
+        return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'}
+          data-clue-side={side} data-clue-index={index} data-midpoint={midpoint || undefined}>
+          <text dominantBaseline="central" x={tx} y={ty} fontSize={size}
+            transform={rotate ? `rotate(90 ${tx} ${ty})` : undefined}>{label}</text>
+        </g>;
+      }
       const parts = horizontal ? [values.join(' ')] : values.map(String);
       const size = Math.min(grid.cellSize * 0.38, horizontal ? space / (0.64 * parts[0].length) : space / (1.12 * parts.length));
       const width = horizontal ? Math.min(space, (0.64 * parts[0].length) * size) : Math.min(space, parts.length * size * 1.12);

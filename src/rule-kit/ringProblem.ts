@@ -1,4 +1,4 @@
-import { outsideSlot, perimeterSides, readOutsideSlot } from '../constraints/helpers/perimeter';
+import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
 import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
@@ -11,7 +11,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition' | 'runCount'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
@@ -50,7 +50,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
       cs !== written?.style ||
-      !Array.isArray(items) || (!written && !board.runCount && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      !Array.isArray(items) || (!written && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written) {
@@ -77,17 +77,22 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
-  if (board.runCount) {
-    const outside = Array<number | null>(2 * (h + w)).fill(null);
+  const rim = perimeterReading(board);
+  if (rim) {
+    const symbolic = !!board.outsideSymbol;
+    const outside = Array<string | number | null>(2 * (h + w)).fill(null);
+    if (rim === 'balanced-counts' && items.length > 1) throw Error('Multiple pivots');
     for (const item of items) {
-      if (!item || typeof item !== 'object' || Object.keys(item).length !== 3 || item.k !== 'out' ||
-          !Array.isArray(item.c) || item.c.length !== 2 || typeof item.v !== 'number')
+      if (!item || typeof item !== 'object' || Object.keys(item).length !== (symbolic ? 4 : 3) || item.k !== 'out' ||
+          !Array.isArray(item.c) || item.c.length !== 2 || typeof item.v !== 'number' ||
+          (symbolic && (item.v !== 0 || typeof item.t !== 'string')))
         throw Error('Unexpected outside hint');
       const [edge, index] = item.c;
       const slot = Number.isInteger(edge) ? outsideSlot(h, w, perimeterSides[edge], index) : undefined;
-      if (slot === undefined || outside[slot] !== null || !validOutside(h, w, slot, item.v, board.runCount))
+      const value = symbolic ? item.t : item.v;
+      if (slot === undefined || outside[slot] !== null || !validOutside(h, w, slot, value, rim))
         throw Error('Invalid or conflicting outside hint');
-      outside[slot] = item.v;
+      outside[slot] = value;
     }
     return { h, w, cells, outside };
   }
@@ -144,12 +149,13 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
-  if (plan.runCount && plan.sample.outside) {
+  if (perimeterReading(plan) && plan.sample.outside) {
     const items = plan.sample.outside.flatMap((v, slot) => {
       if (v === null) return [];
       const at = readOutsideSlot(h, w, slot);
       if (!at) throw Error('Invalid perimeter');
-      return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index], v }];
+      return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index],
+        ...(typeof v === 'string' ? { v: 0, t: v } : { v }) }];
     });
     return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
   }

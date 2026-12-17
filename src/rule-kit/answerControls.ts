@@ -1,3 +1,4 @@
+import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
@@ -65,7 +66,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
-  if (tool === perimeterTool && plan?.runCount) return 'ruleDb.rim.' + plan.runCount;
+  const rim = plan && perimeterReading(plan);
+  if (tool === perimeterTool && rim) return 'ruleDb.rim.' + rim;
   if (tool === writtenTool && isWritten(plan?.ring)) return 'ruleDb.written.' + plan.ring;
   if (tool === ringRoomTool && plan?.outlines) return 'ruleDb.outline';
   if (tool === ringRoomTool) return plan?.partition ? 'ruleDb.fixedRegions' : 'ruleDb.tool.region';

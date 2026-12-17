@@ -601,6 +601,8 @@ export interface KakuroClueElement {
 export interface OutsideClue {
   /** Omitted on legacy top and left entries. */
   side?: import('../constraints/helpers/perimeter.js').PerimeterSide;
+  /** A symbolic hint has no numeric runs. The placement rule defines its meaning. */
+  text?: string;
   row?: number;
   col?: number;
   values: (number | '?')[];

@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 
 test('opposing clues stay independent when editing, undoing and reopening a ring puzzle', async ({ page }) => {
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  page.on('response', response => { if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') installed = true; });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules/?rule=tapa-skyscrapers');
   const ready = () => expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

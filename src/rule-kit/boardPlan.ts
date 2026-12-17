@@ -1,4 +1,4 @@
-import type { RunCount } from '../constraints/helpers/perimeter.js';
+import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
 import { sampleOutlines } from './rooms.js';
@@ -51,13 +51,13 @@ export interface CellSample {
   outlines?: number[][];
   edgeClues?: (BoundaryClue | null)[];
   vertexClues?: (VertexClue | null)[];
-  outside?: (number | null)[];
+  outside?: (number | string | null)[];
   clusterSize?: number;
 }
 
 /** Only installed, decomposed programs can supply a local editor. The host
  * compiles the input vocabulary; the worker compiles the complete rule set. */
-export type ProgramBoardPlan = AnswerPlan & {
+export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   clusterSize: boolean;
   ring?: RingFormat;
@@ -72,7 +72,6 @@ export type ProgramBoardPlan = AnswerPlan & {
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
   outside: boolean;
-  runCount?: RunCount;
   marks: string[];
   sample?: CellSample;
 }
@@ -98,7 +97,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const bounds = written ? { ...ringBounds, squareSides: written.sizes } : ringBounds;
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: false,
-      areaArrow: false, fixed: [], vertices: [], outside: !!ring.runCount, marks: [], numberClues: whiteClues || written ? 'white' : undefined };
+      areaArrow: false, fixed: [], vertices: [], outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -181,7 +180,8 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   }
   if (plan.outside) {
     if (!Array.isArray(outside) || outside.length !== 2 * (w + h) ||
-      !Array.from(outside).every((v, i) => validOutside(h, w, i, v, plan.runCount))) return;
+      !Array.from(outside).every((v, i) => validOutside(h, w, i, v, perimeterReading(plan)))) return;
+    if (plan.outsideSymbol === 'balanced-counts' && outside.filter(v => v !== null).length > 1) return;
     sample.outside = [...outside];
   }
   if (plan.vertices.length) {

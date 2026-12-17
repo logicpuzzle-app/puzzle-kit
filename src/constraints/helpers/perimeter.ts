@@ -4,6 +4,19 @@ export const perimeterSides = ['top', 'right', 'bottom', 'left'] as const;
 export type PerimeterSide = typeof perimeterSides[number];
 export type PerimeterAxis = 'row' | 'col';
 const leading = ['top', 'left'] as const;
+const symbols = {
+  'line-comparison': { sides: ['right', 'bottom'] },
+  'balanced-counts': { sides: ['bottom'] },
+  'run-arithmetic': { sides: perimeterSides },
+} as const;
+
+export type OutsideSymbol = keyof typeof symbols;
+export type PerimeterReading = RunCount | OutsideSymbol;
+export const isOutsideSymbol = (kind: unknown): kind is OutsideSymbol =>
+  typeof kind === 'string' && Object.hasOwn(symbols, kind);
+export const isPerimeterReading = (kind: unknown): kind is PerimeterReading =>
+  isRunCount(kind) || isOutsideSymbol(kind);
+
 const readings = {
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
@@ -17,10 +30,15 @@ export const isOutsideCount = (kind: unknown): kind is OutsideCount =>
   kind === 'outside-number-zero' || isRunCount(kind);
 
 export function allowedSides(kind: unknown): readonly PerimeterSide[] {
+  if (isOutsideSymbol(kind)) return symbols[kind].sides;
   return isRunCount(kind) ? readings[kind].sides : leading;
 }
 
-export function outsideMinimum(kind: OutsideCount) {
+export function outsidePositions(kind: unknown, count: number) {
+  return kind === 'line-comparison' ? Math.max(0, count - 1) : count;
+}
+
+export function outsideMinimum(kind: OutsideCount | OutsideSymbol) {
   return isRunCount(kind) ? readings[kind].min : 0;
 }
 
@@ -45,4 +63,14 @@ export function readOutsideSlot(h: number, w: number, slot: number) {
     const { start, count, length } = edgeRange(h, w, side);
     if (slot >= start && slot < start + count) return { side, index: slot - start, length };
   }
+}
+
+// Numeric and symbolic constraints share coordinates but never the payload.
+// Preserve the existing runCount field for consumers of numeric plans.
+export type PerimeterPlan =
+  | { runCount?: RunCount; outsideSymbol?: never }
+  | { outsideSymbol: OutsideSymbol; runCount?: never };
+
+export function perimeterReading(plan: PerimeterPlan) {
+  return plan.outsideSymbol ?? plan.runCount;
 }

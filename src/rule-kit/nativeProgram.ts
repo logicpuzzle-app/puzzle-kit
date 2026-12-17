@@ -62,6 +62,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (!plan?.ring) return null;
         if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.runCount) tools.add('outside-number-zero');
+        if (plan.outsideSymbol) tools.add('outside-symbol');
         if (plan.region) tools.add('region');
         if (plan.outlines) tools.add('cage');
         continue;
@@ -179,8 +180,9 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     const walls = numberedRooms ? requireBoard(numberRooms(ctx, b, black)).blocked : edges.blocked;
     puzzle.borders = pairs.map(([a, c]) => Number(walls.has(pair(a, c)) || !!map && map[a] !== map[c]));
   } else if (edges.blocked.size) throw Error('Unsupported room boundary');
-  for (const kind of ['outside-sum', 'outside-runs', 'outside-number-zero'] as const) if (tools.has(kind)) {
-    const outside = requireBoard(outsideClues(problem, plan?.runCount ?? kind, h, w));
+  for (const kind of ['outside-sum', 'outside-runs', 'outside-number-zero', 'outside-symbol'] as const) if (tools.has(kind)) {
+    const reading = kind === 'outside-symbol' ? requireBoard(plan?.outsideSymbol) : plan?.runCount ?? kind;
+    const outside = requireBoard(outsideClues(problem, reading, h, w));
     const rim = Array<Clue>(2 * (w+h)).fill(null);
     for (const side of perimeterSides) {
       for (const [index, run] of outside.sides[side]) {
