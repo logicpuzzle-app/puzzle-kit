@@ -203,9 +203,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (board.nodeMode) return { h, w, cells, vertexClues: sampleNodes(h, w, items, board.nodeMode) };
   if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
   if (board.symbolReading) {
-    placeCellHints(cells, items, board.symbolReading);
+    const marks = perimeterReading(board) ? items.filter(item => item?.k !== 'out') : items;
+    placeCellHints(cells, marks, board.symbolReading);
     if (board.symbolReading === 'toward-star' && !validSteps(cells, h, w)) throw Error('Invalid directions or target');
-    return { h, w, cells };
+    if (!perimeterReading(board)) return { h, w, cells };
   }
   if (board.ring === 'paired-walls') return { h, w, cells, background: readWallHints(items, cells) };
   if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
@@ -221,6 +222,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const outside = Array<string | number | null>(2 * (h + w)).fill(null);
     if (rim === 'balanced-counts' && items.length > 1) throw Error('Multiple pivots');
     for (const item of items) {
+      if (board.symbolReading && item?.k === 'sym') continue;
       if (!item || typeof item !== 'object' || item.k !== 'out' ||
           !Array.isArray(item.c) || item.c.length !== 2 || !Number.isInteger(item.v))
         throw Error('Unexpected outside hint');
@@ -355,7 +357,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     const kind = plan.guide;
     return { ...wire, items: plan.sample.guides.map(c => ({ k: kind, c, v: 0 })) };
   }
-  if (plan.symbolReading) return { ...wire, items: symbols };
+  if (plan.symbolReading && !perimeterReading(plan)) return { ...wire, items: symbols };
   if (plan.sample.background) {
     if (plan.background === 'enclosed') return { ...wire, ...printedClues(plan.sample.background, clues) };
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
@@ -373,7 +375,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index],
         ...(text ? { v: 0, t: v } : { v: Number(v) }) }];
     });
-    return { ...wire, ...(group && { cs: group.style }), items };
+    return { ...wire, ...(group && { cs: group.style }), items: [...symbols, ...items] };
   }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);

@@ -15,7 +15,7 @@ export interface CellHint {
 }
 
 interface SymbolSet {
-  tool: 'arrow' | 'circle' | 'piece' | 'letter';
+  tool: 'fish' | 'arrow' | 'circle' | 'piece' | 'letter';
   white: boolean;
   given?: boolean;
   marks: readonly CellHint[];
@@ -69,6 +69,10 @@ export function isGlyphPlacement(value: unknown): value is keyof typeof placemen
 // The same vocabulary describes the file, the editor and the solver.
 // The ink used to draw a mark need not be the shading of its cell.
 const sets = {
+  'fishing-paths': {
+    tool: 'fish', white: false,
+    marks: [{ token: 'glyph:🐟', symbolType: 'text-clue:🐟', rotation: 0, item: { k: 'sym', v: 0, t: '🐟' } }],
+  } satisfies SymbolSet,
   'toward-star': { tool: 'arrow', white: false, marks: stepMarks, sizes: Object.freeze([5, 6, 8]) } satisfies SymbolSet,
   ...placements,
   'spell-paths': { ...glyphs('letter'), given: true },

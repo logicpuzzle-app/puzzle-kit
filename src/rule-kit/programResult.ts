@@ -53,7 +53,7 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     if (layer === 'shade' && plan) {
       if (n && (requiresWhiteClue(plan, clue) || fixesWhiteCell(plan.background) && board.background?.[i]))
         throw new InvalidSolution('Shaded white clue');
-      if (!n && plan.symbolReading === 'toward-star' && readCellHint(clue, plan.symbolReading))
+      if (!n && (plan.symbolReading === 'toward-star' || plan.symbolReading === 'fishing-paths') && readCellHint(clue, plan.symbolReading))
         throw new InvalidSolution('Unshaded path symbol');
       const fixed = fixedShade(clue);
       if (fixed !== undefined && fixed !== n) throw new InvalidSolution('Inconsistent fixed shading');
@@ -132,7 +132,9 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const outputs = Array.from(board.outputs);
   if (fields.length !== outputs.length || outputs.some(key => !Object.hasOwn(facts, key)))
     throw new InvalidSolution('Unexpected solution layers');
-  const layers = outputs.map(layer => readLayer(board, layer, facts[layer], status === 'multiple'));
+  // A unique shading can still admit several arrangements of optional lines.
+  const layers = outputs.map(layer => readLayer(board, layer, facts[layer],
+    status === 'multiple' || (layer === 'line' && !!board.plan?.optionalLines)));
   const marks = board.plan && answerInputs(board.plan).cells;
   const symbols = marks === 'symbols';
   const markers = lineMarker(board.plan?.count);
