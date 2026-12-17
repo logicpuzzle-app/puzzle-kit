@@ -1,3 +1,5 @@
+import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
+import { getEdgeIndexById, getVertexIndexById } from '../../utils/gridUtils';
 import { pairedSites, relatedNumbers } from './pairedNumbers';
 import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
@@ -852,11 +854,30 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const state = get();
     const choices = element.layer === 'answer' && pointType === 'cell' && state.currentSchemaId === null
       ? state.workspaceCellAnswers : undefined;
+    const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
+    if (boundary) {
+      if ((pointType !== 'vertex' && pointType !== 'edge') || element.pointType !== pointType ||
+          readBoundaryRun(element.symbolType) === undefined) return '';
+      if (state.useTopology) {
+        const adjacent = (pointType === 'edge' ? state.topology?.edges : state.topology?.vertices)
+          ?.get(element.cellId)?.adjacentCells;
+        const board = lattice({ ...state, referenceMode: 'topology' });
+        if (!board || adjacent?.length !== (pointType === 'edge' ? 2 : 4) ||
+            !adjacent.every(id => board.cells.has(id))) return '';
+      } else {
+        const { grid } = state;
+        const index = pointType === 'edge' ? getEdgeIndexById(element.cellId, grid) : getVertexIndexById(element.cellId, grid);
+        if (!index) return '';
+        const r = index.row - (grid.marginTop ?? 0), c = index.col - (grid.marginLeft ?? 0);
+        const axis = 'type' in index ? index.type : undefined;
+        if (r < (axis === 'v' ? 0 : 1) || r >= grid.rows || c < (axis === 'h' ? 0 : 1) || c >= grid.cols) return '';
+      }
+    }
     const exclusive = choices?.includes(element.symbolType);
-    const previous = exclusive || element.symbolType.startsWith('text-')
+    const previous = boundary || exclusive || element.symbolType.startsWith('text-')
       ? Object.values(state.puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId &&
         pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, state)?.type === pointType &&
-        (exclusive ? choices?.includes(s.symbolType) : s.symbolType.startsWith('text-')))
+        (boundary || (exclusive ? choices?.includes(s.symbolType) : s.symbolType.startsWith('text-'))))
       : [];
     const id = previous[0]?.id ?? generateSymbolId();
     const fullElement: SymbolElement = { ...element, ...(pointType && { pointType }), id };
