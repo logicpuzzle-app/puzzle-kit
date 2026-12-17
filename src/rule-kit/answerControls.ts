@@ -1,3 +1,4 @@
+import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide } from './valueReadings.js';
 import { boardLists } from '../constraints/helpers/boardLists.js';
 import { lineMarker, wallCircles, wallColors } from '../constraints/helpers/wallColors.js';
@@ -60,10 +61,11 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
   const letters = letterSide(plan.valueReading);
+  const white = usesWhiteDigits(plan.count);
   if (plan.valueReading && cells === 'numbers') return { choices: [
     { action: 'cellValue', kind: 'number',
-      label: letters ? letters === 'white' ? 'ruleDb.whiteLetters' : 'ruleDb.blackLetters' : 'ruleDb.numberedWall',
-      hint: plan.count === 'lineLetters' ? 'ruleDb.letterRunHint' : letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
+      label: white ? 'ruleDb.numberedWhite' : letters ? letters === 'white' ? 'ruleDb.whiteLetters' : 'ruleDb.blackLetters' : 'ruleDb.numberedWall',
+      hint: white ? 'ruleDb.whiteDigitHint' : plan.count === 'lineLetters' ? 'ruleDb.letterRunHint' : letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
   ] };
   if (plan.valueReading && cells === 'symbols') {
@@ -120,6 +122,11 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.ring === 'circle-lengths' && plan.valueReading) {
+    const label = tool === circleTool ? 'ruleDb.circleSites' : tool === 'tapa:panel' ? 'ruleDb.circleLengths' :
+      tool === 'param:digits' ? 'ruleDb.whiteMax' : tool === perimeterTool ? 'ruleDb.rim.white-run-sums' : undefined;
+    if (label) return { label, type: 'annotation', operator: plan.valueReading };
+  }
   if (tool === 'ring-runs' && plan?.clueOperator && (plan.ring === 'digits' || plan.valueReading)) {
     const operator = plan.clueOperator;
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';

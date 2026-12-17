@@ -1,3 +1,4 @@
+import { CircleClue, circledCells, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
@@ -96,6 +97,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
+    const circles = layer === 'answer' && currentSchemaId === null && workspaceRing === 'circle-lengths'
+      ? circledCells(puzzle.problem) : undefined;
     const collection = layer === 'problem' && currentSchemaId === null && workspaceRing;
     const ring = collection || layer === 'problem' && usesRingClues(currentSchemaId);
     const stored = ring && layerData.tapaClues ? storedRings(layerData) : null;
@@ -149,6 +152,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
       }
+      if (circles && num.position === 'center') {
+        elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
       if (layer === 'answer' && currentSchemaId === null && num.position === 'center' && workspaceNumbers?.answer?.letters) {
         elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
           center={center} cellSize={cellSize} />);
@@ -168,7 +176,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const ink = textColor(num.cellId, num.color);
         hints.push(<g key={num.id} aria-label={values.join(',')} fill={ink} color={ink}
           fontSize={cellSize * size}>
-          {paired && hasWallCaption(String(hint[0])) ? wallHint(String(hint[0]), center, cellSize) :
+          {collection === 'circle-lengths' ? <CircleClue text={String(hint[0])} center={center} cellSize={cellSize} /> :
+            paired && hasWallCaption(String(hint[0])) ? wallHint(String(hint[0]), center, cellSize) :
             isDirectionFormat(collection) && digits > 1 ?
             <DirectionHint text={String(values[0])} format={collection} center={center} cellSize={cellSize} /> :
             isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {

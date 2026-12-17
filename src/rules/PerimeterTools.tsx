@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProgramSession } from '../rule-kit/session';
-import { allowedSides, edgeRange, isHintGroup, leadingSide, orderedRuns, outsideMinimum, outsidePositions, perimeterReading, sideAxis,
+import { allowedSides, edgeRange, usesOutsideList, leadingSide, orderedRuns, outsideMinimum, outsidePositions, perimeterReading, sideAxis,
   type OutsideSymbol, type PerimeterSide } from '../constraints/helpers/perimeter';
 import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol';
 import { lineExpressions, maxSuggestedLength } from '../constraints/helpers/lineExpressions';
@@ -37,7 +37,7 @@ function TextHint({ initial, length, apply, label, kind, side }: {
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState(initial);
-  const grouped = isHintGroup(kind);
+  const grouped = usesOutsideList(kind);
   const normalized = text.trim() ? readOutsideSymbol(kind, text, length, side) : '';
   return <form className="flex flex-wrap items-center gap-1" onSubmit={e => {
     e.preventDefault();
@@ -48,7 +48,7 @@ function TextHint({ initial, length, apply, label, kind, side }: {
         aria-invalid={normalized === null} onChange={e => setText(e.target.value)} />
     </label>
     <button className="btn-office" disabled={normalized === null}>{t('ruleDb.apply')}</button>
-    {normalized === null && <span role="alert">{t(grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
+    {normalized === null && <span role="alert">{t(kind === 'white-run-sums' ? 'ruleDb.whiteSumInvalid' : grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
   </form>;
 }
 
@@ -69,7 +69,7 @@ function LineHint({ session }: Props) {
   const side = choices.includes(selected) ? selected : choices[0] ?? 'top';
   const axis = sideAxis(side);
   const minimum = outsideMinimum(kind);
-  const label = orderedRuns(kind, side) ? t('ruleDb.rimOrdered') :
+  const label = kind === 'white-run-sums' ? t('ruleDb.rim.white-run-sums') : orderedRuns(kind, side) ? t('ruleDb.rimOrdered') :
     reading ? t('ruleDb.rim.' + reading) : t('ruleDb.rimCount');
   const labels = { top: 'ruleDb.rimColumns', left: 'ruleDb.rimRows', right: 'ruleDb.rimRight', bottom: 'ruleDb.rimBottom' };
   const [position, setPosition] = useState(0);
@@ -82,7 +82,7 @@ function LineHint({ session }: Props) {
   const value = entries[0]?.text ?? entries[0]?.values[0] ?? '';
   const comparison = kind === 'line-comparison';
   const apply = (text: string) => useBoard.getState().setOutsideClue(axis, index, text, side);
-  const options = isHintGroup(kind) ? [] : comparison ? ['<', '=', '>'] : kind === 'run-arithmetic' ? lineExpressions(limit) :
+  const options = usesOutsideList(kind) ? [] : comparison ? ['<', '=', '>'] : kind === 'run-arithmetic' ? lineExpressions(limit) :
     Array.from({ length: limit + 1 - minimum }, (_, i) => String(i + minimum));
   return <div role="group" aria-label={reading ? label : t('ruleDb.tool.outside-number-zero')} className="flex flex-wrap items-center gap-1">
     <select className="input-office" aria-label={t('ruleDb.rimAxis')} value={side}
@@ -98,7 +98,7 @@ function LineHint({ session }: Props) {
       onChange={e => setPosition(Number(e.target.value))}>
       {Array.from({ length: size }, (_, i) => <option key={i} value={i}>{comparison ? (i + 1) + ' · ' + (i + 2) : i + 1}</option>)}
     </select>
-    {isHintGroup(kind) || (kind === 'run-arithmetic' && limit > maxSuggestedLength) ?
+    {usesOutsideList(kind) || (kind === 'run-arithmetic' && limit > maxSuggestedLength) ?
       <TextHint key={[side, index, limit, value].join('/')} kind={kind} label={label} side={side}
         initial={String(value)} length={limit} apply={apply} /> :
       <label className="flex items-center gap-1">{label}

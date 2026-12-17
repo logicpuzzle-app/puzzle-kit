@@ -1,7 +1,7 @@
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { kakuroCellCorners } from '../../utils/kakuroGeometry';
 import { hintPosition } from './ringHintLayout';
-import { isHintGroup, isOutsideSymbol, orderedRuns, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
+import { usesOutsideList, isOutsideSymbol, orderedRuns, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
 import { outsideClues } from '../../constraints/helpers/runClues';
 import { outsideKind } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -34,7 +34,7 @@ export function OutsideClueLayer() {
       const x = joint ? end.x : (start.x + end.x) / 2, y = joint ? end.y : (start.y + end.y) / 2;
       const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
       const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
-      const group = isHintGroup(kind);
+      const group = usesOutsideList(kind);
       const label = group ? String(values[0]) : undefined;
       const digits = label?.split(',');
       if (digits && !orderedRuns(kind, side)) {
