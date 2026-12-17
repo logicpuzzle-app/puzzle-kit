@@ -1,3 +1,5 @@
+import type { Background } from '../constraints/helpers/cellBackground.js';
+import { backgroundMode, usesBackground, backgroundTool } from './background.js';
 import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
@@ -20,7 +22,7 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; outlines?: boolean; partition?: FixedPartition }
+type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; background?: Background; outlines?: boolean; partition?: FixedPartition }
 
 function usesRooms(operator: unknown) {
   return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
@@ -48,7 +50,12 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
   const region = tools.includes(ringRoomTool);
   const outside = tools.includes(perimeterTool);
-  if (!tools.includes('ring-runs') || tools.length !== (region || outside ? 2 : 1)) return;
+  const layered = tools.includes(backgroundTool);
+  if (!tools.includes('ring-runs') || tools.length !== (region || outside || layered ? 2 : 1)) return;
+  const backgrounds = rules.filter(usesBackground);
+  if (backgrounds.length !== Number(layered)) return;
+  const background = layered ? backgroundMode(backgrounds[0]) : undefined;
+  if (layered && !background) return;
   const placements = rules.filter(r => r.type === 'placement');
   const readingAtEdge = placements[0]?.operator;
   if (outside && (placements.length !== 1 || !isPerimeterReading(readingAtEdge) || Object.keys(placements[0]).length !== 2)) return;
@@ -64,9 +71,17 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const white = rules.filter(r => r.type === 'whiteClues');
   if (white.length > 1 || white.some(r => Object.keys(r).length !== 1)) return;
   const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' &&
-    !shading.has(r.type) && !partitions.includes(r));
+    !shading.has(r.type) && !partitions.includes(r) && r.type !== 'equalColors');
   if (readings.length !== 1) return;
   const [reading] = readings;
+  if (background) {
+    if (!white.length || placements.some(r => !usesBackground(r))) return;
+    if (background === 'candidate-count' && reading === backgrounds[0])
+      return { ring: 'candidates', region: false, background };
+    if (background === 'fixed-white' && reading.type === 'ringRuns' && Object.keys(reading).length === 1)
+      return { ring: 'runs', region: false, background };
+    return;
+  }
   if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) {
     if (outside && isPerimeterReading(readingAtEdge)) {
       const edge = isOutsideSymbol(readingAtEdge) ? { outsideSymbol: readingAtEdge } : { runCount: readingAtEdge };

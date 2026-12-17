@@ -1,3 +1,4 @@
+import { readBackground } from './background';
 import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
@@ -11,7 +12,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
@@ -50,7 +51,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
       cs !== written?.style ||
-      !Array.isArray(items) || (!written && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      !Array.isArray(items) || (!written && !board.background && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written) {
@@ -77,6 +78,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (board.background) return { h, w, cells, background: readBackground(items, h * w) };
   const rim = perimeterReading(board);
   if (rim) {
     const symbolic = !!board.outsideSymbol;
@@ -149,6 +151,11 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
+  if (plan.sample.background) {
+    const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
+    const items = c.length ? [{ k: 'grey', c, v: 0 }] : [];
+    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+  }
   if (perimeterReading(plan) && plan.sample.outside) {
     const items = plan.sample.outside.flatMap((v, slot) => {
       if (v === null) return [];

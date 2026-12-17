@@ -7,7 +7,7 @@ import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
-import { clueText, fixedAppearance, fixedClue } from './boardPlan';
+import { clueText, fixedAppearance, fixedClue, grayClueColor } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
 import { drawingTools, type DrawingSet } from './manual';
@@ -173,6 +173,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.region || controls.edges) {
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
+  if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.ring) {
     store.setState({ workspaceRing: plan.ring, workspaceInlineNumbers: true });
@@ -196,6 +197,15 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
     if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
+    if (sample.background) {
+      const keys = board.rows.flat();
+      sample.background.forEach((marked, slot) => {
+        if (!marked) return;
+        if (keys[slot] === undefined || !state.addSurface({
+          cellId: keys[slot], layer: 'problem', color: grayClueColor, displayMode: 'fill',
+        })) throw Error('Unresolved sample background');
+      });
+    }
     if (sample.outlines) {
       const cells = board.rows.flat();
       for (const region of sample.outlines) {

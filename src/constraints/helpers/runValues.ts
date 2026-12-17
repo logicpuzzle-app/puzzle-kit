@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'digits' | WrittenReading;
+export type RingFormat = 'runs' | 'digits' | 'candidates' | WrittenReading;
 export type RingValue = Run | '+';
 
 /** A custom reading transforms each entry. It may represent a whole brick
@@ -16,6 +16,7 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
   if (format === 'runs') return readRuns(raw, 'ring-runs', 8);
   const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
   if (parts.length > 8) return null;
+  if (format === 'candidates') return parts.every(p => /^[0-8]$/.test(p)) ? parts.map(Number) : null;
   const values: RingValue[] = [];
   for (const part of parts) {
     if (part === '?' || part === '+') values.push(part);

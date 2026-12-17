@@ -34,7 +34,7 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   const painted = new Set<string>();
   for (const surface of Object.values(problem.surfaces)) {
     const gray = surface.color.toLowerCase() === grayClueColor && surface.displayMode !== 'dot';
-    if (painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
+    if (surface.layer !== 'problem' || painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
         isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
     painted.add(surface.cellId);
   }

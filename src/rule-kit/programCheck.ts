@@ -33,7 +33,8 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const blank = op === 'check' ? null : 0;
   const lines = path ? readLineAnswer(path, context, b, blank) : {};
   if (!cells) return { ...request, op, state: lines };
-  const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank);
+  const whiteSites = plan.background === 'fixed-white' ? request.puzzle.background : undefined;
+  const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, whiteSites);
   return { ...request, op, state: { ...lines, ...values } };
 }
 

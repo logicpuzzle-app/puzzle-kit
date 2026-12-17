@@ -1,3 +1,4 @@
+import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
 import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
@@ -28,7 +29,7 @@ export function fixedClue(value: unknown): value is FixedClue {
   return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused';
 }
 
-export const grayClueColor = '#d4d4d4';
+export { grayClueColor };
 
 export function fixedAppearance(clue: FixedClue) {
   if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
@@ -50,6 +51,7 @@ export interface CellSample {
   borders?: number[];
   outlines?: number[][];
   edgeClues?: (BoundaryClue | null)[];
+  background?: boolean[];
   vertexClues?: (VertexClue | null)[];
   outside?: (number | string | null)[];
   clusterSize?: number;
@@ -61,6 +63,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   clusterSize: boolean;
   ring?: RingFormat;
+  background?: Background;
   number?: string;
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
@@ -97,7 +100,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const bounds = written ? { ...ringBounds, squareSides: written.sizes } : ringBounds;
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: false,
-      areaArrow: false, fixed: [], vertices: [], outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices: [], outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -150,6 +153,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (!input || typeof input !== 'object') return;
   const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
+  if (plan.background) fields.add('background');
   if (plan.outlines) fields.add('outlines');
   if (plan.clusterSize) fields.add('clusterSize');
   if (plan.region) fields.add(plan.typedEdges ? 'edgeClues' : 'borders');
@@ -161,6 +165,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.background) {
+    const { background } = input as Partial<CellSample>;
+    if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
+    sample.background = [...background];
+  }
   if (plan.clusterSize) {
     if (clusterSize !== undefined && !validClusterSize(clusterSize)) return;
     sample.clusterSize = clusterSize ?? 1;
