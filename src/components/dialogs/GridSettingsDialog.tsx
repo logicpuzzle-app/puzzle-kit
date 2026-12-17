@@ -113,7 +113,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
                 aria-label={t('grid.rows')}
                 value={Number.isNaN(localGrid.rows) ? '' : localGrid.rows}
                 onChange={(e) => handleNumberChange('rows', e.target.value)}
-                min={1}
+                min={bounds?.minSide ?? 1}
                 max={bounds?.maxSide ?? 50}
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? messageId : undefined}
@@ -129,7 +129,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
                 aria-label={t('grid.cols')}
                 value={Number.isNaN(localGrid.cols) ? '' : localGrid.cols}
                 onChange={(e) => handleNumberChange('cols', e.target.value)}
-                min={1}
+                min={bounds?.minSide ?? 1}
                 max={bounds?.maxSide ?? 50}
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? messageId : undefined}
@@ -142,7 +142,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           {sizes ? t('grid.chooseSize') : issue === 'area' ? t('grid.areaLimit', {
             total: (localGrid.rows * localGrid.cols).toLocaleString(i18n.language),
             max: bounds.maxArea.toLocaleString(i18n.language),
-          }) : t('grid.sideLimit', { max: bounds.maxSide })}
+          }) : t('grid.sideLimit', { min: bounds.minSide ?? 1, max: bounds.maxSide })}
         </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
         </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">

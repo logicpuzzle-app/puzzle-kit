@@ -74,6 +74,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   /** Compatibility flag for consumers of the star workspace. */
   clusterSize: boolean;
   ring?: RingFormat;
+  ringGrid?: 'torus';
   clueOperator?: string;
   background?: Background;
   circles?: CircleReading;
@@ -126,7 +127,8 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
-    const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
+    const bounds = ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
+      sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] :
       ring.nodeMode === 'vertex-connections' ? segmentMarks : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,

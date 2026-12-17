@@ -1,5 +1,6 @@
 import { useViewportZoom } from '../../hooks/useViewportZoom';
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
+import { WrappedEdges } from './WrappedEdges';
 import { OutsideClueLayer } from './OutsideClueLayer';
 import { KakuroClueLayer } from './KakuroClueLayer';
 /**
@@ -347,6 +348,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
 
           <KakuroClueLayer />
           <OutsideClueLayer />
+          <WrappedEdges />
 
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />

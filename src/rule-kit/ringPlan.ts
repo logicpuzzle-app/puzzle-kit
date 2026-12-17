@@ -100,6 +100,7 @@ type RingPlan = ExtraInput & {
   optionalLines?: true;
   valueReading?: ValueReading;
   ring: RingFormat;
+  ringGrid?: 'torus';
   clueOperator?: string;
   region: boolean;
   background?: Background;
@@ -212,7 +213,9 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const partition = typeof operator === 'string' ? fixed.get(operator) : undefined;
   const boards = rules.filter(r => r.type === 'tapaBoard');
   const style = nodeLayout(extra?.nodeMode)?.style;
-  if (boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== style ||
+  const wrapped = boards[0]?.grid === 'torus';
+  if (wrapped && (tools.length !== 1 || placements.length || annotations.length || partitions.length || layered)) return;
+  if (boards.length !== 1 || (!wrapped && boards[0].grid !== 'square') || boards[0].style !== style ||
       Object.keys(boards[0]).length !== (style ? 3 : 2)) return;
   // At most three surrounding cells can make a turn when a black 2×2 is forbidden.
   if (extra?.nodeMode === 'corner-count' && !rules.some(r => r.type === 'noSquare' && r.color === 'black')) return;
@@ -238,6 +241,12 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (readings.length !== 1 || readings[0].operator === 'loop-contacts') return;
   const [reading] = readings;
+  if (wrapped) {
+    // Only a rectangular shading with ordinary neighboring clues currently
+    // has a provider that checks both seams, including the four corners.
+    if (!white.length || reading.type !== 'ringRuns' || Object.keys(reading).length !== 1) return;
+    return { ring: 'runs', ringGrid: 'torus', region: false };
+  }
   if (background) {
     if (!white.length || placements.some(r => !usesBackground(r))) return;
     if (background === 'candidate-count' && reading === backgrounds[0])
