@@ -3,6 +3,7 @@ import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/help
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
+import { wallDigits } from '../constraints/helpers/wallColors';
 import { answerInputs } from './answerPlan';
 import { answerControls } from './answerControls';
 import { readAreaArrow } from './areaArrow';
@@ -178,7 +179,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (interior || controls.edges) {
     store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
-  if (plan.valueReading && answerInputs(plan).cells === 'surfaces') store.setState({ workspaceWallColors: true });
+  if (plan.valueReading) {
+    const { cells } = answerInputs(plan);
+    if (cells === 'surfaces') store.setState({ workspaceWallColors: true });
+    if (cells === 'numbers') store.setState({ workspaceNumbers: { answer: wallDigits } });
+  }
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });

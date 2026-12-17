@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -71,6 +71,18 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (format === 'perimeter-only') return null;
+  if (format === 'weighted-shades') {
+    // Each group of d copies uses d slots. Unequal groups can touch.
+    // After alternating the most common digit with every other group,
+    // each remaining pair of equal neighbors needs one empty slot.
+    const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
+    if (parts.length === 1 && parts[0] === '0') return [0];
+    if (parts.length > 8 || !parts.every(d => /^[1-8]$/.test(d))) return null;
+    const digits = parts.map(Number);
+    const largest = Math.max(...digits.map(d => digits.filter(n => n === d).length));
+    const spaces = digits.length === 1 ? 0 : Math.max(0, 2 * largest - digits.length);
+    return digits.reduce((sum, n) => sum + n, spaces) <= 8 ? digits : null;
+  }
   if (format === 'paired-walls') {
     const text = readWallHint(raw);
     return text ? [text] : null;

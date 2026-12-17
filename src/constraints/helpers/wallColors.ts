@@ -2,6 +2,10 @@
  * never an extra wall color. Keep its spelling compatible with saved games. */
 export const wallColors = ['#cfcfcf', '#000000', '#999999'] as const;
 
+// In the answer layer, 0 explicitly marks white, ? fixes the wall
+// without committing to a digit, and no entry leaves both fields open.
+export const wallDigits = { min: 1, max: 8, marks: ['0', '?'] } as const;
+
 export const wallCircles = ['cross', 'circle-filled', 'circle'] as const;
 
 export function circleValue({ pointType, symbolType }: { pointType?: string; symbolType: string }) {

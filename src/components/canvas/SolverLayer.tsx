@@ -1,3 +1,4 @@
+import { WallDigit } from './WallDigit';
 import { wallCircles, wallColors } from '../../constraints/helpers/wallColors';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
@@ -168,6 +169,10 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (workspaceRing === 'weighted-shades') {
+        elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
+        return;
+      }
       const fontSize = getFontSize(num.size, cellSize);
       let x = center.x;
       let y = center.y;
@@ -248,7 +253,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 

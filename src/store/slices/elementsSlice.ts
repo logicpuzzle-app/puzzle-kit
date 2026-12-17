@@ -112,6 +112,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return !acceptsBackground(state.workspaceBackground, value) &&
       Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
   };
+  const liveCell = (id: string) => {
+    const state = get();
+    return lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' })?.cells.has(id);
+  };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
@@ -534,7 +538,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     const ring = activeRing();
-    if (ring && (element.layer !== 'problem' || element.position !== 'center' || !validStoredRing(element.value, ring) ||
+    if (ring && (element.layer === 'answer' ? !domain || !liveCell(element.cellId) :
+        element.position !== 'center' || !validStoredRing(element.value, ring) ||
         conflictsWithBackground(element.cellId, element.value))) return '';
     if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
@@ -625,8 +630,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
     const ring = activeRing();
-    if (ring && (layer !== 'problem' || !validStoredRing(value, ring) ||
-        (element && conflictsWithBackground(element.cellId, value)))) return;
+    if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
+        !validStoredRing(value, ring) || (element && conflictsWithBackground(element.cellId, value)))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {

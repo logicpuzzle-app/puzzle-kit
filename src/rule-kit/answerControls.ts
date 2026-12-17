@@ -55,6 +55,10 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (plan.valueReading && cells === 'numbers') return { choices: [
+    { action: 'cellValue', kind: 'number', label: 'ruleDb.numberedWall', hint: 'ruleDb.numberedWallHint',
+      settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
+  ] };
   if (plan.valueReading && cells === 'symbols') {
     const hint = 'ruleDb.blankCircle';
     const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolSize: 'large', symbolRotation: 0 };
@@ -96,7 +100,7 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls', 'weighted-shades',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second

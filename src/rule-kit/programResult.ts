@@ -1,4 +1,4 @@
-import { wallCircles, wallColors } from '../constraints/helpers/wallColors';
+import { wallCircles, wallColors, wallDigits } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
@@ -58,14 +58,14 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   return { layer, routes, values };
 }
 
-function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells']) {
+function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells'], max: number) {
   const shade = layers.find(field => field.layer === 'shade')?.values;
   const values = layers.find(field => field.layer === 'value')?.values;
   if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing wall data');
   return values.map((color, slot) => {
     const painted = shade[slot];
     if (color === null) return;
-    if (color >= wallColors.length || (painted !== null && painted !== Number(color !== 0)) ||
+    if (color > max || (painted !== null && painted !== Number(color !== 0)) ||
         (color && cells[slot] !== null)) throw new InvalidSolution('Inconsistent wall color');
     // When several solutions exist, the worker can agree on shading
     // without agreeing on a color. Do not invent the missing fact.
@@ -83,8 +83,10 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   if (fields.length !== outputs.length || outputs.some(key => !Object.hasOwn(facts, key)))
     throw new InvalidSolution('Unexpected solution layers');
   const layers = outputs.map(layer => readLayer(board, layer, facts[layer], status === 'multiple'));
-  const walls = board.plan?.valueReading && readWalls(layers, board.cells);
-  const symbols = board.plan && answerInputs(board.plan).cells === 'symbols';
+  const marks = board.plan && answerInputs(board.plan).cells;
+  const symbols = marks === 'symbols';
+  const walls = board.plan?.valueReading && readWalls(layers, board.cells,
+    marks === 'numbers' ? wallDigits.max : wallColors.length - 1);
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
     if (walls && layer === 'value') continue;
@@ -105,6 +107,13 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         answer.numbers[id] = { id, cellId, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
       } else if (walls) {
         const variant = walls[i];
+        if (marks === 'numbers') {
+          // Shading can be shared by all solutions while the digit differs.
+          const id = generateId('n');
+          answer.numbers[id] = { id, cellId, position: 'center', value: String(variant ?? '?'),
+            size: 'large', color: '#ffffff', layer: 'answer' };
+          continue;
+        }
         if (!variant) continue;
         if (symbols) {
           const id = generateId('y');
