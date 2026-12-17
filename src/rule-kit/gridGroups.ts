@@ -1,3 +1,4 @@
+import { otherClue } from '../constraints/helpers/cluePairs.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RulePredicate } from './sets.js';
 
@@ -7,9 +8,13 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
+  readonly shared?: 'paired-inversion' | 'distinct-neighborhoods';
 }
 
-const layouts = new Map([
+type Layout = Omit<GridGroup, 'partition'> & FixedPartition & { operator: string };
+const layouts = new Map<string, Layout>([
+  ['two-grids', { operator: 'paired-boards', down: 1, across: 2, sides: [3, 4], shared: 'distinct-neighborhoods' }],
+  ['paired-shades', { operator: 'two-walls', down: 1, across: 2, sides: [4, 5], shared: 'paired-inversion' }],
   ['four-grids', { operator: 'four-boards', down: 2, across: 2, sides: [4] }],
 ]);
 
@@ -19,11 +24,14 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   const layout = layouts.get(board.geometry);
   if (!layout || tools.length !== 1 || tools[0] !== 'ring-runs' || rules.length !== 5) return;
   const simple = (type: string) => rules.some(r => r.type === type && Object.keys(r).length === 1);
-  if (!simple('whiteClues') || !simple('ringRuns') ||
+  const reads = layout.shared
+    ? rules.some(r => r.type === 'readClue' && r.operator === layout.shared && Object.keys(r).length === 2)
+    : simple('ringRuns');
+  if (!simple('whiteClues') || !reads ||
       !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
       !rules.some(r => r.type === 'placement' && r.operator === layout.operator && Object.keys(r).length === 2)) return;
-  const { down, across, sides } = layout;
-  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides) };
+  const { down, across, sides, shared } = layout;
+  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared };
 }
 
 export function stripSize({ partition }: GridGroup, side: number) {
@@ -57,15 +65,23 @@ export function gridOrder(group: GridGroup, side: number) {
         !pos.every(([y, x], i) => Array.isArray(coords[i]) && coords[i].length === 2 && coords[i][0] === y && coords[i][1] === x) ||
         !Array.isArray(items) || items.length || !Array.isArray(clues))
       throw Error('Invalid grid layout');
-    const marks = clues.map(c => {
+    const marks = clues.flatMap(c => {
       if (!Array.isArray(c) || c.length !== 2 || !Number.isInteger(c[0]) || local[c[0]] === undefined)
         throw Error('Invalid grid clue position');
-      return [local[c[0]], c[1]];
+      const slot = local[c[0]];
+      const mark = [slot, c[1]];
+      if (!group.shared) return [mark];
+      if (slot % w >= side) throw Error('Store shared clues only once on the left');
+      const other = otherClue('adjacent-grids', h, w, Math.floor(slot / w), slot % w);
+      if (!other) throw Error('Invalid paired grids');
+      return [mark, [other[0] * w + other[1], c[1]]];
     });
     return { ...rest, topo: 'square', size: h, h, w, clues: marks, items };
   }
   function write(marks: Clue[]) {
-    const clues = marks.map(([slot, values]): Clue => [provider[slot], values]).sort(([a], [b]) => a - b);
+    // The board plan has already checked that both copies agree.
+    const stored = group.shared ? marks.filter(([slot]) => slot % w < side) : marks;
+    const clues = stored.map(([slot, values]): Clue => [provider[slot], values]).sort(([a], [b]) => a - b);
     return { ...frame, clues, items: [], m: 'shade', params: [] };
   }
   function reorder(layer: unknown, order: number[]) {

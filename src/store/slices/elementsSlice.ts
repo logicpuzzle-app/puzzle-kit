@@ -1,4 +1,4 @@
-import { foldedSites, relatedNumbers } from './foldedNumbers';
+import { pairedSites, relatedNumbers } from './pairedNumbers';
 import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
@@ -630,14 +630,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return '';
     }
     const layer = fullElement.layer;
-    if (layer === 'problem' && ring && get().workspaceFold) {
-      const sites = foldedSites(get(), element.cellId);
+    if (layer === 'problem' && ring && get().workspaceCluePair) {
+      const sites = pairedSites(get(), element.cellId);
       if (!sites) return '';
       const actions = sites.map(cellId => {
         const next = cellId === element.cellId ? fullElement : { ...element, cellId, id: generateNumberId() };
         return clueAction(cellId, createAddNumberAction(next), true);
       });
-      applyClues(createBatchAction(actions, 'Place reflected clue'));
+      applyClues(createBatchAction(actions, 'Place paired clue'));
       return id;
     }
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
@@ -691,9 +691,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
-    if (element && layer === 'problem' && activeRing() && state.workspaceFold) {
+    if (element && layer === 'problem' && activeRing() && state.workspaceCluePair) {
       const group = relatedNumbers(state, element);
-      if (group) applyClues(createBatchAction(group.map(n => createRemoveNumberAction(n.id, n)), 'Remove reflected clue'));
+      if (group) applyClues(createBatchAction(group.map(n => createRemoveNumberAction(n.id, n)), 'Remove paired clue'));
       return;
     }
     if (element && layer === 'problem' && activeRing() && needsNumber(state.workspaceBackground) &&
@@ -750,14 +750,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       };
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
       if (element.value === value && !appearanceChanged) return;
-      if (layer === 'problem' && ring && state.workspaceFold) {
+      if (layer === 'problem' && ring && state.workspaceCluePair) {
         const group = relatedNumbers(state, element);
         if (!group) return;
         const actions = group.flatMap(n => [
           createRemoveNumberAction(n.id, n),
           createAddNumberAction({ ...n, value, color: updatedElement.color, size: updatedElement.size }),
         ]);
-        applyClues(createBatchAction(actions, 'Update reflected clue'));
+        applyClues(createBatchAction(actions, 'Update paired clue'));
         return;
       }
       set((state) => {

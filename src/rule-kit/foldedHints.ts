@@ -1,3 +1,4 @@
+import { pairedHintsMatch } from '../constraints/helpers/cluePairs.js';
 import type { CellSample } from './boardPlan.js';
 import { panelSlot, singlePanel } from './diagram.js';
 import { ringValues } from './ringPlan.js';
@@ -28,17 +29,10 @@ export function readFoldedHints(h: number, w: number, items: unknown[]): CellSam
   return { h, w, cells };
 }
 
-export function foldedHintsMatch({ h, w, cells }: Pick<CellSample, 'h' | 'w' | 'cells'>) {
-  return cells.every((value, slot) => {
-    const row = Math.floor(slot / w);
-    return row >= h / 2 || cells[(h - 1 - row) * w + slot % w] === value;
-  });
-}
-
 export function writeFoldedHints(sample: CellSample) {
   const { h, w, cells } = sample;
   const start = Math.floor(h / 2);
-  if (!foldedHintsMatch(sample)) throw Error('Asymmetric clues');
+  if (!pairedHintsMatch('horizontal', h, w, cells)) throw Error('Asymmetric clues');
   const clues: [number, number, number[]][] = [];
   for (let slot = start * w; slot < cells.length; slot++) {
     if (cells[slot] === null) continue;

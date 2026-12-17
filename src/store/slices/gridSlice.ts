@@ -1,4 +1,4 @@
-import { resizeFoldedNumbers } from './foldedNumbers';
+import { resizePairedNumbers } from './pairedNumbers';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { validList } from '../../constraints/helpers/boardLists.js';
@@ -128,9 +128,9 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
   const resizedProblem = resizeOutside(state, retained.problem, grid).problem;
-  const folding = state.currentSchemaId === null && state.workspaceFold;
-  const diagram = folding ? resizeFoldedNumbers(state, grid, topology) : undefined;
-  if (folding && !diagram) return { gridChangeBlocked: true };
+  const pairing = state.currentSchemaId === null && state.workspaceCluePair;
+  const diagram = pairing ? resizePairedNumbers(state, grid, topology) : undefined;
+  if (pairing && !diagram) return { gridChangeBlocked: true };
   const problem = diagram ? { ...resizedProblem, numbers: diagram.numbers } : resizedProblem;
   // Cropping one end removes the pair. The other end is still a cell,
   // but a mark attached to the old pair is no longer an answer there.
@@ -140,20 +140,20 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
       if (!Object.hasOwn(problem.cages, id)) for (const cell of pair.cells) lost.add(cell);
     }
   }
-  const retainMarks = (layer: typeof retained.answer) => diagram ? {
+  const retainMarks = (layer: typeof retained.answer, source: typeof retained.answer) => diagram ? {
     ...layer,
-    surfaces: Object.fromEntries(Object.entries(layer.surfaces).filter(([, s]) => !diagram.fixed.has(s.cellId))),
+    surfaces: diagram.surfaces(source, layer),
   } : lost.size === 0 ? layer : {
     ...layer,
     numbers: Object.fromEntries(Object.entries(layer.numbers).filter(([, n]) => !lost.has(n.cellId))),
   };
-  const answer = retainMarks(retained.answer);
+  const answer = retainMarks(retained.answer, state.puzzle.answer);
   const puzzle = problem === retained.problem && answer === retained.answer ? retained : { ...retained, problem, answer };
   const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
     Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
   return { grid, topology, puzzle,
     trialStack: state.trialStack.map(layer => retainMarks(state.useTopology
-      ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer))),
+      ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer), layer)),
     selectedElements: state.selectedElements.filter(id => liveElements.has(id)),
     hoverCell: state.hoverCell && full.cells.has(state.hoverCell) ? state.hoverCell : null,
     cursorCell: state.cursorCell && full.cells.has(state.cursorCell) ? state.cursorCell : null,
