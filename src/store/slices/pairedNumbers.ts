@@ -32,14 +32,29 @@ export function relatedNumbers(state: PuzzleStore, clue: NumberElement) {
   return numbers;
 }
 
-/** Keep coordinates relative to the source diagram (the left grid or
- * the lower half). A clue on a fold axis has a single representation. */
+/** Preserve row and column within each grid. A smaller grid loses cells
+ * at its own edges, before surviving positions move with the separator. */
+function gridProjection(state: PuzzleStore, before: Lattice, after: Lattice) {
+  const layout = state.workspacePartition;
+  if (!layout || !state.workspaceGrids) return;
+  const rows = before.h / layout.down, cols = before.w / layout.across;
+  const height = after.h / layout.down, width = after.w / layout.across;
+  if (![rows, cols, height, width].every(size => Number.isSafeInteger(size) && size > 0)) return;
+  return (row: number, col: number) => {
+    const y = row % rows, x = col % cols;
+    if (y >= height || x >= width) return;
+    return after.cell(Math.floor(row / rows) * height + y, Math.floor(col / cols) * width + x);
+  };
+}
+
+/** Both copies of a shared clue follow the same coordinate mapping.
+ * On a fold the lower diagram is the source and the axis occurs once. */
 export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topology: GridTopology) {
   const before = view(state), after = view({ grid, topology, useTopology: state.useTopology, puzzle: state.puzzle });
   const pair = state.workspaceCluePair;
-  if (!before || !after || !pair) return;
-  const adjacent = pair === 'adjacent-grids';
-  if (adjacent && (before.w !== 2 * before.h || after.w !== 2 * after.h)) return;
+  if (!before || !after) return;
+  const project = gridProjection(state, before, after);
+  if (!project && pair !== 'horizontal') return;
   const old = Object.values(state.puzzle.problem.numbers);
   const byCell = new Map(old.map(n => [n.cellId, n]));
   if (byCell.size !== old.length) return;
@@ -47,14 +62,22 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
   const fixed = new Set<string>();
   for (const clue of old) {
     const cell = before.cells.get(clue.cellId);
-    const other = partner(before, pair, clue.cellId);
-    const sibling = other && byCell.get(other.id);
-    if (!cell || !sibling || sibling.value !== clue.value) return;
+    if (!cell) return;
     const row = cell.row - before.top, col = cell.col - before.left;
-    const offset = adjacent ? row : row - Math.floor(before.h / 2);
-    if (adjacent ? col >= Math.min(before.h, after.h) || row >= after.h :
-      offset < 0 || offset >= Math.ceil(after.h / 2) || col >= after.w) continue;
-    const primary = after.cell(adjacent ? row : Math.floor(after.h / 2) + offset, col);
+    const other = pair && partner(before, pair, clue.cellId);
+    const sibling = other && byCell.get(other.id);
+    if (pair && (!sibling || sibling.value !== clue.value)) return;
+    if (project) {
+      const target = project(row, col);
+      if (!target) continue;
+      numbers[clue.id] = { ...clue, cellId: target.id };
+      fixed.add(target.id);
+      continue;
+    }
+    if (!sibling || pair !== 'horizontal') return;
+    const offset = row - Math.floor(before.h / 2);
+    if (offset < 0 || offset >= Math.ceil(after.h / 2) || col >= after.w) continue;
+    const primary = after.cell(Math.floor(after.h / 2) + offset, col);
     const secondary = primary && partner(after, pair, primary.id);
     if (!primary || !secondary) return;
     numbers[clue.id] = { ...clue, cellId: primary.id };
@@ -69,17 +92,14 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
   // right. Read the old layer before the normal rectangular crop.
   const surfaces = (source: PuzzleElements, retained: PuzzleElements) => {
     const result: PuzzleElements['surfaces'] = {};
-    for (const [key, mark] of Object.entries((adjacent ? source : retained).surfaces)) {
-      if (!adjacent) {
+    for (const [key, mark] of Object.entries((project ? source : retained).surfaces)) {
+      if (!project) {
         if (!fixed.has(mark.cellId)) result[key] = mark;
         continue;
       }
       const cell = before.cells.get(mark.cellId);
       if (!cell) continue;
-      const row = cell.row - before.top, x = cell.col - before.left;
-      const col = x % before.h;
-      if (row >= after.h || col >= after.h) continue;
-      const target = after.cell(row, x < before.h ? col : after.h + col);
+      const target = project(cell.row - before.top, cell.col - before.left);
       if (target && !fixed.has(target.id)) result[key] = { ...mark, cellId: target.id };
     }
     return result;

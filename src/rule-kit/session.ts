@@ -168,7 +168,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const initialSize = sizes?.find(size => size.rows === 8 && size.cols === 8) ?? sizes?.[0];
   const rows = sample?.h ?? initialSize?.rows ?? 8, cols = sample?.w ?? initialSize?.cols ?? 8;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
-  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition,
+  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition, workspaceGrids: !!plan.grids,
     workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
   if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });

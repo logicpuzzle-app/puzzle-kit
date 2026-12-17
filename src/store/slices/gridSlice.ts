@@ -128,7 +128,7 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
   const resizedProblem = resizeOutside(state, retained.problem, grid).problem;
-  const pairing = state.currentSchemaId === null && state.workspaceCluePair;
+  const pairing = state.currentSchemaId === null && (state.workspaceCluePair || state.workspaceGrids);
   const diagram = pairing ? resizePairedNumbers(state, grid, topology) : undefined;
   if (pairing && !diagram) return { gridChangeBlocked: true };
   const problem = diagram ? { ...resizedProblem, numbers: diagram.numbers } : resizedProblem;
