@@ -1,3 +1,4 @@
+import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { countFits } from '../../constraints/helpers/boardCounts.js';
 import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
@@ -185,7 +186,8 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       }
       const newGrid = normalizeTriangleColumns({ ...state.grid, ...gridUpdate }, state.useTopology);
       if (state.currentSchemaId === null && state.workspaceBounds &&
-          (!fitsBoard(state.workspaceBounds, newGrid) || !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, newGrid))) return state;
+          (!fitsBoard(state.workspaceBounds, newGrid) || !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, newGrid) ||
+            !stepsFit(state, newGrid))) return state;
       if (state.currentSchemaId === null && state.workspacePartition) {
         const style = partitionStyle(state.workspacePartition, newGrid.rows, newGrid.cols);
         if (!style || newGrid.gridType !== 'square') return state;
