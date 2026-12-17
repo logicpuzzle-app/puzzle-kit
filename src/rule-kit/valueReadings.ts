@@ -1,5 +1,13 @@
+import { alphabet } from '../constraints/helpers/cellLetters.js';
+import { glyphTool } from '../constraints/helpers/cellHints.js';
 import { backgroundTool } from './background.js';
 import type { RulePredicate } from './sets.js';
+
+const words = {
+  mode: 'shade,letter:' + alphabet, clue: 'ringRuns', ring: 'runs', marks: 'numbers',
+  background: undefined, predicates: ['connected', 'noSquare'], list: 'words', letters: 'black',
+  tools: ['ring-runs', 'tapa:label'],
+} as const;
 
 // The annotation gives the meaning of each value, including its relationship
 // to shading. A value layer alone does not imply either ink or a number pad.
@@ -22,6 +30,9 @@ export const valueReadings = {
     tools: ['ring-runs', 'tapa:label', 'param:holes'],
     background: undefined, predicates: ['connected', 'noSquare'], count: 'lineHoles',
   },
+  'crosswords': words,
+  'spell-paths': { ...words, tools: [...words.tools, glyphTool], symbolReading: 'spell-paths' },
+  'white-letters': { ...words, letters: 'white', tools: [...words.tools, backgroundTool], background: 'fixed-white' },
   'domino-labels': {
     mode: 'shade,num:1-3', clue: 'domino-values', ring: 'domino-values', marks: 'numbers',
     tools: ['ring-runs', 'tapa:label', 'param:dominoes'],
@@ -42,6 +53,11 @@ export const valueReadings = {
   },
 } as const;
 export type ValueReading = keyof typeof valueReadings;
+
+export function letterSide(reading?: ValueReading) {
+  const entry = reading && valueReadings[reading];
+  return entry && 'letters' in entry ? entry.letters : undefined;
+}
 
 export function isValueReading(key: unknown): key is ValueReading {
   return typeof key === 'string' && Object.hasOwn(valueReadings, key);
@@ -66,5 +82,6 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
   const info = valueReadings[key];
   return { ring, clueOperator: simple ? undefined : clue, valueReading: key, region: false, background,
+    ...('symbolReading' in info && { symbolReading: info.symbolReading }),
     ...('count' in info && { count: info.count }), ...('list' in info && { list: info.list }) };
 }

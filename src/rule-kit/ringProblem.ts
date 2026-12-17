@@ -58,6 +58,9 @@ function lineSettings(field?: BoardCount) {
   return field === 'lineDigits' || field === 'lineStars' || field === 'lineHoles';
 }
 
+const wordPrefix = '単語\n';
+const wordLabel = (list: string[]) => ({ k: 'label', c: [], v: 0, t: wordPrefix + list.join('  ') });
+
 function dominoData(list: string[]) {
   const params = list.flatMap(pair => pair.split('–').map(Number));
   return { params, items: [{ k: 'label', c: [], v: 0, t: 'ドミノ　' + list.join('、') }] };
@@ -91,7 +94,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (board.list || lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
+      (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
@@ -123,6 +126,19 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.list === 'words') {
+    const label = items.find(item => item?.k === 'label');
+    const list = typeof label?.t === 'string' ? label.t.slice(wordPrefix.length).split('  ') : [];
+    if (!label || Object.keys(label).length !== 4 || !empty(label.c) || label.v !== 0 ||
+        !validList(board.list, list, h * w) || label.t !== wordLabel(list).t)
+      throw Error('Invalid word list');
+    const rest = items.filter(item => item?.k !== 'label');
+    if (rest.length + 1 !== items.length) throw Error('Duplicate word list');
+    if (board.background) return { h, w, cells, list, background: readBackground(rest, h * w) };
+    if (board.symbolReading) placeCellHints(cells, rest, board.symbolReading);
+    else if (rest.length) throw Error('Unexpected word clue');
+    return { h, w, cells, list };
   }
   if (board.list === 'dominoes') {
     if (!Array.isArray(params) || !params.length || params.length > 2 * h * w || params.length % 2 ||
@@ -278,6 +294,13 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   }
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
+    return { ...wire, items };
+  }
+  if (plan.list === 'words') {
+    if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Missing word list');
+    const c = plan.sample.background?.flatMap((marked, slot) => marked ? [slot] : []);
+    const items = [wordLabel(plan.sample.list), ...symbols];
+    if (c?.length) items.push({ k: 'grey', c, v: 0 });
     return { ...wire, items };
   }
   if (plan.list === 'dominoes') {
