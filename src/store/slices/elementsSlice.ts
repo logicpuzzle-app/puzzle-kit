@@ -422,8 +422,23 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
     if (before?.[key] === size) return true;
-    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+    const parameter: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
       after: { ruleParameters: { ...before, [key]: size } } };
+    // Keep the wall in place when a smaller range rules out a digit.
+    // Restore the bound and all previous digits in the same history entry.
+    const changes: PuzzleAction[] = [];
+    if (key === 'lineDigits') {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const seen = new Set<string>();
+      for (const [id, n] of Object.entries(state.puzzle.answer.numbers)) {
+        const domain = inputDomain(state, 'answer', n.cellId);
+        if (!domain || !inDomain(domain, n.value) || n.id !== id || n.layer !== 'answer' || n.position !== 'center' ||
+            !board?.cells.has(n.cellId) || seen.has(n.cellId)) return false;
+        seen.add(n.cellId);
+        if (Number(n.value) > size) changes.push(createUpdateNumberAction(id, n.value, '?', 'answer'));
+      }
+    }
+    const action = changes.length ? createBatchAction([parameter, ...changes], 'Change digit range') : parameter;
     set(current => applyActionToState(current, action));
     state.historyManager.addAction(action);
     return true;
