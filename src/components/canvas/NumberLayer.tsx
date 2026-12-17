@@ -57,6 +57,20 @@ function wallHint(text: string, center: Point, cellSize: number) {
 }
 
 function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
+  if (format === 'latin-letters') {
+    const runs = text.split('·');
+    const longest = Math.max(...runs.map(s => s.length));
+    // Keep one line per run. Wrapping a long word would turn it into
+    // two clues, so fit its width separately from the letter height.
+    const size = Math.min(0.55, 0.70 / runs.length, 1.78 / longest) * cellSize;
+    return <>
+      <rect x={center.x - cellSize * 0.47} y={center.y - cellSize * 0.47} width={cellSize * 0.94}
+        height={cellSize * 0.94} fill="#e7e4dd" />
+      {runs.map((s, i) => <text key={i} data-letter-run={s} dominantBaseline="central" fontWeight={600}
+        textLength={Math.min(0.88 * cellSize, 0.78 * size * s.length)} lengthAdjust="spacingAndGlyphs"
+        fontSize={size} x={center.x} y={center.y + (i - (runs.length - 1) / 2) * size * 1.32}>{s}</text>)}
+    </>;
+  }
   const pairs = format === 'ordered-colors' ? text.split('·') : [];
   const lines = pairs.length > 2 ? [pairs.slice(0, 2).join('·'), pairs.slice(2).join('·')] : [text];
   // Keep each pair and each arithmetic expression on the same line.

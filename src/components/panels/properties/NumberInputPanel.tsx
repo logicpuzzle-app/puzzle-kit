@@ -1,4 +1,5 @@
 import { readCount } from '../../../constraints/helpers/boardCounts';
+import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
 import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
@@ -360,7 +361,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // The two layouts share selection resolution, editing and history. A rule
   // board supplies its own special keys, such as ? and 1+, next to the pad.
   const letters = domain?.letters;
-  const keys = letters ? Array.from(new Set(puzzle.problem.ruleParameters?.list?.join(''))).sort() : [];
+  const params = puzzle.problem.ruleParameters;
+  const keys = !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+    Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const max = wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
