@@ -70,6 +70,9 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const board = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' });
   const id = s.numberSelection && resolveSelection(s.numberSelection);
   const cell = id && board?.cells.get(id);
+  if (format === 'printed-runs' && (!cell ||
+      Object.values(s.puzzle.problem.cages).some(pair => pair.cells.includes(cell.id))))
+    return <div ref={ref}>{t('ruleDb.plateSingle')}</div>;
   if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null :
     t(format && s.workspaceOutside ? 'ruleDb.pickClue' : 'ruleDb.selectHintCell')}</div>;
   const problem = s.puzzle.problem;
@@ -85,6 +88,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           letters ? { keys: letters + '·–', example: letters + '·' + letters[0] } :
           written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
+          format === 'printed-runs' ? t('ruleDb.plateClue') :
           format === 'circle-lengths' ? t('ruleDb.circleLengths') :
           format === 'weighted-holes' ? t('ruleDb.reading.weighted-holes') :
           format === 'domino-values' ? t('ruleDb.reading.domino-values') :

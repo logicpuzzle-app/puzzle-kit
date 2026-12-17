@@ -184,7 +184,7 @@ function ClueTools({ session }: Props) {
   }
   const hint = chosen ? 'ruleDb.pickFixed' :
     plan.guide && guiding ? 'ruleDb.drawGuide.' + plan.guide :
-    plan.outlines && outlining ? 'ruleDb.pickOutline' :
+    plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
@@ -211,10 +211,10 @@ function ClueTools({ session }: Props) {
     </button>}
     {plan.outlines && <button type="button" className="btn-office" aria-pressed={outlining}
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
-      {t('ruleDb.outline')}
+      {t(plan.ring === 'printed-runs' ? 'ruleDb.polePlate' : 'ruleDb.outline')}
     </button>}
     {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t(clueLabel('ring-runs', plan))}
+      {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}

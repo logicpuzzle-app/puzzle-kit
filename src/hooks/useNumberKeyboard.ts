@@ -104,6 +104,7 @@ export function useNumberKeyboard() {
 
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
+  const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
   const cellLetters = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters;
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -652,6 +653,15 @@ export function useNumberKeyboard() {
         }
       },
     },
+    // ASCII minus and the mathematical minus produce the same stored pole.
+    {
+      keys: ['+', '-', '−'],
+      preventDefault: true,
+      when: ctx => !!pairSymbols && ctx.isNumberTool && ctx.target !== null,
+      run: (ctx, key) => {
+        if (ctx.target) handleNormalNumber(ctx.target, key === '-' ? '−' : key, false, true);
+      },
+    },
     // Marker entry also works in the numeric panel; keep word/kana input unchanged.
     {
       keys: [...MARKER_KEYS],
@@ -722,6 +732,7 @@ export function useNumberKeyboard() {
     handleNormalNumber,
     handleDeleteInput,
     cellLetters,
+    pairSymbols,
     handleRomajiKeyInput,
     applyTextInput,
     flushRomajiBuffer,
