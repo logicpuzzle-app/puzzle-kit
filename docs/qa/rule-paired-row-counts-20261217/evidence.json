@@ -1,0 +1,3092 @@
+{
+  "issue": 437,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "32df705ae278fe93464fbe8a200a2a6c4523bb03",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mastermind",
+    "sha256": "0d28bd75d27cea894c508b5e768b7e5ee7a116ce5af46aa930bfa9a2a6195e57"
+  },
+  "after": {
+    "commit": "65d74f2eed300df44600bec3ea0e6613a757f6a6",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mastermind",
+    "sha256": "f3c3e14c3f09e8033d1928918c4c68ee2db8a6baf5bf99bdeedcf516d9a9a23f"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "pairedRows": {
+    "count": 11100,
+    "native": 71000,
+    "summary": [
+      {
+        "id": "tapa-mastermind",
+        "key": "mastermind",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "revisions": 200,
+        "perimeter": 570,
+        "cells": 6792,
+        "black": 3074,
+        "size4": 31,
+        "connected": 200,
+        "clues": 1014,
+        "rightClues": 504,
+        "commonBlack": 714,
+        "zero": 172,
+        "changes": 100,
+        "playSaved": 100,
+        "multipleDigits": 235,
+        "innerZero": 85,
+        "size6": 37,
+        "size7": 32,
+        "native": 900,
+        "sha256": "459b0bfb1896e2ad7a9013064424ba61365bb6b9159954e4aa1d6009e3a96809"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-mirror",
+        "native": 600,
+        "sha256": "93d17420492f57c7000572d10333a055b00c1bef72c6475f68738d239d0a9fc2"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-pentapa",
+        "native": 600,
+        "sha256": "f8c27ad1f59899485d4a7c6f61beaec3128353c745fc502fad7a5f3702168ff6"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-battle",
+        "native": 600,
+        "sha256": "3e75926fe17acd08dc8d64a7d8664fc4dd12f065b64ffd83d62f9720c2c41745"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-tapaandpata",
+        "native": 800,
+        "sha256": "5234c5941af3680e89758119264893ffda6008ef81613381a83c7149b3ca6617"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-toroidal",
+        "native": 600,
+        "sha256": "20d624f62b149b83847bdf97cff3e56c254e1753430df541c25d0d26762fc3d5"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-anglers",
+        "native": 1200,
+        "sha256": "76dd67ed62994f63ac2f9ebcdea9cc7902f3690778b44865b61162544f746e27"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-visionary",
+        "native": 600,
+        "sha256": "cea1e109c252d362a118740c4d4441cee7aea0caba9258d4c32e613743d6fd4e"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-wired",
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-erasing",
+        "native": 600,
+        "sha256": "413e0159c34889037ecee48868c9e4eff3b7d20315107937687a88ed72cef2fa"
+      },
+      {
+        "id": "tapa-makeroomforpentapa",
+        "native": 600,
+        "sha256": "c88f7ffb016b39a51b273afd2df0610f6d648b5770c290625a4ed7e774d841c2"
+      },
+      {
+        "id": "tapa-twopa",
+        "native": 800,
+        "sha256": "100ef64f55e1dd0c1db13f93d784086855b8c309dcc21e7c678b2f2a56bce02d"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-4x4",
+        "native": 600,
+        "sha256": "1b97c59800e49be791d499a05ac073e8f4b40e7d53399b626f58ded2d4caacfa"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "448b45161d53cfe6429a274cfb4c2bf9930b92834b0a31ab99b5bcb0817165e9",
+        "sha256": "0d28bd75d27cea894c508b5e768b7e5ee7a116ce5af46aa930bfa9a2a6195e57"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "016bddc46290dce34e0d820a1097d164a239995c5a27659225f337e9b901a380",
+        "sha256": "f3c3e14c3f09e8033d1928918c4c68ee2db8a6baf5bf99bdeedcf516d9a9a23f",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            0
+          ]
+        ],
+        "problem": "60de022224a30d36eaf036f61f9953039551ddac8e2a3358169bcb6d144f910b",
+        "bands": [
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            8,
+            [
+              1
+            ]
+          ],
+          [
+            17,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          4,
+          12,
+          13,
+          14,
+          16,
+          22,
+          23,
+          24,
+          31
+        ],
+        "dividers": 4,
+        "solved": "b7fafebb1526aa99c3a8ae15de4b2a44f9d1dab3837016fddbb4dc39ec143600"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "ef7b8c24fcec31d257a7839ee0152834c51cca08683e6567858034be379bd5ea",
+        "sha256": "4359b9d39674b11791e7df0c82da548337ef5e5c5a41196ccdd40481b155fc6f",
+        "counts": [
+          [
+            "right",
+            0,
+            2
+          ],
+          [
+            "right",
+            1,
+            3
+          ],
+          [
+            "right",
+            2,
+            1
+          ],
+          [
+            "right",
+            3,
+            1
+          ],
+          [
+            "right",
+            4,
+            0
+          ],
+          [
+            "right",
+            5,
+            0
+          ]
+        ],
+        "problem": "039de1dfff9ece1c99a7392c5927821aa041a09880e9aca80f3780baec6ce5fe",
+        "bands": [
+          [
+            2,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            3,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              1
+            ]
+          ],
+          [
+            32,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              2
+            ]
+          ],
+          [
+            50,
+            [
+              0
+            ]
+          ],
+          [
+            53,
+            [
+              1
+            ]
+          ],
+          [
+            59,
+            [
+              5
+            ]
+          ],
+          [
+            66,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          4,
+          6,
+          7,
+          8,
+          12,
+          14,
+          16,
+          17,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          34,
+          40,
+          42,
+          46,
+          47,
+          54,
+          55,
+          56,
+          58,
+          68,
+          69,
+          70,
+          71
+        ],
+        "dividers": 6,
+        "solved": "b11b8136f33e61a505f578cd7515468413948aa08f212970f8bf737c2dbef99b"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-61",
+        "num": 61,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "3e80eaa002767f06f1492defb99d9c84a410a18cde9aec47f8a736a0f92edbab",
+        "sha256": "d786b470f4cea7a828a2c8da0c4c418cd8f680a4d2ff6bc431b0d607f489ad92",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            3
+          ],
+          [
+            "right",
+            3,
+            0
+          ],
+          [
+            "right",
+            4,
+            4
+          ],
+          [
+            "right",
+            5,
+            2
+          ],
+          [
+            "right",
+            6,
+            2
+          ]
+        ],
+        "problem": "09782ccdb6f5ce5eda3b80a600d9cee83efc0dcc1df182f31da211fca45c3f67",
+        "bands": [
+          [
+            3,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            20,
+            [
+              0
+            ]
+          ],
+          [
+            30,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            35,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            40,
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            59,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            76,
+            [
+              5
+            ]
+          ],
+          [
+            77,
+            [
+              5
+            ]
+          ],
+          [
+            80,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            84,
+            [
+              3
+            ]
+          ],
+          [
+            94,
+            [
+              1
+            ]
+          ],
+          [
+            97,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          10,
+          11,
+          12,
+          13,
+          14,
+          18,
+          24,
+          27,
+          28,
+          29,
+          31,
+          32,
+          36,
+          37,
+          38,
+          39,
+          41,
+          43,
+          46,
+          47,
+          49,
+          51,
+          55,
+          57,
+          58,
+          61,
+          62,
+          63,
+          64,
+          65,
+          68,
+          69,
+          70,
+          71,
+          75,
+          78,
+          81,
+          82,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          96
+        ],
+        "dividers": 7,
+        "solved": "5d2a0b1ad4e78c1ecb16facd7ae3c33877f2abb341ab08520a9420bef3117349"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "eaa5e0bb97e61b13477ffddfb7587892270eb12b04b3c62d50f25afa139724c3",
+        "sha256": "0f042aca04fd935a7e06dae98d0569a0e7c5f1539d4aafdb0edbd0ebd24131a3",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            1
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            2
+          ],
+          [
+            "right",
+            4,
+            1
+          ],
+          [
+            "right",
+            5,
+            2
+          ]
+        ],
+        "problem": "87e885f0e71b35409458c5ec9f49c8e7eaa770007755b75743cda646e7e569fd",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            4,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            33,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            35,
+            [
+              2
+            ]
+          ],
+          [
+            40,
+            [
+              4
+            ]
+          ],
+          [
+            50,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            65,
+            [
+              2
+            ]
+          ],
+          [
+            66,
+            [
+              1
+            ]
+          ],
+          [
+            71,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          5,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          24,
+          26,
+          31,
+          36,
+          38,
+          39,
+          42,
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          51,
+          52,
+          53,
+          56,
+          58,
+          61,
+          62,
+          67,
+          68,
+          69,
+          70
+        ],
+        "dividers": 6,
+        "solved": "c84f4d37bc290a76ba2fded0d8fe5323fd71bd70399fd864acc24db621a64488"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "4847d46e1a964289cf990b351f41564f894d87ff133e406dafd8319c6f534cc6",
+        "sha256": "57e32bc06ad8b7b16c9e50d03437a0fce010dd25d1cb96f934f96d7bd6a56b30",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            0
+          ]
+        ],
+        "problem": "5c2902dfd648efbf3a648e55d88987ea2b5aa2e7fce60715121d2efa65c9b032",
+        "bands": [
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            8,
+            [
+              1
+            ]
+          ],
+          [
+            17,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          4,
+          12,
+          13,
+          14,
+          16,
+          22,
+          23,
+          24,
+          31
+        ],
+        "dividers": 4,
+        "solved": "4a3709bd5e135d2fd330dd85e39f1b45f65d0b97a6d328feda2ed5716ea07c02"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "4190c824a0be3909cb6e4b17bf72e76ec5caffb379ac11cb2e82dba955994663",
+        "sha256": "bfceeaa53a7844069e1d948b4bf79321ce3b9b57c549d94c12d2fef9a2f5b3fa",
+        "counts": [
+          [
+            "right",
+            0,
+            2
+          ],
+          [
+            "right",
+            1,
+            3
+          ],
+          [
+            "right",
+            2,
+            1
+          ],
+          [
+            "right",
+            3,
+            1
+          ],
+          [
+            "right",
+            4,
+            0
+          ],
+          [
+            "right",
+            5,
+            0
+          ]
+        ],
+        "problem": "86d5d1380366a31e03e9a513e7fc8738f085b8b473f2a779f475e5d65907fa80",
+        "bands": [
+          [
+            2,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            3,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              1
+            ]
+          ],
+          [
+            32,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              2
+            ]
+          ],
+          [
+            50,
+            [
+              0
+            ]
+          ],
+          [
+            53,
+            [
+              1
+            ]
+          ],
+          [
+            59,
+            [
+              5
+            ]
+          ],
+          [
+            66,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          4,
+          6,
+          7,
+          8,
+          12,
+          14,
+          16,
+          17,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          34,
+          40,
+          42,
+          46,
+          47,
+          54,
+          55,
+          56,
+          58,
+          68,
+          69,
+          70,
+          71
+        ],
+        "dividers": 6,
+        "solved": "9a5449cc1ea0d6cbc40a130c7f3f5d38cf56e493a39e9ee0aab21bfec33c5f16"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-61",
+        "num": 61,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "fcc60c5739b149525006e438dc17d445d14d7a2ba420b7b09b7add2522ac0d48",
+        "sha256": "c366d8d3189ffd1613afa1d7d8eff8e8491f7c937b028721cf5e6f12b82ce326",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            3
+          ],
+          [
+            "right",
+            3,
+            0
+          ],
+          [
+            "right",
+            4,
+            4
+          ],
+          [
+            "right",
+            5,
+            2
+          ],
+          [
+            "right",
+            6,
+            2
+          ]
+        ],
+        "problem": "9325102fd344dcb34ab8bdc0492d7a7029f84964c27c4c27fe255d3a1e71d9eb",
+        "bands": [
+          [
+            3,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            20,
+            [
+              0
+            ]
+          ],
+          [
+            30,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            35,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            40,
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            59,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            76,
+            [
+              5
+            ]
+          ],
+          [
+            77,
+            [
+              5
+            ]
+          ],
+          [
+            80,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            84,
+            [
+              3
+            ]
+          ],
+          [
+            94,
+            [
+              1
+            ]
+          ],
+          [
+            97,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          10,
+          11,
+          12,
+          13,
+          14,
+          18,
+          24,
+          27,
+          28,
+          29,
+          31,
+          32,
+          36,
+          37,
+          38,
+          39,
+          41,
+          43,
+          46,
+          47,
+          49,
+          51,
+          55,
+          57,
+          58,
+          61,
+          62,
+          63,
+          64,
+          65,
+          68,
+          69,
+          70,
+          71,
+          75,
+          78,
+          81,
+          82,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          96
+        ],
+        "dividers": 7,
+        "solved": "bd424b17d83ca7381ef2d4f9f9fb137ba9a7f70a5475c94eea59a5cea9ed0104"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "4378aa591b46bfb22e66b2d5f7c4dae1e0530001923accf7a1299bb074913fb6",
+        "sha256": "a92b5d8e252016425cb328579f681624d7c0fca1bfaae54913f2b65f58d97bb7",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            1
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            2
+          ],
+          [
+            "right",
+            4,
+            1
+          ],
+          [
+            "right",
+            5,
+            2
+          ]
+        ],
+        "problem": "4f39e3088da7ca2ba14309b1a4a1e6e4aae5502616f54ecdb7f64961318a2dfd",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            4,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            33,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            35,
+            [
+              2
+            ]
+          ],
+          [
+            40,
+            [
+              4
+            ]
+          ],
+          [
+            50,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            65,
+            [
+              2
+            ]
+          ],
+          [
+            66,
+            [
+              1
+            ]
+          ],
+          [
+            71,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          5,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          24,
+          26,
+          31,
+          36,
+          38,
+          39,
+          42,
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          51,
+          52,
+          53,
+          56,
+          58,
+          61,
+          62,
+          67,
+          68,
+          69,
+          70
+        ],
+        "dividers": 6,
+        "solved": "cbb52d1b69a8751d550c99e42b2577965c40d6422546fd0995667883c67ff23f"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "3d32ef90a10ee0cb70d4f1b3056a997c93e53fc692300572427f2d5dc527e3c0",
+        "sha256": "c92890ccf8425478454e79e09605fcd49b0ca9edb3f5b4c641d5b1bff9245749"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "f2352dec5bab0802b6f563d1baa13203b5b4f59164f455883e506da40edf4888",
+        "sha256": "c214d58f9cc6a64261197e47384b1c954cc6ceb1c7397350efe2f9c1bae075d4",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            0
+          ]
+        ],
+        "problem": "51dd7a17dbdb83f42acd3551e2902b6a2992512d7805fdb66bbaf2db0e0967ac",
+        "bands": [
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            8,
+            [
+              1
+            ]
+          ],
+          [
+            17,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          4,
+          12,
+          13,
+          14,
+          16,
+          22,
+          23,
+          24,
+          31
+        ],
+        "dividers": 4,
+        "solved": "add1c5d9f899b4aec9ce0506b42ae7d84d5d38e38367121e05048c1ede42c7a0"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "cecec578dcb333b85eada64043a952b68dea922d2d3fc0a4801440191ca2a089",
+        "sha256": "816ebbd0b9c2cda3fd6b2266bc99f1cbd6de659bea951cd2b5f84d5a24f4f603",
+        "counts": [
+          [
+            "right",
+            0,
+            2
+          ],
+          [
+            "right",
+            1,
+            3
+          ],
+          [
+            "right",
+            2,
+            1
+          ],
+          [
+            "right",
+            3,
+            1
+          ],
+          [
+            "right",
+            4,
+            0
+          ],
+          [
+            "right",
+            5,
+            0
+          ]
+        ],
+        "problem": "9752de2545ea64c4124d337e1d267dfb11b6f9d21dc26e28e1029c6d87492988",
+        "bands": [
+          [
+            2,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            3,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              1
+            ]
+          ],
+          [
+            32,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              2
+            ]
+          ],
+          [
+            50,
+            [
+              0
+            ]
+          ],
+          [
+            53,
+            [
+              1
+            ]
+          ],
+          [
+            59,
+            [
+              5
+            ]
+          ],
+          [
+            66,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          4,
+          6,
+          7,
+          8,
+          12,
+          14,
+          16,
+          17,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          34,
+          40,
+          42,
+          46,
+          47,
+          54,
+          55,
+          56,
+          58,
+          68,
+          69,
+          70,
+          71
+        ],
+        "dividers": 6,
+        "solved": "58057a3d7f0867ec6cac150afcc62bbf05654dc7250822a984c4611c2219de2b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-61",
+        "num": 61,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "56986ffc4d6777720e1fde147b1677ed56e2c2b56ba3bd4f295fcfd7405d72eb",
+        "sha256": "53abb45bdab7e980ce6f419054c5a951e4db1bdb6c1da4f584923378f9dd5f6a",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            3
+          ],
+          [
+            "right",
+            3,
+            0
+          ],
+          [
+            "right",
+            4,
+            4
+          ],
+          [
+            "right",
+            5,
+            2
+          ],
+          [
+            "right",
+            6,
+            2
+          ]
+        ],
+        "problem": "145d8c70dc6401ae225ea5dc6ee7de82de3edc2f2ac4ab5e0af9f2f2e2b4e4dc",
+        "bands": [
+          [
+            3,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            20,
+            [
+              0
+            ]
+          ],
+          [
+            30,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            35,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            40,
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            59,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            76,
+            [
+              5
+            ]
+          ],
+          [
+            77,
+            [
+              5
+            ]
+          ],
+          [
+            80,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            84,
+            [
+              3
+            ]
+          ],
+          [
+            94,
+            [
+              1
+            ]
+          ],
+          [
+            97,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          10,
+          11,
+          12,
+          13,
+          14,
+          18,
+          24,
+          27,
+          28,
+          29,
+          31,
+          32,
+          36,
+          37,
+          38,
+          39,
+          41,
+          43,
+          46,
+          47,
+          49,
+          51,
+          55,
+          57,
+          58,
+          61,
+          62,
+          63,
+          64,
+          65,
+          68,
+          69,
+          70,
+          71,
+          75,
+          78,
+          81,
+          82,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          96
+        ],
+        "dividers": 7,
+        "solved": "dce129ec3e72c89a6319856e0ffdf67a4ab60e127d718007a7b5d12807937d57"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mastermind-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "d10ee4159a9977a9739bba541ec551cd6a41cad20320c8d1493b17f505e5acf0",
+        "sha256": "2c142e5dfb19c9529f15b7adc43c2be2aeafc05899869c7b9993eb49dce3bfb5",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            1
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            2
+          ],
+          [
+            "right",
+            4,
+            1
+          ],
+          [
+            "right",
+            5,
+            2
+          ]
+        ],
+        "problem": "68a9385b16fef62988dc9c292df22189500ffb6e94390b2b80c008d5d3c249f9",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            4,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            33,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            35,
+            [
+              2
+            ]
+          ],
+          [
+            40,
+            [
+              4
+            ]
+          ],
+          [
+            50,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            65,
+            [
+              2
+            ]
+          ],
+          [
+            66,
+            [
+              1
+            ]
+          ],
+          [
+            71,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          5,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          24,
+          26,
+          31,
+          36,
+          38,
+          39,
+          42,
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          51,
+          52,
+          53,
+          56,
+          58,
+          61,
+          62,
+          67,
+          68,
+          69,
+          70
+        ],
+        "dividers": 6,
+        "solved": "b81e33c71c3228188c947d23b566c87848e553b652ebf4304afc3ced8e44eecf"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "ec30dc98d8f6372fb18ddfb856745163dcd286a954206343d3dc2f637a575ceb",
+        "sha256": "225387e14d28d3127ec1e1bceff15d84a1bc8875a76790e98916070806620849",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            0
+          ]
+        ],
+        "problem": "42f5eef5c5f0c7b1514b98200af294ee842a2bebcf631fd243eb84e81f81444f",
+        "bands": [
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            8,
+            [
+              1
+            ]
+          ],
+          [
+            17,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          4,
+          12,
+          13,
+          14,
+          16,
+          22,
+          23,
+          24,
+          31
+        ],
+        "dividers": 4,
+        "solved": "eecf693060efc457bf1de33e7fc159777d9b4203a3ced63243c3bc31b02d1d72"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-31",
+        "num": 31,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "2f3c01a07eab2f46a94c86cdafdb1ee88a6f5e26f841a2170ad61822b955494b",
+        "sha256": "4a933a75f056bab45010c99d6a646aff66c8de89d19c83805b0cd56aca2e6ce8",
+        "counts": [
+          [
+            "right",
+            0,
+            2
+          ],
+          [
+            "right",
+            1,
+            3
+          ],
+          [
+            "right",
+            2,
+            1
+          ],
+          [
+            "right",
+            3,
+            1
+          ],
+          [
+            "right",
+            4,
+            0
+          ],
+          [
+            "right",
+            5,
+            0
+          ]
+        ],
+        "problem": "7a198b81ac8f80470d6dfbefdd3d8f8c98c6fa6ba3a5df3fcdcbd017cd1c03bd",
+        "bands": [
+          [
+            2,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            3,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            30,
+            [
+              1
+            ]
+          ],
+          [
+            32,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              2
+            ]
+          ],
+          [
+            50,
+            [
+              0
+            ]
+          ],
+          [
+            53,
+            [
+              1
+            ]
+          ],
+          [
+            59,
+            [
+              5
+            ]
+          ],
+          [
+            66,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          4,
+          6,
+          7,
+          8,
+          12,
+          14,
+          16,
+          17,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          34,
+          40,
+          42,
+          46,
+          47,
+          54,
+          55,
+          56,
+          58,
+          68,
+          69,
+          70,
+          71
+        ],
+        "dividers": 6,
+        "solved": "2712c9019c0ba4af0806a04ee8e79cd2de27a6d1a0bd122290a316b8d99e0c2d"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-61",
+        "num": 61,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "be56900a921252da5a7a4e49d10196c56028a0eff3e2123f1ce6de7ad48ef19e",
+        "sha256": "1538a2368c5d5ff03e46646355e48a3b65ae9a440922f7dfc894171c0d9e27ed",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            0
+          ],
+          [
+            "right",
+            2,
+            3
+          ],
+          [
+            "right",
+            3,
+            0
+          ],
+          [
+            "right",
+            4,
+            4
+          ],
+          [
+            "right",
+            5,
+            2
+          ],
+          [
+            "right",
+            6,
+            2
+          ]
+        ],
+        "problem": "66e21f42b2269ff8c177b80fcd4c948ddcb960e5b8735aff5792f375930a4a32",
+        "bands": [
+          [
+            3,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            20,
+            [
+              0
+            ]
+          ],
+          [
+            30,
+            [
+              1,
+              2
+            ]
+          ],
+          [
+            35,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            40,
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            59,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            76,
+            [
+              5
+            ]
+          ],
+          [
+            77,
+            [
+              5
+            ]
+          ],
+          [
+            80,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            84,
+            [
+              3
+            ]
+          ],
+          [
+            94,
+            [
+              1
+            ]
+          ],
+          [
+            97,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          10,
+          11,
+          12,
+          13,
+          14,
+          18,
+          24,
+          27,
+          28,
+          29,
+          31,
+          32,
+          36,
+          37,
+          38,
+          39,
+          41,
+          43,
+          46,
+          47,
+          49,
+          51,
+          55,
+          57,
+          58,
+          61,
+          62,
+          63,
+          64,
+          65,
+          68,
+          69,
+          70,
+          71,
+          75,
+          78,
+          81,
+          82,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          96
+        ],
+        "dividers": 7,
+        "solved": "de6884eef888e34185d57cf49d01d9b3f5ef435adda915a39fecccdf55a37adf"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mastermind-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "grids",
+          "clues",
+          "row-counts",
+          "shade",
+          "solved"
+        ],
+        "selection": "908d5a7ac7ad40e380e5bb6f519588e29e71b7c793fa0332a8a72c932757c295",
+        "sha256": "e075c92e5c2e08c3e443ce93e5f71f94f46220d75570317d96a05bad5277dae6",
+        "counts": [
+          [
+            "right",
+            0,
+            0
+          ],
+          [
+            "right",
+            1,
+            1
+          ],
+          [
+            "right",
+            2,
+            0
+          ],
+          [
+            "right",
+            3,
+            2
+          ],
+          [
+            "right",
+            4,
+            1
+          ],
+          [
+            "right",
+            5,
+            2
+          ]
+        ],
+        "problem": "b5aaa303887ef5f050969f85eb59f3ca3b4a403041582bf6e0f77fe449a467fd",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            4,
+            [
+              4
+            ]
+          ],
+          [
+            7,
+            [
+              1
+            ]
+          ],
+          [
+            33,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            35,
+            [
+              2
+            ]
+          ],
+          [
+            40,
+            [
+              4
+            ]
+          ],
+          [
+            50,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            65,
+            [
+              2
+            ]
+          ],
+          [
+            66,
+            [
+              1
+            ]
+          ],
+          [
+            71,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          5,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          24,
+          26,
+          31,
+          36,
+          38,
+          39,
+          42,
+          43,
+          44,
+          46,
+          47,
+          48,
+          49,
+          51,
+          52,
+          53,
+          56,
+          58,
+          61,
+          62,
+          67,
+          68,
+          69,
+          70
+        ],
+        "dividers": 6,
+        "solved": "6793de86f80c3a70a422b6ed1c7a4dd3beb85626cbd16405741bbc6fd2b0fa77"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のMastermind Tapaの例題１",
+      "sha256": "c92890ccf8425478454e79e09605fcd49b0ca9edb3f5b4c641d5b1bff9245749",
+      "commit": "32df705ae278fe93464fbe8a200a2a6c4523bb03",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "zero.png",
+      "title": "０を４行分表示した作問画面",
+      "sha256": "51dd7a17dbdb83f42acd3551e2902b6a2992512d7805fdb66bbaf2db0e0967ac",
+      "commit": "65d74f2eed300df44600bec3ea0e6613a757f6a6",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "row.png",
+      "title": "６×６の例題31で左右の条件を表示",
+      "sha256": "039de1dfff9ece1c99a7392c5927821aa041a09880e9aca80f3780baec6ce5fe",
+      "commit": "65d74f2eed300df44600bec3ea0e6613a757f6a6",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "large.png",
+      "title": "７×７の例題61の解析結果",
+      "sha256": "dce129ec3e72c89a6319856e0ffdf67a4ab60e127d718007a7b5d12807937d57",
+      "commit": "65d74f2eed300df44600bec3ea0e6613a757f6a6",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "english.png",
+      "title": "例題100で行ごとの数字を英語で編集",
+      "sha256": "b5aaa303887ef5f050969f85eb59f3ca3b4a403041582bf6e0f77fe449a467fd",
+      "commit": "65d74f2eed300df44600bec3ea0e6613a757f6a6",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
