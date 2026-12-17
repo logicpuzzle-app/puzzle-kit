@@ -126,6 +126,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const sizes = ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
+      ring.list === 'pentominoes' && ring.region ? Object.freeze([5, 6, 8]) :
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);

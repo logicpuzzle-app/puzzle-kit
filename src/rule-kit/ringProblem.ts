@@ -1,3 +1,4 @@
+import { pieceItem, pieceName } from './pieceStock.js';
 import { readFoldedHints, writeFoldedHints } from './foldedHints.js';
 import { readConcentricHints, writeConcentricHints } from './concentricHints.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
@@ -160,6 +161,18 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.list === 'pentominoes') {
+    const rooms = [], list = [];
+    for (const item of items) {
+      if (board.region && item?.k === 'region') {
+        if (Object.keys(item).length !== 3 || item.v !== 0 || !Array.isArray(item.c)) throw Error('Invalid room');
+        rooms.push(item.c);
+      } else list.push(pieceName(item));
+    }
+    if (!validList(board.list, list, h * w) || (board.region && rooms.length !== list.length))
+      throw Error('Unexpected piece stock');
+    return { h, w, cells, list, ...(board.region && { borders: sampleBorders(h, w, rooms) }) };
   }
   if (board.list === 'words') {
     const label = items.find(item => item?.k === 'label');
@@ -389,5 +402,9 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
   const items = rooms.map(c => ({ k: 'region', c, v: 0 }));
+  if (plan.list === 'pentominoes') {
+    if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Invalid piece stock');
+    return { ...wire, items: [...items, ...plan.sample.list.map(pieceItem)] };
+  }
   return { ...wire, items };
 }
