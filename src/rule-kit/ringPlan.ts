@@ -170,13 +170,17 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     if (fleet) return { ring: 'runs', region: false, list: 'fleet', background: 'reserved' };
     return { ring: 'runs', region, list: 'pentominoes' };
   }
-  if (rules.some(r => r.type === 'placement' && r.operator === 'fold-board')) {
+  const diagram = rules.find(r => r.type === 'placement' &&
+    (r.operator === 'fold-board' || r.operator === 'subset-of-wall'));
+  if (diagram) {
     const boards = rules.filter(r => r.type === 'tapaBoard');
     const diagrams = rules.filter(r => r.type === 'placement');
     if (tools.length !== 1 || tools[0] !== 'tapa:panel' || boards.length !== 1 ||
         boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2 ||
         diagrams.length !== 1 || Object.keys(diagrams[0]).length !== 2 ||
         rules.some(r => r.type !== 'tapaBoard' && !shading.has(r.type))) return;
+    if (diagram.operator === 'subset-of-wall')
+      return { ring: 'listed-runs', list: 'surrounding', background: 'allowed', region: false };
     return { ring: 'runs', fold: 'horizontal', region: false };
   }
   // For this reading only the intersections carry clues. All cells,

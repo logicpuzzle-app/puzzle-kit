@@ -12,6 +12,7 @@ import { directionClue, directionLabels, sideClue, sideClues } from './direction
 import { validList } from '../constraints/helpers/boardLists.js';
 import { countKeys, validCount, type RuleParameters, type BoardCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
+import { readListedRuns, writeListedRuns } from './listedRuns.js';
 import { hasCellClues } from '../constraints/helpers/runValues.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
@@ -107,6 +108,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.ring === 'listed-runs') {
+    if (clues.length) throw Error('Unexpected on-board hint');
+    return readListedRuns(h, w, items);
+  }
   if (board.fold) {
     if (clues.length) throw Error('Unexpected clue outside the folded diagram');
     return readFoldedHints(h, w, items);
@@ -301,6 +306,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (ring === 'listed-runs') return { ...wire, items: writeListedRuns(plan.sample) };
   if (plan.fold) return { ...wire, items: writeFoldedHints(plan.sample) };
   if (ring === 'concentric-runs') return { ...wire, ...writeConcentricHints(plan.sample) };
   if (ring === 'printed-runs') return { ...wire, items: plateItems(plan.sample) };
