@@ -599,6 +599,8 @@ export interface KakuroClueElement {
 
 /** Outside clues store the logical axis explicitly, independently of the record key. */
 export interface OutsideClue {
+  /** Omitted on legacy top and left entries. */
+  side?: import('../constraints/helpers/perimeter.js').PerimeterSide;
   row?: number;
   col?: number;
   values: (number | '?')[];

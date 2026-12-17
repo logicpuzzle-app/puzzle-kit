@@ -1,3 +1,4 @@
+import { allowedSides, isOutsideCount, leadingSide, sideAxis } from './perimeter.js';
 import type { PuzzleElements, TapaClue } from '../../types';
 import type { Lattice } from './lattice';
 import { parseRuns, readRuns, type OutsideKind, type Run } from './runValues.js';
@@ -48,17 +49,21 @@ export function ringClues(b: Lattice, labels: Map<string, string>, layer: Puzzle
 // Each side is explicitly indexed from the top or left of the playable area.
 export function outsideClues(layer: PuzzleElements, kind: OutsideKind, h: number, w: number) {
   const row = new Map<number, Run[]>(), column = new Map<number, Run[]>();
-  for (const [axis, clues, target, count, length] of [
-    ['row', layer.rowClues, row, h, w], ['col', layer.colClues, column, w, h],
+  const sides = { top: column, left: row, right: new Map<number, Run[]>(), bottom: new Map<number, Run[]>() };
+  for (const [axis, clues, count, length] of [
+    ['row', layer.rowClues, h, w], ['col', layer.colClues, w, h],
   ] as const) {
     for (const clue of Object.values(clues ?? {})) {
+      const side = clue?.side === undefined ? leadingSide(axis) : clue.side;
+      if (!allowedSides(kind).includes(side) || sideAxis(side) !== axis || clue?.[axis === 'row' ? 'col' : 'row'] !== undefined) return null;
+      const target = sides[side];
       const index = clue?.[axis];
       if (index === undefined || !Number.isInteger(index) || index < 0 || index >= count || target.has(index) || !Array.isArray(clue.values)) return null;
-      if (kind === 'outside-number-zero' && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
+      if (isOutsideCount(kind) && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
       const list = readRuns(clue.values.join(',') || '0', kind, length);
       if (!list) return null;
       target.set(index, list);
     }
   }
-  return { row, column };
+  return { row, column, sides };
 }

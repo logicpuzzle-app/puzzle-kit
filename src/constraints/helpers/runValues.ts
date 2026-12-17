@@ -1,3 +1,4 @@
+import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
@@ -24,7 +25,7 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
   return values;
 }
 
-export type OutsideKind = 'outside-runs' | 'outside-sum' | 'outside-number-zero';
+export type OutsideKind = 'outside-runs' | 'outside-sum' | OutsideCount;
 
 export function readRuns(raw: string, kind: OutsideKind | 'ring-runs', length: number): Run[] | null {
   const s = raw.normalize('NFKC').trim();
@@ -38,7 +39,8 @@ export function parseRuns(parts: string[], kind: OutsideKind | 'ring-runs', leng
   const ring = kind === 'ring-runs';
   if (!parts.length || !parts.every(v => v === '?' || /^(0|[1-9]\d*)$/.test(v))) return null;
   const values = parts.map((v): Run => v === '?' ? v : Number(v));
-  if (kind === 'outside-number-zero') return values.length === 1 && values[0] !== '?' && values[0] <= length ? values : null;
+  if (isOutsideCount(kind)) return values.length === 1 && values[0] !== '?' &&
+    values[0] >= outsideMinimum(kind) && values[0] <= length ? values : null;
   if (kind === 'outside-sum') return values.length === 1 && values[0] !== '?' && values[0] > 0 && values[0] <= 45 ? values : null;
   if (!ring && values.includes('?')) return null;
   if (values.includes(0)) return values.length === 1 ? values : null;

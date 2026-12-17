@@ -45,7 +45,7 @@ function writtenHint(text: string, format: WrittenReading, center: Point, cellSi
   // Keep each pair and each arithmetic expression on the same line.
   const width = format === 'hint-parity' ? 0.84 : format === 'substitute-letters' ? 1.05 : 1.3;
   const size = Math.min(0.56, width / Math.max(...lines.map(line => line.length)));
-  return lines.map((line, i) => <text key={i} fontSize={cellSize * size}
+  return lines.map((line, i) => <text key={i} dominantBaseline="central" fontSize={cellSize * size}
     x={center.x} y={center.y + (i - (lines.length - 1) / 2) * cellSize * 0.36}>{line}</text>);
 }
 
@@ -85,7 +85,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         if (!center) continue;
         const text = entry?.values?.join(',') ?? '!';
         const size = cellSize * Math.min(0.5, 1.45 / text.length);
-        hints.push(<text key={id} x={center.x} y={center.y} fontSize={size}
+        hints.push(<text key={id} dominantBaseline="central" x={center.x} y={center.y} fontSize={size}
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
@@ -134,7 +134,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * size}>
           {isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
             const [dx, dy] = hintPosition(values.length, i);
-            return <text key={i} x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
+            return <text key={i} dominantBaseline="central" x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
           })}
         </g>);
         return;
@@ -324,7 +324,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     return <>
       {elements}
-      {hints.length > 0 && <g className="ring-hints" textAnchor="middle" dominantBaseline="central"
+      {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
     </>;
   }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, textColor]);

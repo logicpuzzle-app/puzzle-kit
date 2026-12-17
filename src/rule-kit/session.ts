@@ -1,3 +1,4 @@
+import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
@@ -165,7 +166,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   state.setCurrentSchemaId(null);
   if (plan.clusterSize) store.setState({ workspaceClusterSize: true });
   if (plan.outlines) store.setState({ workspaceOutlines: true });
-  if (plan.outside) store.setState({ workspaceOutside: 'outside-number-zero' });
+  if (plan.outside) store.setState({ workspaceOutside: plan.runCount ?? 'outside-number-zero' });
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
@@ -232,8 +233,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     }
     sample.outside?.forEach((value, slot) => {
       if (value === null) return;
-      const col = slot < sample.w;
-      if (!state.setOutsideClue(col ? 'col' : 'row', col ? slot : slot - 2 * sample.w - sample.h, String(value)))
+      const at = readOutsideSlot(sample.h, sample.w, slot);
+      if (!at || !state.setOutsideClue(sideAxis(at.side), at.index, String(value), at.side))
         throw Error('Invalid sample perimeter clue');
     });
     sample.cells.forEach((clue, slot) => {

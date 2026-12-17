@@ -67,7 +67,8 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const board = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' });
   const id = s.numberSelection && resolveSelection(s.numberSelection);
   const cell = id && board?.cells.get(id);
-  if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null : t('kakuro.selectCell')}</div>;
+  if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null :
+    t(format && s.workspaceOutside ? 'ruleDb.pickClue' : 'kakuro.selectCell')}</div>;
   const problem = s.puzzle.problem;
   const number = Object.values(problem.numbers).find(n => n.cellId === cell.id && n.position === 'center');
   const stored = ring ? storedRings(problem).get(cell.id) : undefined;

@@ -177,7 +177,8 @@ export interface ElementsSlice {
   removeWall: (id: string) => void;
   setClusterSize: (size: number) => boolean;
   setRingClue: (cellId: string, text: string) => boolean;
-  setOutsideClue: (axis: 'row' | 'col', index: number, text: string) => boolean;
+  setOutsideClue: (axis: 'row' | 'col', index: number, text: string,
+    side?: import('../../constraints/helpers/perimeter').PerimeterSide) => boolean;
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
   removeNumber: (id: string) => void;
@@ -332,7 +333,7 @@ export interface ConstraintSlice {
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
-  workspaceOutside?: 'outside-number-zero';
+  workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount;
   workspaceCellAnswers?: readonly string[];
   workspaceClusterSize?: boolean;
   // Current puzzle schema ID (null = no preset selected)

@@ -1,5 +1,5 @@
 import { isWritten } from '../constraints/helpers/writtenClues.js';
-import { ringRoomTool, writtenTool } from './ringPlan.js';
+import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
 import type { ToolSettings } from '../types';
@@ -65,6 +65,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === perimeterTool && plan?.runCount) return 'ruleDb.rim.' + plan.runCount;
   if (tool === writtenTool && isWritten(plan?.ring)) return 'ruleDb.written.' + plan.ring;
   if (tool === ringRoomTool && plan?.outlines) return 'ruleDb.outline';
   if (tool === ringRoomTool) return plan?.partition ? 'ruleDb.fixedRegions' : 'ruleDb.tool.region';

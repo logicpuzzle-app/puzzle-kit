@@ -1,6 +1,7 @@
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput } from '../../constraints/helpers/runValues';
+import { allowedSides, leadingSide, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
@@ -422,17 +423,19 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return true;
   },
 
-  setOutsideClue: (axis, index, text) => {
+  setOutsideClue: (axis, index, text, side = leadingSide(axis)) => {
     const state = get();
     const kind = outsideKind(state.currentSchemaId) ?? (state.currentSchemaId === null ? state.workspaceOutside : undefined);
     const { rows, cols, gridType } = state.grid;
-    if (!kind || gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+    if (!kind || !allowedSides(kind).includes(side) || sideAxis(side) !== axis ||
+        gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
         !Number.isInteger(index) || index < 0 || index >= (axis === 'row' ? rows : cols)) return false;
     const values = readRuns(text, kind, axis === 'row' ? cols : rows);
     if (!values && text.trim()) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
     const old = state.puzzle.problem[field];
-    const entries = Object.entries(old ?? {}).filter(([, clue]) => clue[axis] === index);
+    const entries = Object.entries(old ?? {}).filter(([, clue]) => clue?.[axis] === index &&
+      (clue.side === undefined ? leadingSide(axis) : clue.side) === side);
     if (entries.length > 1) return false;
     if (!values && !entries.length) return true;
     const updated = { ...old };
@@ -440,7 +443,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (key === undefined) {
       do { key = generateId(); } while (Object.hasOwn(updated, key));
     }
-    if (values) updated[key] = { [axis]: index, values };
+    if (values) updated[key] = { [axis]: index, values, ...(side !== leadingSide(axis) && { side }) };
     else delete updated[key];
     const action: PuzzleAction = { type: 'SET_OUTSIDE_CLUES', before: { [field]: old }, after: { [field]: updated } };
     set(current => applyActionToState(current, action));
