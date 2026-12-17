@@ -12,6 +12,10 @@ export const valueReadings = {
     mode: 'shade,grey', clue: 'paired-walls', ring: 'paired-walls', marks: 'surfaces',
     tools: ['ring-runs', backgroundTool, 'tapa:region'], background: 'wall-color', predicates: ['noSquare'],
   },
+  'weighted-values': {
+    mode: 'shade,num:1-8', clue: 'weighted-shades', ring: 'weighted-shades', marks: 'numbers',
+    tools: ['ring-runs'], background: undefined, predicates: ['connected', 'noSquare'],
+  },
   'black-or-white': {
     mode: 'shade,grey', clue: 'circle-counts', ring: 'circle-counts', marks: 'symbols',
     tools: ['ring-runs', backgroundTool], background: 'clue-color', predicates: ['connected', 'noSquare'],
