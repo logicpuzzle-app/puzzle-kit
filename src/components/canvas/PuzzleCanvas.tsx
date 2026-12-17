@@ -1,5 +1,6 @@
 import { useViewportZoom } from '../../hooks/useViewportZoom';
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
+import { GridTransferLayer } from './GridTransferLayer';
 import { FoldAxis } from './FoldAxis';
 import { WrappedEdges } from './WrappedEdges';
 import { OutsideClueLayer } from './OutsideClueLayer';
@@ -351,6 +352,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           <OutsideClueLayer />
           <WrappedEdges />
           <FoldAxis />
+          <GridTransferLayer />
 
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />
