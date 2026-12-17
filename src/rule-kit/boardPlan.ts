@@ -1,3 +1,4 @@
+import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
@@ -84,6 +85,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   pairMode?: PairMode;
   nodeMode?: NodeMode;
   lineReading?: LineReading;
+  valueReading?: ValueReading;
   cellOrder?: AdjacencyOrder;
   areaArrow: boolean;
   fixed: FixedClue[];
@@ -111,6 +113,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringPlan(tools, rules);
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
+    if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const sizes = isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??

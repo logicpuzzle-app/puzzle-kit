@@ -1,3 +1,4 @@
+import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
 import type { Guide } from '../constraints/helpers/cellGuides.js';
 import { arrowTool, glyphTool, isGlyphPlacement, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import { isPairMode, type PairMode } from '../types/boundaryClue.js';
@@ -86,6 +87,7 @@ export type LineReading = 'match-letters' | 'straight-segments' | 'wall-tour' | 
 
 type RingPlan = ExtraInput & {
   lineReading?: LineReading;
+  valueReading?: ValueReading;
   ring: RingFormat;
   clueOperator?: string;
   region: boolean;
@@ -139,6 +141,10 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  const values = rules.find(r => isValueReading(r.operator))?.operator;
+  if (isValueReading(values)) return valuePlan(tools, rules, values);
+  // A color-specific clue without its annotation cannot use ordinary shading.
+  if (rules.some(r => Object.values(valueReadings).some(v => r.operator === v.clue))) return;
   for (const rule of rules) {
     if (isHintGroup(rule.operator)) return groupPlan(tools, rules, rule.operator);
     if (isDirectionFormat(rule.operator)) return directedPlan(tools, rules, rule, rule.operator);
