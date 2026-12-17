@@ -1,4 +1,4 @@
-import { answerControls, clueLabel } from '../rule-kit/answerControls';
+import { answerControls, clueLabel, clueMeaning } from '../rule-kit/answerControls';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil, Play, SlidersHorizontal } from 'lucide-react';
@@ -59,6 +59,12 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   const engineId = !collection && engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
   const related = (refs: string[]) => !!active && refs.some(ref => active.refs.includes(ref));
   const toggle = (key: string, refs: string[]) => setActive(active?.key === key ? null : { key, refs });
+
+  // An element and its constraint can describe the same selected rule.
+  // Keep both references for highlighting, and show its label only once.
+  const selectedMembers = active ? memberLabels.filter((_, i) => active.refs.includes('/constraints/' + i)) : [];
+  const selectedElements = active ? doc?.elements.filter(e => active.refs.includes(e.ref) &&
+    !memberRefs.some(([member, element]) => element === e.ref && active.refs.includes(member))) : [];
 
   function lines(source: string, text: string[], refs: string[][] = []) {
     return <ol className="rule-lines" lang={lang}>
@@ -136,8 +142,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
     {branches}
     <RuleChangeSummary changes={row.changes} />
     {active && <div className="rule-selection">
-      <span>{[...new Set([...doc?.elements.filter(e => active.refs.includes(e.ref)).map(elementName) ?? [],
-        ...memberLabels.filter((_, i) => active.refs.includes('/constraints/' + i))])].join(' / ')}</span>
+      <span>{[...new Set([...selectedElements?.map(elementName) ?? [], ...selectedMembers])].join(' / ')}</span>
       <button type="button" onClick={() => setActive(null)}>{t('ruleDb.detail')}</button>
     </div>}
     <div className={doc && (schema || doc.id) ? 'rule-detail-columns' : 'rule-detail-single'}>
@@ -183,8 +188,12 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
-            return <button key={key} className={`rule-element${related(memberRefs[i]) ? ' is-linked' : ''}`}
-              data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, memberRefs[i])}>
+            const meaning = tool && clueMeaning(tool, row.board);
+            const refs = meaning ? [...memberRefs[i], ...cs.flatMap((c, j) =>
+              c.type === 'rule' && c.rule.type === meaning.type && c.rule.operator === meaning.operator
+                ? memberRefs[j] : [])] : memberRefs[i];
+            return <button key={key} className={`rule-element${related(refs) ? ' is-linked' : ''}`}
+              data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, refs)}>
               <span>{t(tool ? 'ruleDb.problem' : 'ruleDb.answer')}</span>
               <code>{label}</code>
               <span>{memberLabels[i]}</span>
