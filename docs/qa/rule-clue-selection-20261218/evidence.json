@@ -1,0 +1,272 @@
+{
+  "issue": 462,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-18",
+  "before": {
+    "commit": "a32833ed6e5b973e308caceb949f7b4554d8f1cb",
+    "route": "/rules/?rule=tapa-mathtapa",
+    "sha256": "17255e1c9c8170914ed779398bcf6f5fee3d8faab8ba8954769a8d505aee0dc7"
+  },
+  "after": {
+    "commit": "12d64e9c9528558d040ede34d2f57c78de03d1b5",
+    "route": "/rules/?rule=tapa-mathtapa",
+    "sha256": "55ea37457ea2efb8973579bc12ffaca0fa943e4fb32f66f96c3416e4826d52ff"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "lang": "ja",
+      "before": {
+        "width": 390,
+        "height": 855,
+        "lang": "ja",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            1,
+            1
+          ]
+        ],
+        "edit": "÷*63/2",
+        "value": "÷*63/2",
+        "invalid": "true",
+        "sha256": "e3bd12e90088a9d41876a1fd13deca1d145534f11026a048cd79613ea8eafa22"
+      },
+      "after": {
+        "width": 390,
+        "height": 855,
+        "lang": "ja",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            0,
+            4
+          ]
+        ],
+        "edit": "*6",
+        "value": "×6",
+        "invalid": "false",
+        "sha256": "cd6cf619308f267b58f4e67c2896a2d20b60b23c185522abb2ad08d7b48de368"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "lang": "en",
+      "before": {
+        "width": 390,
+        "height": 855,
+        "lang": "en",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            1,
+            1
+          ]
+        ],
+        "edit": "÷*63/2",
+        "value": "÷*63/2",
+        "invalid": "true",
+        "sha256": "3d897523435f1dc8e25111cc486e1137e81d3360df0337821c2cbc064360796d"
+      },
+      "after": {
+        "width": 390,
+        "height": 855,
+        "lang": "en",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            0,
+            4
+          ]
+        ],
+        "edit": "*6",
+        "value": "×6",
+        "invalid": "false",
+        "sha256": "191307394484f068ddc81a96155389e583fb85a4325e22b0c4b50ebf1c11680e"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 920,
+      "lang": "ja",
+      "before": {
+        "width": 1220,
+        "height": 920,
+        "lang": "ja",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            1,
+            1
+          ]
+        ],
+        "edit": "÷*63/2",
+        "value": "÷*63/2",
+        "invalid": "true",
+        "sha256": "17255e1c9c8170914ed779398bcf6f5fee3d8faab8ba8954769a8d505aee0dc7"
+      },
+      "after": {
+        "width": 1220,
+        "height": 920,
+        "lang": "ja",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            0,
+            4
+          ]
+        ],
+        "edit": "*6",
+        "value": "×6",
+        "invalid": "false",
+        "sha256": "55ea37457ea2efb8973579bc12ffaca0fa943e4fb32f66f96c3416e4826d52ff"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 920,
+      "lang": "en",
+      "before": {
+        "width": 1220,
+        "height": 920,
+        "lang": "en",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            1,
+            1
+          ]
+        ],
+        "edit": "÷*63/2",
+        "value": "÷*63/2",
+        "invalid": "true",
+        "sha256": "d90b54696daccc74eddc1d03eb9580d82d31bd446c6dc3907a23e08dc5c6758b"
+      },
+      "after": {
+        "width": 1220,
+        "height": 920,
+        "lang": "en",
+        "ranges": [
+          [
+            "÷3/2",
+            0,
+            4
+          ],
+          [
+            "÷3/2",
+            0,
+            4
+          ]
+        ],
+        "edit": "*6",
+        "value": "×6",
+        "invalid": "false",
+        "sha256": "f14cf9c110578383f392ede689e67e36ca3bfc4e2e55f81ca23162ce93d8d5bc"
+      }
+    }
+  ],
+  "entrySelection": {
+    "initial": [
+      887,
+      1
+    ],
+    "retry": [
+      8,
+      0
+    ],
+    "fixed": [
+      8,
+      0
+    ],
+    "failedRegression": true,
+    "versions": {
+      "before": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+      "after": "12d64e9c9528558d040ede34d2f57c78de03d1b5"
+    },
+    "before": "17255e1c9c8170914ed779398bcf6f5fee3d8faab8ba8954769a8d505aee0dc7",
+    "after": "55ea37457ea2efb8973579bc12ffaca0fa943e4fb32f66f96c3416e4826d52ff"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のスマートフォン画面",
+      "sha256": "e3bd12e90088a9d41876a1fd13deca1d145534f11026a048cd79613ea8eafa22",
+      "commit": "a32833ed6e5b973e308caceb949f7b4554d8f1cb",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のスマートフォン画面",
+      "sha256": "cd6cf619308f267b58f4e67c2896a2d20b60b23c185522abb2ad08d7b48de368",
+      "commit": "12d64e9c9528558d040ede34d2f57c78de03d1b5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "en-before.png",
+      "title": "変更前の英語画面",
+      "sha256": "d90b54696daccc74eddc1d03eb9580d82d31bd446c6dc3907a23e08dc5c6758b",
+      "commit": "a32833ed6e5b973e308caceb949f7b4554d8f1cb",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "en-after.png",
+      "title": "変更後の英語画面",
+      "sha256": "f14cf9c110578383f392ede689e67e36ca3bfc4e2e55f81ca23162ce93d8d5bc",
+      "commit": "12d64e9c9528558d040ede34d2f57c78de03d1b5",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}
