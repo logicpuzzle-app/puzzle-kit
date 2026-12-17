@@ -1,4 +1,4 @@
-import { validSheets } from '../../constraints/helpers/clueSheets';
+import { sheetModes, validSheets } from '../../constraints/helpers/clueSheets';
 import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
@@ -160,7 +160,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
         </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
         </p> : losesSheet ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
-          {t(state.workspaceSheets === 'shift-hints' ? 'ruleDb.losesDistance' : 'ruleDb.losesSheet')}
+          {state.workspaceSheets && t(sheetModes[state.workspaceSheets].resizeError)}
         </p> : listError ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t(listError.message, { ...listError })}
         </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
