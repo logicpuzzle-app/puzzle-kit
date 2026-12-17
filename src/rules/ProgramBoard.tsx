@@ -10,7 +10,7 @@ import { boundaryAppearance } from '../rule-kit/edgeClues';
 import { PerimeterTools } from './PerimeterTools';
 import { VertexTools } from './VertexTools';
 import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
@@ -212,6 +212,14 @@ function AnswerTools({ session }: Props) {
   const { choices } = session.controls;
   const current = useBoard(s => selectedAnswer(session, s.toolSettings));
   const [message, setMessage] = useState<Result>();
+  const panel = useRef<HTMLDivElement>(null);
+  // The verdict follows the buttons. Reveal it inside the tool pane,
+  // without scrolling the workspace or moving keyboard focus.
+  useLayoutEffect(() => {
+    const tools = panel.current;
+    if (tools && message && message !== 'checking' && tools.scrollHeight > tools.clientHeight)
+      tools.scrollTop = tools.scrollHeight;
+  }, [message]);
   const pending = useRef<AbortController | null>(null);
   const { hint } = current ?? choices[0];
   useEffect(() => {
@@ -242,7 +250,7 @@ function AnswerTools({ session }: Props) {
     }
   }
 
-  return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+  return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {choices.map(choice => choice.kind === 'number'
       ? <NumberInputPanel inline key={choice.label} />

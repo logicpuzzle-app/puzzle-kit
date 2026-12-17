@@ -1,0 +1,393 @@
+{
+  "issue": 398,
+  "viewport": {
+    "width": 568,
+    "height": 320
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "f9865c6fd2f53391e18672fd95d15c84f12e1b91",
+    "route": "/rules/?rule=tapa-blackhole",
+    "sha256": "f6360fcb44eca6f43bb43e8b5d259629a45721da6d4ccc7e1b580d4c5f29b398"
+  },
+  "after": {
+    "commit": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+    "route": "/rules/?rule=tapa-blackhole",
+    "sha256": "6abe3330eba51800a7f5589d9523c0ee3189406301b4d1382ed00cb06f54d4f3"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "compactTools": {
+    "sizes": [
+      [
+        320,
+        480
+      ],
+      [
+        320,
+        568
+      ],
+      [
+        360,
+        568
+      ],
+      [
+        390,
+        600
+      ],
+      [
+        393,
+        780
+      ],
+      [
+        412,
+        915
+      ],
+      [
+        600,
+        800
+      ],
+      [
+        768,
+        1024
+      ],
+      [
+        480,
+        320
+      ],
+      [
+        500,
+        350
+      ],
+      [
+        520,
+        320
+      ],
+      [
+        568,
+        375
+      ],
+      [
+        640,
+        320
+      ],
+      [
+        657,
+        384
+      ],
+      [
+        660,
+        375
+      ],
+      [
+        660,
+        540
+      ],
+      [
+        660,
+        541
+      ],
+      [
+        360,
+        640
+      ],
+      [
+        375,
+        667
+      ],
+      [
+        390,
+        700
+      ],
+      [
+        390,
+        701
+      ],
+      [
+        390,
+        750
+      ],
+      [
+        390,
+        844
+      ],
+      [
+        390,
+        855
+      ],
+      [
+        414,
+        896
+      ],
+      [
+        430,
+        932
+      ],
+      [
+        568,
+        320
+      ],
+      [
+        640,
+        360
+      ],
+      [
+        667,
+        375
+      ],
+      [
+        740,
+        360
+      ],
+      [
+        844,
+        390
+      ],
+      [
+        1220,
+        920
+      ]
+    ],
+    "controls": {
+      "before": {
+        "sha": "f9865c6fd2f53391e18672fd95d15c84f12e1b91",
+        "count": 1024,
+        "clipped": 105,
+        "empty": 88,
+        "narrow": 178,
+        "minimum": 16,
+        "unreachable": 0,
+        "checked": 4992,
+        "overflow": 0,
+        "shots": {
+          "blackhole-play-320x568": {
+            "room": 90,
+            "side": 38,
+            "sha256": "f6a8dbf23e9a68db5cca943824faff1d025f6840c71937b704028147c8dc3dd0"
+          },
+          "blackhole-play-568x320": {
+            "room": 0,
+            "side": 160,
+            "sha256": "f6360fcb44eca6f43bb43e8b5d259629a45721da6d4ccc7e1b580d4c5f29b398"
+          },
+          "blackhole-edit-320x568": {
+            "room": 52,
+            "side": 42,
+            "sha256": "f6978692acea79bd56b1024cfd5c462704ee56bea51585dfc8fe6fc11ea57c71"
+          },
+          "blackhole-edit-568x320": {
+            "room": 0,
+            "side": 160,
+            "sha256": "429ac3f8532ba1e7279900324ebfcbfe0eb5e22aa30b5d932ffdf7e649829659"
+          }
+        }
+      },
+      "after": {
+        "sha": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+        "count": 1024,
+        "clipped": 0,
+        "empty": 0,
+        "narrow": 0,
+        "minimum": 72,
+        "unreachable": 0,
+        "checked": 4992,
+        "overflow": 0,
+        "shots": {
+          "blackhole-play-320x568": {
+            "room": 184,
+            "side": 148,
+            "sha256": "ff3ca4727b8724f119d27c0ee3e85cdbccff9eb6e556165a376a0b994d275911"
+          },
+          "blackhole-play-568x320": {
+            "room": 178,
+            "side": 109,
+            "sha256": "6abe3330eba51800a7f5589d9523c0ee3189406301b4d1382ed00cb06f54d4f3"
+          },
+          "blackhole-edit-320x568": {
+            "room": 160,
+            "side": 128,
+            "sha256": "fa8a7cdde76affd74f715d7b4ad1808e546351bab98c645e7248ba48ff8b44d6"
+          },
+          "blackhole-edit-568x320": {
+            "room": 168,
+            "side": 101,
+            "sha256": "512f13aa4e8a363e84b64f0953e545abf7b6aa6fbf12010f56f9338026b7b760"
+          }
+        }
+      }
+    },
+    "solve": {
+      "before": {
+        "sha": "f9865c6fd2f53391e18672fd95d15c84f12e1b91",
+        "count": 256,
+        "clipped": 64,
+        "empty": 54,
+        "narrow": 60,
+        "minimum": 16,
+        "unreachable": 0,
+        "checked": 0,
+        "overflow": 0,
+        "shots": {
+          "blackhole-edit-568x320": {
+            "room": 0,
+            "side": 160,
+            "sha256": "11e846787b5ad7bbcfe7b0044b7f8365ec7141568831cebc483315185206c759"
+          }
+        }
+      },
+      "after": {
+        "sha": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+        "count": 256,
+        "clipped": 0,
+        "empty": 0,
+        "narrow": 0,
+        "minimum": 72,
+        "unreachable": 0,
+        "checked": 184,
+        "overflow": 0,
+        "shots": {
+          "blackhole-edit-568x320": {
+            "room": 168,
+            "side": 101,
+            "sha256": "cd0c784f56c0fca825f0432f33f41a4aee4d969accefee777a994b0777ffea74"
+          }
+        }
+      }
+    },
+    "candidate": {
+      "before": {
+        "sha": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+        "count": 512,
+        "clipped": 26,
+        "empty": 20,
+        "narrow": 71,
+        "minimum": 24,
+        "unreachable": 0,
+        "checked": 1792,
+        "overflow": 0,
+        "shots": {
+          "islands-play-568x320": {
+            "room": 37,
+            "side": 31,
+            "sha256": "e4358d11a007837628c6b1e9c09109ccd909a42474e7f84c27e1e7c1174d3cb5"
+          },
+          "islands-edit-568x320": {
+            "room": 0,
+            "side": 235,
+            "sha256": "48c637d22ef13a853afb3f42761e6562308331a0c25411545d1e1823b60ffcb8"
+          }
+        }
+      },
+      "after": {
+        "sha": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+        "count": 512,
+        "clipped": 0,
+        "empty": 0,
+        "narrow": 0,
+        "minimum": 77,
+        "unreachable": 0,
+        "checked": 1792,
+        "overflow": 0,
+        "shots": {
+          "islands-play-568x320": {
+            "room": 178,
+            "side": 117,
+            "sha256": "f9c53a67f6ff5ff616f2116738df1903ce0ea61ca183467772d048fb79d0837a"
+          },
+          "islands-edit-568x320": {
+            "room": 168,
+            "side": 108,
+            "sha256": "92fd9f005f41fd5e63a7286b18cf8531e771cb520c3b254c76646a7840d6d497"
+          }
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "file": "portrait-before.png",
+      "title": "修正前の縦画面で４列が38pxに縮んだ例",
+      "sha256": "f6a8dbf23e9a68db5cca943824faff1d025f6840c71937b704028147c8dc3dd0",
+      "commit": "f9865c6fd2f53391e18672fd95d15c84f12e1b91",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      }
+    },
+    {
+      "file": "portrait-after.png",
+      "title": "修正後の縦画面で同じ４列を表示",
+      "sha256": "ff3ca4727b8724f119d27c0ee3e85cdbccff9eb6e556165a376a0b994d275911",
+      "commit": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      }
+    },
+    {
+      "file": "solver-before.png",
+      "title": "解析時に盤面と終了ボタンが隠れていた例",
+      "sha256": "11e846787b5ad7bbcfe7b0044b7f8365ec7141568831cebc483315185206c759",
+      "commit": "f9865c6fd2f53391e18672fd95d15c84f12e1b91",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      }
+    },
+    {
+      "file": "solver-after.png",
+      "title": "解析結果と盤面を一緒に見ながら終了できる例",
+      "sha256": "cd0c784f56c0fca825f0432f33f41a4aee4d969accefee777a994b0777ffea74",
+      "commit": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      }
+    },
+    {
+      "file": "islands-candidate.png",
+      "title": "本番候補のPR #329で Tapa Islands を作問する画面",
+      "sha256": "48c637d22ef13a853afb3f42761e6562308331a0c25411545d1e1823b60ffcb8",
+      "commit": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      }
+    },
+    {
+      "file": "islands-after.png",
+      "title": "今回の作業版で同じ Tapa Islands を作問する画面",
+      "sha256": "92fd9f005f41fd5e63a7286b18cf8531e771cb520c3b254c76646a7840d6d497",
+      "commit": "ab1bab887fb7d3c8bfda7f6d0a6ed066ec2c9f84",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      }
+    }
+  ]
+}

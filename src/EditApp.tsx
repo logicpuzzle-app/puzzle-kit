@@ -81,7 +81,13 @@ const IconButton: React.FC<IconButtonProps> = ({ title, onClick, disabled, child
   </button>
 );
 
-function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; drawingTools?: React.ReactNode } = {}) {
+interface EditAppProps {
+  temporary?: boolean;
+  drawingTools?: React.ReactNode;
+  compactSolver?: boolean;
+}
+
+function EditApp({ temporary = false, drawingTools, compactSolver = false }: EditAppProps = {}) {
   const { t, i18n } = useTranslation();
   const {
     addSymbol,
@@ -372,6 +378,12 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
     undo,
   ]);
 
+  const solverPanel = isSolving || isSolverMode || solverStatus ? (
+    <div className="rounded-sm border border-office-border bg-white px-3 py-2">
+      <SolverPanel />
+    </div>
+  ) : null;
+
   return (
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
       {!temporary && <LocalPuzzleSession />}
@@ -556,11 +568,7 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
               )
             )}
           </div>
-          {(isSolving || isSolverMode || solverStatus) && (
-            <div className="rounded-sm border border-office-border bg-white px-3 py-2">
-              <SolverPanel />
-            </div>
-          )}
+          {!compactSolver && solverPanel}
       </header>
 
         <div ref={canvasWrapperRef} className="flex-1 min-h-0 flex flex-col">
@@ -568,7 +576,9 @@ function EditApp({ temporary = false, drawingTools }: { temporary?: boolean; dra
         </div>
 
         <footer className="border-t border-office-border bg-white px-3 py-2">
-          {drawingTools ?? (activeModes.length > 0 ? (
+          {compactSolver && solverPanel ? (
+            <div className="rule-solver-tools">{solverPanel}{drawingTools}</div>
+          ) : drawingTools ?? (activeModes.length > 0 ? (
             <div className="flex flex-col gap-2">
               <ToolModeSelector
                 modes={activeModes as InputMode[]}
