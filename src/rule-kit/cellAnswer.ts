@@ -28,7 +28,7 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls }: { whiteSites?: readonly boolean[]; walls: boolean }) {
+  { whiteSites, walls, lineDigits }: { whiteSites?: readonly boolean[]; walls: boolean; lineDigits?: number }) {
   const values = new Map<string, number | null>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number | null) {
     if (layer !== 'answer' || !board.cells.has(cellId) || values.has(cellId)) throw Error('Invalid answer cell');
@@ -41,8 +41,9 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
     } else if (marks === 'surfaces') {
       for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
     } else if (marks === 'numbers') {
+      const range = { ...wallDigits, max: lineDigits ?? wallDigits.max };
       for (const entry of Object.values(answer.numbers)) {
-        if (entry.position !== 'center' || !inDomain(wallDigits, entry.value)) throw Error('Invalid wall digit');
+        if (entry.position !== 'center' || !inDomain(range, entry.value)) throw Error('Invalid wall digit');
         set(entry, entry.value === '?' ? null : Number(entry.value));
       }
     } else throw Error('Expected wall marks');

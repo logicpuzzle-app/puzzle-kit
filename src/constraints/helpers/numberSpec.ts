@@ -3,7 +3,7 @@
 export interface NumberSpec {
   min: number;
   max?: number;
-  limit?: 'roomSize' | 'longSide';
+  limit?: 'roomSize' | 'longSide' | 'lineDigits';
   marks: readonly string[];
 }
 export interface NumberDomain extends NumberSpec { max: number }

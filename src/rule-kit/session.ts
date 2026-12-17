@@ -182,7 +182,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.valueReading) {
     const { cells } = answerInputs(plan);
     if (cells === 'surfaces') store.setState({ workspaceWallColors: true });
-    if (cells === 'numbers') store.setState({ workspaceNumbers: { answer: wallDigits } });
+    if (cells === 'numbers') {
+      const answer = plan.count === 'lineDigits'
+        ? { min: wallDigits.min, marks: wallDigits.marks, limit: plan.count } : wallDigits;
+      store.setState({ workspaceNumbers: { answer } });
+    }
   }
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });

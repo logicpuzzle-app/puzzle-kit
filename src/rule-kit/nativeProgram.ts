@@ -234,7 +234,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const bridges = tools.has('bridge-count');
   function result(data: unknown) {
     return restoreSolution({
-      outputs, plan, cells: puzzle.cells, keys, black, limits, background: puzzle.background,
+      outputs, plan, cells: puzzle.cells, keys, black, limits, background: puzzle.background, lineDigits: puzzle.lineDigits,
       lamps, bridges,
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
     }, data);

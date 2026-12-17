@@ -16,6 +16,7 @@ interface Projection {
   plan?: ProgramBoardPlan;
   cells: CellSample['cells'];
   background?: CellSample['background'];
+  lineDigits?: number;
   keys: readonly string[];
   black: ReadonlySet<string>;
   limits?: readonly number[];
@@ -86,7 +87,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const marks = board.plan && answerInputs(board.plan).cells;
   const symbols = marks === 'symbols';
   const walls = board.plan?.valueReading && readWalls(layers, board.cells,
-    marks === 'numbers' ? wallDigits.max : wallColors.length - 1);
+    marks === 'numbers' ? board.lineDigits ?? wallDigits.max : wallColors.length - 1);
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
     if (walls && layer === 'value') continue;

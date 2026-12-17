@@ -36,7 +36,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   if (!cells) return { ...request, op, state: lines };
   const whiteSites = fixesWhiteCell(plan.background) ? request.puzzle.background : undefined;
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
-    whiteSites, walls: !!plan.valueReading,
+    whiteSites, walls: !!plan.valueReading, lineDigits: request.puzzle.lineDigits,
   });
   return { ...request, op, state: { ...lines, ...values } };
 }
