@@ -4,6 +4,7 @@ for (const [id, tool, label, operator] of [
   ['colors', 'ring-runs', 'Wall lengths by color', 'paired-walls'],
   ['colors', 'tapa:grey', 'Gray background for the gray wall', 'paired-walls'],
   ['colors', 'tapa:region', 'Circled lengths of the gray wall', 'paired-walls'],
+  ['filler', 'ring-runs', 'Runs of matching digits', 'weighted-shades'],
   ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
   ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
   ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],
