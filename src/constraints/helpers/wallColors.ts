@@ -2,6 +2,14 @@
  * never an extra wall color. Keep its spelling compatible with saved games. */
 export const wallColors = ['#cfcfcf', '#000000', '#999999'] as const;
 
+export const wallCircles = ['cross', 'circle-filled', 'circle'] as const;
+
+export function circleValue({ pointType, symbolType }: { pointType?: string; symbolType: string }) {
+  const value = wallCircles.findIndex(shape => shape === symbolType);
+  if (pointType !== 'cell' || value < 0) throw Error('Invalid wall circle');
+  return value;
+}
+
 export function wallValue({ displayMode, color }: { displayMode?: string; color: string }) {
   if (displayMode === 'dot') return 0;
   if (displayMode !== undefined && displayMode !== 'fill') throw Error('Invalid wall mark');

@@ -1,4 +1,4 @@
-import { wallColors } from '../constraints/helpers/wallColors';
+import { wallCircles, wallColors } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
@@ -69,7 +69,7 @@ function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['ce
         (color && cells[slot] !== null)) throw new InvalidSolution('Inconsistent wall color');
     // When several solutions exist, the worker can agree on shading
     // without agreeing on a color. Do not invent the missing fact.
-    if (painted === 1) return wallColors[color];
+    if (painted === 1) return color;
   });
 }
 
@@ -104,10 +104,16 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         const id = generateId('n');
         answer.numbers[id] = { id, cellId, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
       } else if (walls) {
-        const color = walls[i];
-        if (!color) continue;
-        const id = generateId('s');
-        answer.surfaces[id] = { id, cellId, color, displayMode: 'fill', layer: 'answer' };
+        const variant = walls[i];
+        if (!variant) continue;
+        if (symbols) {
+          const id = generateId('y');
+          answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: wallCircles[variant],
+            size: 'large', rotation: 0, layer: 'answer', color: '#000000' };
+        } else {
+          const id = generateId('s');
+          answer.surfaces[id] = { id, cellId, color: wallColors[variant], displayMode: 'fill', layer: 'answer' };
+        }
       } else if (symbols || board.lamps) {
         if (symbols && fixedShade(clue) === 1) continue;
         const id = generateId('y');

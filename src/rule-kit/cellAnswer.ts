@@ -1,4 +1,4 @@
-import { wallValue } from '../constraints/helpers/wallColors';
+import { circleValue, wallValue } from '../constraints/helpers/wallColors';
 import { isBlackSurface, type Lattice } from '../constraints/helpers/lattice';
 import type { PuzzleElements } from '../types';
 import { starSymbols, type CellMarks } from './answerPlan';
@@ -35,8 +35,11 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   }
 
   if (walls) {
-    if (marks !== 'surfaces') throw Error('Expected colored walls');
-    for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
+    if (marks === 'symbols') {
+      for (const entry of Object.values(answer.symbols)) set(entry, circleValue(entry));
+    } else if (marks === 'surfaces') {
+      for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
+    } else throw Error('Expected wall marks');
     // A single mark has two fields in the solver protocol. Leave both
     // unresolved for unpainted cells during a progress check.
     const value = board.rows.flat().map((id, slot) => {

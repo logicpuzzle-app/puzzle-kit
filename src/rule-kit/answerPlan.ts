@@ -1,3 +1,4 @@
+import { valueReadings, type ValueReading } from './valueReadings.js';
 import { sampleRooms } from './rooms.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
 import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -19,7 +20,8 @@ type AnswerInputs =
 
 /** Both the palette and the checker must use the same fields. Stars and ink
  * share a worker output, but have different board marks. */
-export function answerInputs(plan: AnswerPlan): AnswerInputs {
+export function answerInputs(plan: AnswerPlan & { valueReading?: ValueReading }): AnswerInputs {
+  if (plan.valueReading) return { cells: valueReadings[plan.valueReading].marks };
   if (plan.answer !== 'path') return { cells: cellMarks[plan.answer] };
   return plan.shade ? { path: plan.path, cells: cellMarks.shade } : { path: plan.path };
 }
