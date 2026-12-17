@@ -1,12 +1,13 @@
-import { guideSizes, readGuideItems } from '../constraints/helpers/cellGuides.js';
+import { validCount } from '../constraints/helpers/boardCounts.js';
+import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
-import { placeCellHints, readCellHint, symbolSet, type CellHint } from '../constraints/helpers/cellHints';
+import { placeCellHints, readCellHint, type CellHint } from '../constraints/helpers/cellHints';
 import { readBackground } from './background';
 import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
-import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
+import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { sampleBorders, sampleOutlines, sampleRooms } from './rooms';
 import { boardPlan, type CellSample, type ProgramBoardPlan } from './boardPlan';
@@ -15,8 +16,9 @@ import type { ProgramProblem } from './nativeProgram';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
+const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'guide' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'ring' | 'guide' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
@@ -54,13 +56,12 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const layout = written ?? nodeLayout(board.nodeMode);
-  const squareSides = board.guide ? guideSizes : layout?.sizes ?? (board.symbolReading && symbolSet(board.symbolReading).sizes);
   const optional = board.ring === 'optional-runs';
-  const extra = board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
-      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides }, h, w) ||
+      typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
       (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
@@ -90,6 +91,13 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.count === 'wallEndpoints') {
+    const [item] = items;
+    if (items.length !== 1 || !item || Object.keys(item).length !== 4 || item.k !== 'label' ||
+        !empty(item.c) || !validCount(board.count, item.v, h * w) || item.t !== endpointLabel(item.v).t)
+      throw Error('Invalid endpoint count');
+    return { h, w, cells, [board.count]: item.v };
   }
   if (board.guide) return { h, w, cells, guides: readGuideItems(board.guide, h, w, items) };
   if (board.nodeMode) return { h, w, cells, vertexClues: sampleNodes(h, w, items, board.nodeMode) };
@@ -188,6 +196,8 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
   }
+  if (plan.count === 'wallEndpoints' && plan.sample.wallEndpoints !== undefined)
+    return { ...wire, items: [endpointLabel(plan.sample.wallEndpoints)] };
   if (plan.guide && plan.sample.guides) {
     const kind = plan.guide;
     return { ...wire, items: plan.sample.guides.map(c => ({ k: kind, c, v: 0 })) };

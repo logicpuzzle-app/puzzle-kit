@@ -1,3 +1,4 @@
+import { boardCounts, type BoardCount } from '../constraints/helpers/boardCounts';
 import { CellSymbolTools } from './CellSymbolTools';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
@@ -47,16 +48,19 @@ function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
   else state.setTool('surface-fill', 'surface');
 }
 
-function GroupQuota({ session }: Props) {
+function CountControl({ session, field }: Props & { field: BoardCount }) {
   const { t } = useTranslation();
   const useBoard = session.store;
-  const quota = useBoard(s => s.puzzle.problem.ruleParameters?.clusterSize ?? 1);
+  const spec = boardCounts[field];
+  const value = useBoard(s => s.puzzle.problem.ruleParameters?.[field] ?? spec.initial);
+  const max = useBoard(s => spec.max(s.grid.rows * s.grid.cols));
   const editing = useBoard(s => s.activeLayer === 'problem');
-  if (!editing) return <span>{t('ruleDb.starQuota', { count: quota })}</span>;
-  return <label className="inline-flex items-center gap-1">{t('ruleDb.starSize')}
-    <select className="input-office" aria-label={t('ruleDb.starSize')} value={quota}
-      onChange={e => useBoard.getState().setClusterSize(Number(e.target.value))}>
-      {Array.from({ length: 144 }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+  if (!editing) return <span>{t(spec.summary, { count: value })}</span>;
+  return <label className="inline-flex items-center gap-1">{t(spec.input)}
+    <select className="input-office" aria-label={t(spec.input)} value={value}
+      onChange={e => useBoard.getState().setRuleCount(field, Number(e.target.value))}>
+      {Array.from({ length: max - spec.min + 1 }, (_, i) =>
+        <option key={i} value={i + spec.min}>{i + spec.min}</option>)}
     </select>
   </label>;
 }
@@ -173,7 +177,7 @@ function ClueTools({ session }: Props) {
     </button>)}
     {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
-    {plan.clusterSize && <GroupQuota session={session} />}
+    {plan.count && <CountControl session={session} field={plan.count} />}
     {plan.outside && <PerimeterTools session={session} />}
     {number && plan.ring && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
@@ -233,7 +237,7 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
-    {session.plan.clusterSize && <GroupQuota session={session} />}
+    {session.plan.count && <CountControl session={session} field={session.plan.count} />}
     {choices.map(choice => choice.kind === 'number'
       ? <NumberInputPanel inline key={choice.kind} />
       : <button type="button" key={choice.kind} className="btn-office"

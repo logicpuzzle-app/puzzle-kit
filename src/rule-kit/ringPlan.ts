@@ -35,12 +35,13 @@ const nodeReadings = {
 export type NodeMode = keyof typeof nodeReadings;
 export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
 
-type ExtraInput = PerimeterPlan & { guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
+type ExtraInput = PerimeterPlan & { count?: 'wallEndpoints'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
 type ReadInput = (operator: unknown) => ExtraInput | undefined;
 
 // An installed placement describes both the meaning of marks and the
 // palette that can draw them. Use the same registry in nativeShape.
 const extraInputs = new Map<string, ReadInput>([
+  ['tapa:label', op => op === 'wall-endpoints' ? { count: 'wallEndpoints' } : undefined],
   ['tapa:thermo', op => op === 'prefix-filled' ? { guide: 'thermo' } : undefined],
   ['tapa:path', op => op === 'reflected-paths' ? { guide: 'path' } : undefined],
   [pairTool, op => isPairMode(op) ? { pairMode: op } : undefined],

@@ -619,7 +619,7 @@ export interface TapaClue {
 // Puzzle state
 export interface PuzzleElements {
   /** Puzzle-wide scalar clues. They contain no element references. */
-  ruleParameters?: { clusterSize?: number };
+  ruleParameters?: import('../constraints/helpers/boardCounts.js').RuleParameters;
   /** Visual dual-grid shading, separate from cell-based rule inputs. */
   vertexSurfaces?: Record<string, VertexSurfaceElement>;
   surfaces: Record<string, SurfaceElement>;
