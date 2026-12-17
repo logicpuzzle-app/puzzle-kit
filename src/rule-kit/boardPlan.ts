@@ -1,6 +1,7 @@
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
+import { requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import type { CircleReading } from '../constraints/helpers/circleHints.js';
 import { acceptsBackground, grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
@@ -210,6 +211,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   for (const field of countKeys(plan.count)) {
     const n = readCount(field, (input as RuleParameters)[field], h * w);
     if (n === undefined) return;
+    if (field === 'lineLetters' && cells.some(c => typeof c === 'string' && requiredLetters(c) > n)) return;
     sample[field] = n;
   }
   const shared = h * (w-1) + (h-1) * w;
