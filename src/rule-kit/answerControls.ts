@@ -1,4 +1,4 @@
-import { wallColors } from '../constraints/helpers/wallColors.js';
+import { wallCircles, wallColors } from '../constraints/helpers/wallColors.js';
 import { arrowTool, glyphTool, symbolSet } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues.js';
@@ -55,6 +55,16 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (plan.valueReading && cells === 'symbols') {
+    const hint = 'ruleDb.blankCircle';
+    const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolSize: 'large', symbolRotation: 0 };
+    const settings = (value: number) => ({ ...common, overrideSymbolType: wallCircles[value] });
+    return { choices: [
+      { action: 'cellValue', kind: 'circle', label: 'ruleDb.darkCircle', hint, settings: settings(1) },
+      { action: 'cellValue', kind: 'circle', label: 'ruleDb.lightCircle', hint, settings: settings(2) },
+      { action: 'shade', kind: 'cross', label: 'ruleDb.noCircle', hint, settings: { ...settings(0), symbolSize: 'medium' } },
+    ] };
+  }
   if (plan.valueReading) {
     const [white, black, gray] = wallColors;
     const settings = { surfaceTarget: 'cell', secondaryColor: white } as const;
@@ -86,7 +96,7 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count', 'one-of-two-colors',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second
@@ -97,6 +107,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
   }
+  if (tool === backgroundTool && plan?.ring === 'circle-counts')
+    return { label: 'ruleDb.countBlackCircles', type: 'readClue', operator: plan.clueOperator };
   if (plan?.symbolReading === 'toward-star' && (tool === arrowTool || tool === glyphTool))
     return { label: tool === arrowTool ? 'ruleDb.firstSteps' : 'ruleDb.draw.star', type: 'placement', operator: plan.symbolReading };
   if (tool === ringRoomTool && plan?.background === 'enclosed')

@@ -1,4 +1,4 @@
-import { wallColors } from '../../constraints/helpers/wallColors';
+import { wallCircles, wallColors } from '../../constraints/helpers/wallColors';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
  * SolverLayer - Displays solver results as an overlay
@@ -40,7 +40,7 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors } = useCanvasRenderState();
+  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing } = useCanvasRenderState();
 
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
@@ -114,17 +114,19 @@ export const SolverLayer: React.FC = () => {
       const center = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.position;
       if (!center) return;
 
-      const sizeMultiplier =
-        resolveSymbolSize(symbol.size);
+      const sizeMultiplier = resolveSymbolSize(symbol.size);
+      const circle = workspaceRing === 'circle-counts' && symbol.pointType === 'cell'
+        ? symbol.symbolType === wallCircles[1] ? 'black' : symbol.symbolType === wallCircles[2] ? 'white' : undefined
+        : undefined;
 
       elements.push(
-        <g key={symbol.id}>
+        <g key={symbol.id} data-wall-circle={circle}>
           {renderSymbol(symbol.symbolType, {
             x: center.x,
             y: center.y,
             size: cellSize * sizeMultiplier,
-            color: lineColor,
-            fillColor: symbol.fillColor,
+            color: circle ? symbol.color : lineColor,
+            fillColor: circle === 'white' ? '#ffffff' : symbol.fillColor,
             rotation: symbol.rotation,
             directions: symbol.directions,
             directionAngles: symbol.directionAngles,
@@ -134,7 +136,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor]);
+  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing]);
 
   // Render numbers
   const numbers = useMemo(() => {
