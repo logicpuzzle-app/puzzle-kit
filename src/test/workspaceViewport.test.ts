@@ -27,6 +27,19 @@ it('preserves a manual pan or zoom about the viewport center as controls move in
   }
 });
 
+it('keeps the full available scale to the left of a corner toolbar on short screens', () => {
+  const space = { width: 268, height: 113 }, controls = { left: 140, top: 65 };
+  const short = boardFrame(space, { width: 200, height: 200 }, controls)!;
+  expect(short.fit.zoom).toBeCloseTo(113 / 200);
+  expect(short.fit.panY).toBeCloseTo(0);
+  expect(short.fit.panX).toBeCloseTo(23);
+  expect(short.fit.panX + short.fit.zoom * 200).toBeLessThan(controls.left);
+  const wide = boardFrame(space, { width: 360, height: 180 }, controls)!;
+  expect(wide.fit.panY + wide.fit.zoom * 180).toBeLessThan(controls.top);
+  const manual = { zoom: 1.5, panX: -9, panY: 2 };
+  expect(viewAfterResize(viewAfterResize(manual, wide, short), short, wide)).toEqual(manual);
+});
+
 it('ignores hidden or incomplete geometry and fits a new board even after manual zoom', () => {
   for (const width of [0, -1, NaN, Infinity]) {
     expect(boardFrame({ ...box, width }, board)).toBeUndefined();

@@ -16,7 +16,12 @@ export function boardFrame(space: Size, board: Size, controls?: { left: number; 
   const gap = 4;
   if (controls && controls.top > gap && width - next.panX > controls.left - gap &&
       height - next.panY > controls.top - gap) {
-    next = fit({ width, height: controls.top - gap }, board);
+    // When the full scale fits beside the toolbar, move only as far
+    // left as necessary. A short viewport may have very little space
+    // above the toolbar even though it has room on the left.
+    const beside = controls.left - gap - board.width * next.zoom;
+    next = beside >= 0 ? { ...next, panX: beside } :
+      fit({ width, height: controls.top - gap }, board);
   }
   return { width, height, fit: next };
 }
