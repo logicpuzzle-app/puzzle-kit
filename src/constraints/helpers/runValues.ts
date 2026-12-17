@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'line-digits' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -71,6 +71,17 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (format === 'perimeter-only') return null;
+  if (format === 'line-digits') {
+    // A sum is one integer, including multi-digit totals. The operator
+    // allows at most five per cell. A smaller chosen range is checked
+    // with the puzzle so authors can edit the range and clues separately.
+    const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
+    if (parts.length === 1 && parts[0] === '0') return [0];
+    if (parts.length > 4 || !parts.every(p => /^[1-9][0-9]?$/.test(p))) return null;
+    const sums = parts.map(Number);
+    const gaps = sums.length > 1 ? sums.length : 0;
+    return sums.reduce((total, sum) => total + Math.ceil(sum / 5), gaps) <= 8 ? sums : null;
+  }
   if (format === 'weighted-shades') {
     // Each group of d copies uses d slots. Unequal groups can touch.
     // After alternating the most common digit with every other group,
