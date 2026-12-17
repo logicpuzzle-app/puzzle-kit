@@ -1,3 +1,4 @@
+import { wallColors } from '../../constraints/helpers/wallColors';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
  * SolverLayer - Displays solver results as an overlay
@@ -39,7 +40,7 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology } = useCanvasRenderState();
+  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors } = useCanvasRenderState();
 
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
@@ -56,6 +57,12 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      // The usual translucent highlight would erase the distinction
+      // between two answer values, or blend them with a previous answer.
+      const wall = workspaceWallColors && (surface.color === wallColors[1] ? 'black' :
+        surface.color === wallColors[2] ? 'gray' : undefined);
+      const paint = wall ? { fill: surface.color, fillOpacity: 1, 'data-wall-color': wall } :
+        { fill: surfaceColor, fillOpacity: surfaceOpacity };
       // In topology mode, use cell center and polygon
       if (activeTopology) {
         const cell = activeTopology.cells.get(surface.cellId);
@@ -64,7 +71,7 @@ export const SolverLayer: React.FC = () => {
           const { x, y } = activeTopology.vertices.get(id)!.position;
           return `${x},${y}`;
         }).join(' ');
-        elements.push(<polygon key={surface.id} points={points} fill={surfaceColor} fillOpacity={surfaceOpacity} stroke="none" />);
+        elements.push(<polygon key={surface.id} points={points} {...paint} stroke="none" />);
         return;
       }
 
@@ -82,15 +89,14 @@ export const SolverLayer: React.FC = () => {
           y={y}
           width={cellSize}
           height={cellSize}
-          fill={surfaceColor}
-          fillOpacity={surfaceOpacity}
+          {...paint}
           stroke="none"
         />
       );
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
@@ -245,7 +251,7 @@ export const SolverLayer: React.FC = () => {
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 
   return (
-    <g className="solver-layer" opacity={0.9}>
+    <g className="solver-layer" opacity={workspaceWallColors ? 1 : 0.9}>
       {surfaces}
       {lines}
       {symbols}
