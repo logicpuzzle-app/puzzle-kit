@@ -119,7 +119,12 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     return { h, w, cells };
   }
   if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
-  if (board.background) return { h, w, cells, background: readBackground(items, h * w) };
+  if (board.background) {
+    const background = readBackground(items, h * w);
+    if (board.background === 'clue-color' && background.some((on, slot) => on && cells[slot] === null))
+      throw Error('Missing number for a colored clue');
+    return { h, w, cells, background };
+  }
   const rim = perimeterReading(board);
   if (rim) {
     const symbolic = !!board.outsideSymbol;
@@ -237,7 +242,8 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   if (plan.sample.background) {
     if (plan.background === 'enclosed') return { ...wire, ...printedClues(plan.sample.background, clues) };
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
-    const items = c.length ? [{ k: 'grey', c, v: 0 }] : [];
+    const items = plan.background === 'clue-color' ? c.map(slot => ({ k: 'grey', c: [slot], v: 0 })) :
+      c.length ? [{ k: 'grey', c, v: 0 }] : [];
     return { ...wire, items };
   }
   if (perimeterReading(plan) && plan.sample.outside) {

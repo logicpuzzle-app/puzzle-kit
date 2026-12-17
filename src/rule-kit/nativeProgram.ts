@@ -190,6 +190,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
+  if (plan?.background === 'clue-color' && [...sites].some(id => !marks.has(id)))
+    throw Error('Missing number for a colored clue');
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   if (plan?.count) puzzle[plan.count] = problem.ruleParameters?.[plan.count] ?? boardCounts[plan.count].initial;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
