@@ -21,7 +21,7 @@ import { isKakuroClueInput } from '../../../utils/kakuro';
  *   - cells >= 3000: 4 digits
  */
 
-import { Delete, Eraser } from 'lucide-react';
+import { Circle, Delete, Eraser, Square } from 'lucide-react';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
@@ -76,6 +76,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     grid,
     currentSchemaId,
     workspaceNumbers,
+    workspaceRing,
     topology,
     useTopology,
     currentInputMode,
@@ -356,10 +357,17 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
 
   // The two layouts share selection resolution, editing and history. A rule
   // board supplies its own special keys, such as ? and 1+, next to the pad.
+  const wall = editableLayer === 'answer' && workspaceRing === 'weighted-shades';
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex" role="group" aria-label={t('tool.number')}>
-    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(digit =>
+    {(wall ? [1, 2, 3, 4, 5, 6, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+    {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8" title={t(label)}
+        aria-label={t(label)} disabled={isDisabled || !domain?.marks.includes(value)}
+        onClick={() => updateNumberValue(value)}>
+        {value === '?' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
+      </button>)}
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
       aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}

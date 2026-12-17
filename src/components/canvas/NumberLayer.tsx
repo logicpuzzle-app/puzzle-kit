@@ -1,3 +1,4 @@
+import { WallDigit } from './WallDigit';
 import { hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
@@ -131,6 +132,10 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (layer === 'answer' && currentSchemaId === null && workspaceRing === 'weighted-shades' && num.position === 'center') {
+        elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
+        return;
       }
       if (collection && num.position === 'center') {
         const hint = readRingInput(num.value, collection) ?? ['!'];
