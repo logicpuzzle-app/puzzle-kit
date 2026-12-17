@@ -4,6 +4,10 @@ export const wallColors = ['#cfcfcf', '#000000', '#999999'] as const;
 
 // In the answer layer, 0 explicitly marks white, ? fixes the wall
 // without committing to a digit, and no entry leaves both fields open.
+export function usesWallDigits(ring?: string) {
+  return ring === 'weighted-shades' || ring === 'line-digits';
+}
+
 export const wallDigits = { min: 1, max: 8, marks: ['0', '?'] } as const;
 
 export const wallCircles = ['cross', 'circle-filled', 'circle'] as const;

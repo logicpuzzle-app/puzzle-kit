@@ -1,3 +1,4 @@
+import { usesWallDigits } from '../../constraints/helpers/wallColors';
 import { WallDigit } from './WallDigit';
 import { hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
@@ -133,7 +134,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
       }
-      if (layer === 'answer' && currentSchemaId === null && workspaceRing === 'weighted-shades' && num.position === 'center') {
+      if (layer === 'answer' && currentSchemaId === null && usesWallDigits(workspaceRing) && num.position === 'center') {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }

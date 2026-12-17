@@ -55,13 +55,15 @@ function CountControl({ session, field }: Props & { field: BoardCount }) {
   const value = useBoard(s => s.puzzle.problem.ruleParameters?.[field] ?? spec.initial);
   const max = useBoard(s => spec.max(s.grid.rows * s.grid.cols));
   const editing = useBoard(s => s.activeLayer === 'problem');
+  const affected = useBoard(s => field === 'lineDigits' && Object.values(s.puzzle.answer.numbers).some(n => Number(n.value) > spec.min));
   if (!editing) return <span>{t(spec.summary, { count: value })}</span>;
-  return <label className="inline-flex items-center gap-1">{t(spec.input)}
+  return <label className="inline-flex flex-wrap items-center gap-1">{t(spec.input)}
     <select className="input-office" aria-label={t(spec.input)} value={value}
       onChange={e => useBoard.getState().setRuleCount(field, Number(e.target.value))}>
       {Array.from({ length: max - spec.min + 1 }, (_, i) =>
         <option key={i} value={i + spec.min}>{i + spec.min}</option>)}
     </select>
+    {affected && <span className="text-xs">{t('ruleDb.rangeChange')}</span>}
   </label>;
 }
 
