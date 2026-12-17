@@ -5,7 +5,8 @@ import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { circleMark, circleTool } from '../constraints/helpers/circleHints';
 import { backgroundTool } from './background';
-import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
+import { boundaryChoices } from '../types/boundaryClue.js';
+import { pairTool, perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
@@ -60,9 +61,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (c.tool === circleTool || c.tool === backgroundTool || c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
+      if ([pairTool, circleTool, backgroundTool, ringRoomTool, writtenTool, perimeterTool].includes(c.tool)) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
+        if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
         if (plan.circles) tools.add('circle');
         if (plan.background) tools.add('gray');
         if (isWritten(plan.ring)) tools.add(writtenTool);
@@ -188,7 +190,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     });
     puzzle.outlines = outlineSlots(rows, groups);
   }
-  if (plan?.typedEdges) puzzle.edgeClues = projectBoundaryClues(problem, edges, pairs);
+  if (plan?.typedEdges) puzzle.edgeClues = projectBoundaryClues(problem, edges, pairs, plan.pairMode);
   else if ([...tools].some(isBoundaryTool)) throw Error('Unsupported boundary tools');
   else if (tools.has('region')) {
     const map = problem.roomMap;

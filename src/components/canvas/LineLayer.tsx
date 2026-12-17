@@ -1,3 +1,4 @@
+import { isPairClue } from '../../types/boundaryClue.js';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -111,6 +112,27 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
         }
       }
 
+      if (layer === 'problem' && isPairClue(line.boundaryClue)) {
+        const pos = { x1: fromX, y1: fromY, x2: toX, y2: toY };
+        const length = Math.hypot(toX - fromX, toY - fromY);
+        if (!length) return;
+        // Leave a white halo around the marker so it remains visible
+        // when both neighbouring cells are black.
+        elements.push(<g key={line.id} data-pair-clue={line.boundaryClue}>
+          {line.boundaryClue === 'equal-dot' ?
+            <circle cx={(fromX + toX) / 2} cy={(fromY + toY) / 2} r={length * .12}
+              fill="black" stroke="white" strokeWidth={length * .035} /> :
+            <>
+              <line {...pos} stroke="white" strokeWidth={length * .16} />
+              <line {...pos} stroke="black"
+                strokeWidth={length * (line.boundaryClue === 'different-wall' ? .105 : .045)}
+                strokeDasharray={line.boundaryClue === 'equal-gap' ? `${length * .065} ${length * .09}` : undefined} />
+            </>}
+          {highlightedLineIds.includes(line.id) &&
+            <line {...pos} stroke="#ff9800" strokeWidth={length * .25} strokeOpacity={.4} />}
+        </g>);
+        return;
+      }
       linesWithPos.push({ line, fromX, fromY, toX, toY, midpoint });
     });
 

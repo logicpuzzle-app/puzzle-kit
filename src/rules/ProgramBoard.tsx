@@ -5,7 +5,7 @@ import { clueLabel } from '../rule-kit/answerControls';
 import { drawingTools } from '../rule-kit/manual';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
 import { AreaArrowTools } from './AreaArrowTools';
-import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
+import { boundaryChoices, type BoundaryClue } from '../types/boundaryClue.js';
 import { boundaryAppearance } from '../rule-kit/edgeClues';
 import { PerimeterTools } from './PerimeterTools';
 import { VertexTools } from './VertexTools';
@@ -72,6 +72,7 @@ function ClueTools({ session }: Props) {
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
   const outlining = useBoard(s => s.toolSettings.currentTool === 'special-cage');
+  const boundaryClues = useMemo(() => boundaryChoices(plan.pairMode), [plan.pairMode]);
   const boundary = useBoard(s => s.toolSettings.boundaryClue);
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
   const palette = useMemo<FixedClue[]>(() => plan.circles ? circleColors(plan.circles) : plan.fixed, [plan]);
@@ -95,13 +96,14 @@ function ClueTools({ session }: Props) {
         (!fixed.length || plan.vertices.some(v => vertexSymbol(v) === overrideSymbolType))) {
       selectVertex(useBoard, plan.vertices.find(v => vertexSymbol(v) === overrideSymbolType) ?? plan.vertices[0]);
     } else if (plan.typedEdges && currentTool === 'edge-normal') {
-      state.setToolSettings({ ...borderSettings(state.toolSettings.boundaryClue ?? boundaryClues[0]), lineGridPoints: ['vertex'] });
+      const saved = boundaryClues.find(clue => clue === state.toolSettings.boundaryClue);
+      state.setToolSettings({ ...borderSettings(saved ?? boundaryClues[0]), lineGridPoints: ['vertex'] });
     } else if (fixed.length) {
       selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
     } else if (plan.region || palette.length) {
       state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
     }
-  }, [plan, palette, useBoard]);
+  }, [plan, palette, boundaryClues, useBoard]);
 
   function drawBorders(clue?: BoundaryClue) {
     const state = useBoard.getState();
@@ -127,6 +129,7 @@ function ClueTools({ session }: Props) {
   }
   const hint = chosen ? 'ruleDb.pickFixed' :
     plan.outlines && outlining ? 'ruleDb.pickOutline' :
+    plan.pairMode && edge ? 'ruleDb.pickPair' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
@@ -136,8 +139,9 @@ function ClueTools({ session }: Props) {
       <button type="button" className="btn-office" key={clue}
         aria-pressed={edge && boundary === clue} onClick={() => drawBorders(clue)}>
         <svg width="22" height="8" aria-hidden="true">
-          <path d="M0 4 H22" stroke="currentColor" strokeWidth={clue === 'room-wall' ? 4 : 2}
-            strokeDasharray={clue === 'tile-seam' ? '5 3' : undefined} />
+          {clue === 'equal-dot' ? <circle cx="11" cy="4" r="3.5" fill="currentColor" /> :
+            <path d="M0 4 H22" stroke="currentColor" strokeWidth={clue === 'room-wall' || clue === 'different-wall' ? 4 : 2}
+              strokeDasharray={clue === 'equal-gap' ? '2 3' : clue === 'tile-seam' ? '5 3' : undefined} />}
         </svg>
         {t('ruleDb.tool.edge-' + clue)}
       </button>)}
@@ -149,7 +153,7 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.ring && (plan.typedEdges || plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>

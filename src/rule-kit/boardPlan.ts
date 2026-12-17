@@ -17,7 +17,7 @@ import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
-import { boundaryClues, type BoundaryClue } from '../types/boundaryClue.js';
+import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
@@ -73,6 +73,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   outlines?: boolean;
   partition?: FixedPartition;
   typedEdges: boolean;
+  pairMode?: PairMode;
   areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
@@ -101,7 +102,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     if (answer !== 'shade' || !ring) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const bounds = written ? { ...ringBounds, squareSides: written.sizes } : ringBounds;
-    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: false,
+    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: !!ring.pairMode,
       areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices: [], outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
@@ -158,7 +159,8 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) fields.add('background');
   if (plan.outlines) fields.add('outlines');
   if (plan.clusterSize) fields.add('clusterSize');
-  if (plan.region) fields.add(plan.typedEdges ? 'edgeClues' : 'borders');
+  if (plan.typedEdges) fields.add('edgeClues');
+  else if (plan.region) fields.add('borders');
   if (plan.vertices.length) fields.add('vertexClues');
   if (plan.outside) fields.add('outside');
   if (!h || !w || sizeIssue(plan.bounds, h, w) ||
@@ -182,7 +184,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     try { sample.outlines = sampleOutlines(h, w, outlines); } catch { return; }
   } else if (plan.typedEdges) {
     if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
-        !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v))) return;
+        !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v, plan.pairMode))) return;
     sample.edgeClues = [...edgeClues];
   } else if (plan.region) {
     if (!Array.isArray(borders) || borders.length !== shared ||
