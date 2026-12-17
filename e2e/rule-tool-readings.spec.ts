@@ -31,6 +31,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['hamle', 'tapa:panel', 'Starting numbers', 'shift-hints', [6, 7], [2, 3, 6, 7]],
   ['broken', 'tapa:panel', 'Sliding pieces', 'translate-pieces', [6], [2, 3, 6]],
   ['mosaic', 'tapa:panel', 'Tiles with shaded cells and clues', 'assemble-tiles', [6], [2, 3, 6]],
+  ['distiller', 'tapa:panel', 'Clues to distribute', 'distribute-hints', [3, 4, 6, 7, 8], [1, 2, 3, 4, 6, 7, 8]],
+  ['distiller', 'tapa:grey', 'Required destination', 'distribute-hints', [7], [1, 2, 3, 4, 6, 7, 8]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],
