@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
 
-export async function playCellBoard(page: Page, example: string, side: number, touch: boolean, number = 1) {
+export async function playCellBoard(page: Page, example: string, side: number, touch: boolean, number = 1, columns = side) {
   let installed = false;
   page.on('response', response => {
     if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') installed = true;
@@ -18,8 +18,8 @@ export async function playCellBoard(page: Page, example: string, side: number, t
   const key = (name: string) => button(page, name).click();
   async function mark(slot: number, end?: number) {
     const box = (await page.locator('.topology-grid-lines,.square-grid-lines').first().boundingBox())!;
-    const center = (n: number): [number, number] => [box.x + (n % side + 0.5) * box.width / side,
-      box.y + (Math.floor(n / side) + 0.5) * box.height / side];
+    const center = (n: number): [number, number] => [box.x + (n % columns + 0.5) * box.width / columns,
+      box.y + (Math.floor(n / columns) + 0.5) * box.height / side];
     if (end === undefined) return touch ? page.touchscreen.tap(...center(slot)) : page.mouse.click(...center(slot));
     await page.mouse.move(...center(slot));
     await page.mouse.down();
