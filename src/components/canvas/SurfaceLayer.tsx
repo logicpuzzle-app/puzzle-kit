@@ -1,6 +1,7 @@
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { hintDotOffset } from './ringHintLayout';
 import { symbolSet } from '../../constraints/helpers/cellHints';
+import { PointMarks } from './PointMarks';
 import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -19,8 +20,9 @@ const DOT_SIZE_RATIO = 0.06;
 
 export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology,
-    currentSchemaId, workspaceRing, workspaceFixedClues, workspaceSymbolReading } = useCanvasRenderState();
+    currentSchemaId, workspacePointCells, workspaceRing, workspaceFixedClues, workspaceSymbolReading } = useCanvasRenderState();
 
+  const pointsOnly = currentSchemaId === null && workspacePointCells;
   const surfacesData = puzzle[layer].surfaces;
   const { cellSize } = grid;
 
@@ -51,6 +53,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
 
   const surfaces = useMemo(() => {
     if (!isVisible) return null;
+    if (pointsOnly) return <PointMarks marks={layer === 'answer' ? surfacesData : undefined} />;
     return Object.values(surfacesData).map((surface: SurfaceElement) => {
       // Check if this surface should be displayed as a dot
       const isDot = surface.displayMode === 'dot';
@@ -139,7 +142,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
         />
       );
     });
-  }, [surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
+  }, [pointsOnly, layer, surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
 
   if (!isVisible) return null;
 
