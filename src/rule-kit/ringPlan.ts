@@ -155,17 +155,19 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
   const stock = rules.find(r => r.type === 'placement' &&
-    (r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
+    (r.operator === 'fleet-in-white' || r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
   if (stock) {
+    const fleet = stock.operator === 'fleet-in-white';
     const region = stock.operator === 'region-pentominoes';
     if (Object.keys(stock).length !== 2 || tools.filter(tool => tool === 'tapa:panel').length !== 1 ||
-        region !== tools.includes(ringRoomTool) || rules.filter(r => r.type === 'placement').length !== 1) return;
+        fleet !== tools.includes(backgroundTool) || region !== tools.includes(ringRoomTool) || rules.filter(r => r.type === 'placement').length !== 1) return;
     // Validate the underlying clue and board independently of the stock:
-    // the optional region tool belongs to this placement.
-    const base = ringPlan(tools.filter(t => t !== 'tapa:panel' && t !== ringRoomTool), rules.filter(r => r !== stock));
+    // reserved cells and room boundaries belong to the placement.
+    const base = ringPlan(tools.filter(t => t !== 'tapa:panel' && t !== ringRoomTool && t !== backgroundTool), rules.filter(r => r !== stock));
     if (base?.ring !== 'runs' || base.ringGrid || base.region || base.lineReading || base.background ||
-        tools.length !== (region ? 3 : 2) || !tools.includes('ring-runs') ||
+        tools.length !== (region || fleet ? 3 : 2) || !tools.includes('ring-runs') ||
         !rules.some(r => r.type === 'whiteClues') || !rules.some(r => r.type === 'ringRuns')) return;
+    if (fleet) return { ring: 'runs', region: false, list: 'fleet', background: 'reserved' };
     return { ring: 'runs', region, list: 'pentominoes' };
   }
   if (rules.some(r => r.type === 'placement' && r.operator === 'fold-board')) {

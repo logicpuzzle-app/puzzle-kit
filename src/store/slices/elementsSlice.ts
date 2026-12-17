@@ -304,6 +304,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].surfaces[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'reserved') {
+      if (!liveCell(element.cellId) || element.id !== id) return;
+      const linked = Object.values(state.puzzle.problem.numbers).filter(n =>
+        n.cellId === element.cellId && n.position === 'center');
+      if (linked.length > 1) return;
+      if (linked.length === 1) {
+        const number = linked[0];
+        applyClues(createBatchAction([createRemoveNumberAction(number.id, number),
+          createRemoveSurfaceAction(id, element)], 'Release reserved cell'));
+        return;
+      }
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -620,6 +632,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
+      // A number reserves its cell. Removing the number alone must
+      // leave that reservation in place. Undo covers the entire edit.
+      if (ring && get().workspaceBackground === 'reserved') {
+        if (!liveCell(element.cellId)) return '';
+        const marks = Object.values(get().puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
+        if (marks.length > 1 || marks.some(s => s.color.toLowerCase() !== grayClueColor || s.displayMode === 'dot')) return '';
+        const number = clueAction(element.cellId, createAddNumberAction(fullElement), true, 'number');
+        applyClues(marks.length ? number : createBatchAction([
+          createAddSurfaceAction({ id: generateSurfaceId(), cellId: element.cellId, color: grayClueColor,
+            layer: 'problem', displayMode: 'fill' }),
+          number,
+        ], 'Reserve numbered cell'));
+        return id;
+      }
       placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
         get().workspaceBackground && 'number');
       return id;

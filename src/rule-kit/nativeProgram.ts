@@ -199,6 +199,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
+  if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
+    throw Error('Missing reserved clue cell');
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
   if (plan?.guide) puzzle.guides = projectGuides(plan.guide, rows, problem.specials);
