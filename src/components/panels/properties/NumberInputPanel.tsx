@@ -365,7 +365,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const keys = !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
-  const max = wall && workspaceRing === 'line-digits'
+  const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
+  const max = white ? domain?.max ?? 0 : wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
   const digits = Array.from({ length: max }, (_, i) => i + 1);
@@ -374,13 +375,14 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
-    {letters && [['?', 'ruleDb.unknownLetter'], ['0', letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
+    {(letters || white) && [['?', white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+      ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
         onClick={() => updateNumberValue(value)}>
-        {value === '?' ? '?' : letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
+        {value === '?' ? '?' : white || letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
       </button>)}
-    {!letters && (wall ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
+    {!letters && (wall || white ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
     {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>

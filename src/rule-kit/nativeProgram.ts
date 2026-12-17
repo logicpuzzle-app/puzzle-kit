@@ -237,7 +237,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   function result(data: unknown) {
     return restoreSolution({
       outputs, plan, cells: puzzle.cells, keys, black, limits, background: puzzle.background, lineDigits: puzzle.lineDigits,
-      lineLetters: puzzle.lineLetters,
+      settings: puzzle,
       lamps, bridges,
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
     }, data);

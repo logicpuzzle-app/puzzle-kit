@@ -1,6 +1,7 @@
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
+import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import type { CircleReading } from '../constraints/helpers/circleHints.js';
@@ -126,7 +127,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -212,6 +213,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     const n = readCount(field, (input as RuleParameters)[field], h * w);
     if (n === undefined) return;
     if (field === 'lineLetters' && cells.some(c => typeof c === 'string' && requiredLetters(c) > n)) return;
+    if (usesWhiteDigits(field) && cells.some(c => typeof c === 'string' && neededDigit(c) > n)) return;
     sample[field] = n;
   }
   const shared = h * (w-1) + (h-1) * w;

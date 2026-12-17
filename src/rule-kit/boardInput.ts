@@ -1,3 +1,4 @@
+import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { validList } from '../constraints/helpers/boardLists.js';
 import { validParameters } from '../constraints/helpers/boardCounts.js';
@@ -31,6 +32,11 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   } else if (plan.count) {
     allowed.push('ruleParameters');
     if (!validParameters(plan.count, params, area)) throw Error('Invalid quota');
+    if (usesWhiteDigits(plan.count)) {
+      const max = params?.[plan.count] ?? 0;
+      if (Object.values(problem.numbers).some(n => neededDigit(n.value) > max))
+        throw Error('Circle clue outside the range');
+    }
     if (plan.count === 'lineLetters' && Object.values(problem.numbers).some(n =>
       requiredLetters(n.value) > (params?.lineLetters ?? 0))) throw Error('Letter outside the set');
   } else if (params !== undefined) throw Error('Unexpected quota');

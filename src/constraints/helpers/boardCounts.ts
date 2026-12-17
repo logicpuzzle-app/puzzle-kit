@@ -21,6 +21,16 @@ export const boardCounts = {
     initial: 3, min: 1, max: () => 32,
     input: 'ruleDb.holeWeight', summary: 'ruleDb.holeUnit',
   },
+  whiteDigits: {
+    initial: 3, min: 1, max: () => 5,
+    sizes: Object.freeze([7, 8, 10]),
+    input: 'ruleDb.whiteMax', summary: 'ruleDb.whiteRange',
+  },
+  distinctDigits: {
+    initial: 5, min: 1, max: () => 5,
+    sizes: Object.freeze([4, 5, 6]),
+    input: 'ruleDb.whiteMax', summary: 'ruleDb.distinctRange',
+  },
   lineLetters: {
     initial: 3, min: 1, max: () => lineAlphabet.length,
     sizes: Object.freeze([4, 6, 8]),

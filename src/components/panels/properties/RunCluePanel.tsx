@@ -81,9 +81,11 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
       <Entry key={JSON.stringify([cell.id, stored?.key, text, letters])}
         format={format === 'paired-walls' ? { keys: wallCaptionKeys, example: '1, 2, ②' } :
+          format === 'circle-lengths' ? { keys: '○,', example: '1,2' } :
           letters ? { keys: letters + '·–', example: letters + '·' + letters[0] } :
           written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
+          format === 'circle-lengths' ? t('ruleDb.circleLengths') :
           format === 'weighted-holes' ? t('ruleDb.reading.weighted-holes') :
           format === 'domino-values' ? t('ruleDb.reading.domino-values') :
           format === 'line-digits' ? t('ruleDb.reading.line-digits') :

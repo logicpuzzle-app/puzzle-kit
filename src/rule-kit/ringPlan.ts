@@ -38,7 +38,7 @@ const nodeReadings = {
 export type NodeMode = keyof typeof nodeReadings;
 export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
 
-type ExtraInput = PerimeterPlan & { list?: BoardList; count?: 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
+type ExtraInput = PerimeterPlan & { list?: BoardList; count?: import('../constraints/helpers/whiteDigits.js').WhiteCount | 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
 type ReadInput = (operator: unknown) => ExtraInput | undefined;
 
 // An installed placement describes both the meaning of marks and the
@@ -58,7 +58,7 @@ const extraInputs = new Map<string, ReadInput>([
 ]);
 
 export function isRingInput(tool: string) {
-  return extraInputs.has(tool) || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
+  return extraInputs.has(tool) || tool === 'tapa:panel' || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
     tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
 }
 

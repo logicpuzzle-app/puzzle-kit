@@ -1,4 +1,4 @@
-import { letterSide } from './valueReadings.js';
+import { cellAlphabet } from './valueReadings.js';
 import { lineMarker, wallDigitMax } from '../constraints/helpers/wallColors';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { PuzzleStore } from '../store/slices/types';
@@ -38,9 +38,9 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   if (!cells) return { ...request, op, state: lines };
   const whiteSites = fixesWhiteCell(plan.background) ? request.puzzle.background : undefined;
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
-    whiteSites, letters: letterSide(plan.valueReading), symbolReading: plan.symbolReading,
+    whiteSites, alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
-    lineLetters: request.puzzle.lineLetters, maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
+    maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
   });
   return { ...request, op, state: { ...lines, ...values } };
 }

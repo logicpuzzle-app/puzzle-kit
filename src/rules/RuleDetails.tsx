@@ -53,12 +53,19 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   const record = doc?.record;
   const schema = binding?.schema;
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
-  const [active, setActive] = useState<{ key: string; refs: string[] } | null>(null);
+  const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(null);
   const collection = program?.collection;
   const fileOnly = !engine && !program && !!doc?.solver;
   const engineId = !collection && engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
   const related = (refs: string[]) => !!active && refs.some(ref => active.refs.includes(ref));
-  const toggle = (key: string, refs: string[]) => setActive(active?.key === key ? null : { key, refs });
+  // Several tools may share one rule while referring to different sentences.
+  // Keep the full selection in the program and use the precise mapping for text and tools.
+  const focused = (refs: string[], primary = refs) => {
+    const focus = active?.focus;
+    return focus ? primary.some(ref => focus.includes(ref)) : related(refs);
+  };
+  const toggle = (key: string, refs: string[], focus?: string[]) =>
+    setActive(active?.key === key ? null : { key, refs, focus });
 
   // An element and its constraint can describe the same selected rule.
   // Keep both references for highlighting, and show its label only once.
@@ -74,8 +81,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
         return <li key={key} className={/^\s*[0-9０-９]+[:：.．、]/.test(sentence) ? 'is-numbered' : ''}>
           {targets?.length
             ? <button type="button" aria-pressed={active?.key === key}
-                className={related(targets) ? 'is-linked' : ''} data-refs={targets.join(' ')}
-                onClick={() => toggle(key, targets)}>{sentence}</button>
+                className={focused(targets) ? 'is-linked' : ''} data-refs={targets.join(' ')}
+                onClick={() => toggle(key, targets, targets)}>{sentence}</button>
             : <span>{sentence}</span>}
         </li>;
       })}
@@ -199,8 +206,12 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
                 ? memberRefs[j] : []) : meaning ? [...memberRefs[i], ...cs.flatMap((c, j) =>
               c.type === 'rule' && c.rule.type === meaning.type && c.rule.operator === meaning.operator
                 ? memberRefs[j] : [])] : memberRefs[i];
-            return <button key={key} className={`rule-element${related(refs) ? ' is-linked' : ''}`}
-              data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, refs)}>
+            const mapping = doc?.constraintRefs?.[lang];
+            const direct = meaning && mapping?.some(line => line.includes(memberRefs[i][0])) &&
+              mapping.some(line => !line.includes(memberRefs[i][0]) && line.some(ref => refs.includes(ref)));
+            const primary = direct ? memberRefs[i] : undefined;
+            return <button key={key} className={`rule-element${focused(refs, primary) ? ' is-linked' : ''}`}
+              data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, refs, primary)}>
               <span>{t(tool ? 'ruleDb.problem' : 'ruleDb.answer')}</span>
               <code>{label}</code>
               <span>{walls ? memberLabels.filter((_, j) => cs[j].type === 'action').join(' / ') : memberLabels[i]}</span>

@@ -1,3 +1,5 @@
+import { WhiteDigit } from './CircleDigit';
+import { circledCells } from './ringHintLayout';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';
@@ -43,7 +45,7 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
+  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
 
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
@@ -152,6 +154,7 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     Object.values(solverResult.numbers || {}).forEach((num: NumberElement) => {
       let center: Point;
       let corners: Point[];
@@ -176,6 +179,11 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (circles) {
+        elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
       if (workspaceNumbers?.answer?.letters) {
         elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
           center={center} cellSize={cellSize} />);
@@ -265,7 +273,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 

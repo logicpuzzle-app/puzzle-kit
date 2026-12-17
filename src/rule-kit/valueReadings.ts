@@ -1,4 +1,6 @@
-import { alphabet, lineAlphabet } from '../constraints/helpers/cellLetters.js';
+import { whiteSymbols, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
+import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { alphabet, letterSet, lineAlphabet, type LetterSide } from '../constraints/helpers/cellLetters.js';
 import { glyphTool } from '../constraints/helpers/cellHints.js';
 import { backgroundTool } from './background.js';
 import type { RulePredicate } from './sets.js';
@@ -7,6 +9,12 @@ const words = {
   mode: 'shade,letter:' + alphabet, clue: 'ringRuns', ring: 'runs', marks: 'numbers',
   background: undefined, predicates: ['connected', 'noSquare'], list: 'words', letters: 'black',
   tools: ['ring-runs', 'tapa:label'],
+} as const;
+
+const circles = {
+  mode: 'shade,num:1-5', clue: 'panel', ring: 'circle-lengths', marks: 'numbers',
+  background: undefined, predicates: ['connected', 'noSquare'],
+  tools: ['tapa:circle', 'tapa:panel', 'param:digits'],
 } as const;
 
 // The annotation gives the meaning of each value, including its relationship
@@ -43,6 +51,10 @@ export const valueReadings = {
     tools: ['ring-runs', 'tapa:label', 'param:dominoes'],
     background: undefined, predicates: ['connected', 'noSquare'], list: 'dominoes',
   },
+  'latin-in-white': { ...circles, count: 'whiteDigits' },
+  'white-run-sums': {
+    ...circles, count: 'distinctDigits', tools: [...circles.tools, 'tapa:out'], outsideSymbol: 'white-run-sums',
+  },
   'latin-on-wall': {
     mode: 'shade,num:1-5', clue: 'line-digits', ring: 'line-digits', marks: 'numbers',
     tools: ['ring-runs', 'tapa:label', 'param:digits'],
@@ -64,6 +76,18 @@ export function letterSide(reading?: ValueReading) {
   return entry && 'letters' in entry ? entry.letters : undefined;
 }
 
+export type CellAlphabet = { symbols: string; side: LetterSide; onClue: boolean };
+
+/** The value layer stores one-based symbol numbers, including when the
+ * board displays ordinary digits. Zero means the opposite cell color. */
+export function cellAlphabet(reading: ValueReading | undefined, settings: RuleParameters): CellAlphabet | undefined {
+  const entry = reading && valueReadings[reading];
+  if (entry && 'count' in entry && usesWhiteDigits(entry.count))
+    return { symbols: whiteSymbols(settings[entry.count] ?? 0), side: 'white', onClue: true };
+  const side = letterSide(reading);
+  if (side) return { symbols: letterSet(settings.lineLetters), side, onClue: false };
+}
+
 export function isValueReading(key: unknown): key is ValueReading {
   return typeof key === 'string' && Object.hasOwn(valueReadings, key);
 }
@@ -74,23 +98,25 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
   if (new Set(extras.map(r => r.type)).size !== extras.length ||
       extras.some(r => r.color !== 'black' || Object.keys(r).length !== 2)) return;
   const simple = clue === 'ringRuns';
-  // Here the annotation defines the whole written clue. There is no
-  // additional numeric ring or whiteClues predicate in the collection.
+  // A written ring or a separate clue panel already defines which
+  // cells stay white. Neither adds a numeric ring predicate.
   const written = clue === 'text';
+  const annotationOnly = written || clue === 'panel';
   const predicates = rules.filter(r => simple ? r.type === 'ringRuns' && Object.keys(r).length === 1 :
     r.type === 'readClue' && r.operator === clue && Object.keys(r).length === 2);
   const white = rules.filter(r => r.type === 'whiteClues');
   const boards = rules.filter(r => r.type === 'tapaBoard');
   const annotations = rules.filter(r => r.type === 'annotation');
   if (tools.length !== required.length || !required.every(t => tools.includes(t)) ||
-      rules.length !== (written ? 2 : 4) + extras.length ||
+      rules.length !== (annotationOnly ? 2 : 4) + extras.length ||
       boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== (written ? 'latin' : undefined) ||
       Object.keys(boards[0]).length !== (written ? 3 : 2) ||
-      white.length !== Number(!written) || white.some(r => Object.keys(r).length !== 1) ||
-      predicates.length !== Number(!written) ||
+      white.length !== Number(!annotationOnly) || white.some(r => Object.keys(r).length !== 1) ||
+      predicates.length !== Number(!annotationOnly) ||
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
   const info = valueReadings[key];
-  return { ring, clueOperator: simple || written ? undefined : clue, valueReading: key, region: false, background,
+  return { ring, clueOperator: simple || annotationOnly ? undefined : clue, valueReading: key, region: false, background,
     ...('symbolReading' in info && { symbolReading: info.symbolReading }),
+    ...('outsideSymbol' in info && { outsideSymbol: info.outsideSymbol }),
     ...('count' in info && { count: info.count }), ...('list' in info && { list: info.list }) };
 }

@@ -1,3 +1,4 @@
+import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { boardLists, readListInput, type BoardList } from '../constraints/helpers/boardLists';
 import { boardCounts, countKeys, type BoardCount } from '../constraints/helpers/boardCounts';
@@ -93,9 +94,10 @@ function CountControl({ session, field }: Props & { field: BoardCount }) {
   const value = useBoard(s => s.puzzle.problem.ruleParameters?.[field] ?? spec.initial);
   const max = useBoard(s => spec.max(s.grid.rows * s.grid.cols));
   const editing = useBoard(s => s.activeLayer === 'problem');
-  const minimum = useBoard(s => field !== 'lineLetters' ? spec.min : Object.values(s.puzzle.problem.numbers)
-    .reduce<number>((n, clue) => Math.max(n, requiredLetters(clue.value)), spec.min));
-  const affected = useBoard(s => (field === 'lineDigits' || field === 'lineLetters') &&
+  const white = usesWhiteDigits(field);
+  const minimum = useBoard(s => !white && field !== 'lineLetters' ? spec.min : Object.values(s.puzzle.problem.numbers)
+    .reduce<number>((n, clue) => Math.max(n, white ? neededDigit(clue.value) : requiredLetters(clue.value)), spec.min));
+  const affected = useBoard(s => (white || field === 'lineDigits' || field === 'lineLetters') &&
     Object.values(s.puzzle.answer.numbers).some(n =>
       (field === 'lineLetters' ? requiredLetters(n.value) : Number(n.value)) > minimum));
   if (!editing) return <span>{t(spec.summary, { count: value, letters: letterSet(value) })}</span>;
@@ -107,8 +109,8 @@ function CountControl({ session, field }: Props & { field: BoardCount }) {
           {field === 'lineLetters' ? letterSet(i + spec.min) : i + spec.min}
         </option>)}
     </select>
-    {minimum > spec.min && <span className="text-xs">{t('ruleDb.lettersUsed')}</span>}
-    {affected && <span className="text-xs">{t(field === 'lineLetters' ? 'ruleDb.lettersChange' : 'ruleDb.rangeChange')}</span>}
+    {minimum > spec.min && <span className="text-xs">{t(white ? 'ruleDb.circleDigitsUsed' : 'ruleDb.lettersUsed')}</span>}
+    {affected && <span className="text-xs">{t(white ? 'ruleDb.whiteChange' : field === 'lineLetters' ? 'ruleDb.lettersChange' : 'ruleDb.rangeChange')}</span>}
   </label>;
 }
 

@@ -1,4 +1,4 @@
-import { isHintGroup } from '../../constraints/helpers/perimeter';
+import { usesOutsideList } from '../../constraints/helpers/perimeter';
 import { boardLists } from '../../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys } from '../../constraints/helpers/boardCounts.js';
 import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
@@ -42,7 +42,7 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       cols,
       cellSize,
       // Multi-character expressions on row ends need more room than counts.
-      outerPadding: !schemaId && (state.workspaceOutside === 'run-arithmetic' || isHintGroup(state.workspaceOutside)) ? 48 : 20,
+      outerPadding: !schemaId && (state.workspaceOutside === 'run-arithmetic' || usesOutsideList(state.workspaceOutside)) ? 48 : 20,
       showGrid: true,
       gridStyle: 'normal',
       gridType,

@@ -1,3 +1,4 @@
+import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
@@ -111,6 +112,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const conflictingClue = (id: string, value: string) => {
     const state = get();
+    if (usesWhiteDigits(state.workspaceCount) &&
+        neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
     if (state.workspaceCount === 'lineLetters' &&
         requiredLetters(value) > (state.puzzle.problem.ruleParameters?.lineLetters ?? 0)) return true;
     return !acceptsBackground(state.workspaceBackground, value) &&
@@ -126,9 +129,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
-  const fixedCell = (id: string) => {
+  const fixedCell = (id: string, forNumber = false) => {
     const { currentSchemaId, puzzle } = get();
-    if (exclusiveClues() === 'all' &&
+    // On a circle the shading is fixed, while the digit is a player entry.
+    // Its domain excludes the black mark even when a number is replaced.
+    const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
+    if (!allowsDigit && exclusiveClues() === 'all' &&
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
@@ -154,6 +160,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         changes.push(createRemoveSymbolAction(s.id, s));
     }
     if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
+      // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
+      if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
     if (locks && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
@@ -197,7 +205,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const fixedNumber = (id: string) => {
     const { currentSchemaId, puzzle } = get();
-    return fixedCell(id) || (locksGivens(currentSchemaId) &&
+    return fixedCell(id, true) || (locksGivens(currentSchemaId) &&
       Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center'));
   };
 
@@ -442,12 +450,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (before?.[key] === size) return true;
     const parameter: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
       after: { ruleParameters: { ...before, [key]: size } } };
-    // A smaller alphabet cannot silently erase a clue. Keep the wall
-    // if an answer falls outside the range, then restore it all on undo.
+    // A smaller range cannot silently erase a clue. Preserve the cell color
+    // when a symbol falls outside the range and restore both on undo.
     if (key === 'lineLetters' && Object.values(state.puzzle.problem.numbers)
       .some(n => requiredLetters(n.value) > size)) return false;
     const changes: PuzzleAction[] = [];
-    if (key === 'lineDigits' || key === 'lineLetters') {
+    if (usesWhiteDigits(key) && Object.values(state.puzzle.problem.numbers)
+      .some(n => neededDigit(n.value) > size)) return false;
+    if (key === 'lineDigits' || key === 'lineLetters' || usesWhiteDigits(key)) {
       const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
       const seen = new Set<string>();
       for (const [id, n] of Object.entries(state.puzzle.answer.numbers)) {
