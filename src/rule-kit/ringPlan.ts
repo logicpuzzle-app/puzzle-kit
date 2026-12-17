@@ -1,3 +1,4 @@
+import { dotBlock } from '../constraints/helpers/dotPatterns.js';
 import { isSheetMode, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import type { BoardList } from '../constraints/helpers/boardLists.js';
 import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
@@ -167,18 +168,20 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     return;
   }
   const stock = rules.find(r => r.type === 'placement' &&
-    (r.operator === 'fleet-in-white' || r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
+    (r.operator === 'raised-dots' || r.operator === 'fleet-in-white' || r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
   if (stock) {
+    const dots = stock.operator === 'raised-dots';
     const fleet = stock.operator === 'fleet-in-white';
     const region = stock.operator === 'region-pentominoes';
     if (Object.keys(stock).length !== 2 || tools.filter(tool => tool === 'tapa:panel').length !== 1 ||
-        fleet !== tools.includes(backgroundTool) || region !== tools.includes(ringRoomTool) || rules.filter(r => r.type === 'placement').length !== 1) return;
+        fleet !== tools.includes(backgroundTool) || (region || dots) !== tools.includes(ringRoomTool) || rules.filter(r => r.type === 'placement').length !== 1) return;
     // Validate the underlying clue and board independently of the stock:
     // reserved cells and room boundaries belong to the placement.
     const base = ringPlan(tools.filter(t => t !== 'tapa:panel' && t !== ringRoomTool && t !== backgroundTool), rules.filter(r => r !== stock));
     if (base?.ring !== 'runs' || base.ringGrid || base.region || base.lineReading || base.background ||
-        tools.length !== (region || fleet ? 3 : 2) || !tools.includes('ring-runs') ||
+        tools.length !== (region || dots || fleet ? 3 : 2) || !tools.includes('ring-runs') ||
         !rules.some(r => r.type === 'whiteClues') || !rules.some(r => r.type === 'ringRuns')) return;
+    if (dots) return { ring: 'runs', region: false, list: 'dotPatterns', partition: dotBlock };
     if (fleet) return { ring: 'runs', region: false, list: 'fleet', background: 'reserved' };
     return { ring: 'runs', region, list: 'pentominoes' };
   }
