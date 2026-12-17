@@ -169,6 +169,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     if (tool === 'tapa:panel') return { label: 'ruleDb.outerRuns', type: 'placement', operator: 'second-ring' };
     if (tool === 'ring-runs') return { label: 'ruleDb.innerRuns', type: 'ringRuns', operator: undefined };
   }
+  if (plan?.ring === 'boundary-runs' && (tool === nodeTool || tool === pairTool))
+    return { label: tool === pairTool ? 'ruleDb.edgeRuns' : 'ruleDb.vertexRuns', type: 'placement', operator: 'assign-side-hints' };
   if (tool === nodeTool && plan?.nodeMode === 'vertex-connections')
     return { label: 'ruleDb.pointGroups', type: 'annotation', operator: plan.nodeMode };
   if (plan?.valueReading === 'poles' && (tool === ringRoomTool || tool === perimeterTool))
