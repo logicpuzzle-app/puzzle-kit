@@ -32,6 +32,7 @@ const fixed = new Map<string, FixedPartition>([
 
 export const nodeTool = 'tapa:node';
 const nodeReadings = {
+  'vertex-connections': { style: undefined, sizes: Object.freeze([5, 6, 8]) },
   'point-reflections': { style: undefined, sizes: Object.freeze([6, 8, 10]) },
   'corner-count': { style: 'turns', sizes: Object.freeze([5, 6, 8]) },
 };
@@ -85,7 +86,7 @@ function matchExtraInput(tools: string[], placements: RulePredicate[], annotatio
   return null;
 }
 
-export type LineReading = 'match-letters' | 'straight-segments' | 'wall-tour' | 'single-cycle';
+export type LineReading = 'vertex-connections' | 'match-letters' | 'straight-segments' | 'wall-tour' | 'single-cycle';
 
 type RingPlan = ExtraInput & {
   lineReading?: LineReading;
@@ -143,6 +144,16 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  // For this reading only the intersections carry clues. All cells,
+  // including the four around a clue, remain available to the path.
+  if (tools.length === 1 && tools[0] === nodeTool && rules.length === 2) {
+    const board = rules.find(rule => rule.type === 'tapaBoard');
+    const reading = rules.find(rule => rule.type === 'annotation');
+    if (board?.grid === 'square' && Object.keys(board).length === 2 &&
+        reading?.operator === 'vertex-connections' && Object.keys(reading).length === 2)
+      return { ring: 'node-only', region: false, nodeMode: reading.operator, lineReading: reading.operator };
+    return;
+  }
   const values = rules.find(r => isValueReading(r.operator))?.operator;
   if (isValueReading(values)) return valuePlan(tools, rules, values);
   // A color-specific clue without its annotation cannot use ordinary shading.

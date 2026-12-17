@@ -3,8 +3,10 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
+
+export const hasCellClues = (format?: RingFormat) => !!format && format !== 'perimeter-only' && format !== 'node-only';
 
 const arrows = '↑→↓←';
 
@@ -71,7 +73,7 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * length, a letter count or a symbol, so the ordinary run budget is invalid.
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
-  if (format === 'perimeter-only') return null;
+  if (!hasCellClues(format)) return null;
   if (format === 'circle-lengths') {
     const text = raw.normalize('NFKC').trim();
     if (text === '○') return [text];

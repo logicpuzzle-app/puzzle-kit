@@ -199,9 +199,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.ring) {
+    if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
     store.setState({ workspaceRing: plan.ring, workspaceInlineNumbers: true });
-    state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
+    if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+    else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
     state.setSavedNormalToolSettings('problem', 'number-directional', 'number');

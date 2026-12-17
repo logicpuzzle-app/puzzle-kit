@@ -1,0 +1,5359 @@
+{
+  "issue": 412,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "304a097a010fa7eed2144929fe75352e3688f575",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-wired",
+    "sha256": "486377c70d0008eb6ceab999ceb1f414e6f06aa93ee56b45a68545012c12fca6"
+  },
+  "after": {
+    "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-wired",
+    "sha256": "59bec34d6ef8f4940c7ab0816a40a2e43c31ac0065e08d350c7641ecefcab52b"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "nodeSegments": {
+    "count": 9900,
+    "native": 62500,
+    "summary": [
+      {
+        "id": "tapa-wired",
+        "key": "wired",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "numbers": 0,
+        "size5": 40,
+        "actualSegments": 2365,
+        "black": 2465,
+        "branched": 99,
+        "degree4": 48,
+        "degree3": 410,
+        "fourBlack": 484,
+        "nodes": 1783,
+        "format2": 344,
+        "sections": 2200,
+        "singles": 582,
+        "format3": 665,
+        "format1": 134,
+        "format4": 166,
+        "format0": 29,
+        "zero": 29,
+        "starts": 0,
+        "slots": 6240,
+        "segments": 2365,
+        "shade": 2465,
+        "playSaved": 100,
+        "missing": 100,
+        "format1,2": 186,
+        "multi": 445,
+        "format1,1": 125,
+        "duplicate": 250,
+        "format1,3": 9,
+        "format2,2": 124,
+        "size6": 40,
+        "size8": 20,
+        "format1,1,1": 1,
+        "triple": 1,
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "ddb10cdddd68d9c2c7de3e914cbb2e311fea4c53022d757b8e2cdc9d71bcd3b7",
+        "sha256": "486377c70d0008eb6ceab999ceb1f414e6f06aa93ee56b45a68545012c12fca6"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "7104b51903313caea8d0a66217c298d88ff4c7907314f6b20508cd4c01333ad7",
+        "sha256": "59bec34d6ef8f4940c7ab0816a40a2e43c31ac0065e08d350c7641ecefcab52b",
+        "nodes": [
+          [
+            1,
+            1,
+            "2"
+          ],
+          [
+            1,
+            2,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            4,
+            "1"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            4,
+            "1"
+          ],
+          [
+            3,
+            1,
+            "2"
+          ],
+          [
+            3,
+            2,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "2"
+          ],
+          [
+            4,
+            1,
+            "3"
+          ],
+          [
+            4,
+            2,
+            "4"
+          ],
+          [
+            4,
+            3,
+            "2"
+          ],
+          [
+            4,
+            4,
+            "0"
+          ]
+        ],
+        "problem": "b42051e426eade5d07ca3d217687f860891e9844dae92ed9145d30f79421e6ca",
+        "dots": [
+          2,
+          5,
+          6,
+          7,
+          8,
+          12,
+          15,
+          16,
+          17,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            2,
+            7
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            17,
+            22
+          ]
+        ],
+        "solved": "e0332638a445017f64e0a1f3e1bf1951176e775adbb436b7e3dadccf467ea61b"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "4c90a04cba53cf527aa610996e7966e646b8de7fb123c78379ac455cf7b56122",
+        "sha256": "24997fce874dd3dd7ea4fcbd5dc74a61c98e236bdb17536a8e8ab25260b4b424",
+        "nodes": [
+          [
+            1,
+            1,
+            "1"
+          ],
+          [
+            1,
+            2,
+            "1,1"
+          ],
+          [
+            1,
+            3,
+            "4"
+          ],
+          [
+            1,
+            4,
+            "1,3"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "2"
+          ],
+          [
+            3,
+            4,
+            "3"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "2"
+          ]
+        ],
+        "problem": "7136426238ecf35e775dab4cdf0a34f457e232e80aa45101045cec211dea28df",
+        "dots": [
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          16,
+          18,
+          21,
+          22,
+          23
+        ],
+        "lines": [
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ]
+        ],
+        "solved": "cfb5436b1ca2b8ed595c35ad908e3e9e829b87d5a715c76414deebd0636abb85"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-47",
+        "num": 47,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "5b4da53c36fd55f22fc0405c1ada6cc81c1b1ec3de9f03784d2bab50dbdf006e",
+        "sha256": "42f4abb5d6531f8c414ba8c11d4b314b62178efdd6c8cac49412bb05929e3f80",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "1,2"
+          ],
+          [
+            1,
+            4,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "2"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            2,
+            "4"
+          ],
+          [
+            2,
+            4,
+            "3"
+          ],
+          [
+            2,
+            5,
+            "2"
+          ],
+          [
+            3,
+            1,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "3"
+          ],
+          [
+            3,
+            5,
+            "1"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "1"
+          ],
+          [
+            4,
+            5,
+            "1"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            2,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "3"
+          ],
+          [
+            5,
+            4,
+            "2"
+          ],
+          [
+            5,
+            5,
+            "3"
+          ]
+        ],
+        "problem": "e238ddb2b5b201720d701cf66b5f521ca376cc494cd9154fba5d181d669b207d",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          7,
+          8,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          18,
+          21,
+          24,
+          26,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            18,
+            24
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            26,
+            32
+          ],
+          [
+            29,
+            35
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            35
+          ]
+        ],
+        "solved": "2546e6b2fca01b1aa4a8aaac6e6fa44c23f9d62e3f3b0faafd2dd5d95ae6c8df"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "8b1b7a24569f57a9270f898c7782a4a948bbcf7968fe2385fcd3cba415a721d1",
+        "sha256": "568676e49a014dd5e4c06b512d23622e2b76c358931db28ef61c0ab8df976b82",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "4"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "4"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "4"
+          ],
+          [
+            2,
+            5,
+            "1,1,1"
+          ],
+          [
+            3,
+            1,
+            "1,1"
+          ],
+          [
+            3,
+            3,
+            "4"
+          ],
+          [
+            4,
+            1,
+            "1,1"
+          ],
+          [
+            4,
+            3,
+            "1,2"
+          ],
+          [
+            4,
+            4,
+            "1,2"
+          ],
+          [
+            5,
+            2,
+            "2"
+          ],
+          [
+            5,
+            4,
+            "3"
+          ],
+          [
+            5,
+            5,
+            "1,1"
+          ]
+        ],
+        "problem": "7788e512ebb2aa8fc29249b9fafb37df5f286fe52cb65e0e9c696cc08a63cc9d",
+        "dots": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "lines": [
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            20
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            23,
+            29
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            27,
+            33
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ]
+        ],
+        "solved": "314dac5a8ca92c492a8cdd51084c96ee3793c06d12f2bf7ce4c89821cf4c6175"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-92",
+        "num": 92,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "610b7fd66366f88e13ce3d07e1e930b2cd66b764be817a5ee5e2989eb9ab2b51",
+        "sha256": "fc6f2a5538936595f64b7b281ee21e1d9f0260020e0a4da7fa9ac2130681a658",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            7,
+            "3"
+          ],
+          [
+            2,
+            1,
+            "1,1"
+          ],
+          [
+            2,
+            2,
+            "2"
+          ],
+          [
+            2,
+            5,
+            "1"
+          ],
+          [
+            2,
+            6,
+            "1,2"
+          ],
+          [
+            2,
+            7,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "1"
+          ],
+          [
+            3,
+            4,
+            "1,1"
+          ],
+          [
+            3,
+            5,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "3"
+          ],
+          [
+            4,
+            7,
+            "1,2"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "1,3"
+          ],
+          [
+            5,
+            5,
+            "2,2"
+          ],
+          [
+            5,
+            6,
+            "2"
+          ],
+          [
+            6,
+            1,
+            "3"
+          ],
+          [
+            6,
+            4,
+            "2,2"
+          ],
+          [
+            6,
+            5,
+            "2,2"
+          ],
+          [
+            6,
+            6,
+            "2"
+          ],
+          [
+            7,
+            1,
+            "3"
+          ],
+          [
+            7,
+            2,
+            "1,2"
+          ],
+          [
+            7,
+            3,
+            "1,2"
+          ],
+          [
+            7,
+            4,
+            "2,2"
+          ],
+          [
+            7,
+            6,
+            "1,1"
+          ],
+          [
+            7,
+            7,
+            "3"
+          ]
+        ],
+        "problem": "0de1b8e62ede890b57fa6a3a10a00286b1db6b2fad4e5462d7747b5b829be661",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22,
+          23,
+          24,
+          26,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          41,
+          42,
+          43,
+          44,
+          45,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          55,
+          57,
+          59,
+          60,
+          62,
+          63
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            21,
+            29
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            22,
+            30
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            26,
+            34
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            28,
+            36
+          ],
+          [
+            29,
+            30
+          ],
+          [
+            29,
+            37
+          ],
+          [
+            31,
+            39
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            33,
+            41
+          ],
+          [
+            34,
+            35
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            35,
+            43
+          ],
+          [
+            36,
+            44
+          ],
+          [
+            37,
+            45
+          ],
+          [
+            39,
+            47
+          ],
+          [
+            41,
+            42
+          ],
+          [
+            41,
+            49
+          ],
+          [
+            42,
+            50
+          ],
+          [
+            43,
+            51
+          ],
+          [
+            44,
+            52
+          ],
+          [
+            45,
+            53
+          ],
+          [
+            47,
+            55
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            49,
+            57
+          ],
+          [
+            51,
+            59
+          ],
+          [
+            52,
+            60
+          ],
+          [
+            55,
+            63
+          ],
+          [
+            62,
+            63
+          ]
+        ],
+        "solved": "4bd689db48ab445fb55c3395c69e33713fe44b4f5e2dc60ce70cfc00cf904530"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "d20405890daedce67b4c78036347281fc397f8d8e94b42e35b177bc95c7778be",
+        "sha256": "62412e68d6bc51e5f8e3d0910025e8c72eabc52b2e0cdcd32c0c82e5dcd3a5e9",
+        "nodes": [
+          [
+            1,
+            1,
+            "2"
+          ],
+          [
+            1,
+            2,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            4,
+            "1"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            4,
+            "1"
+          ],
+          [
+            3,
+            1,
+            "2"
+          ],
+          [
+            3,
+            2,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "2"
+          ],
+          [
+            4,
+            1,
+            "3"
+          ],
+          [
+            4,
+            2,
+            "4"
+          ],
+          [
+            4,
+            3,
+            "2"
+          ],
+          [
+            4,
+            4,
+            "0"
+          ]
+        ],
+        "problem": "4928e7204e8fd1b61b90321c44f7236b0c02b74120da6b3016597346cabab904",
+        "dots": [
+          2,
+          5,
+          6,
+          7,
+          8,
+          12,
+          15,
+          16,
+          17,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            2,
+            7
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            17,
+            22
+          ]
+        ],
+        "solved": "7d0185cf4d86fa6b73bf2c3714f04c008c300829e589b3c505dd966570f856f6"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "2a3373402c84b18208275fbe0ab00e2c3141596e6fd0fb4b9463da2106f46336",
+        "sha256": "93f64b94472d3cd963e80e8ab8311e40627281e9882ed469597c62f794e67ab9",
+        "nodes": [
+          [
+            1,
+            1,
+            "1"
+          ],
+          [
+            1,
+            2,
+            "1,1"
+          ],
+          [
+            1,
+            3,
+            "4"
+          ],
+          [
+            1,
+            4,
+            "1,3"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "2"
+          ],
+          [
+            3,
+            4,
+            "3"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "2"
+          ]
+        ],
+        "problem": "fb5e7a79d3a640e9107433e363f37d3715bae32485699456f58c71aef1645beb",
+        "dots": [
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          16,
+          18,
+          21,
+          22,
+          23
+        ],
+        "lines": [
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ]
+        ],
+        "solved": "30d15cd4f4217cf218263cac2135b0a1b07f877cd5debad7b03fbbed7572fabd"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-47",
+        "num": 47,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "33755108a45ec84dcec5ac2379d2e692376ad8aced554bfa3fee5405fde769e9",
+        "sha256": "f44617eb656d71bb0628ecef23f6493f3a0b1c1b1e95f63f7d04761d6336a34a",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "1,2"
+          ],
+          [
+            1,
+            4,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "2"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            2,
+            "4"
+          ],
+          [
+            2,
+            4,
+            "3"
+          ],
+          [
+            2,
+            5,
+            "2"
+          ],
+          [
+            3,
+            1,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "3"
+          ],
+          [
+            3,
+            5,
+            "1"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "1"
+          ],
+          [
+            4,
+            5,
+            "1"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            2,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "3"
+          ],
+          [
+            5,
+            4,
+            "2"
+          ],
+          [
+            5,
+            5,
+            "3"
+          ]
+        ],
+        "problem": "f3514cb845eb7c7259f328146819be407f88e943e5b29f44250f0b68330b49ad",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          7,
+          8,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          18,
+          21,
+          24,
+          26,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            18,
+            24
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            26,
+            32
+          ],
+          [
+            29,
+            35
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            35
+          ]
+        ],
+        "solved": "c2d7b6b4ecc2e2c0c35636d33a92474e6f9f88b7c442b0b81c4ab04d5934e66a"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "bdc46bb940d72a68bfeaf79c6c25c869bd2b0a2f76c2d1fd410656b6f35e6b76",
+        "sha256": "9da032d2edbd1d57624ec090a222374fcf1c3048edb03327e2ade497adf5b809",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "4"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "4"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "4"
+          ],
+          [
+            2,
+            5,
+            "1,1,1"
+          ],
+          [
+            3,
+            1,
+            "1,1"
+          ],
+          [
+            3,
+            3,
+            "4"
+          ],
+          [
+            4,
+            1,
+            "1,1"
+          ],
+          [
+            4,
+            3,
+            "1,2"
+          ],
+          [
+            4,
+            4,
+            "1,2"
+          ],
+          [
+            5,
+            2,
+            "2"
+          ],
+          [
+            5,
+            4,
+            "3"
+          ],
+          [
+            5,
+            5,
+            "1,1"
+          ]
+        ],
+        "problem": "92964881c06275d68b44d3be523d126db51715eafe7cc7eba14acc546eb54ec7",
+        "dots": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "lines": [
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            20
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            23,
+            29
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            27,
+            33
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ]
+        ],
+        "solved": "233b31c358232909c23a3154dff2db54e5542628fb0a659c6e728b6104d3d534"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-92",
+        "num": 92,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "06c41a037d6d5afe6fa751796867b5b14a86753c2c55f18bd071bfb5a7659d82",
+        "sha256": "311c644459f05c14904d847be52152b4df74ae308a26ec5ae1d8aa92aa59348f",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            7,
+            "3"
+          ],
+          [
+            2,
+            1,
+            "1,1"
+          ],
+          [
+            2,
+            2,
+            "2"
+          ],
+          [
+            2,
+            5,
+            "1"
+          ],
+          [
+            2,
+            6,
+            "1,2"
+          ],
+          [
+            2,
+            7,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "1"
+          ],
+          [
+            3,
+            4,
+            "1,1"
+          ],
+          [
+            3,
+            5,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "3"
+          ],
+          [
+            4,
+            7,
+            "1,2"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "1,3"
+          ],
+          [
+            5,
+            5,
+            "2,2"
+          ],
+          [
+            5,
+            6,
+            "2"
+          ],
+          [
+            6,
+            1,
+            "3"
+          ],
+          [
+            6,
+            4,
+            "2,2"
+          ],
+          [
+            6,
+            5,
+            "2,2"
+          ],
+          [
+            6,
+            6,
+            "2"
+          ],
+          [
+            7,
+            1,
+            "3"
+          ],
+          [
+            7,
+            2,
+            "1,2"
+          ],
+          [
+            7,
+            3,
+            "1,2"
+          ],
+          [
+            7,
+            4,
+            "2,2"
+          ],
+          [
+            7,
+            6,
+            "1,1"
+          ],
+          [
+            7,
+            7,
+            "3"
+          ]
+        ],
+        "problem": "95bc7445f14e4fc28028aa695be09c907b131af9e8d164d9972f4f90c5b7fcfe",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22,
+          23,
+          24,
+          26,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          41,
+          42,
+          43,
+          44,
+          45,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          55,
+          57,
+          59,
+          60,
+          62,
+          63
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            21,
+            29
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            22,
+            30
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            26,
+            34
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            28,
+            36
+          ],
+          [
+            29,
+            30
+          ],
+          [
+            29,
+            37
+          ],
+          [
+            31,
+            39
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            33,
+            41
+          ],
+          [
+            34,
+            35
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            35,
+            43
+          ],
+          [
+            36,
+            44
+          ],
+          [
+            37,
+            45
+          ],
+          [
+            39,
+            47
+          ],
+          [
+            41,
+            42
+          ],
+          [
+            41,
+            49
+          ],
+          [
+            42,
+            50
+          ],
+          [
+            43,
+            51
+          ],
+          [
+            44,
+            52
+          ],
+          [
+            45,
+            53
+          ],
+          [
+            47,
+            55
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            49,
+            57
+          ],
+          [
+            51,
+            59
+          ],
+          [
+            52,
+            60
+          ],
+          [
+            55,
+            63
+          ],
+          [
+            62,
+            63
+          ]
+        ],
+        "solved": "b5f5866b5a1133de576c81b990582eef598de7b3c1b19a3bf365a1563dc1283d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "5847202fc78b160197e5c3ed635e0281f4970c577e8c75891f68c8c8a09fac56",
+        "sha256": "69730c2840e99acee0f21172b9c75337cb0e2910304569b90e86ada2a34a394f"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "86a423b2fc20f372dcdfd641c51cf4c14f45d1408a1e8c37748654308d38e07c",
+        "sha256": "54a4a06d5b60bec9431caa4566bbe8dfb1a26797b7ca1b647fcbcc903401fd07",
+        "nodes": [
+          [
+            1,
+            1,
+            "2"
+          ],
+          [
+            1,
+            2,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            4,
+            "1"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            4,
+            "1"
+          ],
+          [
+            3,
+            1,
+            "2"
+          ],
+          [
+            3,
+            2,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "2"
+          ],
+          [
+            4,
+            1,
+            "3"
+          ],
+          [
+            4,
+            2,
+            "4"
+          ],
+          [
+            4,
+            3,
+            "2"
+          ],
+          [
+            4,
+            4,
+            "0"
+          ]
+        ],
+        "problem": "43e6d449816d831953d7158925c2a3ad0be2f6bfa7df64d0144c40df63303bf4",
+        "dots": [
+          2,
+          5,
+          6,
+          7,
+          8,
+          12,
+          15,
+          16,
+          17,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            2,
+            7
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            17,
+            22
+          ]
+        ],
+        "solved": "fc714fd1bc07f70042588878fd6bf018ce7e2bf13b95a6578bb4c3c4e7720526"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "15dd2cd2324921a59d879bcb9da0a6bc67d53255928fb8174e282bbf78a09ffb",
+        "sha256": "bffc59e30ee856be05104d2751babcc8022943ae5ecd12543f35b2c75c968265",
+        "nodes": [
+          [
+            1,
+            1,
+            "1"
+          ],
+          [
+            1,
+            2,
+            "1,1"
+          ],
+          [
+            1,
+            3,
+            "4"
+          ],
+          [
+            1,
+            4,
+            "1,3"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "2"
+          ],
+          [
+            3,
+            4,
+            "3"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "2"
+          ]
+        ],
+        "problem": "3c3269c69968cb406c97c48f86fa857d15fd339e6298e37c78e4db1f2045be3b",
+        "dots": [
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          16,
+          18,
+          21,
+          22,
+          23
+        ],
+        "lines": [
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ]
+        ],
+        "solved": "5a6c2d082c0bed1eafc9644ee7ca7ac802a7efb100a274d699c0918f91b49ab6"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-47",
+        "num": 47,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "4bf8af7b8f5537035be12edff1b65d32b371ad95903987d6faebf64078076e8c",
+        "sha256": "2ceee4203724495b81bd764b2d5c7ba2c01e30b4e20466da4ac5ecd0af59b9ac",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "1,2"
+          ],
+          [
+            1,
+            4,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "2"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            2,
+            "4"
+          ],
+          [
+            2,
+            4,
+            "3"
+          ],
+          [
+            2,
+            5,
+            "2"
+          ],
+          [
+            3,
+            1,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "3"
+          ],
+          [
+            3,
+            5,
+            "1"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "1"
+          ],
+          [
+            4,
+            5,
+            "1"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            2,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "3"
+          ],
+          [
+            5,
+            4,
+            "2"
+          ],
+          [
+            5,
+            5,
+            "3"
+          ]
+        ],
+        "problem": "bbd6771d8de2dacf5f39ef9cc30abd8d6f1e9153c58852a3ad3763b62783b7ec",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          7,
+          8,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          18,
+          21,
+          24,
+          26,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            18,
+            24
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            26,
+            32
+          ],
+          [
+            29,
+            35
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            35
+          ]
+        ],
+        "solved": "a917bc7df66f6d77efe869ea8a4534bb29829321d3e262fc67b3a55b81789323"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "15e9f8e8e70949f29646c35ba7147bb8a0bcd206e4162ea3642c9d325bcde74d",
+        "sha256": "301df581826bdf94f62a36149f65006e64183bd58bb35a75d05849e75aa5f704",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "4"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "4"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "4"
+          ],
+          [
+            2,
+            5,
+            "1,1,1"
+          ],
+          [
+            3,
+            1,
+            "1,1"
+          ],
+          [
+            3,
+            3,
+            "4"
+          ],
+          [
+            4,
+            1,
+            "1,1"
+          ],
+          [
+            4,
+            3,
+            "1,2"
+          ],
+          [
+            4,
+            4,
+            "1,2"
+          ],
+          [
+            5,
+            2,
+            "2"
+          ],
+          [
+            5,
+            4,
+            "3"
+          ],
+          [
+            5,
+            5,
+            "1,1"
+          ]
+        ],
+        "problem": "0fb983fc396e94fdee23241d117ed4a96d4fdae8c02552cf2d7c44ca71b1cfcc",
+        "dots": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "lines": [
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            20
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            23,
+            29
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            27,
+            33
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ]
+        ],
+        "solved": "8c90647d086824ba7d4b7cf2e81a9c43ae013f3505aa1ec9e059f58c19d4e9f2"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "wired-92",
+        "num": 92,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "242cd1c1a45f7a76ab10911a801cba6cc560b4a23d4c83648a470f597f720de2",
+        "sha256": "8fdafc53c804a870aefbd039f741a692cbd291e6895ace7bde92ed006d61612f",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            7,
+            "3"
+          ],
+          [
+            2,
+            1,
+            "1,1"
+          ],
+          [
+            2,
+            2,
+            "2"
+          ],
+          [
+            2,
+            5,
+            "1"
+          ],
+          [
+            2,
+            6,
+            "1,2"
+          ],
+          [
+            2,
+            7,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "1"
+          ],
+          [
+            3,
+            4,
+            "1,1"
+          ],
+          [
+            3,
+            5,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "3"
+          ],
+          [
+            4,
+            7,
+            "1,2"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "1,3"
+          ],
+          [
+            5,
+            5,
+            "2,2"
+          ],
+          [
+            5,
+            6,
+            "2"
+          ],
+          [
+            6,
+            1,
+            "3"
+          ],
+          [
+            6,
+            4,
+            "2,2"
+          ],
+          [
+            6,
+            5,
+            "2,2"
+          ],
+          [
+            6,
+            6,
+            "2"
+          ],
+          [
+            7,
+            1,
+            "3"
+          ],
+          [
+            7,
+            2,
+            "1,2"
+          ],
+          [
+            7,
+            3,
+            "1,2"
+          ],
+          [
+            7,
+            4,
+            "2,2"
+          ],
+          [
+            7,
+            6,
+            "1,1"
+          ],
+          [
+            7,
+            7,
+            "3"
+          ]
+        ],
+        "problem": "cd5bd62a4afadddc4189b7dee5717782399de3977b03f6e7c84f768ecc01d189",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22,
+          23,
+          24,
+          26,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          41,
+          42,
+          43,
+          44,
+          45,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          55,
+          57,
+          59,
+          60,
+          62,
+          63
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            21,
+            29
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            22,
+            30
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            26,
+            34
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            28,
+            36
+          ],
+          [
+            29,
+            30
+          ],
+          [
+            29,
+            37
+          ],
+          [
+            31,
+            39
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            33,
+            41
+          ],
+          [
+            34,
+            35
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            35,
+            43
+          ],
+          [
+            36,
+            44
+          ],
+          [
+            37,
+            45
+          ],
+          [
+            39,
+            47
+          ],
+          [
+            41,
+            42
+          ],
+          [
+            41,
+            49
+          ],
+          [
+            42,
+            50
+          ],
+          [
+            43,
+            51
+          ],
+          [
+            44,
+            52
+          ],
+          [
+            45,
+            53
+          ],
+          [
+            47,
+            55
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            49,
+            57
+          ],
+          [
+            51,
+            59
+          ],
+          [
+            52,
+            60
+          ],
+          [
+            55,
+            63
+          ],
+          [
+            62,
+            63
+          ]
+        ],
+        "solved": "f424c8b3058f372131ac54db004f1d83da448d3efcff86f1e3e3ce80e11b9f05"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "dfee687a8e1d7dd6cd70fc1211a89d45aafa080dae3e55f15b0a6ed57731be8a",
+        "sha256": "b524a71fa4a9f134cc5d48a3e90b1a28273d593bb36bad79f9fc25ef56223eb4",
+        "nodes": [
+          [
+            1,
+            1,
+            "2"
+          ],
+          [
+            1,
+            2,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            4,
+            "1"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            4,
+            "1"
+          ],
+          [
+            3,
+            1,
+            "2"
+          ],
+          [
+            3,
+            2,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "2"
+          ],
+          [
+            4,
+            1,
+            "3"
+          ],
+          [
+            4,
+            2,
+            "4"
+          ],
+          [
+            4,
+            3,
+            "2"
+          ],
+          [
+            4,
+            4,
+            "0"
+          ]
+        ],
+        "problem": "c0fd53ca3302ae887c9fb234dc4be88402df35461934fbefa0dc52a40a59bb6b",
+        "dots": [
+          2,
+          5,
+          6,
+          7,
+          8,
+          12,
+          15,
+          16,
+          17,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            2,
+            7
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            7,
+            12
+          ],
+          [
+            12,
+            17
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            16,
+            17
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            17,
+            22
+          ]
+        ],
+        "solved": "445bed244a140c94bd9709873c15b7b60385085ca9a8dc5e9ae6cbb015a7b632"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "2fa99db161e97216f4328cf13015e81254c2df3377ab4fec60cbe6ec92fa564a",
+        "sha256": "1e554a8a5dbfb61c78f8bae9eb4ba81c7c166499680c957b41d3e5aaea46c167",
+        "nodes": [
+          [
+            1,
+            1,
+            "1"
+          ],
+          [
+            1,
+            2,
+            "1,1"
+          ],
+          [
+            1,
+            3,
+            "4"
+          ],
+          [
+            1,
+            4,
+            "1,3"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "2"
+          ],
+          [
+            3,
+            4,
+            "3"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "2"
+          ]
+        ],
+        "problem": "c57c3078ebe0c6dba5cf1fffbffe37e0789065098989de745dbc1135ad92e305",
+        "dots": [
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          16,
+          18,
+          21,
+          22,
+          23
+        ],
+        "lines": [
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            18,
+            23
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ]
+        ],
+        "solved": "46f81111477bbbc2c4aa3feaba2b4b267bb0c9adc3421b0cf0c7625c296fdee2"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-47",
+        "num": 47,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "eb7315bfa8f72432e65dff6a8706c893894532fe05af2d52c2f27e09479b41d6",
+        "sha256": "1118e3e52ca8097925a8fb26bfc49523df2645efc1c6398f6ee7a7b7fc16ed5f",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "1,2"
+          ],
+          [
+            1,
+            4,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "2"
+          ],
+          [
+            2,
+            1,
+            "3"
+          ],
+          [
+            2,
+            2,
+            "4"
+          ],
+          [
+            2,
+            4,
+            "3"
+          ],
+          [
+            2,
+            5,
+            "2"
+          ],
+          [
+            3,
+            1,
+            "3"
+          ],
+          [
+            3,
+            3,
+            "3"
+          ],
+          [
+            3,
+            5,
+            "1"
+          ],
+          [
+            4,
+            1,
+            "2"
+          ],
+          [
+            4,
+            2,
+            "1"
+          ],
+          [
+            4,
+            5,
+            "1"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            2,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "3"
+          ],
+          [
+            5,
+            4,
+            "2"
+          ],
+          [
+            5,
+            5,
+            "3"
+          ]
+        ],
+        "problem": "68bf3b2389a6bc759fb631afefb629b88927064905ad4fe9423c1a71eb0ec002",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          7,
+          8,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16,
+          18,
+          21,
+          24,
+          26,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            10,
+            16
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            18,
+            24
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            26,
+            32
+          ],
+          [
+            29,
+            35
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            35
+          ]
+        ],
+        "solved": "2fdacc20323a5661de3dbe2a3832f20bda767cee34a7a967ab44817c810d89de"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "10878fbfb2c06c3bfe9d87a48027d2eeb2fa50df1a493c1063fb080894705480",
+        "sha256": "4e1fbd7779f797196d10f9ff5549a668a26a1b61946a8d09f15a677fd04b30dd",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            2,
+            "4"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            5,
+            "4"
+          ],
+          [
+            2,
+            2,
+            "3"
+          ],
+          [
+            2,
+            3,
+            "4"
+          ],
+          [
+            2,
+            5,
+            "1,1,1"
+          ],
+          [
+            3,
+            1,
+            "1,1"
+          ],
+          [
+            3,
+            3,
+            "4"
+          ],
+          [
+            4,
+            1,
+            "1,1"
+          ],
+          [
+            4,
+            3,
+            "1,2"
+          ],
+          [
+            4,
+            4,
+            "1,2"
+          ],
+          [
+            5,
+            2,
+            "2"
+          ],
+          [
+            5,
+            4,
+            "3"
+          ],
+          [
+            5,
+            5,
+            "1,1"
+          ]
+        ],
+        "problem": "6b98f3c56f49f021503a1a4a54dac7e9e103d2e6c1679197260c7508c02345f6",
+        "dots": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          14,
+          15,
+          16,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          27,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34
+        ],
+        "lines": [
+          [
+            1,
+            7
+          ],
+          [
+            2,
+            8
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            4,
+            10
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            12
+          ],
+          [
+            7,
+            8
+          ],
+          [
+            8,
+            9
+          ],
+          [
+            8,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            20
+          ],
+          [
+            15,
+            16
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            16,
+            22
+          ],
+          [
+            19,
+            20
+          ],
+          [
+            21,
+            27
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            23,
+            29
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            27,
+            33
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ]
+        ],
+        "solved": "db06d7edb87077292a2b29ee343b094727d34f5ae45fa9f83dbabc4da80ae671"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "wired-92",
+        "num": 92,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "nodes",
+          "groups",
+          "dots",
+          "lines",
+          "solved"
+        ],
+        "selection": "6d2e7223b85c9cb409c077d520e80a348ea33e83df99a17539957ecf2f744c4e",
+        "sha256": "91cda068fb1da5fdb0c2f237fd6d8af17ce3c2b2e1356ecbfa4ff2b3b21c141c",
+        "nodes": [
+          [
+            1,
+            1,
+            "3"
+          ],
+          [
+            1,
+            3,
+            "3"
+          ],
+          [
+            1,
+            7,
+            "3"
+          ],
+          [
+            2,
+            1,
+            "1,1"
+          ],
+          [
+            2,
+            2,
+            "2"
+          ],
+          [
+            2,
+            5,
+            "1"
+          ],
+          [
+            2,
+            6,
+            "1,2"
+          ],
+          [
+            2,
+            7,
+            "3"
+          ],
+          [
+            3,
+            2,
+            "1"
+          ],
+          [
+            3,
+            4,
+            "1,1"
+          ],
+          [
+            3,
+            5,
+            "3"
+          ],
+          [
+            4,
+            3,
+            "3"
+          ],
+          [
+            4,
+            4,
+            "3"
+          ],
+          [
+            4,
+            7,
+            "1,2"
+          ],
+          [
+            5,
+            1,
+            "3"
+          ],
+          [
+            5,
+            3,
+            "1,3"
+          ],
+          [
+            5,
+            5,
+            "2,2"
+          ],
+          [
+            5,
+            6,
+            "2"
+          ],
+          [
+            6,
+            1,
+            "3"
+          ],
+          [
+            6,
+            4,
+            "2,2"
+          ],
+          [
+            6,
+            5,
+            "2,2"
+          ],
+          [
+            6,
+            6,
+            "2"
+          ],
+          [
+            7,
+            1,
+            "3"
+          ],
+          [
+            7,
+            2,
+            "1,2"
+          ],
+          [
+            7,
+            3,
+            "1,2"
+          ],
+          [
+            7,
+            4,
+            "2,2"
+          ],
+          [
+            7,
+            6,
+            "1,1"
+          ],
+          [
+            7,
+            7,
+            "3"
+          ]
+        ],
+        "problem": "eb34142ade39aa131efb04362a2568a1f6c2a348cc566f4eb93c457b3de9cc72",
+        "dots": [
+          0,
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22,
+          23,
+          24,
+          26,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          41,
+          42,
+          43,
+          44,
+          45,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          55,
+          57,
+          59,
+          60,
+          62,
+          63
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            9
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            11
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            6,
+            7
+          ],
+          [
+            6,
+            14
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            19
+          ],
+          [
+            14,
+            22
+          ],
+          [
+            16,
+            24
+          ],
+          [
+            21,
+            29
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            22,
+            30
+          ],
+          [
+            23,
+            31
+          ],
+          [
+            24,
+            32
+          ],
+          [
+            26,
+            34
+          ],
+          [
+            28,
+            29
+          ],
+          [
+            28,
+            36
+          ],
+          [
+            29,
+            30
+          ],
+          [
+            29,
+            37
+          ],
+          [
+            31,
+            39
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            33,
+            41
+          ],
+          [
+            34,
+            35
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            35,
+            43
+          ],
+          [
+            36,
+            44
+          ],
+          [
+            37,
+            45
+          ],
+          [
+            39,
+            47
+          ],
+          [
+            41,
+            42
+          ],
+          [
+            41,
+            49
+          ],
+          [
+            42,
+            50
+          ],
+          [
+            43,
+            51
+          ],
+          [
+            44,
+            52
+          ],
+          [
+            45,
+            53
+          ],
+          [
+            47,
+            55
+          ],
+          [
+            48,
+            49
+          ],
+          [
+            49,
+            57
+          ],
+          [
+            51,
+            59
+          ],
+          [
+            52,
+            60
+          ],
+          [
+            55,
+            63
+          ],
+          [
+            62,
+            63
+          ]
+        ],
+        "solved": "1b68cafdb6eba96fdbe8dd1140ca4802761764178340b700b201e7652e3818af"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "埋め込み画面の例題１",
+      "sha256": "69730c2840e99acee0f21172b9c75337cb0e2910304569b90e86ada2a34a394f",
+      "commit": "304a097a010fa7eed2144929fe75352e3688f575",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "交点の数字とマスの中心の点",
+      "sha256": "43e6d449816d831953d7158925c2a3ad0be2f6bfa7df64d0144c40df63303bf4",
+      "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "branch.png",
+      "title": "１つの点で線が４方向に延びる解",
+      "sha256": "fc714fd1bc07f70042588878fd6bf018ce7e2bf13b95a6578bb4c3c4e7720526",
+      "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "pairs.png",
+      "title": "２つの区間を指定する例題11",
+      "sha256": "fb5e7a79d3a640e9107433e363f37d3715bae32485699456f58c71aef1645beb",
+      "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "triple.png",
+      "title": "１点だけの区間が３つある例題81",
+      "sha256": "8c90647d086824ba7d4b7cf2e81a9c43ae013f3505aa1ec9e059f58c19d4e9f2",
+      "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "sides.png",
+      "title": "４点が２組に分かれる例題92",
+      "sha256": "f424c8b3058f372131ac54db004f1d83da448d3efcff86f1e3e3ce80e11b9f05",
+      "commit": "604d1631a2de22bf8c23f3e76a953a3d0e883430",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

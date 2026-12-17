@@ -11,6 +11,7 @@ import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryChoices, type BoundaryClue } from '../types/boundaryClue.js';
 import { boundaryAppearance } from '../rule-kit/edgeClues';
 import { PerimeterTools } from './PerimeterTools';
+import { hasCellClues } from '../constraints/helpers/runValues';
 import { VertexTools } from './VertexTools';
 import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -189,6 +190,7 @@ function ClueTools({ session }: Props) {
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
+    plan.ring === 'node-only' ? 'ruleDb.placeGroups' :
     plan.vertices.length && !number ? plan.vertices.every(interiorMark) ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
     {plan.typedEdges && boundaryClues.map(clue =>
@@ -213,7 +215,7 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t(plan.ring === 'printed-runs' ? 'ruleDb.polePlate' : 'ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {hasCellClues(plan.ring) && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
@@ -229,7 +231,7 @@ function ClueTools({ session }: Props) {
     {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
-    {number && plan.ring && plan.ring !== 'perimeter-only' && <RunCluePanel />}
+    {number && hasCellClues(plan.ring) && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}
@@ -311,8 +313,9 @@ function AnswerTools({ session }: Props) {
           fill={choice.settings.overrideSymbolType === 'circle-filled' ? '#171717' : '#ffffff'} />}
         {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
         {choice.kind === 'cross' && <X size={14} />}
-        {choice.kind === 'shade' && <Square size={13} fill={session.plan.valueReading ? choice.settings.color : 'currentColor'} />}
-        {choice.kind === 'dot' && <Circle size={7} fill="currentColor" />}
+        {choice.kind === 'shade' && session.plan.pointCells && <Circle size={13} fill="currentColor" />}
+        {choice.kind === 'shade' && !session.plan.pointCells && <Square size={13} fill={session.plan.valueReading ? choice.settings.color : 'currentColor'} />}
+        {choice.kind === 'dot' && (session.plan.pointCells ? <Circle size={12} /> : <Circle size={7} fill="currentColor" />)}
         {t(choice.label)}
       </button>)}
     <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>

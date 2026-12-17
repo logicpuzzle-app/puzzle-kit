@@ -14,6 +14,7 @@ import { resolveSymbolSize } from '../../utils/symbolSize';
 
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { PointMarks } from './PointMarks';
 import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
@@ -45,8 +46,9 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
+  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspacePointCells, currentSchemaId, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
 
+  const pointsOnly = currentSchemaId === null && workspacePointCells;
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
 
@@ -61,6 +63,7 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
       // The usual translucent highlight would erase the distinction
       // between two answer values, or blend them with a previous answer.
@@ -101,7 +104,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
