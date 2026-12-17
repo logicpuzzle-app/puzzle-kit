@@ -1,3 +1,4 @@
+import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { PuzzleStore } from '../store/slices/types';
 import { lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
@@ -33,7 +34,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const blank = op === 'check' ? null : 0;
   const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder) : {};
   if (!cells) return { ...request, op, state: lines };
-  const whiteSites = plan.background === 'fixed-white' ? request.puzzle.background : undefined;
+  const whiteSites = fixesWhiteCell(plan.background) ? request.puzzle.background : undefined;
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, whiteSites);
   return { ...request, op, state: { ...lines, ...values } };
 }
