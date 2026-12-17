@@ -4,7 +4,7 @@ import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import { useCellFinder } from '../../../hooks/useCellFinder';
 import { outsideKind, usesRingClues } from '../../../constraints/inputProfile';
 import { lattice } from '../../../constraints/helpers/lattice';
-import { directions } from '../../../constraints/helpers/runValues';
+import { directionFormats, isDirectionFormat } from '../../../constraints/helpers/runValues';
 import { isWritten, writtenReadings } from '../../../constraints/helpers/writtenClues';
 import { storedRings } from '../../../constraints/helpers/runClues';
 
@@ -62,7 +62,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   }, [onLayoutChange]);
   const format = s.currentSchemaId === null ? s.workspaceRing : undefined;
   const written = isWritten(format) ? format : undefined;
-  const directed = format === 'visible-wall';
+  const directed = isDirectionFormat(format) ? directionFormats[format] : undefined;
   const ring = !!format || usesRingClues(s.currentSchemaId);
   const kind = outsideKind(s.currentSchemaId);
   if (!ring && !kind) return null;
@@ -78,9 +78,9 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   return <div ref={ref} className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
       <Entry key={JSON.stringify([cell.id, stored?.key, text])}
-        format={written ? writtenReadings[written] : directed ? directions : undefined}
-        label={directed ? t('ruleDb.directionEntry') : written ? t('ruleDb.written.' + written) :
-          format === 'candidates' ? t('ruleDb.candidateInput') :
+        format={written ? writtenReadings[written] : directed}
+        label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
+          written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {

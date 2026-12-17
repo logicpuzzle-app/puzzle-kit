@@ -2,35 +2,54 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'optional-runs' | 'digits' | 'candidates' | 'visible-wall' | WrittenReading;
+export type RingFormat = 'runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
-export const directions = Object.freeze({
-  keys: '↑→↓←',
-  example: '↓1 →2',
-  sizes: Object.freeze([5, 6, 7]),
-});
+const arrows = '↑→↓←';
 
-export const isTextRing = (format: RingFormat) => isWritten(format) || format === 'visible-wall';
+// Both formats are editable numbers. Only the provider decides whether an
+// arrow counts the whole ray or selects a side of the surrounding ring.
+export const directionFormats = {
+  'visible-wall': {
+    arrowFirst: true, tool: 'tapa:label', rule: 'readClue', style: undefined,
+    keys: arrows, example: '↓1 →2', sizes: Object.freeze([5, 6, 7]),
+  },
+  'directional-runs': {
+    arrowFirst: false, tool: 'tapa:ctext', rule: 'placement', style: 'radar',
+    keys: arrows, example: '2← 1', sizes: Object.freeze([6, 8, 10]),
+  },
+} as const;
+export type DirectionFormat = keyof typeof directionFormats;
 
-// An unlabeled number may use any direction. With multiple runs every
-// number has its own arrow. Preserve the order of the pairs, even for ties.
-function readDirections(raw: string): string | null {
+export const isDirectionFormat = (value: unknown): value is DirectionFormat =>
+  typeof value === 'string' && Object.hasOwn(directionFormats, value);
+
+export const isTextRing = (format: RingFormat) => isWritten(format) || isDirectionFormat(format);
+
+function readDirections(raw: string, format: DirectionFormat): string | null {
   const text = raw.normalize('NFKC').trim();
   if (/^[0-8]$/.test(text)) return text;
-  if (!/^[↑→↓←][1-8](?:\s*(?:[,、]\s*)?[↑→↓←][1-8]){1,3}$/u.test(text)) return null;
-  const pairs = text.match(/[↑→↓←][1-8]/gu)!;
-  if (new Set(pairs.map(p => p[0])).size !== pairs.length ||
-      !parseRuns(pairs.map(p => p[1]), 'ring-runs', 8)) return null;
-  return pairs.join(' ');
+  // A whole-ray count uses one distinct direction for every number.
+  if (directionFormats[format].arrowFirst) {
+    if (!/^[↑→↓←][1-8](?:\s*(?:[,、]\s*)?[↑→↓←][1-8]){1,3}$/u.test(text)) return null;
+    const pairs = text.match(/[↑→↓←][1-8]/gu)!;
+    if (new Set(pairs.map(p => p[0])).size !== pairs.length ||
+        !parseRuns(pairs.map(p => p[1]), 'ring-runs', 8)) return null;
+    return pairs.join(' ');
+  }
+  // A side may have a single marked run, or a mixture of marked and
+  // unmarked runs. A pair of different runs can touch the same side.
+  if (!/^[1-8][↑→↓←]?(?:\s*(?:[,、]\s*)?[1-8][↑→↓←]?){0,3}$/u.test(text)) return null;
+  const tokens = text.match(/[1-8][↑→↓←]?/gu)!;
+  return parseRuns(tokens.map(t => t[0]), 'ring-runs', 8) ? tokens.join(' ') : null;
 }
 
 /** A custom reading transforms each entry. It may represent a whole brick
  * length, a letter count or a symbol, so the ordinary run budget is invalid.
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
-  if (format === 'visible-wall') {
-    const text = readDirections(raw);
+  if (isDirectionFormat(format)) {
+    const text = readDirections(raw, format);
     return text ? [text] : null;
   }
   if (isWritten(format)) {

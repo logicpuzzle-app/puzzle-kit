@@ -97,25 +97,36 @@ it('drops only older legends for deleted clues and checks multiplicity, format a
   ]) expect(() => ringSample({ ...sheet, ...change }, plan)).toThrow();
 });
 
-it('resolves only current cells when a clue, cell and vertex share a key', () => {
-  const store = createProgramSession(example, 'Unrelated name', true).store;
+it.each([false, true])('resolves only current cells when a clue, cell and vertex share a key (side=%s)', side => {
+  const rules: Constraint[] = side ? [
+    { type: 'rule', rule: { type: 'placement', operator: 'directional-runs' } },
+    { type: 'tool', tool: 'tapa:ctext' }, { type: 'tool', tool: 'ring-runs' },
+    { type: 'rule', rule: { type: 'whiteClues' } }, { type: 'rule', rule: { type: 'ringRuns' } },
+    { type: 'rule', rule: { type: 'tapaBoard', grid: 'square', style: 'radar' } },
+    { type: 'action', action: 'shade' }, { type: 'output', layer: 'shade' },
+  ] : constraints;
+  const boardPlanForSix = boardPlan(rules, { h: 6, w: 6, cells: Array(36).fill(null) });
+  const store = createProgramSession({ ...other, constraints: rules, board: boardPlanForSix }, 'Unrelated name', true).store;
   const state = store.getState();
   const board = lattice({ ...state, referenceMode: 'topology' })!;
   const a = board.cell(1, 2)!.id, b = board.cell(3, 3)!.id;
   const vertex = state.topology!.vertices.values().next().value!.id;
   const original = state.exportPuzzle();
   const replace = (file: string, from: string, to: string) => file.replaceAll(JSON.stringify(from), JSON.stringify(to));
-  function read(file: string, cellId: string, value = '↓2 ←1') {
+  const text = side ? '2↓ 1' : '↓2 ←1';
+  function read(file: string, cellId: string, value = text) {
     expect(store.getState().importPuzzle(file)).toBe(true);
     const problem = createEmptyElements();
     problem.numbers[cellId] = { id: cellId, cellId, layer: 'problem', position: 'center', value, size: 'medium', color: '#000000' };
     const view = { ...store.getState(), puzzle: { problem, answer: createEmptyElements() } };
-    return ringProblem(constraints, programRequest(constraints, view, 'judge').puzzle);
+    return ringProblem(rules, programRequest(rules, view, 'judge').puzzle);
   }
-  expect(read(original, a).items).toEqual([item]);
+  expect(read(original, a).items).toEqual([side ? { k: 'ctext', c: [8], v: 0, t: text } : item]);
   expect(read(replace(original, a, vertex), vertex)).toEqual(read(original, a));
   const moved = replace(replace(original, a, 'unrelated'), b, vertex);
-  expect(read(moved, vertex)).toMatchObject({ clues: [[18, [2, 1]]], items: [label('4行4列　↓2 ←1')] });
+  expect(read(moved, vertex)).toMatchObject(side ?
+    { clues: [], items: [{ k: 'ctext', c: [21], v: 0, t: text }] } :
+    { clues: [[21, [2, 1]]], items: [label('4行4列　↓2 ←1')] });
   expect(() => read(moved, a)).toThrow();
-  expect(() => read(moved, vertex, '↓２ ←1')).toThrow();
+  expect(() => read(moved, vertex, text.replace('2', '２'))).toThrow();
 });

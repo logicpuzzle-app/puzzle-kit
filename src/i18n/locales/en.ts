@@ -353,6 +353,7 @@ export const en = {
   'ruleDb.written.ordered-colors': 'Black and white run pairs',
   'ruleDb.written.powers': 'Powers',
   'ruleDb.directionNumbers': 'Numbers with arrows',
+  'ruleDb.sideEntry': 'Add an arrow after each number that specifies a side.',
   'ruleDb.directionEntry': 'For two or more numbers, add an arrow to each.',
   'ruleDb.coveredRuns': 'Runs ignored when shaded',
   'ruleDb.ringClue': 'Shaded runs around this cell',

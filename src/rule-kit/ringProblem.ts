@@ -1,4 +1,5 @@
-import { directionClue, directionLabels } from './directionLabels';
+import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
+import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
 import { validCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
@@ -56,10 +57,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // In the collection files a shadable clue is flagged with 1. The
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
-  const layout = written ?? nodeLayout(board.nodeMode);
+  const directed = isDirectionFormat(board.ring) ? directionFormats[board.ring] : undefined;
+  const layout = written ?? directed ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const directed = board.ring === 'visible-wall';
-  const extra = directed || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
@@ -84,7 +85,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     }
     return { h, w, cells };
   }
-  const legend = directed ? directionLabels(h, w, items) : undefined;
+  const legend = board.ring === 'visible-wall' ? directionLabels(h, w, items) :
+    board.ring === 'directional-runs' ? sideClues(cells, items) : undefined;
   for (const entry of clues) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
@@ -173,16 +175,17 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     });
     return { ...wire, ...(style && { cs: style }), items };
   }
-  if (ring === 'visible-wall') {
+  if (isDirectionFormat(ring)) {
     const items = cells.flatMap((value, slot) => {
       if (value === null) return [];
       const text = ringValues(value, ring)?.[0];
       if (typeof text !== 'string') throw Error('Invalid direction clue');
-      const { numbers, item } = directionClue(slot, w, text);
-      clues.push([slot, numbers]);
+      const { numbers, item } = ring === 'visible-wall' ? directionClue(slot, w, text) : sideClue(slot, text);
+      if (numbers) clues.push([slot, numbers]);
       return item ? [item] : [];
     });
-    return { ...wire, items };
+    const style = directionFormats[ring].style;
+    return { ...wire, ...(style && { cs: style }), items };
   }
   const symbols: (CellHint['item'] & { c: number[] })[] = [];
   cells.forEach((value, slot) => {

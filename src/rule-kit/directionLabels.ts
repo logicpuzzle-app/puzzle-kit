@@ -36,3 +36,25 @@ export function directionClue(slot: number, width: number, text: string) {
   const item = { k: 'label', c: [], v: 0, t: row + '行' + col + '列　' + text };
   return { numbers: text.split(' ').map(token => Number(token[1])), item };
 }
+
+// The marked runs use one problem slot per label. Ordinary clues remain
+// in the separate numeric array, including zero and repeated run lengths.
+export function sideClues(cells: (string | null)[], items: unknown[]) {
+  for (const item of items) {
+    const data = item as Record<string, unknown> | null;
+    if (!data || Object.keys(data).length !== 4 || data.k !== 'ctext' || data.v !== 0 ||
+        !Array.isArray(data.c) || data.c.length !== 1 || typeof data.t !== 'string')
+      throw Error('Unexpected run direction');
+    const [slot] = data.c;
+    if (!Number.isInteger(slot) || cells[slot] !== null || !/[↑→↓←]/u.test(data.t) ||
+        readRingInput(data.t, 'directional-runs')?.[0] !== data.t)
+      throw Error('Invalid or overlapping run direction');
+    cells[slot] = 'text:' + data.t;
+  }
+  return (_slot: number, numbers: number[]) => 'text:' + numbers.join(' ');
+}
+
+export function sideClue(slot: number, text: string) {
+  if (!/[↑→↓←]/u.test(text)) return { numbers: text.split(' ').map(Number) };
+  return { item: { k: 'ctext', c: [slot], v: 0, t: text } };
+}

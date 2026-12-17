@@ -1,5 +1,6 @@
 import { arrowTool, glyphTool, symbolSet } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
+import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues.js';
 import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { circleTool } from '../constraints/helpers/circleHints.js';
 import { backgroundTool } from './background.js';
@@ -69,7 +70,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
-  if (tool === labelTool && plan?.ring === 'visible-wall') return 'ruleDb.directionNumbers';
+  if (isDirectionFormat(plan?.ring) && tool === directionFormats[plan.ring].tool) return 'ruleDb.directionNumbers';
   if (tool === labelTool && plan?.count === 'wallEndpoints') return 'ruleDb.endCount';
   if (tool === 'tapa:thermo') return 'ruleDb.guide.thermo';
   if (tool === 'tapa:path') return 'ruleDb.guide.path';
