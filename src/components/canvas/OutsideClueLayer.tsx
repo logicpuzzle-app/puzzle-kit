@@ -1,6 +1,7 @@
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { kakuroCellCorners } from '../../utils/kakuroGeometry';
-import { isOutsideSymbol, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
+import { hintPosition } from './ringHintLayout';
+import { isHintGroup, isOutsideSymbol, orderedRuns, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
 import { outsideClues } from '../../constraints/helpers/runClues';
 import { outsideKind } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -33,7 +34,22 @@ export function OutsideClueLayer() {
       const x = joint ? end.x : (start.x + end.x) / 2, y = joint ? end.y : (start.y + end.y) / 2;
       const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
       const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
-      if (isOutsideSymbol(kind)) {
+      const group = isHintGroup(kind);
+      const label = group ? String(values[0]) : undefined;
+      const digits = label?.split(',');
+      if (digits && !orderedRuns(kind, side)) {
+        const unit = Math.min(space, grid.cellSize);
+        const offset = (far ? 1 : -1) * (3 + unit / 2);
+        return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'}
+          data-clue-side={side} data-clue-index={index} aria-label={label}>
+          {digits.map((digit, i) => {
+            const [dx, dy] = hintPosition(digits.length, i);
+            return <text key={i} dominantBaseline="central" x={x + (horizontal ? offset : 0) + dx * unit}
+              y={y + (horizontal ? 0 : offset) + dy * unit} fontSize={unit * (digits.length === 1 ? 0.4 : 0.35)}>{digit}</text>;
+          })}
+        </g>;
+      }
+      if (!group && isOutsideSymbol(kind)) {
         const label = String(values[0]);
         const rotate = horizontal && kind === 'line-comparison' && label !== '=';
         // Turning an inequality for a row makes its height the horizontal extent.
@@ -49,11 +65,12 @@ export function OutsideClueLayer() {
             transform={rotate ? `rotate(90 ${tx} ${ty})` : undefined}>{label}</text>
         </g>;
       }
-      const parts = horizontal ? [values.join(' ')] : values.map(String);
+      const runs = digits ?? values.map(String);
+      const parts = horizontal ? [runs.join(' ')] : runs;
       const size = Math.min(grid.cellSize * 0.38, horizontal ? space / (0.64 * parts[0].length) : space / (1.12 * parts.length));
       const width = horizontal ? Math.min(space, (0.64 * parts[0].length) * size) : Math.min(space, parts.length * size * 1.12);
       const offset = (far ? 1 : -1) * (3 + width/2);
-      return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'} data-clue-side={side} data-clue-index={index}>
+      return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'} data-clue-side={side} data-clue-index={index} aria-label={label}>
         {parts.map((part, i) => <text key={i} dominantBaseline="central" x={horizontal ? x + offset : x}
           y={horizontal ? y : y + offset - width/2 + (i + 0.5) * size * 1.12} fontSize={size}>{part}</text>)}
       </g>;

@@ -179,7 +179,7 @@ function ClueTools({ session }: Props) {
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.count && <CountControl session={session} field={plan.count} />}
     {plan.outside && <PerimeterTools session={session} />}
-    {number && plan.ring && <RunCluePanel />}
+    {number && plan.ring && plan.ring !== 'perimeter-only' && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
     {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
       onClick={() => place(mark)}>{clueText(mark)}</button>)}

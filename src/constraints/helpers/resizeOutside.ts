@@ -1,5 +1,5 @@
 import type { GridConfig, OutsideClue, PuzzleElements } from '../../types';
-import { isOutsideSymbol, outsidePositions, type OutsideSymbol } from './perimeter';
+import { isOutsideSymbol, leadingSide, outsidePositions, type OutsideSymbol } from './perimeter';
 import { readOutsideSymbol } from './outsideSymbol';
 import { outsideKind } from '../inputProfile';
 import { outsideClues, readRuns, type OutsideKind } from './runClues';
@@ -30,7 +30,7 @@ export function resizeOutside(source: Source, problem: PuzzleElements, target: G
     const records = problem[field];
     if (!records) continue;
     const fits = (clue: OutsideClue) => clue[axis]! < outsidePositions(kind, count) &&
-      (isOutsideSymbol(kind) ? readOutsideSymbol(kind, clue.text, length) : readRuns(clue.values.join(',') || '0', kind, length));
+      (isOutsideSymbol(kind) ? readOutsideSymbol(kind, clue.text, length, clue.side ?? leadingSide(axis)) : readRuns(clue.values.join(',') || '0', kind, length));
     const retained = Object.entries(records).filter(([, clue]) => fits(clue));
     const lost = Object.keys(records).length - retained.length;
     if (!lost) continue;

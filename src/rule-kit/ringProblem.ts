@@ -6,7 +6,7 @@ import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { placeCellHints, readCellHint, type CellHint } from '../constraints/helpers/cellHints';
 import { readBackground } from './background';
-import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
+import { hintGroups, isHintGroup, outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
@@ -58,11 +58,14 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const directed = isDirectionFormat(board.ring) ? directionFormats[board.ring] : undefined;
-  const layout = written ?? directed ?? nodeLayout(board.nodeMode);
+  const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
+  const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
   const extra = board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
-  const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
+  // A perimeter-only file has no cells to mark as shadable.
+  const matches = paintClues(board) && board.ring !== 'perimeter-only'
+    ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
@@ -118,13 +121,18 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const outside = Array<string | number | null>(2 * (h + w)).fill(null);
     if (rim === 'balanced-counts' && items.length > 1) throw Error('Multiple pivots');
     for (const item of items) {
-      if (!item || typeof item !== 'object' || Object.keys(item).length !== (symbolic ? 4 : 3) || item.k !== 'out' ||
-          !Array.isArray(item.c) || item.c.length !== 2 || typeof item.v !== 'number' ||
-          (symbolic && (item.v !== 0 || typeof item.t !== 'string')))
+      if (!item || typeof item !== 'object' || item.k !== 'out' ||
+          !Array.isArray(item.c) || item.c.length !== 2 || !Number.isInteger(item.v))
+        throw Error('Unexpected outside hint');
+      // A singleton uses the integer field. A group uses comma-separated
+      // text and a zero placeholder. Do not accept ambiguous encodings.
+      const text = symbolic && (!group || Object.hasOwn(item, 't'));
+      if (Object.keys(item).length !== (text ? 4 : 3) ||
+          (text && (item.v !== 0 || typeof item.t !== 'string' || (group && !item.t.includes(',')))))
         throw Error('Unexpected outside hint');
       const [edge, index] = item.c;
       const slot = Number.isInteger(edge) ? outsideSlot(h, w, perimeterSides[edge], index) : undefined;
-      const value = symbolic ? item.t : item.v;
+      const value = text ? item.t : group ? String(item.v) : item.v;
       if (slot === undefined || outside[slot] !== null || !validOutside(h, w, slot, value, rim))
         throw Error('Invalid or conflicting outside hint');
       outside[slot] = value;
@@ -226,14 +234,16 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     return { ...wire, items };
   }
   if (perimeterReading(plan) && plan.sample.outside) {
+    const group = isHintGroup(plan.outsideSymbol) ? hintGroups[plan.outsideSymbol] : undefined;
     const items = plan.sample.outside.flatMap((v, slot) => {
       if (v === null) return [];
       const at = readOutsideSlot(h, w, slot);
       if (!at) throw Error('Invalid perimeter');
+      const text = typeof v === 'string' && (!group || v.includes(','));
       return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index],
-        ...(typeof v === 'string' ? { v: 0, t: v } : { v }) }];
+        ...(text ? { v: 0, t: v } : { v: Number(v) }) }];
     });
-    return { ...wire, items };
+    return { ...wire, ...(group && { cs: group.style }), items };
   }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
