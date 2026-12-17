@@ -1,7 +1,7 @@
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
-import { validCount } from '../../constraints/helpers/boardCounts';
+import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
 import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
@@ -417,7 +417,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   setRuleCount: (key, size) => {
     const state = get();
     const count = state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined);
-    if (!count || count !== key || state.currentSchemaId !== null ||
+    if (!countKeys(count).includes(key) || state.currentSchemaId !== null ||
         !validCount(key, size, state.grid.rows * state.grid.cols) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;

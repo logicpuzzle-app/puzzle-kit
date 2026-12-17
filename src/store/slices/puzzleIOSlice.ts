@@ -1,5 +1,5 @@
 import { isHintGroup } from '../../constraints/helpers/perimeter';
-import { boardCounts } from '../../constraints/helpers/boardCounts.js';
+import { boardCounts, countKeys } from '../../constraints/helpers/boardCounts.js';
 import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
@@ -75,7 +75,7 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
     const puzzle = createEmptyState();
     if (!schemaId && state.workspaceCount) {
       const key = state.workspaceCount;
-      puzzle.problem.ruleParameters = { [key]: boardCounts[key].initial };
+      puzzle.problem.ruleParameters = Object.fromEntries(countKeys(key).map(k => [k, boardCounts[k].initial]));
     }
     set({
       ...freshPuzzleSession(state),
