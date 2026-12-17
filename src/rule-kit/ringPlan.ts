@@ -1,3 +1,4 @@
+import { isSheetMode, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import type { BoardList } from '../constraints/helpers/boardLists.js';
 import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
 import type { Guide } from '../constraints/helpers/cellGuides.js';
@@ -40,7 +41,7 @@ const nodeReadings = {
 export type NodeMode = keyof typeof nodeReadings;
 export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
 
-type ExtraInput = PerimeterPlan & { ring?: RingFormat; list?: BoardList; count?: import('../constraints/helpers/whiteDigits.js').WhiteCount | 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
+type ExtraInput = PerimeterPlan & { ring?: RingFormat; sheets?: SheetMode; list?: BoardList; count?: import('../constraints/helpers/whiteDigits.js').WhiteCount | 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
 type ReadInput = (operator: unknown) => ExtraInput | undefined;
 
 // An installed placement describes both the meaning of marks and the
@@ -179,16 +180,20 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     return { ring: 'runs', region, list: 'pentominoes' };
   }
   const assignment = rules.find(r => r.type === 'placement' &&
-    (r.operator === 'place-hint-sets' || r.operator === 'place-combinations'));
+    (r.operator === 'place-hint-sets' || r.operator === 'place-combinations' || isSheetMode(r.operator)));
   if (assignment) {
-    const listed = assignment.operator === 'place-hint-sets';
-    // The gray sites, the available clues and their multiplicities belong
-    // to a single placement. Neither tool implies this reading on its own.
-    if (tools.length !== 2 || !tools.includes(backgroundTool) || !tools.includes(listed ? labelTool : perimeterTool) ||
-        rules.length !== 4 || rules.some(r => Object.keys(r).length !== 2) ||
+    if (rules.length !== 4 || rules.some(r => Object.keys(r).length !== 2) ||
         !rules.some(r => r.type === 'tapaBoard' && r.grid === 'square') ||
         !rules.some(r => r.type === 'connected' && r.color === 'black') ||
         !rules.some(r => r.type === 'noSquare' && r.color === 'black')) return;
+    // The placement chooses where the clues come from. None of these
+    // inputs occupy cells of the answer board.
+    if (isSheetMode(assignment.operator)) {
+      if (tools.length !== 1 || tools[0] !== 'tapa:panel') return;
+      return { ring: 'sheet-runs', sheets: assignment.operator, region: false };
+    }
+    const listed = assignment.operator === 'place-hint-sets';
+    if (tools.length !== 2 || !tools.includes(backgroundTool) || !tools.includes(listed ? labelTool : perimeterTool)) return;
     return { ring: 'assigned-runs', background: 'hint-site', region: false,
       ...(listed ? { list: 'surrounding' as const } : { runCount: 'first-run' as const }) };
   }

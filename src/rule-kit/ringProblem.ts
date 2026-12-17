@@ -1,3 +1,4 @@
+import { readSheets, writeSheets } from './sheetPanels.js';
 import { gridOrder, stripSize } from './gridGroups';
 import { readFleet, fleetItem } from './fleet.js';
 import { pieceItem, pieceName, whitePieceName } from './pieceStock.js';
@@ -34,7 +35,7 @@ import { constraintSetKey, type Constraint } from './sets';
 
 const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'grids' | 'count' | 'list' | 'fold' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'grids' | 'count' | 'sheets' | 'list' | 'fold' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.valueReading ? valueReadings[board.valueReading].mode :
   board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
@@ -107,7 +108,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
   const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const extra = board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.sheets || board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   // Clues at intersections or outside the grid do not occupy any cells.
   const matches = paintClues(board) && hasCellClues(board.ring)
@@ -118,6 +119,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.sheets) {
+    if (clues.length) throw Error('Clues must be in the diagrams');
+    return { h, w, cells: Array(h * w).fill(null), sheets: readSheets(board.sheets, h, items) };
+  }
   if (board.ring === 'listed-runs') {
     if (clues.length) throw Error('Unexpected on-board hint');
     return readListedRuns(h, w, items);
@@ -346,6 +351,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (plan.sheets) return { ...wire, items: writeSheets(plan.sheets, h, plan.sample.sheets) };
   if (ring === 'listed-runs') return { ...wire, items: writeListedRuns(plan.sample) };
   if (plan.fold) return { ...wire, items: writeFoldedHints(plan.sample) };
   if (ring === 'concentric-runs') return { ...wire, ...writeConcentricHints(plan.sample) };

@@ -1,3 +1,4 @@
+import { sheetModes, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import { transferPairs } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
 import type { ValueReading } from './valueReadings.js';
@@ -73,6 +74,7 @@ export interface CellSample extends RuleParameters {
 export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   count?: BoardCount;
+  sheets?: SheetMode;
   list?: BoardList;
   /** Compatibility flag for consumers of the star workspace. */
   clusterSize: boolean;
@@ -130,6 +132,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.sheets ? sheetModes[ring.sheets].sizes :
       ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.ring === 'assigned-runs' && ring.list ? Object.freeze([6, 8, 10]) :
@@ -207,6 +210,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
   if (plan.list) fields.add('list');
+  if (plan.sheets) fields.add('sheets');
   for (const field of countKeys(plan.count)) fields.add(field);
   if (plan.typedEdges) fields.add('edgeClues');
   else if (plan.region) fields.add('borders');
@@ -220,6 +224,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
   if (plan.cluePair && !pairedHintsMatch(plan.cluePair, h, w, cells)) return;
+  if (plan.sheets) {
+    const { sheets } = input as RuleParameters;
+    if (cells.some(c => c !== null) || !validSheets(plan.sheets, sheets, h)) return;
+    sample.sheets = copySheets(sheets);
+  }
   if (plan.list) {
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;
