@@ -6,6 +6,7 @@ import { writeBoardFile } from '../rule-kit/boardFile';
 import type { RuleRuntime } from '../rule-kit/runtime';
 import { maxBytes } from './database';
 import EditApp from '../EditApp';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import PlayerApp from '../PlayerApp';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { ModalStoreProvider } from '../store/modalStoreContext';
@@ -25,6 +26,7 @@ interface WorkspaceProps {
 
 export function RuleWorkspace({ session, initialMode, imported, runtime, onClose }: WorkspaceProps) {
   const { t } = useTranslation();
+  const shortScreen = useMediaQuery('(max-height: 760px)');
   const [mode, setMode] = useState(initialMode);
   const { store: useBoard, modals, schema } = session;
   const drawingTools = 'manual' in session ? <ManualTools session={session} /> :
@@ -69,7 +71,8 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
     state.setActiveLayer(mode === 'edit' ? 'problem' : 'answer');
   }
   return (
-    <div className="rule-workspace rule-canvas-workspace" data-outlines={'plan' in session && session.plan.outlines ? true : undefined}>
+    <div className="rule-workspace rule-canvas-workspace" data-program={'plan' in session || undefined}
+      data-outlines={'plan' in session && session.plan.outlines ? true : undefined}>
       <div className="rule-workspace-bar">
         <button type="button" className="btn-office" disabled={solving} onClick={() => switchMode()}>
           <ArrowLeft size={16} aria-hidden />{t('ruleDb.back')}
@@ -96,7 +99,7 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
       <PuzzleStoreProvider store={useBoard}>
         <ModalStoreProvider store={modals}>
           <RuleSolverContext.Provider value={active}>
-            {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+            {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={'plan' in session && shortScreen} /> : <PlayerApp temporary drawingTools={drawingTools} />}
           </RuleSolverContext.Provider>
         </ModalStoreProvider>
       </PuzzleStoreProvider>
