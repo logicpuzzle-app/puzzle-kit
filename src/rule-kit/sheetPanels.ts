@@ -1,11 +1,26 @@
 import { cornerAt, sheetLabels, sheetModes, validSheets, type ClueSheet, type SheetClue, type SheetMode } from '../constraints/helpers/clueSheets.js';
 
-// The collection stores a localized caption for the single diagram.
-const captions = (mode: SheetMode) => mode === 'shift-hints' ? ['移動前の数字'] : sheetLabels(mode);
+// Localized captions belong to the external file format.
+function captions(mode: SheetMode): readonly string[] {
+  if (mode === 'shift-hints') return ['移動前の数字'];
+  if (mode === 'restore-photo') return sheetLabels(mode).map((_, i) => '写真' + (i + 1));
+  return sheetLabels(mode);
+}
+
+function matchGrey(grey: unknown, clues: SheetClue[], n: number) {
+  if (!Array.isArray(grey) || grey.length !== clues.length) return false;
+  const remaining = new Set(clues.map(([y, x]) => y * n + x));
+  for (const pos of grey) {
+    if (!Array.isArray(pos) || pos.length !== 2 ||
+        !pos.every(v => Number.isInteger(v) && v >= 0 && v < n) ||
+        !remaining.delete(pos[0] * n + pos[1])) return false;
+  }
+  return !remaining.size;
+}
 
 export function readSheets(mode: SheetMode, side: number, items: unknown[]): ClueSheet[] {
-  const n = side / sheetModes[mode].divisor;
-  const titles = captions(mode), plain = mode === 'shift-hints';
+  const n = sheetModes[mode].extent(side);
+  const titles = captions(mode), plain = mode === 'shift-hints', photo = mode === 'restore-photo';
   if (items.length !== titles.length) throw Error('Unexpected diagram count');
   const sheets = Array.from(items, (item, index): ClueSheet => {
     if (!item || typeof item !== 'object' || Object.keys(item).length !== 4) throw Error('Invalid diagram');
@@ -13,9 +28,9 @@ export function readSheets(mode: SheetMode, side: number, items: unknown[]): Clu
     if (k !== 'panel' || v !== 0 || !Array.isArray(c) || c.length || typeof t !== 'string')
       throw Error('Unexpected diagram fields');
     const panel = JSON.parse(t);
-    if (!panel || Object.keys(panel).length !== (plain ? 4 : 7) || panel.title !== titles[index] ||
+    if (!panel || Object.keys(panel).length !== (plain ? 4 : photo ? 5 : 7) || panel.title !== titles[index] ||
         panel.h !== n || panel.w !== n || !Array.isArray(panel.clues) ||
-        (!plain && (!Array.isArray(panel.marks) || panel.marks.length > 1 ||
+        (!plain && !photo && (!Array.isArray(panel.marks) || panel.marks.length > 1 ||
           ![panel.grey, panel.black].every(a => Array.isArray(a) && !a.length))))
       throw Error('Unexpected diagram size or decoration');
     const clues = Array.from(panel.clues, (raw: unknown): SheetClue => {
@@ -24,6 +39,10 @@ export function readSheets(mode: SheetMode, side: number, items: unknown[]): Clu
         throw Error('Invalid diagram clue');
       return [raw[0], raw[1], [...raw[2]].sort().join('')];
     });
+    if (photo) {
+      if (!matchGrey(panel.grey, clues, n)) throw Error('Photo clues must match the grey cells');
+      return { clues };
+    }
     if (plain || !panel.marks.length) return { clues };
     const mark = panel.marks[0];
     if (!Array.isArray(mark) || mark.length !== 3 || mark[2] !== '★') throw Error('Unexpected mark');
@@ -37,13 +56,14 @@ export function readSheets(mode: SheetMode, side: number, items: unknown[]): Clu
 
 export function writeSheets(mode: SheetMode, side: number, sheets?: ClueSheet[]) {
   if (!validSheets(mode, sheets, side)) throw Error('Missing diagrams');
-  const n = side / sheetModes[mode].divisor;
+  const n = sheetModes[mode].extent(side);
   const titles = captions(mode);
   return sheets.map(({ clues, corner }, index) => {
     const marks = corner ? [[corner.startsWith('n') ? 0 : n - 1, corner.endsWith('w') ? 0 : n - 1, '★']] : [];
     const t = JSON.stringify({ title: titles[index], h: n, w: n,
       clues: clues.map(([y, x, digits]) => [y, x, Array.from(digits, Number)]),
-      ...(mode !== 'shift-hints' && { grey: [], black: [], marks }) });
+      ...(mode === 'restore-photo' ? { grey: clues.map(([y, x]) => [y, x]) }
+        : mode !== 'shift-hints' && { grey: [], black: [], marks }) });
     return { k: 'panel', c: [], v: 0, t };
   });
 }
