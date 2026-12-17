@@ -1,3 +1,4 @@
+import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
 import type { DataLayerType } from '../../types';
 import type { LitsContext } from './litsBorders';
@@ -22,6 +23,10 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
     Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
   )) return { ...spec, marks: [], max: 0 };
+  if (spec.limit === 'lineLetters') {
+    const count = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineLetters, rows * cols);
+    return { ...spec, marks: count ? ['0', '?', ...letterSet(count)] : [], max: 0 };
+  }
   if (spec.limit === 'lineDigits') {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };

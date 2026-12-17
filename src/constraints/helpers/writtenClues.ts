@@ -1,3 +1,5 @@
+import { lineAlphabet } from './cellLetters.js';
+
 const common = Object.freeze([6, 8, 10]);
 
 // Signatures of the installed placement readers. Sizes are checked
@@ -5,6 +7,7 @@ const common = Object.freeze([6, 8, 10]);
 export const writtenReadings = {
   'clue-arithmetic': { style: undefined, sizes: Object.freeze([5, 6, 8]), example: '÷3/2', keys: '+−×÷/' },
   'substitute-letters': { style: 'letters', sizes: common, example: 'TA', keys: 'TAPLOGIC' },
+  'latin-letters': { style: 'latin', sizes: Object.freeze([4, 6, 8]), example: 'DO·R', keys: lineAlphabet + '·–' },
   'hint-parity': { style: 'oddeven', sizes: Object.freeze([4, 6, 8]), example: '奇偶', keys: '奇偶' },
   'roman-numerals': { style: undefined, sizes: common, example: 'IV', keys: 'IV' },
   'ordered-colors': { style: 'modern', sizes: common, example: '12·23', keys: '·' },
@@ -46,6 +49,15 @@ export function readWritten(raw: string, format: WrittenReading): string | null 
     }
     case 'substitute-letters':
       return /^[TAPLOGIC]{1,4}$/i.test(text) ? text.toUpperCase() : null;
+    case 'latin-letters': {
+      if (text === '-' || text === '–') return '–';
+      const groups = text.toUpperCase().replace(/[・.]/g, '·').split('·');
+      if (groups.some(s => !s || [...s].some(c => !lineAlphabet.includes(c)))) return null;
+      // The final group also needs a gap before the first, unless there
+      // is only one group. A full ring has no preferred starting point.
+      const gaps = groups.length === 1 ? 0 : groups.length;
+      return groups.join('').length + gaps <= 8 ? groups.join('·') : null;
+    }
     case 'hint-parity':
       return /^[奇偶]{1,4}$/.test(text) ? text : null;
     case 'roman-numerals':
