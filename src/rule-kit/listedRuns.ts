@@ -2,6 +2,27 @@ import { validList } from '../constraints/helpers/boardLists.js';
 import { panelSlot, singlePanel } from './diagram.js';
 import type { CellSample } from './boardPlan.js';
 
+/** Each group supplies one gray site. A repeated group is a separate
+ * occurrence, and a single zero is an actual clue. */
+export function assignedList(label: unknown, cells: number, sites: number) {
+  if (!label || typeof label !== 'object') throw Error('Missing clue list');
+  const { k, c, v, t } = label as Record<string, unknown>;
+  if (Object.keys(label).length !== 4 || k !== 'label' || v !== 0 ||
+      !Array.isArray(c) || c.length || typeof t !== 'string') throw Error('Unexpected clue list');
+  const list = t.split('／').map(group => {
+    const digits = group.trim();
+    if (!/^[0-8](?:,[1-8]){0,3}$/u.test(digits)) throw Error('Invalid hint group');
+    return digits.split(',').sort().join('');
+  });
+  if (list.length !== sites || !validList('surrounding', list, cells))
+    throw Error('Expected one valid clue for each gray site');
+  return list;
+}
+
+export function assignedLabel(list: string[]) {
+  return { k: 'label', c: [], v: 0, t: list.map(digits => digits.split('').join(',')).join(' ／ ') };
+}
+
 const initialTitle = '消す前の盤';
 const cluesTitle = 'ヒント';
 const widthOfList = (n: number) => Math.min(6, n);

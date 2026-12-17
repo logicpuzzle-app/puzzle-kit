@@ -13,7 +13,7 @@ import { directionClue, directionLabels, sideClue, sideClues } from './direction
 import { validList } from '../constraints/helpers/boardLists.js';
 import { countKeys, validCount, type RuleParameters, type BoardCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
-import { readListedRuns, writeListedRuns } from './listedRuns.js';
+import { assignedLabel, assignedList, readListedRuns, writeListedRuns } from './listedRuns.js';
 import { hasCellClues } from '../constraints/helpers/runValues.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
@@ -255,19 +255,29 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   }
   if (board.ring === 'paired-walls') return { h, w, cells, background: readWallHints(items, cells) };
   if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
+  const rim = perimeterReading(board);
+  let background: boolean[] | undefined;
   if (board.background) {
-    const background = readBackground(items, h * w);
+    const assigned = board.ring === 'assigned-runs' && board.list;
+    const sites = items.filter(item => !(rim && item?.k === 'out') && !(assigned && item?.k === 'label'));
+    background = readBackground(sites, h * w);
+    if (assigned) {
+      const labels = items.filter(item => item?.k === 'label');
+      if (labels.length !== 1) throw Error('Expected one hint list');
+      const list = assignedList(labels[0], h * w, background.filter(Boolean).length);
+      return { h, w, cells, list, background };
+    }
     if (board.background === 'clue-color' && background.some((on, slot) => on && cells[slot] === null))
       throw Error('Missing number for a colored clue');
-    return { h, w, cells, background };
+    if (!rim) return { h, w, cells, background };
   }
-  const rim = perimeterReading(board);
   if (rim) {
     const symbolic = !!board.outsideSymbol;
     const outside = Array<string | number | null>(2 * (h + w)).fill(null);
     if (rim === 'balanced-counts' && items.length > 1) throw Error('Multiple pivots');
     for (const item of items) {
       if (board.symbolReading && item?.k === 'sym') continue;
+      if (background && item?.k === 'grey') continue;
       if (!item || typeof item !== 'object' || item.k !== 'out' ||
           !Array.isArray(item.c) || item.c.length !== 2 || !Number.isInteger(item.v))
         throw Error('Unexpected outside hint');
@@ -284,7 +294,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
         throw Error('Invalid or conflicting outside hint');
       outside[slot] = value;
     }
-    return { h, w, cells, outside };
+    return { h, w, cells, outside, ...(background && { background }) };
   }
   if (!board.region && !board.partition && !board.outlines) return { h, w, cells };
   const rooms = items.map(item => {
@@ -424,6 +434,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
     return { ...wire, items: plan.sample.guides.map(c => ({ k: kind, c, v: 0 })) };
   }
   if (plan.symbolReading && !perimeterReading(plan)) return { ...wire, items: symbols };
+  let mask: { k: string; c: number[]; v: number }[] = [];
   if (plan.sample.background) {
     if (plan.background === 'enclosed') return { ...wire, ...printedClues(plan.sample.background, clues) };
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
@@ -433,7 +444,10 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Missing fleet');
       return { ...wire, items: [...items, fleetItem(plan.sample.list)] };
     }
-    return { ...wire, items };
+    if (ring === 'assigned-runs' && plan.sample.list)
+      return { ...wire, items: [...items, assignedLabel(plan.sample.list)] };
+    if (!perimeterReading(plan)) return { ...wire, items };
+    mask = items;
   }
   if (perimeterReading(plan) && plan.sample.outside) {
     const group = isHintGroup(plan.outsideSymbol) ? hintGroups[plan.outsideSymbol] : undefined;
@@ -446,7 +460,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
         ...(text ? { v: 0, t: v } : { v: Number(v) }) }];
     });
     if (order) return { ...order.write(clues), items };
-    return { ...wire, ...(group && { cs: group.style }), items: [...symbols, ...items] };
+    return { ...wire, ...(group && { cs: group.style }), items: [...mask, ...symbols, ...items] };
   }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);

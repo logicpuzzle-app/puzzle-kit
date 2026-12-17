@@ -200,6 +200,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   const background = withTargets(plan?.background, h, w, puzzle.background);
   if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
+  if (plan?.ring === 'assigned-runs' && plan.list && sites.size !== puzzle.list?.length)
+    throw Error('Expected one clue for each gray site');
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
     throw Error('Missing reserved clue cell');
