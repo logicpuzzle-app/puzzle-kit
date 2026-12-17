@@ -4,6 +4,7 @@ import { validCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
+import { stepItems, validSteps } from '../constraints/helpers/stepHints';
 import { placeCellHints, readCellHint, type CellHint } from '../constraints/helpers/cellHints';
 import { readBackground, readPrintedClues, printedClues } from './background';
 import { hintGroups, isHintGroup, outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
@@ -112,6 +113,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
   if (board.symbolReading) {
     placeCellHints(cells, items, board.symbolReading);
+    if (board.symbolReading === 'toward-star' && !validSteps(cells, h, w)) throw Error('Invalid directions or target');
     return { h, w, cells };
   }
   if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
@@ -201,7 +203,8 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     if (value === null) return;
     const hint = readCellHint(value, plan.symbolReading);
     if (hint) {
-      symbols.push({ ...hint.item, c: [slot] });
+      const entries = hint.directions ? stepItems(hint) : [hint.item];
+      for (const item of entries) symbols.push({ ...item, c: [slot] });
       return;
     }
     const numbers = ringValues(value, ring);

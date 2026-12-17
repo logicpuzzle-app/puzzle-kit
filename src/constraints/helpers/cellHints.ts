@@ -1,3 +1,4 @@
+import { addStep, goalMark, stepMark, stepMarks } from './stepHints.js';
 import { circleColors, type CircleReading } from './circleHints.js';
 
 export const glyphTool = 'tapa:sym';
@@ -8,6 +9,7 @@ export interface CellHint {
   token: string;
   symbolType: string;
   rotation: number;
+  directions?: readonly boolean[];
   item: { k: string; v: number; t?: string };
 }
 
@@ -65,6 +67,7 @@ export function isGlyphPlacement(value: unknown): value is keyof typeof placemen
 // The same vocabulary describes the file, the editor and the solver.
 // The ink used to draw a mark need not be the shading of its cell.
 const sets = {
+  'toward-star': { tool: 'arrow', white: false, marks: stepMarks, sizes: Object.freeze([5, 6, 8]) } satisfies SymbolSet,
   ...placements,
   'match-letters': glyphs('letter', true),
   'circle-turns': circles('circle-turns'),
@@ -80,7 +83,15 @@ export function readCellHint(value: unknown, mode?: SymbolReading) {
   return mode && symbolSet(mode).marks.find(hint => hint.token === value);
 }
 
-export function placedCellHint(symbol: { symbolType: string; rotation: number }, mode: SymbolReading) {
+export function placedCellHint(symbol: {
+  symbolType: string; rotation: number; directions?: readonly boolean[]; directionAngles?: readonly number[];
+}, mode: SymbolReading) {
+  if (mode === 'toward-star') {
+    if (symbol.rotation !== 0 || symbol.directionAngles !== undefined) return;
+    if (symbol.symbolType === 'arrow_cross') return stepMark(symbol.directions);
+    if (symbol.symbolType === goalMark.symbolType && symbol.directions === undefined) return goalMark;
+    return;
+  }
   return symbolSet(mode).marks.find(hint => hint.symbolType === symbol.symbolType &&
     (hint.item.k === 'circle' || hint.rotation === symbol.rotation));
 }
@@ -92,6 +103,14 @@ export function placeCellHints(cells: (string | null)[], items: unknown[], mode:
   for (const raw of items) {
     if (!raw || typeof raw !== 'object') throw Error('Invalid cell symbol');
     const { k, v, c, t } = raw as Record<string, unknown>;
+    if (mode === 'toward-star' && k === 'arrow') {
+      if (Object.keys(raw).length !== 3 || !Array.isArray(c) || c.length !== 1 || !Number.isInteger(c[0]))
+        throw Error('Invalid arrow');
+      const step = addStep(cells[c[0]], v);
+      if (!step) throw Error('Invalid or overlapping step');
+      cells[c[0]] = step.token;
+      continue;
+    }
     const hint = marks.find(({ item }) => k === item.k && v === item.v && t === item.t);
     if (!hint || Object.keys(raw).length !== (hint.item.t === undefined ? 3 : 4) ||
         !Array.isArray(c) || c.length !== 1 || !Number.isInteger(c[0]) || cells[c[0]] !== null)

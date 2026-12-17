@@ -1,4 +1,5 @@
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
+import { validSteps } from '../constraints/helpers/stepHints.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import type { CircleReading } from '../constraints/helpers/circleHints.js';
 import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
@@ -186,6 +187,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
+  if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
   if (plan.background) {
     const { background } = input as Partial<CellSample>;
