@@ -82,6 +82,7 @@ export type LineReading = 'match-letters' | 'straight-segments' | 'wall-tour' | 
 type RingPlan = ExtraInput & {
   lineReading?: LineReading;
   ring: RingFormat;
+  clueOperator?: string;
   region: boolean;
   background?: Background;
   outlines?: boolean;
@@ -191,7 +192,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
         annotations.length !== 1 || Object.keys(annotations[0]).length !== 2) return;
     const op = annotations[0].operator, clue = readings.find(r => r !== annotations[0])!;
     if (op === 'single-cycle' && clue.type === 'readClue' && clue.operator === 'loop-contacts' &&
-        Object.keys(clue).length === 2) return { ring: 'digits', region: false, lineReading: op };
+        Object.keys(clue).length === 2) return { ring: 'digits', clueOperator: clue.operator, region: false, lineReading: op };
     if ((op === 'straight-segments' || op === 'wall-tour' || op === 'match-letters') && clue.type === 'ringRuns' &&
         Object.keys(clue).length === 1) return { ring: 'runs', region: false, lineReading: op, ...extra };
     return;
@@ -212,7 +213,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   }
   if (extra) return;
   if (!region && reading.type === 'readClue' && Object.keys(reading).length === 2 &&
-      typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
+      typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', clueOperator: reading.operator, region: false };
 }
 
 /** Check the canonical exchange format. A multi-digit item must never

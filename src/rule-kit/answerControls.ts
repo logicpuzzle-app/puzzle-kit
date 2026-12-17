@@ -69,7 +69,32 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   return { choices: cells ? [...cellControls(cells, plan.region), path] : [path], edges };
 }
 
+const namedReadings = new Set([
+  'offset-one', 'inside-count-sides', 'white-runs', 'remove-digit',
+  'wildcard', 'half-turn', 'hidden-runs', 'window-clues',
+  'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
+  'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
+  'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
+  'one-or-many', 'diagonal-count',
+]);
+
+// A tool describes an input shape. Its role can depend on a second
+// constraint. Preserve the predicate so the catalog can show both.
+export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === 'ring-runs' && plan?.ring === 'digits' && plan.clueOperator) {
+    const operator = plan.clueOperator;
+    const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
+    return { label, type: 'readClue', operator };
+  }
+  if (tool === ringRoomTool && plan?.background === 'enclosed')
+    return { label: 'ruleDb.grayNumber', type: 'placement', operator: 'inner-and-outer' };
+  if (tool === perimeterTool && plan?.outsideSymbol === 'outside-hints')
+    return { label: 'ruleDb.mixedSides', type: 'placement', operator: plan.outsideSymbol };
+}
+
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  const meaning = clueMeaning(tool, plan);
+  if (meaning) return meaning.label;
   if (isDirectionFormat(plan?.ring) && tool === directionFormats[plan.ring].tool) return 'ruleDb.directionNumbers';
   if (tool === labelTool && plan?.count === 'wallEndpoints') return 'ruleDb.endCount';
   if (tool === 'tapa:thermo') return 'ruleDb.guide.thermo';
