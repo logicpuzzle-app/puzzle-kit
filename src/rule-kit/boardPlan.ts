@@ -217,6 +217,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) {
     const { background } = input as Partial<CellSample>;
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
+    if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
     if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
     sample.background = [...background];

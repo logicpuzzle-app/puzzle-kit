@@ -3,10 +3,10 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
-export const hasCellClues = (format?: RingFormat) => !!format && format !== 'perimeter-only' && format !== 'node-only';
+export const hasCellClues = (format?: RingFormat) => !!format && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only';
 
 const arrows = '↑→↓←';
 

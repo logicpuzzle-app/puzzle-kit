@@ -338,9 +338,9 @@
 @media (max-height: 760px) {
   /* Keep the illustrated list next to the board when the solver
    * shares a short, scrollable column with the tools. */
-  .rule-solver-tools:has([data-piece-stock]) { display: flex; flex-direction: column; }
-  .rule-solver-tools:has([data-piece-stock]) > * { flex-shrink: 0; }
-  .rule-solver-tools > .rule-board-tools:has([data-piece-stock]) { order: -1; }
+  .rule-solver-tools:has([data-piece-stock], [data-hint-counts]) { display: flex; flex-direction: column; }
+  .rule-solver-tools:has([data-piece-stock], [data-hint-counts]) > * { flex-shrink: 0; }
+  .rule-solver-tools > .rule-board-tools:has([data-piece-stock], [data-hint-counts]) { order: -1; }
   .rule-solver-tools [data-piece-stock] { gap: 0.1875rem; }
   .rule-solver-tools [data-piece-stock] svg { width: 1.5rem; height: 1.25rem; }
   .rule-canvas-workspace[data-program] .rule-solver-tools .rule-board-tools {

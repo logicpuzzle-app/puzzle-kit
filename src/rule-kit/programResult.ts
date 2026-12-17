@@ -3,7 +3,7 @@ import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
-import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
+import { lockedByBackground } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { generateId } from '../utils/idGenerator';
@@ -51,7 +51,7 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     if (layer === 'value' && limits && (n < 1 || n > limits[i] || clue !== null && n !== clue))
       throw new InvalidSolution('Invalid digit in solution');
     if (layer === 'shade' && plan) {
-      if (n && (requiresWhiteClue(plan, clue) || fixesWhiteCell(plan.background) && board.background?.[i]))
+      if (n && (requiresWhiteClue(plan, clue) || lockedByBackground(plan.background, !!board.background?.[i])))
         throw new InvalidSolution('Shaded white clue');
       if (!n && (plan.symbolReading === 'toward-star' || plan.symbolReading === 'fishing-paths') && readCellHint(clue, plan.symbolReading))
         throw new InvalidSolution('Unshaded path symbol');

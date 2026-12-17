@@ -3,7 +3,7 @@ import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDig
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
-import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
+import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
 import { validList } from '../../constraints/helpers/boardLists';
 import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
@@ -146,8 +146,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
-      const fixedSurface = (!background || fixesWhiteCell(background)) &&
-        Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
+      const marked = Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
+      const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
         Object.values(puzzle.problem.symbols).some(s => atCell(s, id)));
@@ -304,6 +304,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].surfaces[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'allowed') {
+      if (!liveCell(element.cellId) || element.id !== id) return;
+      const covered = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === element.cellId);
+      if (covered.length) {
+        applyClues(createBatchAction([...covered.map(s => createRemoveSurfaceAction(s.id, s)),
+          createRemoveSurfaceAction(id, element)], 'Remove allowed cell and answer'));
+        return;
+      }
+    }
     if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'reserved') {
       if (!liveCell(element.cellId) || element.id !== id) return;
       const linked = Object.values(state.puzzle.problem.numbers).filter(n =>

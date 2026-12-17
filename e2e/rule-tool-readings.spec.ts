@@ -22,6 +22,7 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['blackhole', 'tapa:label', 'Black hole count and weight', 'weighted-holes'],
   ['blackhole', 'param:holes', 'Count in each line and weight per hole', 'weighted-holes'],
   ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
+  ['erasing', 'tapa:panel', 'Mask and clue list', 'subset-of-wall', [1, 2, 3, 6, 7], [1, 2, 3, 6, 7]],
   ['battle', 'tapa:panel', 'Fleet', 'fleet-in-white', [8, 9], [7, 8, 9]],
   ['battle', 'tapa:grey', 'Gray cells without ships', 'fleet-in-white', [7, 8], [7, 8, 9]],
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],

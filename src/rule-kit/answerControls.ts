@@ -32,7 +32,7 @@ interface AnswerControls {
 
 const blue = '#1155aa';
 
-function cellControls(marks: CellMarks, region: boolean, points = false): AnswerControls['choices'] {
+function cellControls(marks: CellMarks, region: boolean, points = false, shadeHint = 'ruleDb.blankWhite'): AnswerControls['choices'] {
   if (marks === 'numbers') {
     return [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }];
@@ -49,7 +49,7 @@ function cellControls(marks: CellMarks, region: boolean, points = false): Answer
   const settings: Partial<ToolSettings> = {
     surfaceTarget: 'cell', color: region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
   };
-  const mark = { action: 'shade', hint: points ? 'ruleDb.blankDot' : 'ruleDb.blankWhite', settings };
+  const mark = { action: 'shade', hint: points ? 'ruleDb.blankDot' : shadeHint, settings };
   return [
     { ...mark, kind: 'shade', label: 'ruleDb.ink' },
     { ...mark, kind: 'dot', label: 'ruleDb.whiteDot' },
@@ -96,6 +96,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       { action: 'shade', kind: 'dot', label: 'ruleDb.whiteDot', hint, settings: { ...settings, color: black } },
     ] };
   }
+  if (!layer && plan.background === 'allowed')
+    return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
   if (!layer) return { choices: cellControls(cells, plan.region || !!plan.outlines) };
   const { action, point, tool, edges } = pathActions[layer];
   const centers = point === 'cell';
@@ -129,6 +131,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.list === 'pentominoes' && (tool === 'tapa:panel' || (plan.region && tool === ringRoomTool)))
     return { label: tool === 'tapa:panel' ? 'ruleDb.pieceLabel' : 'ruleDb.pieceRooms',
       type: 'placement', operator: plan.region ? 'region-pentominoes' : 'cover-pentominoes' };
+  if (plan?.ring === 'listed-runs' && tool === 'tapa:panel')
+    return { label: 'ruleDb.maskAndHints', type: 'placement', operator: 'subset-of-wall' };
   if (plan?.fold && tool === 'tapa:panel')
     return { label: 'ruleDb.foldedClues', type: 'placement', operator: 'fold-board' };
   if (plan?.ring === 'concentric-runs') {
