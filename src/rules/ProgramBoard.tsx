@@ -216,7 +216,7 @@ function ClueTools({ session }: Props) {
       {t(plan.ring === 'printed-runs' ? 'ruleDb.polePlate' : 'ruleDb.outline')}
     </button>}
     {hasCellClues(plan.ring) && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel('ring-runs', plan))}
+      {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel(plan.fold ? 'tapa:panel' : 'ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
@@ -231,6 +231,7 @@ function ClueTools({ session }: Props) {
     {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
+    {plan.fold && <span className="text-xs">{t('ruleDb.foldEntry')}</span>}
     {plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {number && plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.enterRings')}</span>}
     {number && hasCellClues(plan.ring) && <RunCluePanel />}
@@ -326,6 +327,7 @@ function AnswerTools({ session }: Props) {
     <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
+    {session.plan.fold && <span className="text-xs">{t('ruleDb.foldAnswer')}</span>}
     {session.plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {session.plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.twoRings')}</span>}
     {session.plan.optionalLines && <span className="text-xs">{t('ruleDb.optionalLines')}</span>}
