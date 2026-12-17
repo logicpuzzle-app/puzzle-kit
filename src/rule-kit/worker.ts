@@ -2,7 +2,7 @@ import type { GridConfig, PuzzleElements } from '../types';
 import type { SolveResult } from '../solver/types';
 import { prepareRuleBoard, type ProgramProblem } from './nativeProgram';
 import { runtimeFamily, type InstalledProgram } from './runtime';
-import { exampleFile, ringProblem, ringSample } from './ringProblem';
+import { collectionExchange, exampleFile, ringSample } from './ringProblem';
 import type { Constraint } from './sets';
 import type { ProgramSource } from './branchExamples';
 
@@ -32,8 +32,8 @@ interface ProgramRequest {
 export async function requestProgram(request: ProgramRequest, signal: AbortSignal, timeoutMs = 30000): Promise<unknown> {
   signal.throwIfAborted();
   if (runtimeFamily(request.constraints) === 'engine') return send(request, signal, timeoutMs, false);
-  const puzzle = ringProblem(request.constraints, request.puzzle);
-  const data = await send({ ...request, puzzle }, signal, timeoutMs, true);
+  const { payload, receive } = collectionExchange(request);
+  const data = receive(await send(payload, signal, timeoutMs, true));
   // This provider omits facts on an unsatisfiable board. Never drop an
   // unexpected output to make it look like a valid empty solution.
   if (request.op === 'analyze' && data && typeof data === 'object' && 'status' in data &&

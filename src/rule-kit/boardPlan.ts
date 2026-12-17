@@ -11,6 +11,7 @@ import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/per
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
 import { sampleOutlines, type AdjacencyOrder } from './rooms.js';
+import type { GridGroup } from './gridGroups.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { directionFormats, isDirectionFormat, type RingFormat } from '../constraints/helpers/runValues.js';
 import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } from './ringPlan.js';
@@ -88,6 +89,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   outlines?: boolean;
   guide?: Guide;
   partition?: FixedPartition;
+  grids?: GridGroup;
   typedEdges: boolean;
   pairMode?: PairMode;
   nodeMode?: NodeMode;
@@ -124,7 +126,9 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
+    const { grids } = ring;
+    const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.list === 'pentominoes' && ring.region ? Object.freeze([5, 6, 8]) :
       ring.list ? boardLists[ring.list].sizes :
