@@ -320,6 +320,10 @@
     display: grid;
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(9rem, 42%);
   }
+  /* The widest sheet has six 24px buttons plus grid lines and footer padding. */
+  .rule-canvas-workspace[data-program] .h-screen > div:has(> footer .rule-board-tools .rule-sheet-editor) {
+    grid-template-columns: minmax(0, 1fr) minmax(10.75rem, 42%);
+  }
   .rule-canvas-workspace[data-program] .h-screen header:has(.rule-app-menu) { grid-column: 1 / -1; }
   .rule-canvas-workspace[data-program] footer:has(:is(.rule-board-tools, .rule-solver-tools)) {
     min-height: 0; min-width: 0; padding-inline: 0.5rem;
@@ -338,9 +342,9 @@
 @media (max-height: 760px) {
   /* Keep the illustrated list next to the board when the solver
    * shares a short, scrollable column with the tools. */
-  .rule-solver-tools:has([data-piece-stock], [data-hint-counts]) { display: flex; flex-direction: column; }
-  .rule-solver-tools:has([data-piece-stock], [data-hint-counts]) > * { flex-shrink: 0; }
-  .rule-solver-tools > .rule-board-tools:has([data-piece-stock], [data-hint-counts]) { order: -1; }
+  .rule-solver-tools:has([data-piece-stock], [data-hint-counts], [data-sheets]) { display: flex; flex-direction: column; }
+  .rule-solver-tools:has([data-piece-stock], [data-hint-counts], [data-sheets]) > * { flex-shrink: 0; }
+  .rule-solver-tools > .rule-board-tools:has([data-piece-stock], [data-hint-counts], [data-sheets]) { order: -1; }
   .rule-solver-tools [data-piece-stock] { gap: 0.1875rem; }
   .rule-solver-tools [data-piece-stock] svg { width: 1.5rem; height: 1.25rem; }
   .rule-canvas-workspace[data-program] .rule-solver-tools .rule-board-tools {

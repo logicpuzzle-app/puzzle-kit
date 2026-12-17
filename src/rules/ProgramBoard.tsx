@@ -1,6 +1,7 @@
 import type { ja } from '../i18n/locales/ja';
 import type { en } from '../i18n/locales/en';
 import { isIllustrated } from '../constraints/helpers/illustratedLists';
+import { ClueSheets } from './ClueSheets';
 import { PiecePalette, PieceStrip } from './PieceStrip';
 import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
@@ -267,6 +268,7 @@ function ClueTools({ session }: Props) {
     </button>)}
     {plan.background && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
+    {plan.sheets && <ClueSheets session={session} mode={plan.sheets} />}
     {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
@@ -347,6 +349,7 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+    {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
     {session.plan.list && <ListControl session={session} field={session.plan.list} />}
     {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {choices.map(choice => choice.kind === 'number'
@@ -388,6 +391,8 @@ export function ProgramTools({ session }: Props) {
   const available = useBoard(s => s.currentSchemaId === null);
   const preview = useBoard(s => s.isSolverMode || s.isSolving);
   if (!available) return null;
+  if (preview && session.plan.sheets)
+    return <div className="rule-board-tools"><ClueSheets session={session} mode={session.plan.sheets} /></div>;
   if (preview) return session.plan.list && (session.plan.list === 'surrounding' || isIllustrated(session.plan.list))
     ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
     : null;

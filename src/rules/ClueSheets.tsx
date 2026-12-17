@@ -1,0 +1,147 @@
+import { ZoomIn } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ProgramSession } from '../rule-kit/session';
+import { cornerAt, copySheets, sheetLabels, sheetModes, validSheetDigitGroup, validSheets,
+  type ClueSheet, type SheetMode } from '../constraints/helpers/clueSheets';
+import './ClueSheets.css';
+
+interface Props { session: ProgramSession; mode: SheetMode }
+type Site = [number, number];
+
+function valueAt(sheet: ClueSheet, n: number, y: number, x: number) {
+  if (sheet.corner && sheet.corner === cornerAt(n, y, x)) return '★';
+  return sheet.clues.find(c => c[0] === y && c[1] === x)?.[2] ?? '';
+}
+
+/** Each diagram has its own local coordinates. Its digits are not entries
+ * in the answer layer and need not line up with the final clue positions. */
+function Diagram({ sheet, title, n, selected, choose }: {
+  sheet: ClueSheet; title: string; n: number; selected?: Site; choose?: (pos: Site) => void;
+}) {
+  const { t } = useTranslation();
+  const labels: string[] = [];
+  const cells = Array.from({ length: n * n }, (_, i) => {
+    const y = Math.floor(i / n), x = i % n;
+    const text = valueAt(sheet, n, y, x);
+    const label = t('ruleDb.diagramCell', { title, y: y + 1, x: x + 1, value: text || t('ruleDb.diagramBlank') });
+    if (text) labels.push(label);
+    const value = <b data-length={text.length}>{text}</b>;
+    return choose ? <button type="button" key={i} aria-label={label}
+      aria-pressed={selected?.[0] === y && selected[1] === x} onClick={() => choose([y, x])}>{value}</button>
+      : <i key={i}>{value}</i>;
+  });
+  return <span className="rule-diagram" role={choose ? 'group' : 'img'}
+    aria-label={choose ? title : [title, ...labels].join(' · ')}
+    style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>{cells}</span>;
+}
+
+function SheetEditor({ session, mode, n, sheets }: Props & { n: number; sheets: ClueSheet[] }) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const [site, choose] = useState<Site>([0, 0]);
+  const [y, x] = site;
+  const sheet = sheets[index];
+  const current = valueAt(sheet, n, y, x);
+  const corner = cornerAt(n, y, x);
+  const save = (next: ClueSheet[]) => session.store.getState().setRuleSheets(next);
+  const moveStar = () => {
+    if (!corner || current) return;
+    const next = copySheets(sheets);
+    for (const item of next) delete item.corner;
+    next[index].corner = corner;
+    save(next);
+  };
+  const put = (value: string) => {
+    if (current === '★') return false;
+    const digits = Array.from(value.normalize('NFKC').trim()).sort().join('');
+    if (digits && !validSheetDigitGroup(digits)) return false;
+    const next = copySheets(sheets);
+    const entries = next[index].clues.filter(c => c[0] !== y || c[1] !== x);
+    if (digits) entries.push([y, x, digits]);
+    next[index].clues = entries.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return save(next);
+  };
+  return <div className="rule-sheet-editor">
+    <Diagram sheet={sheet} title={sheetLabels[index]} n={n} selected={site} choose={choose} />
+    <div>
+      <div className="flex flex-wrap gap-1">
+        {sheetLabels.map((title, i) => <button type="button" className="btn-office" key={title}
+          aria-pressed={index === i} onClick={() => setIndex(i)}>{title}{sheets[i].corner && ' ★'}</button>)}
+      </div>
+      <DigitField key={[index, y, x, current].join('-')}
+        label={t('ruleDb.diagramEntry', { title: sheetLabels[index], y: y + 1, x: x + 1 })}
+        value={current} put={put} />
+      {sheetModes[mode].corner && <button type="button" className="btn-office"
+        disabled={!corner || !!current} onClick={moveStar}>{t('ruleDb.diagramStar')}</button>}
+    </div>
+  </div>;
+}
+
+function DigitField({ label, value, put }: { label: string; value: string; put: (digits: string) => boolean }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const [draft, setDraft] = useState(value);
+  const [invalid, setInvalid] = useState(false);
+  const submit = (s: string) => {
+    if (!put(s)) setInvalid(true);
+    else setDraft(Array.from(s.normalize('NFKC').trim()).sort().join(''));
+  };
+  return <>
+    <label htmlFor={id}>{label}</label>
+    <div className="flex flex-wrap gap-1">
+      <input id={id} inputMode="numeric" value={draft} maxLength={4} disabled={value === '★'}
+        className="w-14 min-w-0 rounded border border-slate-400 px-1 text-base"
+        aria-invalid={invalid} onChange={e => { setDraft(e.target.value); setInvalid(false); }}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); submit(draft); } }} />
+      <button type="button" className="btn-office" disabled={value === '★' || draft === value}
+        onClick={() => submit(draft)}>{t('ruleDb.diagramSave')}</button>
+      <button type="button" className="btn-office" disabled={!value || value === '★'}
+        onClick={() => submit('')}>{t('ruleDb.diagramClear')}</button>
+    </div>
+    {invalid && <small role="alert">{t('ruleDb.diagramInvalid')}</small>}
+  </>;
+}
+
+function SheetStrip({ sheets, n }: { sheets: ClueSheet[]; n: number }) {
+  const { t } = useTranslation();
+  const overlay = useRef<HTMLDialogElement>(null);
+  const [active, setActive] = useState<number>();
+  return <div className="rule-sheet-row" data-cols={n}>
+    {sheets.map((sheet, i) => <button type="button" key={i} className="rule-sheet-thumb"
+      aria-label={t('ruleDb.diagramZoom', { title: sheetLabels[i] })} aria-haspopup="dialog"
+      onClick={() => { setActive(i); overlay.current?.showModal(); }}>
+      <strong>{sheetLabels[i]} <ZoomIn size={12} aria-hidden="true" /></strong>
+      <Diagram sheet={sheet} n={n} title={sheetLabels[i]} />
+    </button>)}
+    <dialog ref={overlay} onClose={() => setActive(undefined)}
+      aria-label={t('ruleDb.enlargedDiagram')} className="rule-sheet-large">
+      {active !== undefined && <>
+        <div className="flex flex-wrap justify-center gap-1">
+          {sheets.map((_, i) => <button type="button" key={i} className="btn-office"
+            aria-pressed={active === i} onClick={() => setActive(i)}>{sheetLabels[i]}</button>)}
+          <button type="button" className="btn-office" onClick={() => overlay.current?.close()}>
+            {t('ruleDb.closeDiagram')}
+          </button>
+        </div>
+        <Diagram sheet={sheets[active]} n={n} title={sheetLabels[active]} />
+      </>}
+    </dialog>
+  </div>;
+}
+
+export function ClueSheets({ session, mode }: Props) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const sheets = useBoard(s => s.puzzle.problem.ruleParameters?.sheets);
+  const side = useBoard(s => s.grid.rows);
+  const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
+  const format = sheetModes[mode], n = side / format.divisor;
+  if (!validSheets(mode, sheets, side)) return <small role="alert">{t('ruleDb.diagramInvalid')}</small>;
+  return <section className="rule-sheets" data-sheets={mode} aria-label={t(format.label)}>
+    {editing ? <>
+      <SheetEditor session={session} mode={mode} sheets={sheets} n={n} key={n} />
+      <p>{t(format.hint)}</p>
+    </> : <SheetStrip sheets={sheets} n={n} key={n} />}
+  </section>;
+}

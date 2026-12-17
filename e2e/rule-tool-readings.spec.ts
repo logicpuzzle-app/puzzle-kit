@@ -28,6 +28,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
+  ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
+  ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],
   ['place', 'tapa:grey', 'Gray cells for clues', 'place-hint-sets', [6], [2, 3, 6]],
   ['place', 'tapa:label', 'Clue counts', 'place-hint-sets', [6], [2, 3, 6]],
   ['combination', 'tapa:grey', 'Gray cells for clues', 'place-combinations', [6], [2, 3, 6, 7]],
