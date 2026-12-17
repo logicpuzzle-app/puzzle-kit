@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('a written hint stays white and editable across Kit modes, resizing and local files', async ({ page }, info) => {
   let installed = false;

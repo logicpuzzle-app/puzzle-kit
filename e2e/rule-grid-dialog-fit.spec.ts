@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('engine', 'Requires the optional catalogue');
 
 test('grid settings fit on short and narrow screens and preserve cancel and apply', async ({ page }) => {
   let installed = false;

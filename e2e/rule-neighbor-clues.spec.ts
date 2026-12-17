@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
 const marks = (page: Page, clue: string) => page.locator('.line-layer-problem [data-pair-clue="' + clue + '"]');
