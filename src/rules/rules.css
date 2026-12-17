@@ -250,6 +250,7 @@
 .rule-board-tools button:disabled { @apply cursor-not-allowed bg-office-ribbon opacity-50; }
 .rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
 .rule-board-tools span { @apply px-1 text-office-text-secondary; }
+.rule-board-tools [data-piece-stock], .rule-board-tools [data-board-list="pentominoes"] :is([data-piece-stock], details) span { padding-inline: 0; }
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
 .rule-board-tools [data-result="incompleteBorder"],
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
@@ -335,6 +336,13 @@
   .rule-canvas-workspace[data-program] :is(.rule-board-tools, .rule-solver-tools) { max-height: 18dvh; }
 }
 @media (max-height: 760px) {
+  /* Keep the illustrated list next to the board when the solver
+   * shares a short, scrollable column with the tools. */
+  .rule-solver-tools:has([data-piece-stock]) { display: flex; flex-direction: column; }
+  .rule-solver-tools:has([data-piece-stock]) > * { flex-shrink: 0; }
+  .rule-solver-tools > .rule-board-tools:has([data-piece-stock]) { order: -1; }
+  .rule-solver-tools [data-piece-stock] { gap: 0.1875rem; }
+  .rule-solver-tools [data-piece-stock] svg { width: 1.5rem; height: 1.25rem; }
   .rule-canvas-workspace[data-program] .rule-solver-tools .rule-board-tools {
     max-height: none; overflow: visible;
   }

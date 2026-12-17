@@ -1,0 +1,34 @@
+import { pentominoes, referenceShape, isPentomino, type Pentomino } from '../constraints/helpers/pentominoes';
+
+function Tile({ name }: { name: Pentomino }) {
+  const { h, w, black } = referenceShape(name);
+  return <span className="inline-flex flex-col items-center justify-center leading-none">
+    <svg width={33} height={27} viewBox="0 0 5.5 4.5" aria-hidden="true" fill="currentColor">
+      <g transform={'translate(' + ((5.5 - w) / 2) + ',' + ((4.5 - h) / 2) + ')'}>
+        {black.map(([row, col]) => <rect key={row * w + col} x={col} y={row} width={1} height={1}
+          stroke="white" strokeWidth={0.09} />)}
+      </g>
+    </svg>
+    <span className="text-[10px] font-semibold">{name}</span>
+  </span>;
+}
+
+export function PieceStrip({ list }: { list: readonly string[] }) {
+  return <span className="inline-flex max-w-full flex-wrap items-center justify-center gap-1" data-piece-stock="">
+    {list.map((name, i) => isPentomino(name)
+      ? <span key={i} data-piece={name}><Tile name={name} /></span>
+      : <span key={i}>?</span>)}
+  </span>;
+}
+
+export function PiecePalette({ onAdd, label }: { onAdd: (name: Pentomino) => void; label: string }) {
+  return <details className="min-w-0 max-w-full">
+    <summary className="cursor-pointer text-xs">{label}</summary>
+    <div className="mt-1 flex max-w-full flex-wrap justify-center gap-1">
+      {Object.keys(pentominoes).filter(isPentomino).map(name =>
+        <button type="button" className="btn-office px-1 py-1" key={name} onClick={() => onAdd(name)}>
+          <Tile name={name} />
+        </button>)}
+    </div>
+  </details>;
+}

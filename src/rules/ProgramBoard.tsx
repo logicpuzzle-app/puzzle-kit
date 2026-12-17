@@ -1,3 +1,4 @@
+import { PiecePalette, PieceStrip } from './PieceStrip';
 import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { boardLists, readListInput, type BoardList } from '../constraints/helpers/boardLists';
@@ -56,8 +57,12 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const useBoard = session.store;
   const spec = boardLists[field];
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
-  const editing = useBoard(s => s.activeLayer === 'problem');
+  const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
   const saved = list?.join(', ') ?? '';
+  if (!editing && field === 'pentominoes')
+    return <span data-board-list={field} className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
+      {t(spec.summary)}<PieceStrip list={list ?? []} />
+    </span>;
   if (!editing) return <span className="min-w-0 break-words" data-board-list={field}>{t(spec.summary)} · {saved}</span>;
   // A new key restores the committed text after undo or redo. Typing a
   // partial entry never changes the board or the solver request.
@@ -84,6 +89,13 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
         onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
     </label>
     <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
+    {field === 'pentominoes' && <>
+      <PiecePalette label={t('ruleDb.pieceAdd')} onAdd={name => {
+        setInvalid(false);
+        setDraft(d => d && !/[,，、]\s*$/u.test(d) ? d + ', ' + name : d + name);
+      }} />
+      <PieceStrip list={draft.trim() ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : []} />
+    </>}
     {invalid && <span role="alert">{t(spec.error)}</span>}
   </form>;
 }
@@ -339,8 +351,12 @@ export function ProgramTools({ session }: Props) {
   const { t } = useTranslation();
   const useBoard = session.store;
   const layer = useBoard(state => state.activeLayer);
-  const available = useBoard(s => s.currentSchemaId === null && !s.isSolverMode && !s.isSolving);
+  const available = useBoard(s => s.currentSchemaId === null);
+  const preview = useBoard(s => s.isSolverMode || s.isSolving);
   if (!available) return null;
+  if (preview) return session.plan.list === 'pentominoes'
+    ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
+    : null;
   if (layer === 'problem') return <ClueTools session={session} />;
   if (layer === 'answer') return <AnswerTools session={session} />;
   return <span>{t('ruleDb.restore')}</span>;
