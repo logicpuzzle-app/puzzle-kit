@@ -1,8 +1,9 @@
 import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.js';
+import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'weighted-holes' | 'line-digits' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -71,11 +72,11 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (format === 'perimeter-only') return null;
-  if (format === 'line-digits' || format === 'weighted-holes') {
+  if (format === 'line-digits' || format === 'weighted-holes' || format === 'domino-values') {
     // A sum is one integer, including multi-digit totals. Use the largest
     // possible contribution here so authors can enter clues before they
     // adjust the settings. The solver checks the chosen weight or range.
-    const unit = format === 'line-digits' ? 5 : 32;
+    const unit = format === 'weighted-holes' ? 32 : wallDigitMax(format);
     const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
     if (parts.length === 1 && parts[0] === '0') return [0];
     if (parts.length > 4 || !parts.every(p => /^[1-9][0-9]{0,2}$/.test(p) && Number(p) <= 127)) return null;

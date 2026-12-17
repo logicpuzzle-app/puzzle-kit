@@ -1,3 +1,4 @@
+import { validList } from '../constraints/helpers/boardLists.js';
 import { validParameters } from '../constraints/helpers/boardCounts.js';
 import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
@@ -21,7 +22,12 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   else if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
   const params = problem.ruleParameters;
-  if (plan.count) {
+  if (plan.list) {
+    allowed.push('ruleParameters');
+    if (!params || typeof params !== 'object' || Array.isArray(params) ||
+        Object.keys(params).length !== 1 || !Object.hasOwn(params, 'list') || !validList(plan.list, params.list, area))
+      throw Error('Invalid clue list');
+  } else if (plan.count) {
     allowed.push('ruleParameters');
     if (!validParameters(plan.count, params, area)) throw Error('Invalid quota');
   } else if (params !== undefined) throw Error('Unexpected quota');

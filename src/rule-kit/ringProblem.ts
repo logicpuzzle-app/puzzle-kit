@@ -1,6 +1,7 @@
 import { valueReadings } from './valueReadings.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
 import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
+import { validList } from '../constraints/helpers/boardLists.js';
 import { countKeys, validCount, type RuleParameters, type BoardCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
@@ -22,7 +23,7 @@ import { constraintSetKey, type Constraint } from './sets';
 
 const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.valueReading ? valueReadings[board.valueReading].mode :
   board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
@@ -57,6 +58,11 @@ function lineSettings(field?: BoardCount) {
   return field === 'lineDigits' || field === 'lineStars' || field === 'lineHoles';
 }
 
+function dominoData(list: string[]) {
+  const params = list.flatMap(pair => pair.split('–').map(Number));
+  return { params, items: [{ k: 'label', c: [], v: 0, t: 'ドミノ　' + list.join('、') }] };
+}
+
 function lineItems(field: BoardCount, [count, weight]: number[]) {
   if (field === 'lineStars') return [];
   const t = field === 'lineDigits' ? '各行・各列に1〜' + count + 'を1つずつ' :
@@ -77,7 +83,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
   const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const extra = board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   // A perimeter-only file has no cells to mark as shadable.
   const matches = paintClues(board) && board.ring !== 'perimeter-only'
@@ -85,7 +91,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
+      (!extra && items.length !== 0) || (board.list || lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
@@ -117,6 +123,16 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.list === 'dominoes') {
+    if (!Array.isArray(params) || !params.length || params.length > 2 * h * w || params.length % 2 ||
+        !Array.from(params).every(v => Number.isInteger(v) && v >= 1 && v <= 3)) throw Error('Invalid dominoes');
+    const list = Array.from({ length: params.length / 2 }, (_, i) => params[2 * i] + '–' + params[2 * i + 1]);
+    const [item] = items;
+    if (items.length !== 1 || !item || Object.keys(item).length !== 4 || item.k !== 'label' ||
+        item.v !== 0 || !empty(item.c) || item.t !== dominoData(list).items[0].t)
+      throw Error('Inconsistent domino label');
+    return { h, w, cells, list };
   }
   if (board.count && lineSettings(board.count)) {
     const fields = countKeys(board.count);
@@ -263,6 +279,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
+  }
+  if (plan.list === 'dominoes') {
+    if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Missing dominoes');
+    return { ...wire, ...dominoData(plan.sample.list) };
   }
   if (plan.count && lineSettings(plan.count)) {
     const sample = plan.sample;

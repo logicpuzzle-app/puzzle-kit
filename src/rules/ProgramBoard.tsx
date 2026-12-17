@@ -1,3 +1,4 @@
+import { boardLists, readListInput, type BoardList } from '../constraints/helpers/boardLists';
 import { boardCounts, countKeys, type BoardCount } from '../constraints/helpers/boardCounts';
 import { CellSymbolTools } from './CellSymbolTools';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
@@ -45,6 +46,43 @@ function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
     surfaceTarget: 'cell', symbolRotation: 0, symbolSize: 'large' });
   if (symbolType) state.setTool('symbol-circle', 'symbol');
   else state.setTool('surface-fill', 'surface');
+}
+
+function ListControl({ session, field }: Props & { field: BoardList }) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const spec = boardLists[field];
+  const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
+  const editing = useBoard(s => s.activeLayer === 'problem');
+  const saved = list?.join(', ') ?? '';
+  if (!editing) return <span data-board-list={field}>{t(spec.summary)} · {saved}</span>;
+  // A new key restores the committed text after undo or redo. Typing a
+  // partial pair never changes the board or the solver request.
+  return <ListEditor key={saved} session={session} field={field} saved={saved} />;
+}
+
+function ListEditor({ session, field, saved }: Props & { field: BoardList; saved: string }) {
+  const { t } = useTranslation();
+  const spec = boardLists[field];
+  const [draft, setDraft] = useState(saved);
+  const [invalid, setInvalid] = useState(false);
+  return <form data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1"
+    onSubmit={e => {
+      e.preventDefault();
+      const { grid, setRuleList } = session.store.getState();
+      const entries = readListInput(field, draft, grid.rows * grid.cols);
+      if (!entries || !setRuleList(entries)) return setInvalid(true);
+      setInvalid(false);
+      setDraft(entries.join(', '));
+    }}>
+    <label className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1">{t(spec.input)}
+      <input className="input-office w-48 min-w-0 max-w-full" value={draft} aria-invalid={invalid}
+        onKeyDown={e => e.stopPropagation()}
+        onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
+    </label>
+    <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
+    {invalid && <span role="alert">{t(spec.error)}</span>}
+  </form>;
 }
 
 function CountControl({ session, field }: Props & { field: BoardCount }) {
@@ -178,6 +216,7 @@ function ClueTools({ session }: Props) {
     </button>)}
     {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
+    {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
     {number && plan.ring && plan.ring !== 'perimeter-only' && <RunCluePanel />}
@@ -251,6 +290,7 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+    {session.plan.list && <ListControl session={session} field={session.plan.list} />}
     {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {choices.map(choice => choice.kind === 'number'
       ? <NumberInputPanel inline key={choice.label} />

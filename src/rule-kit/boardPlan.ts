@@ -15,6 +15,7 @@ import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
+import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
@@ -67,6 +68,7 @@ export interface CellSample extends RuleParameters {
 export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   count?: BoardCount;
+  list?: BoardList;
   /** Compatibility flag for consumers of the star workspace. */
   clusterSize: boolean;
   ring?: RingFormat;
@@ -116,6 +118,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const sizes = isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
+      ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
     const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
@@ -180,6 +183,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) fields.add('background');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
+  if (plan.list) fields.add('list');
   for (const field of countKeys(plan.count)) fields.add(field);
   if (plan.typedEdges) fields.add('edgeClues');
   else if (plan.region) fields.add('borders');
@@ -192,6 +196,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.list) {
+    const { list } = input as RuleParameters;
+    if (!validList(plan.list, list, h * w)) return;
+    sample.list = [...list];
+  }
   if (plan.background) {
     const { background } = input as Partial<CellSample>;
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;

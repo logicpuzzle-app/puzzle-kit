@@ -1,3 +1,4 @@
+import type { BoardList } from '../constraints/helpers/boardLists.js';
 import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
 import type { Guide } from '../constraints/helpers/cellGuides.js';
 import { arrowTool, glyphTool, isGlyphPlacement, type SymbolReading } from '../constraints/helpers/cellHints.js';
@@ -37,7 +38,7 @@ const nodeReadings = {
 export type NodeMode = keyof typeof nodeReadings;
 export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
 
-type ExtraInput = PerimeterPlan & { count?: 'wallEndpoints' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
+type ExtraInput = PerimeterPlan & { list?: BoardList; count?: 'wallEndpoints' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
 type ReadInput = (operator: unknown) => ExtraInput | undefined;
 
 // An installed placement describes both the meaning of marks and the
@@ -57,7 +58,7 @@ const extraInputs = new Map<string, ReadInput>([
 ]);
 
 export function isRingInput(tool: string) {
-  return extraInputs.has(tool) || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
+  return extraInputs.has(tool) || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
     tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
 }
 

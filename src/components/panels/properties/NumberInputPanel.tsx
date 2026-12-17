@@ -1,5 +1,5 @@
 import { readCount } from '../../../constraints/helpers/boardCounts';
-import { usesWallDigits } from '../../../constraints/helpers/wallColors';
+import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
 import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
@@ -360,9 +360,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // The two layouts share selection resolution, editing and history. A rule
   // board supplies its own special keys, such as ? and 1+, next to the pad.
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
-  const digits = wall && workspaceRing === 'line-digits'
-    ? Array.from({ length: readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0 }, (_, i) => i + 1)
-    : [1, 2, 3, 4, 5, 6, 7, 8];
+  const max = wall && workspaceRing === 'line-digits'
+    ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
+    : wallDigitMax(workspaceRing);
+  const digits = Array.from({ length: max }, (_, i) => i + 1);
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex" role="group" aria-label={t('tool.number')}>
     {(wall ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"

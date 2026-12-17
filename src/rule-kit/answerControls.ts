@@ -1,3 +1,4 @@
+import { boardLists } from '../constraints/helpers/boardLists.js';
 import { lineMarker, wallCircles, wallColors } from '../constraints/helpers/wallColors.js';
 import { arrowTool, glyphTool, symbolSet } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
@@ -59,7 +60,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
   if (plan.valueReading && cells === 'numbers') return { choices: [
     { action: 'cellValue', kind: 'number', label: 'ruleDb.numberedWall',
-      hint: plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
+      hint: plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
   ] };
   if (plan.valueReading && cells === 'symbols') {
@@ -110,7 +111,7 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls', 'weighted-shades', 'line-digits', 'weighted-holes',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls', 'weighted-shades', 'line-digits', 'weighted-holes', 'domino-values',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second
@@ -120,6 +121,10 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const operator = plan.clueOperator;
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
+  }
+  if (plan?.list && (tool === labelTool || tool === 'param:' + plan.list)) {
+    const spec = boardLists[plan.list];
+    return { label: tool === labelTool ? spec.summary : spec.input, type: 'readClue', operator: plan.clueOperator };
   }
   if (tool === 'param:stars' && plan?.count === 'lineStars')
     return { label: 'ruleDb.starCount', type: 'annotation', operator: plan.valueReading };
