@@ -1,4 +1,5 @@
 import { lineMarker } from '../../constraints/helpers/wallColors';
+import { CellLetter } from './CellLetter';
 import { WallMarker } from './WallMarker';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { ArrowBSymbol, ArrowCrossSymbol } from './symbols/ArrowSymbols';
@@ -50,6 +51,10 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
         const hint = placedCellHint(symbol, workspaceSymbolReading);
+        if (symbolSet(workspaceSymbolReading).given && hint?.item.t) {
+          elements.push(<CellLetter key={symbol.id} side="black" value={hint.item.t} center={center} cellSize={cellSize} given />);
+          return;
+        }
         if (hint?.item.k === 'sym') {
           const color = textColor(symbol.cellId, '#000000');
           const piece = symbolSet(workspaceSymbolReading).tool === 'piece';

@@ -90,6 +90,7 @@ export function useNumberKeyboard() {
     currentSchemaId,
     showConstraintLayer,
     workspaceRing,
+    workspaceNumbers,
     workspaceAreaArrows,
   } = usePuzzleStore();
   const isPaintSchema = freeDrawing(currentSchemaId);
@@ -103,6 +104,7 @@ export function useNumberKeyboard() {
 
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
+  const cellLetters = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters;
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const romajiTargetRef = useRef<CellSelection | null>(null);
@@ -666,6 +668,15 @@ export function useNumberKeyboard() {
         }
       },
     },
+    // One key replaces the cell's answer, without advancing into a clue.
+    {
+      keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+      preventDefault: true,
+      when: ctx => !!cellLetters && ctx.isNumberTool && ctx.target !== null,
+      run: (ctx, key) => {
+        if (ctx.target) handleNormalNumber(ctx.target, key.toUpperCase(), false, true);
+      },
+    },
     // Single character input (non-digit)
     {
       keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
@@ -710,6 +721,7 @@ export function useNumberKeyboard() {
     handleDirectionalNumber,
     handleNormalNumber,
     handleDeleteInput,
+    cellLetters,
     handleRomajiKeyInput,
     applyTextInput,
     flushRomajiBuffer,

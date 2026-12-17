@@ -55,9 +55,9 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
   const editing = useBoard(s => s.activeLayer === 'problem');
   const saved = list?.join(', ') ?? '';
-  if (!editing) return <span data-board-list={field}>{t(spec.summary)} · {saved}</span>;
+  if (!editing) return <span className="min-w-0 break-words" data-board-list={field}>{t(spec.summary)} · {saved}</span>;
   // A new key restores the committed text after undo or redo. Typing a
-  // partial pair never changes the board or the solver request.
+  // partial entry never changes the board or the solver request.
   return <ListEditor key={saved} session={session} field={field} saved={saved} />;
 }
 

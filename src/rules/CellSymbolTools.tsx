@@ -64,7 +64,7 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
     const chess = tool === 'piece';
     return <div className="inline-flex items-center gap-1">
       <button type="button" className="btn-office" aria-pressed={!!active} onClick={() => select(useBoard, chosen)}>
-        {t(chess ? 'ruleDb.chessPiece' : 'ruleDb.letter')}
+        {t(chess ? 'ruleDb.chessPiece' : symbolSet(reading).given ? 'ruleDb.givenLetter' : 'ruleDb.letter')}
       </button>
       <select className="input-office min-h-8" aria-label={t(chess ? 'ruleDb.choosePiece' : 'ruleDb.chooseLetter')}
         value={chosen.item.t} onChange={event => {
