@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('engine', 'Requires the optional catalogue');
 
 test('the same 3×3 dividers appear on a new board and on the built-in example', async ({ page }) => {
   let installed = false;

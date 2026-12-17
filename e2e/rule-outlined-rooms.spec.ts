@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('an outlined region can be removed and redrawn without changing clues or cells outside', async ({ page, browserName }, info) => {
   // The middle clue forces all five other cells to be black. The left and

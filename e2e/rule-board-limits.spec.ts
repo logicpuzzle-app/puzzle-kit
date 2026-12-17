@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('the rule workspace checks total area and accepts a long rectangular board', async ({ page }) => {
   let installed = false;

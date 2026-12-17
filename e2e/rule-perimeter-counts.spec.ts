@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('opposing clues stay independent when editing, undoing and reopening a ring puzzle', async ({ page }) => {
   let installed = false;

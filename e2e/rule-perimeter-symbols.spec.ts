@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 const mark = (page: Page, side: string, i: number) =>
   page.locator('.outside-clue-layer [data-clue-side="' + side + '"][data-clue-index="' + i + '"] text');

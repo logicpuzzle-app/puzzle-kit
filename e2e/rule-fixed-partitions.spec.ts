@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 test('fixed regions follow valid resizes and reject a misleading saved grid', async ({ page }, info) => {
   let installed = false;

@@ -23,8 +23,7 @@ export const test = base.extend<{ runtimeErrors: string[] }>({
 });
 /** Use at file scope only when every case needs the same optional pack.
  * Keep the per-page checks for servers whose contents are discovered at run time. */
-export function requireRulePack(pack: RulePack) {
-  const message = pack === 'engine' ? 'Requires an installed engine' : 'Requires the optional collection';
+export function requireRulePack(pack: RulePack, message = pack === 'engine' ? 'Requires an installed engine' : 'Requires the optional collection') {
   test.skip(missingLocalPack(pack), message);
 }
 
