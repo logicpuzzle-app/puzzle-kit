@@ -250,7 +250,7 @@
 .rule-board-tools button:disabled { @apply cursor-not-allowed bg-office-ribbon opacity-50; }
 .rule-board-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
 .rule-board-tools span { @apply px-1 text-office-text-secondary; }
-.rule-board-tools [data-piece-stock], .rule-board-tools [data-board-list="pentominoes"] :is([data-piece-stock], details) span { padding-inline: 0; }
+.rule-board-tools [data-piece-stock], .rule-board-tools [data-board-list] :is([data-piece-stock], details) span { padding-inline: 0; }
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
 .rule-board-tools [data-result="incompleteBorder"],
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }

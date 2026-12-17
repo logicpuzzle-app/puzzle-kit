@@ -1,8 +1,17 @@
+import { isShipLength } from './illustratedLists.js';
 import { isPentomino } from './pentominoes.js';
 
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
 export const boardLists = {
+  fleet: {
+    sizes: Object.freeze([6, 8, 10]),
+    initial: ['4', '3', '2', '1'],
+    input: 'ruleDb.fleetList', summary: 'ruleDb.fleetLabel',
+    error: 'ruleDb.fleetFormat', hint: 'ruleDb.fleetHint',
+    parse: (s: string) => s,
+    accepts: isShipLength,
+  },
   pentominoes: {
     sizes: Object.freeze([5, 6]),
     initial: ['F'],
@@ -36,12 +45,15 @@ export function listIssue(key: BoardList, entries: unknown, area: number) {
     return { message: 'grid.invalidList' } as const;
   const max = key === 'pentominoes' ? Math.floor(area / 5) : area;
   if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
+  let occupied = 0;
   for (const [index, entry] of entries.entries()) {
     if (key === 'words' && typeof entry === 'string' && entry.length > area)
       return { message: 'grid.wordLength', position: index + 1, actual: entry.length, max: area } as const;
     if (typeof entry !== 'string' || !boardLists[key].accepts(entry, area))
       return { message: 'grid.invalidList' } as const;
+    if (key === 'fleet') occupied += Number(entry);
   }
+  if (occupied > area) return { message: 'grid.fleetArea', actual: occupied, max: area } as const;
 }
 
 export function validList(key: BoardList, entries: unknown, area: number): entries is string[] {

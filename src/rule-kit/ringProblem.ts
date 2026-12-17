@@ -1,3 +1,4 @@
+import { readFleet, fleetItem } from './fleet.js';
 import { pieceItem, pieceName } from './pieceStock.js';
 import { readFoldedHints, writeFoldedHints } from './foldedHints.js';
 import { readConcentricHints, writeConcentricHints } from './concentricHints.js';
@@ -161,6 +162,12 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.list === 'fleet') {
+    const list = readFleet(items.filter(item => item?.k === 'panel'), h * w);
+    const background = readBackground(items.filter(item => item?.k !== 'panel'), h * w);
+    if (cells.some((v, i) => v !== null && !background[i])) throw Error('Missing reserved clue cell');
+    return { h, w, cells, list, background };
   }
   if (board.list === 'pentominoes') {
     const rooms = [], list = [];
@@ -385,6 +392,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
     const items = plan.background === 'clue-color' ? c.map(slot => ({ k: 'grey', c: [slot], v: 0 })) :
       c.length ? [{ k: 'grey', c, v: 0 }] : [];
+    if (plan.list === 'fleet') {
+      if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Missing fleet');
+      return { ...wire, items: [...items, fleetItem(plan.sample.list)] };
+    }
     return { ...wire, items };
   }
   if (perimeterReading(plan) && plan.sample.outside) {

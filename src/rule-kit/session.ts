@@ -318,7 +318,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (sample.background) {
       const keys = board.rows.flat();
       sample.background.forEach((marked, slot) => {
-        if (!marked) return;
+        if (!marked || (plan.background === 'reserved' && sample.cells[slot] !== null)) return;
         if (keys[slot] === undefined || !state.addSurface({
           cellId: keys[slot], layer: 'problem', color: grayClueColor, displayMode: 'fill',
         })) throw Error('Unresolved sample background');
