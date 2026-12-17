@@ -18,7 +18,13 @@ export const wallColors = ['#cfcfcf', '#000000', '#999999'] as const;
 // In the answer layer, 0 explicitly marks white, ? fixes the wall
 // without committing to a digit, and no entry leaves both fields open.
 export function usesWallDigits(ring?: string) {
-  return ring === 'weighted-shades' || ring === 'line-digits';
+  return ring === 'weighted-shades' || ring === 'line-digits' || ring === 'domino-values';
+}
+
+export function wallDigitMax(ring?: string, lineDigits?: number) {
+  if (ring === 'domino-values') return 3;
+  if (ring === 'line-digits') return lineDigits ?? 5;
+  return wallDigits.max;
 }
 
 export const wallDigits = { min: 1, max: 8, marks: ['0', '?'] } as const;

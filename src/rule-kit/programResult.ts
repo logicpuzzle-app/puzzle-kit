@@ -1,4 +1,4 @@
-import { lineMarker, wallCircles, wallColors, wallDigits } from '../constraints/helpers/wallColors';
+import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
@@ -96,7 +96,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const symbols = marks === 'symbols';
   const markers = lineMarker(board.plan?.count);
   const walls = board.plan?.valueReading && readWalls(layers, board.cells,
-    marks === 'numbers' ? board.lineDigits ?? wallDigits.max : wallColors.length - 1, !!markers);
+    marks === 'numbers' ? wallDigitMax(board.plan.ring, board.lineDigits) : wallColors.length - 1, !!markers);
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
     if (walls && layer === 'value') continue;

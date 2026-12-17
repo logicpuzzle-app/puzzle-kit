@@ -22,6 +22,11 @@ export const valueReadings = {
     tools: ['ring-runs', 'tapa:label', 'param:holes'],
     background: undefined, predicates: ['connected', 'noSquare'], count: 'lineHoles',
   },
+  'domino-labels': {
+    mode: 'shade,num:1-3', clue: 'domino-values', ring: 'domino-values', marks: 'numbers',
+    tools: ['ring-runs', 'tapa:label', 'param:dominoes'],
+    background: undefined, predicates: ['connected', 'noSquare'], list: 'dominoes',
+  },
   'latin-on-wall': {
     mode: 'shade,num:1-5', clue: 'line-digits', ring: 'line-digits', marks: 'numbers',
     tools: ['ring-runs', 'tapa:label', 'param:digits'],
@@ -61,5 +66,5 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
   const info = valueReadings[key];
   return { ring, clueOperator: simple ? undefined : clue, valueReading: key, region: false, background,
-    ...('count' in info && { count: info.count }) };
+    ...('count' in info && { count: info.count }), ...('list' in info && { list: info.list }) };
 }

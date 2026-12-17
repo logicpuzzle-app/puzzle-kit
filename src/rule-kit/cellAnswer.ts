@@ -28,8 +28,8 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls, markers, lineDigits }: {
-    whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; lineDigits?: number;
+  { whiteSites, walls, markers, maxDigit }: {
+    whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number | null) {
@@ -49,7 +49,7 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
     } else if (marks === 'surfaces') {
       for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
     } else if (marks === 'numbers') {
-      const range = { ...wallDigits, max: lineDigits ?? wallDigits.max };
+      const range = { ...wallDigits, max: maxDigit ?? wallDigits.max };
       for (const entry of Object.values(answer.numbers)) {
         if (entry.position !== 'center' || !inDomain(range, entry.value)) throw Error('Invalid wall digit');
         set(entry, entry.value === '?' ? null : Number(entry.value));

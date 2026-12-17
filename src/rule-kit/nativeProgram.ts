@@ -81,6 +81,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.runCount) tools.add('outside-number-zero');
         if (plan.outsideSymbol) tools.add('outside-symbol');
         if (plan.region) tools.add('region');
+        if (plan.list) tools.add(plan.list);
         for (const field of countKeys(plan.count)) tools.add(field);
         if (plan.guide) tools.add('special-' + plan.guide);
         if (plan.outlines) tools.add('cage');
@@ -194,6 +195,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if ([...sites].some(id => !acceptsBackground(plan?.background, marks.get(id))))
     throw Error('Missing number for a colored clue');
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
+  if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');

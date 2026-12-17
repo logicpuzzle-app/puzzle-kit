@@ -4,7 +4,7 @@ import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
 import { countKeys } from '../constraints/helpers/boardCounts.js';
-import { wallDigits } from '../constraints/helpers/wallColors';
+import { wallDigitMax, wallDigits } from '../constraints/helpers/wallColors';
 import { answerInputs } from './answerPlan';
 import { answerControls, answerTools } from './answerControls';
 import { readAreaArrow } from './areaArrow';
@@ -166,7 +166,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const rows = sample?.h ?? side, cols = sample?.w ?? side;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
   store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition,
-    workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
+    workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
   if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
   const state = store.getState();
@@ -185,7 +185,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (cells === 'surfaces') store.setState({ workspaceWallColors: true });
     if (cells === 'numbers') {
       const answer = plan.count === 'lineDigits'
-        ? { min: wallDigits.min, marks: wallDigits.marks, limit: plan.count } : wallDigits;
+        ? { min: wallDigits.min, marks: wallDigits.marks, limit: plan.count } : { ...wallDigits, max: wallDigitMax(plan.ring) };
       store.setState({ workspaceNumbers: { answer } });
     }
   }
@@ -211,6 +211,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
   if (sample) {
+    if (plan.list && (!sample.list || !state.setRuleList(sample.list))) throw Error('Invalid clue list');
     for (const field of countKeys(plan.count)) {
       const n = sample[field];
       if (n === undefined || !state.setRuleCount(field, n)) throw Error('Invalid quota');
