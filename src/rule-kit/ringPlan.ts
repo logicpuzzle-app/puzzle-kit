@@ -55,7 +55,7 @@ const extraInputs = new Map<string, ReadInput>([
   [circleTool, op => isCircleReading(op) ? { circles: op, symbolReading: op } : undefined],
   [arrowTool, op => op === 'directional-shading' ? { symbolReading: op } : undefined],
   [perimeterTool, op => {
-    if (isPerimeterReading(op) && op !== 'path-length' && op !== 'paired-rows') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
+    if (isPerimeterReading(op) && op !== 'path-length' && op !== 'first-run' && op !== 'paired-rows') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
   }],
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
 ]);
@@ -177,6 +177,20 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
         !rules.some(r => r.type === 'whiteClues') || !rules.some(r => r.type === 'ringRuns')) return;
     if (fleet) return { ring: 'runs', region: false, list: 'fleet', background: 'reserved' };
     return { ring: 'runs', region, list: 'pentominoes' };
+  }
+  const assignment = rules.find(r => r.type === 'placement' &&
+    (r.operator === 'place-hint-sets' || r.operator === 'place-combinations'));
+  if (assignment) {
+    const listed = assignment.operator === 'place-hint-sets';
+    // The gray sites, the available clues and their multiplicities belong
+    // to a single placement. Neither tool implies this reading on its own.
+    if (tools.length !== 2 || !tools.includes(backgroundTool) || !tools.includes(listed ? labelTool : perimeterTool) ||
+        rules.length !== 4 || rules.some(r => Object.keys(r).length !== 2) ||
+        !rules.some(r => r.type === 'tapaBoard' && r.grid === 'square') ||
+        !rules.some(r => r.type === 'connected' && r.color === 'black') ||
+        !rules.some(r => r.type === 'noSquare' && r.color === 'black')) return;
+    return { ring: 'assigned-runs', background: 'hint-site', region: false,
+      ...(listed ? { list: 'surrounding' as const } : { runCount: 'first-run' as const }) };
   }
   const diagram = rules.find(r => r.type === 'placement' &&
     (r.operator === 'fold-board' || r.operator === 'subset-of-wall'));
