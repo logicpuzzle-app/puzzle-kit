@@ -1,0 +1,1777 @@
+{
+  "issue": 396,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "0831c9185b690667b82b2c8bec3be96e87cbb94a",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-star",
+    "sha256": "31e67ddb4468497acc3a4b22884c093306a9be1f86a282a6f1e7ddade73c8964"
+  },
+  "after": {
+    "commit": "b6d602c08145d2f40eed036d9be5b436b6728746",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-star",
+    "sha256": "d1b57e9f76a64c3e858f1ed1fa7526157c1e13e7e36193e7b8a119bf38bee67f"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "wallMarkers": {
+    "count": 9000,
+    "native": 53400,
+    "summary": [
+      {
+        "id": "tapa-star",
+        "key": "star",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "numbers": 698,
+        "settings": 100,
+        "limit1": 61,
+        "white": 1835,
+        "marked": 948,
+        "plain": 1489,
+        "black": 2437,
+        "runs": 1088,
+        "playSaved": 300,
+        "undecided": 100,
+        "erased": 100,
+        "several": 347,
+        "zeros": 16,
+        "limit2": 39,
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-blackhole",
+        "key": "blackhole",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "numbers": 570,
+        "settings": 200,
+        "limit1": 100,
+        "weight3": 49,
+        "white": 1297,
+        "marked": 503,
+        "plain": 797,
+        "touch": 194,
+        "black": 1300,
+        "runs": 660,
+        "long": 55,
+        "playSaved": 300,
+        "undecided": 100,
+        "erased": 100,
+        "zeros": 29,
+        "weight2": 33,
+        "several": 117,
+        "weight4": 18,
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a54ecd069ba70bc7348fd09db238dd3323885124c779b1466e4e6474b964cee9",
+        "sha256": "31e67ddb4468497acc3a4b22884c093306a9be1f86a282a6f1e7ddade73c8964"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "737fbaa218549690bcc0ff7cd7407e7968e37f2421b7190eeff4c31168057365",
+        "sha256": "6af20f542f0ed24f6b324aabae1a1268ef497c33068eed5708600e0fe3a4ca59"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "5063078519e09e48f72280672f2608ffd7c3dee122fa2cca00e9ef7fe42fc1a9",
+        "sha256": "d1b57e9f76a64c3e858f1ed1fa7526157c1e13e7e36193e7b8a119bf38bee67f",
+        "labels": 3,
+        "params": [
+          1
+        ],
+        "problem": "a0c1170d8b86b4e5c939984c47cdef14ab0e9ccc484d1864555b92890a0ad6a9",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "ebcee3f666b92b027f4fd12ad12f346da7878161ac83913f21b0f3bb7981e792"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star-22",
+        "num": 22,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "9cfdb09ff4f116d49b281b2f2929cf4d5bf609be8f73d8124c28948b7808ad79",
+        "sha256": "bf88210a002a8d686792bbb8c6a4c56b049020ce2b1ef79ff81860272863c4e4",
+        "labels": 8,
+        "params": [
+          1
+        ],
+        "problem": "181e04789ca58c7fadbec44357a5c44aa179c27ac96323b2d20cb17b995779d2",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "805d1977c4760f6d75a7fb8e1ee2c89c3c4c1afb35e8ff22a38211cb627c2fe3"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star-55",
+        "num": 55,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "df1bf313c5d22a991a1e974ae6a2cb25594b30725f0cc7ea1231bad8849bf1e3",
+        "sha256": "f5433659aadf0a35f73159ef41725919b444175085520aa8b553676caadd60b4",
+        "labels": 10,
+        "params": [
+          2
+        ],
+        "problem": "8b482d9f7754cb4989e089c03521233adc52f8f5d5b9339b086756829ac40bab",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "2d07071da3aa3d0b690e661d0d5f379346ca61a8f8286832f0a8f1506f9557d3"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "6981592b6bcd4fe98ab5cdb98ebd95059869cecdde266da6e3dd389c6c25afff",
+        "sha256": "e0cd317ffaaa8f8baf419020f758c68b526ccd4f9948e05489aea9ff9326c998",
+        "labels": 4,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "c088143e0d19fcd65e23990d2386b13513cf42bf0418ea95f898dc503b4c99ea",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "fe0b2b603cadba01c4f5a3d49ab976c7b1585f389c3f490c6ec3765d7091180e"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-5",
+        "num": 5,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "7eb95aec7d401fa973bfa630afb47cb73b71a83e92e885179fd5ca7d1b0bd168",
+        "sha256": "1f6eeba5f0e26aec0ac43848c15ca4eddc65d98668d9d7a4652fcd6fd70dc7c8",
+        "labels": 4,
+        "params": [
+          1,
+          2
+        ],
+        "problem": "b43785a6bfae4e8418f5a37157eb3f557282ab2b760cbe4c31787406682762dc",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "2199746a753eb1f2f4781d480c1306d370eca05ef4f4532fce7b2538c8e35f1d"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-16",
+        "num": 16,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "fe60cb37cec0482628e0a9d867637c4d9b5758de2473b7b3ead96dad7acfe9b9",
+        "sha256": "a31b58f8a6fcf13ecc9fa47026c1cb19ce17f81d5453d425ab5ba0554c0105dd",
+        "labels": 6,
+        "params": [
+          1,
+          4
+        ],
+        "problem": "c4e9410945b1cc54a579a26b5c6d909f4fe57adb97932b9182e904bac7875848",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "06f4943186af8d871e24a0537961eaa802abb78e0383dd0594f0f8fbe2fa5f69"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-28",
+        "num": 28,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "ef7cb2282ec78dc6bb439e81b7626666695de35f067d79767ba1e62d5ef5c409",
+        "sha256": "4ff756738d918ee6c309df835643b1a4a623f97aa7a618bc2855a82a66498744",
+        "labels": 9,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "4a66fd1d6020cbd65c5251db22f44989f82953098ccf6e4a251e17de49142296",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "e5e1e4d3edd8caebd28e13d172415409069b2cc6b928899c551e410dec4dca2e"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "17a91daf558032e9c75e5b1e0d3467d51b7cd48e94a5bc3d58497e7fdcd2dfbc",
+        "sha256": "1460b487b700038109eaa8f488c7002a856695845ef265094980ba8a26e91fdb",
+        "labels": 3,
+        "params": [
+          1
+        ],
+        "problem": "a2f9e63af65c2f2d2eb13b19196fccc595ecc35716c9d72dd3cf68e796b47b9c",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "3da1422c535a7717af3fb1bd19f4ab184a0a2d85e13f1c3f1299508d990b95d1"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star-22",
+        "num": 22,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "c0281d506aad7e6bc6d843a18c44ff3c865acf8da588b968913f731fb2b0db69",
+        "sha256": "2568cdcb9818380217723b4d19a7e06eb5821f87ba9a3a79ab6a73ef9b21bd5b",
+        "labels": 8,
+        "params": [
+          1
+        ],
+        "problem": "96dcd97286418869006d24e932fe1eb8c39a4dc445401611125bba0a6cdf79e6",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "6e6b171053a463da7d73d783f3ee2b06770ff7661b349613c0f368b306a4098d"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star-55",
+        "num": 55,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "83b797f271fd8346a40c81148d97d9f4cfda2f8c56454b6ec044df7594c73030",
+        "sha256": "01d322590ecb55f38646b5cfc7e48c44b3eb40e6ef221e6354e8ba59d067f26f",
+        "labels": 10,
+        "params": [
+          2
+        ],
+        "problem": "2041f0ad4fa35a47fdc4152aceaddc6c6ba261f2293ea7de0383fe30e41336b5",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "b0617ecd45e995326b1498fd75342beba7944c02f1fbf40292615c39ccc7f57c"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "8574f1372ef0de806bd4874818740078c955bd03b40969b87d420a15b77b2f13",
+        "sha256": "de97b9929028107e3e34a6e53754a92cfa33d00440c8668cbfe1634eabe161e5",
+        "labels": 4,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "5347bfb4400f0619616d6634c823a0541440e12709ded505a364839d3742424f",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "2560753bcbd4d8038241f91d986c78161e30cbdfa7640b053a08a6048878bf75"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-5",
+        "num": 5,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "b257f3901082ca70b8c3af2360fa78df02581cab0b3b89836929acc7c3305bb4",
+        "sha256": "75b984f6c96ea80f990dda6053be773468d6ba9adf31b8067df533b93023632a",
+        "labels": 4,
+        "params": [
+          1,
+          2
+        ],
+        "problem": "f10ed984d02beb33402462561b04ccf2c8acb24d8539abb4eadc1f5d2bdd73ed",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "8101e1bb39d505ad27548f1dbc42780f90e741e7a4df63639143fa8c5e767bd9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-16",
+        "num": 16,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "2663c7a447f98ba150d311edb3075eeb99ef8a198d3bd97ce5933e9a815ce750",
+        "sha256": "557102e62b9babe0db4b6df859f4bf9bd8fa99675cee18730e42ef99a375dc9b",
+        "labels": 6,
+        "params": [
+          1,
+          4
+        ],
+        "problem": "563a2355f5b6fb5445248b9d3b6317c67d8ee0ca8825553c7e329b5be3bd7fe4",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "1dfeb4227bb48e576c590d3e29700ee9c695ae00efc10d0527250002039643a8"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-28",
+        "num": 28,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "bc9d9ff488d3c8342207c9c5a91df5e0698f3b6edcdcd26e29f07180205b5f0b",
+        "sha256": "333c188e3580226c918a1f31c6667216197f27bf1b406ef68cb8b2d1024a8f40",
+        "labels": 9,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "2d46cd991cd7790889cbb3a4383659c21abc96b8f7afedd1c50db0e08ec033f5",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "b0ed15b0a522a70519300122b937c727dde824d045751949c4b0404426e0b66b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a7e3079a6197174033f16710c67f5f8a7c74077845d0ce7f2729a4552e7390d6",
+        "sha256": "e0cdceade5c11c76a4af8e55f9dbe9347049870cf198715401d7adabb2eca966"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "cfed1c7420581facf980e3fff740285e292f53d465af52de3105b5d883fa39e5",
+        "sha256": "7cd33d521e7ee56372a9bcb4bb6c97a167090ab6da145025291c7edd8b5667cc"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "fe470af74d357a747bf15e8b85b86c0f2ab26c70cbde853a136473dfafdc424a",
+        "sha256": "5d9cb5c079151eb5fb8933df777860c25bb81304d51c2f053fc11c2d2d9e39f4",
+        "labels": 3,
+        "params": [
+          1
+        ],
+        "problem": "aeeb667a481bb4c953551fffdc9925ce71838178fb02feb0886bdaaa8bdb4cfd",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "613f0834839c9d16e07e97e0ee3d4fdd83182b52856ecdd4442abfc4da04121a"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star-22",
+        "num": 22,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "3d7b357982da7c968125ad21f7df27475081bef0570ea612c2ac6f0e26274cca",
+        "sha256": "9ab43dbe81b2e00afab3af6790a04a38135d1734dfc6c38229891652d0d317c7",
+        "labels": 8,
+        "params": [
+          1
+        ],
+        "problem": "965bf78a54f2b6d0c9584fc085a5448a70f5f7f8cbca4c5d0b7b17242946301b",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "7bee94ec2d20dbd96d0e03b44c9330a04af8da6c910c580976d7e26e3cc7dab3"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "star-55",
+        "num": 55,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "9218ace30f14177cabb98c13e4b7e178f88cc89049035282f8e7fc800488afc9",
+        "sha256": "c62c92b319e6475c12f523db3998dab89cf1d2802a1f5c97f8cce09ea27845ac",
+        "labels": 10,
+        "params": [
+          2
+        ],
+        "problem": "2cb8c8e6bc226a143700d255e533b68d6067c20841598a878349299ff4235c04",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "e17c9688a6a3445793408470b32f6d99118a8bb6ce7cba97697eb8ef5bc7da4d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "df79d627a7746749c7b3f13134bda0c0ca78af61b85be3b26e33fab2e2426918",
+        "sha256": "cc52193e1bd50598db41502c394456ef33e14e6d999468b0c5ed92bdbe3b6bee",
+        "labels": 4,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "8ead4bd830df2cd62e6e5542bfd1b57e16fadcc4da376e88d5aa68bf7dcab41c",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "318405ec877322147dce65115be26cd121c756c97eaa358e425ed444b4669fcd"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-5",
+        "num": 5,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "9c5584cafbfc6aa6f914dae7da2c48b9addebb00698639de63715d49af8dccf1",
+        "sha256": "6506ba5b158b709b1d44580aa4fa313199fd49efc7d7f68d9ddb50208063da52",
+        "labels": 4,
+        "params": [
+          1,
+          2
+        ],
+        "problem": "3b8df9d10c41bd65ee20c3cfba8bdaf57e0533254dd5db7778565d2beedb1fb1",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "d68748a821de511b32d395a5467f14d3717ce8ba6c45330939407e08b0557b4d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-16",
+        "num": 16,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "5bdcbd027dd24633ad0b62cb3c411112894cb1696fb76470299837b81bdc660e",
+        "sha256": "820f5a0883c142f763d796554933917143137599cbcd54254cc2bda3ede30fa6",
+        "labels": 6,
+        "params": [
+          1,
+          4
+        ],
+        "problem": "caa1aaf6514a8b85a9c9a5706e14dc76e540d382fd931775cec02dbf6413c553",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "351c70626a3a0e9dfb7b0121abf2f423a7390d3d34162b3825b4acbb0a438e0b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "blackhole-28",
+        "num": 28,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "0225b5e01bfef3a1476c94565fa3a09d3966af29055e853294dbe79b2b10fa2e",
+        "sha256": "9fe1e88e8e558626f7ebc23a6622b73da9461600d9101ca17c1dddc785313f8d",
+        "labels": 9,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "a87d7e3bee61011d0b39a4fffd37bf6c8a567e84f33ec6d4d4d99838640ce2f3",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "a1f41d6ea14a9e9edee2c315bc421fbe22341a1b428a3e14326bddb2c21daaed"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "e6bfd7cf9d06f0f386d2553fc9ff51da1fea2f4259e43fb33574818522011d2b",
+        "sha256": "34f26b0af3353d4af89acb3ea28ceb5524d0a1e5ec4531c98dbf9f22d9428c9b",
+        "labels": 3,
+        "params": [
+          1
+        ],
+        "problem": "d295fb0074eb2db6b528c269662c0135ba8e2d3269128cd2750068e91aaf4f22",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "060d48d194c07dfa0b14b7308b37a2b935afe5af5f33103f9025dba3018d8e56"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star-22",
+        "num": 22,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "48e0d253c3e870ea9adb5e95559255723229499a4dacb45b3b1b320bc531e284",
+        "sha256": "074655980521121aa81e5a3d707b546dd5bcc53c077781be85e250fba6ef1c5f",
+        "labels": 8,
+        "params": [
+          1
+        ],
+        "problem": "818a1f71c71cde22d77695be6f5ce36e916efcc4614363914b9cf5bd08ffebfa",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "300d71da1d301efefdde8025c86a6ca77919fec374a7493befbc62e7142c61a1"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "star-55",
+        "num": 55,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "8e24a27544b3332c7a4cc0d95f62cce9559e4241b68011642b3aaf0a5fa9bb39",
+        "sha256": "22f8ffdcac7a34c5996e00c2b8320dbaeeecc531cabd29242514acab5c68eed1",
+        "labels": 10,
+        "params": [
+          2
+        ],
+        "problem": "0163edc750163a04f48a69a11c90ab75906663a8af524388629afe7d015e55ad",
+        "marks": [
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "star",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "7494cbc3f9c54964554099de7e2ba0e96c1656a2b8b0a53ec0f58d4eb09b4d16"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "be0b56454b2e88704c91e647d37d63fbd43ac3c3878ecff356dff2128ea0d2b7",
+        "sha256": "a362b742a82ddcf5dd3b53c22292a10c449c6b7e9f7763f361326faae5beb336",
+        "labels": 4,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "3d593884b0b0ab60ddea39cedc010776d0b55abd924a507b6c654e72b15f5d31",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "2e100316b58271608cbde5ec89175f6b5eda7eae9540a456e5821e2165eb81a7"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-5",
+        "num": 5,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "13085c850cea1fad86c4064c27f17fbb2f91538da34d8992649c67e337af6dd7",
+        "sha256": "84a4e77617dd745d6a985592c0c2fe08b6401e04bc1d8cebf9ae80c9f8474d95",
+        "labels": 4,
+        "params": [
+          1,
+          2
+        ],
+        "problem": "e90b0c6feaa167e905bafeea10f181797e9036d9fd0a6e3d8d1b05f05b82b8df",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "28d116290d05eda0dde550d26a7b5257b29b3634d0a8ae540c83eac25a5b835d"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-16",
+        "num": 16,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "0c135943ad162842e6d06446968412223c2de1f4cff4c5f4186be2e07ff2cc69",
+        "sha256": "4c02a16295c4d84ccfeb72bf2223230a29494ff5a8660eb4a806b69c0126fa4b",
+        "labels": 6,
+        "params": [
+          1,
+          4
+        ],
+        "problem": "6f11c4104c596ce5bb0596fc5e32bc1585827c1f56a8f2acc064bf4c0ddc5797",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "41bdd57285400178e2cdacd7cf814518c5849a18971528ff00f76bf7ff2ed96a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "blackhole-28",
+        "num": 28,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "markers",
+          "solved"
+        ],
+        "selection": "558b5a1a3f6292a5f5435b3bbfec44c36eed26a5e3170b30db470b31fe1b2a9d",
+        "sha256": "fc11c0ae8d48bf5814152d2a70bd53df8234ae65acac093707d6b6d1acba08dc",
+        "labels": 9,
+        "params": [
+          1,
+          3
+        ],
+        "problem": "6e2c229e2f09315c06fae6ac7c10b34d506e3dda55b8270b2f897b557a4e4970",
+        "marks": [
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "hole",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall",
+          "wall"
+        ],
+        "solved": "5d3f80facd26fb3df5964e021bc4e4ef963bd51846dec930154cb70e77160fce"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "ブラックホールの専用画面",
+      "sha256": "7cd33d521e7ee56372a9bcb4bb6c97a167090ab6da145025291c7edd8b5667cc",
+      "commit": "0831c9185b690667b82b2c8bec3be96e87cbb94a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "Kitで黒マスとブラックホールを置く",
+      "sha256": "cc52193e1bd50598db41502c394456ef33e14e6d999468b0c5ed92bdbe3b6bee",
+      "commit": "b6d602c08145d2f40eed036d9be5b436b6728746",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "stars.png",
+      "title": "例題55で星16個と黒マスを区別",
+      "sha256": "e17c9688a6a3445793408470b32f6d99118a8bb6ce7cba97697eb8ef5bc7da4d",
+      "commit": "b6d602c08145d2f40eed036d9be5b436b6728746",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "edit.png",
+      "title": "各行・各列の個数とＨの重みを指定",
+      "sha256": "caa1aaf6514a8b85a9c9a5706e14dc76e540d382fd931775cec02dbf6413c553",
+      "commit": "b6d602c08145d2f40eed036d9be5b436b6728746",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "large.png",
+      "title": "英語版の例題28でＨと黒マスを照合",
+      "sha256": "b0ed15b0a522a70519300122b937c727dde824d045751949c4b0404426e0b66b",
+      "commit": "b6d602c08145d2f40eed036d9be5b436b6728746",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}
