@@ -132,7 +132,9 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
-  if (plan?.grids?.sheets && tool === backgroundTool)
+  if (plan?.grids?.sheets === 'overlay-perforations' && tool === labelTool)
+    return { label: 'ruleDb.stackOrder', type: 'placement', operator: plan.grids.sheets };
+  if (plan?.grids?.sheets === 'distribute-hints' && tool === backgroundTool)
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
   if (plan?.sheets && tool === 'tapa:panel')
     return { label: sheetModes[plan.sheets].label, type: 'placement', operator: plan.sheets };

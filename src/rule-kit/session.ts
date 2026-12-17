@@ -203,7 +203,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
     store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
     if (plan.sheets && !plan.background) state.setSavedNormalToolSettings('problem', 'select', 'select');
-    else if (plan.grids?.sheets || plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
+    else if (plan.grids?.sheets === 'distribute-hints' || plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
     else if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
