@@ -176,6 +176,7 @@ export interface ElementsSlice {
   removeEdge: (id: string) => void;
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
+  setRuleList: (entries: string[]) => boolean;
   setRuleCount: (key: import('../../constraints/helpers/boardCounts').BoardCount, size: number) => boolean;
   setClusterSize: (size: number) => boolean;
   setRingClue: (cellId: string, text: string) => boolean;
@@ -346,6 +347,7 @@ export interface ConstraintSlice {
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
     import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
+  workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
   workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;
   workspaceClusterSize?: boolean;
   // Current puzzle schema ID (null = no preset selected)

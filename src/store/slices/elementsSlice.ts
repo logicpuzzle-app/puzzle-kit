@@ -1,6 +1,7 @@
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
+import { validList } from '../../constraints/helpers/boardLists';
 import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
@@ -413,6 +414,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   },
 
   setClusterSize: size => get().setRuleCount('clusterSize', size),
+
+  setRuleList: entries => {
+    const state = get();
+    if (!state.workspaceList || state.currentSchemaId !== null ||
+        !validList(state.workspaceList, entries, state.grid.rows * state.grid.cols) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const before = state.puzzle.problem.ruleParameters;
+    if (before?.list?.length === entries.length && entries.every((e, i) => e === before.list?.[i])) return true;
+    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, list: [...entries] } } };
+    set(current => applyActionToState(current, action));
+    state.historyManager.addAction(action);
+    return true;
+  },
 
   setRuleCount: (key, size) => {
     const state = get();
