@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -63,6 +63,16 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
   }
   const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
   if (parts.length > 8) return null;
+  if (format === 'circle-counts') {
+    if (!parts.every(n => /^[0-4]$/.test(n)) || parts.length > 4) return null;
+    // A run with n counted circles needs at least 2n-1 positions plus
+    // a gap. A zero still occupies one position plus a gap. Mixing the
+    // two parities needs two more positions around the closed ring.
+    const counts = parts.map(Number);
+    const mixed = counts.includes(0) && counts.some(Boolean);
+    const pairs = counts.reduce((sum, n) => sum + (n || 1), Number(mixed));
+    return pairs <= 4 ? counts : null;
+  }
   if (format === 'candidates') return parts.every(p => /^[0-8]$/.test(p)) ? parts.map(Number) : null;
   const values: RingValue[] = [];
   for (const part of parts) {

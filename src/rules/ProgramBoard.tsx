@@ -173,7 +173,7 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(plan.background && clue === 'gray' ? 'ruleDb.background' : 'ruleDb.tool.' + clue)}
+      {t(plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
     {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
@@ -193,6 +193,7 @@ type Choice = ProgramSession['controls']['choices'][number];
 
 function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSession['store']['getState']>['toolSettings']) {
   return session.controls.choices.find(choice => drawingTools[choice.kind][0] === settings.currentTool &&
+    (choice.kind !== 'circle' || settings.overrideSymbolType === choice.settings.overrideSymbolType) &&
     (!session.plan.valueReading || choice.kind !== 'shade' || settings.color === choice.settings.color));
 }
 
@@ -246,6 +247,8 @@ function AnswerTools({ session }: Props) {
       ? <NumberInputPanel inline key={choice.label} />
       : <button type="button" key={choice.label} className="btn-office"
         aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'circle' && <Circle size={14} stroke="#171717"
+          fill={choice.settings.overrideSymbolType === 'circle-filled' ? '#171717' : '#ffffff'} />}
         {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
         {choice.kind === 'cross' && <X size={14} />}
         {choice.kind === 'shade' && <Square size={13} fill={session.plan.valueReading ? choice.settings.color : 'currentColor'} />}

@@ -80,6 +80,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
       <Entry key={JSON.stringify([cell.id, stored?.key, text])}
         format={written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
+          format === 'circle-counts' ? t('ruleDb.reading.circle-counts') :
           written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
