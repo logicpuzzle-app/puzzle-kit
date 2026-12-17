@@ -1,5 +1,6 @@
 import { WallDigit } from './WallDigit';
-import { usesWallDigits, wallCircles, wallColors } from '../../constraints/helpers/wallColors';
+import { WallMarker } from './WallMarker';
+import { lineMarker, usesWallDigits, wallCircles, wallColors } from '../../constraints/helpers/wallColors';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
  * SolverLayer - Displays solver results as an overlay
@@ -41,7 +42,7 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing } = useCanvasRenderState();
+  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount } = useCanvasRenderState();
 
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
@@ -115,6 +116,11 @@ export const SolverLayer: React.FC = () => {
       const center = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.position;
       if (!center) return;
 
+      if (workspaceCount && lineMarker(workspaceCount) && symbol.pointType === 'cell') {
+        elements.push(<WallMarker key={symbol.id} count={workspaceCount}
+          shape={symbol.symbolType} center={center} cellSize={cellSize} />);
+        return;
+      }
       const sizeMultiplier = resolveSymbolSize(symbol.size);
       const circle = workspaceRing === 'circle-counts' && symbol.pointType === 'cell'
         ? symbol.symbolType === wallCircles[1] ? 'black' : symbol.symbolType === wallCircles[2] ? 'white' : undefined
@@ -137,7 +143,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing]);
+  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing, workspaceCount]);
 
   // Render numbers
   const numbers = useMemo(() => {

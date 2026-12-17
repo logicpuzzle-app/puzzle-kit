@@ -1,4 +1,4 @@
-import { wallCircles, wallColors } from '../constraints/helpers/wallColors.js';
+import { lineMarker, wallCircles, wallColors } from '../constraints/helpers/wallColors.js';
 import { arrowTool, glyphTool, symbolSet } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues.js';
@@ -10,11 +10,13 @@ import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
 import type { ToolSettings } from '../types';
 import type { ProgramBoardPlan } from './boardPlan';
-import type { DrawingTool } from './manual';
+import { drawingTools } from './manual.js';
+
+export const answerTools = { ...drawingTools, square: ['symbol-square', 'symbol'] } as const;
 
 interface Control {
   action: string;
-  kind: DrawingTool;
+  kind: keyof typeof answerTools;
   label: string;
   hint: string;
   settings: Partial<ToolSettings>;
@@ -61,9 +63,16 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
   ] };
   if (plan.valueReading && cells === 'symbols') {
-    const hint = 'ruleDb.blankCircle';
     const common: Partial<ToolSettings> = { color: '#000000', symbolGridPoints: ['cell'], symbolSize: 'large', symbolRotation: 0 };
-    const settings = (value: number) => ({ ...common, overrideSymbolType: wallCircles[value] });
+    const marker = lineMarker(plan.count);
+    const settings = (value: number) => ({ ...common, overrideSymbolType: (marker?.symbols ?? wallCircles)[value] });
+    const hint = marker ? 'ruleDb.wallMarkerHint' : 'ruleDb.blankCircle';
+    if (marker) return { choices: [
+      { action: 'shade', kind: 'square', label: 'ruleDb.plainWall', hint, settings: settings(1) },
+      { action: 'cellValue', kind: marker.kind === 'star' ? 'star' : 'circle',
+        label: marker.kind === 'star' ? 'ruleDb.wallStar' : 'ruleDb.wallHole', hint, settings: settings(2) },
+      { action: 'shade', kind: 'cross', label: 'ruleDb.whiteCross', hint, settings: { ...settings(0), symbolSize: 'medium' } },
+    ] };
     return { choices: [
       { action: 'cellValue', kind: 'circle', label: 'ruleDb.darkCircle', hint, settings: settings(1) },
       { action: 'cellValue', kind: 'circle', label: 'ruleDb.lightCircle', hint, settings: settings(2) },
@@ -101,7 +110,7 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls', 'weighted-shades', 'line-digits',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls', 'weighted-shades', 'line-digits', 'weighted-holes',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second
@@ -112,6 +121,11 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
   }
+  if (tool === 'param:stars' && plan?.count === 'lineStars')
+    return { label: 'ruleDb.starCount', type: 'annotation', operator: plan.valueReading };
+  if ((tool === labelTool || tool === 'param:holes') && plan?.count === 'lineHoles')
+    return { label: tool === labelTool ? 'ruleDb.holeLabel' : 'ruleDb.holeSettings',
+      type: 'readClue', operator: plan.clueOperator };
   if ((tool === labelTool || tool === 'param:digits') && plan?.count === 'lineDigits')
     return { label: tool === labelTool ? 'ruleDb.lineLabel' : 'ruleDb.lineMax',
       type: 'readClue', operator: plan.clueOperator };

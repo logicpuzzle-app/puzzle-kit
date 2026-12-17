@@ -81,6 +81,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
         format={format === 'paired-walls' ? { keys: wallCaptionKeys, example: '1, 2, ②' } :
           written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
+          format === 'weighted-holes' ? t('ruleDb.reading.weighted-holes') :
           format === 'line-digits' ? t('ruleDb.reading.line-digits') :
           format === 'weighted-shades' ? t('ruleDb.reading.weighted-shades') :
           format === 'paired-walls' ? t('ruleDb.reading.paired-walls') :

@@ -1,3 +1,5 @@
+import { lineMarker } from '../../constraints/helpers/wallColors';
+import { WallMarker } from './WallMarker';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { ArrowBSymbol, ArrowCrossSymbol } from './symbols/ArrowSymbols';
 import { resolveSymbolSize } from '../../utils/symbolSize';
@@ -18,7 +20,7 @@ interface SymbolLayerProps {
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
-    currentSchemaId, workspaceSymbolReading } = useCanvasRenderState();
+    currentSchemaId, workspaceCount, workspaceSymbolReading } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -38,6 +40,13 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       const center = target?.position;
 
       if (!center) return;
+
+      if (layer === 'answer' && currentSchemaId === null && workspaceCount && lineMarker(workspaceCount) &&
+          target.type === 'cell') {
+        elements.push(<WallMarker key={symbol.id} count={workspaceCount}
+          shape={symbol.symbolType} center={center} cellSize={cellSize} />);
+        return;
+      }
 
       if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
         const hint = placedCellHint(symbol, workspaceSymbolReading);
@@ -97,7 +106,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceSymbolReading]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading]);
 
   if (!isVisible) return null;
 

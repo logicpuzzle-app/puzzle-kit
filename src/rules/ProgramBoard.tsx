@@ -1,9 +1,8 @@
-import { boardCounts, type BoardCount } from '../constraints/helpers/boardCounts';
+import { boardCounts, countKeys, type BoardCount } from '../constraints/helpers/boardCounts';
 import { CellSymbolTools } from './CellSymbolTools';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
-import { clueLabel } from '../rule-kit/answerControls';
-import { drawingTools } from '../rule-kit/manual';
+import { answerTools, clueLabel } from '../rule-kit/answerControls';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
 import { AreaArrowTools } from './AreaArrowTools';
 import { boundaryChoices, type BoundaryClue } from '../types/boundaryClue.js';
@@ -179,7 +178,7 @@ function ClueTools({ session }: Props) {
     </button>)}
     {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
-    {plan.count && <CountControl session={session} field={plan.count} />}
+    {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
     {number && plan.ring && plan.ring !== 'perimeter-only' && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
@@ -194,7 +193,7 @@ type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | '
 type Choice = ProgramSession['controls']['choices'][number];
 
 function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSession['store']['getState']>['toolSettings']) {
-  return session.controls.choices.find(choice => drawingTools[choice.kind][0] === settings.currentTool &&
+  return session.controls.choices.find(choice => answerTools[choice.kind][0] === settings.currentTool &&
     (choice.kind !== 'circle' || settings.overrideSymbolType === choice.settings.overrideSymbolType) &&
     (!session.plan.valueReading || choice.kind !== 'shade' || settings.color === choice.settings.color));
 }
@@ -202,7 +201,7 @@ function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSes
 function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
   const state = store.getState();
   if (state.activeLayer !== 'answer') return;
-  const [tool, category] = drawingTools[choice.kind];
+  const [tool, category] = answerTools[choice.kind];
   state.setToolSettings(choice.settings);
   state.setTool(tool, category);
 }
@@ -244,11 +243,12 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
-    {session.plan.count && <CountControl session={session} field={session.plan.count} />}
+    {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {choices.map(choice => choice.kind === 'number'
       ? <NumberInputPanel inline key={choice.label} />
       : <button type="button" key={choice.label} className="btn-office"
         aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'square' && <Square size={13} fill="#171717" />}
         {choice.kind === 'circle' && <Circle size={14} stroke="#171717"
           fill={choice.settings.overrideSymbolType === 'circle-filled' ? '#171717' : '#ffffff'} />}
         {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
