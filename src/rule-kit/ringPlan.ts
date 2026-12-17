@@ -25,7 +25,52 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; pairMode?: PairMode; background?: Background; circles?: CircleReading; outlines?: boolean; partition?: FixedPartition }
+export const nodeTool = 'tapa:node';
+const nodeReadings = {
+  'point-reflections': { style: undefined, sizes: Object.freeze([6, 8, 10]) },
+  'corner-count': { style: 'turns', sizes: Object.freeze([5, 6, 8]) },
+};
+export type NodeMode = keyof typeof nodeReadings;
+export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
+
+type ExtraInput = PerimeterPlan & { pairMode?: PairMode; circles?: CircleReading; nodeMode?: NodeMode };
+type ReadInput = (operator: unknown) => ExtraInput | undefined;
+
+// An installed placement describes both the meaning of marks and the
+// palette that can draw them. Use the same registry in nativeShape.
+const extraInputs = new Map<string, ReadInput>([
+  [pairTool, op => isPairMode(op) ? { pairMode: op } : undefined],
+  [circleTool, op => isCircleReading(op) ? { circles: op } : undefined],
+  [perimeterTool, op => {
+    if (isPerimeterReading(op)) return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
+  }],
+  [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
+]);
+
+export function isRingInput(tool: string) {
+  return extraInputs.has(tool) || tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
+}
+
+function matchExtraInput(tools: string[], placements: RulePredicate[]) {
+  const key = tools.find(tool => extraInputs.has(tool));
+  if (key) {
+    if (placements.length !== 1 || Object.keys(placements[0]).length !== 2) return;
+    return extraInputs.get(key)!(placements[0].operator);
+  }
+  // A recognized placement without its tool would silently lose clues.
+  for (const rule of placements) {
+    for (const read of extraInputs.values()) if (read(rule.operator)) return;
+  }
+  return null;
+}
+
+type RingPlan = ExtraInput & {
+  ring: RingFormat;
+  region: boolean;
+  background?: Background;
+  outlines?: boolean;
+  partition?: FixedPartition;
+};
 
 function usesRooms(operator: unknown) {
   return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
@@ -51,24 +96,16 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     return { ring: op, region: false };
   }
   if (rules.some(r => r.type === 'placement' && isWritten(r.operator))) return;
+  const placements = rules.filter(r => r.type === 'placement');
+  const extra = matchExtraInput(tools, placements);
+  if (extra === undefined) return;
   const region = tools.includes(ringRoomTool);
-  const outside = tools.includes(perimeterTool);
   const layered = tools.includes(backgroundTool);
-  const marked = tools.includes(circleTool);
-  const paired = tools.includes(pairTool);
-  if (!tools.includes('ring-runs') || tools.length !== (region || outside || layered || marked || paired ? 2 : 1)) return;
+  if (!tools.includes('ring-runs') || tools.length !== (region || extra || layered ? 2 : 1)) return;
   const backgrounds = rules.filter(usesBackground);
   if (backgrounds.length !== Number(layered)) return;
   const background = layered ? backgroundMode(backgrounds[0]) : undefined;
   if (layered && !background) return;
-  const placements = rules.filter(r => r.type === 'placement');
-  const placement = placements.length === 1 && Object.keys(placements[0]).length === 2
-    ? placements[0].operator : undefined;
-  // Both a matching tool and a single reading are required. A missing
-  // tool must not fall back to a plain run puzzle without its clues.
-  if (paired ? !isPairMode(placement) : placements.some(r => isPairMode(r.operator))) return;
-  if (marked ? !isCircleReading(placement) : placements.some(r => isCircleReading(r.operator))) return;
-  if (outside ? !isPerimeterReading(placement) : placements.some(r => isPerimeterReading(r.operator))) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -76,7 +113,11 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const outlines = typeof operator === 'string' && outlined.has(operator);
   const partition = typeof operator === 'string' ? fixed.get(operator) : undefined;
   const boards = rules.filter(r => r.type === 'tapaBoard');
-  if (boards.length !== 1 || boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2) return;
+  const style = nodeLayout(extra?.nodeMode)?.style;
+  if (boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== style ||
+      Object.keys(boards[0]).length !== (style ? 3 : 2)) return;
+  // At most three surrounding cells can make a turn when a black 2×2 is forbidden.
+  if (extra?.nodeMode === 'corner-count' && !rules.some(r => r.type === 'noSquare' && r.color === 'black')) return;
   const white = rules.filter(r => r.type === 'whiteClues');
   if (white.length > 1 || white.some(r => Object.keys(r).length !== 1)) return;
   const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' &&
@@ -92,15 +133,10 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     return;
   }
   if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) {
-    if (paired && isPairMode(placement)) return { ring: 'runs', region: false, pairMode: placement };
-    if (marked && isCircleReading(placement)) return { ring: 'runs', region: false, circles: placement };
-    if (outside && isPerimeterReading(placement)) {
-      const edge = isOutsideSymbol(placement) ? { outsideSymbol: placement } : { runCount: placement };
-      return { ring: 'runs', region: false, ...edge };
-    }
+    if (extra) return { ring: 'runs', region: false, ...extra };
     return { ring: 'runs', region: region && !partition && !outlines, outlines, partition };
   }
-  if (outside || marked || paired) return;
+  if (extra) return;
   if (!region && reading.type === 'readClue' && Object.keys(reading).length === 2 &&
       typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
 }

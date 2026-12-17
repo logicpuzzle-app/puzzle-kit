@@ -32,7 +32,7 @@ export function projectVertexClues(grid: GridConfig, problem: PuzzleElements, va
     if (sym.pointType !== 'vertex') continue;
     const slot = slots.get(sym.cellId);
     const value = readVertexSymbol(sym.symbolType);
-    if (slot === undefined || result[slot] !== null || value === undefined ||
+    if (sym.layer !== 'problem' || slot === undefined || result[slot] !== null || value === undefined ||
       !validVertex(values, grid.rows, grid.cols, slot, value)) throw Error('Unexpected vertex clue');
     result[slot] = value;
   }

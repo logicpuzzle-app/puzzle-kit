@@ -1,3 +1,4 @@
+import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { readCircle, placeCircles } from '../constraints/helpers/circleHints';
 import { readBackground } from './background';
@@ -8,22 +9,23 @@ import { ringBounds, sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { sampleBorders, sampleOutlines, sampleRooms } from './rooms';
 import { boardPlan, type CellSample, type ProgramBoardPlan } from './boardPlan';
-import { ringValues } from './ringPlan';
+import { nodeLayout, ringValues } from './ringPlan';
 import type { ProgramProblem } from './nativeProgram';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'nodeMode' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
 function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown) {
-  if (!isWritten(board.ring)) return empty(shapes) && paint === paintClues(board);
   // The worker flag concerns the numeric clue array, which is empty for
-  // this format. The placement rule itself keeps written cells white.
+  // written clues. The placement itself keeps written cells white.
+  if (paint !== (isWritten(board.ring) || paintClues(board))) return false;
   const sizes = board.bounds.squareSides;
-  return paint === true && sizes && Array.isArray(shapes) && shapes.length === sizes.length &&
+  if (!sizes) return empty(shapes);
+  return Array.isArray(shapes) && shapes.length === sizes.length &&
     sizes.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
       row[0] === side && row[1] === side && row[2] === side));
 }
@@ -49,11 +51,14 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // In the collection files a shadable clue is flagged with 1. The
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
+  const layout = written ?? nodeLayout(board.nodeMode);
+  const extra = layout || board.pairMode || board.circles || board.background ||
+    perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
-      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: written?.sizes }, h, w) ||
-      cs !== written?.style ||
-      !Array.isArray(items) || (!written && !board.pairMode && !board.circles && !board.background && !perimeterReading(board) && !board.region && !board.partition && !board.outlines && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: layout?.sizes }, h, w) ||
+      cs !== layout?.style || !Array.isArray(items) ||
+      (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written) {
@@ -80,6 +85,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (board.nodeMode) return { h, w, cells, vertexClues: sampleNodes(h, w, items, board.nodeMode) };
   if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
   if (board.circles) {
     placeCircles(cells, items, board.circles);
@@ -164,6 +170,11 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
+  if (plan.nodeMode && plan.sample.vertexClues) {
+    const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);
+    const style = nodeLayout(plan.nodeMode)?.style;
+    return { topo: 'square', size: h, h, w, m: 'shade', ...(style && { cs: style }), clues, items, params: [] };
+  }
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };

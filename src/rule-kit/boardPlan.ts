@@ -6,13 +6,13 @@ import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../c
 import { sampleOutlines } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RingFormat } from '../constraints/helpers/runValues.js';
-import { ringPlan, ringValues } from './ringPlan.js';
+import { nodeLayout, ringPlan, ringValues, type NodeMode } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
 import { validClusterSize } from '../constraints/helpers/clusterSize.js';
-import type { VertexClue } from '../utils/vertexClueSymbols.js';
+import { turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
 } from './cluePlan.js';
@@ -74,6 +74,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   partition?: FixedPartition;
   typedEdges: boolean;
   pairMode?: PairMode;
+  nodeMode?: NodeMode;
   areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
@@ -101,9 +102,11 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const ring = ringPlan(tools, rules);
     if (answer !== 'shade' || !ring) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const bounds = written ? { ...ringBounds, squareSides: written.sizes } : ringBounds;
+    const layout = written || nodeLayout(ring.nodeMode);
+    const bounds = layout ? { ...ringBounds, squareSides: layout.sizes } : ringBounds;
+    const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices: [], outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');

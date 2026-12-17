@@ -114,6 +114,8 @@ export const ja = {
   'ruleDb.tool.vertex-side-count': '格子点の数字（0～4）',
   'ruleDb.tool.vertex-black': '格子点の黒丸',
   'ruleDb.tool.vertex-white': '格子点の白丸',
+  'ruleDb.turnCount': '曲がる黒マスの数',
+  'ruleDb.tool.vertex-center': '対称の中心',
   'ruleDb.tool.vertex-checker': '市松模様の印',
   'ruleDb.tool.outside-number-zero': '上と左の黒マス数',
   'ruleDb.pickVertex': '格子点を押して印を置きます。もう一度押すと消えます。',

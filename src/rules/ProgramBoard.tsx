@@ -9,7 +9,7 @@ import { boundaryChoices, type BoundaryClue } from '../types/boundaryClue.js';
 import { boundaryAppearance } from '../rule-kit/edgeClues';
 import { PerimeterTools } from './PerimeterTools';
 import { VertexTools } from './VertexTools';
-import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
+import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
@@ -133,7 +133,7 @@ function ClueTools({ session }: Props) {
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
-    plan.vertices.length ? plan.vertices.includes('checker') ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
+    plan.vertices.length && !number ? plan.vertices.every(interiorMark) ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
     {plan.typedEdges && boundaryClues.map(clue =>
       <button type="button" className="btn-office" key={clue}
@@ -153,7 +153,7 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.typedEdges || plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>

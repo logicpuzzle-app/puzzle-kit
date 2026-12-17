@@ -3,10 +3,9 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
-import { circleMark, circleTool } from '../constraints/helpers/circleHints';
-import { backgroundTool } from './background';
+import { circleMark } from '../constraints/helpers/circleHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
-import { pairTool, perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
+import { isRingInput, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
 import { digitLimits } from './answerPlan';
 import { matchingOutputs, pathActions } from './answerLayers.js';
@@ -61,9 +60,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if ([pairTool, circleTool, backgroundTool, ringRoomTool, writtenTool, perimeterTool].includes(c.tool)) {
+      if (isRingInput(c.tool)) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
+        if (plan.nodeMode) tools.add(c.tool);
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
         if (plan.circles) tools.add('circle');
         if (plan.background) tools.add('gray');

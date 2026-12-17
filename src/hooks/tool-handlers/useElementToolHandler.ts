@@ -1,3 +1,4 @@
+import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
 import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
@@ -266,7 +267,7 @@ export function useElementToolHandler({
         return;
       }
 
-      if (symbolType === 'vertex-checker' && !existingSymbol) {
+      if (interiorMark(readVertexSymbol(symbolType)) && !existingSymbol) {
         if (target.type !== 'vertex') return;
         if (useTopology) {
           if (topology?.vertices.get(target.id)?.adjacentCells.length !== 4) return;

@@ -114,6 +114,8 @@ export const en = {
   'ruleDb.tool.vertex-side-count': 'Vertex number (0–4)',
   'ruleDb.tool.vertex-black': 'Black circle on a vertex',
   'ruleDb.tool.vertex-white': 'White circle on a vertex',
+  'ruleDb.turnCount': 'Turns around the vertex',
+  'ruleDb.tool.vertex-center': 'Symmetry center',
   'ruleDb.tool.vertex-checker': 'Checkerboard mark',
   'ruleDb.tool.outside-number-zero': 'Black cell counts above and to the left',
   'ruleDb.pickVertex': 'Select a vertex to place or remove a clue.',
