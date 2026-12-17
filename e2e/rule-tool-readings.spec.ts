@@ -22,6 +22,7 @@ for (const [id, tool, label, operator] of [
   ['blackhole', 'tapa:label', 'Black hole count and weight', 'weighted-holes'],
   ['blackhole', 'param:holes', 'Count in each line and weight per hole', 'weighted-holes'],
   ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
+  ['mirror', 'tapa:panel', 'Reflected clues', 'fold-board'],
   ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
   ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],
 ]) {
