@@ -1,3 +1,4 @@
+import { wallColors } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
@@ -57,6 +58,21 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   return { layer, routes, values };
 }
 
+function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells']) {
+  const shade = layers.find(field => field.layer === 'shade')?.values;
+  const values = layers.find(field => field.layer === 'value')?.values;
+  if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing wall data');
+  return values.map((color, slot) => {
+    const painted = shade[slot];
+    if (color === null) return;
+    if (color >= wallColors.length || (painted !== null && painted !== Number(color !== 0)) ||
+        (color && cells[slot] !== null)) throw new InvalidSolution('Inconsistent wall color');
+    // When several solutions exist, the worker can agree on shading
+    // without agreeing on a color. Do not invent the missing fact.
+    if (painted === 1) return wallColors[color];
+  });
+}
+
 export function restoreSolution(board: Projection, data: unknown): SolveResult {
   if (!record(data) || data.error || !record(data.facts)) throw new InvalidSolution('Invalid solver response');
   const { status, facts } = data;
@@ -67,9 +83,11 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   if (fields.length !== outputs.length || outputs.some(key => !Object.hasOwn(facts, key)))
     throw new InvalidSolution('Unexpected solution layers');
   const layers = outputs.map(layer => readLayer(board, layer, facts[layer], status === 'multiple'));
+  const walls = board.plan?.valueReading && readWalls(layers, board.cells);
   const symbols = board.plan && answerInputs(board.plan).cells === 'symbols';
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
+    if (walls && layer === 'value') continue;
     for (const [i, n] of values.entries()) {
       if (!n) continue;
       if (routes) {
@@ -85,6 +103,11 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         if (typeof clue === 'number') continue;
         const id = generateId('n');
         answer.numbers[id] = { id, cellId, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
+      } else if (walls) {
+        const color = walls[i];
+        if (!color) continue;
+        const id = generateId('s');
+        answer.surfaces[id] = { id, cellId, color, displayMode: 'fill', layer: 'answer' };
       } else if (symbols || board.lamps) {
         if (symbols && fixedShade(clue) === 1) continue;
         const id = generateId('y');

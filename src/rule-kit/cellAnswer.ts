@@ -1,3 +1,4 @@
+import { wallValue } from '../constraints/helpers/wallColors';
 import { isBlackSurface, type Lattice } from '../constraints/helpers/lattice';
 import type { PuzzleElements } from '../types';
 import { starSymbols, type CellMarks } from './answerPlan';
@@ -25,13 +26,26 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 }
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
-  clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0, whiteSites?: readonly boolean[]) {
+  clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
+  { whiteSites, walls }: { whiteSites?: readonly boolean[]; walls: boolean }) {
   const values = new Map<string, number>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number) {
     if (layer !== 'answer' || !board.cells.has(cellId) || values.has(cellId)) throw Error('Invalid answer cell');
     values.set(cellId, value);
   }
 
+  if (walls) {
+    if (marks !== 'surfaces') throw Error('Expected colored walls');
+    for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
+    // A single mark has two fields in the solver protocol. Leave both
+    // unresolved for unpainted cells during a progress check.
+    const value = board.rows.flat().map((id, slot) => {
+      const color = values.get(id);
+      if (color && clues[slot] !== null) throw Error('Shaded wall clue');
+      return color ?? blank;
+    });
+    return { value, shade: value.map(n => n === null ? null : Number(n !== 0)) };
+  }
   if (marks === 'numbers') {
     if (!limits) throw Error('Missing number bounds');
     for (const entry of Object.values(answer.numbers)) set(entry, digit(entry));
