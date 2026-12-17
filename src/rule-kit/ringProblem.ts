@@ -29,7 +29,7 @@ import { constraintSetKey, type Constraint } from './sets';
 
 const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.valueReading ? valueReadings[board.valueReading].mode :
   board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
@@ -98,7 +98,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // Clues at intersections or outside the grid do not occupy any cells.
   const matches = paintClues(board) && hasCellClues(board.ring)
     ? pc === 1 || pc === true : pc === undefined || pc === false;
-  if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
+  if (!board.ring || !matches || topo !== (board.ringGrid ?? 'square') || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
@@ -275,7 +275,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { ring } = plan;
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
-  const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
   if (ring === 'concentric-runs') return { ...wire, ...writeConcentricHints(plan.sample) };
   if (ring === 'printed-runs') return { ...wire, items: plateItems(plan.sample) };
   if (usesWhiteDigits(plan.count)) return { ...wire, ...digitPanel(plan.sample, plan.count) };
