@@ -154,6 +154,20 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  const stock = rules.find(r => r.type === 'placement' &&
+    (r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
+  if (stock) {
+    const region = stock.operator === 'region-pentominoes';
+    if (Object.keys(stock).length !== 2 || tools.filter(tool => tool === 'tapa:panel').length !== 1 ||
+        region !== tools.includes(ringRoomTool) || rules.filter(r => r.type === 'placement').length !== 1) return;
+    // Validate the underlying clue and board independently of the stock:
+    // the optional region tool belongs to this placement.
+    const base = ringPlan(tools.filter(t => t !== 'tapa:panel' && t !== ringRoomTool), rules.filter(r => r !== stock));
+    if (base?.ring !== 'runs' || base.ringGrid || base.region || base.lineReading || base.background ||
+        tools.length !== (region ? 3 : 2) || !tools.includes('ring-runs') ||
+        !rules.some(r => r.type === 'whiteClues') || !rules.some(r => r.type === 'ringRuns')) return;
+    return { ring: 'runs', region, list: 'pentominoes' };
+  }
   if (rules.some(r => r.type === 'placement' && r.operator === 'fold-board')) {
     const boards = rules.filter(r => r.type === 'tapaBoard');
     const diagrams = rules.filter(r => r.type === 'placement');

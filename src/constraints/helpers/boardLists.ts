@@ -1,6 +1,16 @@
+import { isPentomino } from './pentominoes.js';
+
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
 export const boardLists = {
+  pentominoes: {
+    sizes: Object.freeze([5, 6]),
+    initial: ['F'],
+    input: 'ruleDb.pieceList', summary: 'ruleDb.pieceLabel',
+    error: 'ruleDb.pieceFormat', hint: 'ruleDb.pieceHint',
+    parse: (s: string) => s.toUpperCase(),
+    accepts: isPentomino,
+  },
   words: {
     sizes: Object.freeze([4, 5, 6]),
     initial: ['CAT'],
@@ -24,7 +34,8 @@ export type BoardList = keyof typeof boardLists;
 export function listIssue(key: BoardList, entries: unknown, area: number) {
   if (!Array.isArray(entries) || !entries.length || !Number.isInteger(area) || area < 1)
     return { message: 'grid.invalidList' } as const;
-  if (entries.length > area) return { message: 'grid.listCount', actual: entries.length, max: area } as const;
+  const max = key === 'pentominoes' ? Math.floor(area / 5) : area;
+  if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
   for (const [index, entry] of entries.entries()) {
     if (key === 'words' && typeof entry === 'string' && entry.length > area)
       return { message: 'grid.wordLength', position: index + 1, actual: entry.length, max: area } as const;
