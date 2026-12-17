@@ -1,3 +1,4 @@
+import { transferPairs } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
@@ -226,6 +227,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) {
     const { background } = input as Partial<CellSample>;
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
+    if (plan.grids?.transfer && !transferPairs(plan.grids.transfer, h, w, background)) return;
     if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
     if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;

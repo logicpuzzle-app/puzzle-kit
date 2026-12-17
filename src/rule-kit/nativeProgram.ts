@@ -1,3 +1,4 @@
+import { withTargets } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch } from '../constraints/helpers/cluePairs.js';
 import { projectGuides } from '../constraints/helpers/cellGuides.js';
 import { outsideSlot, perimeterSides } from '../constraints/helpers/perimeter';
@@ -197,6 +198,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if ([...sites].some(id => !acceptsBackground(plan?.background, marks.get(id))))
     throw Error('Missing number for a colored clue');
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
+  const background = withTargets(plan?.background, h, w, puzzle.background);
   if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
@@ -242,7 +244,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const bridges = tools.has('bridge-count');
   function result(data: unknown) {
     return restoreSolution({
-      outputs, plan, cells: puzzle.cells, keys, black, limits, background: puzzle.background, lineDigits: puzzle.lineDigits,
+      outputs, plan, cells: puzzle.cells, keys, black, limits, background, lineDigits: puzzle.lineDigits,
       settings: puzzle,
       lamps, bridges,
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
