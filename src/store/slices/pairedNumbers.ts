@@ -1,5 +1,6 @@
 import { otherClue, type CluePair } from '../../constraints/helpers/cluePairs';
 import { lattice, type Lattice } from '../../constraints/helpers/lattice';
+import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import type { GridConfig, NumberElement, PuzzleElements } from '../../types';
 import { generateNumberId } from '../../utils/idGenerator';
 import type { GridTopology } from '../../utils/topology/types';
@@ -60,6 +61,23 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
   if (byCell.size !== old.length) return;
   const numbers: PuzzleElements['numbers'] = {};
   const fixed = new Set<string>();
+  const transfer = state.workspaceBackground;
+  let problemSurfaces: PuzzleElements['surfaces'] | undefined;
+  if (isGridTransfer(transfer)) {
+    if (!project) return;
+    problemSurfaces = {};
+    for (const [key, mark] of Object.entries(state.puzzle.problem.surfaces)) {
+      const cell = before.cells.get(mark.cellId);
+      if (mark.id !== key || !cell || !transferCell(before, transfer, mark.cellId)) return;
+      const retained = project(cell.row - before.top, cell.col - before.left);
+      if (!retained) continue;
+      const other = transferCell(after, transfer, retained.id);
+      if (!other) return;
+      problemSurfaces[key] = { ...mark, cellId: retained.id };
+      fixed.add(retained.id);
+      fixed.add(other.id);
+    }
+  }
   for (const clue of old) {
     const cell = before.cells.get(clue.cellId);
     if (!cell) return;
@@ -104,5 +122,5 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
     }
     return result;
   };
-  return { numbers, surfaces };
+  return { numbers, surfaces, problemSurfaces };
 }

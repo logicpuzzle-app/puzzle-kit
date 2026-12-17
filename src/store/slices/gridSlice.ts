@@ -131,7 +131,9 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const pairing = state.currentSchemaId === null && (state.workspaceCluePair || state.workspaceGrids);
   const diagram = pairing ? resizePairedNumbers(state, grid, topology) : undefined;
   if (pairing && !diagram) return { gridChangeBlocked: true };
-  const problem = diagram ? { ...resizedProblem, numbers: diagram.numbers } : resizedProblem;
+  const problem = diagram ? {
+    ...resizedProblem, numbers: diagram.numbers, surfaces: diagram.problemSurfaces ?? resizedProblem.surfaces,
+  } : resizedProblem;
   // Cropping one end removes the pair. The other end is still a cell,
   // but a mark attached to the old pair is no longer an answer there.
   const lost = new Set<string>();
