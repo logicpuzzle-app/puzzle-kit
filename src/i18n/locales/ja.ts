@@ -344,6 +344,7 @@ export const ja = {
   'ruleDb.written.roman-numerals': 'ローマ数字',
   'ruleDb.written.ordered-colors': '黒と白の長さの組',
   'ruleDb.written.powers': '累乗の式',
+  'ruleDb.coveredRuns': '黒く塗ると無効になる連続数',
   'ruleDb.ringClue': '周囲の黒マスのかたまり',
   'ruleDb.externalRuns.row': '上から{{n}}行目のヒント',
   'ruleDb.externalRuns.col': '左から{{n}}列目のヒント',

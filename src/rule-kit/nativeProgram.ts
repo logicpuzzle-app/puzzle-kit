@@ -67,6 +67,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
         if (plan.symbolReading) tools.add(symbolSet(plan.symbolReading).tool);
         if (plan.background) tools.add('gray');
+        if (plan.ring === 'optional-runs') tools.add('ring-runs');
         if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.runCount) tools.add('outside-number-zero');
         if (plan.outsideSymbol) tools.add('outside-symbol');
