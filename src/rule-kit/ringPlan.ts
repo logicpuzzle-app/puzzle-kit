@@ -39,12 +39,13 @@ const nodeReadings = {
 export type NodeMode = keyof typeof nodeReadings;
 export const nodeLayout = (mode?: NodeMode) => mode && nodeReadings[mode];
 
-type ExtraInput = PerimeterPlan & { list?: BoardList; count?: import('../constraints/helpers/whiteDigits.js').WhiteCount | 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
+type ExtraInput = PerimeterPlan & { ring?: RingFormat; list?: BoardList; count?: import('../constraints/helpers/whiteDigits.js').WhiteCount | 'wallEndpoints' | 'lineLetters' | 'lineDigits' | 'lineStars' | 'lineHoles'; guide?: Guide; pairMode?: PairMode; circles?: CircleReading; symbolReading?: SymbolReading; nodeMode?: NodeMode };
 type ReadInput = (operator: unknown) => ExtraInput | undefined;
 
 // An installed placement describes both the meaning of marks and the
 // palette that can draw them. Use the same registry in nativeShape.
 const extraInputs = new Map<string, ReadInput>([
+  ['tapa:panel', op => op === 'second-ring' ? { ring: 'concentric-runs' } : undefined],
   [labelTool, op => op === 'wall-endpoints' ? { count: 'wallEndpoints' } : undefined],
   ['tapa:thermo', op => op === 'prefix-filled' ? { guide: 'thermo' } : undefined],
   ['tapa:path', op => op === 'reflected-paths' ? { guide: 'path' } : undefined],
@@ -59,7 +60,7 @@ const extraInputs = new Map<string, ReadInput>([
 ]);
 
 export function isRingInput(tool: string) {
-  return extraInputs.has(tool) || tool === 'tapa:panel' || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
+  return extraInputs.has(tool) || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
     tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
 }
 

@@ -1,3 +1,4 @@
+import { panelSlot, record } from './diagram.js';
 import { validCount } from '../constraints/helpers/boardCounts.js';
 import { outsideSlot, perimeterSides, readOutsideSlot } from '../constraints/helpers/perimeter.js';
 import { neededDigit, type WhiteCount } from '../constraints/helpers/whiteDigits.js';
@@ -8,11 +9,6 @@ import { validOutside } from './cluePlan.js';
 type Item = { k: string; c: number[]; v: number; t?: string };
 type Entry<T> = [number, number, T];
 const title = (n: number) => '丸の候補（1〜' + n + '）';
-
-function record(value: unknown, keys: string[]): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value) &&
-    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
-}
 
 /** The provider duplicates the circle locations in a second diagram.
  * Match its row/column entries with the main board's numbered slots,
@@ -56,10 +52,10 @@ export function readDigitPanel(h: number, w: number, field: WhiteCount, params: 
   const add = (entry: unknown, empty: boolean) => {
     if (!Array.isArray(entry) || entry.length !== 3) throw Error('Invalid circle clue');
     const [row, col, clue] = entry;
-    if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= h || col < 0 || col >= w ||
+    const slot = panelSlot(h, w, row, col);
+    if (slot === undefined ||
         (empty ? clue !== '○' : !Array.isArray(clue) || !clue.length || !clue.every(Number.isInteger)))
       throw Error('Invalid circle data');
-    const slot = row * w + col;
     const text = empty ? '○' : clue.join(',');
     if (!sites.delete(slot) || !validStoredRing(text, 'circle-lengths') || neededDigit(text) > max)
       throw Error('Unmatched or invalid circle');

@@ -121,7 +121,8 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
+    const sizes = ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
+      isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
