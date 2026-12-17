@@ -108,7 +108,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
             }}>
             {issue && <option disabled value="">—</option>}
             {sizes.map(size => <option value={sizeValue(size)} key={sizeValue(size)}>{
-              state.workspaceCluePair === 'adjacent-grids'
+              state.workspaceGrids && state.workspacePartition?.across === 2 && state.workspacePartition.down === 1
                 ? t('grid.twoBoards', { side: size.rows }) : `${size.rows} × ${size.cols}`
             }</option>)}
           </select> : <div className="grid grid-cols-2 gap-3">
