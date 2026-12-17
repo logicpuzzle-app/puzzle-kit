@@ -1,3 +1,4 @@
+import { ConcentricEntry } from './ConcentricEntry';
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
@@ -82,6 +83,8 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const text = stored?.values?.join(',') ?? number?.value ?? '';
   return <div ref={ref} className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
+      format === 'concentric-runs' ?
+        <ConcentricEntry key={JSON.stringify([cell.id, text])} value={text} submit={value => s.setRingClue(cell.id, value)} /> :
       <Entry key={JSON.stringify([cell.id, stored?.key, text, letters])}
         format={format === 'paired-walls' ? { keys: wallCaptionKeys, example: '1, 2, ②' } :
           format === 'circle-lengths' ? { keys: '○,', example: '1,2' } :
