@@ -1,4 +1,13 @@
-import type { Lattice } from './lattice.js';
+/** The exported rule module needs only a scoped lookup. Keep validator
+ * and application types out of the package's declaration graph. */
+interface GridLookup {
+  readonly h: number;
+  readonly w: number;
+  readonly top: number;
+  readonly left: number;
+  readonly cells: ReadonlyMap<string, { row: number; col: number }>;
+  cell(row: number, col: number): { id: string } | undefined;
+}
 
 export type GridTransfer = 'chain-copy' | 'cyclic-copy';
 export function isGridTransfer(kind: unknown): kind is GridTransfer {
@@ -16,7 +25,7 @@ function nextPosition(kind: GridTransfer, h: number, w: number, row: number, col
   return [Math.floor(next / 2) * side + row % side, next % 2 * side + col % side] as const;
 }
 
-export function transferCell(board: Lattice, kind: GridTransfer, id: string) {
+export function transferCell(board: GridLookup, kind: GridTransfer, id: string) {
   const source = board.cells.get(id);
   if (!source) return;
   const target = nextPosition(kind, board.h, board.w, source.row - board.top, source.col - board.left);
