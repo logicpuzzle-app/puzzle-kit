@@ -1,3 +1,4 @@
+import { boundaryRunItems, sampleBoundaryRuns } from './boundaryRuns.js';
 import { dotPanel, readDotPanel } from './dotPanels.js';
 import { readSheets, writeSheets } from './sheetPanels.js';
 import { validDestinations } from '../constraints/helpers/clueSheets';
@@ -114,7 +115,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
   const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const extra = board.sheets || board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.ring === 'boundary-runs' || board.sheets || board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   // Clues at intersections or outside the grid do not occupy any cells.
   const matches = paintClues(board) && hasCellClues(board.ring)
@@ -136,6 +137,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       return { h, w, cells, sheets, background };
     }
     return { h, w, cells, sheets: readSheets(board.sheets, h, items) };
+  }
+  if (board.ring === 'boundary-runs') {
+    if (clues.length) throw Error('Boundary hints cannot occupy a cell');
+    return { h, w, cells: Array(h * w).fill(null), boundaryRuns: sampleBoundaryRuns(h, w, items) };
   }
   if (board.ring === 'listed-runs') {
     if (clues.length) throw Error('Unexpected on-board hint');
@@ -369,6 +374,8 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (plan.ring === 'boundary-runs' && plan.sample.boundaryRuns)
+    return { ...wire, items: boundaryRunItems(h, w, plan.sample.boundaryRuns) };
   if (plan.sheets) {
     const items = writeSheets(plan.sheets, h, plan.sample.sheets);
     return order ? order.writeDiagrams(items, plan.sample.background) : { ...wire, items };

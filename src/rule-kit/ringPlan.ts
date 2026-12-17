@@ -217,6 +217,15 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
       return { ring: 'listed-runs', list: 'surrounding', background: 'allowed', region: false };
     return { ring: 'runs', fold: 'horizontal', region: false };
   }
+  if (rules.some(r => r.operator === 'assign-side-hints')) {
+    if (tools.length !== 2 || !tools.includes(pairTool) || !tools.includes(nodeTool) ||
+        rules.filter(r => r.type === 'tapaBoard').length !== 1 ||
+        rules.filter(r => r.type === 'placement').length !== 1 ||
+        !rules.some(r => r.type === 'tapaBoard' && r.grid === 'square' && Object.keys(r).length === 2) ||
+        !rules.some(r => r.type === 'placement' && r.operator === 'assign-side-hints' && Object.keys(r).length === 2) ||
+        rules.some(r => r.type !== 'tapaBoard' && !shading.has(r.type))) return;
+    return { ring: 'boundary-runs', region: false };
+  }
   // For this reading only the intersections carry clues. All cells,
   // including the four around a clue, remain available to the path.
   if (tools.length === 1 && tools[0] === nodeTool && rules.length === 2) {
