@@ -7,7 +7,7 @@ import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { stepItems, validSteps } from '../constraints/helpers/stepHints';
 import { placeCellHints, readCellHint, type CellHint } from '../constraints/helpers/cellHints';
-import { readBackground, readPrintedClues, printedClues } from './background';
+import { readBackground, readWallHints, wallHints, readPrintedClues, printedClues } from './background';
 import { hintGroups, isHintGroup, outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues';
@@ -99,7 +99,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!Number.isInteger(slot) || cells[slot] !== null || !Array.isArray(values) ||
         !Array.from(values).every(v => Number.isInteger(v) && v >= -2 && v <= 127))
       throw Error('Invalid or conflicting ring clue');
-    const mark = legend ? legend(slot, values) : 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
+    const prefix = board.ring === 'paired-walls' ? 'text:' : 'seq:';
+    const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
@@ -118,6 +119,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (board.symbolReading === 'toward-star' && !validSteps(cells, h, w)) throw Error('Invalid directions or target');
     return { h, w, cells };
   }
+  if (board.ring === 'paired-walls') return { h, w, cells, background: readWallHints(items, cells) };
   if (board.background === 'enclosed') return { h, w, cells, background: readPrintedClues(items, cells) };
   if (board.background) {
     const background = readBackground(items, h * w);
@@ -182,6 +184,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (ring === 'paired-walls' && plan.sample.background) return { ...wire, ...wallHints(cells, plan.sample.background) };
   if (isWritten(ring) || ring === 'optional-runs') {
     const style = isWritten(ring) ? writtenReadings[ring].style : undefined;
     const kind = ring === 'optional-runs' ? 'sym' : 'ctext';

@@ -2,7 +2,7 @@ import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.j
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -24,7 +24,29 @@ export type DirectionFormat = keyof typeof directionFormats;
 export const isDirectionFormat = (value: unknown): value is DirectionFormat =>
   typeof value === 'string' && Object.hasOwn(directionFormats, value);
 
-export const isTextRing = (format: RingFormat) => isWritten(format) || isDirectionFormat(format);
+export const isTextRing = (format: RingFormat) => isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
+
+// Normalize only the ordinary digits. NFKC would turn e.g. ① into 1
+// and change which wall the author asked the solver to count.
+export const wallCaptionKeys = '①②③④⑤';
+export const hasWallCaption = (text: string) => /[①-⑤]/u.test(text);
+
+export function wallHintParts(text: string) {
+  const parts = text.split(',');
+  const center = parts.filter(p => !hasWallCaption(p));
+  const caption = parts.slice(center.length);
+  return { center, caption };
+}
+
+function readWallHint(raw: string) {
+  const text = raw.trim().replace(/[０-９，]/gu, c => c.normalize('NFKC'));
+  if (!/^[0-8](?:\s*[,、]?\s*[1-8①-⑤]){0,3}$/u.test(text)) return null;
+  const tokens = [...text.replace(/[\s,、]/gu, '')];
+  const caption = tokens.findIndex(hasWallCaption);
+  if (caption >= 0 && !tokens.slice(caption).every(hasWallCaption)) return null;
+  const lengths = tokens.map(t => hasWallCaption(t) ? String(1 + wallCaptionKeys.indexOf(t)) : t);
+  return parseRuns(lengths, 'ring-runs', 8) ? tokens.join(',') : null;
+}
 
 function readDirections(raw: string, format: DirectionFormat): string | null {
   const text = raw.normalize('NFKC').trim();
@@ -49,6 +71,10 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (format === 'perimeter-only') return null;
+  if (format === 'paired-walls') {
+    const text = readWallHint(raw);
+    return text ? [text] : null;
+  }
   if (isDirectionFormat(format)) {
     const text = readDirections(raw, format);
     return text ? [text] : null;

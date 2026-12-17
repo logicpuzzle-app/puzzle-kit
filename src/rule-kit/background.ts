@@ -1,4 +1,4 @@
-import { parseRuns } from '../constraints/helpers/runValues.js';
+import { hasWallCaption, parseRuns, validStoredRing, wallHintParts } from '../constraints/helpers/runValues.js';
 import type { Background } from '../constraints/helpers/cellBackground.js';
 import type { RulePredicate } from './sets.js';
 
@@ -71,4 +71,41 @@ export function printedClues(mask: boolean[], clues: [number, number[]][]) {
     else plain.push([slot, numbers]);
   }
   return { clues: plain, items };
+}
+
+// The wire format stores a second set of lengths in a single-site
+// caption. The board has one editable number per cell, with no room edges.
+export function readWallHints(items: unknown[], cells: (string | null)[]) {
+  const valid = items.map(raw => {
+    if (!raw || typeof raw !== 'object') throw Error('Invalid wall clue');
+    return raw as Record<string, unknown>;
+  });
+  const mask = readBackground(valid.filter(item => item.k !== 'region'), cells.length);
+  for (const { k, c, v, t, ...extra } of valid) {
+    if (k !== 'region') continue;
+    if (Object.keys(extra).length || !Array.isArray(c) || c.length !== 1 ||
+        !Number.isInteger(c[0]) || mask[c[0]] !== false || v !== 0 ||
+        typeof t !== 'string' || !/^[①-⑤]{1,3}$/u.test(t)) throw Error('Invalid wall caption');
+    const mark = cells[c[0]];
+    if (!mark || hasWallCaption(mark)) throw Error('Missing or repeated wall clue');
+    const text = [mark.slice('text:'.length), ...t].join(',');
+    if (!validStoredRing(text, 'paired-walls')) throw Error('Incompatible wall lengths');
+    cells[c[0]] = 'text:' + text;
+  }
+  if (mask.some((on, slot) => on && !cells[slot])) throw Error('Missing wall clue');
+  return mask;
+}
+
+export function wallHints(cells: (string | number | null)[], background: boolean[]) {
+  const items: { k: string; c: number[]; v: number; t?: string }[] = [];
+  const clues: [number, number[]][] = [];
+  for (const [slot, mark] of cells.entries()) {
+    if (mark === null) continue;
+    if (typeof mark !== 'string' || !mark.startsWith('text:')) throw Error('Invalid wall clue');
+    const { center, caption } = wallHintParts(mark.slice('text:'.length));
+    clues.push([slot, center.map(Number)]);
+    if (caption.length) items.push({ k: 'region', c: [slot], v: 0, t: caption.join('') });
+    else if (background[slot]) items.push({ k: 'grey', c: [slot], v: 0 });
+  }
+  return { clues, items };
 }
