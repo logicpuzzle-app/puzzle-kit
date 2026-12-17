@@ -3,10 +3,10 @@ import { grayClueColor, type Background } from '../constraints/helpers/cellBackg
 import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
-import { sampleOutlines } from './rooms.js';
+import { sampleOutlines, type AdjacencyOrder } from './rooms.js';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RingFormat } from '../constraints/helpers/runValues.js';
-import { nodeLayout, ringPlan, ringValues, type NodeMode } from './ringPlan.js';
+import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
@@ -75,6 +75,8 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   typedEdges: boolean;
   pairMode?: PairMode;
   nodeMode?: NodeMode;
+  lineReading?: LineReading;
+  cellOrder?: AdjacencyOrder;
   areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
@@ -100,12 +102,13 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
   const whiteClues = rules.some(r => r.type === 'whiteClues');
   if (rules.some(r => r.type === 'tapaBoard')) {
     const ring = ringPlan(tools, rules);
-    if (answer !== 'shade' || !ring) return;
+    if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const layout = written || nodeLayout(ring.nodeMode);
     const bounds = layout ? { ...ringBounds, squareSides: layout.sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
-    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds, clusterSize: false, typedEdges: !!ring.pairMode,
+    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
+      ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
       areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }

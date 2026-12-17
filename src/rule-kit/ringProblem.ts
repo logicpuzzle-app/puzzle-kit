@@ -15,7 +15,8 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'nodeMode' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'lineReading' | 'nodeMode' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+const ringMode = (board: RingBoard) => board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
@@ -35,7 +36,7 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
 export function exampleFile(program: InstalledProgram, description: unknown) {
   const d = description as Record<string, unknown> | null;
   if (!program.collection || !program.board?.ring || !d || 'error' in d || d.id !== program.doc.id ||
-      typeof d.key !== 'string' || !/^[a-z0-9_-]+$/.test(d.key) || d.modes !== 'shade' ||
+      typeof d.key !== 'string' || !/^[a-z0-9_-]+$/.test(d.key) || d.modes !== ringMode(program.board) ||
       !layoutMatches(program.board, d.shapes, d.paintClues) || d.composite !== false ||
       !Array.isArray(d.constraints) || constraintSetKey(d.constraints) !== constraintSetKey(program.constraints))
     throw Error('Incompatible rule collection');
@@ -55,7 +56,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const extra = layout || board.pairMode || board.circles || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
-  if (!board.ring || !matches || topo !== 'square' || m !== 'shade' || size !== h ||
+  if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: layout?.sizes }, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
       (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
@@ -143,6 +144,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { ring } = plan;
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
+  const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
   if (isWritten(ring)) {
     const style = writtenReadings[ring].style;
     const items = cells.flatMap((value, slot) => {
@@ -151,7 +153,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       if (typeof text !== 'string') throw Error('Invalid written token');
       return [{ k: 'ctext', c: [slot], v: 0, t: text }];
     });
-    return { topo: 'square', size: h, h, w, m: 'shade', ...(style && { cs: style }), clues, items, params: [] };
+    return { ...wire, ...(style && { cs: style }), items };
   }
   const circles: { k: 'circle'; c: number[]; v: number }[] = [];
   cells.forEach((value, slot) => {
@@ -173,17 +175,17 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);
     const style = nodeLayout(plan.nodeMode)?.style;
-    return { topo: 'square', size: h, h, w, m: 'shade', ...(style && { cs: style }), clues, items, params: [] };
+    return { ...wire, ...(style && { cs: style }), items };
   }
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
-    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+    return { ...wire, items };
   }
-  if (plan.circles) return { topo: 'square', size: h, h, w, m: 'shade', clues, items: circles, params: [] };
+  if (plan.circles) return { ...wire, items: circles };
   if (plan.sample.background) {
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
     const items = c.length ? [{ k: 'grey', c, v: 0 }] : [];
-    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+    return { ...wire, items };
   }
   if (perimeterReading(plan) && plan.sample.outside) {
     const items = plan.sample.outside.flatMap((v, slot) => {
@@ -193,10 +195,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index],
         ...(typeof v === 'string' ? { v: 0, t: v } : { v }) }];
     });
-    return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+    return { ...wire, items };
   }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
   const items = rooms.map(c => ({ k: 'region', c, v: 0 }));
-  return { topo: 'square', size: h, h, w, m: 'shade', clues, items, params: [] };
+  return { ...wire, items };
 }

@@ -335,6 +335,7 @@ export interface ConstraintSlice {
   workspaceOutlines?: boolean;
   workspaceBounds?: import('../../constraints/helpers/boardBounds').BoardBounds;
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
+  workspaceLineStarts?: true;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |

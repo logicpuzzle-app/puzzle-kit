@@ -106,7 +106,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan) validateBoardInput(plan, problem, w*h);
   const keys = rows.flat();
   const edges = requireBoard(borders(ctx, b, problem));
-  const layout = lineLayout(ctx, rows, edges);
+  const layout = lineLayout(ctx, rows, edges, plan?.cellOrder);
   const { pairs } = layout;
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
   const marks = new Map<string, Clue>();

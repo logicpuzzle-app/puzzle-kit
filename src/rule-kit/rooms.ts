@@ -1,7 +1,15 @@
-// Both solver border arrays and Kit drawing routes enumerate neighbours
-// across a row first, then down a column. Preserve each supplied key.
-export function orderedAdjacencies<T>(rows: readonly (readonly T[])[]): [T, T][] {
+// Room borders and most line solvers group neighbours by axis. A second
+// wire format groups right and down neighbours by cell. Preserve every key.
+export type AdjacencyOrder = 'axis' | 'cell';
+export function orderedAdjacencies<T>(rows: readonly (readonly T[])[], order: AdjacencyOrder = 'axis'): [T, T][] {
   const pairs: [T, T][] = [];
+  if (order === 'cell') {
+    rows.forEach((row, r) => row.forEach((key, c) => {
+      if (c + 1 < row.length) pairs.push([key, row[c+1]]);
+      if (r + 1 < rows.length) pairs.push([key, rows[r+1][c]]);
+    }));
+    return pairs;
+  }
   for (const row of rows) for (let c = 1; c < row.length; c++) pairs.push([row[c-1], row[c]]);
   for (let r = 1; r < rows.length; r++) rows[r].forEach((key, c) => pairs.push([rows[r-1][c], key]));
   return pairs;
