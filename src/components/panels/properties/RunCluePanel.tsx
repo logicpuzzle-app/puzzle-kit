@@ -82,6 +82,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
           format === 'weighted-holes' ? t('ruleDb.reading.weighted-holes') :
+          format === 'domino-values' ? t('ruleDb.reading.domino-values') :
           format === 'line-digits' ? t('ruleDb.reading.line-digits') :
           format === 'weighted-shades' ? t('ruleDb.reading.weighted-shades') :
           format === 'paired-walls' ? t('ruleDb.reading.paired-walls') :
