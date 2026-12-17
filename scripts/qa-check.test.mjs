@@ -5,11 +5,13 @@ import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { qaPlan } from './qa-plan.mjs';
 
 const runner = resolve(dirname(fileURLToPath(import.meta.url)), 'qa-check.mjs');
 const scripts = ['check:solver-sourcemaps', 'typecheck', 'typecheck:e2e', 'test:unit', 'test:e2e'];
-for (const mode of ['success', 'failure', 'spawn-error']) {
+for (const mode of ['success', 'failure', 'spawn-error', 'desktop-failure', 'mobile-failure']) {
   test(`QA runner: ${mode}`, async () => {
     const cwd = await realpath(await mkdtemp(join(tmpdir(), 'qa-runner-')));
     try {
@@ -21,7 +23,11 @@ const script = process.argv[3];
 console.log('started:' + script);
 console.error('stderr:' + script);
 if (process.env.QA_VITE_DEV === '1') console.log('checking local packs');
-if (script === 'test:e2e') console.log('artifacts:' + process.env.QA_ARTIFACT_DIR);
+if (script === 'test:e2e') {
+  console.log('artifacts:' + process.env.QA_ARTIFACT_DIR);
+  console.log('args:' + JSON.stringify(process.argv.slice(4)));
+  if (process.env.FIXTURE_MODE.endsWith('-failure')) process.exitCode = 3;
+}
 if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemaps') {
   // The check cannot finish until the test observes its output through the runner.
   // This timeout bounds a broken runner; it is not the streaming assertion.
@@ -32,10 +38,11 @@ if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemap
       clearTimeout(deadline);
     }
   }, 10);
-} else process.exitCode = process.env.FIXTURE_MODE === 'failure' && script === 'typecheck' ? 2 : 0;
+} else if (process.env.FIXTURE_MODE === 'failure' && script === 'typecheck') process.exitCode = 2;
 `, { mode: 0o755 });
       const release = join(cwd, 'output-observed');
-      const child = spawn(process.execPath, [runner], {
+      const device = mode.endsWith('-failure') ? mode.split('-')[0] : undefined;
+      const child = spawn(process.execPath, [runner, ...(device ? ['--ci-' + device] : [])], {
         cwd, env: { ...process.env, QA_VITE_DEV: '', FIXTURE_MODE: mode, FIXTURE_RELEASE: release, PATH: mode === 'spawn-error' ? bin + '/missing' : bin + ':' + process.env.PATH },
       });
       let stdout = '', stderr = '', acknowledged = false;
@@ -53,11 +60,18 @@ if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemap
       assert.equal(folders.length, 1);
       const directory = join(cwd, 'artifacts/check', folders[0]);
       const summary = JSON.parse(await readFile(join(directory, 'summary.json'), 'utf8'));
-      assert.deepEqual(summary.map(item => item.script), scripts, 'A failed check must not prevent later checks');
+      const expected = device === 'mobile' ? ['test:e2e'] : scripts;
+      assert.deepEqual(summary.map(item => item.script), expected, 'A failed check must not prevent later checks');
       if (mode === 'spawn-error') assert.ok(summary.every(item => item.exitCode !== 0));
-      else assert.deepEqual(summary.map(item => item.exitCode), scripts.map(script =>
+      else assert.deepEqual(summary.map(item => item.exitCode), expected.map(script =>
+        device && script === 'test:e2e' ? 3 :
         mode === 'failure' && script === 'typecheck' ? 2 : 0));
       const logFor = script => readFile(join(directory, script.replaceAll(':', '-') + '.log'), 'utf8');
+      if (mode !== 'spawn-error') {
+        const projects = device === 'desktop' ? ['--', '--project=chromium', '--project=webkit']
+          : device === 'mobile' ? ['--', '--project=mobile-chrome', '--project=mobile-webkit'] : [];
+        assert.ok((await logFor('test:e2e')).includes('args:' + JSON.stringify(projects)));
+      }
       if (mode === 'success') {
         for (const script of scripts) {
           const log = await logFor(script);
@@ -73,3 +87,33 @@ if (process.env.FIXTURE_MODE === 'success' && script === 'check:solver-sourcemap
     } finally { await rm(cwd, { recursive: true, force: true }); }
   });
 }
+
+test('a misspelled or ambiguous device group never runs a partial suite', () => {
+  assert.throws(() => qaPlan(['--ci-tablet']));
+  assert.throws(() => qaPlan(['--ci-desktop', '--ci-mobile']));
+});
+
+test('the two CI jobs collect exactly the tests in a default development run', () => {
+  const collect = (...args) => {
+    const e2e = qaPlan(args).find(check => check.script === 'test:e2e');
+    const cli = createRequire(import.meta.url).resolve('@playwright/test/cli');
+    const json = execFileSync(process.execPath,
+      [cli, 'test', '--list', '--reporter=json', ...e2e.args.slice(1)],
+      { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+    const report = JSON.parse(json);
+    assert.deepEqual(report.errors, []);
+    const cases = [];
+    function visit(suite) {
+      for (const spec of suite.specs) {
+        for (const task of spec.tests) cases.push([task.projectName, spec.id]);
+      }
+      suite.suites?.forEach(visit);
+    }
+    report.suites.forEach(visit);
+    assert.ok(cases.length);
+    return cases;
+  };
+  const all = collect();
+  const split = [...collect('--ci-desktop'), ...collect('--ci-mobile')];
+  assert.deepEqual(split.sort(), all.sort());
+});
