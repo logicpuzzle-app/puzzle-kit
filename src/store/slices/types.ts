@@ -339,6 +339,8 @@ export interface ConstraintSlice {
   workspaceBounds?: import('../../constraints/helpers/boardBounds').BoardBounds;
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
   workspaceLineStarts?: true;
+  /** Gray and black are separate values, not interchangeable shading. */
+  workspaceWallColors?: true;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |

@@ -185,18 +185,25 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
           {cs.map((constraint, i) => {
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
+            // One wall mark sets both fields. Show the palette once and
+            // link it to the two actions and their shared annotation.
+            const walls = constraint.type === 'action' && row.board?.valueReading;
+            if (walls && constraint.action === 'cellValue') return null;
             const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
+              walls ? choices.map(choice => t(choice.label)).join(' / ') :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             const meaning = tool && clueMeaning(tool, row.board);
-            const refs = meaning ? [...memberRefs[i], ...cs.flatMap((c, j) =>
+            const refs = walls ? cs.flatMap((c, j) =>
+              c.type === 'action' || (c.type === 'rule' && c.rule.type === 'annotation' && c.rule.operator === walls)
+                ? memberRefs[j] : []) : meaning ? [...memberRefs[i], ...cs.flatMap((c, j) =>
               c.type === 'rule' && c.rule.type === meaning.type && c.rule.operator === meaning.operator
                 ? memberRefs[j] : [])] : memberRefs[i];
             return <button key={key} className={`rule-element${related(refs) ? ' is-linked' : ''}`}
               data-tool={tool} aria-pressed={active?.key === key} onClick={() => toggle(key, refs)}>
               <span>{t(tool ? 'ruleDb.problem' : 'ruleDb.answer')}</span>
               <code>{label}</code>
-              <span>{memberLabels[i]}</span>
+              <span>{walls ? memberLabels.filter((_, j) => cs[j].type === 'action').join(' / ') : memberLabels[i]}</span>
             </button>;
           })}
           <h4>{t('ruleDb.validation')}<span>{t('ruleDb.partial')} / {t('ruleDb.submit')}</span></h4>

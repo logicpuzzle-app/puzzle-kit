@@ -191,6 +191,11 @@ type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | '
 
 type Choice = ProgramSession['controls']['choices'][number];
 
+function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSession['store']['getState']>['toolSettings']) {
+  return session.controls.choices.find(choice => drawingTools[choice.kind][0] === settings.currentTool &&
+    (!session.plan.valueReading || choice.kind !== 'shade' || settings.color === choice.settings.color));
+}
+
 function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
   const state = store.getState();
   if (state.activeLayer !== 'answer') return;
@@ -202,15 +207,14 @@ function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
 function AnswerTools({ session }: Props) {
   const { t } = useTranslation();
   const { store: useBoard, program } = session;
-  const current = useBoard(s => s.toolSettings.currentTool);
+  const { choices } = session.controls;
+  const current = useBoard(s => selectedAnswer(session, s.toolSettings));
   const [message, setMessage] = useState<Result>();
   const pending = useRef<AbortController | null>(null);
-  const { choices } = session.controls;
-  const { hint } = choices.find(choice => drawingTools[choice.kind][0] === current) ?? choices[0];
+  const { hint } = current ?? choices[0];
   useEffect(() => {
-    const tool = useBoard.getState().toolSettings.currentTool;
-    chooseAnswer(useBoard, choices.find(c => drawingTools[c.kind][0] === tool) ?? choices[0]);
-  }, [useBoard, choices]);
+    chooseAnswer(useBoard, selectedAnswer(session, useBoard.getState().toolSettings) ?? choices[0]);
+  }, [useBoard, session, choices]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
@@ -239,12 +243,12 @@ function AnswerTools({ session }: Props) {
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.count && <CountControl session={session} field={session.plan.count} />}
     {choices.map(choice => choice.kind === 'number'
-      ? <NumberInputPanel inline key={choice.kind} />
-      : <button type="button" key={choice.kind} className="btn-office"
-        aria-pressed={current === drawingTools[choice.kind][0]} onClick={() => chooseAnswer(useBoard, choice)}>
+      ? <NumberInputPanel inline key={choice.label} />
+      : <button type="button" key={choice.label} className="btn-office"
+        aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
         {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
         {choice.kind === 'cross' && <X size={14} />}
-        {choice.kind === 'shade' && <Square size={13} fill="currentColor" />}
+        {choice.kind === 'shade' && <Square size={13} fill={session.plan.valueReading ? choice.settings.color : 'currentColor'} />}
         {choice.kind === 'dot' && <Circle size={7} fill="currentColor" />}
         {t(choice.label)}
       </button>)}

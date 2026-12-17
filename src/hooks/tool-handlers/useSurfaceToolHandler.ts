@@ -29,6 +29,7 @@ export function useSurfaceToolHandler() {
     toolSettings,
     activeLayer,
     isPlayerMode,
+    workspaceWallColors,
     addSurface,
     addVertexSurface,
     removeVertexSurface,
@@ -116,7 +117,8 @@ export function useSurfaceToolHandler() {
         ? addVertexSurface({ ...element, vertexId: cellId }) : addSurface({ ...element, cellId });
 
       // Determine display mode based on current tool
-      const isDotTool = toolSettings.currentTool === 'surface-dot';
+      const isDotTool = toolSettings.currentTool === 'surface-dot' ||
+        (workspaceWallColors && editableLayer === 'answer' && isRightClick);
       const displayMode = isDotTool ? 'dot' : 'fill';
 
       // Skip if this cell was already processed during this drag
@@ -154,7 +156,7 @@ export function useSurfaceToolHandler() {
       if (added && existingSurface) removeCurrentSurface(existingSurface.id);
     },
     [
-      addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings,
+      addVertexSurface, removeVertexSurface, grid, puzzle, editableLayer, toolSettings, workspaceWallColors,
       addSurface, removeSurface, findCellId, canShade, topology,
     ]
   );

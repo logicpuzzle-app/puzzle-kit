@@ -79,9 +79,9 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
   if (!rules.length || !matchingOutputs(actions, layers) ||
       actions.length + layers.length + tools.length + rules.length !== constraints.length) return;
   if (actions.length === 2 && actions.includes('shade')) {
-    const annotated = actions.includes('cellLine') && rules.some(r => r.type === 'tapaBoard') &&
-      rules.some(r => r.type === 'annotation');
-    if (annotated || actions.includes(pathActions.line.action) && shadedLoopTools(tools, rules))
+    const annotated = rules.some(r => r.type === 'tapaBoard') && rules.some(r => r.type === 'annotation');
+    if (annotated && actions.includes('cellValue')) return { answer: 'shade' };
+    if (annotated && actions.includes('cellLine') || actions.includes(pathActions.line.action) && shadedLoopTools(tools, rules))
       return { answer: 'path', path: 'line', shade: true };
   }
   if (actions.length !== 1) return;

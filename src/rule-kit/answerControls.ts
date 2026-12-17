@@ -1,3 +1,4 @@
+import { wallColors } from '../constraints/helpers/wallColors.js';
 import { arrowTool, glyphTool, symbolSet } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues.js';
@@ -54,6 +55,16 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (plan.valueReading) {
+    const [white, black, gray] = wallColors;
+    const settings = { surfaceTarget: 'cell', secondaryColor: white } as const;
+    const hint = 'ruleDb.blankWhite';
+    return { choices: [
+      { action: 'cellValue', kind: 'shade', label: 'ruleDb.ink', hint, settings: { ...settings, color: black } },
+      { action: 'cellValue', kind: 'shade', label: 'ruleDb.grayInk', hint, settings: { ...settings, color: gray } },
+      { action: 'shade', kind: 'dot', label: 'ruleDb.whiteDot', hint, settings: { ...settings, color: black } },
+    ] };
+  }
   if (!layer) return { choices: cellControls(cells, plan.region || !!plan.outlines) };
   const { action, point, tool, edges } = pathActions[layer];
   const centers = point === 'cell';
@@ -75,13 +86,13 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
-  if (tool === 'ring-runs' && plan?.ring === 'digits' && plan.clueOperator) {
+  if (tool === 'ring-runs' && plan?.clueOperator && (plan.ring === 'digits' || plan.valueReading)) {
     const operator = plan.clueOperator;
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
