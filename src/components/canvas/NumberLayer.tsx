@@ -10,7 +10,7 @@ import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
-import { isDirectionFormat, readRingInput } from '../../constraints/helpers/runValues';
+import { hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
@@ -31,6 +31,27 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
+
+function wallHint(text: string, center: Point, cellSize: number) {
+  const { center: digits, caption } = wallHintParts(text);
+  // The caption belongs to the upper left. Draw the circles as geometry
+  // so fonts without enclosed numerals cannot change the clue meaning.
+  const side = digits.length === 1 ? 0.48 : digits.length === 2 ? 0.38 : 0.28;
+  return <>
+    <g data-wall-caption={caption.join('')}>
+      {caption.map((value, i) => {
+        const x = center.x + (-0.317 + 0.30 * i) * cellSize;
+        const y = center.y - 0.307 * cellSize;
+        return <g key={i}>
+          <circle cx={x} cy={y} r={cellSize * 0.138} fill="none" stroke="currentColor" strokeWidth={cellSize * 0.025} />
+          <text dominantBaseline="central" x={x} y={y} fontSize={cellSize * 0.24}>{wallCaptionKeys.indexOf(value) + 1}</text>
+        </g>;
+      })}
+    </g>
+    {digits.map((digit, i) => <text key={i} dominantBaseline="central" fontSize={side * cellSize}
+      x={center.x + (i - (digits.length - 1) / 2) * 0.31 * cellSize} y={center.y + 0.127 * cellSize}>{digit}</text>)}
+  </>;
+}
 
 function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
   const pairs = format === 'ordered-colors' ? text.split('·') : [];
@@ -112,14 +133,17 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         corners = getCellCorners(index.row, index.col, grid);
       }
       if (collection && num.position === 'center') {
-        const values = readRingInput(num.value, collection) ?? ['!'];
+        const hint = readRingInput(num.value, collection) ?? ['!'];
+        const paired = collection === 'paired-walls';
+        const values = paired ? String(hint[0]).split(',') : hint;
         const digits = Math.max(...values.map(v => String(v).length));
         const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
           values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
         const ink = textColor(num.cellId, num.color);
         hints.push(<g key={num.id} aria-label={values.join(',')} fill={ink} color={ink}
           fontSize={cellSize * size}>
-          {isDirectionFormat(collection) && digits > 1 ?
+          {paired && hasWallCaption(String(hint[0])) ? wallHint(String(hint[0]), center, cellSize) :
+            isDirectionFormat(collection) && digits > 1 ?
             <DirectionHint text={String(values[0])} format={collection} center={center} cellSize={cellSize} /> :
             isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
               const [dx, dy] = hintPosition(values.length, i);

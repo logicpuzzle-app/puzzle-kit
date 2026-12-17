@@ -96,7 +96,7 @@ const namedReadings = new Set([
   'missing-digit', 'opposite-pairs', 'two-run-difference', 'all-false',
   'halve-or-split', 'opposite-color-runs', 'loop-contacts', 'wall-clues',
   'english-length', 'count-self', 'identical-gaps', 'brick-lengths',
-  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts',
+  'one-or-many', 'diagonal-count', 'one-of-two-colors', 'circle-counts', 'paired-walls',
 ]);
 
 // A tool describes an input shape. Its role can depend on a second
@@ -107,6 +107,9 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
   }
+  if ((tool === backgroundTool || tool === ringRoomTool) && plan?.ring === 'paired-walls')
+    return { label: tool === backgroundTool ? 'ruleDb.grayWall' : 'ruleDb.grayWallCaption',
+      type: 'readClue', operator: plan.clueOperator };
   if (tool === backgroundTool && plan?.ring === 'circle-counts')
     return { label: 'ruleDb.countBlackCircles', type: 'readClue', operator: plan.clueOperator };
   if (plan?.symbolReading === 'toward-star' && (tool === arrowTool || tool === glyphTool))
