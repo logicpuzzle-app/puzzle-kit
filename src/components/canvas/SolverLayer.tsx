@@ -1,4 +1,5 @@
-import { circledCells, WhiteDigit } from './CircleDigit';
+import { WhiteDigit } from './CircleDigit';
+import { circledCells } from '../../constraints/helpers/whiteDigits';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';

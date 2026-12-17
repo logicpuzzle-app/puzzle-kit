@@ -1,3 +1,9 @@
+import type { PuzzleElements } from '../../types';
+
+export function circledCells(problem: PuzzleElements) {
+  return new Set(Object.values(problem.numbers).filter(n => n.position === 'center').map(n => n.cellId));
+}
+
 // White cells with digits and black walls use the same two solver
 // layers. The board can require a complete range or just distinct digits.
 export type WhiteCount = 'whiteDigits' | 'distinctDigits';

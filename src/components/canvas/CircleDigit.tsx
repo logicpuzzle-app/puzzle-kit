@@ -1,10 +1,6 @@
-import type { Point, PuzzleElements } from '../../types';
+import type { Point } from '../../types';
 
 type Cell = { center: Point; cellSize: number };
-
-export function circledCells(problem: PuzzleElements) {
-  return new Set(Object.values(problem.numbers).filter(n => n.position === 'center').map(n => n.cellId));
-}
 
 // The clue and the player's digit occupy different parts of the same
 // cell. Keep repeated lengths visible even after a solution is applied.
