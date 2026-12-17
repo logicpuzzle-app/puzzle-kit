@@ -1,4 +1,6 @@
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
+import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
+import { digitPanel, readDigitPanel } from './digitPanel.js';
 import { valueReadings } from './valueReadings.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
 import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
@@ -32,8 +34,8 @@ const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
 function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown) {
   // The worker flag concerns the numeric clue array, which is empty for
-  // written clues. The placement itself keeps written cells white.
-  if (paint !== (isWritten(board.ring) || paintClues(board))) return false;
+  // written clues and circle diagrams. Their rules keep marked cells white.
+  if (paint !== (isWritten(board.ring) || usesWhiteDigits(board.count) || paintClues(board))) return false;
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -96,9 +98,13 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
+      (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (usesWhiteDigits(board.count)) {
+    if (clues.length) throw Error('Unexpected numeric clue in circle puzzle');
+    return readDigitPanel(h, w, board.count, params, items);
+  }
   const cells = Array<string | null>(h * w).fill(null);
   if (written || optional) {
     const kind = optional ? 'sym' : 'ctext';
@@ -260,6 +266,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (usesWhiteDigits(plan.count)) return { ...wire, ...digitPanel(plan.sample, plan.count) };
   if (ring === 'paired-walls' && plan.sample.background) return { ...wire, ...wallHints(cells, plan.sample.background) };
   if (isWritten(ring) || ring === 'optional-runs') {
     const style = isWritten(ring) ? writtenReadings[ring].style : undefined;

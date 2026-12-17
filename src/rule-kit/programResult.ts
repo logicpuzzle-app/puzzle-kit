@@ -1,5 +1,6 @@
-import { letterSide } from './valueReadings.js';
-import { letterSet, letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
+import { cellAlphabet, type CellAlphabet } from './valueReadings.js';
+import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { letterValue } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
@@ -19,7 +20,7 @@ interface Projection {
   cells: CellSample['cells'];
   background?: CellSample['background'];
   lineDigits?: number;
-  lineLetters?: number;
+  settings: RuleParameters;
   keys: readonly string[];
   black: ReadonlySet<string>;
   limits?: readonly number[];
@@ -62,22 +63,26 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   return { layer, routes, values };
 }
 
-function readLetters(layers: ReturnType<typeof readLayer>[], board: Projection, side: LetterSide) {
+function readCharacters(layers: ReturnType<typeof readLayer>[], board: Projection, vocabulary: CellAlphabet) {
   const shade = layers.find(field => field.layer === 'shade')?.values;
   const values = layers.find(field => field.layer === 'value')?.values;
-  if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing letter data');
-  const alphabet = letterSet(board.lineLetters);
+  if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing cell value data');
+  const { symbols: alphabet, side, onClue } = vocabulary;
   return values.map((n, slot) => {
     const black = shade[slot];
     const clue = board.cells[slot];
-    if (clue !== null || board.background?.[slot]) {
+    if (onClue && clue !== null) {
+      if (black || n === 0 || typeof clue !== 'string' ||
+          (n !== null && clue !== 'text:○' && !clue.slice(5).split(',').includes(String(n))))
+        throw new InvalidSolution('Inconsistent circle digit');
+    } else if (clue !== null || board.background?.[slot]) {
       const given = readCellHint(clue, board.plan?.symbolReading)?.item.t;
       if ((n !== null && n !== (given ? letterValue(given, alphabet) : 0)) ||
           (black !== null && black !== Number(!!given))) throw new InvalidSolution('Inconsistent fixed cell');
       return;
     }
     if (n !== null && (n > alphabet.length || (black !== null && (n > 0) !== (black === Number(side === 'black')))))
-      throw new InvalidSolution('Inconsistent letter or shading');
+      throw new InvalidSolution('Inconsistent value or shading');
     if (n) return alphabet[n - 1];
     if (black === null) return;
     if (black === Number(side === 'black')) return '?';
@@ -121,8 +126,8 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const marks = board.plan && answerInputs(board.plan).cells;
   const symbols = marks === 'symbols';
   const markers = lineMarker(board.plan?.count);
-  const side = letterSide(board.plan?.valueReading);
-  const letters = side && readLetters(layers, board, side);
+  const vocabulary = cellAlphabet(board.plan?.valueReading, board.settings);
+  const letters = vocabulary && readCharacters(layers, board, vocabulary);
   const walls = !letters && board.plan?.valueReading && readWalls(layers, board.cells,
     marks === 'numbers' ? wallDigitMax(board.plan.ring, board.lineDigits) : wallColors.length - 1, !!markers);
   const answer = createEmptyElements();
@@ -132,7 +137,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         if (!value) continue;
         const id = generateId('n');
         answer.numbers[id] = { id, cellId: board.keys[i], position: 'center', value,
-          size: 'large', color: side === 'black' ? '#ffffff' : '#1155aa', layer: 'answer' };
+          size: 'large', color: vocabulary?.side === 'black' ? '#ffffff' : '#1155aa', layer: 'answer' };
       }
       continue;
     }
