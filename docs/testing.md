@@ -160,9 +160,11 @@ npm run qa:capture -- after --config=playwright.capture.config.ts e2e/qa-npgen-c
 | ジョブ | 確認する内容 | 上限 |
 | --- | --- | --- |
 | `lint` | インストールスクリプトを無効にして依存関係を用意し、`npm run lint` を実行 | 10分 |
-| `verify` | QAスクリプトのテスト、環境の診断、`npm run qa:check -- --ci-desktop`（ソースマップ、型検査、単体テストと開発版のPC用Chromium・WebKit）、ライブラリのビルドと配布物の確認 | 30分 |
-| `mobile` | `npm run qa:check -- --ci-mobile` で開発版のモバイル用Chromium・WebKitを検証 | 30分 |
+| `verify` | QAスクリプトのテスト、環境の診断、`npm run qa:check -- --ci-desktop`（ソースマップ、型検査、単体テストと開発版のPC用Chromium・WebKit）、ライブラリのビルドと配布物の確認 | 55分 |
+| `mobile` | `npm run qa:check -- --ci-mobile` で開発版のモバイル用Chromium・WebKitを検証 | 55分 |
 | `production` | `npm run build` で配布版を作成し、成功時に `npm run qa:production` でChromiumのPC・モバイルを検証 | 30分 |
+
+`verify` と `mobile` では、ブラウザとOS依存の準備（`playwright install --with-deps`）と `qa:check` に、それぞれ30分の上限を設ける。ジョブ全体は、依存関係の取得、検査、成果物の保存などを含めて55分で打ち切る。準備に時間がかかった場合も検査時間を確保するための設定で、各ステップにはジョブの残り時間も適用される。
 
 引数なしで手元の `npm run qa:check` を実行すると、従来どおり開発版の全環境を検査する。`verify` では Playwright の `--list` で、２つのジョブが集める試験とブラウザの組み合わせが通常実行と過不足なく一致することも確認する。新しいブラウザを追加した場合は `scripts/qa-plan.mjs` の割り当ても更新する。
 
