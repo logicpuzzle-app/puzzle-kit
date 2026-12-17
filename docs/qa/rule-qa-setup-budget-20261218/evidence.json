@@ -1,0 +1,160 @@
+{
+  "issue": 468,
+  "viewport": {
+    "width": 1160,
+    "height": 840
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-18",
+  "before": {
+    "commit": "49c04003b4476f07bfce3374fdc7dfec87d2a6ba",
+    "route": ".github/workflows/qa.yml",
+    "sha256": "82fab63bc7c2edcc8ed300dea8310a573ec08d2388c1131da5b7624cc3b69fbd"
+  },
+  "after": {
+    "commit": "f897accf25f670c2a0c5168a7811cab3ccbbacd8",
+    "route": ".github/workflows/qa.yml",
+    "sha256": "881b8d0453ee3a83ec85e698158c4b0c39111c2906b0cd402a7462f34f2aea35"
+  },
+  "capture": [
+    {
+      "equal": 2,
+      "matchingActions": {
+        "devices": "8d6a0f7cbea7e3ce509faaeb90dee97757dcfb3db5400d969b4d4022727cdfe1",
+        "production": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4"
+      }
+    }
+  ],
+  "qaSetupBudget": {
+    "times": [
+      {
+        "id": 154436945071,
+        "head_sha": "a86bf19c1c2e28d4a55dc12e30665af976b7c2d7",
+        "attempt": 1,
+        "install": 1434,
+        "check": 303,
+        "time": 1815,
+        "conclusion": "cancelled"
+      },
+      {
+        "id": 154459098716,
+        "head_sha": "a86bf19c1c2e28d4a55dc12e30665af976b7c2d7",
+        "attempt": 2,
+        "install": 61,
+        "check": 1111,
+        "time": 1269,
+        "conclusion": "success"
+      }
+    ],
+    "plans": {
+      "before": {
+        "caps": {
+          "verify": [
+            30,
+            null,
+            null
+          ],
+          "mobile": [
+            30,
+            null,
+            null
+          ]
+        },
+        "p": {
+          "default": {
+            "count": 971,
+            "sha256": "8d6a0f7cbea7e3ce509faaeb90dee97757dcfb3db5400d969b4d4022727cdfe1",
+            "jobs": {
+              "chromium": 196,
+              "mobile-chrome": 209,
+              "webkit": 286,
+              "mobile-webkit": 280
+            }
+          },
+          "desktop": {
+            "count": 482,
+            "sha256": "abeea15f6fe58967175c6fd6697ce3f4744fd4026245d33c7e0f1a10d1005ca2",
+            "jobs": {
+              "chromium": 196,
+              "webkit": 286
+            }
+          },
+          "mobile": {
+            "count": 489,
+            "sha256": "4e4ba9d0b0f0834301534b8512befeb3bdf5ba975f8dc5a676177059be195e30",
+            "jobs": {
+              "mobile-chrome": 209,
+              "mobile-webkit": 280
+            }
+          },
+          "production": {
+            "count": 182,
+            "sha256": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4",
+            "jobs": {
+              "chromium": 97,
+              "mobile-chrome": 85
+            }
+          }
+        },
+        "sha256": "58caef07bc4f308c13130effe3e6d9c8c6fc7f216f5604c3f833c2b0f25997c3",
+        "specsPassed": 10,
+        "remaining": -842
+      },
+      "after": {
+        "caps": {
+          "verify": [
+            55,
+            30,
+            30
+          ],
+          "mobile": [
+            55,
+            30,
+            30
+          ]
+        },
+        "p": {
+          "default": {
+            "count": 971,
+            "sha256": "8d6a0f7cbea7e3ce509faaeb90dee97757dcfb3db5400d969b4d4022727cdfe1",
+            "jobs": {
+              "chromium": 196,
+              "mobile-chrome": 209,
+              "webkit": 286,
+              "mobile-webkit": 280
+            }
+          },
+          "desktop": {
+            "count": 482,
+            "sha256": "abeea15f6fe58967175c6fd6697ce3f4744fd4026245d33c7e0f1a10d1005ca2",
+            "jobs": {
+              "chromium": 196,
+              "webkit": 286
+            }
+          },
+          "mobile": {
+            "count": 489,
+            "sha256": "4e4ba9d0b0f0834301534b8512befeb3bdf5ba975f8dc5a676177059be195e30",
+            "jobs": {
+              "mobile-chrome": 209,
+              "mobile-webkit": 280
+            }
+          },
+          "production": {
+            "count": 182,
+            "sha256": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4",
+            "jobs": {
+              "chromium": 97,
+              "mobile-chrome": 85
+            }
+          }
+        },
+        "sha256": "0cd411930bb1311dc055d1161bf99a79d089ff51b2d3bb43485e06530caa3a81",
+        "specsPassed": 10,
+        "remaining": 658
+      }
+    },
+    "total": 2642,
+    "normalizedDigest": "27483b681b9a1240cd4584a19df20554d5803aeea8eb538daeaf38d38fbb8316"
+  }
+}
