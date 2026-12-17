@@ -55,6 +55,17 @@ function selectFixed(store: ProgramSession['store'], clue: FixedClue) {
   else state.setTool('surface-fill', 'surface');
 }
 
+function HintCounts({ entries }: { entries: readonly string[] }) {
+  const counts = new Map<string, number>();
+  for (const clue of entries) counts.set(clue, (counts.get(clue) ?? 0) + 1);
+  return <span className="inline-flex max-w-full flex-wrap justify-center gap-1" data-hint-counts="">
+    {[...counts].map(([clue, count]) =>
+      <span key={clue} className="whitespace-nowrap border border-gray-300 rounded px-1" data-hint={clue}>
+        <strong>{clue.split('').join('·')}</strong> × {count}
+      </span>)}
+  </span>;
+}
+
 function ListControl({ session, field }: Props & { field: BoardList }) {
   const { t } = useTranslation();
   const useBoard = session.store;
@@ -62,6 +73,10 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
   const saved = list?.join(', ') ?? '';
+  if (!editing && field === 'surrounding')
+    return <span data-board-list={field} className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
+      {t(spec.summary)}<HintCounts entries={list ?? []} />
+    </span>;
   if (!editing && isIllustrated(field))
     return <span data-board-list={field} className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
       {t(spec.summary)}<PieceStrip field={field} list={list ?? []} />
@@ -77,6 +92,9 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
   const spec = boardLists[field];
   const [draft, setDraft] = useState(saved);
   const [invalid, setInvalid] = useState(false);
+  const useBoard = session.store;
+  const area = useBoard(s => s.grid.rows * s.grid.cols);
+  const counts = field === 'surrounding' ? readListInput(field, draft, area) : undefined;
   return <form data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1"
     onSubmit={e => {
       e.preventDefault();
@@ -87,11 +105,13 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
       setDraft(entries.join(', '));
     }}>
     <label className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1">{t(spec.input)}
-      <input className="input-office w-48 min-w-0 max-w-full" value={draft} aria-invalid={invalid}
+      <input className="input-office w-48 min-w-0 max-w-full" placeholder={field === 'surrounding' ? t('ruleDb.listedExample') : undefined}
+        value={draft} aria-invalid={invalid}
         onKeyDown={e => e.stopPropagation()}
         onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
     </label>
     <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
+    {counts && <HintCounts entries={counts} />}
     {isIllustrated(field) && <>
       <PiecePalette field={field} label={t('ruleDb.pieceAdd')} onAdd={name => {
         setInvalid(false);
@@ -239,7 +259,8 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
+      {t(plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
+          plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
     {plan.background && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
@@ -357,7 +378,7 @@ export function ProgramTools({ session }: Props) {
   const available = useBoard(s => s.currentSchemaId === null);
   const preview = useBoard(s => s.isSolverMode || s.isSolving);
   if (!available) return null;
-  if (preview) return session.plan.list && isIllustrated(session.plan.list)
+  if (preview) return session.plan.list && (session.plan.list === 'surrounding' || isIllustrated(session.plan.list))
     ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
     : null;
   if (layer === 'problem') return <ClueTools session={session} />;
