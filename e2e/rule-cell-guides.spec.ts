@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const cases = [
   { example: 'thermometer', tool: 'Thermometer', kind: 'thermo', count: 5, start: 26, end: 27,

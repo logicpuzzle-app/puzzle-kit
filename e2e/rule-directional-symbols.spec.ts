@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
 const arrows = (page: Page, token?: string) => page.locator('.symbol-layer-problem [data-arrow-clue' +

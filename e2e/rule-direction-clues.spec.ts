@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('changing only the direction of two numbers changes the verdict and survives a save', async ({ page }, info) => {
   const { key, verify, mark, paint } = await playCellBoard(page, 'guard', 5, !!info.project.use.hasTouch, 5);

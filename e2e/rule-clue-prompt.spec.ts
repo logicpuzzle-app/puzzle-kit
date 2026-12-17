@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 for (const [lang, kind] of [['ja', 'progressive'], ['en', 'tapa']]) {
   test('selecting a cell on a 6 by 10 board after resizing (' + kind + ')', async ({ page }, info) => {

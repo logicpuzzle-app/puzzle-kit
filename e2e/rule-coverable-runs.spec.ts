@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('only a shaded run clue may be changed without affecting the answer', async ({ page }, info) => {
   const { mark, key, verify, paint } = await playCellBoard(page, 'tapaornottapa', 6, !!info.project.use.hasTouch);

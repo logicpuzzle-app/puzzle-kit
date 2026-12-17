@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('editing the total invalidates a solution without changing the marks or the numbers', async ({ page }, info) => {
   const { mark, verify, key, paint } = await playCellBoard(page, 'mine', 6, !!info.project.use.hasTouch);
