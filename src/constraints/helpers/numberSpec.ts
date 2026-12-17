@@ -1,6 +1,7 @@
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
+  letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
   limit?: 'roomSize' | 'longSide' | 'lineDigits';
@@ -15,6 +16,7 @@ export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
 export function inDomain(domain: NumberDomain, value: string) {
   if (typeof value !== 'string') return false;
   if (domain.marks.includes(value)) return true;
+  if (domain.letters) return false;
   const n = Number(value);
   return Number.isSafeInteger(n) && String(n) === value && n >= domain.min && n <= domain.max;
 }
