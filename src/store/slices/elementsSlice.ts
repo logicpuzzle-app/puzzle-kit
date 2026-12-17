@@ -110,7 +110,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
   };
+  const editingPairs = () => get().currentSchemaId === null && !!get().workspaceNumbers?.answer?.pairSymbols;
+  const removePairMarks = (cells: string[]): PuzzleAction[] => {
+    const removed = new Set(cells);
+    return Object.values(get().puzzle.answer.numbers)
+      .filter(n => removed.has(n.cellId)).map(n => createRemoveNumberAction(n.id, n));
+  };
   const conflictingClue = (id: string, value: string) => {
+    if (editingPairs() && Object.values(get().puzzle.problem.cages).some(c => c.cells.includes(id))) return true;
     const state = get();
     if (usesWhiteDigits(state.workspaceCount) &&
         neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
@@ -838,6 +845,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Cage operations
   addCage: (element) => {
+    if (editingPairs()) {
+      const state = get();
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const cells = element.cells;
+      const problem = state.puzzle.problem;
+      if (element.layer !== 'problem' || element.style !== 'solid' || element.color !== '#000000' ||
+          element.label !== undefined || cells.length !== 2 || !board?.cells.get(cells[0])?.neighbors.includes(cells[1]) ||
+          Object.values(problem.cages).some(c => c.cells.some(id => cells.includes(id))) ||
+          Object.values(problem.numbers).some(n => cells.includes(n.cellId))) return '';
+    }
     const id = generateCageId();
     const fullElement: CageElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
@@ -869,6 +886,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].cages[id];
+    if (element && editingPairs()) {
+      if (layer !== 'problem' || element.id !== id || element.layer !== layer) return;
+      // Both marks belong to the pair. Removing it also restores the
+      // underlying white cells, and undo brings back both marks together.
+      const actions = removePairMarks(element.cells);
+      actions.push(createRemoveCageAction(id, element));
+      const action = createBatchAction(actions, 'Remove pair');
+      set(current => applyActionToState(current, action));
+      state.historyManager.addAction(action);
+      return;
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -1311,6 +1339,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const previousState = get().puzzle[layer];
+    if (layer === 'problem' && editingPairs()) {
+      const actions = removePairMarks(Object.values(previousState.cages).flatMap(pair => pair.cells));
+      actions.push({ type: 'CLEAR_LAYER', layer, previousState });
+      const action = createBatchAction(actions, 'Clear pairs');
+      set(current => applyActionToState(current, action));
+      get().historyManager.addAction(action);
+      return;
+    }
     set((state) => ({
       puzzle: {
         ...state.puzzle,

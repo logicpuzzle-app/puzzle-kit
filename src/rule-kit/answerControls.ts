@@ -62,10 +62,11 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
   const letters = letterSide(plan.valueReading);
   const white = usesWhiteDigits(plan.count);
+  const poles = plan.valueReading === 'poles';
   if (plan.valueReading && cells === 'numbers') return { choices: [
     { action: 'cellValue', kind: 'number',
-      label: white ? 'ruleDb.numberedWhite' : letters ? letters === 'white' ? 'ruleDb.whiteLetters' : 'ruleDb.blackLetters' : 'ruleDb.numberedWall',
-      hint: white ? 'ruleDb.whiteDigitHint' : plan.count === 'lineLetters' ? 'ruleDb.letterRunHint' : letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
+      label: poles ? 'ruleDb.poleEntry' : white ? 'ruleDb.numberedWhite' : letters ? letters === 'white' ? 'ruleDb.whiteLetters' : 'ruleDb.blackLetters' : 'ruleDb.numberedWall',
+      hint: poles ? 'ruleDb.poleControls' : white ? 'ruleDb.whiteDigitHint' : plan.count === 'lineLetters' ? 'ruleDb.letterRunHint' : letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
   ] };
   if (plan.valueReading && cells === 'symbols') {
@@ -122,6 +123,9 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.valueReading === 'poles' && (tool === ringRoomTool || tool === perimeterTool))
+    return { label: tool === ringRoomTool ? 'ruleDb.plateTool' : 'ruleDb.rim.pole-counts',
+      type: 'placement', operator: 'dominoes-poles' };
   if (plan?.ring === 'circle-lengths' && plan.valueReading) {
     const label = tool === circleTool ? 'ruleDb.circleSites' : tool === 'tapa:panel' ? 'ruleDb.circleLengths' :
       tool === 'param:digits' ? 'ruleDb.whiteMax' : tool === perimeterTool ? 'ruleDb.rim.white-run-sums' : undefined;

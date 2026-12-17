@@ -51,6 +51,11 @@ export const valueReadings = {
     tools: ['ring-runs', 'tapa:label', 'param:dominoes'],
     background: undefined, predicates: ['connected', 'noSquare'], list: 'dominoes',
   },
+  poles: {
+    mode: 'shade,letter:+-', clue: 'region', ring: 'printed-runs', marks: 'numbers',
+    placement: 'dominoes-poles', pairSymbols: '+−', letters: 'white', outsideSymbol: 'pole-counts',
+    tools: ['tapa:region', 'tapa:out'], background: undefined, predicates: ['connected', 'noSquare'],
+  },
   'latin-in-white': { ...circles, count: 'whiteDigits' },
   'white-run-sums': {
     ...circles, count: 'distinctDigits', tools: [...circles.tools, 'tapa:out'], outsideSymbol: 'white-run-sums',
@@ -76,15 +81,22 @@ export function letterSide(reading?: ValueReading) {
   return entry && 'letters' in entry ? entry.letters : undefined;
 }
 
-export type CellAlphabet = { symbols: string; side: LetterSide; onClue: boolean };
+export function pairSymbols(reading?: ValueReading) {
+  const entry = reading && valueReadings[reading];
+  return entry && 'pairSymbols' in entry ? entry.pairSymbols : undefined;
+}
+
+export type CellAlphabet = { symbols: string; side: LetterSide; onClue: boolean; active?: ReadonlySet<number> };
 
 /** The value layer stores one-based symbol numbers, including when the
  * board displays ordinary digits. Zero means the opposite cell color. */
-export function cellAlphabet(reading: ValueReading | undefined, settings: RuleParameters): CellAlphabet | undefined {
+export function cellAlphabet(reading: ValueReading | undefined, settings: RuleParameters & { outlines?: number[][] }): CellAlphabet | undefined {
   const entry = reading && valueReadings[reading];
   if (entry && 'count' in entry && usesWhiteDigits(entry.count))
     return { symbols: whiteSymbols(settings[entry.count] ?? 0), side: 'white', onClue: true };
   const side = letterSide(reading);
+  const paired = pairSymbols(reading);
+  if (paired && side) return { symbols: paired, side, onClue: false, active: new Set(settings.outlines?.flat()) };
   if (side) return { symbols: letterSet(settings.lineLetters), side, onClue: false };
 }
 
@@ -101,21 +113,27 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
   // A written ring or a separate clue panel already defines which
   // cells stay white. Neither adds a numeric ring predicate.
   const written = clue === 'text';
-  const annotationOnly = written || clue === 'panel';
+  const info = valueReadings[key];
+  const pair = 'placement' in info;
+  const annotationOnly = written || clue === 'panel' || pair;
+  if (pair) {
+    const layouts = rules.filter(r => r.type === 'placement');
+    if (layouts.length !== 1 || layouts[0].operator !== info.placement || Object.keys(layouts[0]).length !== 2) return;
+  }
   const predicates = rules.filter(r => simple ? r.type === 'ringRuns' && Object.keys(r).length === 1 :
     r.type === 'readClue' && r.operator === clue && Object.keys(r).length === 2);
   const white = rules.filter(r => r.type === 'whiteClues');
   const boards = rules.filter(r => r.type === 'tapaBoard');
   const annotations = rules.filter(r => r.type === 'annotation');
   if (tools.length !== required.length || !required.every(t => tools.includes(t)) ||
-      rules.length !== (annotationOnly ? 2 : 4) + extras.length ||
+      rules.length !== (annotationOnly ? 2 : 4) + extras.length + Number(pair) ||
       boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== (written ? 'latin' : undefined) ||
       Object.keys(boards[0]).length !== (written ? 3 : 2) ||
       white.length !== Number(!annotationOnly) || white.some(r => Object.keys(r).length !== 1) ||
       predicates.length !== Number(!annotationOnly) ||
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
-  const info = valueReadings[key];
   return { ring, clueOperator: simple || annotationOnly ? undefined : clue, valueReading: key, region: false, background,
+    ...(pair && { outlines: true }),
     ...('symbolReading' in info && { symbolReading: info.symbolReading }),
     ...('outsideSymbol' in info && { outsideSymbol: info.outsideSymbol }),
     ...('count' in info && { count: info.count }), ...('list' in info && { list: info.list }) };

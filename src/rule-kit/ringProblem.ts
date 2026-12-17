@@ -1,6 +1,7 @@
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { digitPanel, readDigitPanel } from './digitPanel.js';
+import { plateItems, readPlates } from './plateItems.js';
 import { valueReadings } from './valueReadings.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
 import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
@@ -35,7 +36,7 @@ const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown) {
   // The worker flag concerns the numeric clue array, which is empty for
   // written clues and circle diagrams. Their rules keep marked cells white.
-  if (paint !== (isWritten(board.ring) || usesWhiteDigits(board.count) || paintClues(board))) return false;
+  if (paint !== (isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -101,6 +102,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.ring === 'printed-runs') {
+    if (clues.length) throw Error('Unexpected clue outside the plate data');
+    return readPlates(h, w, items);
+  }
   if (usesWhiteDigits(board.count)) {
     if (clues.length) throw Error('Unexpected numeric clue in circle puzzle');
     return readDigitPanel(h, w, board.count, params, items);
@@ -266,6 +271,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (ring === 'printed-runs') return { ...wire, items: plateItems(plan.sample) };
   if (usesWhiteDigits(plan.count)) return { ...wire, ...digitPanel(plan.sample, plan.count) };
   if (ring === 'paired-walls' && plan.sample.background) return { ...wire, ...wallHints(cells, plan.sample.background) };
   if (isWritten(ring) || ring === 'optional-runs') {

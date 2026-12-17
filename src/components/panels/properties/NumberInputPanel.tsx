@@ -362,7 +362,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // board supplies its own special keys, such as ? and 1+, next to the pad.
   const letters = domain?.letters;
   const params = puzzle.problem.ruleParameters;
-  const keys = !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+  const pairs = domain?.pairSymbols;
+  const keys = pairs ? [...pairs] : !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
@@ -371,11 +372,11 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     : wallDigitMax(workspaceRing);
   const digits = Array.from({ length: max }, (_, i) => i + 1);
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
-    role="group" aria-label={t(letters ? 'ruleDb.letter' : 'tool.number')}>
+    role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
-    {(letters || white) && [['?', white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+    {(letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}

@@ -207,6 +207,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       return cage.cells;
     });
     puzzle.outlines = outlineSlots(rows, groups);
+    if (plan.ring === 'printed-runs' && puzzle.outlines.some(pair =>
+      pair.length !== 2 || pair.some(slot => puzzle.cells[slot] !== null))) throw Error('Invalid plate');
   }
   if (plan?.typedEdges) puzzle.edgeClues = projectBoundaryClues(problem, edges, pairs, plan.pairMode);
   else if ([...tools].some(isBoundaryTool)) throw Error('Unsupported boundary tools');

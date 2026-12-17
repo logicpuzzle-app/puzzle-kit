@@ -1,4 +1,4 @@
-import { cellAlphabet, type CellAlphabet } from './valueReadings.js';
+import { cellAlphabet, pairSymbols, type CellAlphabet } from './valueReadings.js';
 import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
@@ -20,7 +20,7 @@ interface Projection {
   cells: CellSample['cells'];
   background?: CellSample['background'];
   lineDigits?: number;
-  settings: RuleParameters;
+  settings: RuleParameters & Pick<CellSample, 'outlines'>;
   keys: readonly string[];
   black: ReadonlySet<string>;
   limits?: readonly number[];
@@ -68,6 +68,16 @@ function readCharacters(layers: ReturnType<typeof readLayer>[], board: Projectio
   const values = layers.find(field => field.layer === 'value')?.values;
   if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing cell value data');
   const { symbols: alphabet, side, onClue } = vocabulary;
+  if (pairSymbols(board.plan?.valueReading)) {
+    // A partial solution may know the color without knowing the order of
+    // the two signs. Never infer an individual mark from missing data.
+    for (const [a, b] of board.settings.outlines ?? []) {
+      const fits = (i: number, n: number) => (values[i] === null || values[i] === n) &&
+        (shade[i] === null || shade[i] === Number(n === 0));
+      if (!(fits(a, 0) && fits(b, 0) || fits(a, 1) && fits(b, 2) || fits(a, 2) && fits(b, 1)))
+        throw new InvalidSolution('Inconsistent pair');
+    }
+  }
   return values.map((n, slot) => {
     const black = shade[slot];
     const clue = board.cells[slot];
@@ -75,7 +85,7 @@ function readCharacters(layers: ReturnType<typeof readLayer>[], board: Projectio
       if (black || n === 0 || typeof clue !== 'string' ||
           (n !== null && clue !== 'text:○' && !clue.slice(5).split(',').includes(String(n))))
         throw new InvalidSolution('Inconsistent circle digit');
-    } else if (clue !== null || board.background?.[slot]) {
+    } else if (clue !== null || board.background?.[slot] || (vocabulary.active && !vocabulary.active.has(slot))) {
       const given = readCellHint(clue, board.plan?.symbolReading)?.item.t;
       if ((n !== null && n !== (given ? letterValue(given, alphabet) : 0)) ||
           (black !== null && black !== Number(!!given))) throw new InvalidSolution('Inconsistent fixed cell');

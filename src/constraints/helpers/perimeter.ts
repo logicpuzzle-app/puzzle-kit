@@ -22,7 +22,12 @@ export function usesOutsideList(kind: unknown) {
   return isHintGroup(kind) || kind === 'white-run-sums';
 }
 
+export function poleSign(side: PerimeterSide) {
+  return side === 'top' || side === 'left' ? '+' : '−';
+}
+
 const symbols = {
+  'pole-counts': { sides: perimeterSides },
   'white-run-sums': { sides: leading },
   ...hintGroups,
   'line-comparison': { sides: ['right', 'bottom'] },
