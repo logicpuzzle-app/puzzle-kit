@@ -18,6 +18,10 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   const { rows, cols } = board.grid;
   if (layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
     .some(n => n.position === 'center' && n.cellId === cellId)) return { ...spec, marks: [], max: 0 };
+  if (spec.letters && cellId != null && (
+    Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
+    Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
+  )) return { ...spec, marks: [], max: 0 };
   if (spec.limit === 'lineDigits') {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };

@@ -1,3 +1,4 @@
+import { alphabet } from './cellLetters.js';
 import { addStep, goalMark, stepMark, stepMarks } from './stepHints.js';
 import { circleColors, type CircleReading } from './circleHints.js';
 
@@ -16,6 +17,7 @@ export interface CellHint {
 interface SymbolSet {
   tool: 'arrow' | 'circle' | 'piece' | 'letter';
   white: boolean;
+  given?: boolean;
   marks: readonly CellHint[];
   sizes?: readonly number[];
 }
@@ -46,7 +48,7 @@ export const pieces = [
 ] as const;
 
 function glyphs(tool: 'piece' | 'letter', endpoint = false): SymbolSet {
-  const chars = tool === 'piece' ? pieces.map(([char]) => char) : [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  const chars = tool === 'piece' ? pieces.map(([char]) => char) : [...alphabet];
   return {
     tool, white: tool === 'piece',
     marks: chars.map(t => ({
@@ -69,6 +71,7 @@ export function isGlyphPlacement(value: unknown): value is keyof typeof placemen
 const sets = {
   'toward-star': { tool: 'arrow', white: false, marks: stepMarks, sizes: Object.freeze([5, 6, 8]) } satisfies SymbolSet,
   ...placements,
+  'spell-paths': { ...glyphs('letter'), given: true },
   'match-letters': glyphs('letter', true),
   'circle-turns': circles('circle-turns'),
   'snake-cover': circles('snake-cover'),
@@ -77,6 +80,10 @@ const sets = {
 export type SymbolReading = keyof typeof sets;
 export function symbolSet(mode: SymbolReading): SymbolSet {
   return sets[mode];
+}
+
+export function locksCell(mode?: SymbolReading) {
+  return !mode || symbolSet(mode).white || !!symbolSet(mode).given;
 }
 
 export function readCellHint(value: unknown, mode?: SymbolReading) {

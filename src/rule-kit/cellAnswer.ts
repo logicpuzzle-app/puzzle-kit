@@ -1,3 +1,5 @@
+import { letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
+import { readCellHint, type SymbolReading } from '../constraints/helpers/cellHints';
 import { inDomain } from '../constraints/helpers/numberSpec';
 import { circleValue, wallDigits, wallValue } from '../constraints/helpers/wallColors';
 import { isBlackSurface, type Lattice } from '../constraints/helpers/lattice';
@@ -28,13 +30,34 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls, markers, maxDigit }: {
+  { whiteSites, walls, markers, maxDigit, letters, symbolReading }: {
+    letters?: LetterSide; symbolReading?: SymbolReading;
     whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number | null) {
     if (layer !== 'answer' || !board.cells.has(cellId) || values.has(cellId)) throw Error('Invalid answer cell');
     values.set(cellId, value);
+  }
+
+  if (letters) {
+    for (const entry of Object.values(answer.numbers)) {
+      if (entry.position !== 'center') throw Error('Invalid letter position');
+      set(entry, entry.value === '?' ? null : entry.value === '0' ? 0 : letterValue(entry.value));
+    }
+    // A given is part of the problem. It supplies both fields without
+    // requiring the player to enter the same letter over the clue.
+    const pairs = board.rows.flat().map((id, slot) => {
+      const mark = values.get(id);
+      if (clues[slot] !== null || whiteSites?.[slot]) {
+        if (mark !== undefined) throw Error('Answer overlaps a fixed cell');
+        const given = readCellHint(clues[slot], symbolReading)?.item.t;
+        return given ? [1, letterValue(given)] : [0, 0];
+      }
+      if (mark === undefined) return [blank, blank];
+      return [Number((mark !== 0) === (letters === 'black')), mark];
+    });
+    return { shade: pairs.map(pair => pair[0]), value: pairs.map(pair => pair[1]) };
   }
 
   if (walls) {

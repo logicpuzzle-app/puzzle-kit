@@ -1,3 +1,5 @@
+import { letterSide } from './valueReadings.js';
+import { alphabet, letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
@@ -59,6 +61,28 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   return { layer, routes, values };
 }
 
+function readLetters(layers: ReturnType<typeof readLayer>[], board: Projection, side: LetterSide) {
+  const shade = layers.find(field => field.layer === 'shade')?.values;
+  const values = layers.find(field => field.layer === 'value')?.values;
+  if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing letter data');
+  return values.map((n, slot) => {
+    const black = shade[slot];
+    const clue = board.cells[slot];
+    if (clue !== null || board.background?.[slot]) {
+      const given = readCellHint(clue, board.plan?.symbolReading)?.item.t;
+      if ((n !== null && n !== (given ? letterValue(given) : 0)) ||
+          (black !== null && black !== Number(!!given))) throw new InvalidSolution('Inconsistent fixed cell');
+      return;
+    }
+    if (n !== null && (n > alphabet.length || (black !== null && (n > 0) !== (black === Number(side === 'black')))))
+      throw new InvalidSolution('Inconsistent letter or shading');
+    if (n) return alphabet[n - 1];
+    if (black === null) return;
+    if (black === Number(side === 'black')) return '?';
+    if (black) return '0';
+  });
+}
+
 function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells'], max: number, markers: boolean) {
   const shade = layers.find(field => field.layer === 'shade')?.values;
   const values = layers.find(field => field.layer === 'value')?.values;
@@ -95,10 +119,21 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const marks = board.plan && answerInputs(board.plan).cells;
   const symbols = marks === 'symbols';
   const markers = lineMarker(board.plan?.count);
-  const walls = board.plan?.valueReading && readWalls(layers, board.cells,
+  const side = letterSide(board.plan?.valueReading);
+  const letters = side && readLetters(layers, board, side);
+  const walls = !letters && board.plan?.valueReading && readWalls(layers, board.cells,
     marks === 'numbers' ? wallDigitMax(board.plan.ring, board.lineDigits) : wallColors.length - 1, !!markers);
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
+    if (letters) {
+      if (layer === 'value') for (const [i, value] of letters.entries()) {
+        if (!value) continue;
+        const id = generateId('n');
+        answer.numbers[id] = { id, cellId: board.keys[i], position: 'center', value,
+          size: 'large', color: side === 'black' ? '#ffffff' : '#1155aa', layer: 'answer' };
+      }
+      continue;
+    }
     if (walls && layer === 'value') continue;
     for (const [i, n] of values.entries()) {
       if (!n) continue;

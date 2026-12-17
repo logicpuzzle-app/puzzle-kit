@@ -359,13 +359,25 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
 
   // The two layouts share selection resolution, editing and history. A rule
   // board supplies its own special keys, such as ? and 1+, next to the pad.
+  const letters = domain?.letters;
+  const keys = letters ? Array.from(new Set(puzzle.problem.ruleParameters?.list?.join(''))).sort() : [];
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const max = wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
   const digits = Array.from({ length: max }, (_, i) => i + 1);
-  if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex" role="group" aria-label={t('tool.number')}>
-    {(wall ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
+  if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
+    role="group" aria-label={t(letters ? 'ruleDb.letter' : 'tool.number')}>
+    {keys.map(value =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
+        disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
+    {letters && [['?', 'ruleDb.unknownLetter'], ['0', letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
+        title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
+        onClick={() => updateNumberValue(value)}>
+        {value === '?' ? '?' : letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
+      </button>)}
+    {!letters && (wall ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
     {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>

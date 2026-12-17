@@ -1,0 +1,3776 @@
+{
+  "issue": 403,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "2d24712a115568056fd64d8319b1cafd15304cb8",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-scrabble",
+    "sha256": "e360d4a0d06bfb04d737ac2d8252627792d45e3e6303c5fb4e674ee67bee328e"
+  },
+  "after": {
+    "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-scrabble",
+    "sha256": "097e911101034b27b9b6bb444de9091a495c55007dff43edded3d073f86b4d2a"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "letterLists": {
+    "count": 9400,
+    "native": 57800,
+    "summary": [
+      {
+        "id": "tapa-word",
+        "key": "word",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 38,
+        "saved": 100,
+        "numbers": 96,
+        "words": 263,
+        "duplicates": 0,
+        "gray": 0,
+        "unnumbered": 0,
+        "given": 528,
+        "noNumbers": 62,
+        "shaded": 921,
+        "letters": 921,
+        "shared": 26,
+        "playSaved": 300,
+        "replaced": 100,
+        "undecided": 100,
+        "erased": 100,
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-scrabble",
+        "key": "scrabble",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "numbers": 299,
+        "words": 317,
+        "duplicates": 44,
+        "gray": 0,
+        "unnumbered": 0,
+        "given": 0,
+        "noNumbers": 0,
+        "shaded": 934,
+        "letters": 934,
+        "straight": 317,
+        "shared": 217,
+        "playSaved": 300,
+        "replaced": 100,
+        "undecided": 100,
+        "erased": 100,
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-full",
+        "key": "full",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "numbers": 284,
+        "words": 260,
+        "duplicates": 0,
+        "gray": 386,
+        "unnumbered": 102,
+        "given": 0,
+        "noNumbers": 0,
+        "shaded": 1199,
+        "letters": 841,
+        "straight": 260,
+        "shared": 79,
+        "black": 0,
+        "playSaved": 300,
+        "replaced": 100,
+        "undecided": 100,
+        "erased": 100,
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "f23ac023bf7b3e31d25a7fd55cfee1093b68fc4ad9b66a95ce2c86fcb6abc069",
+        "sha256": "e360d4a0d06bfb04d737ac2d8252627792d45e3e6303c5fb4e674ee67bee328e"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "e250f4b203f73c4aa1035309e89619b6dc3fc58dd109b2b6b862f1b659b84014",
+        "sha256": "49131b8da375fcd12c854131bb8d47374324544e511fba959b259f7f424d3681"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "03a916b68f4148980f33b7b421135c49fe17a002143752a422311ba04e229d59",
+        "sha256": "5158e237f98e5e0f0cf590ad95710d0942d02b08ddce3ffc93f461bdd382d567"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "babd6c53ef9dff9dec13c4cea2fe6f179fb324be7be56c027a79f08e679964d8",
+        "sha256": "097e911101034b27b9b6bb444de9091a495c55007dff43edded3d073f86b4d2a",
+        "labels": 2,
+        "entries": [
+          "NEST",
+          "NEST",
+          "SUN"
+        ],
+        "given": [],
+        "problem": "ee8e2f6fed2a493be69abf4de1c98ba0585419fc291a35b479373874ddb0fb09",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "c60df4527ce566d878a5e49c01b915ee13d602a6909ae8e0d54cf5f4bafa4cf5"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble-13",
+        "num": 13,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "1633f812bcf4fa7b53a1751f2b2504125f09b69fd3ca4e7622053173be8fb8d4",
+        "sha256": "223861eafd85e7d4b28d71e38210bfaff2c7516b9a60994ddfe8aff722f7814c",
+        "labels": 5,
+        "entries": [
+          "EMU",
+          "LEAF",
+          "RUBY"
+        ],
+        "given": [],
+        "problem": "737a986f28a2dbddd7790cbdb24803be40cb7d1cac7ca42ff3921c20f422e96c",
+        "solution": [
+          [
+            "L",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "F",
+            "black"
+          ],
+          [
+            "M",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "B",
+            "black"
+          ],
+          [
+            "Y",
+            "black"
+          ]
+        ],
+        "solved": "1d510c003ec19b2bc88d90dbda37aac4f6756f17cf8770a9e6f32f49d6175c58"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble-23",
+        "num": 23,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "64797c8cb435e46a9beb6a4d2c0cc019d6dfd7c91f347d82b34d7bc58b2c74cc",
+        "sha256": "a27ae5c2e339e6ede2858fac8c389c854e4cd049f502e0fc7844f77d8fe17f4d",
+        "labels": 6,
+        "entries": [
+          "ART",
+          "SALT",
+          "SEAL"
+        ],
+        "given": [],
+        "problem": "071603e7940bd52c14d81adbcf05de129a124cbcb66deb4c78465195dad3f363",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "846c25e60774e2f0a3572bd11e147d69205bc4fc880a2f2e7540b6ea188899c8"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "ba8db6d0b78f53a2af0e5325482f5f8e171d50526b3b0557d93d9358fd839a4d",
+        "sha256": "621731c558f1682576c095050080af2addb56ecc87fc7362bbccd99fea1ef1ae",
+        "labels": 3,
+        "entries": [
+          "NEST",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "N",
+          "T"
+        ],
+        "problem": "9e4dbf6791d66d8671076ea02de52ea6d1fc756bebfc2050cefdec7653dde471",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ]
+        ],
+        "solved": "b41ad724a41d07709a0a057d28ee1d16e270220b81a3ec59d5ac9ba904e9f9e5"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "b287d3c977c3daad43c94be1bd325df0ff3863f9716febf82ca413ca0a7bb6dc",
+        "sha256": "963b11f513ffecd806881d43d25d4c810f16c08ca58f18c677b2d40d0a412703",
+        "labels": 2,
+        "entries": [
+          "EAST",
+          "EMU",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "E",
+          "E",
+          "M",
+          "N",
+          "R",
+          "S"
+        ],
+        "problem": "4140f122cd9b371daba5da5f7f84a13ea45f70c3760129738688d1c6830d9052",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "b646c96d5c35c8c12158d3b24282f36c2be49add5a57cce018de258be0142077"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word-59",
+        "num": 59,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "b15d6bb535455dd84284ed65afd98369d4684e42e0902e9c13a5909d20892068",
+        "sha256": "1709c4205463fdff44d323f875e6e0a34dbfe2584082ddb243972f0d9d714fb3",
+        "labels": 0,
+        "entries": [
+          "CROW",
+          "FOX",
+          "OWL"
+        ],
+        "given": [
+          "C",
+          "F",
+          "L",
+          "O",
+          "O",
+          "O",
+          "R",
+          "X"
+        ],
+        "problem": "39642bad53e802585f0527cfdbfe3c873297e3145a5591ecac4b263f71b23350",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "W",
+            "black"
+          ]
+        ],
+        "solved": "e805ddb8d3b9a897d3cce8fd878ecc97d3016c13cc67df496ed33c671537da40"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "2164a794ab4d45ffb7c7f87e7287cd726fc4506fb936dab97a68982be20481ed",
+        "sha256": "70e448cbef333bd814689558907aa8179149ade83e8b8aab9471c6c4ec37e3b1",
+        "labels": 3,
+        "entries": [
+          "FIG",
+          "GOAT"
+        ],
+        "given": [],
+        "problem": "b95e651527afec1efdc3910ce230b70a10e7be8eb00cc7161b3fbb3b80aeb1b5",
+        "solution": [
+          [
+            "F",
+            "white"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "61149e3f9ad710a2e8bbb4993213f3f5932a5f9963d52bfb43465fb968984ca6"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-15",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "f61ad0d3687d06a21026bf91c9e60ae0926e87ee24c8a8fac6e68f692b4c5b52",
+        "sha256": "78c361e6872995caac93b11cc28b2fb35981db88d71a1a6bf10ecd862fe0a422",
+        "labels": 1,
+        "entries": [
+          "DRUM",
+          "TOAD"
+        ],
+        "given": [],
+        "problem": "f52d4ea5c8cc0c313514fd96bdf396d6abcd830e96b60c125fa062ac1e722f7e",
+        "solution": [
+          [
+            "T",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ]
+        ],
+        "solved": "2dc277ac684175fc5e0a6acedf7065ad01f65f09d54148a8952b6fedef9493d8"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-26",
+        "num": 26,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "c6dc920f3fcc719ed32677c8de68cbbe7678a4041dc0c01a2d5445301d32da22",
+        "sha256": "e473c8dafad658051f624a7644b925e526ea9a0515b1e2030d6fdd8dde8380f8",
+        "labels": 3,
+        "entries": [
+          "EAST",
+          "JAY",
+          "RAT"
+        ],
+        "given": [],
+        "problem": "b58af68c2ed6124584c6233ea304f3391fa348253a38cf3c33890277d6f71788",
+        "solution": [
+          [
+            "J",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "Y",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "S",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "a42308cd368cf06a950e4d27160a6df396813e5bc3ac2722be08a0308823c9d9"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-60",
+        "num": 60,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "fc6aab03bc8ca45758bf0c0ae69f958ce0536b0c603aa2cc2869e8d0fc4afa1c",
+        "sha256": "7b974fad797d63190a7b0d39f85d7fead445f14f4ec80cb6746c176b648b5cb7",
+        "labels": 2,
+        "entries": [
+          "DEER",
+          "PINE",
+          "PLUM"
+        ],
+        "given": [],
+        "problem": "b100de9536af7e46b4f0ebc8dffb1ebf5c4792b91c5f67795c6d93771e5d024c",
+        "solution": [
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "L",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "N",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ]
+        ],
+        "solved": "95436c2414a661065604fb709864aa054ccd13e9f48ebf09c3dfba8b95b7bac2"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "b15a71ba6e87cc91193ecb63e9ca42b60439a1be039e110de6dd87df47f405cb",
+        "sha256": "b783302a9a766a9a2be91d97ccb470804b51854eee24e4839cddef9a1f5390a2",
+        "labels": 2,
+        "entries": [
+          "NEST",
+          "NEST",
+          "SUN"
+        ],
+        "given": [],
+        "problem": "b7bb45972608f40be2c12e54c623a330fb7c1750496fb13e0318fbbe0cc7e0cc",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "96acfe46936ca5e66839d70618dc6117752283b9bf7e069097152f9ed5f1d5b8"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble-13",
+        "num": 13,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "41cfe8c282abf5ff822bf0d4e9459f1a423696ce60e39be5ba3f7aa47b6e83ef",
+        "sha256": "c259e67f36cd2a04276285194b294a38b690814a55cf47ce4b8f8ab836f863d7",
+        "labels": 5,
+        "entries": [
+          "EMU",
+          "LEAF",
+          "RUBY"
+        ],
+        "given": [],
+        "problem": "4361be5d9492c4040bb16513085c7d65c2e45bc582e9d35081852dbb4cdfa3da",
+        "solution": [
+          [
+            "L",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "F",
+            "black"
+          ],
+          [
+            "M",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "B",
+            "black"
+          ],
+          [
+            "Y",
+            "black"
+          ]
+        ],
+        "solved": "36e6b0fc591ff4f833344ce2b6b115217ec331184aa4b87f80e8df2c57cda1a8"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble-23",
+        "num": 23,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "5e12e748955a25574d59062bffcf0da46e2af20caee06fb2f7bcfc39d55ea44e",
+        "sha256": "c913efcbc6ff931d32ff5ae161dacb4a98e8f35f210c2d888b3304c462b55158",
+        "labels": 6,
+        "entries": [
+          "ART",
+          "SALT",
+          "SEAL"
+        ],
+        "given": [],
+        "problem": "6da3c012ff8afb767343fd0520d7f142799f434a45178c21de9b8afa516fca92",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "6246249fa8f4a5204b0eb932f711b4420b065f00d47475fc314d5d13f900c711"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "b2f28eb3ce8ef3abdb4b1cfeece0fb7d0082b264ef9ff5637cd954d277e9285e",
+        "sha256": "ffb33df2d00893241fd80c99d54cc847ad7fc0594a733a9b7893eb8a9f51f237",
+        "labels": 3,
+        "entries": [
+          "NEST",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "N",
+          "T"
+        ],
+        "problem": "54d6e90253bd9b8be0629bc5f6db8768785ca9922b2ba6eaf7fd3e2a5f217124",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ]
+        ],
+        "solved": "1c298a4317dbf5e53e481552dcb4425dc301eb27ece12ce1818b6175bb72177a"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "dfc8bf392c75564f0bfefa82090924b86db9351b22dd1b876c42ae4b5ad004e6",
+        "sha256": "491809640f71428b7f8aeec6599ffc690294838b513ee0831e27e161d5b2a35a",
+        "labels": 2,
+        "entries": [
+          "EAST",
+          "EMU",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "E",
+          "E",
+          "M",
+          "N",
+          "R",
+          "S"
+        ],
+        "problem": "4a5c7d4b19eb460c53ece775a434536e8f4880fc18f34b2e9a5fed4f235cd6d7",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "93741241be9bd472ce65659e5884cb500197d2b36e520f9ccc3fc7ac2b05a402"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word-59",
+        "num": 59,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "4c64112bab9336f928f58b76da7d2b0a20578a392445d052ce4d035ffe9c595a",
+        "sha256": "d9f72a34b57a0c77564202421e94ebcd507ac43dc01794a0a472fc4ea1a783a0",
+        "labels": 0,
+        "entries": [
+          "CROW",
+          "FOX",
+          "OWL"
+        ],
+        "given": [
+          "C",
+          "F",
+          "L",
+          "O",
+          "O",
+          "O",
+          "R",
+          "X"
+        ],
+        "problem": "00ce3d20926142c0afd420655adcee6cb43077480871c12b4275f893cc7408b0",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "W",
+            "black"
+          ]
+        ],
+        "solved": "6f5edc0a09f81fc51afb0cf96433155250006a1d27f61b8d0c6f991a4061fad4"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "722ae76b28d6bbb4a66d5438c728f26af6922c1ab8e259011bdf224d8b0a01f5",
+        "sha256": "286cae2750731c07bf5216edbd4ac655d22e03556cb3e4415bb1bf105d141ba1",
+        "labels": 3,
+        "entries": [
+          "FIG",
+          "GOAT"
+        ],
+        "given": [],
+        "problem": "52167bb4b0c24764d4cd5fd6c659fc3a3efaa832fc2819930cc38dc1c4b71d9b",
+        "solution": [
+          [
+            "F",
+            "white"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "37dc1336cc618dc5c7db8ab5921ba684e9dd5cbd42eb6a3ed2cfbf3bf6e8de24"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-15",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "5c23d0e85bafff09185420877ad71b565c269b2cf3f1f1abd901f19a56da9ec8",
+        "sha256": "87eaf470ffd2f59d46f7f8983df4577df3be5ae41bc8a7c241eefa4afa1a64bd",
+        "labels": 1,
+        "entries": [
+          "DRUM",
+          "TOAD"
+        ],
+        "given": [],
+        "problem": "cd7e75f4b6624b809b45f10f7f238c300448ad189a6b0a378d88a235ffa1ff65",
+        "solution": [
+          [
+            "T",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ]
+        ],
+        "solved": "ee3cf3a79ed977f8e2d6fb90e57c55bad2739320d1104bfd6a3f8f52334955c9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-26",
+        "num": 26,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "712b64d11a8551e75bdc54432e65cf6838f88a704af981dee6d5ee4e5908d1de",
+        "sha256": "33cf4c17eb4dfd027310422343db283a0688729fc4162a8fa8cd40b0728da716",
+        "labels": 3,
+        "entries": [
+          "EAST",
+          "JAY",
+          "RAT"
+        ],
+        "given": [],
+        "problem": "d98900899ef166a4a56c237495c371fa6b7e7db5f7520ae8e692cd75086e5b28",
+        "solution": [
+          [
+            "J",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "Y",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "S",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "cdcaf960715c2eab5675109659ae050b32d6be12a8313cafed97289ea76f7196"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-60",
+        "num": 60,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "ac1a980133451b943cb8a2ae60bb7a40df8b2073f2740d881aee0b8077ea098e",
+        "sha256": "edc08640b933fa731339cc1441b9457efc658b87552fcc01192ac4f1219e2f29",
+        "labels": 2,
+        "entries": [
+          "DEER",
+          "PINE",
+          "PLUM"
+        ],
+        "given": [],
+        "problem": "99fc06205516e3f6448737566150717f9b35d1dd2a04119fd638de7f2fb0c445",
+        "solution": [
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "L",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "N",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ]
+        ],
+        "solved": "1449444daede67b1d4a8eaa64ffaa1d54b5af4b2b6970b8f111685dd31be5c03"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "1a77b9b56296b8dd4c5b157640c3f209cbabe90a775dd0c3aed2ba40822b68ea",
+        "sha256": "503298cd85213c0abab0b3b44ce4dc738d36348e492f5f14a040f00751796596"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "106c7862c85ab98a458b070ad4f02b3c4a96f481c28cc0eb9435759667aa022a",
+        "sha256": "f7efccfbaae383eef1219d2a5f942a9308bdd15a06bcb2208144373a5c3ba410"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "80f5e68a1d2cc5df47dfe2731519856b98d006dc87756da074a43303d73e7f59",
+        "sha256": "c3a38a7c00efdad92e7ad42324a53881d6e1ae5a89aea90369bb5d7a9747effc"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "7d5e4b8656d77c5254b62c255b63bac78b43d75d196d301eece3570fb8379a6e",
+        "sha256": "f1ab823c9aa82e8e518c91620b35abd2720e1d51f272afa337a5cbccf6b5703d",
+        "labels": 2,
+        "entries": [
+          "NEST",
+          "NEST",
+          "SUN"
+        ],
+        "given": [],
+        "problem": "4a62d71eeb96e8332d9a06ecfdfd716f80112ac064d9d0dfc9538dedd130b9c4",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "54b0de6f26da8eb00fc1d39b4cd7e63f720d1bb2562adb4ba5435426dc2098f6"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble-13",
+        "num": 13,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "c8a9fa013b880184d17af8ff5c24ae011099931d926af34c7747f6a7be1b0c19",
+        "sha256": "b4d83c4395c318cfe02f72d471541bbac9adeeef01585028247d782e29428bc3",
+        "labels": 5,
+        "entries": [
+          "EMU",
+          "LEAF",
+          "RUBY"
+        ],
+        "given": [],
+        "problem": "1bd50bcdb8bd2a161f46c0642d69f0a6333c08215f0fefd34918c837b382b537",
+        "solution": [
+          [
+            "L",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "F",
+            "black"
+          ],
+          [
+            "M",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "B",
+            "black"
+          ],
+          [
+            "Y",
+            "black"
+          ]
+        ],
+        "solved": "76e3c1289f16d692218a2477235cd61029c2fc35a74d915032efd97f48ceaa67"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "scrabble-23",
+        "num": 23,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "2709cf061a66eb3d4d812ce750eb60de48b531c07843e0d8f0aebc5eeb6cf54c",
+        "sha256": "d1a8e949ab6b8989e4bce7b1d8b0509e56e1ebca29ff72f223fa94225f36ef5d",
+        "labels": 6,
+        "entries": [
+          "ART",
+          "SALT",
+          "SEAL"
+        ],
+        "given": [],
+        "problem": "6410bc22d81d4c4d4b33ac5637142fffd66e483a6ab0f706669b56c26954635c",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "492eba182c3f3cf7adc1d5572cacdd571236af97c0e89aacfa10467bac851c5b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "97ea3557b91c115901599c8e64e4f5ba89568b47b5643f9d7e078702949cfd92",
+        "sha256": "7b048af8168531466ecffded97d4b1b29b85cbebdd650222562393e7ce0faa04",
+        "labels": 3,
+        "entries": [
+          "NEST",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "N",
+          "T"
+        ],
+        "problem": "d46642785d42f49a0fa0ba18518f5b0052375b3a2333336c6880d63072969779",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ]
+        ],
+        "solved": "e7de0330a137443673fb140aab7b6af4df584deaea9814af4999d56c8af7b2cb"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "5d29ced9d3622830f66d7287059424abd6e0a0cde9430f46385db606dbe87c42",
+        "sha256": "1b0ae904a1c8320f5e783cfec0adb9d015e329a2881fc5a4866fbc53692af4cf",
+        "labels": 2,
+        "entries": [
+          "EAST",
+          "EMU",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "E",
+          "E",
+          "M",
+          "N",
+          "R",
+          "S"
+        ],
+        "problem": "1cf2e4c861c51c64cb1d98afcab1ced6875dcd7f79944f89fc3b8ab362163153",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "5de6a7384f761fd699edf1af551390a3ea5961defc3e2fc03fa737a6acf68ed9"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "word-59",
+        "num": 59,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "741cc78c59cec756074e517ac56e64784eaede12f3f50b2531d33a7e3b43551a",
+        "sha256": "e7dae72c02bc14632776f23ea4779f3ed6598c279b126a9aaa1883ce7a3c2812",
+        "labels": 0,
+        "entries": [
+          "CROW",
+          "FOX",
+          "OWL"
+        ],
+        "given": [
+          "C",
+          "F",
+          "L",
+          "O",
+          "O",
+          "O",
+          "R",
+          "X"
+        ],
+        "problem": "c78dbcbf342618d01cdfda7d62f1283109919943b1394e8b3f2c8afcda2d87d5",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "W",
+            "black"
+          ]
+        ],
+        "solved": "74e21611b466c8047afcb31498b7bcd26aceee0b80e764650ad4ee31659e75a4"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "9ae6c4dfeb249553cf1ebe4f05efbf3f37534b9809c03baafb3342a6d36436db",
+        "sha256": "3c3b1fc39e6f29a46979f2dc91c7fa3610de1f744ed9a57f55c449d85e3a7dfb",
+        "labels": 3,
+        "entries": [
+          "FIG",
+          "GOAT"
+        ],
+        "given": [],
+        "problem": "167fc59ad2d82d4d014039975b8b60fd244438f5667415ec01a0e6f28e707916",
+        "solution": [
+          [
+            "F",
+            "white"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "74a5e0b072872328c1a31ad65924a35044e79172c378f15157554a3b6420b6eb"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-15",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "dabd5d991b68484c8cb49a64e1514b0bfd60f88f3d22d9f42648c96b370b4a70",
+        "sha256": "f143c20c3911ea30c68aa555c87432a009d780db347b932d8affc9ef3d09d10f",
+        "labels": 1,
+        "entries": [
+          "DRUM",
+          "TOAD"
+        ],
+        "given": [],
+        "problem": "a394ae64d7ddb66efede1ae7daa667311df4c56d76dceffff4a822bb0ccca379",
+        "solution": [
+          [
+            "T",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ]
+        ],
+        "solved": "fd93c0244cc52565464701ad35bd52ffc4277138a50da8f7db6cde6b45b2ff53"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-26",
+        "num": 26,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "df4fa4aee29cff64e1c3abbe5c00458d5f03628d27f246beb953fe2720382254",
+        "sha256": "96dcd5c11482d18d601f1c1ebb4ff62d0410cec062756169258accfa1a7dd3c4",
+        "labels": 3,
+        "entries": [
+          "EAST",
+          "JAY",
+          "RAT"
+        ],
+        "given": [],
+        "problem": "b89305cbfe77415bd8706f5008697c489808726bd529151ff26d00fef324af3d",
+        "solution": [
+          [
+            "J",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "Y",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "S",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "960915cdcded8f448f9d4dc87d855ea5bcd01f57ee60a3b64c1c661774ae935b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "full-60",
+        "num": 60,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "f26d7412ec514322374a30e9ad0971c09b4bc91f8b40f158a5c4213355a48f77",
+        "sha256": "a25ff84ccf5b75722ab7668c762cb8f3b0ec006cfa140ee0dca0fdcbefba69da",
+        "labels": 2,
+        "entries": [
+          "DEER",
+          "PINE",
+          "PLUM"
+        ],
+        "given": [],
+        "problem": "c840e3522768d21a291b1a084448b0fa53e5e7aa7647c3d1d164addc08bfc943",
+        "solution": [
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "L",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "N",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ]
+        ],
+        "solved": "5910e1bb1bed38daf1fd4a8e508e6038b9209108149b0aaa4d8dd0d16f3d7969"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "c92833eae090017c2ccfbdf45608131849d8b32cb30cdd02b168978e4fed7fc4",
+        "sha256": "0fee4c0789452fd02ca356a8ff702928fae5268660bee96fa9f4f22c90377b9b",
+        "labels": 2,
+        "entries": [
+          "NEST",
+          "NEST",
+          "SUN"
+        ],
+        "given": [],
+        "problem": "ac8021cca256a514bbb71546b0a54b5ac69cfa6c1b2b813cdaaff8177fccdc65",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "N",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "1219938e2df7c857d700da87b15342bf47b70b1bd755a6d9091c1c9cb65e6e5f"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble-13",
+        "num": 13,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "d46ffbe9cbf6db50af0089effe24816ea4c0e9d6e551718c3a75329a5b093a2d",
+        "sha256": "fc804f62fe7ad7b2e36e78374335839036258b5362c5ab3ceb92936f39772d92",
+        "labels": 5,
+        "entries": [
+          "EMU",
+          "LEAF",
+          "RUBY"
+        ],
+        "given": [],
+        "problem": "704bafc24f2de84409ddc33b8b1ac068989846788f14ade3aa44f10163758a65",
+        "solution": [
+          [
+            "L",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "F",
+            "black"
+          ],
+          [
+            "M",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "B",
+            "black"
+          ],
+          [
+            "Y",
+            "black"
+          ]
+        ],
+        "solved": "4102567967e5cd40524b2d8d915db264acd8c259a5f0c0e04d3be4b7510a9c14"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "scrabble-23",
+        "num": 23,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "1227ec732d6e20129ec666d35adf892a18e67ab02275c1400d39aa1ae4c46927",
+        "sha256": "0258c5f725d6de8094d8bd08bbdb0e645e89d416e9cc903d98a5ffac1acd9f6b",
+        "labels": 6,
+        "entries": [
+          "ART",
+          "SALT",
+          "SEAL"
+        ],
+        "given": [],
+        "problem": "dcf4f9dcbcc1bee9b62ebbcefb55f9acd165731f3504b8852540b86281c6393d",
+        "solution": [
+          [
+            "S",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "L",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "6b7b08bd7db9bff392bc4fff0fc60e03070e9b080ed05a9029141cd195eb3f64"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "2e9bba05e7357c1955d3246123b655251c865435385fdcd535fa88fc320028e4",
+        "sha256": "0a1b165204eb68d6d926e2b9379a3763621ad7f1c4c916de55256bd8f92e91c7",
+        "labels": 3,
+        "entries": [
+          "NEST",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "N",
+          "T"
+        ],
+        "problem": "85c04a04689cc2f6515267836b51fee27ed8a2789f350881d75407ad905e7093",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "R",
+            "black"
+          ],
+          [
+            "S",
+            "black"
+          ],
+          [
+            "E",
+            "black"
+          ]
+        ],
+        "solved": "96560616cb07233bf2c1cc076c6a5fbda883f213d44ca8229ced781ef5dedb8e"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "ecf499967f0df7b943eec5730e9456a9234086c633d3502f9c6f4537ca898c10",
+        "sha256": "d864dbef3f66d79f6188355ae909b0631628aa76d3a3f7e1e2ee1eb3e48e0707",
+        "labels": 2,
+        "entries": [
+          "EAST",
+          "EMU",
+          "WREN"
+        ],
+        "given": [
+          "E",
+          "E",
+          "E",
+          "M",
+          "N",
+          "R",
+          "S"
+        ],
+        "problem": "6338b1873e3df3d766d2bc941651a176e0fe03dbbcd6c869e07072c8ace03251",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "U",
+            "black"
+          ],
+          [
+            "A",
+            "black"
+          ],
+          [
+            "T",
+            "black"
+          ]
+        ],
+        "solved": "c0eebf2b172a4b04c60be509634fc6520fe4e2934202e77fe588e0615ec43191"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "word-59",
+        "num": 59,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "19b2c8a34de72cfcc517240dfee8a9302a80af34081f889ffedc5edd1a84c58f",
+        "sha256": "7f64405ed7f6974c20fa7aa39ac565fac3759d8a52083103aeff6ee0c251de1c",
+        "labels": 0,
+        "entries": [
+          "CROW",
+          "FOX",
+          "OWL"
+        ],
+        "given": [
+          "C",
+          "F",
+          "L",
+          "O",
+          "O",
+          "O",
+          "R",
+          "X"
+        ],
+        "problem": "0776affe2f14653221df87b7a3e4763466fcde15bedf10c6b2e9156c3ff9f32b",
+        "solution": [
+          [
+            "W",
+            "black"
+          ],
+          [
+            "W",
+            "black"
+          ]
+        ],
+        "solved": "4d1be1aae81111b4569d1f54860264aa5b82c18c8843718ab05ff6a8a8049d46"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "ed84ada35d193e7e004ae27e2d1b25ff2c2f5b61fe91ec1fe427bb69921b292c",
+        "sha256": "2f0deac387e90ae38939255749ed89a6a054d5f048ddc7bc6a6a357890cf7a1c",
+        "labels": 3,
+        "entries": [
+          "FIG",
+          "GOAT"
+        ],
+        "given": [],
+        "problem": "809de3730094137cc579ce312133897a217c1c3fb1993b334e5be7e34554a478",
+        "solution": [
+          [
+            "F",
+            "white"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "G",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "d83b4b3deb436cc56c4df7951f2d9d9fc5f1db096392c05f90d61d5ef6ab0f6c"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-15",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "0115ba8ec353a654df79db05ef2a30f232d589977a682caf11ffe204921fd04d",
+        "sha256": "b18af67899e761095f79ada3b34b4cec33abecb9f55b9644ec097b9293c9c987",
+        "labels": 1,
+        "entries": [
+          "DRUM",
+          "TOAD"
+        ],
+        "given": [],
+        "problem": "f334a3beb533d9c690318040aeee7d84cb1e8d044c903dfaa7ce7cdcea2948b2",
+        "solution": [
+          [
+            "T",
+            "white"
+          ],
+          [
+            "O",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ]
+        ],
+        "solved": "637d8c517cbf09c7f64bac0d28f42807f36f60d8025995bfa32368a876d9e971"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-26",
+        "num": 26,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "670d6d8b26b45dd682f86b0724fdf52b520a787d836fc854c1267767015ce451",
+        "sha256": "136d01173d07408872bae88a34a241373e233b969ba63d3218b4cd029ff204dd",
+        "labels": 3,
+        "entries": [
+          "EAST",
+          "JAY",
+          "RAT"
+        ],
+        "given": [],
+        "problem": "e8869770bf825f0ef056439954ebf1b1f8f9bca429d290113c4643f9b0b02a7e",
+        "solution": [
+          [
+            "J",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "Y",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "A",
+            "white"
+          ],
+          [
+            "S",
+            "white"
+          ],
+          [
+            "T",
+            "white"
+          ]
+        ],
+        "solved": "e769b5d563d5fc9f294c5bb24c5b30ccbf579e4abf8d595fc8e1f6f1ac9a93b9"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "full-60",
+        "num": 60,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "entries",
+          "givens",
+          "solved"
+        ],
+        "selection": "78e6512a7a96e84cc251e908a2723e84a21f206d234bf59b1b6f62cc19f9ff7f",
+        "sha256": "18478b0a486430d3cda41f142455b1bb45dc50bf86eaf6bd46cea0a724878e2c",
+        "labels": 2,
+        "entries": [
+          "DEER",
+          "PINE",
+          "PLUM"
+        ],
+        "given": [],
+        "problem": "4a08f7266b0e1c627210fd1052aa01707ccb2a74579aa84fcabe7221518e05f6",
+        "solution": [
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "P",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "L",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "I",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "U",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "N",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "M",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ],
+          [
+            "D",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "E",
+            "white"
+          ],
+          [
+            "R",
+            "white"
+          ],
+          [
+            "0",
+            "black"
+          ]
+        ],
+        "solved": "831b37995ab00b16bbfdaca2475ff2f682ed274d2fe2cd50d4c90bb3537872ea"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "Tapa Scrabble の専用画面",
+      "sha256": "503298cd85213c0abab0b3b44ce4dc738d36348e492f5f14a040f00751796596",
+      "commit": "2d24712a115568056fd64d8319b1cafd15304cb8",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "NEST が２回ある単語の一覧",
+      "sha256": "f1ab823c9aa82e8e518c91620b35abd2720e1d51f272afa337a5cbccf6b5703d",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "cross.png",
+      "title": "縦と横にある NEST",
+      "sha256": "54b0de6f26da8eb00fc1d39b4cd7e63f720d1bb2562adb4ba5435426dc2098f6",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "given.png",
+      "title": "Word Tapa の指定された３文字",
+      "sha256": "7b048af8168531466ecffded97d4b1b29b85cbebdd650222562393e7ce0faa04",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "paths.png",
+      "title": "数字のない Word Tapa の例題59",
+      "sha256": "6f5edc0a09f81fc51afb0cf96433155250006a1d27f61b8d0c6f991a4061fad4",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "white.png",
+      "title": "Full Tapa の例題15で灰色の３マスを残した解答",
+      "sha256": "fd93c0244cc52565464701ad35bd52ffc4277138a50da8f7db6cde6b45b2ff53",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "edit.png",
+      "title": "英語版の単語の編集欄",
+      "sha256": "99fc06205516e3f6448737566150717f9b35d1dd2a04119fd638de7f2fb0c445",
+      "commit": "258aba709a719b70208bfe2c541ddd540f28a6a2",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

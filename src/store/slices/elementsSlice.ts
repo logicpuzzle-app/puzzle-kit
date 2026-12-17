@@ -1,5 +1,5 @@
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
-import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
+import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
 import { validList } from '../../constraints/helpers/boardLists';
 import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
@@ -132,7 +132,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const fixedSurface = (!background || fixesWhiteCell(background)) &&
         Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
       const reading = get().workspaceSymbolReading;
-      return fixedSurface || ((!reading || symbolSet(reading).white) &&
+      return fixedSurface || (locksCell(reading) &&
         Object.values(puzzle.problem.symbols).some(s => atCell(s, id)));
     }
     return !!givenShading(currentSchemaId) &&
@@ -700,7 +700,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
-    const reading = get().currentSchemaId === null && get().workspaceSymbolReading;
+    const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
     const clue = reading && element.layer === 'problem' ? placedCellHint(element, reading) : undefined;
     if (reading && element.layer === 'problem') {
       if (element.pointType !== 'cell' || !clue || !resolveBoardPoint(element.cellId, 'cell', get())) return '';
@@ -717,7 +717,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();
       placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }),
-        !reading || symbolSet(reading).white, clue === goalMark ? 'target' : undefined);
+        locksCell(reading), clue === goalMark ? 'target' : undefined);
       return id;
     }
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,

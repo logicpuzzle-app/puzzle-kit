@@ -1,3 +1,5 @@
+import { letterSide } from './valueReadings.js';
+import { letterSpec } from '../constraints/helpers/cellLetters.js';
 import { guideColor } from '../constraints/helpers/cellGuides.js';
 import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
@@ -184,7 +186,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const { cells } = answerInputs(plan);
     if (cells === 'surfaces') store.setState({ workspaceWallColors: true });
     if (cells === 'numbers') {
-      const answer = plan.count === 'lineDigits'
+      const letters = letterSide(plan.valueReading);
+      const answer = letters ? letterSpec(letters) : plan.count === 'lineDigits'
         ? { min: wallDigits.min, marks: wallDigits.marks, limit: plan.count } : { ...wallDigits, max: wallDigitMax(plan.ring) };
       store.setState({ workspaceNumbers: { answer } });
     }

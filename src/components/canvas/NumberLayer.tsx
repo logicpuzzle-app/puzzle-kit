@@ -1,4 +1,5 @@
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
@@ -66,7 +67,7 @@ function writtenHint(text: string, format: WrittenReading, center: Point, cellSi
 }
 
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing } = useCanvasRenderState();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -133,6 +134,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (layer === 'answer' && currentSchemaId === null && num.position === 'center' && workspaceNumbers?.answer?.letters) {
+        elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
+          center={center} cellSize={cellSize} />);
+        return;
       }
       if (layer === 'answer' && currentSchemaId === null && usesWallDigits(workspaceRing) && num.position === 'center') {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
@@ -346,7 +352,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
     </>;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, textColor]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers, textColor]);
 
   if (!isVisible) return null;
 

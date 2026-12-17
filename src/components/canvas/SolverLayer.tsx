@@ -1,3 +1,4 @@
+import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';
 import { lineMarker, usesWallDigits, wallCircles, wallColors } from '../../constraints/helpers/wallColors';
@@ -42,7 +43,7 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount } = useCanvasRenderState();
+  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
 
   const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
@@ -175,6 +176,11 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (workspaceNumbers?.answer?.letters) {
+        elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
       if (usesWallDigits(workspaceRing)) {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
@@ -259,7 +265,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 
