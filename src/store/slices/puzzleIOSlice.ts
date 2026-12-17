@@ -76,7 +76,7 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
 
     const puzzle = createEmptyState();
     if (!schemaId && state.workspaceSheets) {
-      puzzle.problem.ruleParameters = { sheets: emptySheets(state.workspaceSheets) };
+      puzzle.problem.ruleParameters = { sheets: emptySheets(state.workspaceSheets, baseGrid.rows) };
     }
     if (!schemaId && state.workspaceList) {
       puzzle.problem.ruleParameters = { list: [...boardLists[state.workspaceList].initial] };
