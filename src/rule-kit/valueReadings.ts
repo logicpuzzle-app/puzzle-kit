@@ -12,6 +12,11 @@ export const valueReadings = {
     mode: 'shade,grey', clue: 'paired-walls', ring: 'paired-walls', marks: 'surfaces',
     tools: ['ring-runs', backgroundTool, 'tapa:region'], background: 'wall-color', predicates: ['noSquare'],
   },
+  'latin-on-wall': {
+    mode: 'shade,num:1-5', clue: 'line-digits', ring: 'line-digits', marks: 'numbers',
+    tools: ['ring-runs', 'tapa:label', 'param:digits'],
+    background: undefined, predicates: ['connected', 'noSquare'], count: 'lineDigits',
+  },
   'weighted-values': {
     mode: 'shade,num:1-8', clue: 'weighted-shades', ring: 'weighted-shades', marks: 'numbers',
     tools: ['ring-runs'], background: undefined, predicates: ['connected', 'noSquare'],
@@ -42,5 +47,7 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
       white.length !== 1 || Object.keys(white[0]).length !== 1 ||
       predicates.length !== 1 || predicates[0].operator !== clue || Object.keys(predicates[0]).length !== 2 ||
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
-  return { ring, clueOperator: clue, valueReading: key, region: false, background };
+  const info = valueReadings[key];
+  return { ring, clueOperator: clue, valueReading: key, region: false, background,
+    ...('count' in info && { count: info.count }) };
 }

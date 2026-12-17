@@ -5,6 +5,11 @@ export const boardCounts = {
     initial: 1, min: 1, max: () => 144,
     input: 'ruleDb.starSize', summary: 'ruleDb.starQuota',
   },
+  lineDigits: {
+    initial: 3, min: 1, max: (area: number) => Math.min(5, Math.floor(Math.sqrt(area))),
+    sizes: Object.freeze([4, 6, 7]),
+    input: 'ruleDb.lineMax', summary: 'ruleDb.lineRange',
+  },
   wallEndpoints: {
     initial: 0, min: 0, max: (area: number) => area,
     sizes: Object.freeze([6, 8, 10]),

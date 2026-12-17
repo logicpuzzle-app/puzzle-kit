@@ -1,5 +1,5 @@
 import { WallDigit } from './WallDigit';
-import { wallCircles, wallColors } from '../../constraints/helpers/wallColors';
+import { usesWallDigits, wallCircles, wallColors } from '../../constraints/helpers/wallColors';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
  * SolverLayer - Displays solver results as an overlay
@@ -169,7 +169,7 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
-      if (workspaceRing === 'weighted-shades') {
+      if (usesWallDigits(workspaceRing)) {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }

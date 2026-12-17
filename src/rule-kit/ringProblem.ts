@@ -51,6 +51,12 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
   return '/rule-tapa/data/' + d.key + '.json';
 }
 
+// The label is part of the exchange format. Recreate it from the
+// parameter on every export to keep a single source of truth.
+function lineDigitLabel(limit: number) {
+  return { k: 'label', c: [], v: 0, t: '各行・各列に1〜' + limit + 'を1つずつ' };
+}
+
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
@@ -72,7 +78,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
+      (!extra && items.length !== 0) || (board.count === 'lineDigits' ? !Array.isArray(params) : !empty(params)) ||
+      !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
   if (written || optional) {
@@ -103,6 +110,13 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     const mark = legend ? legend(slot, values) : prefix + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
+  }
+  if (board.count === 'lineDigits') {
+    const [item] = items;
+    if (!Array.isArray(params) || params.length !== 1 || !validCount(board.count, params[0], h * w) ||
+        items.length !== 1 || !item || Object.keys(item).length !== 4 || item.k !== 'label' ||
+        item.v !== 0 || !empty(item.c) || item.t !== lineDigitLabel(params[0]).t) throw Error('Invalid line digit range');
+    return { h, w, cells, [board.count]: params[0] };
   }
   if (board.count === 'wallEndpoints') {
     const [item] = items;
@@ -234,6 +248,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
+  }
+  if (plan.count === 'lineDigits' && plan.sample.lineDigits !== undefined) {
+    const limit = plan.sample.lineDigits;
+    return { ...wire, params: [limit], items: [lineDigitLabel(limit)] };
   }
   if (plan.count === 'wallEndpoints' && plan.sample.wallEndpoints !== undefined)
     return { ...wire, items: [endpointLabel(plan.sample.wallEndpoints)] };

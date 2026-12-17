@@ -1,3 +1,4 @@
+import { readCount } from './boardCounts.js';
 import type { DataLayerType } from '../../types';
 import type { LitsContext } from './litsBorders';
 import { partitionRooms } from './rooms';
@@ -17,6 +18,10 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   const { rows, cols } = board.grid;
   if (layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
     .some(n => n.position === 'center' && n.cellId === cellId)) return { ...spec, marks: [], max: 0 };
+  if (spec.limit === 'lineDigits') {
+    const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
+    return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
+  }
   if (spec.limit === 'roomSize') {
     // A boundary edit, an import or undo may change membership without
     // changing the selected cell. Resolve it afresh for every input.
