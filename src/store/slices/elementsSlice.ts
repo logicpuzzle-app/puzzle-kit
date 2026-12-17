@@ -1,3 +1,4 @@
+import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { fixesWhiteCell, grayClueColor } from '../../constraints/helpers/cellBackground';
 import { validCount } from '../../constraints/helpers/boardCounts';
@@ -129,7 +130,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number') => {
+  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target') => {
     const { puzzle: { problem, answer }, historyManager } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
@@ -144,7 +145,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
     }
     for (const s of Object.values(problem.symbols)) {
-      if (atCell(s, cellId)) changes.push(createRemoveSymbolAction(s.id, s));
+      const previousTarget = slot === 'target' && s.pointType === 'cell' && s.symbolType === goalMark.symbolType;
+      if (atCell(s, cellId) || previousTarget) changes.push(createRemoveSymbolAction(s.id, s));
     }
     for (const layer of locks ? [problem, answer] : [problem]) {
       if (slot === 'number' && layer === problem) continue;
@@ -635,11 +637,23 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null && get().workspaceSymbolReading;
-    if (reading && element.layer === 'problem' && (element.pointType !== 'cell' ||
-        !placedCellHint(element, reading) || !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
+    const clue = reading && element.layer === 'problem' ? placedCellHint(element, reading) : undefined;
+    if (reading && element.layer === 'problem') {
+      if (element.pointType !== 'cell' || !clue || !resolveBoardPoint(element.cellId, 'cell', get())) return '';
+      if (reading === 'toward-star') {
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        const at = board?.cells.get(element.cellId);
+        if (clue === goalMark && Object.values(state.puzzle.problem.symbols).some(s =>
+          s.symbolType === goalMark.symbolType && (s.pointType !== 'cell' || !board?.cells.has(s.cellId)))) return '';
+        if (!board || !at || cardinalSteps.some(({ dr, dc }, i) =>
+          clue.directions?.[i] && !board.at(at.row + dr, at.col + dc))) return '';
+      }
+    }
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();
-      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), !reading || symbolSet(reading).white);
+      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }),
+        !reading || symbolSet(reading).white, clue === goalMark ? 'target' : undefined);
       return id;
     }
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,

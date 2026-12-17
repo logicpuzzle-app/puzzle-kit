@@ -86,6 +86,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
   }
+  if (plan?.symbolReading === 'toward-star' && (tool === arrowTool || tool === glyphTool))
+    return { label: tool === arrowTool ? 'ruleDb.firstSteps' : 'ruleDb.draw.star', type: 'placement', operator: plan.symbolReading };
   if (tool === ringRoomTool && plan?.background === 'enclosed')
     return { label: 'ruleDb.grayNumber', type: 'placement', operator: 'inner-and-outer' };
   if (tool === perimeterTool && plan?.outsideSymbol === 'outside-hints')

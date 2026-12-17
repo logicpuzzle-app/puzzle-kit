@@ -1,5 +1,5 @@
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
-import { ArrowBSymbol } from './symbols/ArrowSymbols';
+import { ArrowBSymbol, ArrowCrossSymbol } from './symbols/ArrowSymbols';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 import { createTextColorResolver } from '../../utils/textContrast';
 /**
@@ -51,6 +51,13 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
             fontSize={cellSize * (piece ? 0.8 : 0.66)} fill={color}
             fontFamily={piece ? "'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', sans-serif" : undefined} stroke={color === '#ffffff' ? '#000000' : '#ffffff'}
             strokeWidth={cellSize * 0.07} paintOrder="stroke">{hint.item.t}</text>);
+          return;
+        }
+        if (hint?.directions) {
+          elements.push(<g key={symbol.id} data-arrow-clue={hint.token} transform={`translate(${center.x} ${center.y})`}>
+            <ArrowCrossSymbol x={0} y={0} rotation={0} size={cellSize * 0.88} color={textColor(symbol.cellId, '#000000')}
+              directions={symbol.directions} />
+          </g>);
           return;
         }
         if (hint?.item.k === 'arrow') {
