@@ -1,3 +1,4 @@
+import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
 import { CellLetter } from './CellLetter';
@@ -14,7 +15,7 @@ import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
-import { hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
+import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
@@ -167,6 +168,12 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       if (collection && num.position === 'center') {
+        const pair = collection === 'concentric-runs' && concentricClue(num.value);
+        if (pair) {
+          hints.push(<ConcentricHint key={num.id} center={center} cellSize={cellSize}
+            inner={pair.inner} outer={pair.outer} ink={textColor(num.cellId, num.color)} />);
+          return;
+        }
         const hint = readRingInput(num.value, collection) ?? ['!'];
         const paired = collection === 'paired-walls';
         const values = paired ? String(hint[0]).split(',') : hint;

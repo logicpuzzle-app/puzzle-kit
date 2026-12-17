@@ -3,7 +3,7 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 export const hasCellClues = (format?: RingFormat) => !!format && format !== 'perimeter-only' && format !== 'node-only';
@@ -27,7 +27,7 @@ export type DirectionFormat = keyof typeof directionFormats;
 export const isDirectionFormat = (value: unknown): value is DirectionFormat =>
   typeof value === 'string' && Object.hasOwn(directionFormats, value);
 
-export const isTextRing = (format: RingFormat) => format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
+export const isTextRing = (format: RingFormat) => format === 'concentric-runs' || format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
 
 // Normalize only the ordinary digits. NFKC would turn e.g. ① into 1
 // and change which wall the author asked the solver to count.
@@ -74,6 +74,10 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (!hasCellClues(format)) return null;
+  if (format === 'concentric-runs') {
+    const pair = concentricClue(raw);
+    return pair && [pair.text];
+  }
   if (format === 'circle-lengths') {
     const text = raw.normalize('NFKC').trim();
     if (text === '○') return [text];
@@ -148,6 +152,20 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
 export function validStoredRing(value: string, format: RingFormat) {
   const values = readRingInput(value, format);
   return !!values && (!isTextRing(format) || values[0] === value);
+}
+
+// Each half is a separate list. An empty half imposes no constraint.
+// For the outer ring, "12" is a single length and "1,2" is two lengths.
+export function concentricClue(raw: string) {
+  const parts = raw.normalize('NFKC').split('/');
+  if (parts.length !== 2) return null;
+  const read = (text: string, limit: number) => {
+    const list = text.trim();
+    return list ? parseRuns(list.split(/\s*[,、·]\s*|\s+/u), 'ring-runs', limit) : [];
+  };
+  const inner = read(parts[0], 8), outer = read(parts[1], 16);
+  if (!inner || !outer || !inner.length && !outer.length) return null;
+  return { inner, outer, text: inner.join(',') + '/' + outer.join(',') };
 }
 
 export type OutsideKind = 'outside-runs' | 'outside-sum' | OutsideCount;
