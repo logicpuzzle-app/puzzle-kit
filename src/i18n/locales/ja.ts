@@ -169,6 +169,7 @@ export const ja = {
   'ruleDb.backgroundHint.candidate-count': '灰色のマスでは候補を2つ以上、それ以外では1つ使います。',
   'ruleDb.tool.gray': '固定の白マス（灰色）',
   'ruleDb.pickClue': 'マスを選び、数字または記号を入力します。',
+  'ruleDb.selectHintCell': 'ヒントを入れるマスを選んでください。',
   'ruleDb.pickNumber': 'マスを選んで数字を入力します。',
   'ruleDb.tool.number-zero': '数字（０から）',
   'ruleDb.tool.neighbor-count': '周囲の個数（0〜8）',
@@ -992,7 +993,7 @@ export const ja = {
   // Number tools
   'tool.number.kakuro': 'カックロのヒント',
   'kakuro.clue': '斜線セルのヒント',
-  'kakuro.selectCell': '正方形の盤面でセルを選択してください。',
+  'kakuro.selectCell': '方眼のマスを選んでください。',
   'kakuro.across': '右への合計（右上）',
   'kakuro.down': '下への合計（左下）',
   'kakuro.blankHint': '0〜45。空欄・0は合計を制約しません。両方空欄でも斜線セルを保持します。',

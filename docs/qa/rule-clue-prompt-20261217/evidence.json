@@ -1,0 +1,401 @@
+{
+  "issue": 375,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "8f5a0db114fc3847649fa82acc4d619cfe13ac07",
+    "route": "/rules/?rule=tapa-progressive",
+    "sha256": "dd3d74ec60970c63c9161f113d802324dacc475e7c5e15e793f9aff6757a7e9a"
+  },
+  "after": {
+    "commit": "7c235a29fa756030790ba959de409120dade66a2",
+    "route": "/rules/?rule=tapa-progressive",
+    "sha256": "0e8edc3ec43dca6577f54cbd73e4df3783b1d4d8b4ddf5d72b49d0b28c8985bf"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "cluePrompt": {
+    "before": {
+      "rev": "8f5a0db114fc3847649fa82acc4d619cfe13ac07",
+      "rows": [
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "dd3d74ec60970c63c9161f113d802324dacc475e7c5e15e793f9aff6757a7e9a",
+          "applied": "554a1d45b716c855693422476b7e9c4e56bd4a336d325ad8041a2f093468ba5b",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "57cd17594b9a7eede2e915bfd35cb8d7ec048d16eef5af29788b3051bfafb278",
+          "applied": "98065358ae33a7c9e95d3fa855477a6ec210144ec7ad4944110c0a3db9bf6ff2",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell on a square grid.",
+          "hash": "fd86b5063e53947ec8dec717d29de78336ed07f5c28d035ed53d2ca464d7257f",
+          "applied": "58dbde90149da1260984d351e66d35f675e68a49513720824260207f35d7271f",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell on a square grid.",
+          "hash": "041d055c26740a5a0ca9225ee1c1bb3e35da6e93eba19be0620a7344889a2e1f",
+          "applied": "c7e0c9dd67c090815a8a14df4e4a5dcfd7e9bd5865c0f7dc1a935dea86bc7aed",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "1918ad934771c1f54827dec4a20ad784bb8ad278cbeccdddf5aa681799824315",
+          "applied": "105204427ac372af34e7109ed8c1cfb86234e500616cc6df79ab2d0469093814",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "d60cf384439608b35ab30f0e64c22aea1842ba77c7fc497113518f4a0b8eaebb",
+          "applied": "2a69b75aabdff31565ca3476cf6779672d05031084574db400fe6448703aacd6",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell on a square grid.",
+          "hash": "414e529397712481de456ba6a8bef32d9adda95279222a915213ea02aa476e23",
+          "applied": "4f438a142a77be29a6e275e6c0becc5fb78c09e2f766b13d05553c59cb885901",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell on a square grid.",
+          "hash": "038986738c4d511e6f62afedb1170894aacfa5e5106b375860221aecb19423c1",
+          "applied": "acdc0978c496326975108fb5b4a801585c3025b3fcd8fd94e703a897cf731533",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        }
+      ]
+    },
+    "after": {
+      "rev": "7c235a29fa756030790ba959de409120dade66a2",
+      "rows": [
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "ヒントを入れるマスを選んでください。",
+          "hash": "0e8edc3ec43dca6577f54cbd73e4df3783b1d4d8b4ddf5d72b49d0b28c8985bf",
+          "applied": "554a1d45b716c855693422476b7e9c4e56bd4a336d325ad8041a2f093468ba5b",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "ヒントを入れるマスを選んでください。",
+          "hash": "771dcd2e3a13f82176dd37baf5ea1cd58dc2513b20f8cecee2e71f858060d995",
+          "applied": "98065358ae33a7c9e95d3fa855477a6ec210144ec7ad4944110c0a3db9bf6ff2",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell to enter a clue.",
+          "hash": "177d44b1297d742295927f055609dc3769100e32c7626068c63a18d1cbc2d0ed",
+          "applied": "58dbde90149da1260984d351e66d35f675e68a49513720824260207f35d7271f",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell to enter a clue.",
+          "hash": "ff80361850cdb0b0014752771f369f810e1c25b6193e166df50daf633e752dca",
+          "applied": "c7e0c9dd67c090815a8a14df4e4a5dcfd7e9bd5865c0f7dc1a935dea86bc7aed",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "ヒントを入れるマスを選んでください。",
+          "hash": "c673fa4faf9d0208e8c107cfc28942901f85a376623e26c2ea132056ee0480d4",
+          "applied": "105204427ac372af34e7109ed8c1cfb86234e500616cc6df79ab2d0469093814",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "ヒントを入れるマスを選んでください。",
+          "hash": "a125d47ab8a5b28d2abe65bbc319035f77203efa6357fe3d823fa7ebddcc194e",
+          "applied": "2a69b75aabdff31565ca3476cf6779672d05031084574db400fe6448703aacd6",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell to enter a clue.",
+          "hash": "fde2c004b5715e7edb61cd6101a47722ae5212fb62af685b53f16178ada5c486",
+          "applied": "4f438a142a77be29a6e275e6c0becc5fb78c09e2f766b13d05553c59cb885901",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell to enter a clue.",
+          "hash": "4443e521e7c7b0875a9bf59b40cf59dd29028d8c792bee9887b0e11e265a407a",
+          "applied": "acdc0978c496326975108fb5b4a801585c3025b3fcd8fd94e703a897cf731533",
+          "overflow": 0,
+          "restored": 1,
+          "value": "1,2"
+        }
+      ]
+    },
+    "phase23": {
+      "rev": "f16797bd799edc0a4a3af5f10593440f9b47ecb6",
+      "rows": [
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "dd3d74ec60970c63c9161f113d802324dacc475e7c5e15e793f9aff6757a7e9a",
+          "applied": "554a1d45b716c855693422476b7e9c4e56bd4a336d325ad8041a2f093468ba5b",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "57cd17594b9a7eede2e915bfd35cb8d7ec048d16eef5af29788b3051bfafb278",
+          "applied": "98065358ae33a7c9e95d3fa855477a6ec210144ec7ad4944110c0a3db9bf6ff2",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell on a square grid.",
+          "hash": "fd86b5063e53947ec8dec717d29de78336ed07f5c28d035ed53d2ca464d7257f",
+          "applied": "58dbde90149da1260984d351e66d35f675e68a49513720824260207f35d7271f",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 1220,
+          "height": 920,
+          "message": "Select a cell on a square grid.",
+          "hash": "041d055c26740a5a0ca9225ee1c1bb3e35da6e93eba19be0620a7344889a2e1f",
+          "applied": "c7e0c9dd67c090815a8a14df4e4a5dcfd7e9bd5865c0f7dc1a935dea86bc7aed",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "1918ad934771c1f54827dec4a20ad784bb8ad278cbeccdddf5aa681799824315",
+          "applied": "105204427ac372af34e7109ed8c1cfb86234e500616cc6df79ab2d0469093814",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "d60cf384439608b35ab30f0e64c22aea1842ba77c7fc497113518f4a0b8eaebb",
+          "applied": "2a69b75aabdff31565ca3476cf6779672d05031084574db400fe6448703aacd6",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-progressive",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell on a square grid.",
+          "hash": "414e529397712481de456ba6a8bef32d9adda95279222a915213ea02aa476e23",
+          "applied": "4f438a142a77be29a6e275e6c0becc5fb78c09e2f766b13d05553c59cb885901",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "message": "Select a cell on a square grid.",
+          "hash": "038986738c4d511e6f62afedb1170894aacfa5e5106b375860221aecb19423c1",
+          "applied": "acdc0978c496326975108fb5b4a801585c3025b3fcd8fd94e703a897cf731533",
+          "overflow": 0,
+          "restored": 1
+        }
+      ]
+    },
+    "candidate": {
+      "rev": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+      "rows": [
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 1220,
+          "height": 920,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "57cd17594b9a7eede2e915bfd35cb8d7ec048d16eef5af29788b3051bfafb278",
+          "applied": "98065358ae33a7c9e95d3fa855477a6ec210144ec7ad4944110c0a3db9bf6ff2",
+          "overflow": 0,
+          "restored": 1
+        },
+        {
+          "id": "tapa-tapa",
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "message": "正方形の盤面でセルを選択してください。",
+          "hash": "d60cf384439608b35ab30f0e64c22aea1842ba77c7fc497113518f4a0b8eaebb",
+          "applied": "2a69b75aabdff31565ca3476cf6779672d05031084574db400fe6448703aacd6",
+          "overflow": 0,
+          "restored": 1
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "file": "phone-before.png",
+      "title": "幅390px。変更前に長方形で表示された案内",
+      "sha256": "1918ad934771c1f54827dec4a20ad784bb8ad278cbeccdddf5aa681799824315",
+      "commit": "8f5a0db114fc3847649fa82acc4d619cfe13ac07",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "phone-after.png",
+      "title": "幅390px。変更後に長方形で表示された案内",
+      "sha256": "c673fa4faf9d0208e8c107cfc28942901f85a376623e26c2ea132056ee0480d4",
+      "commit": "7c235a29fa756030790ba959de409120dade66a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "applied.png",
+      "title": "5行9列目に入力した1と2",
+      "sha256": "105204427ac372af34e7109ed8c1cfb86234e500616cc6df79ab2d0469093814",
+      "commit": "7c235a29fa756030790ba959de409120dade66a2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
