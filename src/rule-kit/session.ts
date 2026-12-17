@@ -7,6 +7,7 @@ import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
+import { readCircle } from '../constraints/helpers/circleHints';
 import { clueText, fixedAppearance, fixedClue, grayClueColor } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
@@ -173,6 +174,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.region || controls.edges) {
     store.setState({ workspaceBorders: { problem: plan.region ? 'interior' : undefined, answer: controls.edges } });
   }
+  if (plan.circles) store.setState({ workspaceCircles: plan.circles });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.ring) {
@@ -251,7 +253,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (clue === null) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
-      if (plan.ring) {
+      const circle = readCircle(clue, plan.circles);
+      if (plan.ring && !circle) {
         const values = ringValues(clue, plan.ring);
         if (!values || !state.setRingClue(cell.id, values.join(','))) throw Error('Invalid sample ring');
         return;
@@ -262,11 +265,14 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           size: 'large', color: '#000000' })) throw Error('Invalid sample arrow');
         return;
       }
-      if (fixedClue(clue)) {
-        const { color, symbolType } = fixedAppearance(clue);
-        if (symbolType) state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
-          size: 'large', layer: 'problem', color });
-        else state.addSurface({ cellId: cell.id, layer: 'problem', color, displayMode: 'fill' });
+      const mark = circle ?? clue;
+      if (fixedClue(mark)) {
+        const { color, symbolType } = fixedAppearance(mark);
+        const placed = symbolType
+          ? state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
+            size: 'large', layer: 'problem', color })
+          : state.addSurface({ cellId: cell.id, layer: 'problem', color, displayMode: 'fill' });
+        if (!placed) throw Error('Unresolved sample mark');
         return;
       }
       const value = clueText(clue);

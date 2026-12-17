@@ -1,3 +1,4 @@
+import { readCircle, type CircleReading } from '../constraints/helpers/circleHints.js';
 import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
 import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
@@ -64,6 +65,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   clusterSize: boolean;
   ring?: RingFormat;
   background?: Background;
+  circles?: CircleReading;
   number?: string;
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
@@ -142,7 +144,7 @@ export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cel
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
-  if (plan.ring) return !!ringValues(value, plan.ring);
+  if (plan.ring) return !!readCircle(value, plan.circles) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);

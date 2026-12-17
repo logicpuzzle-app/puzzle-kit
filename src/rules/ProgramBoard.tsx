@@ -1,3 +1,4 @@
+import { circleColors } from '../constraints/helpers/circleHints';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { clueLabel } from '../rule-kit/answerControls';
@@ -9,7 +10,7 @@ import { boundaryAppearance } from '../rule-kit/edgeClues';
 import { PerimeterTools } from './PerimeterTools';
 import { VertexTools } from './VertexTools';
 import { vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
@@ -73,9 +74,10 @@ function ClueTools({ session }: Props) {
   const outlining = useBoard(s => s.toolSettings.currentTool === 'special-cage');
   const boundary = useBoard(s => s.toolSettings.boundaryClue);
   const edge = useBoard(s => s.toolSettings.currentTool === 'edge-normal');
+  const palette = useMemo<FixedClue[]>(() => plan.circles ? circleColors(plan.circles) : plan.fixed, [plan]);
   const chosen = useBoard(s => {
     const { currentTool, overrideSymbolType, color } = s.toolSettings;
-    return plan.fixed.find(clue => {
+    return palette.find(clue => {
       const style = fixedAppearance(clue);
       return style.symbolType ? currentTool === 'symbol-circle' && overrideSymbolType === style.symbolType :
         currentTool === 'surface-fill' && color === style.color;
@@ -87,7 +89,7 @@ function ClueTools({ session }: Props) {
     // Kit remembers each layer's tool. Restore the clue appearance as well
     // when returning from an answer or a solver preview.
     const { currentTool, overrideSymbolType } = state.toolSettings;
-    const fixed = plan.fixed.filter(c => fixedAppearance(c).symbolType
+    const fixed = palette.filter(c => fixedAppearance(c).symbolType
       ? currentTool === 'symbol-circle' : currentTool === 'surface-fill');
     if (plan.vertices.length && currentTool === 'symbol-circle' &&
         (!fixed.length || plan.vertices.some(v => vertexSymbol(v) === overrideSymbolType))) {
@@ -96,10 +98,10 @@ function ClueTools({ session }: Props) {
       state.setToolSettings({ ...borderSettings(state.toolSettings.boundaryClue ?? boundaryClues[0]), lineGridPoints: ['vertex'] });
     } else if (fixed.length) {
       selectFixed(useBoard, fixed.find(c => fixedAppearance(c).symbolType === overrideSymbolType) ?? fixed[0]);
-    } else if (plan.region || plan.fixed.length) {
+    } else if (plan.region || palette.length) {
       state.setToolSettings({ color: '#000000', lineThickness: 'normal', lineGridPoints: ['vertex'] });
     }
-  }, [plan, useBoard]);
+  }, [plan, palette, useBoard]);
 
   function drawBorders(clue?: BoundaryClue) {
     const state = useBoard.getState();
@@ -147,13 +149,13 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.region || plan.outlines || plan.background) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.ring && (plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
     </button>}
-    {plan.fixed.map(clue => <button key={clue} type="button" className="btn-office"
+    {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
       {t(plan.background && clue === 'gray' ? 'ruleDb.background' : 'ruleDb.tool.' + clue)}
     </button>)}

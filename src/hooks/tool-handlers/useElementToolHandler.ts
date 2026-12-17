@@ -299,6 +299,9 @@ export function useElementToolHandler({
 
       // Remove conflicting symbols
       const removeConflicts = () => {
+        // The circle editor replaces the old mark in the same history entry
+        // as its successor. Don't remove it separately before validation.
+        if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceCircles) return;
         const conflicts = findConflictingSymbols(
           Object.fromEntries(Object.entries(layerData.symbols).filter(([, symbol]) => sameTarget(symbol))),
           targetId,
@@ -362,7 +365,7 @@ export function useElementToolHandler({
         addSymbol(symbolProps);
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology]
+    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology, store, currentSchemaId]
   );
 
   // Handle special tools (thermo, arrow)

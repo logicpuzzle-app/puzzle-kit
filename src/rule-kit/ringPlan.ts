@@ -1,3 +1,4 @@
+import { isCircleReading, circleTool, type CircleReading } from '../constraints/helpers/circleHints.js';
 import type { Background } from '../constraints/helpers/cellBackground.js';
 import { backgroundMode, usesBackground, backgroundTool } from './background.js';
 import { isOutsideSymbol, isPerimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
@@ -22,7 +23,7 @@ const fixed = new Map<string, FixedPartition>([
   ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
 ]);
 
-type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; background?: Background; outlines?: boolean; partition?: FixedPartition }
+type RingPlan = PerimeterPlan & { ring: RingFormat; region: boolean; background?: Background; circles?: CircleReading; outlines?: boolean; partition?: FixedPartition }
 
 function usesRooms(operator: unknown) {
   return typeof operator === 'string' && (roomOperators.has(operator) || outlined.has(operator) || fixed.has(operator));
@@ -51,15 +52,19 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const region = tools.includes(ringRoomTool);
   const outside = tools.includes(perimeterTool);
   const layered = tools.includes(backgroundTool);
-  if (!tools.includes('ring-runs') || tools.length !== (region || outside || layered ? 2 : 1)) return;
+  const marked = tools.includes(circleTool);
+  if (!tools.includes('ring-runs') || tools.length !== (region || outside || layered || marked ? 2 : 1)) return;
   const backgrounds = rules.filter(usesBackground);
   if (backgrounds.length !== Number(layered)) return;
   const background = layered ? backgroundMode(backgrounds[0]) : undefined;
   if (layered && !background) return;
   const placements = rules.filter(r => r.type === 'placement');
-  const readingAtEdge = placements[0]?.operator;
-  if (outside && (placements.length !== 1 || !isPerimeterReading(readingAtEdge) || Object.keys(placements[0]).length !== 2)) return;
-  if (!outside && placements.some(r => isPerimeterReading(r.operator))) return;
+  const placement = placements.length === 1 && Object.keys(placements[0]).length === 2
+    ? placements[0].operator : undefined;
+  // Both a matching tool and a single reading are required. A missing
+  // tool must not fall back to a plain run puzzle without its clues.
+  if (marked ? !isCircleReading(placement) : placements.some(r => isCircleReading(r.operator))) return;
+  if (outside ? !isPerimeterReading(placement) : placements.some(r => isPerimeterReading(r.operator))) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -83,13 +88,14 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     return;
   }
   if (white.length && reading.type === 'ringRuns' && Object.keys(reading).length === 1) {
-    if (outside && isPerimeterReading(readingAtEdge)) {
-      const edge = isOutsideSymbol(readingAtEdge) ? { outsideSymbol: readingAtEdge } : { runCount: readingAtEdge };
+    if (marked && isCircleReading(placement)) return { ring: 'runs', region: false, circles: placement };
+    if (outside && isPerimeterReading(placement)) {
+      const edge = isOutsideSymbol(placement) ? { outsideSymbol: placement } : { runCount: placement };
       return { ring: 'runs', region: false, ...edge };
     }
     return { ring: 'runs', region: region && !partition && !outlines, outlines, partition };
   }
-  if (outside) return;
+  if (outside || marked) return;
   if (!region && reading.type === 'readClue' && Object.keys(reading).length === 2 &&
       typeof reading.operator === 'string' && reading.operator.trim()) return { ring: 'digits', region: false };
 }

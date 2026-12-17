@@ -1,3 +1,4 @@
+import { circleMark } from '../../constraints/helpers/circleHints';
 import { resolveSymbolSize } from '../../utils/symbolSize';
 import { createTextColorResolver } from '../../utils/textContrast';
 /**
@@ -15,7 +16,8 @@ interface SymbolLayerProps {
 }
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology } = useCanvasRenderState();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
+    currentSchemaId, workspaceCircles } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -36,6 +38,17 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (!center) return;
 
+      if (layer === 'problem' && currentSchemaId === null && workspaceCircles && target.type === 'cell') {
+        const clue = circleMark(symbol.symbolType, workspaceCircles);
+        if (clue) {
+          // Keep a contrasting rim even when the answer underneath is black.
+          const dark = clue === 'black';
+          elements.push(<circle key={symbol.id} data-circle-clue={clue} cx={center.x} cy={center.y}
+            r={cellSize * 0.28} fill={dark ? '#000000' : '#ffffff'}
+            stroke={dark ? '#ffffff' : '#000000'} strokeWidth={cellSize * 0.045} />);
+          return;
+        }
+      }
       const sizeMultiplier =
         resolveSymbolSize(symbol.size);
 
@@ -56,7 +69,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCircles]);
 
   if (!isVisible) return null;
 

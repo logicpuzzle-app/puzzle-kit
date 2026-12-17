@@ -3,6 +3,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
+import { circleMark, circleTool } from '../constraints/helpers/circleHints';
 import { backgroundTool } from './background';
 import { perimeterTool, ringRoomTool, writtenTool } from './ringPlan';
 import { programInput, type ProgramSource } from './branchExamples';
@@ -59,9 +60,10 @@ export function nativeShape(constraints: readonly Constraint[]) {
   let numberedRooms = false;
   for (const c of constraints) {
     if (c.type === 'tool') {
-      if (c.tool === backgroundTool || c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
+      if (c.tool === circleTool || c.tool === backgroundTool || c.tool === ringRoomTool || c.tool === writtenTool || c.tool === perimeterTool) {
         const plan = boardPlan(constraints);
         if (!plan?.ring) return null;
+        if (plan.circles) tools.add('circle');
         if (plan.background) tools.add('gray');
         if (isWritten(plan.ring)) tools.add(writtenTool);
         if (plan.runCount) tools.add('outside-number-zero');
@@ -139,6 +141,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const symbol of Object.values(problem.symbols)) {
     if (symbol.pointType === 'vertex' && plan?.vertices.length) continue;
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
+    if (plan?.circles) {
+      const color = circleMark(symbol.symbolType, plan.circles);
+      if (symbol.pointType !== 'cell' || symbol.layer !== 'problem' || !color) throw Error('Unsupported circle');
+      mark(symbol.cellId, 'circle:' + color);
+      continue;
+    }
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
     if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
