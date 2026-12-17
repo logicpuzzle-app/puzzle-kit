@@ -8,6 +8,10 @@ export const valueReadings = {
     mode: 'shade,grey', clue: 'one-of-two-colors', ring: 'runs', marks: 'surfaces',
     tools: ['ring-runs'], background: undefined, predicates: [],
   },
+  'disjoint-walls': {
+    mode: 'shade,grey', clue: 'paired-walls', ring: 'paired-walls', marks: 'surfaces',
+    tools: ['ring-runs', backgroundTool, 'tapa:region'], background: 'wall-color', predicates: ['noSquare'],
+  },
   'black-or-white': {
     mode: 'shade,grey', clue: 'circle-counts', ring: 'circle-counts', marks: 'symbols',
     tools: ['ring-runs', backgroundTool], background: 'clue-color', predicates: ['connected', 'noSquare'],

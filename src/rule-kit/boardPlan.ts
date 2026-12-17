@@ -3,7 +3,7 @@ import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellG
 import { validSteps } from '../constraints/helpers/stepHints.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import type { CircleReading } from '../constraints/helpers/circleHints.js';
-import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
+import { acceptsBackground, grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
 import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
@@ -195,7 +195,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) {
     const { background } = input as Partial<CellSample>;
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
-    if (plan.background === 'clue-color' && background.some((marked, i) => marked && cells[i] === null)) return;
+    if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
     sample.background = [...background];
   }
   if (plan.count) {

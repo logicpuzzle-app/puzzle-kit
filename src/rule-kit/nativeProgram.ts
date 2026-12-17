@@ -23,6 +23,7 @@ import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/h
 import { lineLayout } from './lineSlots';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
+import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
@@ -190,7 +191,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
-  if (plan?.background === 'clue-color' && [...sites].some(id => !marks.has(id)))
+  if ([...sites].some(id => !acceptsBackground(plan?.background, marks.get(id))))
     throw Error('Missing number for a colored clue');
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   if (plan?.count) puzzle[plan.count] = problem.ruleParameters?.[plan.count] ?? boardCounts[plan.count].initial;
