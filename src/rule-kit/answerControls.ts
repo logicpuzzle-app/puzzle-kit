@@ -96,6 +96,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       { action: 'shade', kind: 'dot', label: 'ruleDb.whiteDot', hint, settings: { ...settings, color: black } },
     ] };
   }
+  if (!layer && plan.grids?.list)
+    return { choices: cellControls(cells, plan.region, false, boardLists[plan.grids.list].hint) };
   if (!layer && plan.background === 'allowed')
     return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
   if (!layer) return { choices: cellControls(cells, plan.region || !!plan.outlines) };
@@ -125,6 +127,9 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.list === 'pairedPieces' && (tool === 'tapa:panel' || tool === backgroundTool))
+    return { label: tool === 'tapa:panel' ? 'ruleDb.sharedPieceLabel' : 'ruleDb.pieceExempt',
+      type: 'placement', operator: 'white-pentominoes' };
   if (plan?.list === 'fleet' && (tool === 'tapa:panel' || tool === backgroundTool))
     return { label: tool === 'tapa:panel' ? 'ruleDb.fleetLabel' : 'ruleDb.reservedCell',
       type: 'placement', operator: 'fleet-in-white' };
