@@ -1,3 +1,6 @@
+import type { ja } from '../i18n/locales/ja';
+import type { en } from '../i18n/locales/en';
+import { isIllustrated } from '../constraints/helpers/illustratedLists';
 import { PiecePalette, PieceStrip } from './PieceStrip';
 import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
@@ -59,9 +62,9 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
   const saved = list?.join(', ') ?? '';
-  if (!editing && field === 'pentominoes')
+  if (!editing && isIllustrated(field))
     return <span data-board-list={field} className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
-      {t(spec.summary)}<PieceStrip list={list ?? []} />
+      {t(spec.summary)}<PieceStrip field={field} list={list ?? []} />
     </span>;
   if (!editing) return <span className="min-w-0 break-words" data-board-list={field}>{t(spec.summary)} · {saved}</span>;
   // A new key restores the committed text after undo or redo. Typing a
@@ -89,12 +92,12 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
         onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
     </label>
     <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
-    {field === 'pentominoes' && <>
-      <PiecePalette label={t('ruleDb.pieceAdd')} onAdd={name => {
+    {isIllustrated(field) && <>
+      <PiecePalette field={field} label={t('ruleDb.pieceAdd')} onAdd={name => {
         setInvalid(false);
         setDraft(d => d && !/[,，、]\s*$/u.test(d) ? d + ', ' + name : d + name);
       }} />
-      <PieceStrip list={draft.trim() ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : []} />
+      <PieceStrip field={field} list={draft.trim() ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : []} />
     </>}
     {invalid && <span role="alert">{t(spec.error)}</span>}
   </form>;
@@ -238,7 +241,7 @@ function ClueTools({ session }: Props) {
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
       {t(plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
-    {plan.background && <span className="text-xs">{t('ruleDb.backgroundHint.' + plan.background)}</span>}
+    {plan.background && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.list && <ListControl session={session} field={plan.list} />}
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
@@ -354,7 +357,7 @@ export function ProgramTools({ session }: Props) {
   const available = useBoard(s => s.currentSchemaId === null);
   const preview = useBoard(s => s.isSolverMode || s.isSolving);
   if (!available) return null;
-  if (preview) return session.plan.list === 'pentominoes'
+  if (preview) return session.plan.list && isIllustrated(session.plan.list)
     ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
     : null;
   if (layer === 'problem') return <ClueTools session={session} />;
