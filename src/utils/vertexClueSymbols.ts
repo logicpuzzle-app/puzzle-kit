@@ -28,7 +28,7 @@ const values = new Map(vertexClues.map(clue => [vertexSymbol(clue), clue]));
 const counts = new Map<VertexClue, number>(turnMarks.map((mark, value) => [mark, value]));
 
 export function vertexSymbol(clue: VertexClue) {
-  return isSegment(clue) ? 'vertex-' + clue : shapes[clue];
+  return isSegment(clue) ? clue : shapes[clue];
 }
 
 export function readVertexSymbol(symbolType: string) {
