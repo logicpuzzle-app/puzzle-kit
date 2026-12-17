@@ -1,3 +1,4 @@
+import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 /**
@@ -120,8 +121,10 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
     ...(layer.vertexSurfaces && { vertexSurfaces: retainTopologyElements(layer, before, topology).vertexSurfaces }),
   });
   const gridTriangle = !state.useTopology && grid.gridType === 'triangle';
-  const puzzle = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
+  const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
+  const { problem } = resizeOutside(state, retained.problem, grid);
+  const puzzle = problem === retained.problem ? retained : { ...retained, problem };
   const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
     Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
   return { grid, topology, puzzle,

@@ -1,3 +1,4 @@
+import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { sizeIssue } from '../../constraints/helpers/boardBounds';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import React, { useState } from 'react';
@@ -17,7 +18,8 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({ isOpen, 
 const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ onClose }) => {
   const { t, i18n } = useTranslation();
   const messageId = React.useId();
-  const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition, workspaceBounds } = usePuzzleStore();
+  const state = usePuzzleStore();
+  const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition, workspaceBounds } = state;
   const bounds = currentSchemaId === null ? workspaceBounds : undefined;
   const partition = currentSchemaId === null ? workspacePartition : undefined;
 
@@ -28,6 +30,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const sizes = bounds?.squareSides;
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const invalid = !!issue || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
+
+  const removed = invalid ? 0 : resizeOutside(state, state.puzzle.problem, localGrid).removed;
 
   const handleChange = (key: keyof GridConfig, value: string | number | boolean) => {
     setDraft(prev => ({
@@ -137,6 +141,10 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           }) : t('grid.sideLimit', { max: bounds.maxSide })}
         </p> : partition && <p id={messageId} role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
           {t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
+        </p>}
+
+        {removed > 0 && <p role="status" className="text-sm mb-4 text-amber-900">
+          {t('grid.removedClues', { count: removed })}
         </p>}
 
         {/* Cell Size */}

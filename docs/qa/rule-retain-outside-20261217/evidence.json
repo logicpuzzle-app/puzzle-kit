@@ -1,0 +1,345 @@
+{
+  "issue": 347,
+  "viewport": {
+    "width": 1220,
+    "height": 868
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "e707d47357e72b43f8e8942428b0ad73202076d0",
+    "route": "/rules/?rule=rule-9905",
+    "sha256": "c9feb0bbfd2585a616feeab4f55e7a7ecf233c1d800eefdc65540ff42b910e35"
+  },
+  "after": {
+    "commit": "ee135b2fbbaf6e92179b012d042641374becee50",
+    "route": "/rules/?rule=rule-9905",
+    "sha256": "4959181aa066cb0037317550413c9eff3dbb90149dbc4f575354d4f414999ac0"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "shrink": {
+    "before": {
+      "sha": "e707d47357e72b43f8e8942428b0ad73202076d0",
+      "route": "/rules/?rule=rule-9905",
+      "shots": [
+        {
+          "lang": "ja",
+          "width": 1220,
+          "height": 868,
+          "dialog": "d7053efd0a37476e0a57e97c6939a786dce31034e33a2f02f603a5daec291d51",
+          "hash": "c9feb0bbfd2585a616feeab4f55e7a7ecf233c1d800eefdc65540ff42b910e35",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        },
+        {
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "dialog": "2e55f837602f6caecc5deac077a6d377365eddcc074944d5f761b5f181983977",
+          "hash": "fa557416292a00bb8a839f5ef1d936586c0be1b683f15a7281f94e13905a7c5c",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        },
+        {
+          "lang": "ja",
+          "width": 320,
+          "height": 666,
+          "dialog": "a47b8d656d596d44454093b40cbefb3df1db4d3d4353643a84be73e99bba1c80",
+          "hash": "2689ea96292d77628e61696d8388ea972ad68f8bd0305a89e0a4443b7ea5f809",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        },
+        {
+          "lang": "en",
+          "width": 1220,
+          "height": 868,
+          "dialog": "7958152a7ab550ea52d608d279c0505a5a8b945815a39590641bac56136af15b",
+          "hash": "e421008e95e5e62050a514330a642307c03c31aca6327c9783cd8a62d0eff14a",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        },
+        {
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "dialog": "7d0033f52464cb93970e856dc791f7bdd46f6b99741edf174eb3979311ecf644",
+          "hash": "d7e80db1503a40070f26a42830264e037ea457af0910363bbbe487dfc2db5cfb",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        },
+        {
+          "lang": "en",
+          "width": 320,
+          "height": 666,
+          "dialog": "897ffb98f8f909a02b20097df6b4be0b1df7043cd879fb0e75bd25850588a97d",
+          "hash": "8953cf8dff5699a0b5e4f549cf54169e2c11f3da29e9256120998c3fc7e3ae81",
+          "n": 0,
+          "saved": false,
+          "check": null,
+          "warning": [],
+          "undo": 6,
+          "redo": 0
+        }
+      ],
+      "cases": [
+        {
+          "change": {
+            "rows": 3,
+            "cols": 3
+          },
+          "remaining": 5,
+          "original": 5,
+          "saved": false,
+          "ok": false,
+          "undo": true,
+          "redo": true
+        },
+        {
+          "change": {
+            "rows": 4,
+            "cols": 4
+          },
+          "remaining": 5,
+          "original": 5,
+          "saved": false,
+          "ok": false,
+          "undo": true,
+          "redo": true
+        },
+        {
+          "change": {
+            "rows": 3,
+            "cols": 5
+          },
+          "remaining": 5,
+          "original": 5,
+          "saved": false,
+          "ok": false,
+          "undo": true,
+          "redo": true
+        }
+      ]
+    },
+    "after": {
+      "sha": "ee135b2fbbaf6e92179b012d042641374becee50",
+      "route": "/rules/?rule=rule-9905",
+      "shots": [
+        {
+          "lang": "ja",
+          "width": 1220,
+          "height": 868,
+          "dialog": "375b26ffc646d5cc2deb5afaa476fb0c960c79f75a10893f53c87b7d481e822f",
+          "hash": "4959181aa066cb0037317550413c9eff3dbb90149dbc4f575354d4f414999ac0",
+          "n": 4,
+          "saved": true,
+          "check": "e8f0cf7032ef58d4711afd396fc2f285aedf392a0539302d0e14c6bde5d0bd16",
+          "warning": [
+            "この大きさに収まらない盤外ヒントを2個削除します。"
+          ],
+          "undo": 6,
+          "redo": 4
+        },
+        {
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "dialog": "5678353c11af6edd2deea2ed8e6a9324a7f1879d6924b606c48cf53f31479f0d",
+          "hash": "a6dac31727eb15282e66f46255996ab44ad7bea26ddab23c67ff31aff166c807",
+          "n": 4,
+          "saved": true,
+          "check": "a7d171c8e20f2e0212981f047bedbfa90fe50737fb44b97388f0098de45321fc",
+          "warning": [
+            "この大きさに収まらない盤外ヒントを2個削除します。"
+          ],
+          "undo": 6,
+          "redo": 4
+        },
+        {
+          "lang": "ja",
+          "width": 320,
+          "height": 666,
+          "dialog": "0820ff95a51bc97074266ff446c78ac303fd01f325d82eed07855000878092ba",
+          "hash": "f28f496e836413c5c83cf1cd7d1ea9247650760cd5923566b1f4827b19ae8c80",
+          "n": 4,
+          "saved": true,
+          "check": "3ca75bd3882cf3973066524ad270e45bc2bafd38294d53d61c0e91c15050c39c",
+          "warning": [
+            "この大きさに収まらない盤外ヒントを2個削除します。"
+          ],
+          "undo": 6,
+          "redo": 4
+        },
+        {
+          "lang": "en",
+          "width": 1220,
+          "height": 868,
+          "dialog": "37d6a7548f2afa68cc929879f8d22858fd726d5bc57bfdb5acea7ebd15fd5664",
+          "hash": "d6e43d3c3cc4d9e397624f4a69ec5b98130a83b9750eec0dfd096f86b392d7f0",
+          "n": 4,
+          "saved": true,
+          "check": "58b5346d7894c2f9afb98431d388075e198b582a02c381179b891250d314dd23",
+          "warning": [
+            "This size removes 2 outside clues that no longer fit."
+          ],
+          "undo": 6,
+          "redo": 4
+        },
+        {
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "dialog": "2a2d8bfeeb54b5852e422d3009f1021068fbf5590eefcc262af733285f075ee3",
+          "hash": "be3ce34e90af43f15d64a0e231e87a3cbc8e22bd79e15875b3b5b77f220a5ca8",
+          "n": 4,
+          "saved": true,
+          "check": "e55f0eed1a217c91189d20f0fd40300f0580c518c6822c4df1d828d95421f64c",
+          "warning": [
+            "This size removes 2 outside clues that no longer fit."
+          ],
+          "undo": 6,
+          "redo": 4
+        },
+        {
+          "lang": "en",
+          "width": 320,
+          "height": 666,
+          "dialog": "c0afc91df205c57a18422d26d0277ffb6e69a5907cbefdb27c97924d63cd6720",
+          "hash": "9945fad92bd819ea8f6f6ddf305ed47f83b999b98c8944ac6305b2d3956f0caa",
+          "n": 4,
+          "saved": true,
+          "check": "9a8b42a2f014dc458bece211666453693a041ac4f9b4dca575770be4b76256f7",
+          "warning": [
+            "This size removes 2 outside clues that no longer fit."
+          ],
+          "undo": 6,
+          "redo": 4
+        }
+      ],
+      "cases": [
+        {
+          "change": {
+            "rows": 3,
+            "cols": 3
+          },
+          "remaining": 2,
+          "original": 5,
+          "saved": true,
+          "ok": true,
+          "undo": true,
+          "redo": true
+        },
+        {
+          "change": {
+            "rows": 4,
+            "cols": 4
+          },
+          "remaining": 3,
+          "original": 5,
+          "saved": true,
+          "ok": true,
+          "undo": true,
+          "redo": true
+        },
+        {
+          "change": {
+            "rows": 3,
+            "cols": 5
+          },
+          "remaining": 4,
+          "original": 5,
+          "saved": true,
+          "ok": true,
+          "undo": true,
+          "redo": true
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "スマートフォンで保存できない状態",
+      "sha256": "fa557416292a00bb8a839f5ef1d936586c0be1b683f15a7281f94e13905a7c5c",
+      "commit": "e707d47357e72b43f8e8942428b0ad73202076d0",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "warning.png",
+      "title": "適用前に消えるヒントを表示",
+      "sha256": "0820ff95a51bc97074266ff446c78ac303fd01f325d82eed07855000878092ba",
+      "commit": "ee135b2fbbaf6e92179b012d042641374becee50",
+      "viewport": {
+        "width": 320,
+        "height": 666
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "縮小後に残った4個のヒント",
+      "sha256": "a6dac31727eb15282e66f46255996ab44ad7bea26ddab23c67ff31aff166c807",
+      "commit": "ee135b2fbbaf6e92179b012d042641374becee50",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "check.png",
+      "title": "保存後に開き直した途中チェック",
+      "sha256": "a7d171c8e20f2e0212981f047bedbfa90fe50737fb44b97388f0098de45321fc",
+      "commit": "ee135b2fbbaf6e92179b012d042641374becee50",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}
