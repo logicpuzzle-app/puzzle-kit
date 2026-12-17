@@ -29,6 +29,7 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
   ['hamle', 'tapa:panel', 'Starting numbers', 'shift-hints', [6, 7], [2, 3, 6, 7]],
+  ['broken', 'tapa:panel', 'Sliding pieces', 'translate-pieces', [6], [2, 3, 6]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],
