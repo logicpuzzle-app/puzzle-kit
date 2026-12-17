@@ -32,7 +32,7 @@ interface AnswerControls {
 
 const blue = '#1155aa';
 
-function cellControls(marks: CellMarks, region: boolean): AnswerControls['choices'] {
+function cellControls(marks: CellMarks, region: boolean, points = false): AnswerControls['choices'] {
   if (marks === 'numbers') {
     return [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }];
@@ -49,7 +49,7 @@ function cellControls(marks: CellMarks, region: boolean): AnswerControls['choice
   const settings: Partial<ToolSettings> = {
     surfaceTarget: 'cell', color: region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
   };
-  const mark = { action: 'shade', hint: 'ruleDb.blankWhite', settings };
+  const mark = { action: 'shade', hint: points ? 'ruleDb.blankDot' : 'ruleDb.blankWhite', settings };
   return [
     { ...mark, kind: 'shade', label: 'ruleDb.ink' },
     { ...mark, kind: 'dot', label: 'ruleDb.whiteDot' },
@@ -108,7 +108,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
     },
   };
-  return { choices: cells ? [...cellControls(cells, plan.region), path] : [path], edges };
+  return { choices: cells ? [...cellControls(cells, plan.region, plan.pointCells), path] : [path], edges };
 }
 
 const namedReadings = new Set([
@@ -123,6 +123,8 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (tool === nodeTool && plan?.nodeMode === 'vertex-connections')
+    return { label: 'ruleDb.pointGroups', type: 'annotation', operator: plan.nodeMode };
   if (plan?.valueReading === 'poles' && (tool === ringRoomTool || tool === perimeterTool))
     return { label: tool === ringRoomTool ? 'ruleDb.plateTool' : 'ruleDb.rim.pole-counts',
       type: 'placement', operator: 'dominoes-poles' };
