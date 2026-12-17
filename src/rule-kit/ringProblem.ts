@@ -8,6 +8,7 @@ import { directionClue, directionLabels, sideClue, sideClues } from './direction
 import { validList } from '../constraints/helpers/boardLists.js';
 import { countKeys, validCount, type RuleParameters, type BoardCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
+import { hasCellClues } from '../constraints/helpers/runValues.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
 import { stepItems, validSteps } from '../constraints/helpers/stepHints';
@@ -93,8 +94,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const optional = board.ring === 'optional-runs';
   const extra = board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
-  // A perimeter-only file has no cells to mark as shadable.
-  const matches = paintClues(board) && board.ring !== 'perimeter-only'
+  // Clues at intersections or outside the grid do not occupy any cells.
+  const matches = paintClues(board) && hasCellClues(board.ring)
     ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||

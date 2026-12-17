@@ -1,8 +1,10 @@
-import { turnCount, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
+import { segmentLabel, segmentMark, turnCount, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import type { NodeMode } from './ringPlan.js';
 
 function makeItem(mode: NodeMode, c: [number, number], value: VertexClue) {
   if (mode === 'point-reflections' && value === 'center') return { k: 'node', c, v: 0, t: '●' };
+  const label = segmentLabel(value);
+  if (mode === 'vertex-connections' && label) return { k: 'node', c, v: 0, t: label };
   const number = turnCount(value);
   if (mode !== 'corner-count' || number === undefined) throw Error('Invalid vertex mark');
   return { k: 'node', c, v: number, t: String(number) };
@@ -21,7 +23,8 @@ export function sampleNodes(h: number, w: number, items: readonly unknown[], mod
     if (!Number.isSafeInteger(y) || !Number.isSafeInteger(x) || y <= 0 || y >= h || x <= 0 || x >= w)
       throw Error('Expected an internal vertex');
     const slot = y * (w + 1) + x;
-    const mark = mode === 'point-reflections' ? 'center' : turnMarks[entry.v];
+    const mark = mode === 'point-reflections' ? 'center' :
+      mode === 'vertex-connections' ? segmentMark(entry.t) : turnMarks[entry.v];
     if (!mark || result[slot] !== null) throw Error('Invalid or duplicate vertex');
     const { v, t } = makeItem(mode, [y, x], mark);
     if (v !== entry.v || t !== entry.t) throw Error('Inconsistent vertex value');

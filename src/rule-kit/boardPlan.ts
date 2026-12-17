@@ -19,7 +19,7 @@ import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/
 import { readAreaArrow } from './areaArrow.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
-import { turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
+import { segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
 } from './cluePlan.js';
@@ -91,6 +91,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   lineReading?: LineReading;
   valueReading?: ValueReading;
   cellOrder?: AdjacencyOrder;
+  pointCells?: true;
   areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
@@ -124,8 +125,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
     const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
-    const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
+    const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] :
+      ring.nodeMode === 'vertex-connections' ? segmentMarks : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
+      ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
       areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
