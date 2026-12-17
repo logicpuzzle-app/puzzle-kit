@@ -1,3 +1,4 @@
+import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -46,6 +47,8 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     if (layer === 'shade' && plan) {
       if (n && (requiresWhiteClue(plan, clue) || fixesWhiteCell(plan.background) && board.background?.[i]))
         throw new InvalidSolution('Shaded white clue');
+      if (!n && plan.symbolReading === 'toward-star' && readCellHint(clue, plan.symbolReading))
+        throw new InvalidSolution('Unshaded path symbol');
       const fixed = fixedShade(clue);
       if (fixed !== undefined && fixed !== n) throw new InvalidSolution('Inconsistent fixed shading');
     }

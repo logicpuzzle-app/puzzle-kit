@@ -4,6 +4,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
+import { validSteps } from '../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
 import { isRingInput, writtenTool } from './ringPlan';
@@ -72,6 +73,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.nodeMode) tools.add(c.tool);
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
         if (plan.symbolReading) tools.add(symbolSet(plan.symbolReading).tool);
+        if (plan.symbolReading === 'toward-star') tools.add('star');
         if (plan.background) tools.add('gray');
         if (plan.ring === 'optional-runs') tools.add('ring-runs');
         if (isWritten(plan.ring)) tools.add(writtenTool);
@@ -186,6 +188,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   if (plan?.count) puzzle[plan.count] = problem.ruleParameters?.[plan.count] ?? boardCounts[plan.count].initial;

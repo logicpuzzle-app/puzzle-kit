@@ -271,8 +271,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (!cell) throw Error('Unresolved sample cell');
       const symbol = readCellHint(clue, plan.symbolReading);
       if (symbol) {
-        const { symbolType, rotation } = symbol;
+        const { symbolType, rotation, directions } = symbol;
         if (!state.addSymbol({ symbolType, rotation, objectKey: symbolType, cellId: cell.id,
+          ...(directions && { directions: [...directions] }),
           pointType: 'cell', layer: 'problem', size: 'large', color: '#000000' })) throw Error('Invalid clue symbol');
         return;
       }

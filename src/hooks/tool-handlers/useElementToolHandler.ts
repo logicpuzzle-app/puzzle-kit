@@ -1,3 +1,5 @@
+import { cardinalSteps } from '../../constraints/helpers/stepHints';
+import { placedCellHint } from '../../constraints/helpers/cellHints';
 import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides';
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
@@ -264,9 +266,24 @@ export function useElementToolHandler({
 
       // One clue per cell, regardless of ink or orientation. addSymbol
       // validates and replaces the old clue in one history entry.
-      if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceSymbolReading) {
+      const reading = store.getState().workspaceSymbolReading;
+      if (dataLayer === 'problem' && currentSchemaId === null && reading) {
         if (target.type !== 'cell') return;
         const previous = Object.values(layerData.symbols).find(sameTarget);
+        if (reading === 'toward-star' && symbolType === 'arrow_cross' && !isRightClick) {
+          const index = cardinalSteps.findIndex(({ v }) => v * 45 === rotation);
+          const before = previous && placedCellHint(previous, reading);
+          if (index < 0 || (previous && !before)) return;
+          const flags = before?.directions ?? cardinalSteps.map(() => false);
+          const enabled = inputMode === 'toggle' ? !flags[index] : inputMode === 'add';
+          if (enabled === flags[index]) return;
+          const directions = flags.map((value, i) => i === index ? enabled : value);
+          if (directions.some(Boolean)) {
+            addSymbol({ cellId: targetId, pointType: 'cell', layer: dataLayer, symbolType, objectKey,
+              directions, rotation: 0, size: toolSettings.symbolSize, color: '#000000' });
+          } else if (previous) removeSymbol(previous.id);
+          return;
+        }
         const same = previous?.symbolType === symbolType && previous.rotation === rotation;
         if (isRightClick || inputMode === 'remove' || (same && inputMode === 'toggle')) {
           if (previous) removeSymbol(previous.id);

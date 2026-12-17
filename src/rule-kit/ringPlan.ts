@@ -60,6 +60,11 @@ export function isRingInput(tool: string) {
 }
 
 function matchExtraInput(tools: string[], placements: RulePredicate[], annotations: RulePredicate[]): ExtraInput | undefined | null {
+  if (placements.some(p => p.operator === 'toward-star')) {
+    if (placements.length !== 1 || Object.keys(placements[0]).length !== 2 || annotations.length ||
+        !tools.includes(arrowTool) || !tools.includes(glyphTool)) return;
+    return { symbolReading: 'toward-star' };
+  }
   const key = tools.find(tool => extraInputs.has(tool));
   // Endpoints use the same alphabet as placements. The path annotation
   // requires a second answer layer and a distinct encoding in the file.
@@ -170,7 +175,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const printed = background === 'enclosed';
   const region = tools.includes(ringRoomTool) && !printed;
   if (printed && (!tools.includes(ringRoomTool) || extra)) return;
-  if (!tools.includes('ring-runs') || tools.length !== (printed ? 3 : region || extra || layered ? 2 : 1)) return;
+  if (!tools.includes('ring-runs') || tools.length !== (printed || extra?.symbolReading === 'toward-star' ? 3 : region || extra || layered ? 2 : 1)) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;

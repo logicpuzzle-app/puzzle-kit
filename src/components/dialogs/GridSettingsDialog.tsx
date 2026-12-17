@@ -1,3 +1,4 @@
+import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { countFits } from '../../constraints/helpers/boardCounts';
 import { sizeIssue } from '../../constraints/helpers/boardBounds';
@@ -31,7 +32,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const sizes = bounds?.squareSides;
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
-  const invalid = !!issue || tooMany || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
+  const losesStep = !!bounds && !issue && !stepsFit(state, localGrid);
+  const invalid = !!issue || tooMany || losesStep || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
 
   const removed = invalid ? 0 : resizeOutside(state, state.puzzle.problem, localGrid).removed;
 
@@ -143,6 +145,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           }) : t('grid.sideLimit', { max: bounds.maxSide })}
         </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
+        </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {t('grid.stepLimit')}
         </p> : partition && <p id={messageId} role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
           {t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
         </p>}
