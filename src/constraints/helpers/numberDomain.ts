@@ -24,7 +24,8 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.[spec.limit], rows * cols);
     return { ...spec, marks: !max ? [] : given ? ['?'] : spec.marks, max: max ?? 0 };
   }
-  if (given) return { ...spec, marks: [], max: 0 };
+  if (given || (spec.pairSymbols && (cellId == null || !Object.values(board.puzzle.problem.cages)
+    .some(pair => pair.cells.length === 2 && pair.cells.includes(cellId))))) return { ...spec, marks: [], max: 0 };
   if (spec.letters && cellId != null && (
     Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
     Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)

@@ -3,7 +3,7 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 const arrows = '↑→↓←';
@@ -115,9 +115,9 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
     const text = readWritten(raw, format);
     return text ? [text] : null;
   }
-  if (format === 'runs' || format === 'optional-runs') {
-    const runs = readRuns(format === 'optional-runs' ? raw.replaceAll('·', ',') : raw, 'ring-runs', 8);
-    return format === 'optional-runs' && runs?.includes('?') ? null : runs;
+  if (format === 'runs' || format === 'printed-runs' || format === 'optional-runs') {
+    const runs = readRuns(format !== 'runs' ? raw.replaceAll('·', ',') : raw, 'ring-runs', 8);
+    return format !== 'runs' && runs?.includes('?') ? null : runs;
   }
   const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
   if (parts.length > 8) return null;

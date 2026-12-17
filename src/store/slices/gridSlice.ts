@@ -127,12 +127,25 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
   const { problem } = resizeOutside(state, retained.problem, grid);
-  const puzzle = problem === retained.problem ? retained : { ...retained, problem };
+  // Cropping one end removes the pair. The other end is still a cell,
+  // but a mark attached to the old pair is no longer an answer there.
+  const lost = new Set<string>();
+  if (state.currentSchemaId === null && state.workspaceNumbers?.answer?.pairSymbols) {
+    for (const [id, pair] of Object.entries(state.puzzle.problem.cages)) {
+      if (!Object.hasOwn(problem.cages, id)) for (const cell of pair.cells) lost.add(cell);
+    }
+  }
+  const retainMarks = (layer: typeof retained.answer) => lost.size === 0 ? layer : {
+    ...layer,
+    numbers: Object.fromEntries(Object.entries(layer.numbers).filter(([, n]) => !lost.has(n.cellId))),
+  };
+  const answer = retainMarks(retained.answer);
+  const puzzle = problem === retained.problem && answer === retained.answer ? retained : { ...retained, problem, answer };
   const liveElements = new Set([puzzle.problem, puzzle.answer].flatMap(layer =>
     Object.values(layer).flatMap(collection => collection && typeof collection === 'object' ? Object.keys(collection) : [])));
   return { grid, topology, puzzle,
-    trialStack: state.trialStack.map(layer => state.useTopology
-      ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer)),
+    trialStack: state.trialStack.map(layer => retainMarks(state.useTopology
+      ? retainTopologyElements(layer, before, topology) : gridTriangle ? retainGridTriangleElements(layer, before, topology, state.grid, grid) : retainVertexNotes(layer))),
     selectedElements: state.selectedElements.filter(id => liveElements.has(id)),
     hoverCell: state.hoverCell && full.cells.has(state.hoverCell) ? state.hoverCell : null,
     cursorCell: state.cursorCell && full.cells.has(state.cursorCell) ? state.cursorCell : null,
