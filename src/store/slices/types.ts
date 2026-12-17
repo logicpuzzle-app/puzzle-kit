@@ -343,6 +343,7 @@ export interface ConstraintSlice {
   workspacePointCells?: true;
   /** Gray and black are separate values, not interchangeable shading. */
   workspaceWallColors?: true;
+  workspaceFold?: 'horizontal';
   workspaceWrap?: boolean;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;

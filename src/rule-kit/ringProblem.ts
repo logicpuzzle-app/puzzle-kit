@@ -1,3 +1,4 @@
+import { readFoldedHints, writeFoldedHints } from './foldedHints.js';
 import { readConcentricHints, writeConcentricHints } from './concentricHints.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -29,7 +30,7 @@ import { constraintSetKey, type Constraint } from './sets';
 
 const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'fold' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.valueReading ? valueReadings[board.valueReading].mode :
   board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
@@ -38,7 +39,7 @@ const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown) {
   // The worker flag concerns the numeric clue array, which is empty for
   // written clues and circle diagrams. Their rules keep marked cells white.
-  if (paint !== (isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
+  if (paint !== (!!board.fold || isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -93,7 +94,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
   const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const extra = board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const extra = board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   // Clues at intersections or outside the grid do not occupy any cells.
   const matches = paintClues(board) && hasCellClues(board.ring)
@@ -104,6 +105,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.fold) {
+    if (clues.length) throw Error('Unexpected clue outside the folded diagram');
+    return readFoldedHints(h, w, items);
+  }
   if (board.ring === 'concentric-runs') return readConcentricHints(h, w, clues, items);
   if (board.ring === 'printed-runs') {
     if (clues.length) throw Error('Unexpected clue outside the plate data');
@@ -276,6 +281,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (plan.fold) return { ...wire, items: writeFoldedHints(plan.sample) };
   if (ring === 'concentric-runs') return { ...wire, ...writeConcentricHints(plan.sample) };
   if (ring === 'printed-runs') return { ...wire, items: plateItems(plan.sample) };
   if (usesWhiteDigits(plan.count)) return { ...wire, ...digitPanel(plan.sample, plan.count) };

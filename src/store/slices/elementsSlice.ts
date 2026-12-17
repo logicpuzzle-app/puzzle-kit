@@ -1,3 +1,4 @@
+import { foldedSites, relatedNumbers } from './foldedNumbers';
 import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
@@ -156,8 +157,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const placeClue = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target') => {
-    const { puzzle: { problem, answer }, historyManager } = get();
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target') => {
+    const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
@@ -186,10 +187,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         if (s.cellId === cellId) changes.push(createRemoveSurfaceAction(s.id, s));
       }
     }
-    const action = changes.length ? createBatchAction([...changes, addition], 'Replace cell clue') : addition;
+    return changes.length ? createBatchAction([...changes, addition], 'Replace cell clue') : addition;
+  };
+  const applyClues = (action: PuzzleAction) => {
+    const { historyManager } = get();
     set(state => applyActionToState(state, action));
     historyManager.addAction(action);
   };
+  const placeClue = (...args: Parameters<typeof clueAction>) => applyClues(clueAction(...args));
   // Appearance edits replace one record in the editable layer, keeping its identity.
   const editSymbol = (id: string, change: SymbolEdit) => {
     const state = get();
@@ -604,6 +609,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return '';
     }
     const layer = fullElement.layer;
+    if (layer === 'problem' && ring && get().workspaceFold) {
+      const sites = foldedSites(get(), element.cellId);
+      if (!sites) return '';
+      const actions = sites.map(cellId => {
+        const next = cellId === element.cellId ? fullElement : { ...element, cellId, id: generateNumberId() };
+        return clueAction(cellId, createAddNumberAction(next), true);
+      });
+      applyClues(createBatchAction(actions, 'Place reflected clue'));
+      return id;
+    }
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
       placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
         get().workspaceBackground && 'number');
@@ -641,6 +656,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceFold) {
+      const group = relatedNumbers(state, element);
+      if (group) applyClues(createBatchAction(group.map(n => createRemoveNumberAction(n.id, n)), 'Remove reflected clue'));
+      return;
+    }
     if (element && layer === 'problem' && activeRing() && needsNumber(state.workspaceBackground) &&
         element.position === 'center') {
       const linked = Object.values(state.puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
@@ -695,6 +715,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       };
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
       if (element.value === value && !appearanceChanged) return;
+      if (layer === 'problem' && ring && state.workspaceFold) {
+        const group = relatedNumbers(state, element);
+        if (!group) return;
+        const actions = group.flatMap(n => [
+          createRemoveNumberAction(n.id, n),
+          createAddNumberAction({ ...n, value, color: updatedElement.color, size: updatedElement.size }),
+        ]);
+        applyClues(createBatchAction(actions, 'Update reflected clue'));
+        return;
+      }
       set((state) => {
         return {
           puzzle: {

@@ -1,6 +1,6 @@
 import { concentricClue, type Run } from '../constraints/helpers/runValues.js';
 import type { CellSample } from './boardPlan.js';
-import { panelSlot, record } from './diagram.js';
+import { panelSlot, singlePanel } from './diagram.js';
 
 const title = '外周16マスのヒント';
 
@@ -13,12 +13,8 @@ function runs(values: unknown) {
 /** The inner list uses slots, the outer diagram uses coordinate pairs.
  * Either may be absent. The order of the two lists does not imply pairing. */
 export function readConcentricHints(h: number, w: number, clues: unknown[], items: unknown[]): CellSample {
-  const [item] = items;
-  if (items.length !== 1 || !record(item, ['k', 'c', 'v', 't']) || item.k !== 'panel' ||
-      item.v !== 0 || !Array.isArray(item.c) || item.c.length || typeof item.t !== 'string')
-    throw Error('Expected one outer diagram');
-  const panel: unknown = JSON.parse(item.t);
-  if (!record(panel, ['title', 'h', 'w', 'clues']) || panel.title !== title ||
+  const panel = singlePanel(items, ['title', 'h', 'w', 'clues']);
+  if (panel.title !== title ||
       panel.h !== h || panel.w !== w || !Array.isArray(panel.clues)) throw Error('Invalid outer diagram');
   const inner = new Map<number, string>(), outer = new Map<number, string>();
   for (const entry of clues) {

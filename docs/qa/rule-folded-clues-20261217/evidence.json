@@ -1,0 +1,2392 @@
+{
+  "issue": 420,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "a86bf19c1c2e28d4a55dc12e30665af976b7c2d7",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mirror",
+    "sha256": "275a80a88135d3d9527ff4213a99a2f635b6792b75b955b0731be726b2df62e7"
+  },
+  "after": {
+    "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-mirror",
+    "sha256": "8ef72c591bb0ccd511b65a7fc42fb3fca30913939bfee66450a136f174687934"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "foldedClues": {
+    "count": 10300,
+    "native": 65500,
+    "summary": [
+      {
+        "id": "tapa-mirror",
+        "key": "mirror",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "revisions": 752,
+        "size5": 38,
+        "black": 1551,
+        "axisBlack": 175,
+        "lowerHints": 376,
+        "axisHints": 62,
+        "fullHints": 690,
+        "reflected": 314,
+        "zero": 14,
+        "multi": 48,
+        "size6": 40,
+        "middlePairs": 62,
+        "edgeHints": 47,
+        "size7": 22,
+        "native": 600,
+        "sha256": "93d17420492f57c7000572d10333a055b00c1bef72c6475f68738d239d0a9fc2"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-toroidal",
+        "native": 600,
+        "sha256": "20d624f62b149b83847bdf97cff3e56c254e1753430df541c25d0d26762fc3d5"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-anglers",
+        "native": 1200,
+        "sha256": "76dd67ed62994f63ac2f9ebcdea9cc7902f3690778b44865b61162544f746e27"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-visionary",
+        "native": 600,
+        "sha256": "cea1e109c252d362a118740c4d4441cee7aea0caba9258d4c32e613743d6fd4e"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-wired",
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "da1cac451f379d31ef311823d233663a63330a5980fa82cf8f8d694c993a0bdf",
+        "sha256": "275a80a88135d3d9527ff4213a99a2f635b6792b75b955b0731be726b2df62e7"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "875296e6f36b94e7bef2163479697e83d807db76e3d999b95e52a73307e7d2ae",
+        "sha256": "8ef72c591bb0ccd511b65a7fc42fb3fca30913939bfee66450a136f174687934",
+        "problem": "a95b4877b1caeb158bba1db483f4021e8a0a018d711acad4d84861f369caf3fa",
+        "bands": [
+          [
+            0,
+            [
+              3
+            ]
+          ],
+          [
+            8,
+            [
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              7
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            20,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          1,
+          5,
+          6,
+          7,
+          12,
+          15,
+          16,
+          17,
+          21
+        ],
+        "axis": "row",
+        "solved": "17d1a63fe33489e9d31fc9ce1a8b7ce8056b17e1d8d22df0becb8c079653a4b4"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-4",
+        "num": 4,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "d244d6683305092112fd0f909fa7ac385436a9f7b6784bb6b4800a18e4ccdc6a",
+        "sha256": "b6a73ea4257b234084e7ef3340af57687dc9d0a31c63be166b547c553c227557",
+        "problem": "242998ea7618b2e7e684fcfabff70268b78ffe84f67ac48c9f8810f8a305c28d",
+        "bands": [
+          [
+            6,
+            [
+              4
+            ]
+          ],
+          [
+            9,
+            [
+              2
+            ]
+          ],
+          [
+            10,
+            [
+              1
+            ]
+          ],
+          [
+            14,
+            [
+              0
+            ]
+          ],
+          [
+            16,
+            [
+              4
+            ]
+          ],
+          [
+            19,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          2,
+          3,
+          4,
+          7,
+          11,
+          12,
+          17,
+          22,
+          23,
+          24
+        ],
+        "axis": "row",
+        "solved": "cb892458b2c1ffe9371c66a158b110f62defb7be85c0bf14f31bb12b10ed7acb"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "d30eb17d1b67d88ebea617a80bbb4b14c2c157f21d3016f7888e109cded6d572",
+        "sha256": "01fef4feb9389251dbce3063b71988dc5b55acc178fed46bf755984e265f97f6",
+        "problem": "402ae99416a9af9b9a98a301d42008cfd34d51919827268a654a1b47d50a1f28",
+        "bands": [
+          [
+            6,
+            [
+              6
+            ]
+          ],
+          [
+            8,
+            [
+              3
+            ]
+          ],
+          [
+            12,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            16,
+            [
+              6
+            ]
+          ],
+          [
+            18,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          10,
+          15,
+          17,
+          20,
+          21,
+          22,
+          23
+        ],
+        "axis": "row",
+        "solved": "126d1d245e6d918401ba09c545a5ec498bb49fda1e58510defb000f96e58e16f"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-20",
+        "num": 20,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "b62c0907e156a63abcbda6ae8e1ab47e7cb93bb1bcb0066d55c8567ca7c0b0e5",
+        "sha256": "fd383cb79e435d3467c53e411f4df48e9ed27d0614d6da0db7a9cb99d73e287e",
+        "problem": "d2036692a87f1780b1cd1c951f4b8d4cb79751e3be56a74d5e12bf104ab8cf03",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            10,
+            [
+              5
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            13,
+            [
+              5
+            ]
+          ],
+          [
+            19,
+            [
+              5
+            ]
+          ],
+          [
+            28,
+            [
+              5
+            ]
+          ],
+          [
+            29,
+            [
+              2
+            ]
+          ],
+          [
+            31,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          18,
+          21,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33,
+          34,
+          35
+        ],
+        "axis": "between",
+        "solved": "43d374ab4a8f32aa96f8a3d8e6498d3c7a82b2dff54ed5ce6995e9aa11033660"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-43",
+        "num": 43,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "999323c8195854e7693726fd3167e3cf9f767d762014ff3cdd17bba351532c2e",
+        "sha256": "19de02b2faf988a995e83adafe54b1a101e4c53d43dc442a644d2a425890d978",
+        "problem": "bbda969091ed2a19b4835690136e5a4b51be5d118470fe918a09e4239c01653b",
+        "bands": [
+          [
+            0,
+            [
+              2
+            ]
+          ],
+          [
+            2,
+            [
+              3
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            17,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            20,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            21,
+            [
+              3
+            ]
+          ],
+          [
+            31,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            34,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            42,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              3
+            ]
+          ],
+          [
+            45,
+            [
+              3
+            ]
+          ],
+          [
+            47,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          29,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          48
+        ],
+        "axis": "row",
+        "solved": "02b000eddfd9148fec3fd642ef6af7052629a4b9ce9513dcbe83a3d4c1b95274"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "2bf1231655df64faee9a5c2c6a6aff4520c3706fb78345f41bd1859287ab5ae1",
+        "sha256": "05570ddba5bae76259634b0dd42c3b60ace116ac0ae22ac7eaa1b45d090d5fdc",
+        "problem": "a2204dbddcabbd8b90b2022a8820f0990b507117bcadefb68d688867871b2bf3",
+        "bands": [
+          [
+            0,
+            [
+              3
+            ]
+          ],
+          [
+            8,
+            [
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              7
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            20,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          1,
+          5,
+          6,
+          7,
+          12,
+          15,
+          16,
+          17,
+          21
+        ],
+        "axis": "row",
+        "solved": "10e7ec04b837e92c2dad1bb0c52a5128d88611f79401e1870e7a1a7e6b9130e3"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-4",
+        "num": 4,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "051710b44664111c84b24a622c151dabdcd0365703f66e46dfdeb867d1bfa94b",
+        "sha256": "f031150e781130bceca5fe65bad5a3d4c017bd4686a02a09ad855e61d812d812",
+        "problem": "fe7699f01ebcbe79610baebd72a14afc3915a77233ee8313f0e956406543872d",
+        "bands": [
+          [
+            6,
+            [
+              4
+            ]
+          ],
+          [
+            9,
+            [
+              2
+            ]
+          ],
+          [
+            10,
+            [
+              1
+            ]
+          ],
+          [
+            14,
+            [
+              0
+            ]
+          ],
+          [
+            16,
+            [
+              4
+            ]
+          ],
+          [
+            19,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          2,
+          3,
+          4,
+          7,
+          11,
+          12,
+          17,
+          22,
+          23,
+          24
+        ],
+        "axis": "row",
+        "solved": "1e67168f2a7dca4f9b01c5c3ee8df5741f288ea70fd4e06facee1be4a69e7b23"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "6adfb06d2403caa563896649cd7b30859e3499813e228bde51a5fd41e713ed6c",
+        "sha256": "e2be10e2dfefc62e64b291b4f53b7dc5cafd0aefe890581d033d42506feac380",
+        "problem": "4927ab89284cc6c91124956904bd98291cd6473348c8d3ad6518088d1130808b",
+        "bands": [
+          [
+            6,
+            [
+              6
+            ]
+          ],
+          [
+            8,
+            [
+              3
+            ]
+          ],
+          [
+            12,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            16,
+            [
+              6
+            ]
+          ],
+          [
+            18,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          10,
+          15,
+          17,
+          20,
+          21,
+          22,
+          23
+        ],
+        "axis": "row",
+        "solved": "0dabf6a5b087b60e1fa5fceed711d3c45fd2ee2ec341a2c221db3a22592f34c9"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-20",
+        "num": 20,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "c6916e265e5702ab3f71fc42288294a68d9fb6e4a27f39582d78a3f12a1c5b2b",
+        "sha256": "ad3f9cddde510b497f31e6655456b3bb4d3141564cb6daa7dfd01a92c60d4058",
+        "problem": "d7860a7a89785f0e703322acc0b245e2e0840187b8303853846f3ab65878df57",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            10,
+            [
+              5
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            13,
+            [
+              5
+            ]
+          ],
+          [
+            19,
+            [
+              5
+            ]
+          ],
+          [
+            28,
+            [
+              5
+            ]
+          ],
+          [
+            29,
+            [
+              2
+            ]
+          ],
+          [
+            31,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          18,
+          21,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33,
+          34,
+          35
+        ],
+        "axis": "between",
+        "solved": "5b01cc5b2bee8d9aa513fd8c05642b0ae5288d0de93bbdf5060b2b92b147386e"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-43",
+        "num": 43,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "dc78f4a018d1feb46a6a43189c5faf569be4a8039ec4547c12465ae5242118a4",
+        "sha256": "64217a21befd16a0a797c399800d34ac7f255e91d8409c329daee8751a83d80e",
+        "problem": "e32a5f7da1715d4ee30cbf88baf9845cf267054bc07400f7d6042ea20231f458",
+        "bands": [
+          [
+            0,
+            [
+              2
+            ]
+          ],
+          [
+            2,
+            [
+              3
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            17,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            20,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            21,
+            [
+              3
+            ]
+          ],
+          [
+            31,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            34,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            42,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              3
+            ]
+          ],
+          [
+            45,
+            [
+              3
+            ]
+          ],
+          [
+            47,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          29,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          48
+        ],
+        "axis": "row",
+        "solved": "c3b6df21c75e9e51b2664617076805bf92ee14db427a555497b300c3efced591"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "7482ee44e51dadac201de9fb2098f9deb6b09c1d04ce89405d8b8c64dfbd3a6b",
+        "sha256": "b0b743848893e4a6db495b33338437a566aa0c30375f20df48d45f6054dcfd03"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "40da13d5efd17742a5fdf85acfa568475205c4651e8edb8674d192002eeca1cd",
+        "sha256": "3cecf5fe5ad3eecf96b372e6087890ff421843f68ed4a360f96db609596994fb",
+        "problem": "872b07e84a1ff4806c66083eeb54cca705591791c6d81bc627c57b77574435f0",
+        "bands": [
+          [
+            0,
+            [
+              3
+            ]
+          ],
+          [
+            8,
+            [
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              7
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            20,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          1,
+          5,
+          6,
+          7,
+          12,
+          15,
+          16,
+          17,
+          21
+        ],
+        "axis": "row",
+        "solved": "76a86500a55e84c5d0b1cfe7952234f7ad79f06e3c20c0d196d5395db6ddc2e3"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-4",
+        "num": 4,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "ae7f165a9df8767dae8ac5a676e798adc5e00a942c9a7ee60bdde00b6b59c9d4",
+        "sha256": "eb9588e7a438d0cf2169ce67fd6748492dc569dc3968a78e8909555162188973",
+        "problem": "cd23c0be7386a6e150b8010baef1397015d159a14e478f54f4e653ef180f150a",
+        "bands": [
+          [
+            6,
+            [
+              4
+            ]
+          ],
+          [
+            9,
+            [
+              2
+            ]
+          ],
+          [
+            10,
+            [
+              1
+            ]
+          ],
+          [
+            14,
+            [
+              0
+            ]
+          ],
+          [
+            16,
+            [
+              4
+            ]
+          ],
+          [
+            19,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          2,
+          3,
+          4,
+          7,
+          11,
+          12,
+          17,
+          22,
+          23,
+          24
+        ],
+        "axis": "row",
+        "solved": "b5f4f002596f05d8d44cda2988534586a59e384e3a045cd127553450f59f1f62"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "5a4feb57ade2bd7943f3b503fdc8e3eeb885f724f2dfebab4ec14d3be7b8063d",
+        "sha256": "d4ba313eefc520f8332f52349b476e13aa8e8627c51bb3ffdb4639c185b7282f",
+        "problem": "f078fbe6ea2d07478c70affaf2b2b45a447e2a22d95e114f8c24350105058d07",
+        "bands": [
+          [
+            6,
+            [
+              6
+            ]
+          ],
+          [
+            8,
+            [
+              3
+            ]
+          ],
+          [
+            12,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            16,
+            [
+              6
+            ]
+          ],
+          [
+            18,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          10,
+          15,
+          17,
+          20,
+          21,
+          22,
+          23
+        ],
+        "axis": "row",
+        "solved": "3bf97a113d5f53fb8675a69fcd6f96bc22fb91c4e0eb3e0f327559e417f6ea26"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-20",
+        "num": 20,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "2b548d945ff2c76d713ba72cdd796424e0f7f0c77516d1439ff20033d0e19f7a",
+        "sha256": "35d6184b55aca2c4798ff39c66dc4a36c3487de6a7da33af2787a19d83222bae",
+        "problem": "20612322eb404841b25b6f519b98be4d66c4d5ae666331037bc7a41b593517cb",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            10,
+            [
+              5
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            13,
+            [
+              5
+            ]
+          ],
+          [
+            19,
+            [
+              5
+            ]
+          ],
+          [
+            28,
+            [
+              5
+            ]
+          ],
+          [
+            29,
+            [
+              2
+            ]
+          ],
+          [
+            31,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          18,
+          21,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33,
+          34,
+          35
+        ],
+        "axis": "between",
+        "solved": "4b10b037d724570e62dd28150e9e2607a368ef238f563d672ccedda46c862975"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "mirror-43",
+        "num": 43,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "8fbe413f87cababf49d02c61abdd9bf941993ef4b28b2b100b6fcee3030eaa2f",
+        "sha256": "8c0e8a395e41f03f6326592593e2cecb321de96e4139d7a78aee84037a3f567b",
+        "problem": "fe39fb0e407f6b2c4e5c715dfb39b8a555b57562e9a20f865bdbf099af5bdf34",
+        "bands": [
+          [
+            0,
+            [
+              2
+            ]
+          ],
+          [
+            2,
+            [
+              3
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            17,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            20,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            21,
+            [
+              3
+            ]
+          ],
+          [
+            31,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            34,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            42,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              3
+            ]
+          ],
+          [
+            45,
+            [
+              3
+            ]
+          ],
+          [
+            47,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          29,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          48
+        ],
+        "axis": "row",
+        "solved": "4b2a229269e84e444804328e3fd7bea71e9389a47ce63935ffc7b0d56078dca4"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "65ce1b18644780e9058a404e8bef095e534d19e2e8bfcdae86137c03c5d08eaa",
+        "sha256": "add5cc221207421869fc92a5e4e37b9f467a89faee6a0ea0645e6942ed777525",
+        "problem": "ed282c36c60303fb4bb61e347adc4408d49f03389216295dacd062954e305499",
+        "bands": [
+          [
+            0,
+            [
+              3
+            ]
+          ],
+          [
+            8,
+            [
+              2
+            ]
+          ],
+          [
+            11,
+            [
+              7
+            ]
+          ],
+          [
+            18,
+            [
+              2
+            ]
+          ],
+          [
+            20,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          1,
+          5,
+          6,
+          7,
+          12,
+          15,
+          16,
+          17,
+          21
+        ],
+        "axis": "row",
+        "solved": "cc5b18b95c3253c206d460ac70f9fc699d157c6977297d4e785f27576eceaf31"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-4",
+        "num": 4,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "e9abb2b7fb48dcd3945c69a8819808fd92eeb1123ce85278c7bbb6ef95fcbafd",
+        "sha256": "6feb062492c6817ec78a1564840e9a00df83f8eefcdad228045410816e5193b2",
+        "problem": "a745bc8bb8cf1a66b13abb8d4117d2f93727512c85d7b056a69fc52a67e0c432",
+        "bands": [
+          [
+            6,
+            [
+              4
+            ]
+          ],
+          [
+            9,
+            [
+              2
+            ]
+          ],
+          [
+            10,
+            [
+              1
+            ]
+          ],
+          [
+            14,
+            [
+              0
+            ]
+          ],
+          [
+            16,
+            [
+              4
+            ]
+          ],
+          [
+            19,
+            [
+              2
+            ]
+          ]
+        ],
+        "shade": [
+          2,
+          3,
+          4,
+          7,
+          11,
+          12,
+          17,
+          22,
+          23,
+          24
+        ],
+        "axis": "row",
+        "solved": "6aebd7b6d85a961095e59d29eab09185163c8461ed7e052e4c301def451df67a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-11",
+        "num": 11,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "53bb807d377c34df6b450cc2992a833fd5173bedcf081fe5bb0e555867d32b25",
+        "sha256": "bbbdd5129606007004ac6d57f8b140e0840127d109edb2f51da7d1ee392bb341",
+        "problem": "8f52cc54d75fc64ac3fb9c4987e027f4305380659137ebbed747c81e30090770",
+        "bands": [
+          [
+            6,
+            [
+              6
+            ]
+          ],
+          [
+            8,
+            [
+              3
+            ]
+          ],
+          [
+            12,
+            [
+              1,
+              1
+            ]
+          ],
+          [
+            16,
+            [
+              6
+            ]
+          ],
+          [
+            18,
+            [
+              3
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          10,
+          15,
+          17,
+          20,
+          21,
+          22,
+          23
+        ],
+        "axis": "row",
+        "solved": "b13e625c82fda5b2eab04c56179fb273575ee760d8f41a338328ec6d80316a16"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-20",
+        "num": 20,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "49fa821b792b3ebdaa1f278afd0ef11393918a44b2c5dfc1dd593af4971f3a4b",
+        "sha256": "8eeb904e04cb3aa6be6b978d4388d8b0d4d1580c0b70dd7c064e5ae1d967b985",
+        "problem": "faf18c15f824ce22f86680ee31bbc41147e827d84471ad114f9b33e6f1b19065",
+        "bands": [
+          [
+            1,
+            [
+              4
+            ]
+          ],
+          [
+            10,
+            [
+              5
+            ]
+          ],
+          [
+            11,
+            [
+              2
+            ]
+          ],
+          [
+            13,
+            [
+              5
+            ]
+          ],
+          [
+            19,
+            [
+              5
+            ]
+          ],
+          [
+            28,
+            [
+              5
+            ]
+          ],
+          [
+            29,
+            [
+              2
+            ]
+          ],
+          [
+            31,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          0,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12,
+          15,
+          18,
+          21,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33,
+          34,
+          35
+        ],
+        "axis": "between",
+        "solved": "61f782d97fe16f2c357755070fcc21fb9555a69548a9c65d3c15ed5091c4427b"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "mirror-43",
+        "num": 43,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "reflected",
+          "axis",
+          "shade",
+          "solved"
+        ],
+        "selection": "34c3cbbde7468ec48775ce5608d430d58461e3b867838de303d07a9f63268667",
+        "sha256": "0287f2510b546f1c68c379475dd97b415113a6794aa64453c978498233e4ddc5",
+        "problem": "f3badd5f561f7b3e15a96bf9f5a5b0eb4cf009af15571771b1f110b60d466076",
+        "bands": [
+          [
+            0,
+            [
+              2
+            ]
+          ],
+          [
+            2,
+            [
+              3
+            ]
+          ],
+          [
+            3,
+            [
+              3
+            ]
+          ],
+          [
+            5,
+            [
+              4
+            ]
+          ],
+          [
+            17,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            20,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            21,
+            [
+              3
+            ]
+          ],
+          [
+            31,
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            34,
+            [
+              2,
+              2
+            ]
+          ],
+          [
+            42,
+            [
+              2
+            ]
+          ],
+          [
+            44,
+            [
+              3
+            ]
+          ],
+          [
+            45,
+            [
+              3
+            ]
+          ],
+          [
+            47,
+            [
+              4
+            ]
+          ]
+        ],
+        "shade": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          29,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          48
+        ],
+        "axis": "row",
+        "solved": "6be03011926cf9e422f579d21316aad4f4c4266c4ce148355533b4bde42109e6"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "下半分の図が別にある例題１",
+      "sha256": "b0b743848893e4a6db495b33338437a566aa0c30375f20df48d45f6054dcfd03",
+      "commit": "a86bf19c1c2e28d4a55dc12e30665af976b7c2d7",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "鏡の上にも数字を表示する例題１",
+      "sha256": "872b07e84a1ff4806c66083eeb54cca705591791c6d81bc627c57b77574435f0",
+      "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "zero.png",
+      "title": "軸上に０のある例題４",
+      "sha256": "cd23c0be7386a6e150b8010baef1397015d159a14e478f54f4e653ef180f150a",
+      "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "pair.png",
+      "title": "中央に１、１がある例題11",
+      "sha256": "0dabf6a5b087b60e1fa5fceed711d3c45fd2ee2ec341a2c221db3a22592f34c9",
+      "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "middle.png",
+      "title": "軸が中央の２段を分ける例題20",
+      "sha256": "4b10b037d724570e62dd28150e9e2607a368ef238f563d672ccedda46c862975",
+      "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "large.png",
+      "title": "7×7の例題43",
+      "sha256": "02b000eddfd9148fec3fd642ef6af7052629a4b9ce9513dcbe83a3d4c1b95274",
+      "commit": "d78589ff971c979a71c744001a13def36b7dd06f",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { resizeFoldedNumbers } from './foldedNumbers';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { validList } from '../../constraints/helpers/boardLists.js';
@@ -126,7 +127,11 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const gridTriangle = !state.useTopology && grid.gridType === 'triangle';
   const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
-  const { problem } = resizeOutside(state, retained.problem, grid);
+  const resizedProblem = resizeOutside(state, retained.problem, grid).problem;
+  const folding = state.currentSchemaId === null && state.workspaceFold;
+  const diagram = folding ? resizeFoldedNumbers(state, grid, topology) : undefined;
+  if (folding && !diagram) return { gridChangeBlocked: true };
+  const problem = diagram ? { ...resizedProblem, numbers: diagram.numbers } : resizedProblem;
   // Cropping one end removes the pair. The other end is still a cell,
   // but a mark attached to the old pair is no longer an answer there.
   const lost = new Set<string>();
@@ -135,7 +140,10 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
       if (!Object.hasOwn(problem.cages, id)) for (const cell of pair.cells) lost.add(cell);
     }
   }
-  const retainMarks = (layer: typeof retained.answer) => lost.size === 0 ? layer : {
+  const retainMarks = (layer: typeof retained.answer) => diagram ? {
+    ...layer,
+    surfaces: Object.fromEntries(Object.entries(layer.surfaces).filter(([, s]) => !diagram.fixed.has(s.cellId))),
+  } : lost.size === 0 ? layer : {
     ...layer,
     numbers: Object.fromEntries(Object.entries(layer.numbers).filter(([, n]) => !lost.has(n.cellId))),
   };
@@ -212,6 +220,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         return recordGeometryEdit(state, setMergedCellGroups(state, gridUpdate.mergedCells), 'Edit cell merges');
       }
       const extentEdit = editGridExtent(state, newGrid);
+      if (extentEdit?.gridChangeBlocked) return { gridChangeBlocked: true, previewTopology: null, previewGrid: null, previewState: null };
       if (extentEdit) return { ...recordGeometryEdit(state, extentEdit, 'Resize board'), gridChangeBlocked: false };
       if (state.topology && isIsometricExtentChange(state.grid, newGrid)) return {};
       const forceTopology = newGrid.gridType === 'penrose_P3';
