@@ -1,3 +1,4 @@
+import { boundaryRunSlot, readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
 import { readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
 import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
 /**
@@ -122,8 +123,11 @@ export function resolveSymbolTarget(
   context: ResolveContext,
   options: ResolveOptions
 ) {
-  const target = targetTypes.length === 1 && targetTypes[0] === 'vertex' && readVertexSymbol(symbolType) !== undefined
-    ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes, options);
+  const boundary = readBoundaryRun(symbolType) !== undefined;
+  const vertex = targetTypes.length === 1 && targetTypes[0] === 'vertex';
+  const target = vertex && (boundary || readVertexSymbol(symbolType) !== undefined)
+    ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes,
+      boundary ? { ...options, maxDistance: context.grid.cellSize * 0.35 } : options);
   if (!target) return null;
   const metadata = getSymbolMetadata(symbolType);
   const objectKey = metadata.objectKey ?? symbolType;
@@ -307,6 +311,9 @@ export { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS };
  * Get metadata for a symbol type
  */
 export function getSymbolMetadata(symbolType: string): SymbolMetadata {
+  if (readBoundaryRun(symbolType) !== undefined) return {
+    type: symbolType, category: 'mark', objectKey: boundaryRunSlot, singleDirection: false, multiDirection: false,
+  };
   if (readVertexSymbol(symbolType) !== undefined) return {
     type: symbolType, category: 'mark', objectKey: vertexClueSlot, singleDirection: false, multiDirection: false,
   };

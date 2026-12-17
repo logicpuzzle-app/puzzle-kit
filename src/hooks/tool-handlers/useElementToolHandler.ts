@@ -264,6 +264,17 @@ export function useElementToolHandler({
       const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
+      if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceRing === 'boundary-runs') {
+        const previous = Object.values(layerData.symbols).find(sameTarget);
+        if (isRightClick || inputMode === 'remove' || (inputMode === 'toggle' && existingSymbol)) {
+          if (previous) removeSymbol(previous.id);
+        } else if (!existingSymbol) {
+          addSymbol({ cellId: targetId, pointType: target.type, layer: dataLayer, symbolType, objectKey,
+            rotation: 0, size: 'large', color: '#000000' });
+        }
+        return;
+      }
+
       // One clue per cell, regardless of ink or orientation. addSymbol
       // validates and replaces the old clue in one history entry.
       const reading = store.getState().workspaceSymbolReading;
