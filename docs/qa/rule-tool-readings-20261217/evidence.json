@@ -1,0 +1,1286 @@
+{
+  "issue": 383,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "a359b830c590927441cad58e4d44fa9e7d0bf6c2",
+    "route": "/rules/?rule=tapa-wordic",
+    "sha256": "25451ccd53d365f2e74f4c7dcd3b2f1c09e4b749c28638d71d8ed1f0b9f9a05b"
+  },
+  "after": {
+    "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+    "route": "/rules/?rule=tapa-wordic",
+    "sha256": "0ebe98d8518d14b204125b9f6fcda8cec081287be7d9c4e85a26710990a00b90"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "hintMeanings": {
+    "summary": {
+      "tapa": {
+        "boards": 82,
+        "tools": 118,
+        "controls": 168,
+        "missing": 0
+      },
+      "engine": {
+        "boards": 56,
+        "tools": 102,
+        "controls": 109,
+        "missing": 0
+      }
+    },
+    "boards": 138,
+    "controls": 277,
+    "kept": 196,
+    "readings": [
+      {
+        "id": "tapa-knappdaneben",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.offset-one",
+        "type": "readClue",
+        "operator": "offset-one",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-rundweg",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.inside-count-sides",
+        "type": "readClue",
+        "operator": "inside-count-sides",
+        "lineRefs": {
+          "ja": 2,
+          "en": 2
+        }
+      },
+      {
+        "id": "tapa-pata",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.white-runs",
+        "type": "readClue",
+        "operator": "white-runs",
+        "lineRefs": {
+          "ja": 1,
+          "en": 1
+        }
+      },
+      {
+        "id": "tapa-elimination",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.remove-digit",
+        "type": "readClue",
+        "operator": "remove-digit",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-question",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.wildcard",
+        "type": "readClue",
+        "operator": "wildcard",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-rotator",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.half-turn",
+        "type": "readClue",
+        "operator": "half-turn",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-magic",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.hidden-runs",
+        "type": "readClue",
+        "operator": "hidden-runs",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-withborders",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.window-clues",
+        "type": "readClue",
+        "operator": "window-clues",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-restoration",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.missing-digit",
+        "type": "readClue",
+        "operator": "missing-digit",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-peers",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.opposite-pairs",
+        "type": "readClue",
+        "operator": "opposite-pairs",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-difference",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.two-run-difference",
+        "type": "readClue",
+        "operator": "two-run-difference",
+        "lineRefs": {
+          "ja": 1,
+          "en": 1
+        }
+      },
+      {
+        "id": "tapa-totalfalse",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.all-false",
+        "type": "readClue",
+        "operator": "all-false",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-meiosis",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.halve-or-split",
+        "type": "readClue",
+        "operator": "halve-or-split",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-twilight",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.opposite-color-runs",
+        "type": "readClue",
+        "operator": "opposite-color-runs",
+        "lineRefs": {
+          "ja": 1,
+          "en": 1
+        }
+      },
+      {
+        "id": "tapa-likeloop",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.loop-contacts",
+        "type": "readClue",
+        "operator": "loop-contacts",
+        "lineRefs": {
+          "ja": 2,
+          "en": 2
+        }
+      },
+      {
+        "id": "tapa-inthecave",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.wall-clues",
+        "type": "readClue",
+        "operator": "wall-clues",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-wordic",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.english-length",
+        "type": "readClue",
+        "operator": "english-length",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-transparent",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.count-self",
+        "type": "readClue",
+        "operator": "count-self",
+        "lineRefs": {
+          "ja": 1,
+          "en": 1
+        }
+      },
+      {
+        "id": "tapa-clones",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.identical-gaps",
+        "type": "readClue",
+        "operator": "identical-gaps",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-briquet",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.brick-lengths",
+        "type": "readClue",
+        "operator": "brick-lengths",
+        "lineRefs": {
+          "ja": 2,
+          "en": 2
+        }
+      },
+      {
+        "id": "tapa-neanderthal",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.one-or-many",
+        "type": "readClue",
+        "operator": "one-or-many",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-taca",
+        "tool": "tapa:out",
+        "before": "ruleDb.rim.outside-hints",
+        "after": "ruleDb.mixedSides",
+        "type": "placement",
+        "operator": "outside-hints",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-diagonal",
+        "tool": "ring-runs",
+        "before": "ruleDb.tool.ring-runs",
+        "after": "ruleDb.reading.diagonal-count",
+        "type": "readClue",
+        "operator": "diagonal-count",
+        "lineRefs": {
+          "ja": 3,
+          "en": 3
+        }
+      },
+      {
+        "id": "tapa-castle",
+        "tool": "tapa:region",
+        "before": "ruleDb.tool.region",
+        "after": "ruleDb.grayNumber",
+        "type": "placement",
+        "operator": "inner-and-outer",
+        "lineRefs": {
+          "ja": 1,
+          "en": 1
+        }
+      }
+    ],
+    "lineRefs": {
+      "ja": 59,
+      "en": 59
+    },
+    "ui": [
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 4,
+        "sha256": "25451ccd53d365f2e74f4c7dcd3b2f1c09e4b749c28638d71d8ed1f0b9f9a05b"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "英語で数を書いたときの文字数",
+        "linked": 2,
+        "reverse": true,
+        "lines": 4,
+        "sha256": "0ebe98d8518d14b204125b9f6fcda8cec081287be7d9c4e85a26710990a00b90"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 4,
+        "sha256": "9f726a11f25a89ecf8692be3dd92c846bfb213e4f663c204d3fdc8888d1db491"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "Letters in number words",
+        "linked": 2,
+        "reverse": true,
+        "lines": 4,
+        "sha256": "13e20a027e1367b8289ca1b547b11c7688121278a40e39a7a92f996d95c3bea1"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 4,
+        "sha256": "4afc6d6de3c1e808e2fba48975c52511ec78a31ec9d72b0475d441a900ba0da3"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "英語で数を書いたときの文字数",
+        "linked": 2,
+        "reverse": true,
+        "lines": 4,
+        "sha256": "9f9a912a62394ed5ea3f951b3405eac3324709e877c45a0b73407d6fc1f45304"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 4,
+        "sha256": "49f46b2bccde4ba6dbeb4142c4ce55bf62be9af27eb75b74a56647ee92cce997"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-wordic",
+        "tool": "ring-runs",
+        "label": "Letters in number words",
+        "linked": 2,
+        "reverse": true,
+        "lines": 4,
+        "sha256": "173e60dad6a0d59b71040e183a66c1c32eb590032754aa44cc5effb6572e6f14"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "領域の境界",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "bb9d6271f0707dc8f0a6e4e13f7b6a8009a6ef4617258ca908c052cb60f5a859"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "06262035569551ca87f5605d7fe6bf6882c3c9da0f0c80f13a74b91e86f6801a"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "2a884d5d0196b8419fd4dd60304365e16d0e63f26b46d9be966afa6d851470bd"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "最初の白マスのヒント",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "b6007a09d93e76ab26ff085a7116b11d70a480fec1bdd41c7a89d24992527399"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "62972b1abaad946b62eafe8463698d1c57169233346b81347425d4b4e4bfad5b"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "64e5128646301e6648effd5236d23ffa5a98e6cc598dacb60333f5f01b384b1d"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "領域を囲む",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "a446af808bc4f9a2bea89314c7d0f11769189a5e4838edb1596638ceb3ba9725"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "da24892d953daa5b87577b7850d926ab9988717cad9057673c08e80d0e246852"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "灰色のマスの数字",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "097a2edff45a95c7228e872ac381d537a17ab043f9ecbca86601ac66da6ecc56"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "2つの長さの差",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "f19629e4bff3a09c41a31f25eaafa23de6dfe979cd96fa320ab45c71740cbdbc"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "周囲の白マスのかたまり",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "85e2e4cbe0fcbe09e2407dbfc2403f1f3a97a9b33aeb2d1db590e4840c72853c"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "黒の長さの列・最初の白マスのヒント",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "65439d03e3c3fe1ed4471e9cb2838cf2a7059d96d0d4c87624d8ed92482d59b1"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "数字を中心とする3×3内の黒マスのかたまりの大きさ",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "1dd70722747a5c260e034d991a77f3d26f840d8a642bffd9cec4c2f7e1fa2a75"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "周囲を通る線の区間の長さ",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "89c3f1674892dc6401b8b7e8c95c330b7ca6f93ebc53b89c2ba7bd790e6c905f"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "領域を囲む",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "a446af808bc4f9a2bea89314c7d0f11769189a5e4838edb1596638ceb3ba9725"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "ja",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "da24892d953daa5b87577b7850d926ab9988717cad9057673c08e80d0e246852"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "Region borders",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "8aefaf04f4836212835cf0a5bef288abc82c5e6a87a467a8eb21817af95f5556"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "7c7407cf66e93486b209ba7db77eb3628e1805f5e8d7cf12a32b61a534f1d685"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "bc07e1a942c402a341aca7e05c7db08ee9fe788d72217ab7385f206e9f6a69e9"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "Hint at the first white cell",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "455f320d1694a62529400d52bacc2b3d88c1f2ff8ad0dbc99497a90e98261c7b"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "d32dc575d2132a9b518851877da63ce959b4e183442d94ea1fc92b561babc6aa"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "873061c8de635ee82f683ec805c5dafa6331d47ed5b9e0303c33369af2e7e255"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "Outline region",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "abd9db430494eba04d8d7ad7baba8416d6ea606da13656ef86cb278ebe96c935"
+      },
+      {
+        "side": "before",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "6f01aeddd56803adcff186d0059b32df1400ccbf6d2de27f68d0d5909c877518"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "Number on a gray cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "6807017d7a6f4c30887fc5cb607812759e14c65d810c904fbba56a10ee8e05bd"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "Difference between two runs",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "a574363a9d1226233615bbff279f6ac1f08c854872440449e14c83cbeac19c79"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "White runs around a cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "e4919877109f5b3b76cd2a09fe5bb757f39573136f47a3379a321aaafe8b3e7b"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "Ordered runs or the first white cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "38bcc842d21e1db0fb394f4d839000acc6096ebed8c9ac4dd2ccd07793a07765"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "Black group sizes in the 3×3 area around and including the clue",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "705303a99c1ca7232eeaef620c84cf4d531d095f5ff87e4883e1e18d83a955a9"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "Loop segments around a cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "3c2c3b31790216ec57819436015e61a8e215d99e5cc6ae96dfdbb56d65e129bd"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "Outline region",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "abd9db430494eba04d8d7ad7baba8416d6ea606da13656ef86cb278ebe96c935"
+      },
+      {
+        "side": "after",
+        "width": 1220,
+        "lang": "en",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "6f01aeddd56803adcff186d0059b32df1400ccbf6d2de27f68d0d5909c877518"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "領域の境界",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "1498ed86e5300a7bd65d0d6141503a5d3110f742d768aaf9abd6ae57b320d62b"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "8cd3303fc0ec3a1fe4f47d4e132c37f743f07b276a20808f741a3e21e541388e"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "29e76f509e2de2ada312d4235102bd09524c740da6d04d290c0d393427e1030d"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "最初の白マスのヒント",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "b0d2dccebf535d1bf808d674a162c66c3580d9ed94854552be1fa356fa9affb1"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "a6c4d59d1bafef6424c9ff7fa14ff7434ad10d82aef2d1ff0b7e4eebb82879be"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "3be581b49f80f6a7ab0d088f4bdd277bb73a732120d6ba8401cbcac15b7be2e8"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "領域を囲む",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "8ee83bfc234633393fe28998ce93c38651e2e01d45c095c78e1621796e105f39"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "ad488eab1057ba2191fde4989fad1fa37951963db7a95013e1b068652c9b53c4"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "灰色のマスの数字",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "2a66d13808679ca8015608ab685fab7a615392badc35e11ea2a979a8a5433ddb"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "2つの長さの差",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "39cefd6a5ecc81c9d3b096a399e590a1dbb47c9d1fb69bcd85f874302a7357bf"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "周囲の白マスのかたまり",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "143b3d921139a022384dd11d25f15bce739ecd497523ffc12a1f5e234b559287"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "黒の長さの列・最初の白マスのヒント",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "ff728343182c11cdecf41b541790652f58398d05cf38cf4fa142f69a49cdc2c3"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "数字を中心とする3×3内の黒マスのかたまりの大きさ",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "04085cd199dbcbb0ff7bd716b4ab819e3a3d93a8d6560be4b6f02a48a44e56fe"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "周囲を通る線の区間の長さ",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "b633cf0961e9ec55e96bfaa0e6ad1206ee4adae508d40c9da402a83f5f4c693b"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "領域を囲む",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "8ee83bfc234633393fe28998ce93c38651e2e01d45c095c78e1621796e105f39"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "ja",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "周囲の連続数",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "ad488eab1057ba2191fde4989fad1fa37951963db7a95013e1b068652c9b53c4"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "Region borders",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "f9c8b27fadb04e85fecace99913e4823a01e8f1a938d66cbfe8a4d012efcbc71"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "ab402b69100b8cbefcce296f30c323387f514117475cb6ebff8854a0c741714a"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 2,
+        "sha256": "56cb46ec98457151ab65d8eddec12f728438eed174abd8a58c384cbee2cafdbe"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "Hint at the first white cell",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "001129561285ba6dba6204864900029037ddb31b065dd3d7a43908cac301f02d"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "3c9a66d682c70db74f2a66a374bbb46b769ef859297dea15f99710a3cd1e32aa"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "194be35504bc3be24472dca693184c508052ad847385f66bf319e6d848494c68"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "Outline region",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "41d13cfe6b1776f598840ad653a2d01adc24abca972601b83bf3156ab4097159"
+      },
+      {
+        "side": "before",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "fed786ee0b48a642e4264c7dd8944363c80d84ed590170f2a0ba8af1711fc889"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-castle",
+        "tool": "tapa:region",
+        "label": "Number on a gray cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "2746fe01164e9ff9684ec50b00e4cf2f32af7814e5bea6f5bc7fcb73eba11e5b"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-difference",
+        "tool": "ring-runs",
+        "label": "Difference between two runs",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "7ddd9d1f2164c9348d5e58543f16091b2963698a05905532907ccadef5b82a41"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-pata",
+        "tool": "ring-runs",
+        "label": "White runs around a cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 2,
+        "sha256": "4b862ea8fcbb32178c40bb98439732ca4f4acbbc46000cb350348a54fa84e0cc"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-taca",
+        "tool": "tapa:out",
+        "label": "Ordered runs or the first white cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "cb2056e551df3b0b62c7ed98392fe80cc9fb9c7a2b2f009887d70c7552cbbf3f"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-transparent",
+        "tool": "ring-runs",
+        "label": "Black group sizes in the 3×3 area around and including the clue",
+        "linked": 2,
+        "reverse": true,
+        "lines": 1,
+        "sha256": "44fe086e3d0eab11d6bd84ed3a2a9e75f0fb00132b3ea1ad508232b7318fff4c"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-likeloop",
+        "tool": "ring-runs",
+        "label": "Loop segments around a cell",
+        "linked": 2,
+        "reverse": true,
+        "lines": 3,
+        "sha256": "bd95f6c2c8ec732a4d3a88b23a12b9e40cc13c92298c7ac0f1e5142706abf9fb"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-different",
+        "tool": "tapa:region",
+        "label": "Outline region",
+        "linked": 1,
+        "reverse": false,
+        "lines": 1,
+        "sha256": "41d13cfe6b1776f598840ad653a2d01adc24abca972601b83bf3156ab4097159"
+      },
+      {
+        "side": "after",
+        "width": 390,
+        "lang": "en",
+        "fixture": "tapa-tapa",
+        "tool": "ring-runs",
+        "label": "Surrounding runs",
+        "linked": 1,
+        "reverse": false,
+        "lines": 3,
+        "sha256": "fed786ee0b48a642e4264c7dd8944363c80d84ed590170f2a0ba8af1711fc889"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "gray-before.png",
+      "title": "Castle Tapaで灰色のマスの数字を「領域の境界」と表示",
+      "sha256": "1498ed86e5300a7bd65d0d6141503a5d3110f742d768aaf9abd6ae57b320d62b",
+      "commit": "a359b830c590927441cad58e4d44fa9e7d0bf6c2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "gray-after.png",
+      "title": "灰色のマスの数字を配置の制約と一緒に選択",
+      "sha256": "2a66d13808679ca8015608ab685fab7a615392badc35e11ea2a979a8a5433ddb",
+      "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "side.png",
+      "title": "Tacaの盤外の数字",
+      "sha256": "ff728343182c11cdecf41b541790652f58398d05cf38cf4fa142f69a49cdc2c3",
+      "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "difference.png",
+      "title": "2つの長さの差",
+      "sha256": "39cefd6a5ecc81c9d3b096a399e590a1dbb47c9d1fb69bcd85f874302a7357bf",
+      "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "center.png",
+      "title": "数字を中心とする3×3を説明する英語の道具名",
+      "sha256": "44fe086e3d0eab11d6bd84ed3a2a9e75f0fb00132b3ea1ad508232b7318fff4c",
+      "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "wordic.png",
+      "title": "英語表示で読み方を選択",
+      "sha256": "13e20a027e1367b8289ca1b547b11c7688121278a40e39a7a92f996d95c3bea1",
+      "commit": "e1d814b29324ae0a347cd1b481286ec7f2f7940d",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

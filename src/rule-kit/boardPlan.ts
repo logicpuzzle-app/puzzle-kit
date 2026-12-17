@@ -68,6 +68,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   /** Compatibility flag for consumers of the star workspace. */
   clusterSize: boolean;
   ring?: RingFormat;
+  clueOperator?: string;
   background?: Background;
   circles?: CircleReading;
   symbolReading?: SymbolReading;

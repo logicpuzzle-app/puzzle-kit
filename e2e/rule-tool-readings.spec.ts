@@ -1,0 +1,44 @@
+import { expect, test } from './fixtures';
+
+for (const [id, tool, label, operator] of [
+  ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
+  ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
+  ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],
+]) {
+  test(id + ' links the tool and its reading in both directions without changing the rule text', async ({ page }) => {
+    let installed = false;
+    page.on('response', response => {
+      if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') installed = true;
+    });
+    await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+    await page.goto('/rules/?rule=tapa-' + id);
+    await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires the optional collection');
+
+    const input = page.locator('[data-source="kit"] [data-tool="' + tool + '"]');
+    const reading = page.locator('[data-source="program"] button').filter({ hasText: operator });
+    const condition = page.locator('[data-source="program"] button').filter({ hasText: 'noSquare' });
+    const lines = page.locator('.rule-lines button.is-linked');
+    const all = await page.locator('.rule-lines li').allTextContents();
+    await expect(input.locator('code')).toHaveText(label);
+    await input.click();
+    await expect(reading).toHaveClass(/is-linked/);
+    const heading = page.locator('.rule-selection span');
+    await expect(heading).toContainText(tool);
+    expect((await heading.innerText()).split(operator)).toHaveLength(2);
+    await expect(condition).not.toHaveClass(/is-linked/);
+    const highlighted = await lines.allTextContents();
+    expect(highlighted.length).toBeGreaterThan(0);
+    await reading.click();
+    await expect(input).toHaveClass(/is-linked/);
+    const selected = await lines.allTextContents();
+    expect(selected.length).toBeGreaterThan(0);
+    expect(highlighted).toEqual(expect.arrayContaining(selected));
+    await lines.first().click();
+    await expect(input).toHaveClass(/is-linked/);
+    await expect(reading).toHaveClass(/is-linked/);
+    await expect(page.locator('.rule-lines li')).toHaveText(all);
+    await condition.click();
+    await expect(input).not.toHaveClass(/is-linked/);
+  });
+}
