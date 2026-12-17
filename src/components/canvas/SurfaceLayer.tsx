@@ -1,3 +1,4 @@
+import { symbolSet } from '../../constraints/helpers/cellHints';
 import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -16,7 +17,7 @@ const DOT_SIZE_RATIO = 0.06;
 
 export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology,
-    currentSchemaId, workspaceCircles } = useCanvasRenderState();
+    currentSchemaId, workspaceSymbolReading } = useCanvasRenderState();
 
   const surfacesData = puzzle[layer].surfaces;
   const { cellSize } = grid;
@@ -28,14 +29,15 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   const surfaces = useMemo(() => {
     if (!isVisible) return null;
 
-    const circles = layer === 'answer' && currentSchemaId === null && workspaceCircles && showProblemLayer
+    const markedCells = layer === 'answer' && currentSchemaId === null && showProblemLayer &&
+      workspaceSymbolReading && !symbolSet(workspaceSymbolReading).white
       ? new Set(Object.values(puzzle.problem.symbols).filter(s => s.pointType === 'cell').map(s => s.cellId)) : undefined;
     return Object.values(surfacesData).map((surface: SurfaceElement) => {
       // Check if this surface should be displayed as a dot
       const isDot = surface.displayMode === 'dot';
       const dotRadius = cellSize * DOT_SIZE_RATIO;
-      // Keep a white-cell dot visible beside a centered problem circle.
-      const offset = isDot && circles?.has(surface.cellId) ? cellSize * 0.32 : 0;
+      // Keep a white-cell dot visible beside a centered problem symbol.
+      const offset = isDot && markedCells?.has(surface.cellId) ? cellSize * 0.32 : 0;
 
       // In topology mode, render as polygon or dot using vertex positions
       if (useTopology && topology) {
@@ -119,7 +121,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
       );
     });
   }, [surfacesData, isVisible, grid, cellSize, useTopology, topology, layer, currentSchemaId,
-    workspaceCircles, showProblemLayer, puzzle.problem.symbols]);
+    workspaceSymbolReading, showProblemLayer, puzzle.problem.symbols]);
 
   if (!isVisible) return null;
 

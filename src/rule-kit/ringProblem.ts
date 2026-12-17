@@ -1,6 +1,6 @@
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
-import { readCircle, placeCircles } from '../constraints/helpers/circleHints';
+import { placeCellHints, readCellHint, symbolSet, type CellHint } from '../constraints/helpers/cellHints';
 import { readBackground } from './background';
 import { outsideSlot, perimeterReading, perimeterSides, readOutsideSlot, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { validOutside } from './cluePlan';
@@ -15,7 +15,7 @@ import type { InstalledProgram } from './runtime';
 import { constraintSetKey, type Constraint } from './sets';
 
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'lineReading' | 'nodeMode' | 'pairMode' | 'circles' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'ring' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
@@ -53,11 +53,12 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // installed constraints decide its behavior, never a file override.
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const layout = written ?? nodeLayout(board.nodeMode);
-  const extra = layout || board.pairMode || board.circles || board.background ||
+  const squareSides = layout?.sizes ?? (board.symbolReading && symbolSet(board.symbolReading).sizes);
+  const extra = layout || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
-      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides: layout?.sizes }, h, w) ||
+      typeof h !== 'number' || typeof w !== 'number' || sizeIssue({ ...ringBounds, squareSides }, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
       (!extra && items.length !== 0) || !empty(params) || !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
@@ -88,8 +89,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   }
   if (board.nodeMode) return { h, w, cells, vertexClues: sampleNodes(h, w, items, board.nodeMode) };
   if (board.pairMode) return { h, w, cells, edgeClues: samplePairs(h, w, items, board.pairMode) };
-  if (board.circles) {
-    placeCircles(cells, items, board.circles);
+  if (board.symbolReading) {
+    placeCellHints(cells, items, board.symbolReading);
     return { h, w, cells };
   }
   if (board.background) return { h, w, cells, background: readBackground(items, h * w) };
@@ -155,12 +156,12 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     });
     return { ...wire, ...(style && { cs: style }), items };
   }
-  const circles: { k: 'circle'; c: number[]; v: number }[] = [];
+  const symbols: (CellHint['item'] & { c: number[] })[] = [];
   cells.forEach((value, slot) => {
     if (value === null) return;
-    const color = readCircle(value, plan.circles);
-    if (color) {
-      circles.push({ k: 'circle', c: [slot], v: color === 'white' ? 0 : 1 });
+    const hint = readCellHint(value, plan.symbolReading);
+    if (hint) {
+      symbols.push({ ...hint.item, c: [slot] });
       return;
     }
     const numbers = ringValues(value, ring);
@@ -181,7 +182,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
   }
-  if (plan.circles) return { ...wire, items: circles };
+  if (plan.symbolReading) return { ...wire, items: symbols };
   if (plan.sample.background) {
     const c = plan.sample.background.flatMap((marked, slot) => marked ? [slot] : []);
     const items = c.length ? [{ k: 'grey', c, v: 0 }] : [];

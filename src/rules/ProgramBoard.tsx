@@ -1,3 +1,4 @@
+import { ArrowTools } from './ArrowTools';
 import { circleColors } from '../constraints/helpers/circleHints';
 import { IncompleteRoomBoundary } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
@@ -153,12 +154,13 @@ function ClueTools({ session }: Props) {
       onClick={() => useBoard.getState().setTool('special-cage', 'special')}>
       {t('ruleDb.outline')}
     </button>}
-    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.background || plan.circles) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
+    {plan.ring && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel('ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(clueLabel(plan.number))}
     </button>}
+    {plan.symbolReading === 'directional-shading' && <ArrowTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
       {t(plan.background && clue === 'gray' ? 'ruleDb.background' : 'ruleDb.tool.' + clue)}

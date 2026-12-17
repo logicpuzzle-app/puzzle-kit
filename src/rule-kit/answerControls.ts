@@ -1,3 +1,4 @@
+import { arrowTool } from '../constraints/helpers/cellHints.js';
 import { perimeterReading } from '../constraints/helpers/perimeter.js';
 import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { circleTool } from '../constraints/helpers/circleHints.js';
@@ -70,6 +71,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (tool === nodeTool) return plan?.nodeMode === 'corner-count' ? 'ruleDb.turnCount' : 'ruleDb.tool.vertex-center';
   if (tool === pairTool) return 'ruleDb.pairClues';
+  if (tool === arrowTool) return 'ruleDb.arrowClue';
   if (tool === circleTool) return 'ruleDb.tool.circle';
   if (tool === backgroundTool) return 'ruleDb.background';
   if (tool === 'ring-runs' && plan?.ring === 'candidates') return 'ruleDb.candidateDigits';

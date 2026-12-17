@@ -1,4 +1,5 @@
-import { readCircle, type CircleReading } from '../constraints/helpers/circleHints.js';
+import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
+import type { CircleReading } from '../constraints/helpers/circleHints.js';
 import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
 import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
@@ -66,6 +67,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   ring?: RingFormat;
   background?: Background;
   circles?: CircleReading;
+  symbolReading?: SymbolReading;
   number?: string;
   numeric?: NumberSpec;
   numberClues?: 'white' | 'fixed';
@@ -104,8 +106,9 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const ring = ringPlan(tools, rules);
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const layout = written || nodeLayout(ring.nodeMode);
-    const bounds = layout ? { ...ringBounds, squareSides: layout.sizes } : ringBounds;
+    const sizes = (written || nodeLayout(ring.nodeMode))?.sizes ??
+      (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
+    const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
@@ -146,12 +149,13 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
+  if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
-  if (plan.ring) return !!readCircle(value, plan.circles) || !!ringValues(value, plan.ring);
+  if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);

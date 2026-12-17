@@ -259,6 +259,21 @@ export function useElementToolHandler({
       const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
+      // One clue per cell, regardless of ink or orientation. addSymbol
+      // validates and replaces the old clue in one history entry.
+      if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceSymbolReading) {
+        if (target.type !== 'cell') return;
+        const previous = Object.values(layerData.symbols).find(sameTarget);
+        const same = previous?.symbolType === symbolType && previous.rotation === rotation;
+        if (isRightClick || inputMode === 'remove' || (same && inputMode === 'toggle')) {
+          if (previous) removeSymbol(previous.id);
+        } else if (!same) {
+          addSymbol({ cellId: targetId, pointType: 'cell', layer: dataLayer, symbolType, objectKey,
+            rotation, size: toolSettings.symbolSize, color: '#000000' });
+        }
+        return;
+      }
+
       // Right-click: delete
       if (isRightClick) {
         if (existingSymbol) {
@@ -300,9 +315,6 @@ export function useElementToolHandler({
 
       // Remove conflicting symbols
       const removeConflicts = () => {
-        // The circle editor replaces the old mark in the same history entry
-        // as its successor. Don't remove it separately before validation.
-        if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceCircles) return;
         const conflicts = findConflictingSymbols(
           Object.fromEntries(Object.entries(layerData.symbols).filter(([, symbol]) => sameTarget(symbol))),
           targetId,

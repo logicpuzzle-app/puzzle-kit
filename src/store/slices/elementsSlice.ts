@@ -1,4 +1,4 @@
-import { circleMark } from '../../constraints/helpers/circleHints';
+import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
 import { grayClueColor } from '../../constraints/helpers/cellBackground';
 import { validClusterSize } from '../../constraints/helpers/clusterSize';
 import { directionTarget } from '../../utils/directionSymbols';
@@ -119,7 +119,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (exclusiveClues()) {
       const fixedSurface = get().workspaceBackground !== 'candidate-count' &&
         Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
-      return fixedSurface || (!get().workspaceCircles && Object.values(puzzle.problem.symbols).some(s => atCell(s, id)));
+      const reading = get().workspaceSymbolReading;
+      return fixedSurface || ((!reading || symbolSet(reading).white) &&
+        Object.values(puzzle.problem.symbols).some(s => atCell(s, id)));
     }
     return !!givenShading(currentSchemaId) &&
       Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
@@ -626,12 +628,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
-    const circles = get().currentSchemaId === null && get().workspaceCircles;
-    if (circles && element.layer === 'problem' && (element.pointType !== 'cell' ||
-        !circleMark(element.symbolType, circles) || !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
+    const reading = get().currentSchemaId === null && get().workspaceSymbolReading;
+    if (reading && element.layer === 'problem' && (element.pointType !== 'cell' ||
+        !placedCellHint(element, reading) || !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();
-      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), !circles);
+      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), !reading || symbolSet(reading).white);
       return id;
     }
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,
