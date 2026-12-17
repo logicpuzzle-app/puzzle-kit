@@ -21,12 +21,20 @@ export const boardLists = {
 
 export type BoardList = keyof typeof boardLists;
 
-export function validList(key: BoardList, entries: unknown, area: number): entries is string[] {
-  if (!Array.isArray(entries) || !entries.length || entries.length > area) return false;
-  for (const entry of entries) {
-    if (typeof entry !== 'string' || !boardLists[key].accepts(entry, area)) return false;
+export function listIssue(key: BoardList, entries: unknown, area: number) {
+  if (!Array.isArray(entries) || !entries.length || !Number.isInteger(area) || area < 1)
+    return { message: 'grid.invalidList' } as const;
+  if (entries.length > area) return { message: 'grid.listCount', actual: entries.length, max: area } as const;
+  for (const [index, entry] of entries.entries()) {
+    if (key === 'words' && typeof entry === 'string' && entry.length > area)
+      return { message: 'grid.wordLength', position: index + 1, actual: entry.length, max: area } as const;
+    if (typeof entry !== 'string' || !boardLists[key].accepts(entry, area))
+      return { message: 'grid.invalidList' } as const;
   }
-  return true;
+}
+
+export function validList(key: BoardList, entries: unknown, area: number): entries is string[] {
+  return !listIssue(key, entries, area);
 }
 
 export function readListInput(key: BoardList, text: string, area: number) {
