@@ -3,6 +3,8 @@ import { readRuns } from './runValues.js';
 /** The sheets supply clues for one board. The star is attached to a corner
  * of a piece, so resizing the piece preserves the corner, not the old slot. */
 export const sheetModes = {
+  'shift-hints': { divisor: 1, corner: false, sizes: Object.freeze([6, 8, 10]),
+    label: 'ruleDb.beforeMoving', hint: 'ruleDb.moveDigitsHint' },
   'overlay-three': { divisor: 1, corner: false, sizes: Object.freeze([4, 6]),
     label: 'ruleDb.overlays', hint: 'ruleDb.overlayHint' },
   'assemble-pieces': { divisor: 2, corner: true, sizes: Object.freeze([4, 6]),
@@ -15,25 +17,34 @@ export function isSheetMode(value: unknown): value is SheetMode {
 export type SheetClue = [row: number, col: number, digits: string];
 export type PieceCorner = 'nw' | 'ne' | 'sw' | 'se';
 export type ClueSheet = { clues: SheetClue[]; corner?: PieceCorner };
-export const sheetLabels = ['A', 'B', 'C', 'D'] as const;
+export function sheetLabels(mode: SheetMode): readonly string[] {
+  return mode === 'shift-hints' ? ['A'] : ['A', 'B', 'C', 'D'];
+}
 
 export function cornerAt(n: number, y: number, x: number): PieceCorner | undefined {
   if ((y !== 0 && y !== n - 1) || (x !== 0 && x !== n - 1)) return;
   return y === 0 ? x === 0 ? 'nw' : 'ne' : x === 0 ? 'sw' : 'se';
 }
 
-export function validSheetDigitGroup(digits: unknown): digits is string {
+export function validSheetDigitGroup(digits: unknown, mode: SheetMode, n: number, y: number, x: number): digits is string {
+  if (mode === 'shift-hints') {
+    // The numbers are distances until they reach a common destination.
+    // They need not form a possible ring at their starting cell.
+    const limit = Math.max(y, x, n - 1 - y, n - 1 - x);
+    return typeof digits === 'string' && /^[1-8]{1,4}$/u.test(digits) &&
+      digits.split('').sort().join('') === digits && Number(digits.at(-1)) <= limit;
+  }
   return typeof digits === 'string' && /^[0-8]{1,4}$/u.test(digits) &&
     readRuns(digits, 'ring-runs', 8)?.sort().join('') === digits;
 }
 
 export function emptySheets(mode: SheetMode): ClueSheet[] {
-  return sheetLabels.map((_, i) => sheetModes[mode].corner && !i ? { clues: [], corner: 'nw' } : { clues: [] });
+  return sheetLabels(mode).map((_, i) => sheetModes[mode].corner && !i ? { clues: [], corner: 'nw' } : { clues: [] });
 }
 
 export function validSheets(mode: SheetMode, sheets: unknown, side: number): sheets is ClueSheet[] {
   const format = sheetModes[mode], n = side / format.divisor;
-  if (!format.sizes.includes(side) || !Array.isArray(sheets) || sheets.length !== sheetLabels.length) return false;
+  if (!format.sizes.includes(side) || !Array.isArray(sheets) || sheets.length !== sheetLabels(mode).length) return false;
   let stars = 0;
   for (const sheet of sheets) {
     if (!sheet || typeof sheet !== 'object' || Array.isArray(sheet) ||
@@ -49,7 +60,7 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
       const [y, x, digits] = clue;
       if (![y, x].every(c => Number.isInteger(c) && c >= 0 && c < n) ||
           occupied.has(y * n + x) || (sheet.corner && sheet.corner === cornerAt(n, y, x)) ||
-          !validSheetDigitGroup(digits)) return false;
+          !validSheetDigitGroup(digits, mode, n, y, x)) return false;
       occupied.add(y * n + x);
     }
   }
