@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-for (const [id, tool, label, operator] of [
+for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['colors', 'ring-runs', 'Wall lengths by color', 'paired-walls'],
   ['colors', 'tapa:grey', 'Gray background for the gray wall', 'paired-walls'],
   ['colors', 'tapa:region', 'Circled lengths of the gray wall', 'paired-walls'],
@@ -22,13 +22,15 @@ for (const [id, tool, label, operator] of [
   ['blackhole', 'tapa:label', 'Black hole count and weight', 'weighted-holes'],
   ['blackhole', 'param:holes', 'Count in each line and weight per hole', 'weighted-holes'],
   ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
+  ['battle', 'tapa:panel', 'Fleet', 'fleet-in-white', [8, 9], [7, 8, 9]],
+  ['battle', 'tapa:grey', 'Gray cells without ships', 'fleet-in-white', [7, 8], [7, 8, 9]],
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
   ['mirror', 'tapa:panel', 'Reflected clues', 'fold-board'],
   ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
   ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],
-]) {
+] as const) {
   test(id + ' ' + tool + ' links the tool and its reading in both directions without changing the rule text', async ({ page }) => {
     let installed = false;
     page.on('response', response => {
@@ -57,8 +59,22 @@ for (const [id, tool, label, operator] of [
     await expect(input).toHaveClass(/is-linked/);
     const selected = await lines.allTextContents();
     expect(selected.length).toBeGreaterThan(0);
-    expect(highlighted).toEqual(expect.arrayContaining(selected));
-    await lines.first().click();
+    if (toolLines && ruleLines) {
+      // Several tools can implement a single placement. Each one should
+      // highlight its own sentences, including any shared condition.
+      expect(highlighted).toEqual(toolLines.map(n => all[n - 1]));
+      expect(selected).toEqual(ruleLines.map(n => all[n - 1]));
+      for (const n of ruleLines) {
+        await page.locator('.rule-lines li').nth(n - 1).locator('button').first().click();
+        await expect(reading).toHaveClass(/is-linked/);
+        if (toolLines.some(line => line === n)) await expect(input).toHaveClass(/is-linked/);
+        else await expect(input).not.toHaveClass(/is-linked/);
+      }
+      await page.locator('.rule-lines li').nth(toolLines[0] - 1).locator('button').first().click();
+    } else {
+      expect(highlighted).toEqual(expect.arrayContaining(selected));
+      await lines.first().click();
+    }
     await expect(input).toHaveClass(/is-linked/);
     await expect(reading).toHaveClass(/is-linked/);
     await expect(page.locator('.rule-lines li')).toHaveText(all);
