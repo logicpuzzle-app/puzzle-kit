@@ -12,7 +12,7 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
-  readonly sheets?: 'distribute-hints';
+  readonly sheets?: 'distribute-hints' | 'overlay-perforations';
   readonly list?: 'pairedPieces';
   readonly transfer?: GridTransfer;
   readonly countRows?: 'paired-rows';
@@ -33,12 +33,13 @@ const layouts = new Map<string, Layout>([
 export function independentGrids(tools: string[], rules: RulePredicate[]): GridGroup | undefined {
   const board = rules.find(r => r.type === 'tapaBoard');
   if (board?.grid !== 'cells' || typeof board.geometry !== 'string' || Object.keys(board).length !== 3) return;
-  if (board.geometry === 'split-four') {
-    const sheets = 'distribute-hints';
+  if (board.geometry === 'split-four' || board.geometry === 'sheets') {
+    const stacked = board.geometry === 'sheets';
+    const sheets = stacked ? 'overlay-perforations' : 'distribute-hints';
     if (rules.length !== 3 || !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
         !rules.some(r => r.type === 'placement' && r.operator === sheets && Object.keys(r).length === 2) ||
-        tools.length !== 2 || !tools.includes('tapa:panel') || !tools.includes('tapa:grey')) return;
-    return { partition: Object.freeze({ down: 2, across: 2 }), sides: Object.freeze([3, 4]), sheets };
+        tools.length !== 2 || !tools.includes('tapa:panel') || !tools.includes(stacked ? 'tapa:label' : 'tapa:grey')) return;
+    return { partition: Object.freeze({ down: 2, across: 2 }), sides: Object.freeze(stacked ? [4, 5] : [3, 4]), sheets };
   }
   const layout = layouts.get(board.geometry);
   if (!layout || rules.length !== 5 || !tools.includes('ring-runs')) return;
@@ -140,10 +141,14 @@ export function gridOrder(group: GridGroup, side: number) {
       return [mark, [other[0] * w + other[1], c[1]]];
     });
     return { ...rest, topo: 'square', size: h, h, w, clues: marks,
-      items: group.list || group.sheets ? reservedItems(items) : group.transfer ? transferredMask(group.transfer, items) : items };
+      items: group.list || group.sheets === 'distribute-hints' ? reservedItems(items) : group.transfer ? transferredMask(group.transfer, items) : items };
   }
-  function writeDistribution(diagrams: unknown[], background?: readonly boolean[]) {
-    if (!group.sheets || diagrams.length !== 1 || background?.length !== local.length)
+  function writeDiagrams(diagrams: unknown[], background?: readonly boolean[]) {
+    if (group.sheets === 'overlay-perforations') {
+      if (background) throw Error('Unexpected destinations');
+      return { ...frame, clues: [], items: diagrams, m: 'shade', params: [] };
+    }
+    if (group.sheets !== 'distribute-hints' || diagrams.length !== 1 || background?.length !== local.length)
       throw Error('Missing distribution diagram or destinations');
     const targets = local.flatMap((slot, i) => background[slot] ? [{ k: 'grey', v: 0, c: [i] }] : []);
     return { ...frame, clues: [], items: [...diagrams, ...targets], m: 'shade', params: [] };
@@ -167,5 +172,5 @@ export function gridOrder(group: GridGroup, side: number) {
     if (!value || typeof value !== 'object' || !('facts' in value)) return value;
     return { ...value, facts: reorder(value.facts, provider) };
   }
-  return { read, write, writeDistribution, state, result };
+  return { read, write, writeDiagrams, state, result };
 }

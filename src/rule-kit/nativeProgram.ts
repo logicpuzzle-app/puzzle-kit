@@ -202,7 +202,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.background) puzzle.background = keys.map(id => sites.has(id));
   const background = withTargets(plan?.background, h, w, puzzle.background);
   if (plan?.sheets && problem.ruleParameters?.sheets) puzzle.sheets = copySheets(problem.ruleParameters.sheets);
-  if (plan?.grids?.sheets && !validDestinations(h, puzzle.sheets, puzzle.background))
+  if (plan?.grids?.sheets === 'distribute-hints' && !validDestinations(h, puzzle.sheets, puzzle.background))
     throw Error('Each destination needs a different clue in the diagram');
   if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
   if (plan?.ring === 'assigned-runs' && plan.list && sites.size !== puzzle.list?.length)
