@@ -165,6 +165,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
       type: 'readClue', operator: plan.clueOperator };
   if (tool === backgroundTool && plan?.ring === 'circle-counts')
     return { label: 'ruleDb.countBlackCircles', type: 'readClue', operator: plan.clueOperator };
+  if (plan?.symbolReading === 'fishing-paths' && (tool === glyphTool || tool === perimeterTool))
+    return { label: tool === glyphTool ? 'ruleDb.fish' : 'ruleDb.rim.path-length', type: 'annotation', operator: plan.lineReading };
   if (plan?.symbolReading === 'toward-star' && (tool === arrowTool || tool === glyphTool))
     return { label: tool === arrowTool ? 'ruleDb.firstSteps' : 'ruleDb.draw.star', type: 'placement', operator: plan.symbolReading };
   if (tool === ringRoomTool && plan?.background === 'enclosed')

@@ -324,6 +324,7 @@ function AnswerTools({ session }: Props) {
     <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
+    {session.plan.optionalLines && <span className="text-xs">{t('ruleDb.optionalLines')}</span>}
     <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
   </div>;
 }
