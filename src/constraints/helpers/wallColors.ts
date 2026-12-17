@@ -1,3 +1,16 @@
+import type { BoardCount } from './boardCounts.js';
+
+// One answer symbol encodes white, a plain wall cell or a marked wall
+// cell. A plain cell is still eligible for a mark while checking progress.
+const lineMarkers = {
+  lineStars: { kind: 'star', symbols: ['cross', 'square-filled', 'star-filled'] },
+  lineHoles: { kind: 'hole', symbols: ['cross', 'square-filled', 'circle'] },
+} as const;
+
+export function lineMarker(field?: BoardCount) {
+  return field === 'lineStars' || field === 'lineHoles' ? lineMarkers[field] : undefined;
+}
+
 /** The solver reserves 0 for white. The secondary fill is a white mark,
  * never an extra wall color. Keep its spelling compatible with saved games. */
 export const wallColors = ['#cfcfcf', '#000000', '#999999'] as const;

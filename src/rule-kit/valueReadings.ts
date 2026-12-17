@@ -12,6 +12,16 @@ export const valueReadings = {
     mode: 'shade,grey', clue: 'paired-walls', ring: 'paired-walls', marks: 'surfaces',
     tools: ['ring-runs', backgroundTool, 'tapa:region'], background: 'wall-color', predicates: ['noSquare'],
   },
+  'orthogonal-stars': {
+    mode: 'shade,letter:S', clue: 'ringRuns', ring: 'runs', marks: 'symbols',
+    tools: ['ring-runs', 'param:stars'],
+    background: undefined, predicates: ['connected', 'noSquare'], count: 'lineStars',
+  },
+  'weighted-markers': {
+    mode: 'shade,letter:H', clue: 'weighted-holes', ring: 'weighted-holes', marks: 'symbols',
+    tools: ['ring-runs', 'tapa:label', 'param:holes'],
+    background: undefined, predicates: ['connected', 'noSquare'], count: 'lineHoles',
+  },
   'latin-on-wall': {
     mode: 'shade,num:1-5', clue: 'line-digits', ring: 'line-digits', marks: 'numbers',
     tools: ['ring-runs', 'tapa:label', 'param:digits'],
@@ -37,7 +47,9 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
   const extras = rules.filter(r => conditions.some(type => r.type === type));
   if (new Set(extras.map(r => r.type)).size !== extras.length ||
       extras.some(r => r.color !== 'black' || Object.keys(r).length !== 2)) return;
-  const predicates = rules.filter(r => r.type === 'readClue');
+  const simple = clue === 'ringRuns';
+  const predicates = rules.filter(r => simple ? r.type === 'ringRuns' && Object.keys(r).length === 1 :
+    r.type === 'readClue' && r.operator === clue && Object.keys(r).length === 2);
   const white = rules.filter(r => r.type === 'whiteClues');
   const boards = rules.filter(r => r.type === 'tapaBoard');
   const annotations = rules.filter(r => r.type === 'annotation');
@@ -45,9 +57,9 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
       rules.length !== 4 + extras.length ||
       boards.length !== 1 || boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2 ||
       white.length !== 1 || Object.keys(white[0]).length !== 1 ||
-      predicates.length !== 1 || predicates[0].operator !== clue || Object.keys(predicates[0]).length !== 2 ||
+      predicates.length !== 1 ||
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
   const info = valueReadings[key];
-  return { ring, clueOperator: clue, valueReading: key, region: false, background,
+  return { ring, clueOperator: simple ? undefined : clue, valueReading: key, region: false, background,
     ...('count' in info && { count: info.count }) };
 }

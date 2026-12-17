@@ -28,7 +28,9 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls, lineDigits }: { whiteSites?: readonly boolean[]; walls: boolean; lineDigits?: number }) {
+  { whiteSites, walls, markers, lineDigits }: {
+    whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; lineDigits?: number;
+  }) {
   const values = new Map<string, number | null>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number | null) {
     if (layer !== 'answer' || !board.cells.has(cellId) || values.has(cellId)) throw Error('Invalid answer cell');
@@ -36,7 +38,13 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   }
 
   if (walls) {
-    if (marks === 'symbols') {
+    if (marks === 'symbols' && markers) {
+      for (const entry of Object.values(answer.symbols)) {
+        const index = markers.indexOf(entry.symbolType);
+        if (entry.pointType !== 'cell' || index < 0) throw Error('Invalid wall symbol');
+        set(entry, index);
+      }
+    } else if (marks === 'symbols') {
       for (const entry of Object.values(answer.symbols)) set(entry, circleValue(entry));
     } else if (marks === 'surfaces') {
       for (const entry of Object.values(answer.surfaces)) set(entry, wallValue(entry));
@@ -56,7 +64,9 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
       return mark;
     });
     return {
-      value: ordered.map(n => n === undefined ? blank : n),
+      // Explicit white forbids a marker. A plain wall fixes shading
+      // first and only commits to no marker when submitting the answer.
+      value: ordered.map(n => n === undefined ? blank : !markers ? n : n === 1 ? blank : Number(n === 2)),
       shade: ordered.map(n => n === undefined ? blank : Number(n !== 0)),
     };
   }

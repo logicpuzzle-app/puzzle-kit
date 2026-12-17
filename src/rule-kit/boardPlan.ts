@@ -15,7 +15,7 @@ import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
-import { boardCounts, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
@@ -180,7 +180,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.background) fields.add('background');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
-  if (plan.count) fields.add(plan.count);
+  for (const field of countKeys(plan.count)) fields.add(field);
   if (plan.typedEdges) fields.add('edgeClues');
   else if (plan.region) fields.add('borders');
   if (plan.vertices.length) fields.add('vertexClues');
@@ -198,10 +198,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
     sample.background = [...background];
   }
-  if (plan.count) {
-    const n = readCount(plan.count, (input as RuleParameters)[plan.count], h * w);
+  for (const field of countKeys(plan.count)) {
+    const n = readCount(field, (input as RuleParameters)[field], h * w);
     if (n === undefined) return;
-    sample[plan.count] = n;
+    sample[field] = n;
   }
   const shared = h * (w-1) + (h-1) * w;
   if (plan.guide) {

@@ -1,7 +1,7 @@
 import { valueReadings } from './valueReadings.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
 import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
-import { validCount } from '../constraints/helpers/boardCounts.js';
+import { countKeys, validCount, type RuleParameters, type BoardCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
 import { pairItems, samplePairs } from './pairClues';
@@ -53,8 +53,15 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
 
 // The label is part of the exchange format. Recreate it from the
 // parameter on every export to keep a single source of truth.
-function lineDigitLabel(limit: number) {
-  return { k: 'label', c: [], v: 0, t: '各行・各列に1〜' + limit + 'を1つずつ' };
+function lineSettings(field?: BoardCount) {
+  return field === 'lineDigits' || field === 'lineStars' || field === 'lineHoles';
+}
+
+function lineItems(field: BoardCount, [count, weight]: number[]) {
+  if (field === 'lineStars') return [];
+  const t = field === 'lineDigits' ? '各行・各列に1〜' + count + 'を1つずつ' :
+    '各行・各列に' + count + '個　Hは黒' + weight + 'マス分';
+  return [{ k: 'label', c: [], v: 0, t }];
 }
 
 /** Convert numbered slots in the provider's file to the common rectangular
@@ -78,7 +85,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (board.count === 'lineDigits' ? !Array.isArray(params) : !empty(params)) ||
+      (!extra && items.length !== 0) || (lineSettings(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   const cells = Array<string | null>(h * w).fill(null);
@@ -111,12 +118,20 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
-  if (board.count === 'lineDigits') {
+  if (board.count && lineSettings(board.count)) {
+    const fields = countKeys(board.count);
+    if (!Array.isArray(params) || params.length !== fields.length) throw Error('Missing line settings');
+    const values: RuleParameters = {};
+    fields.forEach((key, i) => {
+      if (!validCount(key, params[i], h * w)) throw Error('Invalid line setting');
+      values[key] = params[i];
+    });
+    const expected = lineItems(board.count, params);
     const [item] = items;
-    if (!Array.isArray(params) || params.length !== 1 || !validCount(board.count, params[0], h * w) ||
-        items.length !== 1 || !item || Object.keys(item).length !== 4 || item.k !== 'label' ||
-        item.v !== 0 || !empty(item.c) || item.t !== lineDigitLabel(params[0]).t) throw Error('Invalid line digit range');
-    return { h, w, cells, [board.count]: params[0] };
+    if (items.length !== expected.length || (expected.length && (!item || Object.keys(item).length !== 4 ||
+        item.k !== 'label' || item.v !== 0 || !empty(item.c) || item.t !== expected[0].t)))
+      throw Error('Inconsistent line label');
+    return { h, w, cells, ...values };
   }
   if (board.count === 'wallEndpoints') {
     const [item] = items;
@@ -249,9 +264,14 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
   }
-  if (plan.count === 'lineDigits' && plan.sample.lineDigits !== undefined) {
-    const limit = plan.sample.lineDigits;
-    return { ...wire, params: [limit], items: [lineDigitLabel(limit)] };
+  if (plan.count && lineSettings(plan.count)) {
+    const sample = plan.sample;
+    const params = countKeys(plan.count).map(k => {
+      const value = sample[k];
+      if (!validCount(k, value, h * w)) throw Error('Missing line setting');
+      return value;
+    });
+    return { ...wire, params, items: lineItems(plan.count, params) };
   }
   if (plan.count === 'wallEndpoints' && plan.sample.wallEndpoints !== undefined)
     return { ...wire, items: [endpointLabel(plan.sample.wallEndpoints)] };

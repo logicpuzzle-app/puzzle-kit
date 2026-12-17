@@ -1,4 +1,4 @@
-import { wallCircles, wallColors, wallDigits } from '../constraints/helpers/wallColors';
+import { lineMarker, wallCircles, wallColors, wallDigits } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
 import type { SolveResult } from '../solver/types';
@@ -59,12 +59,20 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   return { layer, routes, values };
 }
 
-function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells'], max: number) {
+function readWalls(layers: ReturnType<typeof readLayer>[], cells: CellSample['cells'], max: number, markers: boolean) {
   const shade = layers.find(field => field.layer === 'shade')?.values;
   const values = layers.find(field => field.layer === 'value')?.values;
   if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing wall data');
   return values.map((color, slot) => {
     const painted = shade[slot];
+    if (markers) {
+      // Value zero occurs on both colors. Only the shade field says
+      // whether there is a wall at this position.
+      if (color !== null && (color > 1 || color && (painted === 0 || cells[slot] !== null)))
+        throw new InvalidSolution('Inconsistent wall marker');
+      if (painted === 1) return color === 1 ? 2 : 1;
+      return;
+    }
     if (color === null) return;
     if (color > max || (painted !== null && painted !== Number(color !== 0)) ||
         (color && cells[slot] !== null)) throw new InvalidSolution('Inconsistent wall color');
@@ -86,8 +94,9 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
   const layers = outputs.map(layer => readLayer(board, layer, facts[layer], status === 'multiple'));
   const marks = board.plan && answerInputs(board.plan).cells;
   const symbols = marks === 'symbols';
+  const markers = lineMarker(board.plan?.count);
   const walls = board.plan?.valueReading && readWalls(layers, board.cells,
-    marks === 'numbers' ? board.lineDigits ?? wallDigits.max : wallColors.length - 1);
+    marks === 'numbers' ? board.lineDigits ?? wallDigits.max : wallColors.length - 1, !!markers);
   const answer = createEmptyElements();
   for (const { layer, routes, values } of layers) {
     if (walls && layer === 'value') continue;
@@ -118,7 +127,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         if (!variant) continue;
         if (symbols) {
           const id = generateId('y');
-          answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: wallCircles[variant],
+          answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: (markers?.symbols ?? wallCircles)[variant],
             size: 'large', rotation: 0, layer: 'answer', color: '#000000' };
         } else {
           const id = generateId('s');

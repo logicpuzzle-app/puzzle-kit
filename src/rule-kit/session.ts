@@ -3,9 +3,10 @@ import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/help
 import { sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
+import { countKeys } from '../constraints/helpers/boardCounts.js';
 import { wallDigits } from '../constraints/helpers/wallColors';
 import { answerInputs } from './answerPlan';
-import { answerControls } from './answerControls';
+import { answerControls, answerTools } from './answerControls';
 import { readAreaArrow } from './areaArrow';
 import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
@@ -206,13 +207,13 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
-  const [initial, category] = drawingTools[controls.choices[0].kind];
+  const [initial, category] = answerTools[controls.choices[0].kind];
   state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
   if (sample) {
-    if (plan.count) {
-      const n = sample[plan.count];
-      if (n === undefined || !state.setRuleCount(plan.count, n)) throw Error('Invalid quota');
+    for (const field of countKeys(plan.count)) {
+      const n = sample[field];
+      if (n === undefined || !state.setRuleCount(field, n)) throw Error('Invalid quota');
     }
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
