@@ -159,7 +159,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
     if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition, runCount: grids.countRows,
-      background: grids.transfer };
+      list: grids.list, background: grids.list ? 'reserved' : grids.transfer };
     return;
   }
   const stock = rules.find(r => r.type === 'placement' &&

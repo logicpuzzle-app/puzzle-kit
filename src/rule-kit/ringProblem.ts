@@ -1,6 +1,6 @@
 import { gridOrder, stripSize } from './gridGroups';
 import { readFleet, fleetItem } from './fleet.js';
-import { pieceItem, pieceName } from './pieceStock.js';
+import { pieceItem, pieceName, whitePieceName } from './pieceStock.js';
 import { readFoldedHints, writeFoldedHints } from './foldedHints.js';
 import { readConcentricHints, writeConcentricHints } from './concentricHints.js';
 import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
@@ -179,8 +179,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     cells[slot] = mark;
   }
   if (board.grids && !board.background && !perimeterReading(board)) return { h, w, cells };
-  if (board.list === 'fleet') {
-    const list = readFleet(items.filter(item => item?.k === 'panel'), h * w);
+  if (board.list === 'fleet' || board.list === 'pairedPieces') {
+    const panels = items.filter(item => item?.k === 'panel');
+    const list = board.list === 'fleet' ? readFleet(panels, h * w) : panels.map(whitePieceName);
+    if (!validList(board.list, list, h * w)) throw Error('Invalid piece stock');
     const background = readBackground(items.filter(item => item?.k !== 'panel'), h * w);
     if (cells.some((v, i) => v !== null && !background[i])) throw Error('Missing reserved clue cell');
     return { h, w, cells, list, background };
@@ -385,7 +387,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       return n;
     })]);
   });
-  if (order && !perimeterReading(plan)) return order.write(clues, plan.sample.background);
+  if (order && !perimeterReading(plan)) return order.write(clues, plan.sample.background, plan.sample.list);
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);
     const style = nodeLayout(plan.nodeMode)?.style;
