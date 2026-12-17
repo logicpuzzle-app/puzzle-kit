@@ -101,6 +101,7 @@ type RingPlan = ExtraInput & {
   valueReading?: ValueReading;
   ring: RingFormat;
   ringGrid?: 'torus';
+  fold?: 'horizontal';
   clueOperator?: string;
   region: boolean;
   background?: Background;
@@ -153,6 +154,15 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(r => r.type === 'placement' && r.operator === 'fold-board')) {
+    const boards = rules.filter(r => r.type === 'tapaBoard');
+    const diagrams = rules.filter(r => r.type === 'placement');
+    if (tools.length !== 1 || tools[0] !== 'tapa:panel' || boards.length !== 1 ||
+        boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2 ||
+        diagrams.length !== 1 || Object.keys(diagrams[0]).length !== 2 ||
+        rules.some(r => r.type !== 'tapaBoard' && !shading.has(r.type))) return;
+    return { ring: 'runs', fold: 'horizontal', region: false };
+  }
   // For this reading only the intersections carry clues. All cells,
   // including the four around a clue, remain available to the path.
   if (tools.length === 1 && tools[0] === nodeTool && rules.length === 2) {

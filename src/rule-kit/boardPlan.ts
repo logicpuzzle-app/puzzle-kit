@@ -1,3 +1,4 @@
+import { foldedHintsMatch } from './foldedHints.js';
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
@@ -75,6 +76,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   clusterSize: boolean;
   ring?: RingFormat;
   ringGrid?: 'torus';
+  fold?: 'horizontal';
   clueOperator?: string;
   background?: Background;
   circles?: CircleReading;
@@ -122,7 +124,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
+    const sizes = ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
@@ -134,7 +136,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
       ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -205,6 +207,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.fold && !foldedHintsMatch(sample)) return;
   if (plan.list) {
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;

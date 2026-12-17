@@ -9,3 +9,15 @@ export function record(value: unknown, keys: string[]): value is Record<string, 
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 }
+
+/** A diagram is one board-level item. Reject extra fields so a restore
+ * cannot drop marks that belong to a different diagram type. */
+export function singlePanel(items: unknown[], fields: string[]) {
+  const [item] = items;
+  if (items.length !== 1 || !record(item, ['k', 'c', 'v', 't']) || item.k !== 'panel' ||
+      item.v !== 0 || !Array.isArray(item.c) || item.c.length || typeof item.t !== 'string')
+    throw Error('Expected one diagram');
+  const panel: unknown = JSON.parse(item.t);
+  if (!record(panel, fields)) throw Error('Invalid diagram fields');
+  return panel;
+}
