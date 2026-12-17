@@ -1,3 +1,4 @@
+import { directionClue, directionLabels } from './directionLabels';
 import { validCount } from '../constraints/helpers/boardCounts.js';
 import { readGuideItems } from '../constraints/helpers/cellGuides.js';
 import { nodeItems, sampleNodes } from './nodeClues';
@@ -57,7 +58,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const layout = written ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
-  const extra = board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
+  const directed = board.ring === 'visible-wall';
+  const extra = directed || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
   const matches = paintClues(board) ? pc === 1 || pc === true : pc === undefined || pc === false;
   if (!board.ring || !matches || topo !== 'square' || m !== ringMode(board) || size !== h ||
@@ -82,13 +84,14 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     }
     return { h, w, cells };
   }
+  const legend = directed ? directionLabels(h, w, items) : undefined;
   for (const entry of clues) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
     if (!Number.isInteger(slot) || cells[slot] !== null || !Array.isArray(values) ||
         !Array.from(values).every(v => Number.isInteger(v) && v >= -2 && v <= 127))
       throw Error('Invalid or conflicting ring clue');
-    const mark = 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
+    const mark = legend ? legend(slot, values) : 'seq:' + values.map(n => n === -1 ? '?' : n === -2 ? '+' : n).join(',');
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
@@ -169,6 +172,17 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return [{ k: kind, c: [slot], v: 0, t: values.join('·') }];
     });
     return { ...wire, ...(style && { cs: style }), items };
+  }
+  if (ring === 'visible-wall') {
+    const items = cells.flatMap((value, slot) => {
+      if (value === null) return [];
+      const text = ringValues(value, ring)?.[0];
+      if (typeof text !== 'string') throw Error('Invalid direction clue');
+      const { numbers, item } = directionClue(slot, w, text);
+      clues.push([slot, numbers]);
+      return item ? [item] : [];
+    });
+    return { ...wire, items };
   }
   const symbols: (CellHint['item'] & { c: number[] })[] = [];
   cells.forEach((value, slot) => {

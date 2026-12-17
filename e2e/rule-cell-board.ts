@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
 
-export async function playCellBoard(page: Page, example: string, side: number, touch: boolean) {
+export async function playCellBoard(page: Page, example: string, side: number, touch: boolean, number = 1) {
   let installed = false;
   page.on('response', response => {
     if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') installed = true;
@@ -12,9 +12,9 @@ export async function playCellBoard(page: Page, example: string, side: number, t
   await page.goto('/rules/?rule=tapa-' + example);
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
   test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires the optional collection');
-  await page.locator('.rule-builtin').getByRole('combobox', { name: 'Example number' }).selectOption('1');
+  await page.locator('.rule-builtin').getByRole('combobox', { name: 'Example number' }).selectOption(String(number));
   await button(page, 'Play example').click();
-  await expect(page.locator('.rule-workspace-bar')).toContainText('#1');
+  await expect(page.locator('.rule-workspace-bar')).toContainText('#' + number);
   const key = (name: string) => button(page, name).click();
   async function mark(slot: number, end?: number) {
     const box = (await page.locator('.topology-grid-lines,.square-grid-lines').first().boundingBox())!;

@@ -1,10 +1,9 @@
-import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { validParameters } from '../constraints/helpers/boardCounts.js';
 import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
 import type { PuzzleElements } from '../types/index.js';
 import { areaArrowKey } from './areaArrow.js';
-import { readRingInput } from '../constraints/helpers/runValues.js';
+import { validStoredRing } from '../constraints/helpers/runValues.js';
 import { grayClueColor, type ProgramBoardPlan } from './boardPlan.js';
 import { isBoundaryClue } from './cluePlan.js';
 
@@ -50,8 +49,7 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
     const { cellId, value, position } = number;
     if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
     if (plan.ring) {
-      const values = readRingInput(value, plan.ring);
-      if (number.layer !== 'problem' || !values || (isWritten(plan.ring) && values[0] !== value))
+      if (number.layer !== 'problem' || !validStoredRing(value, plan.ring))
         throw Error('Invalid ring clue');
     } else if (plan.areaArrow) areaArrowKey(number);
     else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');

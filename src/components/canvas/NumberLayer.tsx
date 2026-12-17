@@ -9,7 +9,7 @@ import { isDirectionalNumber } from '../../utils/numberEntries';
 import { usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
-import { readRingInput } from '../../constraints/helpers/runValues';
+import { directions, readRingInput } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
@@ -30,6 +30,25 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
+
+// Draw each arrow and its digit as a unit. Two pairs can share a column.
+// Use paths so the arrow head is visible even with a narrow fallback font.
+function directionHint(text: string, center: Point, cellSize: number) {
+  const pairs = text.split(' ');
+  const wide = pairs.length === 2;
+  return pairs.map(([arrow, number], index) => {
+    const [dx, dy] = hintPosition(pairs.length, index);
+    const x = center.x + (wide ? 0 : dx) * cellSize;
+    const y = center.y + (wide ? (index - 0.5) * 0.43 : dy) * cellSize;
+    const size = cellSize * (wide ? 0.43 : 0.3);
+    const angle = directions.keys.indexOf(arrow) * 90;
+    return <g key={arrow} transform={`translate(${x} ${y}) scale(${size})`}>
+      <path transform={`translate(-0.31 0) rotate(${angle})`} fill="none" stroke="currentColor"
+        strokeWidth={0.09} strokeLinecap="round" strokeLinejoin="round" d="M0 .28V-.28 M-.22 -.06L0 -.28L.22 -.06" />
+      <text x={0.32} y={0} fontSize={1} dominantBaseline="central">{number}</text>
+    </g>;
+  });
+}
 
 function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
   const pairs = format === 'ordered-colors' ? text.split('·') : [];
@@ -115,12 +134,14 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const digits = Math.max(...values.map(v => String(v).length));
         const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
           values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
-        hints.push(<g key={num.id} aria-label={values.join(',')} fill={textColor(num.cellId, num.color)}
+        const ink = textColor(num.cellId, num.color);
+        hints.push(<g key={num.id} aria-label={values.join(',')} fill={ink} color={ink}
           fontSize={cellSize * size}>
-          {isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
-            const [dx, dy] = hintPosition(values.length, i);
-            return <text key={i} dominantBaseline="central" x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
-          })}
+          {collection === 'visible-wall' && digits > 1 ? directionHint(String(values[0]), center, cellSize) :
+            isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
+              const [dx, dy] = hintPosition(values.length, i);
+              return <text key={i} dominantBaseline="central" x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
+            })}
         </g>);
         return;
       }
