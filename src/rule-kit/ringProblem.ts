@@ -1,3 +1,4 @@
+import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { valueReadings } from './valueReadings.js';
 import { directionFormats, isDirectionFormat } from '../constraints/helpers/runValues';
 import { directionClue, directionLabels, sideClue, sideClues } from './directionLabels';
@@ -55,7 +56,7 @@ export function exampleFile(program: InstalledProgram, description: unknown) {
 // The label is part of the exchange format. Recreate it from the
 // parameter on every export to keep a single source of truth.
 function lineSettings(field?: BoardCount) {
-  return field === 'lineDigits' || field === 'lineStars' || field === 'lineHoles';
+  return field === 'lineLetters' || field === 'lineDigits' || field === 'lineStars' || field === 'lineHoles';
 }
 
 const wordPrefix = '単語\n';
@@ -68,7 +69,8 @@ function dominoData(list: string[]) {
 
 function lineItems(field: BoardCount, [count, weight]: number[]) {
   if (field === 'lineStars') return [];
-  const t = field === 'lineDigits' ? '各行・各列に1〜' + count + 'を1つずつ' :
+  const t = field === 'lineLetters' ? '各行・各列に ' + letterSet(count) + ' を1文字ずつ' :
+    field === 'lineDigits' ? '各行・各列に1〜' + count + 'を1つずつ' :
     '各行・各列に' + count + '個　Hは黒' + weight + 'マス分';
   return [{ k: 'label', c: [], v: 0, t }];
 }
@@ -101,18 +103,31 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (written || optional) {
     const kind = optional ? 'sym' : 'ctext';
     if (clues.length) throw Error('Unexpected numeric clue');
-    for (const item of items) {
+    const sample: CellSample = { h, w, cells };
+    let hints = items;
+    if (board.count === 'lineLetters') {
+      if (!Array.isArray(params) || params.length !== 1 || !validCount(board.count, params[0], h * w))
+        throw Error('Invalid letter count');
+      sample.lineLetters = params[0];
+      const label = items.find(it => it?.k === 'label');
+      hints = items.filter(it => it?.k !== 'label');
+      if (hints.length !== items.length - 1 || !label || Object.keys(label).length !== 4 ||
+          !empty(label.c) || label.v !== 0 || label.t !== lineItems(board.count, params)[0].t)
+        throw Error('Inconsistent letter set');
+    }
+    for (const item of hints) {
       if (!item || Object.keys(item).length !== 4 || item.k !== kind || item.v !== 0 ||
           !Array.isArray(item.c) || item.c.length !== 1 || typeof item.t !== 'string')
         throw Error('Unexpected written clue');
       const [slot] = item.c;
       if (optional && !/^[0-8](?:·[1-8]){0,3}$/.test(item.t)) throw Error('Invalid run label');
+      if (sample.lineLetters && requiredLetters(item.t) > sample.lineLetters) throw Error('Letter outside the set');
       const mark = optional ? 'seq:' + item.t.replaceAll('·', ',') : 'text:' + item.t;
       if (!Number.isInteger(slot) || cells[slot] !== null || !ringValues(mark, board.ring))
         throw Error('Invalid or conflicting written clue');
       cells[slot] = mark;
     }
-    return { h, w, cells };
+    return sample;
   }
   const legend = board.ring === 'visible-wall' ? directionLabels(h, w, items) :
     board.ring === 'directional-runs' ? sideClues(cells, items) : undefined;
@@ -255,6 +270,10 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       if (!values) throw Error('Invalid written token');
       return [{ k: kind, c: [slot], v: 0, t: values.join('·') }];
     });
+    if (plan.count === 'lineLetters' && plan.sample.lineLetters) {
+      const params = [plan.sample.lineLetters];
+      return { ...wire, cs: style, params, items: [...lineItems(plan.count, params), ...items] };
+    }
     return { ...wire, ...(style && { cs: style }), items };
   }
   if (isDirectionFormat(ring)) {

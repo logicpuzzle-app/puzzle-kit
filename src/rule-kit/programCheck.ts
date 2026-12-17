@@ -40,7 +40,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
     whiteSites, letters: letterSide(plan.valueReading), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
-    maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
+    lineLetters: request.puzzle.lineLetters, maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
   });
   return { ...request, op, state: { ...lines, ...values } };
 }

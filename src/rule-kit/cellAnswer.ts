@@ -1,4 +1,4 @@
-import { letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
+import { letterSet, letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
 import { readCellHint, type SymbolReading } from '../constraints/helpers/cellHints';
 import { inDomain } from '../constraints/helpers/numberSpec';
 import { circleValue, wallDigits, wallValue } from '../constraints/helpers/wallColors';
@@ -30,8 +30,8 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls, markers, maxDigit, letters, symbolReading }: {
-    letters?: LetterSide; symbolReading?: SymbolReading;
+  { whiteSites, walls, markers, maxDigit, letters, lineLetters, symbolReading }: {
+    letters?: LetterSide; lineLetters?: number; symbolReading?: SymbolReading;
     whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
@@ -41,9 +41,10 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   }
 
   if (letters) {
+    const symbols = letterSet(lineLetters);
     for (const entry of Object.values(answer.numbers)) {
       if (entry.position !== 'center') throw Error('Invalid letter position');
-      set(entry, entry.value === '?' ? null : entry.value === '0' ? 0 : letterValue(entry.value));
+      set(entry, entry.value === '?' ? null : entry.value === '0' ? 0 : letterValue(entry.value, symbols));
     }
     // A given is part of the problem. It supplies both fields without
     // requiring the player to enter the same letter over the clue.
@@ -52,7 +53,7 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
       if (clues[slot] !== null || whiteSites?.[slot]) {
         if (mark !== undefined) throw Error('Answer overlaps a fixed cell');
         const given = readCellHint(clues[slot], symbolReading)?.item.t;
-        return given ? [1, letterValue(given)] : [0, 0];
+        return given ? [1, letterValue(given, symbols)] : [0, 0];
       }
       if (mark === undefined) return [blank, blank];
       return [Number((mark !== 0) === (letters === 'black')), mark];

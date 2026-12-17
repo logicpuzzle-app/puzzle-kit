@@ -1,4 +1,4 @@
-import { alphabet } from '../constraints/helpers/cellLetters.js';
+import { alphabet, lineAlphabet } from '../constraints/helpers/cellLetters.js';
 import { glyphTool } from '../constraints/helpers/cellHints.js';
 import { backgroundTool } from './background.js';
 import type { RulePredicate } from './sets.js';
@@ -29,6 +29,11 @@ export const valueReadings = {
     mode: 'shade,letter:H', clue: 'weighted-holes', ring: 'weighted-holes', marks: 'symbols',
     tools: ['ring-runs', 'tapa:label', 'param:holes'],
     background: undefined, predicates: ['connected', 'noSquare'], count: 'lineHoles',
+  },
+  'latin-letters': {
+    mode: 'shade,letter:' + lineAlphabet, clue: 'text', ring: 'latin-letters', marks: 'numbers',
+    tools: ['tapa:ctext', 'tapa:label', 'param:letters'], background: undefined,
+    predicates: ['connected', 'noSquare'], count: 'lineLetters', letters: 'black',
   },
   'crosswords': words,
   'spell-paths': { ...words, tools: [...words.tools, glyphTool], symbolReading: 'spell-paths' },
@@ -69,19 +74,23 @@ export function valuePlan(tools: string[], rules: RulePredicate[], key: ValueRea
   if (new Set(extras.map(r => r.type)).size !== extras.length ||
       extras.some(r => r.color !== 'black' || Object.keys(r).length !== 2)) return;
   const simple = clue === 'ringRuns';
+  // Here the annotation defines the whole written clue. There is no
+  // additional numeric ring or whiteClues predicate in the collection.
+  const written = clue === 'text';
   const predicates = rules.filter(r => simple ? r.type === 'ringRuns' && Object.keys(r).length === 1 :
     r.type === 'readClue' && r.operator === clue && Object.keys(r).length === 2);
   const white = rules.filter(r => r.type === 'whiteClues');
   const boards = rules.filter(r => r.type === 'tapaBoard');
   const annotations = rules.filter(r => r.type === 'annotation');
   if (tools.length !== required.length || !required.every(t => tools.includes(t)) ||
-      rules.length !== 4 + extras.length ||
-      boards.length !== 1 || boards[0].grid !== 'square' || Object.keys(boards[0]).length !== 2 ||
-      white.length !== 1 || Object.keys(white[0]).length !== 1 ||
-      predicates.length !== 1 ||
+      rules.length !== (written ? 2 : 4) + extras.length ||
+      boards.length !== 1 || boards[0].grid !== 'square' || boards[0].style !== (written ? 'latin' : undefined) ||
+      Object.keys(boards[0]).length !== (written ? 3 : 2) ||
+      white.length !== Number(!written) || white.some(r => Object.keys(r).length !== 1) ||
+      predicates.length !== Number(!written) ||
       annotations.length !== 1 || annotations[0].operator !== key || Object.keys(annotations[0]).length !== 2) return;
   const info = valueReadings[key];
-  return { ring, clueOperator: simple ? undefined : clue, valueReading: key, region: false, background,
+  return { ring, clueOperator: simple || written ? undefined : clue, valueReading: key, region: false, background,
     ...('symbolReading' in info && { symbolReading: info.symbolReading }),
     ...('count' in info && { count: info.count }), ...('list' in info && { list: info.list }) };
 }

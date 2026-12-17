@@ -1,11 +1,25 @@
-// The collection stores A as 1 and uses 0 for a cell without a letter.
-// Keep this alphabet stable even if the editor shows only the letters in use.
+// The collection encodes a letter as its one-based index in the
+// declared alphabet. Zero always means that no letter was entered.
 export const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const lineAlphabet = 'DORW';
 export type LetterSide = 'black' | 'white';
 
-export function letterValue(mark: string) {
-  if (!/^[A-Z]$/.test(mark)) throw Error('Invalid letter');
-  return alphabet.indexOf(mark) + 1;
+export function letterSet(count?: number) {
+  return count === undefined ? alphabet : lineAlphabet.slice(0, count);
 }
 
-export const letterSpec = (letters: LetterSide) => ({ letters, min: 1, marks: ['0', '?', ...alphabet] });
+export function letterValue(mark: string, symbols = alphabet) {
+  if (mark.length !== 1 || !symbols.includes(mark)) throw Error('Invalid letter');
+  return symbols.indexOf(mark) + 1;
+}
+
+export function requiredLetters(text: string) {
+  let count = 0;
+  for (const c of text) count = Math.max(count, lineAlphabet.indexOf(c) + 1);
+  return count;
+}
+
+export const letterSpec = (letters: LetterSide, counted = false) => ({
+  letters, min: 1, marks: ['0', '?', ...(counted ? lineAlphabet : alphabet)],
+  ...(counted && { limit: 'lineLetters' as const }),
+});

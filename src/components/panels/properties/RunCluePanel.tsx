@@ -5,6 +5,7 @@ import { useCellFinder } from '../../../hooks/useCellFinder';
 import { outsideKind, usesRingClues } from '../../../constraints/inputProfile';
 import { lattice } from '../../../constraints/helpers/lattice';
 import { directionFormats, isDirectionFormat, wallCaptionKeys } from '../../../constraints/helpers/runValues';
+import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { isWritten, writtenReadings } from '../../../constraints/helpers/writtenClues';
 import { storedRings } from '../../../constraints/helpers/runClues';
 
@@ -72,13 +73,15 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null :
     t(format && s.workspaceOutside ? 'ruleDb.pickClue' : 'ruleDb.selectHintCell')}</div>;
   const problem = s.puzzle.problem;
+  const letters = format === 'latin-letters' && letterSet(problem.ruleParameters?.lineLetters ?? 0);
   const number = Object.values(problem.numbers).find(n => n.cellId === cell.id && n.position === 'center');
   const stored = ring ? storedRings(problem).get(cell.id) : undefined;
   const text = stored?.values?.join(',') ?? number?.value ?? '';
   return <div ref={ref} className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
-      <Entry key={JSON.stringify([cell.id, stored?.key, text])}
+      <Entry key={JSON.stringify([cell.id, stored?.key, text, letters])}
         format={format === 'paired-walls' ? { keys: wallCaptionKeys, example: '1, 2, ②' } :
+          letters ? { keys: letters + '·–', example: letters + '·' + letters[0] } :
           written ? writtenReadings[written] : directed}
         label={directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
           format === 'weighted-holes' ? t('ruleDb.reading.weighted-holes') :

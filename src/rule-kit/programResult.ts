@@ -1,5 +1,5 @@
 import { letterSide } from './valueReadings.js';
-import { alphabet, letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
+import { letterSet, letterValue, type LetterSide } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
 import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
@@ -19,6 +19,7 @@ interface Projection {
   cells: CellSample['cells'];
   background?: CellSample['background'];
   lineDigits?: number;
+  lineLetters?: number;
   keys: readonly string[];
   black: ReadonlySet<string>;
   limits?: readonly number[];
@@ -65,12 +66,13 @@ function readLetters(layers: ReturnType<typeof readLayer>[], board: Projection, 
   const shade = layers.find(field => field.layer === 'shade')?.values;
   const values = layers.find(field => field.layer === 'value')?.values;
   if (!shade || !values || layers.length !== 2) throw new InvalidSolution('Missing letter data');
+  const alphabet = letterSet(board.lineLetters);
   return values.map((n, slot) => {
     const black = shade[slot];
     const clue = board.cells[slot];
     if (clue !== null || board.background?.[slot]) {
       const given = readCellHint(clue, board.plan?.symbolReading)?.item.t;
-      if ((n !== null && n !== (given ? letterValue(given) : 0)) ||
+      if ((n !== null && n !== (given ? letterValue(given, alphabet) : 0)) ||
           (black !== null && black !== Number(!!given))) throw new InvalidSolution('Inconsistent fixed cell');
       return;
     }

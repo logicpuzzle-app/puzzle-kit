@@ -63,7 +63,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   if (plan.valueReading && cells === 'numbers') return { choices: [
     { action: 'cellValue', kind: 'number',
       label: letters ? letters === 'white' ? 'ruleDb.whiteLetters' : 'ruleDb.blackLetters' : 'ruleDb.numberedWall',
-      hint: letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
+      hint: plan.count === 'lineLetters' ? 'ruleDb.letterRunHint' : letters === 'white' ? 'ruleDb.whiteLetterHint' : plan.list ? boardLists[plan.list].hint : plan.count === 'lineDigits' ? 'ruleDb.lineDigitHint' : 'ruleDb.numberedWallHint',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } },
   ] };
   if (plan.valueReading && cells === 'symbols') {
@@ -124,6 +124,11 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     const operator = plan.clueOperator;
     const label = namedReadings.has(operator) ? 'ruleDb.reading.' + operator : 'ruleDb.clueEntries';
     return { label, type: 'readClue', operator };
+  }
+  if (plan?.count === 'lineLetters' && (tool === labelTool || tool === 'param:letters' || tool === writtenTool)) {
+    const label = tool === labelTool ? 'ruleDb.letterLabel' :
+      tool === writtenTool ? 'ruleDb.written.latin-letters' : 'ruleDb.letterSet';
+    return { label, type: 'annotation', operator: plan.valueReading };
   }
   if (plan?.list === 'words' && (tool === labelTool || tool === backgroundTool || tool === glyphTool)) {
     const label = tool === labelTool ? boardLists.words.summary :

@@ -1,3 +1,5 @@
+import { lineAlphabet } from './cellLetters.js';
+
 /** Integer clues that apply to the whole board. The exchange key also
  * determines the allowed range, initial value and how to label the input. */
 export const boardCounts = {
@@ -18,6 +20,11 @@ export const boardCounts = {
   holeWeight: {
     initial: 3, min: 1, max: () => 32,
     input: 'ruleDb.holeWeight', summary: 'ruleDb.holeUnit',
+  },
+  lineLetters: {
+    initial: 3, min: 1, max: () => lineAlphabet.length,
+    sizes: Object.freeze([4, 6, 8]),
+    input: 'ruleDb.letterSet', summary: 'ruleDb.letterLines',
   },
   lineDigits: {
     initial: 3, min: 1, max: (area: number) => Math.min(5, Math.floor(Math.sqrt(area))),

@@ -1,3 +1,4 @@
+import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
@@ -108,8 +109,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
   };
-  const conflictsWithBackground = (id: string, value: string) => {
+  const conflictingClue = (id: string, value: string) => {
     const state = get();
+    if (state.workspaceCount === 'lineLetters' &&
+        requiredLetters(value) > (state.puzzle.problem.ruleParameters?.lineLetters ?? 0)) return true;
     return !acceptsBackground(state.workspaceBackground, value) &&
       Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
   };
@@ -439,10 +442,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (before?.[key] === size) return true;
     const parameter: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
       after: { ruleParameters: { ...before, [key]: size } } };
-    // Keep the wall in place when a smaller range rules out a digit.
-    // Restore the bound and all previous digits in the same history entry.
+    // A smaller alphabet cannot silently erase a clue. Keep the wall
+    // if an answer falls outside the range, then restore it all on undo.
+    if (key === 'lineLetters' && Object.values(state.puzzle.problem.numbers)
+      .some(n => requiredLetters(n.value) > size)) return false;
     const changes: PuzzleAction[] = [];
-    if (key === 'lineDigits') {
+    if (key === 'lineDigits' || key === 'lineLetters') {
       const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
       const seen = new Set<string>();
       for (const [id, n] of Object.entries(state.puzzle.answer.numbers)) {
@@ -450,7 +455,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         if (!domain || !inDomain(domain, n.value) || n.id !== id || n.layer !== 'answer' || n.position !== 'center' ||
             !board?.cells.has(n.cellId) || seen.has(n.cellId)) return false;
         seen.add(n.cellId);
-        if (Number(n.value) > size) changes.push(createUpdateNumberAction(id, n.value, '?', 'answer'));
+        const value = key === 'lineLetters' ? requiredLetters(n.value) : Number(n.value);
+        if (value > size) changes.push(createUpdateNumberAction(id, n.value, '?', 'answer'));
       }
     }
     const action = changes.length ? createBatchAction([parameter, ...changes], 'Change digit range') : parameter;
@@ -492,7 +498,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const [number] = existing;
     if (!values) { if (number) state.removeNumber(number.id); return true; }
     const value = values.join(',');
-    if (activeRing() && conflictsWithBackground(cellId, value)) return false;
+    if (activeRing() && conflictingClue(cellId, value)) return false;
     if (!number) return !!state.addNumber({ cellId, value, position: 'center', size: 'medium', layer: 'problem', color: '#000000' });
     if (number.value !== value) state.updateNumber(number.id, value);
     return true;
@@ -570,7 +576,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const ring = activeRing();
     if (ring && (element.layer === 'answer' ? !domain || !liveCell(element.cellId) :
         element.position !== 'center' || !validStoredRing(element.value, ring) ||
-        conflictsWithBackground(element.cellId, element.value))) return '';
+        conflictingClue(element.cellId, element.value))) return '';
     if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
@@ -661,7 +667,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
     const ring = activeRing();
     if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
-        !validStoredRing(value, ring) || (element && conflictsWithBackground(element.cellId, value)))) return;
+        !validStoredRing(value, ring) || (element && conflictingClue(element.cellId, value)))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {

@@ -1,3 +1,4 @@
+import { requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { validList } from '../constraints/helpers/boardLists.js';
 import { validParameters } from '../constraints/helpers/boardCounts.js';
 import { isBlackSurface } from '../constraints/helpers/lattice';
@@ -30,6 +31,8 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   } else if (plan.count) {
     allowed.push('ruleParameters');
     if (!validParameters(plan.count, params, area)) throw Error('Invalid quota');
+    if (plan.count === 'lineLetters' && Object.values(problem.numbers).some(n =>
+      requiredLetters(n.value) > (params?.lineLetters ?? 0))) throw Error('Letter outside the set');
   } else if (params !== undefined) throw Error('Unexpected quota');
   if (plan.outside) allowed.push('rowClues', 'colClues');
   if (plan.vertices.length || plan.symbolReading) allowed.push('symbols');
