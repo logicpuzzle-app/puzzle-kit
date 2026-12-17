@@ -9,7 +9,7 @@ export function letterSet(count?: number) {
 }
 
 export function letterValue(mark: string, symbols = alphabet) {
-  if (mark.length !== 1 || !symbols.includes(mark)) throw Error('Invalid letter');
+  if (mark.length !== 1 || !symbols.includes(mark)) throw Error('Invalid character');
   return symbols.indexOf(mark) + 1;
 }
 

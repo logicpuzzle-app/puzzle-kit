@@ -15,10 +15,15 @@ export const isHintGroup = (kind: unknown): kind is HintGroup =>
   typeof kind === 'string' && Object.hasOwn(hintGroups, kind);
 
 export function orderedRuns(kind: unknown, side: PerimeterSide) {
-  return kind === 'outside-hints' && (side === 'left' || side === 'top');
+  return (kind === 'white-run-sums' || kind === 'outside-hints') && (side === 'left' || side === 'top');
+}
+
+export function usesOutsideList(kind: unknown) {
+  return isHintGroup(kind) || kind === 'white-run-sums';
 }
 
 const symbols = {
+  'white-run-sums': { sides: leading },
   ...hintGroups,
   'line-comparison': { sides: ['right', 'bottom'] },
   'balanced-counts': { sides: ['bottom'] },

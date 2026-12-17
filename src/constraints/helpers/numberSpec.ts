@@ -4,7 +4,7 @@ export interface NumberSpec {
   letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
-  limit?: 'roomSize' | 'longSide' | 'lineDigits' | 'lineLetters';
+  limit?: 'roomSize' | 'longSide' | 'lineDigits' | 'lineLetters' | import('./whiteDigits.js').WhiteCount;
   marks: readonly string[];
 }
 export interface NumberDomain extends NumberSpec { max: number }

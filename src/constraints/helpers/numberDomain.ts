@@ -1,3 +1,4 @@
+import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
 import type { DataLayerType } from '../../types';
@@ -17,8 +18,13 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   const spec = board.workspaceNumbers?.[layer];
   if (!spec) return;
   const { rows, cols } = board.grid;
-  if (layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
-    .some(n => n.position === 'center' && n.cellId === cellId)) return { ...spec, marks: [], max: 0 };
+  const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
+    .some(n => n.position === 'center' && n.cellId === cellId);
+  if (usesWhiteDigits(spec.limit)) {
+    const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.[spec.limit], rows * cols);
+    return { ...spec, marks: !max ? [] : given ? ['?'] : spec.marks, max: max ?? 0 };
+  }
+  if (given) return { ...spec, marks: [], max: 0 };
   if (spec.letters && cellId != null && (
     Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
     Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
