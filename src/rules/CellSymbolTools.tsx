@@ -35,6 +35,12 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
       select(useBoard, marks[0]);
   }, [useBoard, marks, active]);
 
+  if (tool === 'fish') return <>
+    <button type="button" className="btn-office" aria-pressed={!!active} onClick={() => select(useBoard, symbols[0])}>
+      {t('ruleDb.fish')}
+    </button>
+    <span className="text-xs">{t('ruleDb.placeFish')}</span>
+  </>;
   if (reading === 'toward-star') return <>
     <button type="button" className="btn-office" aria-pressed={active === goalMark} onClick={() => select(useBoard, goalMark)}>
       {t('ruleDb.draw.star')}

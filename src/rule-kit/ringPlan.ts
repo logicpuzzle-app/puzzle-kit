@@ -53,7 +53,7 @@ const extraInputs = new Map<string, ReadInput>([
   [circleTool, op => isCircleReading(op) ? { circles: op, symbolReading: op } : undefined],
   [arrowTool, op => op === 'directional-shading' ? { symbolReading: op } : undefined],
   [perimeterTool, op => {
-    if (isPerimeterReading(op)) return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
+    if (isPerimeterReading(op) && op !== 'path-length') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
   }],
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
 ]);
@@ -64,6 +64,12 @@ export function isRingInput(tool: string) {
 }
 
 function matchExtraInput(tools: string[], placements: RulePredicate[], annotations: RulePredicate[]): ExtraInput | undefined | null {
+  // The targets and the perimeter lengths belong to the same path rule.
+  if (placements.some(p => p.operator === 'fishing-paths' || p.operator === 'path-length')) return;
+  if (annotations[0]?.operator === 'fishing-paths') {
+    if (placements.length || !tools.includes(perimeterTool) || !tools.includes(glyphTool)) return;
+    return { symbolReading: 'fishing-paths', runCount: 'path-length' };
+  }
   if (placements.some(p => p.operator === 'toward-star')) {
     if (placements.length !== 1 || Object.keys(placements[0]).length !== 2 || annotations.length ||
         !tools.includes(arrowTool) || !tools.includes(glyphTool)) return;
@@ -86,10 +92,11 @@ function matchExtraInput(tools: string[], placements: RulePredicate[], annotatio
   return null;
 }
 
-export type LineReading = 'vertex-connections' | 'match-letters' | 'straight-segments' | 'wall-tour' | 'single-cycle';
+export type LineReading = 'fishing-paths' | 'vertex-connections' | 'match-letters' | 'straight-segments' | 'wall-tour' | 'single-cycle';
 
 type RingPlan = ExtraInput & {
   lineReading?: LineReading;
+  optionalLines?: true;
   valueReading?: ValueReading;
   ring: RingFormat;
   clueOperator?: string;
@@ -194,7 +201,8 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const printed = background === 'enclosed';
   const region = tools.includes(ringRoomTool) && !printed;
   if (printed && (!tools.includes(ringRoomTool) || extra)) return;
-  if (!tools.includes('ring-runs') || tools.length !== (printed || extra?.symbolReading === 'toward-star' ? 3 : region || extra || layered ? 2 : 1)) return;
+  const combined = extra?.symbolReading === 'toward-star' || extra?.runCount === 'path-length';
+  if (!tools.includes('ring-runs') || tools.length !== (printed || combined ? 3 : region || extra || layered ? 2 : 1)) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
   if (partitions.length !== Number(region) || !partitions.every(readsPartition)) return;
@@ -212,9 +220,15 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const readings = rules.filter(r => r.type !== 'tapaBoard' && r.type !== 'whiteClues' &&
     !shading.has(r.type) && !partitions.includes(r) && r.type !== 'equalColors');
   if (annotations.length) {
-    if (tools.length !== (extra ? 2 : 1) || !white.length || placements.length || readings.length !== 2 ||
-        annotations.length !== 1 || Object.keys(annotations[0]).length !== 2) return;
+    if (tools.length !== (combined ? 3 : extra ? 2 : 1) || !white.length || placements.length ||
+        readings.length !== 2 || annotations.length !== 1) return;
     const op = annotations[0].operator, clue = readings.find(r => r !== annotations[0])!;
+    if (op === 'fishing-paths') {
+      if (annotations[0].optional !== true || Object.keys(annotations[0]).length !== 3 ||
+          clue.type !== 'ringRuns' || Object.keys(clue).length !== 1) return;
+      return { ring: 'runs', region: false, lineReading: op, optionalLines: true, ...extra };
+    }
+    if (Object.keys(annotations[0]).length !== 2) return;
     if (op === 'single-cycle' && clue.type === 'readClue' && clue.operator === 'loop-contacts' &&
         Object.keys(clue).length === 2) return { ring: 'digits', clueOperator: clue.operator, region: false, lineReading: op };
     if ((op === 'straight-segments' || op === 'wall-tour' || op === 'match-letters') && clue.type === 'ringRuns' &&

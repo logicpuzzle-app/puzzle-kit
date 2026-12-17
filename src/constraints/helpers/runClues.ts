@@ -1,5 +1,5 @@
 import { readOutsideSymbol } from './outsideSymbol.js';
-import { allowedSides, isOutsideCount, isOutsideSymbol, leadingSide, outsidePositions, sideAxis, type OutsideSymbol } from './perimeter.js';
+import { allowedSides, isOutsideCount, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis, type OutsideSymbol } from './perimeter.js';
 import type { PuzzleElements, TapaClue } from '../../types';
 import type { Lattice } from './lattice';
 import { parseRuns, readRuns, type OutsideKind, type Run } from './runValues.js';
@@ -69,7 +69,7 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind | OutsideS
       }
       if (clue.text !== undefined) return null;
       if (isOutsideCount(kind) && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
-      const list = readRuns(clue.values.join(',') || '0', kind, length);
+      const list = readRuns(clue.values.join(',') || '0', kind, outsideLimit(kind, length, count));
       if (!list) return null;
       target.set(index, list);
     }

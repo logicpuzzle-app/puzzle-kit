@@ -57,7 +57,19 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
         }
         if (hint?.item.k === 'sym') {
           const color = textColor(symbol.cellId, '#000000');
-          const piece = symbolSet(workspaceSymbolReading).tool === 'piece';
+          const { tool } = symbolSet(workspaceSymbolReading);
+          if (tool === 'fish') {
+            // The target must contrast with both the shading and an incoming stroke.
+            const ink = color === '#ffffff' ? '#000000' : '#ffffff';
+            elements.push(<g key={symbol.id} data-cell-glyph={hint.item.t}
+              transform={`translate(${center.x} ${center.y}) scale(${cellSize / 40})`}>
+              <path d="M-15 0 Q-5 -15 8 -3 L15 -8 V8 L8 3 Q-5 15 -15 0Z"
+                fill={color} stroke={ink} strokeWidth={2.2} strokeLinejoin="round" />
+              <circle cx={-7} cy={-1} r={1.7} fill={ink} />
+            </g>);
+            return;
+          }
+          const piece = tool === 'piece';
           // A path can terminate at a letter. Leave a narrow margin
           // around the stroke, including on a shaded cell.
           elements.push(<text key={symbol.id} data-cell-glyph={hint.item.t} x={center.x} y={center.y}

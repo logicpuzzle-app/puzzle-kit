@@ -89,6 +89,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   pairMode?: PairMode;
   nodeMode?: NodeMode;
   lineReading?: LineReading;
+  optionalLines?: true;
   valueReading?: ValueReading;
   cellOrder?: AdjacencyOrder;
   pointCells?: true;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProgramSession } from '../rule-kit/session';
-import { allowedSides, edgeRange, usesOutsideList, leadingSide, orderedRuns, poleSign, outsideMinimum, outsidePositions, perimeterReading, sideAxis,
+import { allowedSides, edgeRange, usesOutsideList, leadingSide, orderedRuns, poleSign, outsideMinimum, outsideLimit, outsidePositions, perimeterReading, sideAxis,
   type OutsideSymbol, type PerimeterSide } from '../constraints/helpers/perimeter';
 import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol';
 import { lineExpressions, maxSuggestedLength } from '../constraints/helpers/lineExpressions';
@@ -75,7 +75,8 @@ function LineHint({ session }: Props) {
     reading ? t('ruleDb.rim.' + reading) : t('ruleDb.rimCount');
   const labels = { top: 'ruleDb.rimColumns', left: 'ruleDb.rimRows', right: 'ruleDb.rimRight', bottom: 'ruleDb.rimBottom' };
   const [position, setPosition] = useState(0);
-  const { count, length: limit } = range(side);
+  const { count, length } = range(side);
+  const limit = outsideLimit(kind, length, count);
   const size = outsidePositions(kind, count);
   const index = Math.min(position, size - 1);
   const clues = useBoard(s => axis === 'row' ? s.puzzle.problem.rowClues : s.puzzle.problem.colClues);

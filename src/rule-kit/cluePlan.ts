@@ -1,5 +1,5 @@
 import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol.js';
-import { allowedSides, isOutsideSymbol, outsidePositions, outsideMinimum, readOutsideSlot, sideAxis,
+import { allowedSides, isOutsideSymbol, outsideLimit, outsidePositions, outsideMinimum, readOutsideSlot,
   type OutsideCount, type OutsideSymbol } from '../constraints/helpers/perimeter.js';
 import { boundaryChoices, boundaryClues, type PairMode, type BoundaryClue } from '../types/boundaryClue.js';
 import { interiorMark, type VertexClue } from '../utils/vertexClueSymbols.js';
@@ -39,8 +39,8 @@ export function validOutside(h: number, w: number, slot: number, value: unknown,
   const at = readOutsideSlot(h, w, slot);
   if (!at) return false;
   if (value === null) return true;
-  if (!allowedSides(kind).includes(at.side) || at.index >= outsidePositions(kind, sideAxis(at.side) === 'row' ? h : w)) return false;
+  if (!allowedSides(kind).includes(at.side) || at.index >= outsidePositions(kind, at.count)) return false;
   if (isOutsideSymbol(kind)) return typeof value === 'string' && readOutsideSymbol(kind, value, at.length, at.side) === value;
   return typeof value === 'number' && Number.isInteger(value) &&
-    value >= outsideMinimum(kind) && value <= at.length;
+    value >= outsideMinimum(kind) && value <= outsideLimit(kind, at.length, at.count);
 }
