@@ -1,11 +1,14 @@
 import { expect, test } from './fixtures';
 
 for (const [id, tool, label, operator] of [
+  ['colors', 'ring-runs', 'Wall lengths by color', 'paired-walls'],
+  ['colors', 'tapa:grey', 'Gray background for the gray wall', 'paired-walls'],
+  ['colors', 'tapa:region', 'Circled lengths of the gray wall', 'paired-walls'],
   ['castle', 'tapa:region', 'Number on a gray cell', 'inner-and-outer'],
   ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
   ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],
 ]) {
-  test(id + ' links the tool and its reading in both directions without changing the rule text', async ({ page }) => {
+  test(id + ' ' + tool + ' links the tool and its reading in both directions without changing the rule text', async ({ page }) => {
     let installed = false;
     page.on('response', response => {
       if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') installed = true;
