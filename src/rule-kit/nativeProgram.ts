@@ -1,3 +1,4 @@
+import { projectGuides } from '../constraints/helpers/cellGuides.js';
 import { outsideSlot, perimeterSides } from '../constraints/helpers/perimeter';
 import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
@@ -38,6 +39,7 @@ export type ProgramProblem = {
   h: number; w: number; cells: Clue[];
   variants?: string[];
   outlines?: number[][];
+  guides?: number[][];
   background?: boolean[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
   clusterSize?: number;
@@ -72,6 +74,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.runCount) tools.add('outside-number-zero');
         if (plan.outsideSymbol) tools.add('outside-symbol');
         if (plan.region) tools.add('region');
+        if (plan.guide) tools.add('special-' + plan.guide);
         if (plan.outlines) tools.add('cage');
         continue;
       }
@@ -183,6 +186,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.clusterSize) puzzle.clusterSize = problem.ruleParameters?.clusterSize ?? 1;
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
+  if (plan?.guide) puzzle.guides = projectGuides(plan.guide, rows, problem.specials);
   if (plan?.outlines) {
     const groups = Object.entries(problem.cages).map(([id, cage]) => {
       if (id !== cage.id || cage.layer !== 'problem' || cage.label !== undefined || !Array.isArray(cage.cells) ||

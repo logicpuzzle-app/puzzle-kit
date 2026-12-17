@@ -190,8 +190,8 @@ export const CageRenderer: React.FC<{
   );
 };
 
-// Thermo rendering - bulb at start, tapering line
-const ThermoRenderer: React.FC<{
+// Ordered cell guides use the current board to resolve each point.
+const GuideRenderer: React.FC<{
   special: SpecialElement;
   grid: GridConfig;
   useTopology?: boolean;
@@ -213,8 +213,8 @@ const ThermoRenderer: React.FC<{
   const bulbRadius = cellSize * 0.35;
 
   return (
-    <g>
-      {/* Thermo line */}
+    <g data-cell-guide={special.type}>
+      {/* Ordered path, with a bulb only for a thermometer. */}
       <path
         d={pathD}
         fill="none"
@@ -224,14 +224,13 @@ const ThermoRenderer: React.FC<{
         strokeLinejoin="round"
         opacity={0.5}
       />
-      {/* Bulb at start */}
-      <circle
+      {special.type === 'thermo' && <circle
         cx={points[0].x}
         cy={points[0].y}
         r={bulbRadius}
         fill={special.color}
         opacity={0.5}
-      />
+      />}
     </g>
   );
 };
@@ -359,8 +358,9 @@ export const SpecialLayer: React.FC<SpecialLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     return Object.values(layerData.specials).map((special: SpecialElement) => {
       switch (special.type) {
+        case 'path':
         case 'thermo':
-          return <ThermoRenderer key={special.id} special={special} grid={grid} useTopology={useTopology} topology={topology} />;
+          return <GuideRenderer key={special.id} special={special} grid={grid} useTopology={useTopology} topology={topology} />;
         case 'arrow':
           return <ArrowRenderer key={special.id} special={special} grid={grid} useTopology={useTopology} topology={topology} />;
         case 'polygon':

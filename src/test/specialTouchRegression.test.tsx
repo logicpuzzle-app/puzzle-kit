@@ -7,7 +7,7 @@ import { useCanvasInteraction } from '../hooks/useCanvasInteraction';
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function setup(tool: 'arrow' | 'thermo' | 'cage' | 'boxline') {
+function setup(tool: 'path' | 'arrow' | 'thermo' | 'cage' | 'boxline') {
   const store = createPuzzleStore().useStore;
   store.getState().newPuzzle({ rows: 6, cols: 6 });
   store.getState().setActiveLayer('problem');
@@ -243,4 +243,28 @@ it('keeps outlined sets disjoint, discards a cancelled drag and removes a region
   act(() => store.getState().newPuzzle({ rows: 4, cols: 5 }));
   up(120);
   expect(regions()).toEqual([]);
+});
+
+it.each(['thermo', 'path'] as const)('keeps %s strokes on one board and discards invalid or interrupted edits', kind => {
+  const { store, down, move, up, stroke, result, objects } = setup(kind);
+  act(() => store.setState({ currentSchemaId: null, workspaceGuide: kind }));
+  down(); move(120); up(120, 'pointercancel');
+  expect(objects()).toEqual([]);
+  down(); up(200);
+  expect(objects()).toEqual([]);
+  stroke();
+  const first = objects();
+  expect(first).toHaveLength(1);
+  expect(Object.values(store.getState().puzzle.problem.specials)[0].points).toHaveLength(4);
+  down(240); move(200); up(200);
+  expect(objects()).toEqual(first);
+  down(120); up(120);
+  expect(objects()).toEqual([]);
+  act(() => store.getState().undo());
+  expect(objects()).toEqual(first);
+  down(240); move(280);
+  act(() => store.getState().newPuzzle({ rows: 6, cols: 6 }));
+  up(200);
+  expect(result.current.specialPath).toEqual([]);
+  expect(objects()).toEqual([]);
 });

@@ -136,7 +136,7 @@ export function isSymbolTool(tool: string): boolean {
  */
 export function isSpecialTool(tool: string): boolean {
   const category = getToolCategory(tool);
-  return category === 'special-thermo' || category === 'special-arrow' || category === 'special-cage' || category === 'special-boxline';
+  return category === 'special-path' || category === 'special-thermo' || category === 'special-arrow' || category === 'special-cage' || category === 'special-boxline';
 }
 
 // ============================================================================

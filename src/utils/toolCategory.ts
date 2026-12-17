@@ -5,6 +5,7 @@ export type ToolCategory =
   | 'edge'
   | 'wall'
   | 'symbol'
+  | 'special-path'
   | 'special-thermo'
   | 'special-arrow'
   | 'special-cage'
@@ -29,6 +30,7 @@ export function getToolCategory(tool: string): ToolCategory {
   if (tool.startsWith('edge')) return 'edge';
   if (tool.startsWith('wall')) return 'wall';
   if (tool.startsWith('symbol')) return 'symbol';
+  if (tool === 'special-path') return 'special-path';
   if (tool === 'special-thermo' || tool === 'thermo') return 'special-thermo';
   if (tool === 'special-arrow' || tool === 'arrow') return 'special-arrow';
   if (tool === 'special-cage' || tool === 'cage') return 'special-cage';

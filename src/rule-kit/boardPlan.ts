@@ -1,3 +1,4 @@
+import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
 import type { CircleReading } from '../constraints/helpers/circleHints.js';
 import { grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
@@ -52,6 +53,7 @@ export interface CellSample {
   cells: (string | number | null)[];
   borders?: number[];
   outlines?: number[][];
+  guides?: number[][];
   edgeClues?: (BoundaryClue | null)[];
   background?: boolean[];
   vertexClues?: (VertexClue | null)[];
@@ -73,6 +75,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   numberClues?: 'white' | 'fixed';
   region: boolean;
   outlines?: boolean;
+  guide?: Guide;
   partition?: FixedPartition;
   typedEdges: boolean;
   pairMode?: PairMode;
@@ -106,7 +109,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const ring = ringPlan(tools, rules);
     if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
-    const sizes = (written || nodeLayout(ring.nodeMode))?.sizes ??
+    const sizes = ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
     const bounds = sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
@@ -167,6 +170,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues, clusterSize } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
   if (plan.background) fields.add('background');
+  if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
   if (plan.clusterSize) fields.add('clusterSize');
   if (plan.typedEdges) fields.add('edgeClues');
@@ -189,6 +193,9 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     sample.clusterSize = clusterSize ?? 1;
   }
   const shared = h * (w-1) + (h-1) * w;
+  if (plan.guide) {
+    try { sample.guides = guidePaths(plan.guide, h, w, (input as Partial<CellSample>).guides); } catch { return; }
+  }
   if (plan.outlines) {
     if (!Array.isArray(outlines)) return;
     try { sample.outlines = sampleOutlines(h, w, outlines); } catch { return; }

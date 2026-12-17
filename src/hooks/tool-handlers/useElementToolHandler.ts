@@ -1,3 +1,5 @@
+import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides';
+import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
 import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
@@ -67,12 +69,13 @@ export function useElementToolHandler({
     showConstraintLayer,
     workspaceRing,
     workspaceOutlines,
+    workspaceGuide,
   } = usePuzzleStore();
 
   const store = usePuzzleStoreApi();
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const isPaintSchema = freeDrawing(currentSchemaId);
-  useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, setSpecialPath]);
+  useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, toolSettings.currentTool, setSpecialPath]);
 
   // Unified auto mode detection - replaces 3 separate useMemo blocks
   const autoModeInfo = useMemo(
@@ -381,11 +384,37 @@ export function useElementToolHandler({
     [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology, store, currentSchemaId]
   );
 
-  // Handle special tools (thermo, arrow)
+  // Special tools and ordered clue paths
   const handleSpecialTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
       if (!editableLayer) return;
       const cellId = findCellId(point);
+      if (workspaceGuide && currentSchemaId === null) {
+        if (isStart || isEnd || isRightClick) setSpecialPath([]);
+        if (editableLayer !== 'problem' || toolSettings.currentTool !== 'special-' + workspaceGuide || cellId === null) return;
+        if (!isEnd && !isRightClick) {
+          setSpecialPath(path => isStart ? [cellId] : !path.length ? path :
+            handlePathContinuation(path, cellId, { allowReuse: true }));
+          return;
+        }
+        if (!isStart && !isRightClick && !specialPath.length) return;
+        const points = isStart || isRightClick ? [cellId] : finalizeCellPath(specialPath, cellId);
+        const state = store.getState();
+        if (state.grid !== grid || state.topology !== topology || state.useTopology !== useTopology ||
+            state.puzzle.problem !== puzzle.problem || state.activeLayer !== activeLayer) return;
+        const board = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
+        if (!board || board.rows.some(row => row.length !== board.w) || !board.cells.has(cellId)) return;
+        const placed = state.puzzle.problem.specials;
+        if (points.length === 1) {
+          const matches = Object.entries(placed).filter(([, path]) => path.type === workspaceGuide && path.points.includes(cellId));
+          if (matches.length === 1 && matches[0][0] === matches[0][1].id) removeSpecial(matches[0][0]);
+          return;
+        }
+        // Validate the entire stroke on the current board before creating history.
+        try { projectGuides(workspaceGuide, board.rows, placed, points); } catch { return; }
+        addSpecial({ type: workspaceGuide, color: guideColor, points, layer: 'problem' });
+        return;
+      }
       if (!cellId) return;
 
       const dataLayer = editableLayer;
@@ -429,7 +458,8 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
+    [puzzle, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId,
+      workspaceGuide, currentSchemaId, store, grid, topology, useTopology, activeLayer]
   );
 
   // Handle text tool
