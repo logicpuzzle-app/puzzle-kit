@@ -1,6 +1,6 @@
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
-import { fixesWhiteCell, grayClueColor } from '../../constraints/helpers/cellBackground';
+import { acceptsBackground, fixesWhiteCell, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
 import { validCount } from '../../constraints/helpers/boardCounts';
 import { directionTarget } from '../../utils/directionSymbols';
 import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
@@ -106,6 +106,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!action) return;
     set({ puzzle: applyLineEdit(puzzle, action) });
     historyManager.addAction(action);
+  };
+  const conflictsWithBackground = (id: string, value: string) => {
+    const state = get();
+    return !acceptsBackground(state.workspaceBackground, value) &&
+      Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
@@ -231,8 +236,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         const state = get();
         const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
         if (!board?.cells.has(element.cellId)) return '';
-        if (mode === 'clue-color' && Object.values(state.puzzle.problem.numbers).filter(n =>
-          n.cellId === element.cellId && n.position === 'center').length !== 1) return '';
+        if (needsNumber(mode)) {
+          const numbers = Object.values(state.puzzle.problem.numbers).filter(n =>
+            n.cellId === element.cellId && n.position === 'center');
+          if (numbers.length !== 1 || !acceptsBackground(mode, numbers[0].value)) return '';
+        }
       }
       placeClue(element.cellId, createAddSurfaceAction(fullElement), !mode || fixesWhiteCell(mode), mode && 'background');
       return id;
@@ -450,6 +458,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const [number] = existing;
     if (!values) { if (number) state.removeNumber(number.id); return true; }
     const value = values.join(',');
+    if (activeRing() && conflictsWithBackground(cellId, value)) return false;
     if (!number) return !!state.addNumber({ cellId, value, position: 'center', size: 'medium', layer: 'problem', color: '#000000' });
     if (number.value !== value) state.updateNumber(number.id, value);
     return true;
@@ -525,7 +534,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     const ring = activeRing();
-    if (ring && (element.layer !== 'problem' || element.position !== 'center' || !validStoredRing(element.value, ring))) return '';
+    if (ring && (element.layer !== 'problem' || element.position !== 'center' || !validStoredRing(element.value, ring) ||
+        conflictsWithBackground(element.cellId, element.value))) return '';
     if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
         storedRings(get().puzzle.problem).has(element.cellId)) return '';
     if (element.layer === 'answer' &&
@@ -573,7 +583,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
-    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'clue-color' &&
+    if (element && layer === 'problem' && activeRing() && needsNumber(state.workspaceBackground) &&
         element.position === 'center') {
       const linked = Object.values(state.puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
       if (linked.length > 1) return;
@@ -615,7 +625,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId);
     if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
     const ring = activeRing();
-    if (ring && (layer !== 'problem' || !validStoredRing(value, ring))) return;
+    if (ring && (layer !== 'problem' || !validStoredRing(value, ring) ||
+        (element && conflictsWithBackground(element.cellId, value)))) return;
     if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
       const updatedElement = {
