@@ -136,6 +136,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
+    if (locks && get().workspaceCellAnswers) for (const s of Object.values(answer.symbols)) {
+      if (get().workspaceCellAnswers?.includes(s.symbolType) && atCell(s, cellId))
+        changes.push(createRemoveSymbolAction(s.id, s));
+    }
     if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
@@ -227,6 +231,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         const state = get();
         const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
         if (!board?.cells.has(element.cellId)) return '';
+        if (mode === 'clue-color' && Object.values(state.puzzle.problem.numbers).filter(n =>
+          n.cellId === element.cellId && n.position === 'center').length !== 1) return '';
       }
       placeClue(element.cellId, createAddSurfaceAction(fullElement), !mode || fixesWhiteCell(mode), mode && 'background');
       return id;
@@ -567,6 +573,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'clue-color' &&
+        element.position === 'center') {
+      const linked = Object.values(state.puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
+      if (linked.length > 1) return;
+      if (linked.length) {
+        const action = createBatchAction([createRemoveNumberAction(id, element),
+          createRemoveSurfaceAction(linked[0].id, linked[0])], 'Remove colored clue');
+        set(current => applyActionToState(current, action));
+        state.historyManager.addAction(action);
+        return;
+      }
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);

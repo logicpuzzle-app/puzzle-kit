@@ -177,7 +177,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (interior || controls.edges) {
     store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
-  if (plan.valueReading) store.setState({ workspaceWallColors: true });
+  if (plan.valueReading && !symbols.length) store.setState({ workspaceWallColors: true });
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
@@ -207,15 +207,6 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const referenceMode = state.useTopology ? 'topology' : 'grid';
     const board = lattice({ ...state, referenceMode });
     if (!board || board.h !== sample.h || board.rows.some(row => row.length !== sample.w)) throw Error('Incomplete sample board');
-    if (sample.background) {
-      const keys = board.rows.flat();
-      sample.background.forEach((marked, slot) => {
-        if (!marked) return;
-        if (keys[slot] === undefined || !state.addSurface({
-          cellId: keys[slot], layer: 'problem', color: grayClueColor, displayMode: 'fill',
-        })) throw Error('Unresolved sample background');
-      });
-    }
     if (plan.guide && sample.guides) {
       const keys = board.rows.flat();
       for (const path of sample.guides) {
@@ -303,6 +294,16 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');
     });
+    // A colored clue can only be placed after its number exists.
+    if (sample.background) {
+      const keys = board.rows.flat();
+      sample.background.forEach((marked, slot) => {
+        if (!marked) return;
+        if (keys[slot] === undefined || !state.addSurface({
+          cellId: keys[slot], layer: 'problem', color: grayClueColor, displayMode: 'fill',
+        })) throw Error('Unresolved sample background');
+      });
+    }
   }
   state.historyManager.clear();
   return { store, modals: createModalStore(), schema: null, plan, program, controls, text: program.branch?.text ?? program.doc, name, example };
