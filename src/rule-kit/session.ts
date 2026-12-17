@@ -1,5 +1,5 @@
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
-import { letterSide } from './valueReadings.js';
+import { letterSide, pairSymbols } from './valueReadings.js';
 import { letterSpec } from '../constraints/helpers/cellLetters.js';
 import { guideColor } from '../constraints/helpers/cellGuides.js';
 import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
@@ -188,7 +188,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     if (cells === 'surfaces') store.setState({ workspaceWallColors: true });
     if (cells === 'numbers') {
       const letters = letterSide(plan.valueReading);
-      const answer = letters ? letterSpec(letters, plan.count === 'lineLetters') : plan.count === 'lineDigits' || usesWhiteDigits(plan.count)
+      const pairs = pairSymbols(plan.valueReading);
+      const answer = pairs && letters ? { letters, pairSymbols: pairs, marks: ['0', '?', ...pairs], min: 1 } :
+        letters ? letterSpec(letters, plan.count === 'lineLetters') : plan.count === 'lineDigits' || usesWhiteDigits(plan.count)
         ? { min: wallDigits.min, marks: wallDigits.marks, limit: plan.count } : { ...wallDigits, max: wallDigitMax(plan.ring) };
       store.setState({ workspaceNumbers: { answer } });
     }

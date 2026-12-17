@@ -127,7 +127,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written || usesWhiteDigits(ring.count) ? 'white' : undefined };
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -223,6 +223,8 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.outlines) {
     if (!Array.isArray(outlines)) return;
     try { sample.outlines = sampleOutlines(h, w, outlines); } catch { return; }
+    if (plan.ring === 'printed-runs' &&
+        sample.outlines.some(group => group.length !== 2 || group.some(slot => cells[slot] !== null))) return;
   } else if (plan.typedEdges) {
     if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
         !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v, plan.pairMode))) return;

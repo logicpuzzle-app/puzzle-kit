@@ -55,7 +55,7 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
         if (mark === 0) throw Error('Shaded circle');
         return [0, mark === undefined ? blank : mark];
       }
-      if (clues[slot] !== null || whiteSites?.[slot]) {
+      if (clues[slot] !== null || whiteSites?.[slot] || (alphabet.active && !alphabet.active.has(slot))) {
         if (mark !== undefined) throw Error('Answer overlaps a fixed cell');
         const given = readCellHint(clues[slot], symbolReading)?.item.t;
         return given ? [1, letterValue(given, symbols)] : [0, 0];
