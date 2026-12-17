@@ -1,3 +1,9 @@
+import type { PuzzleElements } from '../../types';
+
+export function circledCells(problem: PuzzleElements) {
+  return new Set(Object.values(problem.numbers).filter(n => n.position === 'center').map(n => n.cellId));
+}
+
 // Each group is inside the cell already resolved by the board renderer.
 const runOffsets = [
   [],

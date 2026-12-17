@@ -1,9 +1,8 @@
 import { CircleClue, WhiteDigit } from './CircleDigit';
-import { circledCells } from '../../constraints/helpers/whiteDigits';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
-import { hintPosition } from './ringHintLayout';
+import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';

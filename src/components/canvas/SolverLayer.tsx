@@ -1,5 +1,5 @@
 import { WhiteDigit } from './CircleDigit';
-import { circledCells } from '../../constraints/helpers/whiteDigits';
+import { circledCells } from './ringHintLayout';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';
