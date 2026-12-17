@@ -1,6 +1,12 @@
 import { readRuns } from './runValues.js';
 import { isShipLength } from './illustratedLists.js';
-import { isPentomino } from './pentominoes.js';
+import { isPentomino, isWhitePiece } from './pentominoes.js';
+
+const pieceNames = {
+  input: 'ruleDb.pieceList', summary: 'ruleDb.pieceLabel',
+  parse: (s: string) => s.toUpperCase(),
+  accepts: isPentomino,
+} as const;
 
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
@@ -24,10 +30,14 @@ export const boardLists = {
   pentominoes: {
     sizes: Object.freeze([5, 6]),
     initial: ['F'],
-    input: 'ruleDb.pieceList', summary: 'ruleDb.pieceLabel',
+    ...pieceNames,
     error: 'ruleDb.pieceFormat', hint: 'ruleDb.pieceHint',
-    parse: (s: string) => s.toUpperCase(),
-    accepts: isPentomino,
+  },
+  pairedPieces: {
+    ...pieceNames,
+    sizes: Object.freeze([5, 7, 9]),
+    initial: ['F', 'T'], accepts: isWhitePiece,
+    error: 'ruleDb.pairedPieceFormat', hint: 'ruleDb.pairedPieceHint',
   },
   words: {
     sizes: Object.freeze([4, 5, 6]),
@@ -52,8 +62,10 @@ export type BoardList = keyof typeof boardLists;
 export function listIssue(key: BoardList, entries: unknown, area: number) {
   if (!Array.isArray(entries) || !entries.length || !Number.isInteger(area) || area < 1)
     return { message: 'grid.invalidList' } as const;
-  // Each listed occurrence needs a different white cell. One cell must stay black.
-  const max = key === 'pentominoes' ? Math.floor(area / 5) : key === 'surrounding' ? area - 1 : area;
+  // Each side takes half the pieces and needs at least one black cell.
+  if (key === 'pairedPieces' && (entries.length % 2 || area % 2)) return { message: 'grid.invalidList' } as const;
+  const max = key === 'pairedPieces' ? 2 * Math.floor((area / 2 - 1) / 5) :
+    key === 'pentominoes' ? Math.floor(area / 5) : key === 'surrounding' ? area - 1 : area;
   if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
   let occupied = 0;
   for (const [index, entry] of entries.entries()) {
