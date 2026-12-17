@@ -155,17 +155,20 @@ npm run qa:capture -- after --config=playwright.capture.config.ts e2e/qa-npgen-c
 
 ## CI
 
-`.github/workflows/qa.yml` は同じコミットに対して３つのジョブを独立に実行する。１つのジョブで失敗が起きても、ほかのジョブは実行される。
+`.github/workflows/qa.yml` は同じコミットに対して４つのジョブを独立に実行する。１つのジョブで失敗が起きても、ほかのジョブは実行される。
 
 | ジョブ | 確認する内容 | 上限 |
 | --- | --- | --- |
 | `lint` | インストールスクリプトを無効にして依存関係を用意し、`npm run lint` を実行 | 10分 |
-| `verify` | QAスクリプトのテスト、環境の診断、`npm run qa:check`（型検査、単体テスト、開発版のChromium・WebKitなど）、ライブラリのビルド | 30分 |
+| `verify` | QAスクリプトのテスト、環境の診断、`npm run qa:check -- --ci-desktop`（ソースマップ、型検査、単体テストと開発版のPC用Chromium・WebKit）、ライブラリのビルドと配布物の確認 | 30分 |
+| `mobile` | `npm run qa:check -- --ci-mobile` で開発版のモバイル用Chromium・WebKitを検証 | 30分 |
 | `production` | `npm run build` で配布版を作成し、成功時に `npm run qa:production` でChromiumのPC・モバイルを検証 | 30分 |
+
+引数なしで手元の `npm run qa:check` を実行すると、従来どおり開発版の全環境を検査する。`verify` では Playwright の `--list` で、２つのジョブが集める試験とブラウザの組み合わせが通常実行と過不足なく一致することも確認する。新しいブラウザを追加した場合は `scripts/qa-plan.mjs` の割り当ても更新する。
 
 開発版と配布版はそれぞれ `npm ci` から開始し、[PlaywrightのCI手順](https://playwright.dev/docs/ci) に従い使用するブラウザとOS依存を用意する。ローカルで配布版を試すときも、必ず検査対象のコードで先にビルドする。
 
-実行結果は開発版の `qa-<run_id>-<run_attempt>` と配布版の `qa-production-<run_id>-<run_attempt>` に分けて30日保存する。各ジョブで `artifacts/check/` のレポートを保存し、通常は失敗したケースだけに動画とtraceを残す。UIレビュー用の `.work/` は含めない。
+実行結果は開発版PCの `qa-<run_id>-<run_attempt>`、開発版モバイルの `qa-mobile-<run_id>-<run_attempt>`、配布版の `qa-production-<run_id>-<run_attempt>` に分けて30日保存する。各ジョブで `artifacts/check/` のレポートを保存し、通常は失敗したケースだけに動画とtraceを残す。UIレビュー用の `.work/` は含めない。
 
 ## タッチとWebKitの回帰
 

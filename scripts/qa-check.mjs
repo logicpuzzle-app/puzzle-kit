@@ -2,6 +2,9 @@ import { closeSync, mkdirSync, openSync, writeFileSync, writeSync } from 'node:f
 import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { keepRuns, pruneRuns } from './qa-prune.mjs';
+import { qaPlan } from './qa-plan.mjs';
+
+const plan = qaPlan(process.argv.slice(2));
 
 // The run about to start counts toward QA_KEEP_RUNS (default 5, "all" keeps everything).
 const pruned = pruneRuns('check', { keep: Math.max(0, keepRuns() - 1) });
@@ -11,13 +14,13 @@ mkdirSync(directory, { recursive: true });
 console.log(`Results: ${directory}`);
 const results = [];
 // Continue after a failure so type errors cannot hide browser regression results.
-for (const script of ['check:solver-sourcemaps', 'typecheck', 'typecheck:e2e', 'test:unit', 'test:e2e']) {
+for (const { script, args } of plan) {
   console.log(`Running ${script}...`);
   const log = openSync(resolve(directory, `${script.replaceAll(':', '-')}.log`), 'w');
   let exitCode;
   try {
     exitCode = await new Promise(resolveExit => {
-      const child = spawn('npm', ['run', script], {
+      const child = spawn('npm', ['run', script, ...args], {
         env: {
           ...process.env, QA_ARTIFACT_DIR: resolve(directory, 'e2e'),
           ...(script === 'test:e2e' && { QA_VITE_DEV: '1' }),

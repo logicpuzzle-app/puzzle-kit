@@ -36,7 +36,7 @@ jobs:
       - run: npx playwright install --with-deps chromium webkit
       - run: node --test scripts/qa-check.test.mjs scripts/qa-prune.test.mjs
       - run: npm run qa:doctor
-      - run: npm run qa:check
+      - run: npm run qa:check -- --ci-desktop
       - name: Library build
         if: ${{ !cancelled() }}
         run: npm run build:lib
@@ -51,6 +51,28 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/check/
+          retention-days: 30
+          if-no-files-found: warn
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run qa:check -- --ci-mobile
+      - name: Preserve QA recordings and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-mobile-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/check/
           retention-days: 30
           if-no-files-found: warn
