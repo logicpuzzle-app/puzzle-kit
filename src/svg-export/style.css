@@ -1,0 +1,114 @@
+@font-face {font-family: IPAexMincho; src: url('/fonts/ipa/ipaexm.ttf') format('truetype'); font-display: swap;}
+@font-face {font-family: IPAexGothic; src: url('/fonts/ipa/ipaexg.ttf') format('truetype'); font-display: swap;}
+
+.sx {
+  @apply flex flex-col overflow-auto bg-office-bg font-segoe text-sm text-office-text;
+  height: 100dvh;
+}
+.sx :is(button, a, .sx-input, .sx-field, .sx-check) { @apply inline-flex items-center gap-1.5; }
+.sx button { @apply justify-center whitespace-nowrap; }
+.sx button:disabled { @apply cursor-default opacity-50; }
+.sx :is(button, a):focus-visible { @apply outline outline-2 outline-office-accent -outline-offset-2; }
+.sx-link, .sx-head a { @apply text-office-accent-hover hover:underline; }
+.sx :is(.sx-head, .sx-import, .sx-actions, .sx-bar, .sx-option-head, .sx-info, .sx-status, .sx-status div, .sx-details, .sx-details label, .sx-row) {
+  @apply flex items-center gap-2;
+}
+.sx .sx-head { @apply shrink-0 gap-3 border-b border-office-border bg-white px-5 py-3; }
+.sx-head a { @apply font-semibold; }
+.sx-head h1 { @apply border-l border-office-border pl-3 text-lg font-semibold; }
+.sx-actions { @apply ml-auto; }
+.sx-actions button, .sx-import button { min-height: 32px; }
+.sx main { @apply flex min-h-0 flex-1 flex-col; }
+.sx .sx-import { @apply gap-3 border-b border-office-border bg-white px-5 py-2; }
+.sx-import label { @apply font-semibold; }
+.sx-input { @apply min-w-0 flex-1 text-office-text-secondary; }
+.sx-input input { @apply min-w-0 flex-1 text-office-text; }
+.sx-input:focus-within, .sx-field:focus-within { @apply border-office-accent ring-1 ring-office-accent; }
+.sx .sx-input input:focus, .sx .sx-field input:focus { outline: none; }
+.sx-input button, .sx-zoom button { @apply min-h-0 rounded-sm p-1 hover:bg-office-ribbon-hover; }
+.sx-warning { @apply flex items-center gap-2 border-b border-orange-300 bg-orange-50 px-5 py-2 text-orange-950; overflow-wrap: anywhere; }
+.sx-warning svg { @apply shrink-0; }
+
+.sx-workspace {
+  @apply grid flex-1 bg-white;
+  min-height: 450px;
+  grid-template-columns: minmax(0,1fr) clamp(310px, 25vw, 360px);
+}
+.sx-options, .sx-preview { @apply flex min-h-0 flex-col overflow-hidden; }
+.sx-bar, .sx-option-head { @apply shrink-0 normal-case tracking-normal; min-height: 46px; }
+.sx-bar { @apply justify-between; }
+.sx-info span { @apply border-l border-office-border pl-2 font-normal text-office-accent-hover; }
+.sx small { @apply text-xs font-normal; }
+.sx-switch { @apply flex gap-1; }
+.sx-switch button { @apply text-xs font-normal; }
+.sx-stage { @apply flex min-h-0 flex-1 overflow-auto bg-office-bg; }
+.sx-sheet { @apply m-auto flex-none bg-white shadow-sm ring-1 ring-office-border; }
+.sx-sheet svg { @apply h-full w-full select-none; }
+.sx-sheet svg [data-edit] { cursor: pointer; }
+.sx-sheet svg [data-edit]:hover > * { @apply fill-office-accent; }
+.sx-status { @apply border-y border-office-border px-3 py-1 text-xs text-office-text-secondary; }
+.sx-status > span { @apply border-l border-office-border pl-2; }
+.sx-status .sx-zoom { @apply ml-auto gap-1 text-office-text; }
+.sx-zoom output { @apply w-11 text-center tabular-nums; }
+.sx-details { @apply px-3 pt-2; }
+.sx-details input { @apply w-40; }
+.sx-details small { @apply ml-auto; }
+.sx-details span, .sx-details small, .sx-hint { @apply text-xs text-office-text-secondary; }
+.sx-hint { @apply px-3 pb-2 pt-1; }
+
+.sx-options { @apply border-l border-office-border; }
+.sx-option-head button { @apply ml-auto text-xs font-normal; }
+.sx-tabs { @apply flex border-b border-office-border; }
+.sx-tabs button { @apply flex-1; }
+.sx-fields { @apply min-h-0 flex-1 overflow-auto; }
+.sx-fields section { @apply px-4 py-3; }
+.sx-fields section + section { @apply border-t border-office-border; }
+.sx-fields h3 { @apply mb-2 flex items-center justify-between font-semibold; }
+.sx-fields h3 small, .sx-fields p { @apply text-xs text-office-text-secondary; }
+.sx-fields p { @apply mt-2 leading-relaxed; }
+.sx-row { @apply mt-2; }
+.sx-row > span:first-child { @apply mr-auto; }
+.sx .sx-field { @apply gap-1 px-1.5 text-xs text-office-text-secondary; }
+.sx-field input { @apply w-12 text-right text-sm tabular-nums text-office-text; }
+.sx-ink { @apply h-3 w-3 border border-office-border; }
+.sx-check { @apply mt-1 text-sm accent-office-accent; }
+.sx-sizes, .sx-line-choice, .sx-config { @apply flex gap-2; }
+.sx-sizes button, .sx-line-choice button, .sx-config button { @apply flex-1 px-1; }
+.sx .sx-sizes button { @apply flex-col gap-0 py-1.5 text-xs; }
+.sx-sizes b { @apply text-sm font-semibold; }
+.sx-line-choice span { @apply w-9 border-t-2 border-current; }
+.sx-config { @apply border-t border-office-border p-3; }
+.sx-toast {
+  @apply pointer-events-none fixed bottom-4 left-1/2 z-10 w-max max-w-[90%] -translate-x-1/2 rounded-sm bg-office-text px-4 py-2 text-white shadow-md;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 980px) {
+  .sx-info small, .sx-details small { display: none; }
+  .sx-fields section { @apply px-3; }
+}
+@media (max-width: 760px) {
+  .sx .sx-head { @apply sticky top-0 z-10 px-3 py-2; }
+  .sx-head h1, .sx-import label { @apply sr-only; }
+  .sx-actions button { @apply px-2 text-xs; }
+  .sx main { @apply flex-none; }
+  .sx .sx-import { @apply flex-wrap gap-2 px-3; }
+  .sx-input { @apply basis-full; }
+  .sx-import .sx-link { @apply ml-auto; }
+  .sx-workspace { @apply flex flex-col; }
+  .sx .sx-bar { @apply gap-1; }
+  .sx-switch button { @apply px-2; }
+  .sx-stage { height: min(96vw,55vh); flex: none; }
+  .sx-fields { @apply flex-auto; }
+  .sx-options { @apply border-l-0 border-t border-office-border; }
+  .sx-details input { @apply w-32; }
+  .sx-status > span { @apply border-0 pl-0; }
+  .sx-status > div:first-child { display: none; }
+  .sx-info small { display: inline; }
+  .sx :is(.sx-switch, .sx-tabs, .sx-config, .sx-line-choice) button { min-height: 36px; }
+}
+@media (max-width: 410px) {
+  .sx-info small { display: none; }
+  .sx-field input { width:42px; }
+  .sx-tabs button { @apply px-1; }
+}

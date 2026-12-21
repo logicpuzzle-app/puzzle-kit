@@ -589,6 +589,8 @@ export const ja = {
   'app.mode.edit.desc': 'シンプルな編集で問題を作成する。',
   'app.mode.master.title': 'マスター',
   'app.mode.master.desc': 'フル機能のエディタとツール。',
+  'app.mode.export.title': '画像・pdf出力',
+  'app.mode.export.desc': 'Penpa+の盤面をSVG・PDFで出力する。',
 
   // Menu
   'menu.file': 'ファイル',

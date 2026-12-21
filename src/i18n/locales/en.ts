@@ -589,6 +589,8 @@ export const en = {
   'app.mode.edit.desc': 'Create puzzles with the simplified editor.',
   'app.mode.master.title': 'Master',
   'app.mode.master.desc': 'Full editor with advanced tools.',
+  'app.mode.export.title': 'Export',
+  'app.mode.export.desc': 'Export Penpa+ boards as SVG or PDF.',
 
   // Menu
   'menu.file': 'File',
