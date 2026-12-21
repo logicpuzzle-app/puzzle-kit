@@ -41,7 +41,10 @@ test('print export separates the answer, keeps text, and keeps nested PDF groups
   await loadLoop(page);
   await expect(page.getByLabel('ファイル名')).toHaveValue('puzzle');
   await expect(page.locator('#solution-edge path')).toHaveCount(1);
-  await page.locator('#problem-label text').first().click();
+  // WebKit can miss the glyph when Playwright targets SVG text directly.
+  // Click the group that owns the handler and check the same label moved.
+  await page.locator('#problem-label g[data-edit]').filter({ hasText: /^A$/ }).click();
+  await expect(page.locator('#problem-letters text')).toHaveText('A');
   await expect(page.locator('#problem-label text')).toHaveCount(3);
   await page.getByLabel('マスの一辺').fill('10');
   await button('線・塗り').click();
