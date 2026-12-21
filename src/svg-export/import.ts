@@ -1,3 +1,4 @@
+import { ExportError, type ExportErrorKey } from './errors';
 import { readPenpaPayload } from '../utils/penpaCompat';
 import { PenpaColors, SurfaceColorPalette } from '../constants/colors';
 import { BATTLESHIP_SYMBOLS } from '../utils/battleshipSymbols';
@@ -27,7 +28,7 @@ export type Mark =
   | { kind: 'edge' | 'center'; points: Segment };
 export interface Layer {
   marks: Mark[];
-  issues: string[];
+  issues: { name: string; count: number }[];
 }
 export interface Board {
   cols: number;
@@ -38,11 +39,8 @@ export interface Board {
   solution: Layer;
 }
 type RecordData = Record<string, unknown>;
-function requireData(
-  ok: unknown,
-  message = '盤面データが不完全です。Penpa+ で編集用URLを作り直してください。',
-): asserts ok {
-  if (!ok) throw new Error(message);
+function requireData(ok: unknown, message: ExportErrorKey = 'print.error.incomplete'): asserts ok {
+  if (!ok) throw new ExportError(message);
 }
 function record(value: unknown): RecordData {
   requireData(value && typeof value === 'object' && !Array.isArray(value));
@@ -87,7 +85,7 @@ function traceCutouts(cols: number, rows: number, missing: Set<number>, erased: 
       pending.push([u, v]);
     }
   }
-  requireData(missing.size < cols * rows, '枠消の内側にマスがありません。盤面の外周を確認してください。');
+  requireData(missing.size < cols * rows, 'print.error.empty');
 }
 
 function unpack(input: string) {
@@ -97,7 +95,7 @@ function unpack(input: string) {
   } catch {
     /* report only a safe, user-facing message */
   }
-  requireData(text, 'Penpa+ の編集用URL（p= を含むもの）を貼り付けてください。');
+  requireData(text, 'print.error.url');
   if (text.startsWith('{')) return { raw: record(JSON.parse(text)), legacyJson: true };
   const [header, space, , question, answer, centers] = text.split(/\r?\n/);
   requireData(question && answer !== undefined);
@@ -122,8 +120,7 @@ export function importBoard(input: string): Board {
   try {
     return parseBoard(input);
   } catch (error) {
-    if (error instanceof SyntaxError)
-      throw new Error('URLを展開できませんでした。途中で切れていないか確認してください。');
+    if (error instanceof SyntaxError) throw new ExportError('print.error.decode');
     throw error;
   }
 }
@@ -132,14 +129,14 @@ function parseBoard(input: string): Board {
   const { raw, legacyJson } = unpack(input);
   const width = Number(raw.nx),
     height = Number(raw.ny);
-  requireData(raw.gridtype === 'square' || raw.gridtype === 'sudoku', '正方格子の盤面に対応しています。');
+  requireData(raw.gridtype === 'square' || raw.gridtype === 'sudoku', 'print.error.grid');
   requireData(
     [width, height].every((n) => Number.isInteger(n) && n > 0 && n <= 100),
-    '縦横ともに1〜100マスの盤面を指定してください。',
+    'print.error.dimensions',
   );
   requireData(
     !Number(raw.theta) && (!raw.reflect || (Array.isArray(raw.reflect) && raw.reflect.every((n) => n === 1))),
-    '回転・反転を解除してから読み込んでください。',
+    'print.error.transform',
   );
   const space = raw.space ?? [0, 0, 0, 0];
   requireData(
@@ -172,10 +169,7 @@ function parseBoard(input: string): Board {
     requireData(Array.isArray(raw.centerlist));
     let position = 0;
     for (const delta of raw.centerlist) {
-      requireData(
-        Number.isInteger(delta) && playable.delete((position += delta)),
-        '盤面のマス位置が不正です。',
-      );
+      requireData(Number.isInteger(delta) && playable.delete((position += delta)), 'print.error.position');
     }
     requireData(raw.centerlist.length > 0);
     for (const slot of playable) {
@@ -206,7 +200,7 @@ function parseBoard(input: string): Board {
   const erased = new Set<string>();
   function layer(data: RecordData, solution: boolean): Layer {
     const marks: Mark[] = [];
-    const issues: string[] = [];
+    const issues: Layer['issues'] = [];
     for (const [name, entries] of Object.entries(data)) {
       if (name.startsWith('command_') || entries == null) continue;
       requireData(typeof entries === 'object');
@@ -310,7 +304,7 @@ function parseBoard(input: string): Board {
         }
         if (marks.length === before) skipped++;
       }
-      if (skipped) issues.push(name + ' ' + skipped + '件');
+      if (skipped) issues.push({ name, count: skipped });
     }
     return { marks, issues };
   }

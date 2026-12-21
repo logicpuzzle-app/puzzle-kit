@@ -2,6 +2,8 @@
 
 ホームの「画像・pdf出力」または `/svg-export` から開く。最初は10×10の空の正方格子が表示される。「サンプルを表示」で空の盤面と初期設定に戻せる。URLの展開、描画、PDF作成はブラウザー内で完結し、エディタの盤面や自動保存には触れない。
 
+画面右上の「EN」「JA」で表示言語を切り替えられる。Puzzle Kitの言語設定を共有し、PDFのレイヤー名も選択中の言語に合わせる。盤面の文字や設定JSONの内容は変わらない。
+
 ## 使い方
 
 1. Penpa+の正方格子で、出題時に見せるものを「問題」、完成図で追加するものを「解答」に入力する。解きかけのメモや×印を取り除き、編集用URLをコピーする。
@@ -77,7 +79,7 @@ PDFは塗りと線を併用するテキスト描画モード、SVGは `text` の
 
 ```sh
 npm run dev
-npm run test:run -- src/test/svgExport.test.ts src/test/penpa*.test.ts
-npm run test:e2e -- e2e/svg-export.spec.ts --project=chromium --project=mobile-chrome
+npm run test:run -- src/test/svgExport.test.ts src/test/penpa*.test.ts src/test/i18n.test.ts
+npm run test:e2e -- e2e/svg-export.spec.ts
 npm run build
 ```

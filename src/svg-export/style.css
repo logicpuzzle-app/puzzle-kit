@@ -17,6 +17,7 @@
 .sx-head a { @apply font-semibold; }
 .sx-head h1 { @apply border-l border-office-border pl-3 text-lg font-semibold; }
 .sx-actions { @apply ml-auto; }
+.sx-actions .sx-link { @apply min-w-8; }
 .sx-actions button, .sx-import button { min-height: 32px; }
 .sx main { @apply flex min-h-0 flex-1 flex-col; }
 .sx .sx-import { @apply gap-3 border-b border-office-border bg-white px-5 py-2; }
@@ -111,4 +112,8 @@
   .sx-info small { display: none; }
   .sx-field input { width:42px; }
   .sx-tabs button { @apply px-1; }
+}
+@media (max-width: 360px) {
+  .sx .sx-head, .sx .sx-actions { @apply gap-1; }
+  .sx-head a svg { display: none; }
 }

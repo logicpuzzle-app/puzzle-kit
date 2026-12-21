@@ -1,3 +1,4 @@
+import { ExportError } from './errors';
 import fontkit from '@pdf-lib/fontkit';
 import { cmyk, drawEllipse, PDFDocument, PDFHexString, PDFName, type PDFFont, type PDFRef } from 'pdf-lib';
 import { fonts } from './settings';
@@ -40,7 +41,7 @@ function operators(item: Item, height: number, types: Map<string, Typeface>) {
     const { font, supported } = types.get(item.font)!;
     for (const c of item.text) {
       if (!supported.has(c.codePointAt(0)!))
-        throw new Error(fonts[item.font].label + ' に「' + c + '」がありません。');
+        throw new ExportError('print.error.glyph', { font: item.font, char: c });
     }
     const offset = item.anchor === 'middle' ? 0.5 : item.anchor === 'end' ? 1 : 0;
     const width = font.widthOfTextAtSize(item.text, item.size) + (item.spacing ?? 0) * (item.text.length - 1);
@@ -86,7 +87,7 @@ function operators(item: Item, height: number, types: Map<string, Typeface>) {
 
 async function loadFont(file: string) {
   const response = await fetch(file);
-  if (!response.ok) throw new Error('書体を読み込めません。再度お試しください。');
+  if (!response.ok) throw new ExportError('print.error.font');
   return new Uint8Array(await response.arrayBuffer());
 }
 
@@ -100,7 +101,11 @@ function groupContents(node: ItemGroup): ItemGroup {
 // Illustrator imports each Form XObject's bounding box as a clipping path.
 // Page-level marked content keeps the PDF layers without creating any forms.
 // Never add a hidden solution stream or its glyphs to a problem-only file.
-export async function makePdf(drawing: Drawing, getFont = loadFont) {
+export async function makePdf(
+  drawing: Drawing,
+  getFont = loadFont,
+  layerNames = { problem: '問題', solution: '解答' },
+) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const ctx = doc.context;
@@ -112,9 +117,7 @@ export async function makePdf(drawing: Drawing, getFont = loadFont) {
   const states: Record<string, PDFRef> = {};
   const flat = drawing.pdfGrouping === 'none';
   for (const { name, items } of paintOrder(drawing)) {
-    const group = ctx.register(
-      ctx.obj({ Type: 'OCG', Name: PDFHexString.fromText(name === 'problem' ? '問題' : '解答') }),
-    );
+    const group = ctx.register(ctx.obj({ Type: 'OCG', Name: PDFHexString.fromText(layerNames[name]) }));
     layers[name] = group;
     for (const item of items) {
       if (item.type === 'text') {

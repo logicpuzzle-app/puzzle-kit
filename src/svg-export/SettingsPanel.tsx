@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { download } from './save';
 import { useRef, useState } from 'react';
 import { FileDown, FileUp, RotateCcw, SlidersHorizontal } from 'lucide-react';
@@ -49,8 +50,9 @@ function Numeric({
   );
 }
 
-const tabs = ['基本', '線・塗り', '文字'];
+const tabs = ['print.tab.basic', 'print.tab.lines', 'print.tab.text'];
 export function SettingsPanel({ value: s, update, notify, reset }: Props) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const number = (field: Field, label: string) => (
@@ -59,22 +61,22 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
   const row = (label: string, field: Field, k?: Field) => (
     <div className="sx-row">
       <span>{label}</span>
-      {number(field, label + (k ? 'の太さ' : ''))}
-      {k && number(k, label + 'のK濃度')}
+      {number(field, k ? t('print.width', { label }) : label)}
+      {k && number(k, t('print.ink', { label }))}
     </div>
   );
   const font = (field: 'labelFont' | 'clueFont', label: string) => (
     <label className="sx-row">
-      <span>書体</span>
+      <span>{t('print.font')}</span>
       <select
         className="select-office"
-        aria-label={label + 'の書体'}
+        aria-label={t('print.fontLabel', { label })}
         value={s[field]}
         onChange={(e) => update({ [field]: e.target.value })}
       >
         {Object.entries(fonts).map(([id, f]) => (
           <option value={id} key={id}>
-            {f.label}
+            {t(f.labelKey)}
           </option>
         ))}
       </select>
@@ -84,27 +86,27 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
     <aside className="sx-options">
       <div className="sx-option-head panel-header">
         <SlidersHorizontal size={17} />
-        <h2>書き出し設定</h2>
+        <h2>{t('print.settings')}</h2>
         <button
           className="sx-link"
           onClick={() => {
             reset();
-            notify('書き出し設定を初期値に戻しました');
+            notify(t('print.resetDone'));
           }}
         >
           <RotateCcw size={14} />
-          初期化
+          {t('print.reset')}
         </button>
       </div>
       <div className="sx-tabs">
-        {tabs.map((t, i) => (
+        {tabs.map((key, i) => (
           <button
             className={i === tab ? 'ribbon-tab active' : 'ribbon-tab'}
-            key={t}
+            key={key}
             aria-pressed={i === tab}
             onClick={() => setTab(i)}
           >
-            {t}
+            {t(key)}
           </button>
         ))}
       </div>
@@ -112,9 +114,9 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
         {tab === 0 && (
           <>
             <section>
-              <h3>マスのサイズ</h3>
+              <h3>{t('print.cellSize')}</h3>
               <div className="sx-sizes">
-                {['基本', '数字・カナ', '漢字'].map((label, i) => (
+                {[t('print.base'), t('print.digitsKana'), t('print.kanji')].map((label, i) => (
                   <button
                     key={label}
                     className={s.cell === 8 + i * 2 ? 'btn-office-primary' : 'btn-office'}
@@ -128,27 +130,27 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
                   </button>
                 ))}
               </div>
-              {row('マスの一辺', 'cell')}
-              {row('外側の余白', 'margin')}
+              {row(t('print.cell'), 'cell')}
+              {row(t('print.margin'), 'margin')}
             </section>
             <section>
-              <h3>解き方</h3>
+              <h3>{t('print.style')}</h3>
               <select
                 className="select-office w-full"
-                aria-label="解き方"
+                aria-label={t('print.style')}
                 value={s.preset}
                 onChange={(e) => update(presetChanges(e.target.value as Settings['preset']))}
               >
-                {Object.entries(presets).map(([id, label]) => (
+                {Object.entries(presets).map(([id, key]) => (
                   <option key={id} value={id}>
-                    {label}
+                    {t(key)}
                   </option>
                 ))}
               </select>
-              <p>解き方に合わせて内罫と解答線を調整します。数字・文字の記入には10 mmを推奨します。</p>
+              <p>{t('print.styleHint')}</p>
             </section>
             <section>
-              <h3>内罫の種類</h3>
+              <h3>{t('print.gridStyle')}</h3>
               <div className="sx-line-choice">
                 {[false, true].map((dashed) => (
                   <button
@@ -158,26 +160,24 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
                     onClick={() => update({ dashed, gridK: dashed ? 60 : 80 })}
                   >
                     <span style={{ borderTopStyle: dashed ? 'dashed' : 'solid' }} />
-                    {dashed ? '破線' : '実線'}
+                    {dashed ? t('print.dashed') : t('print.solid')}
                   </button>
                 ))}
               </div>
             </section>
             <section>
-              <h3>PDFのグループ化</h3>
+              <h3>{t('print.grouping')}</h3>
               <select
                 className="select-office w-full"
-                aria-label="PDFのグループ化"
+                aria-label={t('print.grouping')}
                 value={s.pdfGrouping}
                 onChange={(e) => update({ pdfGrouping: e.target.value as Settings['pdfGrouping'] })}
               >
-                <option value="nested">種類・行・列ごと（標準）</option>
-                <option value="layers">問題・解答ごと</option>
-                <option value="none">なし（クリッピングパスなし）</option>
+                <option value="nested">{t('print.nested')}</option>
+                <option value="layers">{t('print.layers')}</option>
+                <option value="none">{t('print.none')}</option>
               </select>
-              <p>
-                PDFの問題・解答レイヤーはどの設定でも保持します。標準では複数の要素をまとめ、パス1本だけのグループや同じ内容の二重グループを省きます。
-              </p>
+              <p>{t('print.groupingHint')}</p>
             </section>
           </>
         )}
@@ -185,7 +185,7 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
           <>
             <section>
               <h3>
-                問題の線 <small>線幅 / K濃度</small>
+                {t('print.puzzleLines')} <small>{t('print.widthInk')}</small>
               </h3>
               <label className="sx-check">
                 <input
@@ -193,42 +193,42 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
                   checked={s.gridFrame}
                   onChange={(e) => update({ gridFrame: e.target.checked })}
                 />
-                外枠を内罫と同じにする
+                {t('print.sameFrame')}
               </label>
               {!s.gridFrame && (
                 <>
-                  {row('外枠', 'frame', 'frameK')}
-                  <p>外枠はマスの外側に、内部の太線はマスの境界を中心に描きます。</p>
+                  {row(t('print.frame'), 'frame', 'frameK')}
+                  <p>{t('print.frameHint')}</p>
                 </>
               )}
-              {row('内罫', 'grid', 'gridK')}
-              {row('問題の太線', 'border', 'borderK')}
+              {row(t('print.grid'), 'grid', 'gridK')}
+              {row(t('print.border'), 'border', 'borderK')}
               {s.dashed && (
                 <>
-                  {row('破線の長さ', 'dash')}
-                  {row('破線の間隔', 'gap')}
+                  {row(t('print.dash'), 'dash')}
+                  {row(t('print.gap'), 'gap')}
                   <label className="sx-check">
                     <input
                       type="checkbox"
                       checked={s.align}
                       onChange={(e) => update({ align: e.target.checked })}
                     />
-                    破線を格子点に合わせて調整
+                    {t('print.align')}
                   </label>
                 </>
               )}
             </section>
             <section>
               <h3>
-                塗り <small>K濃度</small>
+                {t('print.fills')} <small>{t('print.black')}</small>
               </h3>
-              {row('書き込み欄', 'writeInK')}
-              {row('問題の黒マス', 'problemK')}
-              {row('解答の黒マス', 'shadeK')}
+              {row(t('print.writeInK'), 'writeInK')}
+              {row(t('print.problemK'), 'problemK')}
+              {row(t('print.shadeK'), 'shadeK')}
             </section>
             <section>
               <h3>
-                解答の線 <small>線幅 / K濃度</small>
+                {t('print.solutionLines')} <small>{t('print.widthInk')}</small>
               </h3>
               <label className="sx-check">
                 <input
@@ -236,32 +236,32 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
                   checked={s.joinLines}
                   onChange={(e) => update({ joinLines: e.target.checked })}
                 />
-                連続する線を1本のパスにまとめる
+                {t('print.join')}
               </label>
-              {row('辺の線', 'edge', 'edgeK')}
-              {row('中央線', 'center', 'centerK')}
-              {row('中央線の不透明度', 'opacity')}
+              {row(t('print.edge'), 'edge', 'edgeK')}
+              {row(t('print.center'), 'center', 'centerK')}
+              {row(t('print.opacity'), 'opacity')}
             </section>
           </>
         )}
         {tab === 2 && (
           <>
             <section>
-              <h3>ヒント・解答の文字</h3>
-              {font('clueFont', 'ヒント')}
-              {row('ヒントのサイズ', 'clueSize')}
-              {row('ヒントのK濃度', 'clueK')}
-              <p>標準サイズはマスの一辺に連動します。丸の中や矢印付きの数字などは収まるよう縮小します。</p>
+              <h3>{t('print.clueText')}</h3>
+              {font('clueFont', t('print.clue'))}
+              {row(t('print.clueSize'), 'clueSize')}
+              {row(t('print.clueK'), 'clueK')}
+              <p>{t('print.sizeHint')}</p>
             </section>
             <section>
-              <h3>数字</h3>
+              <h3>{t('print.digits')}</h3>
               <label className="sx-check w-full">
                 <input
                   type="checkbox"
                   checked={s.fullWidthDigits}
                   onChange={(e) => update({ fullWidthDigits: e.target.checked })}
                 />
-                数字を全角にする
+                {t('print.fullWidth')}
               </label>
               <label className="sx-check">
                 <input
@@ -269,32 +269,27 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
                   checked={s.autoDigitOutline}
                   onChange={(e) => update({ autoDigitOutline: e.target.checked })}
                 />
-                縁取り幅を自動調整
+                {t('print.autoOutline')}
               </label>
               {s.autoDigitOutline ? (
-                <p>
-                  通常の数字は {s.digitOutline.toFixed(2)}{' '}
-                  pt。マス幅と数字の配置に合わせ、丸内やコンパスは縁取りなしにします。
-                </p>
+                <p>{t('print.outlineHint', { width: s.digitOutline.toFixed(2) })}</p>
               ) : (
                 <>
-                  {row('数字の縁取り幅', 'digitOutline')}
-                  <p>数字だけの欄に文字と同じ色の線を付けます。0 ptで縁取りを外せます。</p>
+                  {row(t('print.digitOutline'), 'digitOutline')}
+                  <p>{t('print.manualHint')}</p>
                 </>
               )}
             </section>
             <section>
-              <h3>解答指定文字</h3>
-              {font('labelFont', '解答指定文字')}
-              {row('指定文字のサイズ', 'labelSize')}
-              {row('指定文字のK濃度', 'labelK')}
-              {row('辺からの距離', 'inset')}
-              <p>問題の文字をクリックすると、中央のヒントと隅の解答指定文字を切り替えられます。</p>
+              <h3>{t('print.label')}</h3>
+              {font('labelFont', t('print.label'))}
+              {row(t('print.labelSize'), 'labelSize')}
+              {row(t('print.labelK'), 'labelK')}
+              {row(t('print.inset'), 'inset')}
+              <p>{t('print.labelHint')}</p>
             </section>
             <section>
-              <p>
-                PDFに使用文字を埋め込みます。Illustratorで文字を編集するときは同じ書体を有効にしてください。
-              </p>
+              <p>{t('print.fontHint')}</p>
             </section>
           </>
         )}
@@ -302,7 +297,7 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
       <div className="sx-config">
         <button className="btn-office" onClick={() => input.current?.click()}>
           <FileUp size={16} />
-          設定を読込
+          {t('print.loadSettings')}
         </button>
         <button
           className="btn-office"
@@ -314,23 +309,23 @@ export function SettingsPanel({ value: s, update, notify, reset }: Props) {
           }
         >
           <FileDown size={16} />
-          設定を保存
+          {t('print.saveSettings')}
         </button>
         <input
           ref={input}
           hidden
           type="file"
           accept=".json"
-          aria-label="設定JSON"
+          aria-label={t('print.json')}
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (!file) return;
             try {
               update(parseSettings(await file.text()));
-              notify('書き出し設定を読み込みました');
+              notify(t('print.loaded'));
             } catch {
-              notify('設定を読み込めません。この画面で保存したJSONを指定してください。');
+              notify(t('print.invalidSettings'));
             }
           }}
         />

@@ -128,7 +128,7 @@ describe('Penpa+ print geometry', () => {
     const items = draw(inner, defaults, false).layers[0].items;
     expect(items.filter((i) => i.subgroups?.[0] === 'column')).toHaveLength(1);
     expect(items.filter((i) => i.subgroups?.[0] === 'row')).toHaveLength(2);
-    expect(erased({ '43,50': 1 }).problem.issues).toEqual(['deletelineE 1件']);
+    expect(erased({ '43,50': 1 }).problem.issues).toEqual([{ name: 'deletelineE', count: 1 }]);
   });
 
   it('uses replacement borders as barriers and paints the cut-out rim only once', () => {
@@ -373,13 +373,15 @@ describe('Penpa+ print geometry', () => {
 
   it('imports black ships and reports unsupported ship variants and invalid records', () => {
     const board = importBoard(fleet);
-    expect(board.problem.issues).toEqual(['symbol 16件']);
+    expect(board.problem.issues).toEqual([{ name: 'symbol', count: 16 }]);
     expect(board.problem.marks).toHaveLength(8);
     expect(board.solution.issues).toEqual([]);
     expect(board.solution.marks).toHaveLength(8);
-    expect(importBoard(url({}, { lineE: { '14,15': 1 } })).solution.issues).toEqual(['lineE 1件']);
-    expect(() => importBoard(url({}, {}, '[14,0]'))).toThrow(/マス位置/);
-    expect(() => importBoard(url({}, {}, '[14,2]'))).toThrow(/マス位置/);
+    expect(importBoard(url({}, { lineE: { '14,15': 1 } })).solution.issues).toEqual([
+      { name: 'lineE', count: 1 },
+    ]);
+    expect(() => importBoard(url({}, {}, '[14,0]'))).toThrow('print.error.position');
+    expect(() => importBoard(url({}, {}, '[14,2]'))).toThrow('print.error.position');
     expect(() => importBoard(url({}, {}, '[]'))).toThrow();
     expect(() => importBoard('not a URL')).toThrow();
     expect(() => importBoard(sample.slice(0, 100))).toThrow();

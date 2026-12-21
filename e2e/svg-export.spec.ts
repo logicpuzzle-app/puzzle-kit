@@ -5,6 +5,8 @@ import { test, expect } from './fixtures';
 const loop = readFileSync('e2e/fixtures/penpa-loop.url.txt', 'utf8').trim();
 const fleet = readFileSync('e2e/fixtures/penpa-battleships.url.txt', 'utf8').trim();
 
+test.use({ locale: 'ja-JP' });
+
 async function loadLoop(page: Page) {
   await page.locator('#sx-url').fill(loop);
   await page.getByRole('button', { name: '読み込む', exact: true }).click();
@@ -158,4 +160,43 @@ test('PDF grouping modes can be selected explicitly', async ({ page }) => {
     if (mode === 'layers') expect(data.match(/\/Subtype \/Form\b/g)).toHaveLength(2);
     else expect(data).not.toContain('/Subtype /Form');
   }
+});
+
+test.describe('English board export', () => {
+  test.use({ locale: 'en-US' });
+
+  test('uses the browser locale and keeps the selected language and board settings', async ({ page }) => {
+    await page.goto('/svg-export');
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(page).toHaveTitle('Export board | Puzzle Kit');
+    await expect(button('With solution')).toBeDisabled();
+    const url = page.getByLabel('Penpa+ URL');
+    await url.fill('invalid');
+    await button('Load').click();
+    await expect(page.getByRole('alert')).toContainText('Paste a Penpa+ edit URL');
+    await button('日本語').click();
+    await expect(page.getByRole('alert')).toContainText('編集用URL');
+    await page.reload();
+    await expect(page).toHaveTitle('盤面の書き出し | Puzzle Kit');
+    await loadLoop(page);
+    await page.getByLabel('マスの一辺').fill('10');
+    await button('English').click();
+    await expect(page.getByLabel('Cell width')).toHaveValue('10');
+    await expect(button('With solution')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('PDF grouping')).toHaveValue('nested');
+    await button('Lines & fills').click();
+    await expect(page.getByLabel('Frame width')).toBeVisible();
+    await button('Text').click();
+    await expect(page.getByLabel('Use full-width digits')).toBeChecked();
+    const [pdf] = await Promise.all([page.waitForEvent('download'), button('Save PDF').click()]);
+    const data = readFileSync(await pdf.path(), 'latin1');
+    for (const layer of ['Puzzle', 'Solution']) {
+      const hex = Buffer.from(layer, 'utf16le').swap16().toString('hex').toUpperCase();
+      expect(data).toContain('/Name <FEFF' + hex + '>');
+    }
+    await url.fill(fleet);
+    await button('Load').click();
+    await expect(page.getByRole('alert')).toContainText('Puzzle (symbol × 16)');
+    await expect(button('Save PDF')).toBeDisabled();
+  });
 });

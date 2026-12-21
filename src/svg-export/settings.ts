@@ -1,18 +1,18 @@
 import type { Board, Point } from './import';
 
 export const fonts = {
-  IPAexMincho: { label: 'IPAex明朝', file: '/fonts/ipa/ipaexm.ttf' },
-  IPAexGothic: { label: 'IPAexゴシック', file: '/fonts/ipa/ipaexg.ttf' },
+  IPAexMincho: { labelKey: 'print.font.mincho', file: '/fonts/ipa/ipaexm.ttf' },
+  IPAexGothic: { labelKey: 'print.font.gothic', file: '/fonts/ipa/ipaexg.ttf' },
 };
 
 export const presets = {
-  write: '数字・文字を記入',
-  shade: '黒マスを塗る',
-  symbol: '記号を置く',
-  center: 'マスの中央を結ぶ',
-  block: '辺でブロック分割',
-  loop: '辺にループを描く',
-  words: 'シークワーズ',
+  write: 'print.preset.write',
+  shade: 'print.preset.shade',
+  symbol: 'print.preset.symbol',
+  center: 'print.preset.center',
+  block: 'print.preset.block',
+  loop: 'print.preset.loop',
+  words: 'print.preset.words',
 };
 
 // IPAex numeral height is about 0.74 em. Target 55% of a cell, to the nearest half point.

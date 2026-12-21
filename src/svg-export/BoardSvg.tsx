@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Fragment, type Ref, type ReactNode } from 'react';
 import { groupItems, paintOrder, type ItemGroup, pt, type Drawing, type Item } from './drawing';
 
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export function BoardSvg({ drawing, svgRef, onMark }: Props) {
+  const { t } = useTranslation();
   const { width, height } = drawing;
   function renderGroup(id: string, { groups, items }: ItemGroup, editable: boolean): ReactNode {
     return (
@@ -87,7 +89,7 @@ export function BoardSvg({ drawing, svgRef, onMark }: Props) {
       width={Number((width / pt).toFixed(6)) + 'mm'}
       height={Number((height / pt).toFixed(6)) + 'mm'}
       viewBox={'0 0 ' + width + ' ' + height}
-      aria-label="盤面プレビュー"
+      aria-label={t('print.boardPreview')}
     >
       {paintOrder(drawing).map(({ name, items }) => renderGroup(name, groupItems(items), name === 'problem'))}
     </svg>

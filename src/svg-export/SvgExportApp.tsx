@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { ExportError, type ExportErrorKey } from './errors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -34,10 +36,12 @@ function hasAnswer(board: Board) {
 const format = (mm: number) => Number(mm.toFixed(2));
 
 export default function SvgExportApp() {
+  const { t, i18n } = useTranslation();
+  const japanese = i18n.language.startsWith('ja');
   const [board, setBoard] = useState(emptyBoard);
   const [answer, setAnswer] = useState(false);
   const [url, setUrl] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<ExportErrorKey>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [customSettings, setCustomSettings] = useState<Settings>();
@@ -61,10 +65,10 @@ export default function SvgExportApp() {
 
   const drawing = useMemo(() => draw(board, settings, answer), [board, settings, answer]);
   const scale = (Math.min((area.w - 72) / drawing.width, (area.h - 72) / drawing.height) * zoom) / 100;
-  const issues = [
-    ...board.problem.issues.map((msg) => '問題の' + msg),
-    ...(answer ? board.solution.issues.map((msg) => '解答の' + msg) : []),
-  ];
+  const layerNames = { problem: t('print.problem'), solution: t('print.solution') };
+  const describeIssues = (layer: keyof typeof layerNames) =>
+    board[layer].issues.map(({ name, count }) => t('print.issue', { layer: layerNames[layer], name, count }));
+  const issues = [...describeIssues('problem'), ...(answer ? describeIssues('solution') : [])];
   const blocked = !!(busy || error || issues.length || url.trim());
 
   function load(sample: boolean) {
@@ -72,14 +76,14 @@ export default function SvgExportApp() {
       const next = sample ? emptyBoard : importBoard(url);
       setBoard(next);
       setName(sample ? 'sample' : 'puzzle');
-      setError('');
+      setError(undefined);
       setUrl('');
       setZoom(100);
       setAnswer(hasAnswer(next) && !next.solution.issues.length);
       if (sample) setCustomSettings(undefined);
       setNotice('');
     } catch (e) {
-      setError(e instanceof Error ? e.message : '読み込めませんでした。');
+      setError(e instanceof ExportError ? e.key : 'print.error.decode');
     }
   }
 
@@ -89,10 +93,10 @@ export default function SvgExportApp() {
     if ('points' in item || item.kind === 'circle' || item.kind === 'symbol' || item.kind === 'specialNumber')
       return;
     if ('text' in item) {
-      setNotice(item.kind === 'label' ? '中央のヒントに変更しました' : '解答指定文字に変更しました');
+      setNotice(item.kind === 'label' ? t('print.asClue') : t('print.asLabel'));
       marks[index] = { ...item, kind: item.kind === 'label' ? 'clue' : 'label' };
     } else {
-      setNotice(item.kind === 'shade' ? '書き込み欄に変更しました' : '問題の黒マスに変更しました');
+      setNotice(item.kind === 'shade' ? t('print.asWriteIn') : t('print.asShade'));
       marks[index] = { ...item, kind: item.kind === 'shade' ? 'writeIn' : 'shade' };
     }
     setBoard({ ...board, problem: { ...board.problem, marks } });
@@ -107,34 +111,46 @@ export default function SvgExportApp() {
       if (kind === 'svg') download(saveSvg(svg.current!), filename);
       else {
         const { makePdf } = await import('./pdf');
-        const bytes = await makePdf(drawing);
+        const bytes = await makePdf(drawing, undefined, layerNames);
         download(new Blob([new Uint8Array(bytes)], { type: 'application/pdf' }), filename);
       }
-      setNotice(filename + ' を書き出しました');
+      setNotice(t('print.saved', { filename }));
     } catch (e) {
-      setNotice('書き出せませんでした。' + (e instanceof Error ? e.message : '設定を確認してください。'));
+      setNotice(e instanceof ExportError ? t(e.key, e.values) : t('print.error.export'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="sx" lang="ja">
-      <title>盤面の書き出し | Puzzle Kit</title>
+    <div className="sx" lang={i18n.language}>
+      <title>{t('print.title') + ' | Puzzle Kit'}</title>
       <header className="sx-head">
-        <a href="/" aria-label="Puzzle Kit ホーム">
+        <a href="/" aria-label={t('print.home')}>
           <Home size={17} aria-hidden />
           Puzzle Kit
         </a>
-        <h1>盤面の書き出し</h1>
+        <h1>{t('print.title')}</h1>
         <div className="sx-actions">
+          <button
+            className="sx-link"
+            type="button"
+            lang={japanese ? 'en' : 'ja'}
+            aria-label={japanese ? 'English' : '日本語'}
+            onClick={() => {
+              setNotice('');
+              void i18n.changeLanguage(japanese ? 'en' : 'ja');
+            }}
+          >
+            {japanese ? 'EN' : 'JA'}
+          </button>
           <button className="btn-office" disabled={blocked} onClick={() => save('svg')}>
             <FileCode2 size={17} />
             SVG
           </button>
           <button className="btn-office-primary" disabled={blocked} onClick={() => save('pdf')}>
             <Download size={17} />
-            {busy ? '作成中…' : 'PDFを保存'}
+            {busy ? t('print.saving') : t('print.savePdf')}
           </button>
         </div>
       </header>
@@ -154,18 +170,18 @@ export default function SvgExportApp() {
               value={url}
               spellCheck={false}
               autoComplete="off"
-              placeholder="Penpa+ の編集用URLを貼り付け"
+              placeholder={t('print.placeholder')}
               onChange={(e) => {
                 setUrl(e.target.value);
-                setError('');
+                setError(undefined);
               }}
             />
             {url && (
               <button
                 type="button"
-                aria-label="URLをクリア"
+                aria-label={t('print.clear')}
                 onClick={() => {
-                  setError('');
+                  setError(undefined);
                   setUrl('');
                 }}
               >
@@ -174,31 +190,26 @@ export default function SvgExportApp() {
             )}
           </div>
           <button className="btn-office" disabled={!url.trim()}>
-            読み込む
+            {t('print.load')}
             <ArrowRight size={16} />
           </button>
           <button type="button" className="sx-link" onClick={() => load(true)}>
-            サンプルを表示
+            {t('print.showSample')}
           </button>
         </form>
         {(error || issues.length > 0) && (
           <div className="sx-warning" role="alert">
             <CircleAlert size={18} />
-            {error ||
-              '未対応の要素があります（' +
-                issues.join('、') +
-                '）。欠落を防ぐため、この版の保存を停止しています。'}
+            {error ? t(error) : t('print.unsupported', { issues: issues.join(japanese ? '、' : ', ') })}
           </div>
         )}
         <div className="sx-workspace">
           <div className="sx-preview">
             <div className="sx-bar panel-header">
               <div className="sx-info">
-                <h2>プレビュー</h2>
-                {board === emptyBoard && <span>サンプル</span>}
-                <small>
-                  {board.cols} × {board.rows} マス
-                </small>
+                <h2>{t('print.preview')}</h2>
+                {board === emptyBoard && <span>{t('print.sample')}</span>}
+                <small>{t('print.dimensions', { cols: board.cols, rows: board.rows })}</small>
               </div>
               <div className="sx-switch">
                 <button
@@ -206,7 +217,7 @@ export default function SvgExportApp() {
                   aria-pressed={!answer}
                   onClick={() => setAnswer(false)}
                 >
-                  問題のみ
+                  {t('print.problemOnly')}
                 </button>
                 <button
                   className={answer ? 'btn-office-primary' : 'btn-office'}
@@ -214,7 +225,7 @@ export default function SvgExportApp() {
                   aria-pressed={answer}
                   onClick={() => setAnswer(true)}
                 >
-                  解答入り
+                  {t('print.withSolution')}
                 </button>
               </div>
             </div>
@@ -229,27 +240,35 @@ export default function SvgExportApp() {
             <div className="sx-status">
               <div>
                 <Layers size={15} />
-                {answer ? '問題 ＋ 解答' : '問題のみ'}
+                {answer ? t('print.both') : t('print.problemOnly')}
               </div>
               <span>
                 {format(drawing.width / pt)} × {format(drawing.height / pt)} mm
               </span>
               <div className="sx-zoom">
-                <button aria-label="縮小" disabled={zoom <= 50} onClick={() => setZoom(zoom - 25)}>
+                <button
+                  aria-label={t('print.zoomOut')}
+                  disabled={zoom <= 50}
+                  onClick={() => setZoom(zoom - 25)}
+                >
                   <Minus size={15} />
                 </button>
                 <output>{zoom}%</output>
-                <button aria-label="拡大" disabled={zoom >= 300} onClick={() => setZoom(zoom + 25)}>
+                <button
+                  aria-label={t('print.zoomIn')}
+                  disabled={zoom >= 300}
+                  onClick={() => setZoom(zoom + 25)}
+                >
                   <Plus size={15} />
                 </button>
-                <button aria-label="全体を表示" onClick={() => setZoom(100)}>
+                <button aria-label={t('print.fit')} onClick={() => setZoom(100)}>
                   <Maximize size={15} />
                 </button>
               </div>
             </div>
             <div className="sx-details">
               <label>
-                ファイル名
+                {t('print.filename')}
                 <input
                   className="input-office"
                   value={name}
@@ -259,15 +278,18 @@ export default function SvgExportApp() {
               </label>
               <span>{answer ? '-solution' : '-problem'}</span>
               <small>
-                問題 {board.problem.marks.length}件 · 解答 {board.solution.marks.length}件
+                {t('print.counts', {
+                  problem: board.problem.marks.length,
+                  solution: board.solution.marks.length,
+                })}
               </small>
             </div>
             <p className="sx-hint">
               {!answer && board.solution.issues.length
-                ? '解答に未対応の要素があります。問題のみ保存できます。'
+                ? t('print.unsupportedSolution')
                 : !hasAnswer(board)
-                  ? '解答データがありません。解答を含めるには編集用URLを使ってください。'
-                  : '問題の文字や塗りをクリックすると、役割を切り替えられます。'}
+                  ? t('print.noSolution')
+                  : t('print.roleHint')}
             </p>
           </div>
           <SettingsPanel
