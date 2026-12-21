@@ -13,6 +13,7 @@ A web-based puzzle editor for creating and solving logic puzzles. Built with Rea
 - Problem/Answer layer separation
 - Export/Import puzzles as JSON
 - PNG export
+- [Print-ready board materials from Penpa+](docs/svg-export/README.md) at `/svg-export` (CMYK PDF and SVG)
 - Undo/Redo support
 - [Rule database and constraint sets](docs/rule-kit.md) for editing, playing and checking named sets and variants
 
