@@ -151,19 +151,33 @@ function base64ToBytes(encoded: string): Uint8Array {
  * Decode Penpa URL parameter
  * Penpa uses Raw Deflate compression (no zlib header)
  */
-function decodePenpaUrl(encoded: string): string | null {
+function decodePenpaUrl(encoded: string, byteLimit?: number): string | null {
+  function inflate(bytes: Uint8Array, raw: boolean) {
+    if (!byteLimit) return raw ? pako.inflateRaw(bytes) : pako.inflate(bytes);
+    const decoder = new pako.Inflate({ raw });
+    let length = 0;
+    const append = decoder.onData.bind(decoder);
+    decoder.onData = (chunk) => {
+      length += chunk.byteLength;
+      if (length > byteLimit) throw new RangeError('Penpa data too large');
+      append(chunk);
+    };
+    if (!decoder.push(bytes, true) || !(decoder.result instanceof Uint8Array)) throw new Error('Invalid stream');
+    return decoder.result;
+  }
+
   try {
     const bytes = base64ToBytes(encoded);
 
     // Try Raw Inflate (no zlib header) - this is what Penpa uses
     try {
-      const inflated = pako.inflateRaw(bytes);
+      const inflated = inflate(bytes, true);
       const decoder = new TextDecoder('utf-8');
       return decoder.decode(inflated);
     } catch {
       // If raw inflate fails, try regular inflate (zlib header)
       try {
-        const inflated = pako.inflate(bytes);
+        const inflated = inflate(bytes, false);
         const decoder = new TextDecoder('utf-8');
         return decoder.decode(inflated);
       } catch {
@@ -368,41 +382,27 @@ function parseHashParams(hash: string): Map<string, string> {
   return params;
 }
 
+/** Share decoding with print import before any best-effort JSON repairs or element conversion. */
+export function readPenpaPayload(url: string, byteLimit?: number): string | null {
+  const parsed = new URL(url);
+  const encoded = parsed.searchParams.get(PENPA_PARAMS.PUZZLE)?.replace(/ /g, '+')
+    || parseHashParams(parsed.hash).get(PENPA_PARAMS.PUZZLE);
+  if (!encoded) return null;
+  const decoded = decodePenpaUrl(encoded, byteLimit);
+  return decoded ? expandPenpaKeys(decoded) : null;
+}
+
 /**
  * Parse Penpa puzzle data from URL
  * Supports both query params (?p=...) and hash params (#m=solve&p=...)
  */
 export function parsePenpaUrl(url: string): PuzzlinkData | null {
   try {
-    const urlObj = new URL(url);
-
-    // Try query params first (?p=...)
-    let puzzleParam = urlObj.searchParams.get(PENPA_PARAMS.PUZZLE);
-    if (puzzleParam) {
-      // Undo application/x-www-form-urlencoded decoding ('+' -> ' ')
-      puzzleParam = puzzleParam.replace(/ /g, '+');
-    }
-
-    // If not found, try hash params (#m=solve&p=...)
-    // Must parse manually because URLSearchParams converts + to space
-    if (!puzzleParam && urlObj.hash) {
-      const hashParams = parseHashParams(urlObj.hash);
-      puzzleParam = hashParams.get(PENPA_PARAMS.PUZZLE) || null;
-    }
-
-    if (!puzzleParam) {
-      console.error('No puzzle parameter found in URL');
+    const expanded = readPenpaPayload(url);
+    if (!expanded) {
+      console.error('Missing or invalid Penpa puzzle parameter');
       return null;
     }
-
-    const decoded = decodePenpaUrl(puzzleParam);
-    if (!decoded) {
-      console.error('Failed to decode puzzle parameter');
-      return null;
-    }
-
-    // Expand compressed keys
-    const expanded = expandPenpaKeys(decoded);
 
     // Check if it's JSON format or line-based text format
     let penpaData: PenpaData;

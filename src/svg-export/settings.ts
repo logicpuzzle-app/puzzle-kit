@@ -1,0 +1,181 @@
+import type { Board, Point } from './import';
+
+export const fonts = {
+  IPAexMincho: { label: 'IPAex明朝', file: '/fonts/ipa/ipaexm.ttf' },
+  IPAexGothic: { label: 'IPAexゴシック', file: '/fonts/ipa/ipaexg.ttf' },
+};
+
+export const presets = {
+  write: '数字・文字を記入',
+  shade: '黒マスを塗る',
+  symbol: '記号を置く',
+  center: 'マスの中央を結ぶ',
+  block: '辺でブロック分割',
+  loop: '辺にループを描く',
+  words: 'シークワーズ',
+};
+
+// IPAex numeral height is about 0.74 em. Target 55% of a cell, to the nearest half point.
+export const recommendedSize = (cell: number) => Math.min(48, Math.round(cell * 2.1 * 2) / 2);
+
+// Scale the outline with the cell width and round to hundredths of a point.
+export const recommendedOutline = (cell: number) => Math.round(cell * 2.5) / 100;
+
+const weight = (value: number) => [value, 0.1, 10, 0.1, 'pt'] as const;
+const ink = (value: number) => [value, 0, 100, 1, '%'] as const;
+const size = (value: number) => [value, 3, 48, 0.5, 'pt'] as const;
+// Default, minimum, maximum, step, unit. Shared by controls and JSON validation.
+export const fields = {
+  cell: [8, 4, 30, 0.5, 'mm'],
+  margin: [2, 0, 30, 0.5, 'mm'],
+  frame: weight(2),
+  frameK: ink(100),
+  grid: weight(0.4),
+  gridK: ink(60),
+  dash: weight(2),
+  gap: weight(3.5),
+  border: weight(2),
+  borderK: ink(100),
+  edge: weight(1.5),
+  edgeK: ink(100),
+  center: weight(2),
+  centerK: ink(60),
+  opacity: ink(100),
+  shadeK: ink(60),
+  writeInK: ink(20),
+  problemK: ink(100),
+  clueSize: size(recommendedSize(8)),
+  clueK: ink(100),
+  digitOutline: [recommendedOutline(8), 0, 2, 0.01, 'pt'],
+  labelSize: size(9),
+  labelK: ink(100),
+  inset: [0.7, 0, 5, 0.1, 'mm'],
+} as const;
+export type Field = keyof typeof fields;
+export type Settings = Record<Field, number> & {
+  preset: keyof typeof presets;
+  dashed: boolean;
+  align: boolean;
+  joinLines: boolean;
+  gridFrame: boolean;
+  pdfGrouping: 'none' | 'layers' | 'nested';
+  fullWidthDigits: boolean;
+  autoDigitOutline: boolean;
+  clueFont: keyof typeof fonts;
+  labelFont: keyof typeof fonts;
+};
+export const defaults: Settings = {
+  ...(Object.fromEntries(Object.entries(fields).map(([k, [v]]) => [k, v])) as Record<Field, number>),
+  preset: 'loop',
+  dashed: true,
+  align: true,
+  joinLines: true,
+  gridFrame: false,
+  pdfGrouping: 'nested',
+  fullWidthDigits: true,
+  autoDigitOutline: true,
+  clueFont: 'IPAexGothic',
+  labelFont: 'IPAexMincho',
+};
+
+export function presetChanges(preset: Settings['preset']) {
+  const dashed = preset === 'block' || preset === 'loop';
+  return {
+    preset,
+    dashed,
+    gridK: dashed ? 60 : 80,
+    edge: preset === 'loop' ? 1.5 : 2,
+    centerK: preset === 'words' ? 100 : 60,
+    opacity: preset === 'words' ? 60 : 100,
+  };
+}
+
+export function suggestedSettings(board: Board): Settings {
+  const { marks } = board.solution;
+  const degrees = new Map<Point, number>();
+  for (const mark of marks) {
+    if (mark.kind !== 'edge') continue;
+    for (const p of mark.points) degrees.set(p, (degrees.get(p) ?? 0) + 1);
+  }
+  let preset: Settings['preset'] = 'write';
+  if (degrees.size) preset = [...degrees.values()].every((d) => d === 2) ? 'loop' : 'block';
+  else if (marks.some((m) => m.kind === 'center')) preset = 'center';
+  else if (marks.some((m) => m.kind === 'shade')) preset = 'shade';
+  else if (marks.some((m) => m.kind === 'symbol' || m.kind === 'circle')) preset = 'symbol';
+  const written = marks.filter((m) => m.kind === 'clue');
+  const cell = !written.length
+    ? 8
+    : written.some((m) => 'text' in m && /\p{Script=Han}/u.test(m.text))
+      ? 12
+      : 10;
+  return {
+    ...defaults,
+    ...presetChanges(preset),
+    cell,
+    clueSize: recommendedSize(cell),
+    digitOutline: recommendedOutline(cell),
+  };
+}
+
+export function updateSettings(current: Settings, patch: Partial<Settings>): Settings {
+  const next = { ...current, ...patch };
+  // A preset or size change should not undo a custom point size or a saved layout.
+  if (patch.cell === undefined && patch.preset && patch.preset !== current.preset) {
+    if (patch.preset === 'write' && current.cell === 8) next.cell = 10;
+    else if (current.preset === 'write' && current.cell === 10) next.cell = 8;
+  }
+  if (
+    patch.clueSize === undefined &&
+    next.cell !== current.cell &&
+    current.clueSize === recommendedSize(current.cell)
+  ) {
+    next.clueSize = recommendedSize(next.cell);
+  }
+  if (patch.digitOutline !== undefined && patch.autoDigitOutline === undefined) next.autoDigitOutline = false;
+  if (next.autoDigitOutline) next.digitOutline = recommendedOutline(next.cell);
+  return next;
+}
+
+export function parseSettings(text: string): Settings {
+  const { version, settings } = JSON.parse(text);
+  if (settings && typeof settings === 'object' && !Object.hasOwn(settings, 'pdfGrouping')) {
+    settings.pdfGrouping = defaults.pdfGrouping;
+  }
+  // Older layouts used the input digits without an outline.
+  if (
+    settings &&
+    typeof settings === 'object' &&
+    !['fullWidthDigits', 'digitOutline', 'autoDigitOutline'].some((k) => Object.hasOwn(settings, k))
+  ) {
+    Object.assign(settings, { fullWidthDigits: false, digitOutline: 0, autoDigitOutline: false });
+  }
+  // Layouts from the preview could specify a position. Geometry now determines it.
+  if (settings?.framePosition === 'outside' || settings?.framePosition === 'center') {
+    delete settings.framePosition;
+  }
+  if (
+    version !== 1 ||
+    !settings ||
+    typeof settings.gridFrame !== 'boolean' ||
+    !['none', 'layers', 'nested'].includes(settings.pdfGrouping) ||
+    typeof settings.fullWidthDigits !== 'boolean' ||
+    typeof settings.autoDigitOutline !== 'boolean' ||
+    typeof settings.joinLines !== 'boolean' ||
+    typeof settings.preset !== 'string' ||
+    typeof settings.labelFont !== 'string' ||
+    typeof settings.clueFont !== 'string' ||
+    !Object.hasOwn(presets, settings.preset) ||
+    !Object.hasOwn(fonts, settings.labelFont) ||
+    !Object.hasOwn(fonts, settings.clueFont) ||
+    typeof settings.dashed !== 'boolean' ||
+    typeof settings.align !== 'boolean' ||
+    Object.keys(settings).length !== Object.keys(defaults).length
+  )
+    throw new Error('設定の形式が違います');
+  for (const [key, [, min, max]] of Object.entries(fields)) {
+    const n = settings[key];
+    if (!Number.isFinite(n) || n < min || n > max) throw new Error('設定値が範囲外です');
+  }
+  if (settings.autoDigitOutline) settings.digitOutline = recommendedOutline(settings.cell);
+  return settings;
+}
