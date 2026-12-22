@@ -8,6 +8,7 @@ import { directionFormats, isDirectionFormat } from '../constraints/helpers/runV
 import { isWritten } from '../constraints/helpers/writtenClues.js';
 import { circleTool } from '../constraints/helpers/circleHints.js';
 import { backgroundTool } from './background.js';
+import { sheetModes } from '../constraints/helpers/clueSheets.js';
 import { labelTool, nodeTool, pairTool, perimeterTool, ringRoomTool, writtenTool } from './ringPlan.js';
 import { pathActions } from './answerLayers.js';
 import { answerInputs, starSymbols, type CellMarks } from './answerPlan';
@@ -96,6 +97,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       { action: 'shade', kind: 'dot', label: 'ruleDb.whiteDot', hint, settings: { ...settings, color: black } },
     ] };
   }
+  if (!layer && plan.sheets)
+    return { choices: cellControls(cells, false, false, sheetModes[plan.sheets].hint) };
   if (!layer && plan.ring === 'assigned-runs')
     return { choices: cellControls(cells, false, false, plan.list ? 'ruleDb.assignedHints' : 'ruleDb.differentHints') };
   if (!layer && plan.grids?.list)
@@ -129,6 +132,8 @@ const namedReadings = new Set([
 // A tool describes an input shape. Its role can depend on a second
 // constraint. Preserve the predicate so the catalog can show both.
 export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.sheets && tool === 'tapa:panel')
+    return { label: sheetModes[plan.sheets].label, type: 'placement', operator: plan.sheets };
   if (plan?.ring === 'assigned-runs' && (tool === backgroundTool || tool === (plan.list ? labelTool : perimeterTool)))
     return { label: tool === backgroundTool ? 'ruleDb.hintSite' : plan.list ? 'ruleDb.hintFrequency' : 'ruleDb.rim.first-run',
       type: 'placement', operator: plan.list ? 'place-hint-sets' : 'place-combinations' };

@@ -1,3 +1,4 @@
+import { validSheets } from '../constraints/helpers/clueSheets.js';
 import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../constraints/helpers/cellLetters.js';
 import { validList } from '../constraints/helpers/boardLists.js';
@@ -24,7 +25,12 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   else if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
   const params = problem.ruleParameters;
-  if (plan.list) {
+  if (plan.sheets) {
+    allowed.push('ruleParameters');
+    if (!params || typeof params !== 'object' || Array.isArray(params) || Object.keys(params).length !== 1 ||
+        !Object.hasOwn(params, 'sheets') || !validSheets(plan.sheets, params.sheets, Math.sqrt(area)))
+      throw Error('Invalid clue diagrams');
+  } else if (plan.list) {
     allowed.push('ruleParameters');
     if (!params || typeof params !== 'object' || Array.isArray(params) ||
         Object.keys(params).length !== 1 || !Object.hasOwn(params, 'list') || !validList(plan.list, params.list, area))

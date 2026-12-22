@@ -1,3 +1,4 @@
+import { validSheets } from '../../constraints/helpers/clueSheets';
 import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
@@ -36,10 +37,12 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
   const losesStep = !!bounds && !issue && !stepsFit(state, localGrid);
+  const losesSheet = bounds && !issue && state.workspaceSheets &&
+    !validSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, localGrid.rows);
   const listError = bounds && !issue && state.workspaceList
     ? listIssue(state.workspaceList, state.puzzle.problem.ruleParameters?.list, localGrid.rows * localGrid.cols)
     : undefined;
-  const invalid = !!issue || tooMany || !!listError || losesStep || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
+  const invalid = !!issue || tooMany || !!listError || !!losesSheet || losesStep || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
 
   const removed = invalid ? 0 : resizeOutside(state, state.puzzle.problem, localGrid).removed;
 
@@ -156,6 +159,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           }) : t('grid.sideLimit', { min: bounds.minSide ?? 1, max: bounds.maxSide })}
         </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
+        </p> : losesSheet ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {t('ruleDb.losesSheet')}
         </p> : listError ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t(listError.message, { ...listError })}
         </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
