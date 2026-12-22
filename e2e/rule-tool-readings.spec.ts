@@ -28,6 +28,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
+  ['pentopool', 'tapa:grey', 'Gray cells without pieces', 'white-pentominoes', [7, 8], [1, 2, 7, 8, 9]],
+  ['pentopool', 'tapa:panel', 'Pentominoes for both grids', 'white-pentominoes', [8, 9], [1, 2, 7, 8, 9]],
   ['chain', 'tapa:grey', 'Gray source', 'chain-copy', [7], [1, 2, 7]],
   ['chain', 'tapa:region', 'Matching outline (automatic)', 'chain-copy', [7], [1, 2, 7]],
   ['cyclic', 'tapa:grey', 'Gray source', 'cyclic-copy', [7], [1, 2, 7]],

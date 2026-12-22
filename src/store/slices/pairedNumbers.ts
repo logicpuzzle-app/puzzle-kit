@@ -63,19 +63,23 @@ export function resizePairedNumbers(state: PuzzleStore, grid: GridConfig, topolo
   const fixed = new Set<string>();
   const transfer = state.workspaceBackground;
   let problemSurfaces: PuzzleElements['surfaces'] | undefined;
-  if (isGridTransfer(transfer)) {
+  const reserved = transfer === 'reserved' && state.workspaceGrids;
+  if (reserved || isGridTransfer(transfer)) {
     if (!project) return;
     problemSurfaces = {};
     for (const [key, mark] of Object.entries(state.puzzle.problem.surfaces)) {
       const cell = before.cells.get(mark.cellId);
-      if (mark.id !== key || !cell || !transferCell(before, transfer, mark.cellId)) return;
+      if (mark.id !== key || !cell) return;
+      if (isGridTransfer(transfer) && !transferCell(before, transfer, mark.cellId)) return;
       const retained = project(cell.row - before.top, cell.col - before.left);
       if (!retained) continue;
-      const other = transferCell(after, transfer, retained.id);
-      if (!other) return;
+      if (isGridTransfer(transfer)) {
+        const other = transferCell(after, transfer, retained.id);
+        if (!other) return;
+        fixed.add(other.id);
+      }
       problemSurfaces[key] = { ...mark, cellId: retained.id };
       fixed.add(retained.id);
-      fixed.add(other.id);
     }
   }
   for (const clue of old) {

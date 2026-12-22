@@ -1,4 +1,4 @@
-import { isPentomino, pentominoes, referenceShape } from './pentominoes.js';
+import { isPentomino, isWhitePiece, pentominoes, referenceShape, whitePieces } from './pentominoes.js';
 
 const lengths = ['1', '2', '3', '4'] as const;
 export const isShipLength = (s: unknown): s is typeof lengths[number] =>
@@ -8,6 +8,10 @@ export const illustratedLists = {
   pentominoes: {
     labels: Object.keys(pentominoes),
     shape: (name: string) => isPentomino(name) ? referenceShape(name) : undefined,
+  },
+  pairedPieces: {
+    labels: Object.keys(whitePieces),
+    shape: (name: string) => isWhitePiece(name) ? referenceShape(name) : undefined,
   },
   fleet: {
     labels: lengths,

@@ -1,4 +1,7 @@
 import { transferPairs, type GridTransfer } from '../constraints/helpers/gridTransfer.js';
+import { boardLists } from '../constraints/helpers/boardLists.js';
+import { readBackground } from './background.js';
+import { whitePieceItem } from './pieceStock.js';
 import { otherClue } from '../constraints/helpers/cluePairs.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RulePredicate } from './sets.js';
@@ -9,6 +12,7 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
+  readonly list?: 'pairedPieces';
   readonly transfer?: GridTransfer;
   readonly countRows?: 'paired-rows';
   readonly shared?: 'paired-inversion' | 'distinct-neighborhoods';
@@ -16,6 +20,7 @@ export interface GridGroup {
 
 type Layout = Omit<GridGroup, 'partition'> & FixedPartition & { operator: string };
 const layouts = new Map<string, Layout>([
+  ['twins', { operator: 'white-pentominoes', down: 1, across: 2, sides: boardLists.pairedPieces.sizes, list: 'pairedPieces' }],
   ['chain-grids', { operator: 'chain-copy', down: 2, across: 2, sides: [4, 5], transfer: 'chain-copy' }],
   ['cyclic-grids', { operator: 'cyclic-copy', down: 2, across: 2, sides: [4, 5], transfer: 'cyclic-copy' }],
   ['paired-grids', { operator: 'paired-rows', down: 1, across: 2, sides: [4, 6, 7], countRows: 'paired-rows' }],
@@ -29,7 +34,7 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   if (board?.grid !== 'cells' || typeof board.geometry !== 'string' || Object.keys(board).length !== 3) return;
   const layout = layouts.get(board.geometry);
   if (!layout || rules.length !== 5 || !tools.includes('ring-runs')) return;
-  const extra = layout.transfer ? ['tapa:grey', 'tapa:region'] : layout.countRows ? ['tapa:out'] : [];
+  const extra = layout.list ? ['tapa:grey', 'tapa:panel'] : layout.transfer ? ['tapa:grey', 'tapa:region'] : layout.countRows ? ['tapa:out'] : [];
   if (tools.length !== 1 + extra.length || extra.some(tool => !tools.includes(tool))) return;
   const simple = (type: string) => rules.some(r => r.type === type && Object.keys(r).length === 1);
   const reads = layout.shared
@@ -38,8 +43,8 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   if (!simple('whiteClues') || !reads ||
       !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
       !rules.some(r => r.type === 'placement' && r.operator === layout.operator && Object.keys(r).length === 2)) return;
-  const { down, across, sides, shared, countRows, transfer } = layout;
-  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared, countRows, transfer };
+  const { down, across, sides, shared, countRows, transfer, list } = layout;
+  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared, countRows, transfer, list };
 }
 
 export function stripSize({ partition }: GridGroup, side: number) {
@@ -92,12 +97,28 @@ export function gridOrder(group: GridGroup, side: number) {
       throw Error('Unexpected transfer target');
     return sources.size ? [{ k: 'grey', c: [...sources], v: 0 }] : [];
   }
+  function reservedItems(items: unknown[]) {
+    const pieces = [], sites = [];
+    for (const item of items) {
+      if (item && typeof item === 'object' && 'k' in item && item.k === 'panel') pieces.push(item);
+      else sites.push(item);
+    }
+    const mask = readBackground(sites, h * w);
+    const c = mask.flatMap((on, i) => on ? [local[i]] : []);
+    return c.length ? [{ k: 'grey', v: 0, c }, ...pieces] : pieces;
+  }
+  function sharedStock(mask?: readonly boolean[], pieces?: readonly string[]) {
+    if (!mask || mask.length !== h * w || !pieces) throw Error('Missing shared stock');
+    const c = local.flatMap((slot, i) => mask[slot] ? [i] : []);
+    const panels = pieces.map(whitePieceItem);
+    return c.length ? [{ k: 'grey', v: 0, c }, ...panels] : panels;
+  }
   function read(input: Record<string, unknown>) {
     const { pos: coords, clues, items, ...rest } = input;
     if (rest.topo !== frame.topo || rest.h !== side || rest.w !== frame.w || rest.size !== side ||
         !Array.isArray(coords) || coords.length !== pos.length ||
         !pos.every(([y, x], i) => Array.isArray(coords[i]) && coords[i].length === 2 && coords[i][0] === y && coords[i][1] === x) ||
-        !Array.isArray(items) || (!group.countRows && !group.transfer && items.length) || !Array.isArray(clues))
+        !Array.isArray(items) || (!group.list && !group.countRows && !group.transfer && items.length) || !Array.isArray(clues))
       throw Error('Invalid grid layout');
     const marks = clues.flatMap(c => {
       if (!Array.isArray(c) || c.length !== 2 || !Number.isInteger(c[0]) || local[c[0]] === undefined)
@@ -111,13 +132,14 @@ export function gridOrder(group: GridGroup, side: number) {
       return [mark, [other[0] * w + other[1], c[1]]];
     });
     return { ...rest, topo: 'square', size: h, h, w, clues: marks,
-      items: group.transfer ? transferredMask(group.transfer, items) : items };
+      items: group.list ? reservedItems(items) : group.transfer ? transferredMask(group.transfer, items) : items };
   }
-  function write(marks: Clue[], background?: readonly boolean[]) {
+  function write(marks: Clue[], background?: readonly boolean[], list?: readonly string[]) {
     // The board plan has already checked that both copies agree.
     const stored = group.shared ? marks.filter(([slot]) => slot % w < side) : marks;
     const clues = stored.map(([slot, values]): Clue => [provider[slot], values]).sort(([a], [b]) => a - b);
-    const items = group.transfer ? transferredItems(group.transfer, background) : [];
+    const items = group.list ? sharedStock(background, list) :
+      group.transfer ? transferredItems(group.transfer, background) : [];
     return { ...frame, clues, items, m: 'shade', params: [] };
   }
   function reorder(layer: unknown, order: number[]) {
