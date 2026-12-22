@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import checker from '../../e2e/fixtures/checker-counts.json';
-import { foldedSites } from '../store/slices/foldedNumbers';
+import { pairedSites } from '../store/slices/pairedNumbers';
 import { lattice } from '../constraints/helpers/lattice';
 import { boardPlan } from '../rule-kit/boardPlan';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -57,9 +57,9 @@ it('counts the middle row once, using the diagram coordinates even in reverse or
   expect(file(store)).toEqual(sheet);
   const state = store.getState();
   const upper = b.cell(1, 3)!.id, lower = b.cell(3, 3)!.id, middle = b.cell(2, 1)!.id;
-  expect(foldedSites(state, upper)).toEqual([upper, lower]);
-  expect(foldedSites(state, middle)).toEqual([middle]);
-  expect(foldedSites(state, 'unresolved')).toBeUndefined();
+  expect(pairedSites(state, upper)).toEqual([upper, lower]);
+  expect(pairedSites(state, middle)).toEqual([middle]);
+  expect(pairedSites(state, 'unresolved')).toBeUndefined();
   expect(state.setRingClue(upper, '1,1')).toBe(true);
   expect(file(store).items).toEqual([diagram({ ...panel, clues: panel.clues.with(1, [1, 3, [1, 1]]) })]);
   expect(state.setRingClue(lower, '')).toBe(true);
@@ -131,8 +131,8 @@ it('follows current cell positions even after opaque references change or a cell
     .replaceAll(JSON.stringify(lower), JSON.stringify(z));
   expect(store.getState().importPuzzle(renamed)).toBe(true);
   const state = store.getState();
-  expect(foldedSites(state, a)).toEqual([a, z]);
-  expect(foldedSites(state, upper)).toBeUndefined();
+  expect(pairedSites(state, a)).toEqual([a, z]);
+  expect(pairedSites(state, upper)).toBeUndefined();
   expect(state.setRingClue(a, '0')).toBe(true);
   expect(file(store).items).toEqual([diagram({ ...panel, clues: panel.clues.with(1, [1, 3, [0]]) })]);
   state.undo();
@@ -140,6 +140,6 @@ it('follows current cell positions even after opaque references change or a cell
   const topology = state.topology!;
   const cells = new Map(topology.cells);
   cells.set(z, { ...cells.get(z)!, index: undefined });
-  expect(foldedSites({ ...state, topology: { ...topology, cells } }, a)).toBeUndefined();
-  expect(foldedSites({ ...state, topology: null }, a)).toBeUndefined();
+  expect(pairedSites({ ...state, topology: { ...topology, cells } }, a)).toBeUndefined();
+  expect(pairedSites({ ...state, topology: null }, a)).toBeUndefined();
 });

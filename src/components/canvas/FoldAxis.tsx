@@ -10,7 +10,7 @@ const segment = (a: Point, b: Point) => 'M' + a.x + ',' + a.y + 'L' + b.x + ',' 
 
 export function FoldAxis() {
   const state = useCanvasRenderState();
-  if (state.currentSchemaId !== null || state.workspaceFold !== 'horizontal' || !state.showProblemLayer) return null;
+  if (state.currentSchemaId !== null || state.workspaceCluePair !== 'horizontal' || !state.showProblemLayer) return null;
   const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
   if (!board) return null;
   const row = Math.floor(board.h / 2);

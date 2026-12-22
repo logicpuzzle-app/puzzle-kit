@@ -3,7 +3,7 @@ import { letterSide, pairSymbols } from './valueReadings.js';
 import { letterSpec } from '../constraints/helpers/cellLetters.js';
 import { guideColor } from '../constraints/helpers/cellGuides.js';
 import { perimeterReading, readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
-import { sizeIssue } from '../constraints/helpers/boardBounds.js';
+import { boardSizes, sizeIssue } from '../constraints/helpers/boardBounds.js';
 import { vertexClueSlot, vertexSymbol } from '../utils/vertexClueSymbols';
 import { ringValues } from './ringPlan';
 import { countKeys } from '../constraints/helpers/boardCounts.js';
@@ -164,9 +164,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const sample = example ? plan?.sample : undefined;
   if (!plan || (example && !sample)) throw Error('Unavailable rule board');
   const { useStore: store } = createPuzzleStore();
-  const sizes = plan.bounds.squareSides;
-  const side = sizes && !sizes.includes(8) ? sizes[0] : 8;
-  const rows = sample?.h ?? side, cols = sample?.w ?? side;
+  const sizes = boardSizes(plan.bounds);
+  const initialSize = sizes?.find(size => size.rows === 8 && size.cols === 8) ?? sizes?.[0];
+  const rows = sample?.h ?? initialSize?.rows ?? 8, cols = sample?.w ?? initialSize?.cols ?? 8;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
   store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition,
     workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
@@ -201,7 +201,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.ring) {
     if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
-    store.setState({ workspaceRing: plan.ring, workspaceFold: plan.fold, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
+    store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
     if (plan.ring === 'listed-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
     else if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');

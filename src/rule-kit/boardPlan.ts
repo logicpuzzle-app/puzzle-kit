@@ -1,4 +1,4 @@
-import { foldedHintsMatch } from './foldedHints.js';
+import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
@@ -90,6 +90,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   guide?: Guide;
   partition?: FixedPartition;
   grids?: GridGroup;
+  cluePair?: CluePair;
   typedEdges: boolean;
   pairMode?: PairMode;
   nodeMode?: NodeMode;
@@ -134,11 +135,15 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
-    const bounds = ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
+    const rectangles = grids && grids.partition.across !== grids.partition.down &&
+      grids.sides.map(side => ({ rows: grids.partition.down * side, cols: grids.partition.across * side }));
+    const bounds = rectangles ? { ...ringBounds, sizes: rectangles } :
+      ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
       sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
     const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] :
       ring.nodeMode === 'vertex-connections' ? segmentMarks : ring.nodeMode ? turnMarks : [];
     const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
+      cluePair: grids?.shared ? 'adjacent-grids' : ring.fold,
       ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
       areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
@@ -212,7 +217,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
-  if (plan.fold && !foldedHintsMatch(sample)) return;
+  if (plan.cluePair && !pairedHintsMatch(plan.cluePair, h, w, cells)) return;
   if (plan.list) {
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;

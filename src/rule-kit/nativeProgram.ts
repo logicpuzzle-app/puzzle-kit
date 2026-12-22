@@ -1,4 +1,4 @@
-import { foldedHintsMatch } from './foldedHints.js';
+import { pairedHintsMatch } from '../constraints/helpers/cluePairs.js';
 import { projectGuides } from '../constraints/helpers/cellGuides.js';
 import { outsideSlot, perimeterSides } from '../constraints/helpers/perimeter';
 import { isWritten } from '../constraints/helpers/writtenClues';
@@ -191,7 +191,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
-  if (plan?.fold && !foldedHintsMatch(puzzle)) throw Error('Asymmetric clues');
+  if (plan?.cluePair && !pairedHintsMatch(plan.cluePair, h, w, puzzle.cells)) throw Error('Asymmetric clues');
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
   if ([...sites].some(id => !acceptsBackground(plan?.background, marks.get(id))))

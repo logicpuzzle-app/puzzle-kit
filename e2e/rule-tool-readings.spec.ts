@@ -28,6 +28,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
+  ['twopa', 'ring-runs', 'Shared clues', 'distinct-neighborhoods'],
+  ['tapaandpata', 'ring-runs', 'Black runs on the left, white runs on the right', 'paired-inversion'],
   ['mirror', 'tapa:panel', 'Reflected clues', 'fold-board'],
   ['wordic', 'ring-runs', 'Letters in number words', 'english-length'],
   ['taca', 'tapa:out', 'Ordered runs or the first white cell', 'outside-hints'],

@@ -2,12 +2,14 @@ import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { countFits } from '../../constraints/helpers/boardCounts';
-import { sizeIssue } from '../../constraints/helpers/boardBounds';
+import { boardSizes, sizeIssue, type BoardSize } from '../../constraints/helpers/boardBounds';
 import { partitionStyle } from '../../constraints/helpers/fixedPartition';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import type { GridConfig } from '../../types';
+
+const sizeValue = ({ rows, cols }: BoardSize) => rows === cols ? String(rows) : rows + 'x' + cols;
 
 interface GridSettingsDialogProps {
   isOpen: boolean;
@@ -30,7 +32,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   if (draft && draft.source !== grid) setDraft(null);
   const localGrid = draft?.source === grid ? draft.value : grid;
 
-  const sizes = bounds?.squareSides;
+  const sizes = bounds && boardSizes(bounds);
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
   const losesStep = !!bounds && !issue && !stepsFit(state, localGrid);
@@ -99,13 +101,16 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
             {t('grid.size') || 'Size'}
           </h3>
           {sizes ? <select aria-label={t('grid.size')} className="input-office w-full"
-            value={issue ? '' : localGrid.rows} aria-invalid={invalid || undefined}
+            value={issue ? '' : sizeValue(localGrid)} aria-invalid={invalid || undefined}
             aria-describedby={invalid ? messageId : undefined} onChange={e => {
-              const side = Number(e.target.value);
-              setDraft({ source: grid, value: { ...localGrid, rows: side, cols: side } });
+              const size = sizes.find(option => sizeValue(option) === e.target.value);
+              if (size) setDraft({ source: grid, value: { ...localGrid, rows: size.rows, cols: size.cols } });
             }}>
             {issue && <option disabled value="">—</option>}
-            {sizes.map(side => <option value={side} key={side}>{side} × {side}</option>)}
+            {sizes.map(size => <option value={sizeValue(size)} key={sizeValue(size)}>{
+              state.workspaceCluePair === 'adjacent-grids'
+                ? t('grid.twoBoards', { side: size.rows }) : `${size.rows} × ${size.cols}`
+            }</option>)}
           </select> : <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-office-text-secondary mb-1">
