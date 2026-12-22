@@ -158,7 +158,8 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
-    if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition, runCount: grids.countRows };
+    if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition, runCount: grids.countRows,
+      background: grids.transfer };
     return;
   }
   const stock = rules.find(r => r.type === 'placement' &&

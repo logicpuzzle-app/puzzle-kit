@@ -1,7 +1,8 @@
+import { isGridTransfer, type GridTransfer } from './gridTransfer.js';
 import { hasWallCaption } from './runValues.js';
 
 export const grayClueColor = '#d4d4d4';
-export type Background = 'allowed' | 'reserved' | 'fixed-white' | 'candidate-count' | 'enclosed' | 'clue-color' | 'wall-color';
+export type Background = GridTransfer | 'allowed' | 'reserved' | 'fixed-white' | 'candidate-count' | 'enclosed' | 'clue-color' | 'wall-color';
 
 export function needsNumber(mode?: Background) {
   return mode === 'clue-color' || mode === 'wall-color';
@@ -13,7 +14,7 @@ export function acceptsBackground(mode: Background | undefined, clue: unknown) {
 }
 
 export function fixesWhiteCell(background?: Background) {
-  return background === 'reserved' || background === 'fixed-white' || background === 'enclosed';
+  return isGridTransfer(background) || background === 'reserved' || background === 'fixed-white' || background === 'enclosed';
 }
 
 /** A positive mask permits shading only on marked cells. A reservation

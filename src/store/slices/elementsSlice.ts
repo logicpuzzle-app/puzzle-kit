@@ -3,6 +3,7 @@ import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDig
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
+import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
 import { validList } from '../../constraints/helpers/boardLists';
 import { countKeys, validCount } from '../../constraints/helpers/boardCounts';
@@ -147,6 +148,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
       const marked = Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
+      if (isGridTransfer(background)) {
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        if (!board?.cells.has(id)) return true;
+        for (const source of Object.values(puzzle.problem.surfaces)) {
+          const target = transferCell(board, background, source.cellId);
+          if (!target || target.id === id) return true;
+        }
+      }
       const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
@@ -264,6 +274,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         const state = get();
         const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
         if (!board?.cells.has(element.cellId)) return '';
+        if (isGridTransfer(mode)) {
+          const target = transferCell(board, mode, element.cellId);
+          if (!target) return '';
+          const covered = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === target.id);
+          const source = clueAction(element.cellId, createAddSurfaceAction(fullElement), true, 'background');
+          applyClues(covered.length ? createBatchAction([
+            ...covered.map(s => createRemoveSurfaceAction(s.id, s)), source,
+          ], 'Place matching run clue') : source);
+          return id;
+        }
         if (needsNumber(mode)) {
           const numbers = Object.values(state.puzzle.problem.numbers).filter(n =>
             n.cellId === element.cellId && n.position === 'center');

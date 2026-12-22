@@ -1,3 +1,4 @@
+import { transferPairs, type GridTransfer } from '../constraints/helpers/gridTransfer.js';
 import { otherClue } from '../constraints/helpers/cluePairs.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RulePredicate } from './sets.js';
@@ -8,12 +9,15 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
+  readonly transfer?: GridTransfer;
   readonly countRows?: 'paired-rows';
   readonly shared?: 'paired-inversion' | 'distinct-neighborhoods';
 }
 
 type Layout = Omit<GridGroup, 'partition'> & FixedPartition & { operator: string };
 const layouts = new Map<string, Layout>([
+  ['chain-grids', { operator: 'chain-copy', down: 2, across: 2, sides: [4, 5], transfer: 'chain-copy' }],
+  ['cyclic-grids', { operator: 'cyclic-copy', down: 2, across: 2, sides: [4, 5], transfer: 'cyclic-copy' }],
   ['paired-grids', { operator: 'paired-rows', down: 1, across: 2, sides: [4, 6, 7], countRows: 'paired-rows' }],
   ['two-grids', { operator: 'paired-boards', down: 1, across: 2, sides: [3, 4], shared: 'distinct-neighborhoods' }],
   ['paired-shades', { operator: 'two-walls', down: 1, across: 2, sides: [4, 5], shared: 'paired-inversion' }],
@@ -25,7 +29,8 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   if (board?.grid !== 'cells' || typeof board.geometry !== 'string' || Object.keys(board).length !== 3) return;
   const layout = layouts.get(board.geometry);
   if (!layout || rules.length !== 5 || !tools.includes('ring-runs')) return;
-  if (layout.countRows ? tools.length !== 2 || !tools.includes('tapa:out') : tools.length !== 1) return;
+  const extra = layout.transfer ? ['tapa:grey', 'tapa:region'] : layout.countRows ? ['tapa:out'] : [];
+  if (tools.length !== 1 + extra.length || extra.some(tool => !tools.includes(tool))) return;
   const simple = (type: string) => rules.some(r => r.type === type && Object.keys(r).length === 1);
   const reads = layout.shared
     ? rules.some(r => r.type === 'readClue' && r.operator === layout.shared && Object.keys(r).length === 2)
@@ -33,8 +38,8 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   if (!simple('whiteClues') || !reads ||
       !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
       !rules.some(r => r.type === 'placement' && r.operator === layout.operator && Object.keys(r).length === 2)) return;
-  const { down, across, sides, shared, countRows } = layout;
-  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared, countRows };
+  const { down, across, sides, shared, countRows, transfer } = layout;
+  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared, countRows, transfer };
 }
 
 export function stripSize({ partition }: GridGroup, side: number) {
@@ -61,12 +66,38 @@ export function gridOrder(group: GridGroup, side: number) {
     }
   }
   const frame = { topo: 'cells', size: side, h: side, w: stripSize(group, side), pos };
+  function transferredItems(kind: GridTransfer, mask?: readonly boolean[]) {
+    const pairs = mask && transferPairs(kind, h, w, mask);
+    if (!pairs) throw Error('Invalid grid transfer');
+    return pairs.sort(([a], [b]) => provider[a] - provider[b]).flatMap(([a, b]) => [
+      { k: 'grey', c: [provider[a]], v: 0 }, { k: 'region', c: [provider[b]], v: 0 },
+    ]);
+  }
+
+  function transferredMask(kind: GridTransfer, items: unknown[]) {
+    const sources = new Set<number>(), targets = new Set<number>();
+    for (const item of items) {
+      if (!item || typeof item !== 'object' || Object.keys(item).length !== 3 ||
+          !('k' in item && 'v' in item && 'c' in item) || item.v !== 0 ||
+          (item.k !== 'grey' && item.k !== 'region') || !Array.isArray(item.c) ||
+          item.c.length !== 1 || !Number.isInteger(item.c[0]) || local[item.c[0]] === undefined)
+        throw Error('Invalid transfer endpoint');
+      const seen = item.k === 'grey' ? sources : targets;
+      const slot = local[item.c[0]];
+      if (seen.has(slot)) throw Error('Repeated transfer endpoint');
+      seen.add(slot);
+    }
+    const pairs = transferPairs(kind, h, w, provider.map((_, i) => sources.has(i)));
+    if (!pairs || pairs.length !== targets.size || pairs.some(([, t]) => !targets.has(t)))
+      throw Error('Unexpected transfer target');
+    return sources.size ? [{ k: 'grey', c: [...sources], v: 0 }] : [];
+  }
   function read(input: Record<string, unknown>) {
     const { pos: coords, clues, items, ...rest } = input;
     if (rest.topo !== frame.topo || rest.h !== side || rest.w !== frame.w || rest.size !== side ||
         !Array.isArray(coords) || coords.length !== pos.length ||
         !pos.every(([y, x], i) => Array.isArray(coords[i]) && coords[i].length === 2 && coords[i][0] === y && coords[i][1] === x) ||
-        !Array.isArray(items) || (!group.countRows && items.length) || !Array.isArray(clues))
+        !Array.isArray(items) || (!group.countRows && !group.transfer && items.length) || !Array.isArray(clues))
       throw Error('Invalid grid layout');
     const marks = clues.flatMap(c => {
       if (!Array.isArray(c) || c.length !== 2 || !Number.isInteger(c[0]) || local[c[0]] === undefined)
@@ -79,13 +110,15 @@ export function gridOrder(group: GridGroup, side: number) {
       if (!other) throw Error('Invalid paired grids');
       return [mark, [other[0] * w + other[1], c[1]]];
     });
-    return { ...rest, topo: 'square', size: h, h, w, clues: marks, items };
+    return { ...rest, topo: 'square', size: h, h, w, clues: marks,
+      items: group.transfer ? transferredMask(group.transfer, items) : items };
   }
-  function write(marks: Clue[]) {
+  function write(marks: Clue[], background?: readonly boolean[]) {
     // The board plan has already checked that both copies agree.
     const stored = group.shared ? marks.filter(([slot]) => slot % w < side) : marks;
     const clues = stored.map(([slot, values]): Clue => [provider[slot], values]).sort(([a], [b]) => a - b);
-    return { ...frame, clues, items: [], m: 'shade', params: [] };
+    const items = group.transfer ? transferredItems(group.transfer, background) : [];
+    return { ...frame, clues, items, m: 'shade', params: [] };
   }
   function reorder(layer: unknown, order: number[]) {
     if (!layer || typeof layer !== 'object' || !('shade' in layer)) return layer;
