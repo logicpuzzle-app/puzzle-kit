@@ -55,3 +55,54 @@ it('leaves both features off when a local QA build has no Firebase settings', as
   expect(firebase.initializeApp).not.toHaveBeenCalled();
   expect(firebase.getAnalytics).not.toHaveBeenCalled();
 });
+
+function simulateNetwork(url: string, onLine: boolean) {
+  const browser = Object.assign(new EventTarget(), { location: new URL(url), navigator: { onLine } });
+  vi.stubGlobal('window', browser);
+  return () => {
+    browser.navigator.onLine = true;
+    browser.dispatchEvent(new Event('online'));
+  };
+}
+
+it('keeps the app available offline and starts measurement once on reconnect', async () => {
+  const reconnect = simulateNetwork('https://kit.example.invalid', false);
+  const kit = await import('../firebase');
+  expect(kit.app).toEqual({ name: 'fixture' });
+  expect(kit.analytics).toBeNull();
+  window.dispatchEvent(new Event('online'));
+  expect(firebase.getAnalytics).not.toHaveBeenCalled();
+  reconnect();
+  reconnect();
+  expect(kit.analytics).toEqual({ name: 'analytics' });
+  expect(firebase.getAnalytics).toHaveBeenCalledExactlyOnceWith(kit.app);
+  expect(firebase.initializeApp).toHaveBeenCalledOnce();
+});
+
+it('does not restart analytics if the page was online at startup', async () => {
+  const reconnect = simulateNetwork('https://kit.example.invalid', true);
+  const kit = await import('../firebase');
+  expect(firebase.getAnalytics).toHaveBeenCalledOnce();
+  reconnect();
+  expect(firebase.getAnalytics).toHaveBeenCalledExactlyOnceWith(kit.app);
+});
+
+it.each(['http://kit.localhost', 'http://127.0.0.1:5173'])('ignores reconnects for %s', async url => {
+  const reconnect = simulateNetwork(url, false);
+  const kit = await import('../firebase');
+  reconnect();
+  expect(kit.app).toEqual({ name: 'fixture' });
+  expect(kit.analytics).toBeNull();
+  expect(firebase.getAnalytics).not.toHaveBeenCalled();
+});
+
+it('does not enable Firebase on reconnect without a project', async () => {
+  const reconnect = simulateNetwork('https://kit.example.invalid', false);
+  vi.stubEnv('VITE_FIREBASE_PROJECT_ID', '');
+  const kit = await import('../firebase');
+  reconnect();
+  expect(kit.app).toBeNull();
+  expect(kit.analytics).toBeNull();
+  expect(firebase.initializeApp).not.toHaveBeenCalled();
+  expect(firebase.getAnalytics).not.toHaveBeenCalled();
+});

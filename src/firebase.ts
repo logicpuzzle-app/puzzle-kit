@@ -30,10 +30,21 @@ let app: FirebaseApp | null = null;
 let analytics: Analytics | null = null;
 
 if (isFirebaseConfigured) {
-  app = initializeApp(firebaseConfig);
+  const configuredApp = initializeApp(firebaseConfig);
+  app = configuredApp;
   // Storage adapters still need the app when analytics is disabled.
   if (typeof window !== 'undefined' && !isLocalPreview(window.location.hostname)) {
-    analytics = getAnalytics(app);
+    // Installations rejects its initial request if the browser starts offline.
+    if (window.navigator?.onLine === false) {
+      const onReconnect = () => {
+        if (!window.navigator.onLine) return;
+        window.removeEventListener('online', onReconnect);
+        analytics = getAnalytics(configuredApp);
+      };
+      window.addEventListener('online', onReconnect);
+    } else {
+      analytics = getAnalytics(configuredApp);
+    }
   }
 } else {
   console.warn('[Firebase] Not configured. Set VITE_FIREBASE_* environment variables to enable Firebase.');
