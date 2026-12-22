@@ -37,7 +37,7 @@ export function relatedNumbers(state: PuzzleStore, clue: NumberElement) {
  * at its own edges, before surviving positions move with the separator. */
 function gridProjection(state: PuzzleStore, before: Lattice, after: Lattice) {
   const layout = state.workspacePartition;
-  if (!layout || !state.workspaceGrids) return;
+  if (!layout || !('down' in layout) || !state.workspaceGrids) return;
   const rows = before.h / layout.down, cols = before.w / layout.across;
   const height = after.h / layout.down, width = after.w / layout.across;
   if (![rows, cols, height, width].every(size => Number.isSafeInteger(size) && size > 0)) return;

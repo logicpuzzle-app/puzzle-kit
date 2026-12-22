@@ -28,6 +28,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition, workspaceBounds } = state;
   const bounds = currentSchemaId === null ? workspaceBounds : undefined;
   const partition = currentSchemaId === null ? workspacePartition : undefined;
+  const bands = state.workspaceGrids && partition && 'across' in partition ? partition : undefined;
 
   const [draft, setDraft] = useState<{ source: GridConfig; value: GridConfig } | null>(null);
   if (draft && draft.source !== grid) setDraft(null);
@@ -111,9 +112,9 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
             }}>
             {issue && <option disabled value="">—</option>}
             {sizes.map(size => <option value={sizeValue(size)} key={sizeValue(size)}>{
-              state.workspaceGrids && state.workspacePartition?.across === 2 && state.workspacePartition.down === 1
+              bands?.across === 2 && bands.down === 1
                 ? t('grid.twoBoards', { side: size.rows })
-                : state.workspaceGrids && state.workspacePartition?.across === 2 && state.workspacePartition.down === 2
+                : bands?.across === 2 && bands.down === 2
                   ? t('grid.fourBoards', { side: size.rows / 2 }) : `${size.rows} × ${size.cols}`
             }</option>)}
           </select> : <div className="grid grid-cols-2 gap-3">
@@ -166,7 +167,9 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
         </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.stepLimit')}
         </p> : partition && <p id={messageId} role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
-          {t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
+          {'blockRows' in partition
+            ? t('ruleDb.fixedBlockSize', { rows: partition.blockRows, cols: partition.blockCols })
+            : t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
         </p>}
 
         {removed > 0 && <p role="status" className="text-sm mb-4 text-amber-900">

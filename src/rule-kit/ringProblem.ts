@@ -1,3 +1,4 @@
+import { dotPanel, readDotPanel } from './dotPanels.js';
 import { readSheets, writeSheets } from './sheetPanels.js';
 import { validDestinations } from '../constraints/helpers/clueSheets';
 import { gridOrder, stripSize } from './gridGroups';
@@ -50,6 +51,10 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   if (grids) return Array.isArray(shapes) && shapes.length === grids.sides.length &&
     grids.sides.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
       row[0] === side && row[1] === side && row[2] === stripSize(grids, side)));
+  const rectangles = board.bounds.sizes;
+  if (rectangles) return Array.isArray(shapes) && shapes.length === rectangles.length &&
+    rectangles.every(({ rows, cols }) => shapes.some(row => Array.isArray(row) && row.length === 3 &&
+      row[0] === cols && row[1] === rows && row[2] === cols));
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -114,7 +119,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   // Clues at intersections or outside the grid do not occupy any cells.
   const matches = paintClues(board) && hasCellClues(board.ring)
     ? pc === 1 || pc === true : pc === undefined || pc === false;
-  if (!board.ring || !matches || topo !== (board.ringGrid ?? 'square') || m !== ringMode(board) || size !== h ||
+  if (!board.ring || !matches || topo !== (board.ringGrid ?? 'square') || m !== ringMode(board) ||
+      size !== (board.list === 'dotPatterns' ? w : h) ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
       cs !== layout?.style || !Array.isArray(items) ||
       (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
@@ -310,7 +316,10 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     return { h, w, cells, outside, ...(background && { background }) };
   }
   if (!board.region && !board.partition && !board.outlines) return { h, w, cells };
-  const rooms = items.map(item => {
+  const dots = board.list === 'dotPatterns';
+  const list = dots ? items.filter(item => item?.k === 'panel').map(readDotPanel) : undefined;
+  if (dots && !validList('dotPatterns', list, h * w)) throw Error('Missing or invalid patterns');
+  const rooms = items.filter(item => !dots || item?.k !== 'panel').map(item => {
     if (!item || typeof item !== 'object' || Object.keys(item).length !== 3 || item.k !== 'region' || item.v !== 0)
       throw Error('Unexpected region properties');
     return item.c;
@@ -320,16 +329,17 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.partition) return { h, w, cells, borders };
   const expected = sampleBorders(h, w, fixedRooms(board.partition, h, w));
   if (borders.some((v, i) => v !== expected[i])) throw Error('Unexpected collection partition');
-  return { h, w, cells };
+  return { h, w, cells, ...(list && { list }) };
 }
 
 // The worker uses row-major sample slots. No board keys enter this array.
 function fixedRooms(partition: FixedPartition, h: number, w: number) {
   const style = partitionStyle(partition, h, w);
   if (!style) throw Error('Invalid partition dimensions');
-  const groups = Array.from({ length: partition.down * partition.across }, (): number[] => []);
+  const down = h / style.blockRows, across = w / style.blockCols;
+  const groups = Array.from({ length: down * across }, (): number[] => []);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const index = Math.floor(y / style.blockRows) * partition.across + Math.floor(x / style.blockCols);
+    const index = Math.floor(y / style.blockRows) * across + Math.floor(x / style.blockCols);
     groups[index].push(y * w + x);
   }
   return groups;
@@ -482,6 +492,10 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :
     plan.region ? sampleRooms(h, w, plan.sample.borders, true) : []);
   const items = rooms.map(c => ({ k: 'region', c, v: 0 }));
+  if (plan.list === 'dotPatterns') {
+    if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Invalid dot patterns');
+    return { ...wire, size: w, items: [...items, ...plan.sample.list.map(dotPanel)] };
+  }
   if (plan.list === 'pentominoes') {
     if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Invalid piece stock');
     return { ...wire, items: [...items, ...plan.sample.list.map(pieceItem)] };

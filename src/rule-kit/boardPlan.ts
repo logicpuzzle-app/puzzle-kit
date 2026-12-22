@@ -1,3 +1,4 @@
+import { dotSizes } from '../constraints/helpers/dotPatterns.js';
 import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import { transferPairs } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
@@ -140,7 +141,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
-    const rectangles = grids && grids.partition.across !== grids.partition.down &&
+    const rectangles = ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
       grids.sides.map(side => ({ rows: grids.partition.down * side, cols: grids.partition.across * side }));
     const bounds = rectangles ? { ...ringBounds, sizes: rectangles } :
       ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :

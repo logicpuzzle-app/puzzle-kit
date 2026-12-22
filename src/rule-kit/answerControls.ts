@@ -141,6 +141,9 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.ring === 'assigned-runs' && (tool === backgroundTool || tool === (plan.list ? labelTool : perimeterTool)))
     return { label: tool === backgroundTool ? 'ruleDb.hintSite' : plan.list ? 'ruleDb.hintFrequency' : 'ruleDb.rim.first-run',
       type: 'placement', operator: plan.list ? 'place-hint-sets' : 'place-combinations' };
+  if (plan?.list === 'dotPatterns' && (tool === 'tapa:panel' || tool === ringRoomTool))
+    return { label: tool === 'tapa:panel' ? 'ruleDb.dotLabel' : 'ruleDb.dotBlocks',
+      type: 'placement', operator: 'raised-dots' };
   if (plan?.list === 'pairedPieces' && (tool === 'tapa:panel' || tool === backgroundTool))
     return { label: tool === 'tapa:panel' ? 'ruleDb.sharedPieceLabel' : 'ruleDb.pieceExempt',
       type: 'placement', operator: 'white-pentominoes' };

@@ -95,6 +95,8 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
   const [invalid, setInvalid] = useState(false);
   const useBoard = session.store;
   const area = useBoard(s => s.grid.rows * s.grid.cols);
+  const preview = isIllustrated(field) && draft.trim()
+    ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : [];
   const counts = field === 'surrounding' ? readListInput(field, draft, area) : undefined;
   const sites = useBoard(s => session.plan.ring === 'assigned-runs' ? Object.keys(s.puzzle.problem.surfaces).length : undefined);
   return <form data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1"
@@ -117,11 +119,12 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
     {counts && sites !== undefined && counts.length !== sites &&
       <span role="status">{t('ruleDb.hintBalance', { sites, entries: counts.length })}</span>}
     {isIllustrated(field) && <>
-      <PiecePalette field={field} label={t('ruleDb.pieceAdd')} onAdd={name => {
-        setInvalid(false);
-        setDraft(d => d && !/[,，、]\s*$/u.test(d) ? d + ', ' + name : d + name);
-      }} />
-      <PieceStrip field={field} list={draft.trim() ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : []} />
+      <PiecePalette field={field} label={t(field === 'dotPatterns' ? 'ruleDb.dotAdd' : 'ruleDb.pieceAdd')}
+        used={field === 'dotPatterns' ? preview : undefined} onAdd={name => {
+          setInvalid(false);
+          setDraft(d => d && !/[,，、]\s*$/u.test(d) ? d + ', ' + name : d + name);
+        }} />
+      <PieceStrip field={field} list={preview} />
     </>}
     {invalid && <span role="alert">{t(spec.error)}</span>}
   </form>;

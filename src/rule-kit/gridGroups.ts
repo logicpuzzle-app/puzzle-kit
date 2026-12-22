@@ -3,14 +3,14 @@ import { boardLists } from '../constraints/helpers/boardLists.js';
 import { readBackground } from './background.js';
 import { whitePieceItem } from './pieceStock.js';
 import { otherClue } from '../constraints/helpers/cluePairs.js';
-import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
+import type { BandPartition } from '../constraints/helpers/fixedPartition.js';
 import type { RulePredicate } from './sets.js';
 
 /** One Kit workspace, with a separate neighborhood and wall on each grid.
  * The collection measures one grid by its side and places all grids on
  * one line with a single-column gap. Only its wire format uses that gap. */
 export interface GridGroup {
-  readonly partition: FixedPartition;
+  readonly partition: BandPartition;
   readonly sides: readonly number[];
   readonly sheets?: 'distribute-hints' | 'overlay-perforations';
   readonly list?: 'pairedPieces';
@@ -19,7 +19,7 @@ export interface GridGroup {
   readonly shared?: 'paired-inversion' | 'distinct-neighborhoods';
 }
 
-type Layout = Omit<GridGroup, 'partition'> & FixedPartition & { operator: string };
+type Layout = Omit<GridGroup, 'partition'> & BandPartition & { operator: string };
 const layouts = new Map<string, Layout>([
   ['twins', { operator: 'white-pentominoes', down: 1, across: 2, sides: boardLists.pairedPieces.sizes, list: 'pairedPieces' }],
   ['chain-grids', { operator: 'chain-copy', down: 2, across: 2, sides: [4, 5], transfer: 'chain-copy' }],

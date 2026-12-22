@@ -414,3 +414,9 @@
 .rule-gap-details span { @apply text-xs text-office-text-secondary; }
 .rule-gap-details code { @apply mr-2 max-w-full text-office-text; }
 .rule-gap-more { @apply my-4 px-3 py-2; }
+
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has([data-board-list="dotPatterns"]) > .manual-review[open] {
+    max-height: 3.5rem;
+  }
+}

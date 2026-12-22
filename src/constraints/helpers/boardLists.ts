@@ -1,3 +1,4 @@
+import { dotNames, dotSizes, isDotName } from './dotPatterns.js';
 import { readRuns } from './runValues.js';
 import { isShipLength } from './illustratedLists.js';
 import { isPentomino, isWhitePiece } from './pentominoes.js';
@@ -11,6 +12,14 @@ const pieceNames = {
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
 export const boardLists = {
+  dotPatterns: {
+    sizes: Object.freeze(dotSizes.map(size => size.cols)),
+    initial: ['L', 'R'],
+    input: 'ruleDb.dotList', summary: 'ruleDb.dotLabel',
+    error: 'ruleDb.dotFormat', hint: 'ruleDb.dotHint',
+    parse: (s: string) => /^[a-z]$/u.test(s) ? s.toUpperCase() : s,
+    accepts: isDotName,
+  },
   surrounding: {
     sizes: Object.freeze([4, 6]),
     initial: ['1'],
@@ -64,7 +73,9 @@ export function listIssue(key: BoardList, entries: unknown, area: number) {
     return { message: 'grid.invalidList' } as const;
   // Each side takes half the pieces and needs at least one black cell.
   if (key === 'pairedPieces' && (entries.length % 2 || area % 2)) return { message: 'grid.invalidList' } as const;
-  const max = key === 'pairedPieces' ? 2 * Math.floor((area / 2 - 1) / 5) :
+  // A pattern is available for every block. Repeating its name adds no choices.
+  if (key === 'dotPatterns' && new Set(entries).size !== entries.length) return { message: 'grid.invalidList' } as const;
+  const max = key === 'dotPatterns' ? dotNames.length : key === 'pairedPieces' ? 2 * Math.floor((area / 2 - 1) / 5) :
     key === 'pentominoes' ? Math.floor(area / 5) : key === 'surrounding' ? area - 1 : area;
   if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
   let occupied = 0;
