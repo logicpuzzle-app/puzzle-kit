@@ -43,6 +43,7 @@ export const isPerimeterReading = (kind: unknown): kind is PerimeterReading =>
   isRunCount(kind) || isOutsideSymbol(kind);
 
 const readings = {
+  'paired-rows': { sides: ['right', 'left'], min: 0 },
   'path-length': { sides: perimeterSides, min: 1 },
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
@@ -66,6 +67,8 @@ export function outsidePositions(kind: unknown, count: number) {
 
 // A path entering the board may turn and visit any cell once.
 export function outsideLimit(kind: unknown, length: number, count: number) {
+  // Each column is used once, at its position within a single grid.
+  if (kind === 'paired-rows') return Math.floor(length / 2);
   return kind === 'path-length' ? length * count : length;
 }
 

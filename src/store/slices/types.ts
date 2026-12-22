@@ -343,6 +343,7 @@ export interface ConstraintSlice {
   workspacePointCells?: true;
   /** Gray and black are separate values, not interchangeable shading. */
   workspaceWallColors?: true;
+  workspaceGrids?: boolean;
   workspaceCluePair?: import('../../constraints/helpers/cluePairs').CluePair;
   workspaceWrap?: boolean;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;

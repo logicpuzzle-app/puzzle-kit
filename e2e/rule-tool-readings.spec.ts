@@ -28,6 +28,7 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['pentapa', 'tapa:panel', 'Pieces to place', 'cover-pentominoes'],
   ['makeroomforpentapa', 'tapa:panel', 'Pieces to place', 'region-pentominoes'],
   ['makeroomforpentapa', 'tapa:region', 'Place one piece per room', 'region-pentominoes'],
+  ['mastermind', 'tapa:out', 'Columns black in both grids', 'paired-rows', [7], [1, 2, 7]],
   ['twopa', 'ring-runs', 'Shared clues', 'distinct-neighborhoods'],
   ['tapaandpata', 'ring-runs', 'Black runs on the left, white runs on the right', 'paired-inversion'],
   ['mirror', 'tapa:panel', 'Reflected clues', 'fold-board'],
@@ -73,7 +74,9 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
         if (toolLines.some(line => line === n)) await expect(input).toHaveClass(/is-linked/);
         else await expect(input).not.toHaveClass(/is-linked/);
       }
-      await page.locator('.rule-lines li').nth(toolLines[0] - 1).locator('button').first().click();
+      // A second click on the active sentence would clear the selection.
+      if (ruleLines.at(-1) !== toolLines[0])
+        await page.locator('.rule-lines li').nth(toolLines[0] - 1).locator('button').first().click();
     } else {
       expect(highlighted).toEqual(expect.arrayContaining(selected));
       await lines.first().click();

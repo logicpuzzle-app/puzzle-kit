@@ -8,11 +8,13 @@ import type { RulePredicate } from './sets.js';
 export interface GridGroup {
   readonly partition: FixedPartition;
   readonly sides: readonly number[];
+  readonly countRows?: 'paired-rows';
   readonly shared?: 'paired-inversion' | 'distinct-neighborhoods';
 }
 
 type Layout = Omit<GridGroup, 'partition'> & FixedPartition & { operator: string };
 const layouts = new Map<string, Layout>([
+  ['paired-grids', { operator: 'paired-rows', down: 1, across: 2, sides: [4, 6, 7], countRows: 'paired-rows' }],
   ['two-grids', { operator: 'paired-boards', down: 1, across: 2, sides: [3, 4], shared: 'distinct-neighborhoods' }],
   ['paired-shades', { operator: 'two-walls', down: 1, across: 2, sides: [4, 5], shared: 'paired-inversion' }],
   ['four-grids', { operator: 'four-boards', down: 2, across: 2, sides: [4] }],
@@ -22,7 +24,8 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   const board = rules.find(r => r.type === 'tapaBoard');
   if (board?.grid !== 'cells' || typeof board.geometry !== 'string' || Object.keys(board).length !== 3) return;
   const layout = layouts.get(board.geometry);
-  if (!layout || tools.length !== 1 || tools[0] !== 'ring-runs' || rules.length !== 5) return;
+  if (!layout || rules.length !== 5 || !tools.includes('ring-runs')) return;
+  if (layout.countRows ? tools.length !== 2 || !tools.includes('tapa:out') : tools.length !== 1) return;
   const simple = (type: string) => rules.some(r => r.type === type && Object.keys(r).length === 1);
   const reads = layout.shared
     ? rules.some(r => r.type === 'readClue' && r.operator === layout.shared && Object.keys(r).length === 2)
@@ -30,8 +33,8 @@ export function independentGrids(tools: string[], rules: RulePredicate[]): GridG
   if (!simple('whiteClues') || !reads ||
       !rules.some(r => r.type === 'noSquare' && r.color === 'black' && Object.keys(r).length === 2) ||
       !rules.some(r => r.type === 'placement' && r.operator === layout.operator && Object.keys(r).length === 2)) return;
-  const { down, across, sides, shared } = layout;
-  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared };
+  const { down, across, sides, shared, countRows } = layout;
+  return { partition: Object.freeze({ down, across }), sides: Object.freeze(sides), shared, countRows };
 }
 
 export function stripSize({ partition }: GridGroup, side: number) {
@@ -63,7 +66,7 @@ export function gridOrder(group: GridGroup, side: number) {
     if (rest.topo !== frame.topo || rest.h !== side || rest.w !== frame.w || rest.size !== side ||
         !Array.isArray(coords) || coords.length !== pos.length ||
         !pos.every(([y, x], i) => Array.isArray(coords[i]) && coords[i].length === 2 && coords[i][0] === y && coords[i][1] === x) ||
-        !Array.isArray(items) || items.length || !Array.isArray(clues))
+        !Array.isArray(items) || (!group.countRows && items.length) || !Array.isArray(clues))
       throw Error('Invalid grid layout');
     const marks = clues.flatMap(c => {
       if (!Array.isArray(c) || c.length !== 2 || !Number.isInteger(c[0]) || local[c[0]] === undefined)

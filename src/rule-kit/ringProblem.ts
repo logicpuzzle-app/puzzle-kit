@@ -178,7 +178,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
-  if (board.grids) return { h, w, cells };
+  if (board.grids && !perimeterReading(board)) return { h, w, cells };
   if (board.list === 'fleet') {
     const list = readFleet(items.filter(item => item?.k === 'panel'), h * w);
     const background = readBackground(items.filter(item => item?.k !== 'panel'), h * w);
@@ -385,7 +385,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       return n;
     })]);
   });
-  if (order) return order.write(clues);
+  if (order && !perimeterReading(plan)) return order.write(clues);
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);
     const style = nodeLayout(plan.nodeMode)?.style;
@@ -443,6 +443,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       return [{ k: 'out', c: [perimeterSides.indexOf(at.side), at.index],
         ...(text ? { v: 0, t: v } : { v: Number(v) }) }];
     });
+    if (order) return { ...order.write(clues), items };
     return { ...wire, ...(group && { cs: group.style }), items: [...symbols, ...items] };
   }
   const rooms = plan.sample.outlines ?? (plan.partition ? fixedRooms(plan.partition, h, w) :

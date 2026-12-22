@@ -268,7 +268,8 @@ function ClueTools({ session }: Props) {
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
     {plan.fold && <span className="text-xs">{t('ruleDb.foldEntry')}</span>}
-    {plan.grids && <span className="text-xs">{t(plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
+    {plan.grids && <span className="text-xs">{t(plan.grids.countRows ? 'ruleDb.pairedRows' :
+      plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
       plan.grids.shared ? 'ruleDb.exchangeableGrids' : 'ruleDb.separateGrids')}</span>}
     {plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {number && plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.enterRings')}</span>}
@@ -366,7 +367,8 @@ function AnswerTools({ session }: Props) {
       <Check size={14} />{t('ruleDb.submit')}
     </button>
     {session.plan.fold && <span className="text-xs">{t('ruleDb.foldAnswer')}</span>}
-    {session.plan.grids && <span className="text-xs">{t(session.plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
+    {session.plan.grids && <span className="text-xs">{t(session.plan.grids.countRows ? 'ruleDb.pairedRows' :
+      session.plan.grids.shared === 'paired-inversion' ? 'ruleDb.oppositeGrids' :
       session.plan.grids.shared ? 'ruleDb.exchangeableGrids' : 'ruleDb.separateGrids')}</span>}
     {session.plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {session.plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.twoRings')}</span>}

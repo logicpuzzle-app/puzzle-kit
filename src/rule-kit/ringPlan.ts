@@ -55,7 +55,7 @@ const extraInputs = new Map<string, ReadInput>([
   [circleTool, op => isCircleReading(op) ? { circles: op, symbolReading: op } : undefined],
   [arrowTool, op => op === 'directional-shading' ? { symbolReading: op } : undefined],
   [perimeterTool, op => {
-    if (isPerimeterReading(op) && op !== 'path-length') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
+    if (isPerimeterReading(op) && op !== 'path-length' && op !== 'paired-rows') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
   }],
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
 ]);
@@ -158,7 +158,7 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
-    if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition };
+    if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition, runCount: grids.countRows };
     return;
   }
   const stock = rules.find(r => r.type === 'placement' &&

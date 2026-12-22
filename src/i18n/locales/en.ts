@@ -176,6 +176,8 @@ export const en = {
   'ruleDb.placeFish': 'Select a cell to place a fish. Outside the grid, enter the number of cells on the path, including the fish.',
   'ruleDb.optionalLines': 'Lines are optional. Check progress also checks the lines you draw. The final check uses only the shaded cells.',
   'ruleDb.rim.path-length': 'Path length in cells',
+  'ruleDb.rim.paired-rows': 'Columns black in both grids',
+  'ruleDb.pairedRows': 'For each row, count the columns where the cell is black in both grids.',
   'ruleDb.rim.visible-runs': 'Visible runs',
   'ruleDb.rim.run-sums': 'Number of runs',
   'ruleDb.rim.first-hint': 'First hint',

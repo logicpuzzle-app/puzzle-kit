@@ -16,21 +16,21 @@ export async function playCellBoard(page: Page, example: string, side: number, t
   await button(page, 'Play example').click();
   await expect(page.locator('.rule-workspace-bar')).toContainText('#' + number);
   const key = (name: string) => button(page, name).click();
-  async function mark(slot: number, end?: number) {
+  const markOn = (rows: number, cols: number) => async (slot: number, end?: number) => {
     const box = (await page.locator('.topology-grid-lines,.square-grid-lines').first().boundingBox())!;
-    const center = (n: number): [number, number] => [box.x + (n % columns + 0.5) * box.width / columns,
-      box.y + (Math.floor(n / columns) + 0.5) * box.height / side];
+    const center = (n: number): [number, number] => [box.x + (n % cols + 0.5) * box.width / cols,
+      box.y + (Math.floor(n / cols) + 0.5) * box.height / rows];
     if (end === undefined) return touch ? page.touchscreen.tap(...center(slot)) : page.mouse.click(...center(slot));
     await page.mouse.move(...center(slot));
     await page.mouse.down();
     await page.mouse.move(...center(end), { steps: 10 });
     await page.mouse.up();
-  }
+  };
   async function verify(result: 'correct' | 'incorrect' | 'possible' | 'conflict') {
     await key(result === 'possible' || result === 'conflict' ? 'Check progress' : 'Submit answer');
     await expect(page.locator('.rule-board-tools [data-result]')).toHaveAttribute('data-result', result);
   }
   const lines = page.locator('.line-layer-answer path:not([stroke-opacity])');
   const paint = page.locator('.surface-layer-answer polygon,.surface-layer-answer rect');
-  return { mark, key, verify, lines, paint };
+  return { mark: markOn(side, columns), markOn, key, verify, lines, paint };
 }

@@ -133,6 +133,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
       type: 'placement', operator: plan.region ? 'region-pentominoes' : 'cover-pentominoes' };
   if (plan?.ring === 'listed-runs' && tool === 'tapa:panel')
     return { label: 'ruleDb.maskAndHints', type: 'placement', operator: 'subset-of-wall' };
+  if (plan?.grids?.countRows && tool === perimeterTool)
+    return { label: 'ruleDb.rim.paired-rows', type: 'placement', operator: plan.grids.countRows };
   if (plan?.grids?.shared && tool === 'ring-runs')
     return { label: plan.grids.shared === 'paired-inversion' ? 'ruleDb.sharedOpposites' : 'ruleDb.sharedRuns',
       type: 'readClue', operator: plan.grids.shared };
