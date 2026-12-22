@@ -35,6 +35,8 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
       select(useBoard, marks[0]);
   }, [useBoard, marks, active]);
 
+  if (tool === 'station') return <button type="button" className="btn-office" aria-pressed={!!active}
+    onClick={() => select(useBoard, symbols[0])}>{t('ruleDb.station')}</button>;
   if (tool === 'fish') return <>
     <button type="button" className="btn-office" aria-pressed={!!active} onClick={() => select(useBoard, symbols[0])}>
       {t('ruleDb.fish')}

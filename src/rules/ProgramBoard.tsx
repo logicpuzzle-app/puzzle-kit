@@ -1,3 +1,4 @@
+import { distanceCityCount } from '../constraints/helpers/stationDistances';
 import { BoundaryRunTools } from './BoundaryRunTools';
 import type { ja } from '../i18n/locales/ja';
 import type { en } from '../i18n/locales/en';
@@ -74,7 +75,13 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const spec = boardLists[field];
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
-  const saved = list?.join(', ') ?? '';
+  const saved = list?.join(field === 'stationDistances' ? '\n' : ', ') ?? '';
+  if (!editing && field === 'stationDistances')
+    return <div data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
+      <span>{t(spec.summary)}</span>
+      {list?.length ? list.map(line => <span className="min-w-0 break-words rounded border px-1" key={line}>{line}</span>) :
+        <span>{t('ruleDb.stationBlank')}</span>}
+    </div>;
   if (!editing && field === 'surrounding')
     return <span data-board-list={field} className="inline-flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
       {t(spec.summary)}<HintCounts entries={list ?? []} />
@@ -98,6 +105,10 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
   const area = useBoard(s => s.grid.rows * s.grid.cols);
   const preview = isIllustrated(field) && draft.trim()
     ? draft.normalize('NFKC').split(/[,、]/u).map(s => s.trim().toUpperCase()) : [];
+  const stations = useBoard(s => field === 'stationDistances' ?
+    Object.keys(s.puzzle.problem.symbols).length : 0);
+  const distances = field === 'stationDistances' ? readListInput(field, draft, area) : undefined;
+  const cities = distances && distanceCityCount(distances);
   const counts = field === 'surrounding' ? readListInput(field, draft, area) : undefined;
   const sites = useBoard(s => session.plan.ring === 'assigned-runs' ? Object.keys(s.puzzle.problem.surfaces).length : undefined);
   return <form data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1"
@@ -107,14 +118,21 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
       const entries = readListInput(field, draft, grid.rows * grid.cols);
       if (!entries || !setRuleList(entries)) return setInvalid(true);
       setInvalid(false);
-      setDraft(entries.join(', '));
+      setDraft(entries.join(field === 'stationDistances' ? '\n' : ', '));
     }}>
     <label className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1">{t(spec.input)}
-      <input className="input-office w-48 min-w-0 max-w-full" placeholder={field === 'surrounding' ? t('ruleDb.listedExample') : undefined}
+      {field === 'stationDistances'
+        ? <textarea rows={3} className="input-office w-60 min-w-0 max-w-full" placeholder={t('ruleDb.stationExample')}
+          value={draft} aria-invalid={invalid} onKeyDown={e => e.stopPropagation()}
+          onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
+        : <input className="input-office w-48 min-w-0 max-w-full" placeholder={field === 'surrounding' ? t('ruleDb.listedExample') : undefined}
         value={draft} aria-invalid={invalid}
         onKeyDown={e => e.stopPropagation()}
-        onChange={e => { setInvalid(false); setDraft(e.target.value); }} />
+        onChange={e => { setInvalid(false); setDraft(e.target.value); }} />}
     </label>
+    {cities !== undefined && stations < Math.max(2, cities) && <span role="status">
+      {t('ruleDb.stationBalance', { stations, cities, needed: Math.max(2, cities) })}
+    </span>}
     <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
     {counts && <HintCounts entries={counts} />}
     {counts && sites !== undefined && counts.length !== sites &&
@@ -398,7 +416,7 @@ export function ProgramTools({ session }: Props) {
   if (!available) return null;
   if (preview && session.plan.sheets)
     return <div className="rule-board-tools"><ClueSheets session={session} mode={session.plan.sheets} /></div>;
-  if (preview) return session.plan.list && (session.plan.list === 'surrounding' || isIllustrated(session.plan.list))
+  if (preview) return session.plan.list && (session.plan.list === 'surrounding' || session.plan.list === 'stationDistances' || isIllustrated(session.plan.list))
     ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
     : null;
   if (layer === 'problem') return <ClueTools session={session} />;
