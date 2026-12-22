@@ -3,6 +3,8 @@ import { readRuns } from './runValues.js';
 /** The sheets supply clues for one board. The star is attached to a corner
  * of a piece, so resizing the piece preserves the corner, not the old slot. */
 export const sheetModes = {
+  'translate-pieces': { extent: (n: number) => n, corner: false, sizes: Object.freeze([4, 6]),
+    resizeError: 'ruleDb.losesPiece', label: 'ruleDb.slidingPieces', hint: 'ruleDb.slidingHint' },
   'restore-photo': { extent: (n: number) => Math.floor(n / 2) + 1, corner: false, sizes: Object.freeze([4, 5, 6]),
     resizeError: 'ruleDb.losesPhoto', label: 'ruleDb.cornerPhotos', hint: 'ruleDb.photosHint' },
   'shift-hints': { extent: (n: number) => n, corner: false, sizes: Object.freeze([6, 8, 10]),
@@ -18,7 +20,7 @@ export function isSheetMode(value: unknown): value is SheetMode {
 }
 export type SheetClue = [row: number, col: number, digits: string];
 export type PieceCorner = 'nw' | 'ne' | 'sw' | 'se';
-export type ClueSheet = { clues: SheetClue[]; corner?: PieceCorner };
+export type ClueSheet = { clues: SheetClue[]; corner?: PieceCorner; mask?: boolean[][] };
 export function sheetLabels(mode: SheetMode): readonly string[] {
   return mode === 'shift-hints' ? ['A'] : ['A', 'B', 'C', 'D'];
 }
@@ -40,7 +42,38 @@ export function validSheetDigitGroup(digits: unknown, mode: SheetMode, n: number
     readRuns(digits, 'ring-runs', 8)?.sort().join('') === digits;
 }
 
-export function emptySheets(mode: SheetMode): ClueSheet[] {
+export function filledMask(rows: number, cols: number): boolean[][] {
+  return Array.from({ length: rows }, () => Array<boolean>(cols).fill(true));
+}
+
+function validMask(mask: unknown, side: number): mask is boolean[][] {
+  if (!Array.isArray(mask) || !mask.length || mask.length > side) return false;
+  const cols = mask[0]?.length;
+  let nonempty = false;
+  for (const row of mask) {
+    if (!Array.isArray(row) || !cols || cols > side || row.length !== cols) return false;
+    for (const inside of row) {
+      if (typeof inside !== 'boolean') return false;
+      if (inside) nonempty = true;
+    }
+  }
+  return nonempty;
+}
+
+// Edits to a piece use its own frame. Keep the top left of that frame
+// fixed and decline a crop which would discard a clue or the whole piece.
+export function resizedMask(sheet: ClueSheet, rows: number, cols: number, side: number): boolean[][] | undefined {
+  if (!sheet.mask || ![rows, cols].every(v => Number.isInteger(v) && v > 0 && v <= side) ||
+      sheet.clues.some(([y, x]) => y >= rows || x >= cols)) return;
+  const mask = Array.from({ length: rows }, (_, y) =>
+    Array.from({ length: cols }, (_, x) => sheet.mask?.[y]?.[x] ?? true));
+  return validMask(mask, side) ? mask : undefined;
+}
+
+export function emptySheets(mode: SheetMode, side: number = sheetModes[mode].sizes[0]): ClueSheet[] {
+  if (mode === 'translate-pieces') return sheetLabels(mode).map(() => ({
+    clues: [], mask: filledMask(side / 2, side / 2),
+  }));
   return sheetLabels(mode).map((_, i) => sheetModes[mode].corner && !i ? { clues: [], corner: 'nw' } : { clues: [] });
 }
 
@@ -51,7 +84,10 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
   for (const sheet of sheets) {
     if (!sheet || typeof sheet !== 'object' || Array.isArray(sheet) ||
         !Array.isArray(sheet.clues) || sheet.clues.length > n * n ||
-        Object.keys(sheet).some(k => k !== 'clues' && k !== 'corner')) return false;
+        Object.keys(sheet).some(k => k !== 'clues' && k !== 'corner' && k !== 'mask')) return false;
+    if (mode === 'translate-pieces') {
+      if (!validMask(sheet.mask, n)) return false;
+    } else if (Object.hasOwn(sheet, 'mask')) return false;
     if (Object.hasOwn(sheet, 'corner')) {
       if (!format.corner || !['nw', 'ne', 'sw', 'se'].includes(sheet.corner)) return false;
       stars++;
@@ -61,7 +97,7 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
       if (!Array.isArray(clue) || clue.length !== 3) return false;
       const [y, x, digits] = clue;
       if (![y, x].every(c => Number.isInteger(c) && c >= 0 && c < n) ||
-          occupied.has(y * n + x) || (sheet.corner && sheet.corner === cornerAt(n, y, x)) ||
+          (sheet.mask && !sheet.mask[y]?.[x]) || occupied.has(y * n + x) || (sheet.corner && sheet.corner === cornerAt(n, y, x)) ||
           !validSheetDigitGroup(digits, mode, n, y, x)) return false;
       occupied.add(y * n + x);
     }
@@ -70,5 +106,8 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
 }
 
 export function copySheets(sheets: ClueSheet[]): ClueSheet[] {
-  return sheets.map(sheet => ({ ...sheet, clues: sheet.clues.map(([y, x, digits]) => [y, x, digits]) }));
+  return sheets.map(sheet => ({
+    ...sheet, clues: sheet.clues.map(([y, x, digits]) => [y, x, digits]),
+    ...(sheet.mask && { mask: sheet.mask.map(row => [...row]) }),
+  }));
 }

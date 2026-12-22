@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ProgramSession } from '../rule-kit/session';
 import { cornerAt, copySheets, sheetLabels, sheetModes, validSheetDigitGroup, validSheets,
   type ClueSheet, type SheetMode } from '../constraints/helpers/clueSheets';
+import { PieceShape } from './PieceShape';
 import './ClueSheets.css';
 
 interface Props { session: ProgramSession; mode: SheetMode }
@@ -21,19 +22,23 @@ function Diagram({ sheet, title, n, selected, choose }: {
 }) {
   const { t } = useTranslation();
   const labels: string[] = [];
-  const cells = Array.from({ length: n * n }, (_, i) => {
-    const y = Math.floor(i / n), x = i % n;
+  const rows = sheet.mask?.length ?? n;
+  const cols = sheet.mask?.[0].length ?? n;
+  const cells = Array.from({ length: rows * cols }, (_, i) => {
+    const y = Math.floor(i / cols), x = i % cols;
+    const outside = sheet.mask?.[y][x] === false;
     const text = valueAt(sheet, n, y, x);
-    const label = t('ruleDb.diagramCell', { title, y: y + 1, x: x + 1, value: text || t('ruleDb.diagramBlank') });
-    if (text) labels.push(label);
-    const value = <b data-length={text.length}>{text}</b>;
+    const label = t('ruleDb.diagramCell', { title, y: y + 1, x: x + 1,
+      value: outside ? t('ruleDb.outsidePiece') : text || t('ruleDb.diagramBlank') });
+    if (text || outside) labels.push(label);
+    const value = <b data-outside={outside || undefined} data-length={text.length}>{text}</b>;
     return choose ? <button type="button" key={i} aria-label={label}
       aria-pressed={selected?.[0] === y && selected[1] === x} onClick={() => choose([y, x])}>{value}</button>
       : <i key={i}>{value}</i>;
   });
   return <span className="rule-diagram" role={choose ? 'group' : 'img'}
     aria-label={choose ? title : [title, ...labels].join(' · ')}
-    style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>{cells}</span>;
+    style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>{cells}</span>;
 }
 
 interface Diagrams { n: number; sheets: ClueSheet[]; labels: readonly string[] }
@@ -41,9 +46,11 @@ interface Diagrams { n: number; sheets: ClueSheet[]; labels: readonly string[] }
 function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const [site, choose] = useState<Site>([0, 0]);
-  const [y, x] = site;
+  const [picked, choose] = useState<Site>([0, 0]);
   const sheet = sheets[index];
+  const site: Site = sheet.mask && sheet.mask[picked[0]]?.[picked[1]] === undefined ? [0, 0] : picked;
+  const [y, x] = site;
+  const outside = sheet.mask?.[y][x] === false;
   const current = valueAt(sheet, n, y, x);
   const corner = cornerAt(n, y, x);
   const save = (next: ClueSheet[]) => session.store.getState().setRuleSheets(next);
@@ -55,7 +62,7 @@ function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
     save(next);
   };
   const put = (value: string) => {
-    if (current === '★') return false;
+    if (outside || current === '★') return false;
     const digits = Array.from(value.normalize('NFKC').trim()).sort().join('');
     if (digits && !validSheetDigitGroup(digits, mode, n, y, x)) return false;
     const next = copySheets(sheets);
@@ -69,12 +76,17 @@ function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
     <div>
       {labels.length > 1 && <div className="flex flex-wrap gap-1">
         {labels.map((title, i) => <button type="button" className="btn-office" key={title}
-          aria-pressed={index === i} onClick={() => setIndex(i)}>{title}{sheets[i].corner && ' ★'}</button>)}
+          aria-pressed={index === i} onClick={() => { setIndex(i); if (sheet.mask) choose([0, 0]); }}>{title}{sheets[i].corner && ' ★'}</button>)}
       </div>}
-      <DigitField key={[index, y, x, current].join('-')}
+      {!outside && <DigitField key={[index, y, x, current].join('-')}
         label={t('ruleDb.diagramEntry', { title: labels[index], y: y + 1, x: x + 1 })}
         problem={t(mode === 'shift-hints' ? 'ruleDb.moveDigitsError' : 'ruleDb.diagramInvalid')}
-        value={current} put={put} />
+        value={current} put={put} />}
+      {sheet.mask && <PieceShape sheet={sheet} side={n} y={y} x={x} apply={mask => {
+        const next = copySheets(sheets);
+        next[index].mask = mask;
+        save(next);
+      }} />}
       {sheetModes[mode].corner && <button type="button" className="btn-office"
         disabled={!corner || !!current} onClick={moveStar}>{t('ruleDb.diagramStar')}</button>}
     </div>
@@ -147,6 +159,10 @@ export function ClueSheets({ session, mode }: Props) {
   return <section className="rule-sheets" data-sheets={mode} aria-label={t(format.label)}>
     {editing ? <>
       <SheetEditor session={session} mode={mode} labels={labels} sheets={sheets} n={n} key={n} />
+      {sheets[0].mask && <p className="rule-piece-count">{t('ruleDb.pieceCells', {
+        used: sheets.reduce((sum, s) => sum + (s.mask?.flat().filter(Boolean).length ?? 0), 0),
+        total: side * side,
+      })}</p>}
       <p>{t(format.hint)}</p>
     </> : <SheetStrip labels={labels} sheets={sheets} n={n} key={n} />}
   </section>;

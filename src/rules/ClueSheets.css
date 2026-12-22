@@ -195,3 +195,50 @@
     max-height: 3.5rem;
   }
 }
+
+.rule-sheets[data-sheets="translate-pieces"] .rule-diagram > :is(i, button[aria-pressed="false"]):has(b[data-outside]) {
+  background: repeating-linear-gradient(135deg, #cbd5e1, #cbd5e1 3px, #b7c3d3 3px, #b7c3d3 4px);
+}
+
+.rule-piece-size {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.rule-piece-size label { display: grid; gap: 0.125rem; }
+.rule-piece-size select { min-width: 3.25rem; padding: 0 0.25rem; }
+.rule-piece-count { font-variant-numeric: tabular-nums; font-weight: 600; }
+.rule-sheets[data-sheets="translate-pieces"] .rule-sheet-editor > div { max-width: 12rem; }
+
+@media (min-height: 761px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-sheets="translate-pieces"]) {
+    max-height: 31dvh;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
+
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has([data-sheets="translate-pieces"]) > .manual-review[open] {
+    max-height: 3.5rem;
+  }
+}
+
+.rule-sheets[data-sheets="translate-pieces"]:has(.rule-sheet-editor) {
+  width: min(100%, 34rem);
+  container: piece-editor / inline-size;
+}
+
+@container piece-editor (min-width: 17rem) {
+  .rule-sheet-editor {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 11rem);
+  }
+  .rule-sheet-editor .rule-diagram {
+    --sheet-cell: clamp(1.25rem, calc((100cqi - 9.5rem) / 6), 1.65rem);
+  }
+  .rule-sheet-editor > div { max-width: 100%; }
+  .rule-sheet-editor > div > div { max-width: 100%; }
+  .rule-sheet-editor :is(label, small) { overflow-wrap: anywhere; }
+}
