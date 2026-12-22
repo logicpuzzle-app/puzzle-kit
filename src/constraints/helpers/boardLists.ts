@@ -1,9 +1,18 @@
+import { readRuns } from './runValues.js';
 import { isShipLength } from './illustratedLists.js';
 import { isPentomino } from './pentominoes.js';
 
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
 export const boardLists = {
+  surrounding: {
+    sizes: Object.freeze([4, 6]),
+    initial: ['1'],
+    input: 'ruleDb.listedHints', summary: 'ruleDb.hintFrequency',
+    error: 'ruleDb.listedFormat', hint: 'ruleDb.shadeMaskHint',
+    parse: (s: string) => s.split('').sort().join(''),
+    accepts: (s: string) => /^[0-8]{1,4}$/u.test(s) && readRuns(s, 'ring-runs', 8)?.sort().join('') === s,
+  },
   fleet: {
     sizes: Object.freeze([6, 8, 10]),
     initial: ['4', '3', '2', '1'],
@@ -43,7 +52,8 @@ export type BoardList = keyof typeof boardLists;
 export function listIssue(key: BoardList, entries: unknown, area: number) {
   if (!Array.isArray(entries) || !entries.length || !Number.isInteger(area) || area < 1)
     return { message: 'grid.invalidList' } as const;
-  const max = key === 'pentominoes' ? Math.floor(area / 5) : area;
+  // Each listed occurrence needs a different white cell. One cell must stay black.
+  const max = key === 'pentominoes' ? Math.floor(area / 5) : key === 'surrounding' ? area - 1 : area;
   if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
   let occupied = 0;
   for (const [index, entry] of entries.entries()) {

@@ -1,6 +1,6 @@
 import { cellAlphabet } from './valueReadings.js';
 import { lineMarker, wallDigitMax } from '../constraints/helpers/wallColors';
-import { fixesWhiteCell } from '../constraints/helpers/cellBackground.js';
+import { lockedByBackground } from '../constraints/helpers/cellBackground.js';
 import type { PuzzleStore } from '../store/slices/types';
 import { lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
@@ -36,7 +36,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const blank = op === 'check' ? null : 0;
   const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder) : {};
   if (!cells) return { ...request, op, state: lines };
-  const whiteSites = fixesWhiteCell(plan.background) ? request.puzzle.background : undefined;
+  const whiteSites = request.puzzle.background?.map(marked => lockedByBackground(plan.background, marked));
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
     whiteSites, alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
