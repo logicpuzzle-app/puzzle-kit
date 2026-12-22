@@ -180,3 +180,18 @@
   .rule-sheet-editor :is(label, small) { overflow-wrap: anywhere; }
   .rule-sheet-editor > div > div { max-width: 100%; }
 }
+
+.rule-sheets[data-sheets="restore-photo"] .rule-diagram > :is(i, button[aria-pressed="false"]):has(b:not(:empty)) {
+  background-color: #cbd5e1;
+}
+
+@media (max-width: 459px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools .rule-sheets[data-sheets="restore-photo"] .rule-sheet-editor > div {
+    max-width: 10rem;
+  }
+}
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has([data-sheets="restore-photo"]) > .manual-review[open] {
+    max-height: 3.5rem;
+  }
+}

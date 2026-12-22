@@ -139,8 +139,10 @@ export function ClueSheets({ session, mode }: Props) {
   const sheets = useBoard(s => s.puzzle.problem.ruleParameters?.sheets);
   const side = useBoard(s => s.grid.rows);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
-  const format = sheetModes[mode], n = side / format.divisor;
-  const labels = sheets?.length === 1 ? [t(format.label)] : sheetLabels(mode);
+  const format = sheetModes[mode], n = format.extent(side);
+  const labels = mode === 'restore-photo'
+    ? sheetLabels(mode).map((_, i) => t('ruleDb.photoNumber', { number: i + 1 }))
+    : sheets?.length === 1 ? [t(format.label)] : sheetLabels(mode);
   if (!validSheets(mode, sheets, side)) return <small role="alert">{t('ruleDb.diagramInvalid')}</small>;
   return <section className="rule-sheets" data-sheets={mode} aria-label={t(format.label)}>
     {editing ? <>

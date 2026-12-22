@@ -3,12 +3,14 @@ import { readRuns } from './runValues.js';
 /** The sheets supply clues for one board. The star is attached to a corner
  * of a piece, so resizing the piece preserves the corner, not the old slot. */
 export const sheetModes = {
-  'shift-hints': { divisor: 1, corner: false, sizes: Object.freeze([6, 8, 10]),
-    label: 'ruleDb.beforeMoving', hint: 'ruleDb.moveDigitsHint' },
-  'overlay-three': { divisor: 1, corner: false, sizes: Object.freeze([4, 6]),
-    label: 'ruleDb.overlays', hint: 'ruleDb.overlayHint' },
-  'assemble-pieces': { divisor: 2, corner: true, sizes: Object.freeze([4, 6]),
-    label: 'ruleDb.rotatingPieces', hint: 'ruleDb.rotatingHint' },
+  'restore-photo': { extent: (n: number) => Math.floor(n / 2) + 1, corner: false, sizes: Object.freeze([4, 5, 6]),
+    resizeError: 'ruleDb.losesPhoto', label: 'ruleDb.cornerPhotos', hint: 'ruleDb.photosHint' },
+  'shift-hints': { extent: (n: number) => n, corner: false, sizes: Object.freeze([6, 8, 10]),
+    resizeError: 'ruleDb.losesDistance', label: 'ruleDb.beforeMoving', hint: 'ruleDb.moveDigitsHint' },
+  'overlay-three': { extent: (n: number) => n, corner: false, sizes: Object.freeze([4, 6]),
+    resizeError: 'ruleDb.losesSheet', label: 'ruleDb.overlays', hint: 'ruleDb.overlayHint' },
+  'assemble-pieces': { extent: (n: number) => n / 2, corner: true, sizes: Object.freeze([4, 6]),
+    resizeError: 'ruleDb.losesSheet', label: 'ruleDb.rotatingPieces', hint: 'ruleDb.rotatingHint' },
 } as const;
 export type SheetMode = keyof typeof sheetModes;
 export function isSheetMode(value: unknown): value is SheetMode {
@@ -43,7 +45,7 @@ export function emptySheets(mode: SheetMode): ClueSheet[] {
 }
 
 export function validSheets(mode: SheetMode, sheets: unknown, side: number): sheets is ClueSheet[] {
-  const format = sheetModes[mode], n = side / format.divisor;
+  const format = sheetModes[mode], n = format.extent(side);
   if (!format.sizes.includes(side) || !Array.isArray(sheets) || sheets.length !== sheetLabels(mode).length) return false;
   let stars = 0;
   for (const sheet of sheets) {
