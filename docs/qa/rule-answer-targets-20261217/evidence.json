@@ -1,0 +1,122 @@
+{
+  "issue": 447,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "5e5095a4389a3f6a1e458bd7f010a5c1585e7ace",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "e85415e9b0600a1d7072c020990088b71d9064b56ba01733a422c6df2494447d"
+  },
+  "after": {
+    "commit": "028529fa5dd053481963788c4e6aed25e6cadbc3",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "a455f6ec33d57b83f2c16526b76a9c656ec7c99c7170f6675e85ebbf64bef9af"
+  },
+  "capture": [
+    {
+      "lang": "ja",
+      "width": 1220,
+      "height": 920,
+      "equal": 4,
+      "matchingSha256": {
+        "fill": "a455f6ec33d57b83f2c16526b76a9c656ec7c99c7170f6675e85ebbf64bef9af",
+        "dot": "6cedc17664018201e5381c7785ae08ed5264a5562a6ac78676e9f5fd6e87d8a9",
+        "symbol": "85ca4ff648ca89077cb2aabf9815b4ebe1d262712534db50a6a28fc1228c9c1e",
+        "untyped": "8dcf5db544c100914b87094c48b302a4b7cf71a8c646a22156912754bdf9e59a"
+      },
+      "before": {
+        "fill": "e85415e9b0600a1d7072c020990088b71d9064b56ba01733a422c6df2494447d",
+        "dot": "f500193921e74bac03c65ea8ef4ad73958856da3d2231b5160167ed153339b3d",
+        "symbol": "e4a82315e03b55f778f3b0f6dcba4ba6a72e37825448deb27505e337bc0cbd93",
+        "untyped": "9f0f403f6f555eb9c569a1b47b73cf6f09de531e055bc6e5292a0c28553ea688"
+      }
+    },
+    {
+      "lang": "ja",
+      "width": 390,
+      "height": 855,
+      "equal": 4,
+      "matchingSha256": {
+        "fill": "b059b9af0ca0741f30245e64b0841e7fbb17eff5f66193e1aedeaca1c7609e03",
+        "dot": "793ae4fadf8a6f512fa1fc0a2c5402be0378725dbe4c4face05d9d0deebf5c40",
+        "symbol": "60763bcffebbb99fcd35b346ee0b92e6b1de7ca1022738b8ed90cd8b90108f19",
+        "untyped": "b2a7c7fa5e873a9b5478d67a8346c8c8e94f79ab8c22f9a0f45a6813dd641510"
+      },
+      "before": {
+        "fill": "08362ca58c04ac0262bd48636df7842829f8f63e7ac0350f822448a445239044",
+        "dot": "81e747ce393a864a1791871a1d6951406775d1eb7498106f216cc649726083bb",
+        "symbol": "aeaf372b5e753216b9ba201322d351a058997f268c26661bb0ee325dab2f3005",
+        "untyped": "1ffffc2a8c824002916dec6342f6bb659ff1ed4aba352113a3631714883897c8"
+      }
+    },
+    {
+      "lang": "en",
+      "width": 1220,
+      "height": 920,
+      "equal": 4,
+      "matchingSha256": {
+        "fill": "a768fdfb8b6cd846a3d3e1c0496bbfc1ada06b0daaaeeb3bdea5db90c4c21886",
+        "dot": "f4dd38af95f5197ba6ee0f4babee47e43ac6ab594a05d87c5593948ad2bc0393",
+        "symbol": "db8e19c40c504feb5921abc8ebc4e552cf3e3cce38c59505f3018e1f262129b5",
+        "untyped": "8a454faf2da9578845ab8a276644e473f046591702f7a1f19c604fd553134eb2"
+      },
+      "before": {
+        "fill": "34486f61c07129ef1161ebbfcf361db088a6ef08b66e106ecb9fceb50d7fa923",
+        "dot": "09a63ede7e1062adb875ced06c4dd51e159d2bb3b2636a3aa15f7d6c17c86df4",
+        "symbol": "d4c3fdc4ef12815854edd7cdd7048408105f5386ee0d054f613bb694799ecf92",
+        "untyped": "a2af7efe88258182ff70fddd232c52b8336589cc96e8c1cbdcbc8710707700d5"
+      }
+    },
+    {
+      "lang": "en",
+      "width": 390,
+      "height": 855,
+      "equal": 4,
+      "matchingSha256": {
+        "fill": "6278011a3a034f0911b2763a3de99ef29f073e541dda829053db10ed224bdb02",
+        "dot": "82899425ed48b896b48044f4d5330f7fb19827a6399d33640ebf2f92676f0740",
+        "symbol": "0ef2019a60ddc2adeab0f54a9225ac4e9a5e50d026cbb46740d662d1f6d1b120",
+        "untyped": "2aed67b5097e32b3987cd9155cc199caf7a332bfd03047e4493044a315facff2"
+      },
+      "before": {
+        "fill": "bb74a6a38987797cdb205403b1770108fb732e651ef202aeace7d77eb4793a17",
+        "dot": "b14c5dccb149ea39f6d8b6464685750714acf347dfd1e5252d3df72d691974ae",
+        "symbol": "a85b1efa912e69f1748340d34de35e6c4846c986b523c7bc2306805c6eb063c2",
+        "untyped": "d5f18090036c24bbb725ee602aef0889aba64a5693a5577f91da6e656373e3b1"
+      }
+    }
+  ],
+  "answerTargets": {
+    "cases": 16,
+    "rejected": 16,
+    "keptHistory": 16,
+    "beforeErrors": 16,
+    "afterErrors": 0
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の例題２で点を指定",
+      "sha256": "81e747ce393a864a1791871a1d6951406775d1eb7498106f216cc649726083bb",
+      "commit": "5e5095a4389a3f6a1e458bd7f010a5c1585e7ace",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の例題２で点を指定",
+      "sha256": "793ae4fadf8a6f512fa1fc0a2c5402be0378725dbe4c4face05d9d0deebf5c40",
+      "commit": "028529fa5dd053481963788c4e6aed25e6cadbc3",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

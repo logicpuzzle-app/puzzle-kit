@@ -132,6 +132,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const state = get();
     return lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' })?.cells.has(id);
   };
+  const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
@@ -264,6 +265,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    // A stale target can otherwise leave an invisible mark that prevents checking.
+    if (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get())) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
@@ -806,7 +809,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Symbol operations
   addSymbol: (element) => {
     if (!canEditLayer(element.layer)) return '';
-    const pointType = element.pointType ?? resolveBoardPoint(element.cellId, undefined, get())?.type;
+    const target = resolveBoardPoint(element.cellId, element.pointType, get());
+    if (ruleWorkspace() && !target) return '';
+    const pointType = element.pointType ?? target?.type;
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
     const clue = reading && element.layer === 'problem' ? placedCellHint(element, reading) : undefined;
