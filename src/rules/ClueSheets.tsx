@@ -13,8 +13,8 @@ import './ClueSheets.css';
 interface Props { session: ProgramSession; mode: SheetMode }
 type Site = [number, number];
 
-function tileInk(sheet: ClueSheet, y: number, x: number) {
-  return sheet.black?.some(([r, c]) => r === y && c === x) ?? false;
+function marked(positions: Site[] | undefined, y: number, x: number) {
+  return positions?.some(([r, c]) => r === y && c === x) ?? false;
 }
 
 function valueAt(sheet: ClueSheet, n: number, y: number, x: number) {
@@ -34,12 +34,12 @@ function Diagram({ sheet, title, n, selected, choose }: {
   const cells = Array.from({ length: rows * cols }, (_, i) => {
     const y = Math.floor(i / cols), x = i % cols;
     const outside = sheet.mask?.[y][x] === false;
-    const shaded = tileInk(sheet, y, x);
+    const shaded = marked(sheet.black, y, x), hole = marked(sheet.holes, y, x);
     const text = valueAt(sheet, n, y, x);
     const label = t('ruleDb.diagramCell', { title, y: y + 1, x: x + 1,
-      value: shaded ? t('ruleDb.tileBlack') : outside ? t('ruleDb.outsidePiece') : text || t('ruleDb.diagramBlank') });
-    if (text || outside || shaded) labels.push(label);
-    const value = <b data-ink={shaded || undefined} data-outside={outside || undefined} data-length={text.length}>{text}</b>;
+      value: hole ? t('ruleDb.sheetHole') : shaded ? t('ruleDb.tileBlack') : outside ? t('ruleDb.outsidePiece') : text || t('ruleDb.diagramBlank') });
+    if (text || outside || shaded || hole) labels.push(label);
+    const value = <b data-hole={hole || undefined} data-ink={shaded || undefined} data-outside={outside || undefined} data-length={text.length}>{text}</b>;
     return choose ? <button type="button" key={i} aria-label={label}
       aria-pressed={selected?.[0] === y && selected[1] === x} onClick={() => choose([y, x])}>{value}</button>
       : <i key={i}>{value}</i>;
@@ -59,16 +59,17 @@ function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
   const site: Site = sheet.mask && sheet.mask[picked[0]]?.[picked[1]] === undefined ? [0, 0] : picked;
   const [y, x] = site;
   const outside = sheet.mask?.[y][x] === false;
-  const shaded = tileInk(sheet, y, x);
+  const shaded = marked(sheet.black, y, x), hole = marked(sheet.holes, y, x);
   const current = valueAt(sheet, n, y, x);
   const corner = cornerAt(n, y, x);
   const save = (next: ClueSheet[]) => session.store.getState().setRuleSheets(next);
-  const toggleInk = () => {
-    if (!sheet.black || current) return;
+  const toggle = (layer: 'holes' | 'black') => {
+    const marks = sheet[layer];
+    if (!marks || current) return;
     const next = copySheets(sheets);
-    const cells = sheet.black.filter(([r, c]) => r !== y || c !== x);
-    if (!shaded) cells.push([y, x]);
-    next[index].black = cells.sort(([r, c], [a, b]) => r - a || c - b);
+    const cells = marks.filter(([r, c]) => r !== y || c !== x);
+    if (cells.length === marks.length) cells.push([y, x]);
+    next[index][layer] = cells.sort(([r, c], [a, b]) => r - a || c - b);
     save(next);
   };
   const moveStar = () => {
@@ -79,7 +80,7 @@ function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
     save(next);
   };
   const put = (value: string) => {
-    if (outside || shaded || current === '★') return false;
+    if (outside || shaded || hole || current === '★') return false;
     const digits = Array.from(value.normalize('NFKC').trim()).sort().join('');
     if (digits && !validSheetDigitGroup(digits, mode, n, y, x)) return false;
     const next = copySheets(sheets);
@@ -93,14 +94,32 @@ function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
     <div>
       {sheet.black ? <div className="rule-tile-actions">
         <TilePicker labels={labels} index={index} choose={setIndex} />
-        <button type="button" className="btn-office" disabled={!!current} onClick={toggleInk}>
+        <button type="button" className="btn-office" disabled={!!current} onClick={() => toggle('black')}>
           {t(shaded ? 'ruleDb.tileUnink' : 'ruleDb.tileInk')}
         </button>
       </div> : labels.length > 1 && <div className="flex flex-wrap gap-1">
         {labels.map((title, i) => <button type="button" className="btn-office" key={title}
           aria-pressed={index === i} onClick={() => { setIndex(i); if (sheet.mask) choose([0, 0]); }}>{title}{sheets[i].corner && ' ★'}</button>)}
       </div>}
-      {!outside && !shaded && <DigitField key={[index, y, x, current].join('-')}
+      {sheet.holes && <div className="rule-sheet-order">
+        <select className="rule-tile-picker" aria-label={t('ruleDb.sheetRank')} value={sheet.rank ?? ''}
+          onChange={event => {
+            const next = copySheets(sheets), rank = event.currentTarget.value;
+            if (rank) next[index].rank = Number(rank);
+            else delete next[index].rank;
+            save(next);
+          }}>
+          <option value="">{t('ruleDb.noSheetRank')}</option>
+          {sheets.map((_, i) => <option key={i} value={i + 1}
+            disabled={sheets.some((s, j) => j !== index && s.rank === i + 1)}>
+            {t('ruleDb.rankCaption', { rank: i + 1 })}
+          </option>)}
+        </select>
+        <button type="button" className="btn-office" disabled={!!current} onClick={() => toggle('holes')}>
+          {t(hole ? 'ruleDb.mendSheet' : 'ruleDb.punchSheet')}
+        </button>
+      </div>}
+      {!outside && !shaded && !hole && <DigitField key={[index, y, x, current].join('-')}
         label={t('ruleDb.diagramEntry', { title: labels[index], y: y + 1, x: x + 1 })}
         problem={t(mode === 'shift-hints' ? 'ruleDb.moveDigitsError' : 'ruleDb.diagramInvalid')}
         value={current} put={put} />}
@@ -142,13 +161,17 @@ function DigitField({ label, problem, value, put }: { label: string; problem: st
 
 function SheetStrip({ sheets, n, labels }: Diagrams) {
   const { t } = useTranslation();
+  const description = (index: number) => {
+    const rank = sheets[index].rank;
+    return rank ? t('ruleDb.rankHint', { sheet: labels[index], rank }) : labels[index];
+  };
   const overlay = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState<number>();
   return <div className="rule-sheet-row" data-cols={n} data-count={sheets.length}>
     {sheets.map((sheet, i) => <button type="button" key={i} className="rule-sheet-thumb"
-      aria-label={t('ruleDb.diagramZoom', { title: labels[i] })} aria-haspopup="dialog"
+      aria-label={t('ruleDb.diagramZoom', { title: description(i) })} aria-haspopup="dialog"
       onClick={() => { setActive(i); overlay.current?.showModal(); }}>
-      <strong>{labels[i]} <ZoomIn size={12} aria-hidden="true" /></strong>
+      <strong>{labels[i]}{sheet.rank && <span className="rule-sheet-rank">↓{sheet.rank}</span>} <ZoomIn size={12} aria-hidden="true" /></strong>
       <Diagram sheet={sheet} n={n} title={labels[i]} />
     </button>)}
     <dialog ref={overlay} onClose={() => setActive(undefined)}
@@ -163,6 +186,7 @@ function SheetStrip({ sheets, n, labels }: Diagrams) {
             {t('ruleDb.closeDiagram')}
           </button>
         </div>
+        {sheets[active].rank && <p>{description(active)}</p>}
         <Diagram sheet={sheets[active]} n={n} title={labels[active]} />
       </>}
     </dialog>
@@ -204,6 +228,10 @@ export function ClueSheets({ session, mode }: Props) {
       })}</p>}
       {mode === 'distribute-hints' && <DestinationNotice session={session} />}
       <p>{t(format.hint)}</p>
-    </> : <SheetStrip labels={labels} sheets={sheets} n={n} key={side} />}
+    </> : <>
+      <SheetStrip labels={labels} sheets={sheets} n={n} key={side} />
+      {sheets.some(sheet => sheet.rank) && <p className="rule-rank-summary">{sheets.flatMap(({ rank }, i) =>
+        rank ? [t('ruleDb.rankHint', { sheet: labels[i], rank })] : []).join(' · ')}</p>}
+    </>}
   </section>;
 }

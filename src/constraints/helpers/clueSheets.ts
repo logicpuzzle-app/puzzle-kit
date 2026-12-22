@@ -3,6 +3,8 @@ import { readRuns } from './runValues.js';
 /** The sheets supply clues for one board. The star is attached to a corner
  * of a piece, so resizing the piece preserves the corner, not the old slot. */
 export const sheetModes = {
+  'overlay-perforations': { extent: (n: number) => n / 2, corner: false, sizes: Object.freeze([8, 10]),
+    resizeError: 'ruleDb.losesHoles', label: 'ruleDb.sheetStack', hint: 'ruleDb.stackHint' },
   'distribute-hints': { extent: (n: number) => n / 2, corner: false, sizes: Object.freeze([6, 8]),
     resizeError: 'ruleDb.losesSource', label: 'ruleDb.distributedClues', hint: 'ruleDb.distributionHint' },
   'assemble-tiles': { extent: () => 2, corner: false, sizes: Object.freeze([4, 6, 8]),
@@ -24,7 +26,7 @@ export function isSheetMode(value: unknown): value is SheetMode {
 }
 export type SheetClue = [row: number, col: number, digits: string];
 export type PieceCorner = 'nw' | 'ne' | 'sw' | 'se';
-export type ClueSheet = { clues: SheetClue[]; corner?: PieceCorner; mask?: boolean[][]; black?: [row: number, col: number][] };
+export type ClueSheet = { clues: SheetClue[]; corner?: PieceCorner; mask?: boolean[][]; black?: [row: number, col: number][]; holes?: [row: number, col: number][]; rank?: number };
 export function sheetLabels(mode: SheetMode, side: number): readonly string[] {
   if (mode === 'assemble-tiles') {
     if (!sheetModes[mode].sizes.includes(side)) return [];
@@ -79,6 +81,7 @@ export function resizedMask(sheet: ClueSheet, rows: number, cols: number, side: 
 }
 
 export function emptySheets(mode: SheetMode, side: number = sheetModes[mode].sizes[0]): ClueSheet[] {
+  if (mode === 'overlay-perforations') return sheetLabels(mode, side).map(() => ({ clues: [], holes: [] }));
   if (mode === 'assemble-tiles') return sheetLabels(mode, side).map(() => ({ clues: [], black: [] }));
   if (mode === 'translate-pieces') return sheetLabels(mode, side).map(() => ({
     clues: [], mask: filledMask(side / 2, side / 2),
@@ -90,10 +93,11 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
   const format = sheetModes[mode], n = format.extent(side);
   if (!format.sizes.includes(side) || !Array.isArray(sheets) || sheets.length !== sheetLabels(mode, side).length) return false;
   let stars = 0;
+  const ranks = new Set<number>();
   for (const sheet of sheets) {
     if (!sheet || typeof sheet !== 'object' || Array.isArray(sheet) ||
         !Array.isArray(sheet.clues) || sheet.clues.length > n * n ||
-        Object.keys(sheet).some(k => k !== 'clues' && k !== 'corner' && k !== 'mask' && k !== 'black')) return false;
+        Object.keys(sheet).some(k => k !== 'clues' && k !== 'corner' && k !== 'mask' && k !== 'black' && k !== 'holes' && k !== 'rank')) return false;
     if (mode === 'translate-pieces') {
       if (!validMask(sheet.mask, n)) return false;
     } else if (Object.hasOwn(sheet, 'mask')) return false;
@@ -102,15 +106,22 @@ export function validSheets(mode: SheetMode, sheets: unknown, side: number): she
       stars++;
     }
     const occupied = new Set<number>();
-    if (mode === 'assemble-tiles') {
-      if (!Array.isArray(sheet.black) || sheet.black.length > n * n) return false;
-      for (const pos of sheet.black) {
+    const perforated = mode === 'overlay-perforations';
+    if (Object.hasOwn(sheet, 'rank')) {
+      if (!perforated || !Number.isInteger(sheet.rank) || sheet.rank < 1 || sheet.rank > sheets.length || ranks.has(sheet.rank)) return false;
+      ranks.add(sheet.rank);
+    }
+    if (Object.hasOwn(sheet, 'holes') !== perforated || Object.hasOwn(sheet, 'black') !== (mode === 'assemble-tiles')) return false;
+    if (perforated || mode === 'assemble-tiles') {
+      const marks = perforated ? sheet.holes : sheet.black;
+      if (!Array.isArray(marks) || marks.length > n * n) return false;
+      for (const pos of marks) {
         if (!Array.isArray(pos) || pos.length !== 2) return false;
         const [y, x] = pos;
         if (![y, x].every(v => Number.isInteger(v) && v >= 0 && v < n) || occupied.has(y * n + x)) return false;
         occupied.add(y * n + x);
       }
-    } else if (Object.hasOwn(sheet, 'black')) return false;
+    }
     for (const clue of sheet.clues) {
       if (!Array.isArray(clue) || clue.length !== 3) return false;
       const [y, x, digits] = clue;
@@ -136,6 +147,7 @@ export function resizedSheets(mode: SheetMode, sheets: unknown, from: number, to
 export function copySheets(sheets: ClueSheet[]): ClueSheet[] {
   return sheets.map(sheet => ({
     ...sheet, clues: sheet.clues.map(([y, x, digits]) => [y, x, digits]),
+    ...(sheet.holes && { holes: sheet.holes.map(([y, x]): [number, number] => [y, x]) }),
     ...(sheet.black && { black: sheet.black.map(([y, x]): [number, number] => [y, x]) }),
     ...(sheet.mask && { mask: sheet.mask.map(row => [...row]) }),
   }));

@@ -36,12 +36,37 @@ function exclusions(mask: boolean[][]) {
   return mask.flatMap((row, y) => row.flatMap((inside, x) => inside ? [] : [[y, x]]));
 }
 
+function positionHint(title: string, rank: number) {
+  return '上から' + rank + '枚目は' + title + '。';
+}
+
+function orderedDiagrams(items: unknown[], titles: readonly string[]) {
+  const panels = [], ranks = new Map<string, number>();
+  const hints = new Map<string, [string, number]>();
+  for (const title of titles) for (let rank = 1; rank <= titles.length; rank++)
+    hints.set(positionHint(title, rank), [title, rank]);
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || !('k' in item) || item.k !== 'label') {
+      panels.push(item);
+      continue;
+    }
+    const { c, v, t } = item as Record<string, unknown>;
+    const match = typeof t === 'string' && hints.get(t);
+    if (!match || ranks.has(match[0]) || !Array.isArray(c) || c.length || v !== 0 || Object.keys(item).length !== 4)
+      throw Error('Invalid sheet position');
+    ranks.set(...match);
+  }
+  return { panels, ranks };
+}
+
 export function readSheets(mode: SheetMode, side: number, items: unknown[]): ClueSheet[] {
   const n = sheetModes[mode].extent(side);
   const piece = mode === 'translate-pieces', tile = mode === 'assemble-tiles';
   const titles = captions(mode, side), plain = mode === 'shift-hints', photo = mode === 'restore-photo';
-  if (items.length !== titles.length) throw Error('Unexpected diagram count');
-  const sheets = Array.from(items, (item, index): ClueSheet => {
+  const stacked = mode === 'overlay-perforations';
+  const { panels, ranks } = stacked ? orderedDiagrams(items, titles) : { panels: items, ranks: undefined };
+  if (panels.length !== titles.length) throw Error('Unexpected diagram count');
+  const sheets = Array.from(panels, (item, index): ClueSheet => {
     if (!item || typeof item !== 'object' || Object.keys(item).length !== 4) throw Error('Invalid diagram');
     const { k, c, v, t } = item as Record<string, unknown>;
     if (k !== 'panel' || v !== 0 || !Array.isArray(c) || c.length || typeof t !== 'string')
@@ -68,6 +93,11 @@ export function readSheets(mode: SheetMode, side: number, items: unknown[]): Clu
     }
     if (!Array.isArray(panel.marks) || panel.marks.length > 1 || !Array.isArray(panel.black) || panel.black.length)
       throw Error('Unexpected diagram decoration');
+    if (stacked) {
+      if (panel.marks.length) throw Error('Unexpected sheet mark');
+      const rank = ranks?.get(titles[index]);
+      return { clues, holes: panel.grey, ...(rank !== undefined && { rank }) };
+    }
     if (piece) {
       if (panel.marks.length) throw Error('Unexpected piece mark');
       return { clues, mask: pieceMask(panel.h, panel.w, panel.grey, n) };
@@ -88,13 +118,16 @@ export function writeSheets(mode: SheetMode, side: number, sheets?: ClueSheet[])
   if (!validSheets(mode, sheets, side)) throw Error('Missing diagrams');
   const n = sheetModes[mode].extent(side);
   const titles = captions(mode, side);
-  return sheets.map(({ clues, corner, mask, black }, index) => {
+  const hints = sheets.flatMap(({ rank }, index) => rank === undefined ? [] :
+    [{ k: 'label', c: [], v: 0, t: positionHint(titles[index], rank) }]);
+  const panels = sheets.map(({ clues, corner, mask, black, holes }, index) => {
     const marks = corner ? [[corner.startsWith('n') ? 0 : n - 1, corner.endsWith('w') ? 0 : n - 1, '★']] : [];
     const t = JSON.stringify({ title: titles[index], h: mask?.length ?? n, w: mask?.[0].length ?? n,
       ...(black && { black }),
       clues: clues.map(([y, x, digits]) => [y, x, Array.from(digits, Number)]),
       ...(mode === 'restore-photo' ? { grey: clues.map(([y, x]) => [y, x]) }
-        : mode !== 'shift-hints' && !black && { grey: mask ? exclusions(mask) : [], black: [], marks }) });
+        : mode !== 'shift-hints' && !black && { grey: mask ? exclusions(mask) : holes ?? [], black: [], marks }) });
     return { k: 'panel', c: [], v: 0, t };
   });
+  return [...hints, ...panels];
 }

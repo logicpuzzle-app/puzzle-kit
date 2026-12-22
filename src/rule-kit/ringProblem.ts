@@ -123,7 +123,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (board.sheets) {
     if (clues.length) throw Error('Clues must be in the diagrams');
     const cells = Array(h * w).fill(null);
-    if (board.grids?.sheets) {
+    if (board.grids?.sheets === 'distribute-hints') {
       const sheets = readSheets(board.sheets, h, items.filter(it => it?.k === 'panel'));
       const background = readBackground(items.filter(it => it?.k !== 'panel'), h * w);
       if (!validDestinations(h, sheets, background)) throw Error('Invalid destination');
@@ -361,7 +361,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
   if (plan.sheets) {
     const items = writeSheets(plan.sheets, h, plan.sample.sheets);
-    return order ? order.writeDistribution(items, plan.sample.background) : { ...wire, items };
+    return order ? order.writeDiagrams(items, plan.sample.background) : { ...wire, items };
   }
   if (ring === 'listed-runs') return { ...wire, items: writeListedRuns(plan.sample) };
   if (plan.fold) return { ...wire, items: writeFoldedHints(plan.sample) };
