@@ -1,4 +1,5 @@
 import { readSheets, writeSheets } from './sheetPanels.js';
+import { validDestinations } from '../constraints/helpers/clueSheets';
 import { gridOrder, stripSize } from './gridGroups';
 import { readFleet, fleetItem } from './fleet.js';
 import { pieceItem, pieceName, whitePieceName } from './pieceStock.js';
@@ -121,7 +122,14 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     throw Error('Unexpected puzzle format');
   if (board.sheets) {
     if (clues.length) throw Error('Clues must be in the diagrams');
-    return { h, w, cells: Array(h * w).fill(null), sheets: readSheets(board.sheets, h, items) };
+    const cells = Array(h * w).fill(null);
+    if (board.grids?.sheets) {
+      const sheets = readSheets(board.sheets, h, items.filter(it => it?.k === 'panel'));
+      const background = readBackground(items.filter(it => it?.k !== 'panel'), h * w);
+      if (!validDestinations(h, sheets, background)) throw Error('Invalid destination');
+      return { h, w, cells, sheets, background };
+    }
+    return { h, w, cells, sheets: readSheets(board.sheets, h, items) };
   }
   if (board.ring === 'listed-runs') {
     if (clues.length) throw Error('Unexpected on-board hint');
@@ -351,7 +359,10 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
-  if (plan.sheets) return { ...wire, items: writeSheets(plan.sheets, h, plan.sample.sheets) };
+  if (plan.sheets) {
+    const items = writeSheets(plan.sheets, h, plan.sample.sheets);
+    return order ? order.writeDistribution(items, plan.sample.background) : { ...wire, items };
+  }
   if (ring === 'listed-runs') return { ...wire, items: writeListedRuns(plan.sample) };
   if (plan.fold) return { ...wire, items: writeFoldedHints(plan.sample) };
   if (ring === 'concentric-runs') return { ...wire, ...writeConcentricHints(plan.sample) };

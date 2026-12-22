@@ -1,8 +1,10 @@
+import { grayClueColor } from '../constraints/helpers/cellBackground';
+import { lattice } from '../constraints/helpers/lattice';
 import { ZoomIn } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ProgramSession } from '../rule-kit/session';
-import { cornerAt, copySheets, sheetLabels, sheetModes, validSheetDigitGroup, validSheets,
+import { cornerAt, copySheets, validDestinations, sheetLabels, sheetModes, validSheetDigitGroup, validSheets,
   type ClueSheet, type SheetMode } from '../constraints/helpers/clueSheets';
 import { TilePicker } from './TilePicker';
 import { PieceShape } from './PieceShape';
@@ -167,6 +169,21 @@ function SheetStrip({ sheets, n, labels }: Diagrams) {
   </div>;
 }
 
+function DestinationNotice({ session }: Pick<Props, 'session'>) {
+  const { t } = useTranslation();
+  const valid = session.store(state => {
+    const problem = state.puzzle.problem;
+    const refs = new Set(Object.values(problem.surfaces)
+      .filter(s => s.color.toLowerCase() === grayClueColor).map(s => s.cellId));
+    if (!refs.size) return true;
+    const current = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+    if (!current) return false;
+    const mask = current.rows.flat().map(id => refs.delete(id));
+    return !refs.size && validDestinations(current.h, problem.ruleParameters?.sheets, mask);
+  });
+  return valid ? null : <p role="alert">{t('ruleDb.badDestination')}</p>;
+}
+
 export function ClueSheets({ session, mode }: Props) {
   const { t } = useTranslation();
   const useBoard = session.store;
@@ -185,6 +202,7 @@ export function ClueSheets({ session, mode }: Props) {
         used: sheets.reduce((sum, s) => sum + (s.mask?.flat().filter(Boolean).length ?? 0), 0),
         total: side * side,
       })}</p>}
+      {mode === 'distribute-hints' && <DestinationNotice session={session} />}
       <p>{t(format.hint)}</p>
     </> : <SheetStrip labels={labels} sheets={sheets} n={n} key={side} />}
   </section>;
