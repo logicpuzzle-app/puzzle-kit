@@ -95,6 +95,7 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
   const useBoard = session.store;
   const area = useBoard(s => s.grid.rows * s.grid.cols);
   const counts = field === 'surrounding' ? readListInput(field, draft, area) : undefined;
+  const sites = useBoard(s => session.plan.ring === 'assigned-runs' ? Object.keys(s.puzzle.problem.surfaces).length : undefined);
   return <form data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1"
     onSubmit={e => {
       e.preventDefault();
@@ -112,6 +113,8 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
     </label>
     <button type="submit" className="btn-office" disabled={saved === draft}>{t('ruleDb.applyList')}</button>
     {counts && <HintCounts entries={counts} />}
+    {counts && sites !== undefined && counts.length !== sites &&
+      <span role="status">{t('ruleDb.hintBalance', { sites, entries: counts.length })}</span>}
     {isIllustrated(field) && <>
       <PiecePalette field={field} label={t('ruleDb.pieceAdd')} onAdd={name => {
         setInvalid(false);

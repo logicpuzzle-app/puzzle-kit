@@ -132,6 +132,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
       ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
+      ring.ring === 'assigned-runs' && ring.list ? Object.freeze([6, 8, 10]) :
       ring.list === 'pentominoes' && ring.region ? Object.freeze([5, 6, 8]) :
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
@@ -228,6 +229,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     const { background } = input as Partial<CellSample>;
     if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
     if (plan.grids?.transfer && !transferPairs(plan.grids.transfer, h, w, background)) return;
+    if (plan.ring === 'assigned-runs' && sample.list && background.filter(Boolean).length !== sample.list.length) return;
     if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
     if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;

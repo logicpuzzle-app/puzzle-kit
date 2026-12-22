@@ -43,6 +43,7 @@ export const isPerimeterReading = (kind: unknown): kind is PerimeterReading =>
   isRunCount(kind) || isOutsideSymbol(kind);
 
 const readings = {
+  'first-run': { sides: perimeterSides, min: 1 },
   'paired-rows': { sides: ['right', 'left'], min: 0 },
   'path-length': { sides: perimeterSides, min: 1 },
   'shortest-run': { sides: leading, min: 1 },
