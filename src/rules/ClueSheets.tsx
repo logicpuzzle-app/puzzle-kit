@@ -36,7 +36,9 @@ function Diagram({ sheet, title, n, selected, choose }: {
     style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>{cells}</span>;
 }
 
-function SheetEditor({ session, mode, n, sheets }: Props & { n: number; sheets: ClueSheet[] }) {
+interface Diagrams { n: number; sheets: ClueSheet[]; labels: readonly string[] }
+
+function SheetEditor({ session, mode, n, sheets, labels }: Props & Diagrams) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
   const [site, choose] = useState<Site>([0, 0]);
@@ -55,22 +57,23 @@ function SheetEditor({ session, mode, n, sheets }: Props & { n: number; sheets: 
   const put = (value: string) => {
     if (current === '★') return false;
     const digits = Array.from(value.normalize('NFKC').trim()).sort().join('');
-    if (digits && !validSheetDigitGroup(digits)) return false;
+    if (digits && !validSheetDigitGroup(digits, mode, n, y, x)) return false;
     const next = copySheets(sheets);
     const entries = next[index].clues.filter(c => c[0] !== y || c[1] !== x);
     if (digits) entries.push([y, x, digits]);
     next[index].clues = entries.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     return save(next);
   };
-  return <div className="rule-sheet-editor">
-    <Diagram sheet={sheet} title={sheetLabels[index]} n={n} selected={site} choose={choose} />
+  return <div className="rule-sheet-editor" data-cols={n}>
+    <Diagram sheet={sheet} title={labels[index]} n={n} selected={site} choose={choose} />
     <div>
-      <div className="flex flex-wrap gap-1">
-        {sheetLabels.map((title, i) => <button type="button" className="btn-office" key={title}
+      {labels.length > 1 && <div className="flex flex-wrap gap-1">
+        {labels.map((title, i) => <button type="button" className="btn-office" key={title}
           aria-pressed={index === i} onClick={() => setIndex(i)}>{title}{sheets[i].corner && ' ★'}</button>)}
-      </div>
+      </div>}
       <DigitField key={[index, y, x, current].join('-')}
-        label={t('ruleDb.diagramEntry', { title: sheetLabels[index], y: y + 1, x: x + 1 })}
+        label={t('ruleDb.diagramEntry', { title: labels[index], y: y + 1, x: x + 1 })}
+        problem={t(mode === 'shift-hints' ? 'ruleDb.moveDigitsError' : 'ruleDb.diagramInvalid')}
         value={current} put={put} />
       {sheetModes[mode].corner && <button type="button" className="btn-office"
         disabled={!corner || !!current} onClick={moveStar}>{t('ruleDb.diagramStar')}</button>}
@@ -78,7 +81,7 @@ function SheetEditor({ session, mode, n, sheets }: Props & { n: number; sheets: 
   </div>;
 }
 
-function DigitField({ label, value, put }: { label: string; value: string; put: (digits: string) => boolean }) {
+function DigitField({ label, problem, value, put }: { label: string; problem: string; value: string; put: (digits: string) => boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const [draft, setDraft] = useState(value);
@@ -99,32 +102,32 @@ function DigitField({ label, value, put }: { label: string; value: string; put: 
       <button type="button" className="btn-office" disabled={!value || value === '★'}
         onClick={() => submit('')}>{t('ruleDb.diagramClear')}</button>
     </div>
-    {invalid && <small role="alert">{t('ruleDb.diagramInvalid')}</small>}
+    {invalid && <small role="alert">{problem}</small>}
   </>;
 }
 
-function SheetStrip({ sheets, n }: { sheets: ClueSheet[]; n: number }) {
+function SheetStrip({ sheets, n, labels }: Diagrams) {
   const { t } = useTranslation();
   const overlay = useRef<HTMLDialogElement>(null);
   const [active, setActive] = useState<number>();
   return <div className="rule-sheet-row" data-cols={n}>
     {sheets.map((sheet, i) => <button type="button" key={i} className="rule-sheet-thumb"
-      aria-label={t('ruleDb.diagramZoom', { title: sheetLabels[i] })} aria-haspopup="dialog"
+      aria-label={t('ruleDb.diagramZoom', { title: labels[i] })} aria-haspopup="dialog"
       onClick={() => { setActive(i); overlay.current?.showModal(); }}>
-      <strong>{sheetLabels[i]} <ZoomIn size={12} aria-hidden="true" /></strong>
-      <Diagram sheet={sheet} n={n} title={sheetLabels[i]} />
+      <strong>{labels[i]} <ZoomIn size={12} aria-hidden="true" /></strong>
+      <Diagram sheet={sheet} n={n} title={labels[i]} />
     </button>)}
     <dialog ref={overlay} onClose={() => setActive(undefined)}
       aria-label={t('ruleDb.enlargedDiagram')} className="rule-sheet-large">
       {active !== undefined && <>
         <div className="flex flex-wrap justify-center gap-1">
-          {sheets.map((_, i) => <button type="button" key={i} className="btn-office"
-            aria-pressed={active === i} onClick={() => setActive(i)}>{sheetLabels[i]}</button>)}
+          {sheets.length > 1 && sheets.map((_, i) => <button type="button" key={i} className="btn-office"
+            aria-pressed={active === i} onClick={() => setActive(i)}>{labels[i]}</button>)}
           <button type="button" className="btn-office" onClick={() => overlay.current?.close()}>
             {t('ruleDb.closeDiagram')}
           </button>
         </div>
-        <Diagram sheet={sheets[active]} n={n} title={sheetLabels[active]} />
+        <Diagram sheet={sheets[active]} n={n} title={labels[active]} />
       </>}
     </dialog>
   </div>;
@@ -137,11 +140,12 @@ export function ClueSheets({ session, mode }: Props) {
   const side = useBoard(s => s.grid.rows);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
   const format = sheetModes[mode], n = side / format.divisor;
+  const labels = sheets?.length === 1 ? [t(format.label)] : sheetLabels(mode);
   if (!validSheets(mode, sheets, side)) return <small role="alert">{t('ruleDb.diagramInvalid')}</small>;
   return <section className="rule-sheets" data-sheets={mode} aria-label={t(format.label)}>
     {editing ? <>
-      <SheetEditor session={session} mode={mode} sheets={sheets} n={n} key={n} />
+      <SheetEditor session={session} mode={mode} labels={labels} sheets={sheets} n={n} key={n} />
       <p>{t(format.hint)}</p>
-    </> : <SheetStrip sheets={sheets} n={n} key={n} />}
+    </> : <SheetStrip labels={labels} sheets={sheets} n={n} key={n} />}
   </section>;
 }

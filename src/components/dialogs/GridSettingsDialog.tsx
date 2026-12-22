@@ -160,7 +160,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
         </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
         </p> : losesSheet ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
-          {t('ruleDb.losesSheet')}
+          {t(state.workspaceSheets === 'shift-hints' ? 'ruleDb.losesDistance' : 'ruleDb.losesSheet')}
         </p> : listError ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {t(listError.message, { ...listError })}
         </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">

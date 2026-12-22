@@ -113,3 +113,70 @@
   --sheet-cell: min(3.5rem, 13vw, 11dvh);
   margin: 0.5rem auto 0;
 }
+
+.rule-sheets[data-sheets="shift-hints"] {
+  width: min(100%, 34rem);
+  container: origin-sheet / inline-size;
+}
+.rule-sheets[data-sheets="shift-hints"]:has(.rule-sheet-row) { width: min(100%, 14rem); }
+.rule-sheets[data-sheets="shift-hints"] .rule-sheet-row .rule-diagram { --sheet-cell: 1.1rem; }
+
+@container origin-sheet (width < 266px) {
+  .rule-sheet-editor[data-cols="10"] .rule-diagram { --sheet-cell: min(24px, calc((100cqi - 12px) / 10)); }
+  .rule-sheet-editor[data-cols="8"] .rule-diagram { --sheet-cell: min(24px, calc((100cqi - 10px) / 8)); }
+  .rule-sheet-row[data-cols="10"] .rule-sheet-thumb .rule-diagram { --sheet-cell: min(1.1rem, calc((100cqi - 12px) / 10)); }
+  .rule-sheet-row[data-cols="8"] .rule-sheet-thumb .rule-diagram { --sheet-cell: min(1.1rem, calc((100cqi - 10px) / 8)); }
+}
+
+@media (max-width: 459px), (min-height: 541px) and (max-width: 659px) {
+  .rule-canvas-workspace[data-program]:has([data-sheets="shift-hints"]) > .manual-review[open] {
+    max-height: clamp(3.5rem, 28dvh - 7rem, 9rem);
+  }
+
+  .rule-canvas-workspace[data-program] .rule-board-tools[role="group"]:has(> [data-sheets="shift-hints"] .rule-sheet-row) {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(6rem, 7.75rem);
+    gap: 0.25rem;
+  }
+  .rule-sheets[data-sheets="shift-hints"]:has(.rule-sheet-row) { grid-row: span 4; }
+  .rule-sheets[data-sheets="shift-hints"] ~ [role="status"] { grid-column: 1 / -1; text-align: center; }
+}
+
+@media (max-height: 540px) and (max-width: 459px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools[role="group"]:has(> [data-sheets="shift-hints"] .rule-sheet-row) {
+    max-height: 24dvh;
+  }
+  .rule-sheets[data-sheets="shift-hints"] .rule-sheet-row .rule-diagram {
+    --sheet-cell: min(1rem, 2.5dvh);
+  }
+}
+
+@media (min-height: 761px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-sheets="shift-hints"]) {
+    max-height: 31dvh;
+    overflow-y: auto;
+    align-content: start;
+  }
+}
+
+.rule-board-tools .rule-sheets[data-sheets="shift-hints"] .rule-sheet-large .rule-diagram {
+  --sheet-cell: min(2.5rem, 8.25vw, 7dvh);
+}
+
+/* Keep the input beside the diagram when both fit at normal button size. */
+@container origin-sheet (min-width: 19rem) {
+  .rule-sheet-editor:is([data-cols="8"], [data-cols="10"]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 10rem);
+  }
+  .rule-sheet-editor[data-cols="10"] .rule-diagram {
+    --sheet-cell: min(1.5rem, calc((100cqi - 6.5rem) / 10));
+  }
+  .rule-sheet-editor:is([data-cols="8"], [data-cols="10"]) > div {
+    position: sticky;
+    top: 0;
+    bottom: 0;
+  }
+  .rule-sheet-editor :is(label, small) { overflow-wrap: anywhere; }
+  .rule-sheet-editor > div > div { max-width: 100%; }
+}
