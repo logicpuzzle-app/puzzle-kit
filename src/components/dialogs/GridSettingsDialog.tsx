@@ -1,4 +1,4 @@
-import { sheetModes, validSheets } from '../../constraints/helpers/clueSheets';
+import { resizedSheets, sheetModes } from '../../constraints/helpers/clueSheets';
 import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
@@ -38,7 +38,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
   const losesStep = !!bounds && !issue && !stepsFit(state, localGrid);
   const losesSheet = bounds && !issue && state.workspaceSheets &&
-    !validSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, localGrid.rows);
+    !resizedSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, grid.rows, localGrid.rows);
   const listError = bounds && !issue && state.workspaceList
     ? listIssue(state.workspaceList, state.puzzle.problem.ruleParameters?.list, localGrid.rows * localGrid.cols)
     : undefined;

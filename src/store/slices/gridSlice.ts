@@ -1,4 +1,4 @@
-import { validSheets } from '../../constraints/helpers/clueSheets';
+import { resizedSheets } from '../../constraints/helpers/clueSheets';
 import { resizePairedNumbers } from './pairedNumbers';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
@@ -128,7 +128,13 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const gridTriangle = !state.useTopology && grid.gridType === 'triangle';
   const retained = state.useTopology ? filtered : gridTriangle ? retainGridTrianglePuzzle(state.puzzle, before, topology, state.grid, grid) : { ...state.puzzle,
     problem: retainVertexNotes(state.puzzle.problem), answer: retainVertexNotes(state.puzzle.answer) };
-  const resizedProblem = resizeOutside(state, retained.problem, grid).problem;
+  const outside = resizeOutside(state, retained.problem, grid).problem;
+  const mode = state.currentSchemaId === null ? state.workspaceSheets : undefined;
+  const original = outside.ruleParameters?.sheets;
+  const next = mode && resizedSheets(mode, original, state.grid.rows, grid.rows);
+  if (mode && !next) return { gridChangeBlocked: true };
+  const resizedProblem = next && next !== original
+    ? { ...outside, ruleParameters: { ...outside.ruleParameters, sheets: next } } : outside;
   const pairing = state.currentSchemaId === null && (state.workspaceCluePair || state.workspaceGrids);
   const diagram = pairing ? resizePairedNumbers(state, grid, topology) : undefined;
   if (pairing && !diagram) return { gridChangeBlocked: true };
@@ -212,7 +218,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       const newGrid = normalizeTriangleColumns({ ...state.grid, ...gridUpdate }, state.useTopology);
       if (state.currentSchemaId === null && state.workspaceBounds &&
           (!fitsBoard(state.workspaceBounds, newGrid) || !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, newGrid) ||
-            (state.workspaceSheets && !validSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, newGrid.rows)) ||
+            (state.workspaceSheets && !resizedSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, state.grid.rows, newGrid.rows)) ||
             (state.workspaceList && !validList(state.workspaceList, state.puzzle.problem.ruleParameters?.list, newGrid.rows * newGrid.cols)) ||
             !stepsFit(state, newGrid))) return state;
       if (state.currentSchemaId === null && state.workspacePartition) {
@@ -224,6 +230,7 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
         return recordGeometryEdit(state, setMergedCellGroups(state, gridUpdate.mergedCells), 'Edit cell merges');
       }
       const extentEdit = editGridExtent(state, newGrid);
+      if (!extentEdit && state.currentSchemaId === null && state.workspaceSheets && state.grid.rows !== newGrid.rows) return state;
       if (extentEdit?.gridChangeBlocked) return { gridChangeBlocked: true, previewTopology: null, previewGrid: null, previewState: null };
       if (extentEdit) return { ...recordGeometryEdit(state, extentEdit, 'Resize board'), gridChangeBlocked: false };
       if (state.topology && isIsometricExtentChange(state.grid, newGrid)) return {};
