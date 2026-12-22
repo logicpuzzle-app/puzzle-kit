@@ -21,13 +21,14 @@ function Entry({ label, value, submit, sum, format, invalid = false }: {
   const insert = (key: string) => {
     const input = ref.current;
     if (!input) return;
-    const start = input.selectionStart ?? text.length;
-    const next = text.slice(0, start) + key + text.slice(input.selectionEnd ?? start);
-    if (next.length > input.maxLength) return;
-    setText(next);
-    setError(false);
+    const { selectionStart: start, selectionEnd: end } = input;
+    if (start === null || end === null || input.value.length - (end - start) + key.length > input.maxLength) return;
+    // Replace and move the caret together. A later frame may already
+    // belong to the next keystroke or selection.
     input.focus();
-    requestAnimationFrame(() => ref.current?.setSelectionRange(start + 1, start + 1));
+    input.setRangeText(key, start, end, 'end');
+    setText(input.value);
+    setError(false);
   };
   return <form className="space-y-1" onSubmit={e => {
     e.preventDefault();

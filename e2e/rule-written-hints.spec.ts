@@ -36,11 +36,32 @@ test('a written hint stays white and editable across Kit modes, resizing and loc
   await expect(input).toHaveAttribute('aria-invalid', 'true');
   await expect(tools.getByRole('alert')).toContainText('÷3/2');
   await expect(label).toBeVisible();
+  const maxLength = Number(await input.getAttribute('maxlength'));
+  await input.fill('3'.repeat(maxLength));
+  await input.evaluate(node => (node as HTMLInputElement).setSelectionRange(0, 0));
+  await tools.getByRole('button', { name: '÷', exact: true }).click();
+  await expect(input).toHaveValue('3'.repeat(maxLength));
   await input.fill('3/2');
   await input.evaluate(node => (node as HTMLInputElement).setSelectionRange(0, 0));
   await tools.getByRole('button', { name: '÷', exact: true }).click();
   await expect(input).toHaveValue('÷3/2');
-  await input.fill('*6');
+  // Keep the replacement in the same event turn as the operator. A
+  // delayed caret adjustment must not override a subsequent selection.
+  const ranges = await input.evaluate(async element => {
+    const field = element as HTMLInputElement;
+    const key = Array.from(field.form!.querySelectorAll('button')).find(b => b.textContent === '÷')!;
+    field.focus();
+    field.setSelectionRange(0, 1);
+    key.click();
+    await Promise.resolve();
+    const inserted = [field.value, field.selectionStart, field.selectionEnd];
+    field.select();
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return [inserted, [field.value, field.selectionStart, field.selectionEnd]];
+  });
+  expect(ranges).toEqual([['÷3/2', 1, 1], ['÷3/2', 0, 4]]);
+  await page.keyboard.insertText('*6');
+  await expect(input).toHaveValue('*6');
   await apply.click();
   await expect(input).toHaveValue('×6');
   await expect(label).toHaveCount(0);
