@@ -1,3 +1,4 @@
+import { gridOrder, stripSize } from './gridGroups';
 import { readFleet, fleetItem } from './fleet.js';
 import { pieceItem, pieceName } from './pieceStock.js';
 import { readFoldedHints, writeFoldedHints } from './foldedHints.js';
@@ -33,7 +34,7 @@ import { constraintSetKey, type Constraint } from './sets';
 
 const endpointLabel = (v: number) => ({ k: 'label', c: [], v, t: '地雷 ' + v + ' 個' });
 const sampleFields = new Set(['topo', 'size', 'h', 'w', 'clues', 'items', 'params', 'm', 'lv', 'pc', 'cs']);
-type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'count' | 'list' | 'fold' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
+type RingBoard = PerimeterPlan & Pick<ProgramBoardPlan, 'bounds' | 'grids' | 'count' | 'list' | 'fold' | 'ringGrid' | 'ring' | 'guide' | 'valueReading' | 'lineReading' | 'nodeMode' | 'pairMode' | 'symbolReading' | 'background' | 'numberClues' | 'region' | 'outlines' | 'partition'>;
 const ringMode = (board: RingBoard) => board.valueReading ? valueReadings[board.valueReading].mode :
   board.lineReading ? 'shade,line' : 'shade';
 const paintClues = (board: RingBoard) => board.numberClues === undefined;
@@ -43,6 +44,10 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   // The worker flag concerns the numeric clue array, which is empty for
   // written clues and circle diagrams. Their rules keep marked cells white.
   if (paint !== (!!board.fold || isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
+  const grids = board.grids;
+  if (grids) return Array.isArray(shapes) && shapes.length === grids.sides.length &&
+    grids.sides.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
+      row[0] === side && row[1] === side && row[2] === stripSize(grids, side)));
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -87,6 +92,11 @@ function lineItems(field: BoardCount, [count, weight]: number[]) {
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
+  if (board.grids && input && typeof input === 'object') {
+    const source = input as Record<string, unknown>;
+    if (typeof source.size !== 'number') throw Error('Missing grid size');
+    input = gridOrder(board.grids, source.size).read(source);
+  }
   if (!input || typeof input !== 'object' || Object.keys(input).some(k => !sampleFields.has(k)))
     throw Error('Unexpected puzzle fields');
   const { topo, size, h, w, clues, items, params, m, pc, cs } = input as Record<string, unknown>;
@@ -168,6 +178,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (board.grids) return { h, w, cells };
   if (board.list === 'fleet') {
     const list = readFleet(items.filter(item => item?.k === 'panel'), h * w);
     const background = readBackground(items.filter(item => item?.k !== 'panel'), h * w);
@@ -300,8 +311,25 @@ function fixedRooms(partition: FixedPartition, h: number, w: number) {
 }
 
 export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramProblem) {
-  const plan = boardPlan(constraints, puzzle);
+  return collectionExchange({ constraints, puzzle }).payload.puzzle;
+}
+
+/** The caller keeps the workspace order. Only the message crossing the
+ * worker boundary and the corresponding response use provider order. */
+export function collectionExchange(request: {
+  constraints: readonly Constraint[]; puzzle: ProgramProblem; op?: string; state?: unknown;
+}) {
+  const plan = boardPlan(request.constraints, request.puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
+  const order = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
+  const puzzle = writePuzzle(plan, order);
+  const payload = order && 'state' in request
+    ? { ...request, puzzle, state: order.state(request.state) } : { ...request, puzzle };
+  return { payload, receive: order?.result ?? ((value: unknown) => value) };
+}
+
+function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder>) {
+  if (!plan.ring || !plan.sample) throw Error('Missing ring board');
   const { ring } = plan;
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
@@ -357,6 +385,7 @@ export function ringProblem(constraints: readonly Constraint[], puzzle: ProgramP
       return n;
     })]);
   });
+  if (order) return order.write(clues);
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);
     const style = nodeLayout(plan.nodeMode)?.style;

@@ -508,6 +508,7 @@ export const en = {
   'ruleDb.foldedClues': 'Reflected clues',
   'ruleDb.foldEntry': 'Blue marks show the mirror axis. Editing a clue also updates its reflection.',
   'ruleDb.foldAnswer': 'Blue marks show the mirror axis. Shade both halves so that the black cells are symmetric.',
+  'ruleDb.separateGrids': 'Each section inside the thick lines is a separate grid. Count clue runs and connect black cells within each grid.',
   'ruleDb.wrapEdges': 'The top joins the bottom and the left joins the right. Count runs, connections and 2×2 blocks across these edges.',
   'ruleDb.twoRings': 'Read the inner 8 cells above the line and the outer 16 below. A blank imposes no condition on that ring.',
   'ruleDb.enterRings': 'Inner clues appear above the line, outer clues below. Separate numbers with commas. To clear one ring, leave its field blank and apply.',

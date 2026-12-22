@@ -268,6 +268,7 @@ function ClueTools({ session }: Props) {
     {countKeys(plan.count).map(k => <CountControl key={k} session={session} field={k} />)}
     {plan.outside && <PerimeterTools session={session} />}
     {plan.fold && <span className="text-xs">{t('ruleDb.foldEntry')}</span>}
+    {plan.grids && <span className="text-xs">{t('ruleDb.separateGrids')}</span>}
     {plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {number && plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.enterRings')}</span>}
     {number && hasCellClues(plan.ring) && <RunCluePanel />}
@@ -364,6 +365,7 @@ function AnswerTools({ session }: Props) {
       <Check size={14} />{t('ruleDb.submit')}
     </button>
     {session.plan.fold && <span className="text-xs">{t('ruleDb.foldAnswer')}</span>}
+    {session.plan.grids && <span className="text-xs">{t('ruleDb.separateGrids')}</span>}
     {session.plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {session.plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.twoRings')}</span>}
     {session.plan.optionalLines && <span className="text-xs">{t('ruleDb.optionalLines')}</span>}

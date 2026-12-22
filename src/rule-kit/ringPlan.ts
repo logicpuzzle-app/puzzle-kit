@@ -10,6 +10,7 @@ import { hintGroups, isHintGroup, isOutsideSymbol, isPerimeterReading, type Hint
 import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
 import type { FixedPartition } from '../constraints/helpers/fixedPartition.js';
 import { directionFormats, isDirectionFormat, type DirectionFormat, isTextRing, readRingInput, type RingFormat } from '../constraints/helpers/runValues.js';
+import { independentGrids, type GridGroup } from './gridGroups.js';
 import type { RulePredicate } from './sets.js';
 
 // These predicates don't introduce another editable layer. Their actual
@@ -107,6 +108,7 @@ type RingPlan = ExtraInput & {
   background?: Background;
   outlines?: boolean;
   partition?: FixedPartition;
+  grids?: GridGroup;
 };
 
 function usesRooms(operator: unknown) {
@@ -154,6 +156,11 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
+    const grids = independentGrids(tools, rules);
+    if (grids) return { ring: 'runs', region: false, grids, partition: grids.partition };
+    return;
+  }
   const stock = rules.find(r => r.type === 'placement' &&
     (r.operator === 'fleet-in-white' || r.operator === 'cover-pentominoes' || r.operator === 'region-pentominoes'));
   if (stock) {
