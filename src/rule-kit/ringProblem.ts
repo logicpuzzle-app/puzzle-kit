@@ -1,3 +1,4 @@
+import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { boundaryRunItems, sampleBoundaryRuns } from './boundaryRuns.js';
 import { dotPanel, readDotPanel } from './dotPanels.js';
 import { readSheets, writeSheets } from './sheetPanels.js';
@@ -223,6 +224,18 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       throw Error('Unexpected piece stock');
     return { h, w, cells, list, ...(board.region && { borders: sampleBorders(h, w, rooms) }) };
   }
+  if (board.list === 'stationDistances') {
+    const labels = items.filter(item => item?.k === 'label');
+    const label = labels[0];
+    if (board.symbolReading !== 'station-network' || labels.length > 1 || (label &&
+        (Object.keys(label).length !== 4 || !empty(label.c) || label.v !== 0 || typeof label.t !== 'string')))
+      throw Error('Invalid distance table');
+    const list = label ? label.t.split('\n') : [];
+    placeCellHints(cells, items.filter(item => item?.k !== 'label'), board.symbolReading);
+    if (!validList(board.list, list, h * w) || !enoughStations(list, cells.filter(c => c === stationToken).length))
+      throw Error('Invalid distances or stations');
+    return { h, w, cells, list };
+  }
   if (board.list === 'words') {
     const label = items.find(item => item?.k === 'label');
     const list = typeof label?.t === 'string' ? label.t.slice(wordPrefix.length).split('  ') : [];
@@ -440,6 +453,13 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   if (plan.pairMode && plan.sample.edgeClues) {
     const items = pairItems(h, w, plan.sample.edgeClues, plan.pairMode);
     return { ...wire, items };
+  }
+  if (plan.list === 'stationDistances') {
+    const { list } = plan.sample;
+    if (plan.symbolReading !== 'station-network' || !validList(plan.list, list, h * w) ||
+        !enoughStations(list, symbols.length)) throw Error('Invalid distances or stations');
+    const labels = list.length ? [{ k: 'label', c: [], v: 0, t: list.join('\n') }] : [];
+    return { ...wire, items: [...symbols, ...labels] };
   }
   if (plan.list === 'words') {
     if (!validList(plan.list, plan.sample.list, h * w)) throw Error('Missing word list');

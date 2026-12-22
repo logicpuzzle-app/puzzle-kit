@@ -191,6 +191,9 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
       tool === writtenTool ? 'ruleDb.written.latin-letters' : 'ruleDb.letterSet';
     return { label, type: 'annotation', operator: plan.valueReading };
   }
+  if (plan?.symbolReading === 'station-network' && (tool === writtenTool || tool === labelTool))
+    return { label: tool === writtenTool ? 'ruleDb.station' : boardLists.stationDistances.summary,
+      type: 'placement', operator: plan.symbolReading };
   if (plan?.list === 'words' && (tool === labelTool || tool === backgroundTool || tool === glyphTool)) {
     const label = tool === labelTool ? boardLists.words.summary :
       tool === glyphTool ? 'ruleDb.givenLetter' : 'ruleDb.noLetter';

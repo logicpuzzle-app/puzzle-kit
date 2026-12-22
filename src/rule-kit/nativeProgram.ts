@@ -1,3 +1,4 @@
+import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { projectBoundaryRuns } from './boundarySlots';
 import { copySheets, validDestinations } from '../constraints/helpers/clueSheets.js';
@@ -208,6 +209,9 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.grids?.sheets === 'distribute-hints' && !validDestinations(h, puzzle.sheets, puzzle.background))
     throw Error('Each destination needs a different clue in the diagram');
   if (plan?.list && problem.ruleParameters?.list) puzzle.list = [...problem.ruleParameters.list];
+  if (plan?.list === 'stationDistances' &&
+      (!puzzle.list || !enoughStations(puzzle.list, puzzle.cells.filter(c => c === stationToken).length)))
+    throw Error('Expected at least two stations and one for each city');
   if (plan?.ring === 'assigned-runs' && plan.list && sites.size !== puzzle.list?.length)
     throw Error('Expected one clue for each gray site');
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;

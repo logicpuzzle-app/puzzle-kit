@@ -55,7 +55,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           elements.push(<CellLetter key={symbol.id} side="black" value={hint.item.t} center={center} cellSize={cellSize} given />);
           return;
         }
-        if (hint?.item.k === 'sym') {
+        if (hint?.item.k === 'sym' || hint?.item.k === 'ctext') {
           const color = textColor(symbol.cellId, '#000000');
           const { tool } = symbolSet(workspaceSymbolReading);
           if (tool === 'fish') {

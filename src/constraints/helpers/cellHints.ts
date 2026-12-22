@@ -1,3 +1,4 @@
+import { stationToken } from './stationDistances.js';
 import { alphabet } from './cellLetters.js';
 import { addStep, goalMark, stepMark, stepMarks } from './stepHints.js';
 import { circleColors, type CircleReading } from './circleHints.js';
@@ -15,7 +16,7 @@ export interface CellHint {
 }
 
 interface SymbolSet {
-  tool: 'fish' | 'arrow' | 'circle' | 'piece' | 'letter';
+  tool: 'station' | 'fish' | 'arrow' | 'circle' | 'piece' | 'letter';
   white: boolean;
   given?: boolean;
   marks: readonly CellHint[];
@@ -69,6 +70,10 @@ export function isGlyphPlacement(value: unknown): value is keyof typeof placemen
 // The same vocabulary describes the file, the editor and the solver.
 // The ink used to draw a mark need not be the shading of its cell.
 const sets = {
+  'station-network': {
+    tool: 'station', white: true,
+    marks: [{ token: stationToken, symbolType: 'text-clue:駅', rotation: 0, item: { k: 'ctext', v: 0, t: '駅' } }],
+  } satisfies SymbolSet,
   'fishing-paths': {
     tool: 'fish', white: false,
     marks: [{ token: 'glyph:🐟', symbolType: 'text-clue:🐟', rotation: 0, item: { k: 'sym', v: 0, t: '🐟' } }],

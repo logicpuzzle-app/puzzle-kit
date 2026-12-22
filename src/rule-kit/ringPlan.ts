@@ -74,6 +74,11 @@ function matchExtraInput(tools: string[], placements: RulePredicate[], annotatio
     if (placements.length || !tools.includes(perimeterTool) || !tools.includes(glyphTool)) return;
     return { symbolReading: 'fishing-paths', runCount: 'path-length' };
   }
+  if (placements.some(p => p.operator === 'station-network')) {
+    if (placements.length !== 1 || Object.keys(placements[0]).length !== 2 || annotations.length ||
+        !tools.includes(writtenTool) || !tools.includes(labelTool)) return;
+    return { symbolReading: 'station-network', list: 'stationDistances' };
+  }
   if (placements.some(p => p.operator === 'toward-star')) {
     if (placements.length !== 1 || Object.keys(placements[0]).length !== 2 || annotations.length ||
         !tools.includes(arrowTool) || !tools.includes(glyphTool)) return;
@@ -276,7 +281,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
   const printed = background === 'enclosed';
   const region = tools.includes(ringRoomTool) && !printed;
   if (printed && (!tools.includes(ringRoomTool) || extra)) return;
-  const combined = extra?.symbolReading === 'toward-star' || extra?.runCount === 'path-length';
+  const combined = extra?.symbolReading === 'station-network' || extra?.symbolReading === 'toward-star' || extra?.runCount === 'path-length';
   if (!tools.includes('ring-runs') || tools.length !== (printed || combined ? 3 : region || extra || layered ? 2 : 1)) return;
   const partitions = rules.filter(r => r.type === 'quota' ||
     (r.type === 'placement' && (region || usesRooms(r.operator))));
