@@ -33,7 +33,7 @@ function HomeApp() {
   return (
     <div className="flex min-h-screen flex-col bg-office-bg font-segoe">
       <header className="border-b border-office-border bg-white">
-        <div className="mx-auto w-full max-w-5xl px-6 py-5">
+        <div className="mx-auto w-full max-w-7xl px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <div className="text-2xl font-semibold text-office-text">{t('app.title')}</div>
@@ -68,7 +68,7 @@ function HomeApp() {
       </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-6 py-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-6 py-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs font-semibold uppercase tracking-wide text-office-text-secondary">
               {t('app.modeSelect')}
@@ -77,7 +77,7 @@ function HomeApp() {
               <Database size={16} aria-hidden />{t('ruleDb.title')}
             </a>
           </div>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid auto-rows-fr gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
             <ModeCard
               href="/play"
               title={t('app.mode.play.title')}
@@ -100,6 +100,12 @@ function HomeApp() {
               href="/master"
               title={t('app.mode.master.title')}
               description={t('app.mode.master.desc')}
+              ctaLabel={t('app.mode.open')}
+            />
+            <ModeCard
+              href="/svg-export"
+              title={t('app.mode.export.title')}
+              description={t('app.mode.export.desc')}
               ctaLabel={t('app.mode.open')}
             />
           </div>

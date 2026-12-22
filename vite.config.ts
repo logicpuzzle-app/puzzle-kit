@@ -22,6 +22,7 @@ export default defineConfig({
         onlyExplicitManualChunks: true,
         manualChunks(id) {
           if (id.includes('node_modules')) {
+            if (id.includes('/node_modules/pdf-lib/') || id.includes('/node_modules/@pdf-lib/')) return 'pdf-export';
             if (id.includes('/node_modules/pdfjs-dist/')) return 'pdf';
             if (id.includes('i18next')) return 'i18n';
             if (id.includes('firebase')) return 'firebase';

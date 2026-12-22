@@ -14,8 +14,13 @@ initializeStorage();
 
 const path = window.location.pathname;
 const RuleDatabaseApp = lazy(() => import('./rules/RuleDatabaseApp'));
-let RootApp = HomeApp;
-if (path.startsWith('/play')) {
+const SvgExportApp = lazy(() => import('./svg-export/SvgExportApp'));
+let RootApp: React.ComponentType = HomeApp;
+if (path === '/svg-export' || path.startsWith('/svg-export/')) {
+  RootApp = SvgExportApp;
+} else if (path === '/rules' || path === '/rules/') {
+  RootApp = RuleDatabaseApp;
+} else if (path.startsWith('/play')) {
   RootApp = PlayerApp;
 } else if (path.startsWith('/paint')) {
   RootApp = PaintApp;
@@ -27,10 +32,8 @@ if (path.startsWith('/play')) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {path === '/rules' || path === '/rules/' ? (
-      <Suspense fallback={<progress aria-label="Puzzle Kit" />}>
-        <RuleDatabaseApp />
-      </Suspense>
-    ) : <RootApp />}
+    <Suspense fallback={<progress aria-label="Puzzle Kit" />}>
+      <RootApp />
+    </Suspense>
   </StrictMode>,
 )
