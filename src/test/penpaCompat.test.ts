@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isPenpaUrl, exportToPenpaFormat, isPuzzlinkUrl, parsePuzzlinkUrl, generatePuzzlinkUrl } from '../utils/penpaCompat';
+import { isPenpaUrl, parsePenpaUrl, exportToPenpaFormat, isPuzzlinkUrl, parsePuzzlinkUrl, generatePuzzlinkUrl } from '../utils/penpaCompat';
 import type { GridConfig, PuzzleState, PuzzleElements } from '../types';
 
 const createEmptyElements = (): PuzzleElements => ({
@@ -58,6 +58,27 @@ describe('penpaCompat', () => {
   });
 
   describe('exportToPenpaFormat', () => {
+    it('exports URL-safe data that imports at the same surface and clue cells', () => {
+      const grid = { ...createTestGrid(), rows: 3, cols: 4 };
+      const state: PuzzleState = {
+        problem: { ...createEmptyElements(),
+          surfaces: { s: { id: 's', cellId: 'cell-0-2', color: '#ffffa3', layer: 'problem' } },
+          numbers: { n: { id: 'n', cellId: 'cell-2-1', value: '5', size: 'medium', position: 'center', color: '#000000', layer: 'problem' } },
+        },
+        answer: createEmptyElements(),
+      };
+      const encoded = exportToPenpaFormat(grid, state);
+      expect(encoded).toMatch(/^[A-Za-z0-9_-]+$/);
+      const restored = parsePenpaUrl('https://example.com/?p=' + encoded)!;
+      expect(restored.grid).toMatchObject({ rows: 3, cols: 4 });
+      expect(Object.values(restored.state.problem.surfaces)).toEqual([
+        expect.objectContaining({ cellId: 'cell-0-2', color: '#ffffa3' }),
+      ]);
+      expect(Object.values(restored.state.problem.numbers)).toEqual([
+        expect.objectContaining({ cellId: 'cell-2-1', value: '5' }),
+      ]);
+    });
+
     it('exports empty puzzle without error', () => {
       const grid = createTestGrid();
       const state: PuzzleState = {

@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { lazy, StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
@@ -12,8 +12,11 @@ import { initializeStorage } from './modules/storage' // Initialize storage adap
 initializeStorage();
 
 const path = window.location.pathname;
-let RootApp = HomeApp;
-if (path.startsWith('/play')) {
+const SvgExportApp = lazy(() => import('./svg-export/SvgExportApp'));
+let RootApp: React.ComponentType = HomeApp;
+if (path === '/svg-export' || path.startsWith('/svg-export/')) {
+  RootApp = SvgExportApp;
+} else if (path.startsWith('/play')) {
   RootApp = PlayerApp;
 } else if (path.startsWith('/edit')) {
   RootApp = EditApp;
@@ -23,6 +26,8 @@ if (path.startsWith('/play')) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RootApp />
+    <Suspense fallback={<progress aria-label="Puzzle Kit" />}>
+      <RootApp />
+    </Suspense>
   </StrictMode>,
 )

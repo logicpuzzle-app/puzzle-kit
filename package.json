@@ -41,14 +41,17 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "deploy": "npm run build && firebase deploy --only hosting"
+    "deploy": "npm run build && firebase deploy --only hosting",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@logicpuzzle-app/solver-kit": "file:../solver-kit",
+    "@pdf-lib/fontkit": "^1.1.1",
     "firebase": "^12.6.0",
     "i18next": "^25.6.3",
     "lucide-react": "^0.556.0",
     "pako": "^2.1.0",
+    "pdf-lib": "^1.17.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-i18next": "^16.3.5",
@@ -58,6 +61,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "1.62.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^24.10.1",
