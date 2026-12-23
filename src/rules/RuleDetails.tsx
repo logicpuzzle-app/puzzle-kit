@@ -203,14 +203,16 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
                 <span>{memberLabels[i]}</span>
               </button>;
             }
-            if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
+            // A relation has an answer layer but no separate action member.
+            const output = constraint.type === 'output' && !!row.board?.relation;
+            if (constraint.type !== 'tool' && constraint.type !== 'action' && !output) return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
             // One wall mark sets both fields. Show the palette once and
             // link it to the two actions and their shared annotation.
             const walls = constraint.type === 'action' && row.board?.valueReading;
             if (walls && constraint.action === 'cellValue') return null;
             const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
-              walls ? choices.map(choice => t(choice.label)).join(' / ') :
+              walls || output ? choices.map(choice => t(choice.label)).join(' / ') :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             const meaning = tool && clueMeaning(tool, row.board);
