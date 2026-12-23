@@ -116,6 +116,9 @@ test('a text-only record opens a drawing board with manual review and no automat
   await page.locator('.manual-review summary').click();
   await page.getByLabel('Draw a line.').check();
   await expect(page.locator('.manual-review summary')).toContainText('1 / 2');
+  await page.locator('.manual-review').getByText('Look at each cell.', { exact: true }).click();
+  await expect(page.getByLabel('Look at each cell.')).toBeChecked();
+  await expect(page.locator('.manual-review summary')).toContainText('2 / 2');
   await page.getByRole('button', { name: 'Shade', exact: true }).click();
   await page.locator('#puzzle-canvas').click();
   await expect(page.locator('.manual-review summary')).toContainText('0 / 2');

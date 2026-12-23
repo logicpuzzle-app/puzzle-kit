@@ -355,7 +355,8 @@
 .manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }
 .manual-review p { @apply px-4 text-xs text-office-text-secondary; }
 .manual-review ol { @apply mx-auto max-w-5xl list-decimal py-3 pl-8 pr-4; }
-.manual-review label { @apply flex cursor-pointer items-baseline gap-2 py-1; }
+/* WebKit can otherwise hit the list marker over the first checkbox. */
+.manual-review label { @apply inline-flex w-full cursor-pointer items-baseline gap-2 py-1; }
 .manual-tools { @apply flex flex-wrap items-center gap-1; }
 .manual-tools button { @apply text-xs; min-height: 32px; }
 .manual-tools button[aria-pressed="true"] { @apply bg-office-accent text-white; }
