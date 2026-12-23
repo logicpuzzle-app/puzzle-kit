@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
-import { isFaceFormat } from '../constraints/helpers/faceMesh';
+import { workspaceFace } from '../constraints/helpers/faceMesh';
 import { useBoardCentering } from './useBoardCentering';
 import { boardFrame, sameView, viewAfterResize, type BoardFrame } from './workspaceViewport';
 
@@ -14,7 +14,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
   const tool = usePuzzleStore(s => temporary ? s.toolSettings.currentTool : undefined);
   const layer = usePuzzleStore(s => temporary ? s.activeLayer : undefined);
-  const zoomLimit = usePuzzleStore(s => temporary && s.workspaceBounds && !isFaceFormat(s.workspaceRing) ? 1.5 : 1);
+  const zoomLimit = usePuzzleStore(s => temporary && s.workspaceBounds && !workspaceFace(s) ? 1.5 : 1);
   const refresh = useRef<() => void>(undefined);
   const { setPan, setZoom } = store.getState();
   const { centerBoard, getBoardDimensions } = useBoardCentering({

@@ -516,6 +516,13 @@
 .rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
 .rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
 .rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
+.rule-face-scroll [data-hex-side] { cursor: pointer; touch-action: manipulation; }
+.rule-face-scroll [data-hex-side]:focus-visible {
+  stroke: #0284c7; stroke-width: .16; outline: none; stroke-linecap: round;
+}
+@media (hover: hover) {
+  .rule-face-scroll [data-hex-side]:hover { stroke: #0284c7; stroke-opacity: .5; }
+}
 .rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
 .rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon {
   vector-effect: non-scaling-stroke;

@@ -1,4 +1,4 @@
-import { faceMesh, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { faceMesh, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { resizedSheets, sheetModes } from '../../constraints/helpers/clueSheets';
 import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
@@ -35,11 +35,11 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   if (draft && draft.source !== grid) setDraft(null);
   const localGrid = draft?.source === grid ? draft.value : grid;
 
-  const mesh = bounds && isFaceFormat(state.workspaceRing) ? state.workspaceRing : undefined;
+  const mesh = bounds && workspaceFace(state);
   const meshSize = ({ rows, cols }: BoardSize) => {
     if (!mesh) return;
     const { size, faces } = faceMesh(mesh, rows, cols);
-    if (mesh !== 'hex-runs') return t('ruleDb.diagramSize', { size, cells: faces.length });
+    if (mesh !== 'hex-runs' && mesh !== 'hex-rooms') return t('ruleDb.diagramSize', { size, cells: faces.length });
     return t('ruleDb.hexSize', { side: size, cells: faces.length });
   };
   const sizes = bounds && boardSizes(bounds);
@@ -161,7 +161,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           </div>}
         </div>
 
-        {mesh && mesh !== 'hex-runs' && localGrid.rows !== grid.rows &&
+        {mesh && mesh !== 'hex-runs' && mesh !== 'hex-rooms' && localGrid.rows !== grid.rows &&
           <p role="status" className="text-sm mb-4">{t('ruleDb.changedDiagram')}</p>}
         {bounds && issue ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {sizes ? t('grid.chooseSize') : issue === 'area' ? t('grid.areaLimit', {

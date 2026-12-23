@@ -251,6 +251,7 @@ function ClueTools({ session }: Props) {
     plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
+    plan.hexRooms && edge ? 'ruleDb.toggleHexBorder' :
     plan.region && edge ? 'ruleDb.pickBorder' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
     plan.ring === 'node-only' ? 'ruleDb.placeGroups' :

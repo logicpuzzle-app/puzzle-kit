@@ -1,4 +1,4 @@
-import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { hasFace, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
@@ -171,10 +171,10 @@ export function useSurfaceToolHandler() {
   // Polygon views resolve hits in their own geometry. Recheck the live
   // board, kind and target before using the shared drag/erase behavior.
   const handleFaceSurface = useCallback((cellId: string, right: boolean, shift = false) => {
-    const state = store.getState(), format = state.workspaceRing;
+    const state = store.getState(), format = workspaceFace(state);
     if (state.currentSchemaId !== null || state.activeLayer !== 'answer' || state.isSolverMode ||
         state.topology !== topology || state.grid !== grid || state.useTopology !== useTopology ||
-        !isFaceFormat(format)) return;
+        !format) return;
     const board = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
     if (hasFace(format, board, cellId)) applySurface({ cellId }, right, shift);
   }, [applySurface, grid, topology, store, useTopology]);

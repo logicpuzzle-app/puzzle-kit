@@ -171,6 +171,8 @@ export const ja = {
   'ruleDb.tool.one-plus': '「1+」',
   'ruleDb.directRules': 'ルールを確認',
   'ruleDb.pickCellLine': 'マスの中心をなぞって、線を引いたり消したりします。',
+  'ruleDb.toggleHexBorder': 'マスの間の辺を選ぶと、境界を引いたり消したりできます。',
+  'ruleDb.hexBorder': '{{from}} と {{to}} の間の境界',
   'ruleDb.pickBorder': '境界に沿ってドラッグして、線を引いたり消したりします。',
   'ruleDb.tool.vertex-side-count': '格子点の数字（0～4）',
   'ruleDb.tool.vertex-black': '格子点の黒丸',
