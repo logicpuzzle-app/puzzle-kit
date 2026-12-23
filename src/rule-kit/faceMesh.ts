@@ -4,7 +4,6 @@ import { readRingInput } from '../constraints/helpers/runValues.js';
 import type { CellSample } from './boardPlan.js';
 import { shadeOrder } from './shadeOrder.js';
 import { areaHints, areaItems } from './areaLabels.js';
-import type { Bridge } from '../constraints/helpers/archedStrips.js';
 
 const keys = new Set(['topo', 'h', 'w', 'size', 'm', 'items', 'params', 'clues', 'lv']);
 const polygonKeys = new Set([...keys, 'poly', 'adj']);
@@ -14,9 +13,10 @@ function matchesRow(input: unknown, expected: readonly number[]) {
   return Array.isArray(input) && input.length === expected.length && expected.every((v, i) => input[i] === v);
 }
 
-// The collection draws a bridge as two row/column segments. They are
-// determined by the shape, so a modified route must not be discarded.
-function segments(bridges: readonly Bridge[]) {
+// The collection describes both fixed dots and line segments in
+// row/column order. Rebuild them from the validated geometry.
+function decorations({ markers, bridges }: ReturnType<typeof polygonBoards>[number]) {
+  if (markers.length) return markers.map(([x, y]) => ({ k: 'node', c: [y, x], v: 0, t: '·' }));
   return bridges.flatMap(({ path }) => path.slice(1).map(([x, y], i) =>
     ({ k: 'cut', c: [path[i][1], path[i][0], y, x], v: 0 })));
 }
@@ -34,11 +34,12 @@ function storageSize(format: FaceFormat, data: Record<string, unknown>) {
       !diagram.faces.every(({ points }, i) => Array.isArray(poly[i]) && poly[i].length === points.length &&
         points.every((point, j) => matchesRow(poly[i][j], point)))) throw Error('Unexpected polygon data');
   if (format === 'subdivided-squares') return { h: diagram.side, w: diagram.side };
-  const lines = segments(diagram.bridges);
-  if (!Array.isArray(items) || items.length !== lines.length || !lines.every(({ k, c, v }, i) => {
+  const fixed = decorations(diagram);
+  if (!Array.isArray(items) || items.length !== fixed.length || !fixed.every((want, i) => {
     const item = items[i];
-    return item?.k === k && item.v === v && Object.keys(item).length === 3 && matchesRow(item.c, c);
-  })) throw Error('Unexpected bridge route');
+    return item?.k === want.k && item.v === want.v && matchesRow(item.c, want.c) &&
+      Object.keys(item).length === Object.keys(want).length && (!('t' in want) || item.t === want.t);
+  })) throw Error('Unexpected fixed drawing');
   return { h: diagram.side, w: diagram.side };
 }
 
@@ -94,6 +95,6 @@ export function faceLayout(format: FaceFormat, { h, w, cells }: CellSample) {
   const diagram = isPolygon(format) && polygonForGrid(format, h, w);
   const shape = diagram ? { topo: 'poly', h: diagram.h, w: diagram.w,
     poly: diagram.faces.map(face => face.points), adj: diagram.adj } : { topo: 'hex', h, w };
-  const items = format === 'subdivided-squares' ? areaItems(faces, areas) : diagram ? segments(diagram.bridges) : [];
+  const items = format === 'subdivided-squares' ? areaItems(faces, areas) : diagram ? decorations(diagram) : [];
   return { puzzle: { ...shape, size, m: 'shade', clues, items, params: [] }, state, result };
 }

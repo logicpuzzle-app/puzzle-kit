@@ -172,3 +172,35 @@ it('uses face contacts in all three dimensions, independent of gaps in the drawi
       expect(() => faceSample(format, { ...puzzle, clues: [[center, digits]] })).toThrow();
   }
 });
+
+it('joins matching tabs and keeps the reference dots separate from writable clues', () => {
+  const format = 'irregular-tiling';
+  const constraints: Constraint[] = rules(format).map(c => c.type === 'rule' && c.rule.type === 'ringRuns'
+    ? { type: 'rule', rule: { type: 'readClue', operator: 'touching-groups' } } : c);
+  constraints.push({ type: 'rule', rule: { type: 'placement', operator: 'merged-cells' } });
+  expect(boardPlan(constraints)).toBeUndefined();
+  constraints.push({ type: 'tool', tool: 'tapa:node' });
+  expect(boardPlan(constraints)).toMatchObject({ ring: format, vertices: [] });
+  expect(nativeShape(constraints)?.tools).toEqual(new Set(['ring-runs']));
+  for (const { size, side, adj, faces, markers } of polygonBoards(format)) {
+    const { active } = faceMesh(format, side, side);
+    const cells = Array.from({ length: side ** 2 }, (_, i) => active.has(i) ? null : 'unused');
+    const sample = { h: side, w: side, cells };
+    const { puzzle } = faceLayout(format, sample);
+    expect(faceSample(format, puzzle)).toEqual(sample);
+    expect(faces.length).toBe(size === 5 ? 18 : 38);
+    expect(markers.length).toBe((size - 1) ** 2);
+    expect(puzzle.items).toEqual(markers.map(([x, y]) => ({ k: 'node', c: [y, x], t: '·', v: 0 })));
+    expect(puzzle.items.at(-1)?.c).toEqual([size * 2 - 2, size * 2 - 2]);
+    expect(faces[0].points).toHaveLength(48);
+    expect(faces[0].points[20]).toEqual([3.56, 1.06]);
+    expect(faces[1].points).toContainEqual([3.56, 1.06]);
+    expect(adj[0]).toContain(1);
+    expect(new Set(adj[0]).size).toBe(3);
+    const [dot] = puzzle.items;
+    for (const item of [{ ...dot, c: [1, 2] }, { ...dot, t: '2' }, { ...dot, v: 1 }, { ...dot, k: 'cut' }])
+      expect(() => faceSample(format, { ...puzzle, items: puzzle.items.with(0, item) })).toThrow();
+    expect(() => faceSample(format, { ...puzzle, items: [] })).toThrow();
+    expect(() => faceSample(format, { ...puzzle, clues: [[2, [11]]] })).toThrow();
+  }
+});

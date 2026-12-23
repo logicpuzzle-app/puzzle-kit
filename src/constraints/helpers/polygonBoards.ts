@@ -1,4 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
+import { irregularTiling } from './irregularTiling.js';
 import { areaRuns, subdividedSquares } from './subdividedSquares.js';
 import { archedStrips, type Bridge } from './archedStrips.js';
 import { cubeFaces, mergedSquares, perspective, stackedCubes } from './projectedFaces.js';
@@ -18,6 +19,7 @@ interface Diagram {
   faces: Polygon[];
   bridges?: Bridge[];
   contacts?: [number, number][];
+  markers?: Vertex[];
 }
 
 const layouts = {
@@ -28,6 +30,7 @@ const layouts = {
   'arched-strips': { sizes: [3, 4], build: archedStrips, maxRuns: 8 },
   'subdivided-squares': { sizes: [4, 5, 7], build: subdividedSquares },
   'stacked-cubes': { sizes: [3, 4], build: stackedCubes, maxRuns: 26 },
+  'irregular-tiling': { sizes: [5, 7], build: irregularTiling, maxRuns: 10 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
@@ -40,7 +43,8 @@ export function polygonRuns(format: PolygonFormat, raw: string) {
   if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;
   const values = parts.map(Number);
   if (values.includes(0)) return values.length === 1 ? values : null;
-  const gaps = format !== 'stacked-cubes' && values.length > 1 ? values.length : 0;
+  const groups = format === 'stacked-cubes' || format === 'irregular-tiling';
+  const gaps = !groups && values.length > 1 ? values.length : 0;
   return values.reduce((n, v) => n + v, gaps) <= layouts[format].maxRuns ? values : null;
 }
 
@@ -115,6 +119,7 @@ function compile(format: PolygonFormat) {
       path.forEach(p => Object.freeze(p));
       return Object.freeze({ ends: Object.freeze(ends), path: Object.freeze(path) });
     }));
+    const markers = Object.freeze((diagram.markers ?? []).map(p => Object.freeze(p)));
     const adj = Object.freeze(neighbors(faces, [...bridges.map(b => b.ends), ...diagram.contacts ?? []]));
     const mapped = faces.map(face => {
       const same = sites.findIndex(other => other.cube?.z === face.cube?.z && other.cube?.x === face.cube?.x &&
@@ -126,7 +131,7 @@ function compile(format: PolygonFormat) {
       return Object.freeze({ ...position, points, center: Object.freeze(face.center), span: face.span, cube });
     });
     const side = Math.ceil(Math.sqrt(sites.length));
-    return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj, bridges });
+    return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj, bridges, markers });
   }));
 }
 

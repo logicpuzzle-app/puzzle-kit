@@ -143,6 +143,10 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
   if (tool === 'ring-runs' && plan?.ring === 'stacked-cubes')
     return { label: 'ruleDb.cubeGroups', type: 'readClue', operator: 'face-components' };
+  if (plan?.ring === 'irregular-tiling') {
+    if (tool === nodeTool) return { label: 'ruleDb.gridDots', type: 'placement', operator: 'merged-cells' };
+    if (tool === 'ring-runs') return { label: 'ruleDb.touchGroups', type: 'readClue', operator: 'touching-groups' };
+  }
   if (plan?.ring === 'subdivided-squares') {
     if (tool === labelTool) return { label: 'ruleDb.areaKey', type: 'placement', operator: 'subdivided-cells' };
     if (tool === 'ring-runs' || tool === writtenTool)
