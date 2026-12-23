@@ -192,7 +192,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         }
         const hint = readRingInput(num.value, collection) ?? ['!'];
         const paired = collection === 'paired-walls';
-        const values = paired ? String(hint[0]).split(',') : hint;
+        const quadrant = collection === 'quadrant-hints';
+        const values = quadrant && /^[OAPC]+$/.test(String(hint[0])) ? [...String(hint[0])] :
+          paired || quadrant ? String(hint[0]).split(',') : hint;
         const digits = Math.max(...values.map(v => String(v).length));
         const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
           values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
