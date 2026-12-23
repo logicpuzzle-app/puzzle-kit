@@ -480,6 +480,21 @@
 }
 
 .rule-faces { container-type: size; min-width: 0; min-height: 0; background: #f3f2f1; }
+.rule-area-key {
+  display: flex;
+  justify-content: safe center;
+  flex-wrap: wrap;
+  gap: 2px 1rem;
+  overflow: auto;
+  max-height: 24%;
+  padding: 3px 6px;
+  background: white;
+  border-top: 1px solid #d0d2d7;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.rule-area-key li { white-space: nowrap; }
 .rule-face-scroll { position: absolute; inset: 6px 6px 36px; overflow: auto; }
 .rule-face-scroll svg { display: block; margin-inline: auto; max-width: none; max-height: none; user-select: none; }
 .rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
@@ -508,6 +523,7 @@
 .rule-face-zoom button:hover:not(:disabled) { background: #e4f0ff; }
 
 @container (max-height: 188px) and (min-width: 216px) {
+  .rule-area-key { flex-wrap: nowrap; }
   .rule-face-scroll { inset: 3px 112px 3px 3px; }
   .rule-face-zoom { right: 4px; }
 }

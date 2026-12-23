@@ -97,3 +97,34 @@ test('connections between four boards do not intercept neighboring cells and sur
   await expect(ink(page)).toHaveCount(16);
   await expect(links).toHaveCount(8);
 });
+
+test('fractional clues are edited as areas and their letter key follows undo and reload', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, 'fractional', 8, isMobile);
+  await expect(faces(page)).toHaveCount(30);
+  const lines = page.getByRole('list', { name: 'Clue letters and areas' }).getByRole('listitem');
+  const original = ['A = 1.25', 'B = 1.22 3', 'C = 0.11 0.22'];
+  await expect(lines).toHaveText(original);
+  await expect(faces(page).nth(2)).toHaveAccessibleName(/1\.25/);
+  await key('Editor');
+  const label = 'Area of each shaded run';
+  const field = page.locator('.rule-board-tools').getByLabel(label, { exact: true });
+  await point(page, isMobile, 8, .5, 1.5);
+  await expect(field).toHaveValue('1.25');
+  await field.fill('0.99');
+  await key('Apply clue ' + label);
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(lines).toHaveText(original);
+  await field.fill('０．５０');
+  await key('Apply clue ' + label);
+  await expect(field).toHaveValue('0.5');
+  await expect(lines).toHaveText(['A = 1.22 3', 'B = 0.11 0.22']);
+  await expect(board(page).locator('text').filter({ hasText: /^0\.5$/ })).toHaveCount(1);
+  await key('Undo');
+  await expect(lines).toHaveText(original);
+  await reopen(page, key);
+  await expect(lines).toHaveText(original);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(10);
+  await expect(lines).toHaveText(original);
+});

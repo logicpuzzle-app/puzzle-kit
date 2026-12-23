@@ -98,6 +98,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
       <Entry key={JSON.stringify([cell.id, stored?.key, text, letters, quadrant?.name])}
         format={quadrant ?? (format === 'paired-walls' ? { keys: wallCaptionKeys, example: '1, 2, ②' } :
           format === 'circle-lengths' ? { keys: '○,', example: '1,2' } :
+          format === 'subdivided-squares' ? { keys: '.,', example: '0.11, 1.25', numeric: true } :
           letters ? { keys: letters + '·–', example: letters + '·' + letters[0] } :
           written ? writtenReadings[written] : directed)}
         label={quadrant ? t(quadrant.label) : directed ? t(directed.arrowFirst ? 'ruleDb.directionEntry' : 'ruleDb.sideEntry') :
@@ -112,6 +113,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
           s.workspaceCluePair === 'adjacent-grids' ? t('ruleDb.sharedRuns') :
           format === 'hex-runs' ? t('ruleDb.sixRuns') :
+          format === 'subdivided-squares' ? t('ruleDb.areaRuns') :
           isPolygon(format) ? t('ruleDb.polygonRuns') :
           format === 'inner-board-runs' ? t('ruleDb.overlayDigits') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}

@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type RefObject, type PointerEvent } from 're
 import { useTranslation } from 'react-i18next';
 import { faceTargets, type FaceFormat } from '../../constraints/helpers/faceMesh';
 import { isPolygon, polygonForGrid } from '../../constraints/helpers/polygonBoards';
+import { printedAreas } from '../../constraints/helpers/subdividedSquares';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { useSurfaceToolHandler } from '../../hooks/tool-handlers/useSurfaceToolHandler';
@@ -92,81 +93,88 @@ export function FaceCanvas({ format, svgRef }: Props) {
   };
   if (!board) return <div role="alert">{t('grid.cannotTransfer')}</div>;
   const diagram = isPolygon(format) ? polygonForGrid(format, grid.rows, grid.cols) : undefined;
+  const areas = format === 'subdivided-squares' && state.showProblemLayer
+    ? printedAreas(board.tiles, i => clues.get(board.tiles[i].cellId)) : undefined;
   const cellLabel = (i: number) => {
     const { line, position } = board.tiles[i];
     return t('ruleDb.faceSite', { row: line, col: position });
   };
-  return <div className="rule-faces flex-1 relative">
-    <div className="rule-face-scroll">
-      <svg ref={svgRef} id="puzzle-canvas" data-face-mesh={format} viewBox={board.viewBox}
-        width={scale + '%'} height={scale + '%'} onContextMenu={e => e.preventDefault()}
-        onPointerMove={drag} onLostPointerCapture={() => { stroke.current = null; }}>
-        <g data-face-board="">
-        {diagram?.bridges.map(({ ends: [from, to], path }) =>
-          <polyline key={board.tiles[from].cellId} data-face-link="" role="img"
-            aria-label={t('ruleDb.boardLink', { from: cellLabel(from), to: cellLabel(to) })}
-            points={path.map(p => p.join(',')).join(' ')} pointerEvents="none"
-            fill="none" stroke="#365b7e" strokeWidth={.13} strokeLinejoin="round" />)}
-        {board.tiles.map(({ cellId, center: [x, y], points, span, line, position }) => {
-          const hint = state.showProblemLayer ? clues.get(cellId) : undefined;
-          const mark = shades.get(cellId);
-          const dot = mark && (mark.displayMode === 'dot' || mark.color.toLowerCase() === '#cfcfcf');
-          const ink = mark && !dot;
-          const stage = mark && !isSolverMode && state.trialStage > 0
-            ? state.trialStack.findIndex(saved => saved.surfaces[mark.id]?.cellId === cellId) : 0;
-          const opacity = stage < 0 ? .5 : stage > 0 ? .75 : 1;
-          const selected = !locked && writing && state.numberSelection?.cellId === cellId;
-          const content = hint ? t('ruleDb.faceDigit', { value: hint }) :
-            t(ink ? 'ruleDb.faceInk' : dot ? 'ruleDb.faceDot' : 'ruleDb.faceOpen');
-          const site = t('ruleDb.faceSite', { row: line, col: position });
-          const fill = ink ? (isSolverMode ? '#cbdffb' : '#171717') : selected ? '#d7f4df' : 'white';
-          const digits = hint?.split(',');
-          const labels = digits && (digits.length > 2
-            ? [digits.slice(0, -2).join('·'), digits.slice(-2).join('·')] : [digits.join('·')]);
-          return <g key={cellId} data-face="" data-mark={ink ? 'ink' : dot ? 'dot' : undefined}
-            data-selected={selected || undefined}>
-            <polygon ref={el => {
-              if (el) {
-                const map = hits.current;
-                map.set(el, cellId);
-                return () => { map.delete(el); };
-              }
-            }} points={points.map(p => p.join(',')).join(' ')} role="button" tabIndex={locked ? -1 : 0}
-              aria-label={site + ' ' + content} aria-disabled={locked || (!writing && clues.has(cellId))}
-              fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
-              onPointerDown={event => start(event, cellId)}
-              onKeyDown={event => {
-                if (event.key.startsWith('Arrow')) {
+  return <div className="rule-faces flex-1 flex flex-col">
+    <div className="relative flex-1 min-h-0">
+      <div className="rule-face-scroll">
+        <svg ref={svgRef} id="puzzle-canvas" data-face-mesh={format} viewBox={board.viewBox}
+          width={scale + '%'} height={scale + '%'} onContextMenu={e => e.preventDefault()}
+          onPointerMove={drag} onLostPointerCapture={() => { stroke.current = null; }}>
+          <g data-face-board="">
+          {diagram?.bridges.map(({ ends: [from, to], path }) =>
+            <polyline key={board.tiles[from].cellId} data-face-link="" role="img"
+              aria-label={t('ruleDb.boardLink', { from: cellLabel(from), to: cellLabel(to) })}
+              points={path.map(p => p.join(',')).join(' ')} pointerEvents="none"
+              fill="none" stroke="#365b7e" strokeWidth={.13} strokeLinejoin="round" />)}
+          {board.tiles.map(({ cellId, center: [x, y], points, span, line, position }, i) => {
+            const hint = state.showProblemLayer ? clues.get(cellId) : undefined;
+            const mark = shades.get(cellId);
+            const dot = mark && (mark.displayMode === 'dot' || mark.color.toLowerCase() === '#cfcfcf');
+            const ink = mark && !dot;
+            const stage = mark && !isSolverMode && state.trialStage > 0
+              ? state.trialStack.findIndex(saved => saved.surfaces[mark.id]?.cellId === cellId) : 0;
+            const opacity = stage < 0 ? .5 : stage > 0 ? .75 : 1;
+            const selected = !locked && writing && state.numberSelection?.cellId === cellId;
+            const content = hint ? t('ruleDb.faceDigit', { value: hint }) :
+              t(ink ? 'ruleDb.faceInk' : dot ? 'ruleDb.faceDot' : 'ruleDb.faceOpen');
+            const site = t('ruleDb.faceSite', { row: line, col: position });
+            const fill = ink ? (isSolverMode ? '#cbdffb' : '#171717') : selected ? '#d7f4df' : 'white';
+            const digits = areas?.text.get(i)?.split(' ') ?? hint?.split(',');
+            const labels = digits && (digits.length > 2
+              ? [digits.slice(0, -2).join('·'), digits.slice(-2).join('·')] : [digits.join('·')]);
+            return <g key={cellId} data-face="" data-mark={ink ? 'ink' : dot ? 'dot' : undefined}
+              data-selected={selected || undefined}>
+              <polygon ref={el => {
+                if (el) {
+                  const map = hits.current;
+                  map.set(el, cellId);
+                  return () => { map.delete(el); };
+                }
+              }} points={points.map(p => p.join(',')).join(' ')} role="button" tabIndex={locked ? -1 : 0}
+                aria-label={site + ' ' + content} aria-disabled={locked || (!writing && clues.has(cellId))}
+                fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
+                onPointerDown={event => start(event, cellId)}
+                onKeyDown={event => {
+                  if (event.key.startsWith('Arrow')) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    move(event.key, line, position, x);
+                    return;
+                  }
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
                   event.preventDefault();
                   event.stopPropagation();
-                  move(event.key, line, position, x);
-                  return;
-                }
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                event.stopPropagation();
-                resetSurfaceFillModes();
-                press(cellId, false, event.shiftKey);
-              }} />
-            {selected && <polygon className="rule-face-selection" points={points.map(p => p.join(',')).join(' ')}
-              fill="none" stroke="#15803d" strokeWidth={.065} />}
-            {dot && !hint && <circle cx={x} cy={y} r={.083 * span} fill="#334155" fillOpacity={opacity} />}
-            {labels?.map((label, row) => <text key={row} x={x}
-              y={y + (row - (labels.length - 1) / 2) * span * .38}
-              textAnchor="middle" dominantBaseline="central" fontWeight={600}
-              fontSize={span * Math.min(labels.length === 1 ? .55 : .37, 1.36 / label.length)}
-              fill="#141820">{label}</text>)}
-          </g>;
-        })}
-        </g>
-      </svg>
+                  resetSurfaceFillModes();
+                  press(cellId, false, event.shiftKey);
+                }} />
+              {selected && <polygon className="rule-face-selection" points={points.map(p => p.join(',')).join(' ')}
+                fill="none" stroke="#15803d" strokeWidth={.065} />}
+              {dot && !hint && <circle cx={x} cy={y} r={.083 * span} fill="#334155" fillOpacity={opacity} />}
+              {labels?.map((label, row) => <text key={row} x={x}
+                y={y + (row - (labels.length - 1) / 2) * span * .38}
+                textAnchor="middle" dominantBaseline="central" fontWeight={600}
+                fontSize={span * Math.min(labels.length === 1 ? .55 : .37, 1.36 / label.length)}
+                fill="#141820">{label}</text>)}
+            </g>;
+          })}
+          </g>
+        </svg>
+      </div>
+      <div className="rule-face-zoom" data-canvas-zoom="">
+        <button type="button" disabled={scale <= 75} aria-label={t('view.zoomOut')}
+          onClick={() => setScale(scale - 25)}><Minus size={14} /></button>
+        <button type="button" aria-label={t('view.zoom100')} onClick={() => setScale(100)}>{scale}%</button>
+        <button type="button" disabled={scale >= 300} aria-label={t('view.zoomIn')}
+          onClick={() => setScale(scale + 25)}><Plus size={14} /></button>
+      </div>
     </div>
-    <div className="rule-face-zoom" data-canvas-zoom="">
-      <button type="button" disabled={scale <= 75} aria-label={t('view.zoomOut')}
-        onClick={() => setScale(scale - 25)}><Minus size={14} /></button>
-      <button type="button" aria-label={t('view.zoom100')} onClick={() => setScale(100)}>{scale}%</button>
-      <button type="button" disabled={scale >= 300} aria-label={t('view.zoomIn')}
-        onClick={() => setScale(scale + 25)}><Plus size={14} /></button>
-    </div>
+    {!!areas?.legend.length && <ul className="rule-area-key" aria-label={t('ruleDb.areaKey')}>
+      {areas.legend.map(entry => <li key={entry}>{entry}</li>)}
+    </ul>}
   </div>;
 }
