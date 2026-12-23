@@ -100,3 +100,36 @@ it('reconstructs each perspective strip in the collection precision with no open
     }
   }
 });
+
+it('keeps the eight external links separate from the square-grid clue neighborhood', () => {
+  const format = 'arched-strips';
+  const constraints = [...rules(format), { type: 'tool', tool: 'tapa:cut' } as const];
+  expect(boardPlan(rules(format))).toBeUndefined();
+  expect(boardPlan([...constraints, constraints.at(-1)!])).toBeUndefined();
+  expect(boardPlan(constraints.toReversed())?.ring).toBe(format);
+  for (const { side, size, faces, bridges } of polygonBoards(format)) {
+    const { active } = faceMesh(format, side, side);
+    const cells = Array.from({ length: side * side }, (_, slot) => active.has(slot) ? null : 'unused');
+    const sample = { h: side, w: side, cells };
+    const { puzzle } = faceLayout(format, sample);
+    expect(faceSample(format, puzzle)).toEqual(sample);
+    expect(faces).toHaveLength(4 * size * size);
+    expect(bridges).toHaveLength(8);
+    expect(puzzle.items).toHaveLength(16);
+    expect(puzzle.items[0]).toEqual({ k: 'cut', c: size === 3 ? [1, 14, 1, 21] : [1, 18, 1, 27], v: 0 });
+    if (!('adj' in puzzle)) throw Error('Missing adjacency');
+    for (const [id, { ends: [a, b], path }] of bridges.entries()) {
+      expect(puzzle.adj![a]).toContain(b);
+      expect(puzzle.adj![b]).toContain(a);
+      expect(Math.floor(a / size ** 2)).not.toBe(Math.floor(b / size ** 2));
+      for (const [index, p] of [[a, path[0]], [b, path[2]]] as const) {
+        const [x, y] = faces[index].center;
+        expect(Math.abs(p[0] - x) + Math.abs(p[1] - y)).toBe(1);
+      }
+      const first = puzzle.items[id * 2];
+      const displaced = { ...first, c: first.c.with(0, first.c[0] + 1) };
+      expect(() => faceSample(format, { ...puzzle, items: puzzle.items.with(id * 2, displaced) })).toThrow();
+    }
+    expect(() => faceSample(format, { ...puzzle, items: [] })).toThrow();
+  }
+});

@@ -1,4 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
+import { archedStrips, type Bridge } from './archedStrips.js';
 import { cubeFaces, mergedSquares, perspective } from './projectedFaces.js';
 
 export type Vertex = readonly [x: number, y: number];
@@ -13,6 +14,7 @@ interface Diagram {
   h: number;
   w: number;
   faces: Polygon[];
+  bridges?: Bridge[];
 }
 
 const layouts = {
@@ -20,6 +22,7 @@ const layouts = {
   'cube-faces': { sizes: [3, 4], build: cubeFaces, maxRuns: 8 },
   'perspective-projection': { sizes: [3, 4], build: perspective, maxRuns: 8 },
   'merged-squares': { sizes: [5, 7], build: mergedSquares, maxRuns: 12 },
+  'arched-strips': { sizes: [3, 4], build: archedStrips, maxRuns: 8 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
@@ -41,7 +44,7 @@ function samePoint(a: Vertex, b: Vertex) {
 
 // A vertex contact counts for reading clues but does not join black cells.
 // Only shared edges belong in the adjacency array sent to the provider.
-function neighbors(faces: Polygon[]) {
+function neighbors(faces: Polygon[], bridges: readonly Bridge[]) {
   const points: Vertex[] = [];
   const incidence = new Map<number, Map<number, number[]>>();
   const vertex = (p: Vertex) => {
@@ -80,6 +83,11 @@ function neighbors(faces: Polygon[]) {
       edges.set(to, owners);
     }
   }
+  for (const { ends: [a, b] } of bridges) {
+    if (a === b || !adj[a] || !adj[b] || adj[a].has(b)) throw Error('Invalid bridge endpoints');
+    adj[a].add(b);
+    adj[b].add(a);
+  }
   return adj.map(row => Object.freeze([...row].sort((a, b) => a - b)));
 }
 
@@ -97,7 +105,11 @@ function compile(format: PolygonFormat) {
   return Object.freeze(sizes.map(size => {
     const diagram: Diagram = build(size);
     const { faces, h, w } = diagram;
-    const adj = Object.freeze(neighbors(faces));
+    const bridges = Object.freeze((diagram.bridges ?? []).map(({ ends, path }) => {
+      path.forEach(p => Object.freeze(p));
+      return Object.freeze({ ends: Object.freeze(ends), path: Object.freeze(path) });
+    }));
+    const adj = Object.freeze(neighbors(faces, bridges));
     const mapped = faces.map(face => {
       const same = sites.findIndex(other => other.points.length === face.points.length &&
         other.points.every((v, i) => samePoint(v, face.points[i])));
@@ -106,7 +118,7 @@ function compile(format: PolygonFormat) {
       return Object.freeze({ ...position, points, center: Object.freeze(face.center), span: face.span });
     });
     const side = Math.ceil(Math.sqrt(sites.length));
-    return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj });
+    return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj, bridges });
   }));
 }
 

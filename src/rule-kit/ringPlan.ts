@@ -175,7 +175,8 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
       board, { type: 'whiteClues' }, { type: 'ringRuns' },
       { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
     ];
-    if (tools.length !== 1 || tools[0] !== 'ring-runs' || rules.length !== required.length ||
+    const inputs = ring === 'arched-strips' ? ['ring-runs', 'tapa:cut'] : ['ring-runs'];
+    if (tools.length !== inputs.length || !inputs.every(tool => tools.includes(tool)) || rules.length !== required.length ||
         !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
           Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
     return { ring, region: false };

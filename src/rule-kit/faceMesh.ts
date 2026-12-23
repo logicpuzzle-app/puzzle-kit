@@ -3,6 +3,7 @@ import { isPolygon, polygonBoards, polygonForGrid } from '../constraints/helpers
 import { readRingInput } from '../constraints/helpers/runValues.js';
 import type { CellSample } from './boardPlan.js';
 import { shadeOrder } from './shadeOrder.js';
+import type { Bridge } from '../constraints/helpers/archedStrips.js';
 
 const keys = new Set(['topo', 'h', 'w', 'size', 'm', 'items', 'params', 'clues', 'lv']);
 const polygonKeys = new Set([...keys, 'poly', 'adj']);
@@ -12,10 +13,17 @@ function matchesRow(input: unknown, expected: readonly number[]) {
   return Array.isArray(input) && input.length === expected.length && expected.every((v, i) => input[i] === v);
 }
 
+// The collection draws a bridge as two row/column segments. They are
+// determined by the shape, so a modified route must not be discarded.
+function segments(bridges: readonly Bridge[]) {
+  return bridges.flatMap(({ path }) => path.slice(1).map(([x, y], i) =>
+    ({ k: 'cut', c: [path[i][1], path[i][0], y, x], v: 0 })));
+}
+
 function storageSize(format: FaceFormat, data: Record<string, unknown>) {
-  const { h, w, size, topo, adj, poly } = data;
+  const { h, w, size, topo, adj, poly, items } = data;
   if (!isPolygon(format)) {
-    if (topo !== 'hex' || typeof h !== 'number' || typeof w !== 'number') throw Error('Unexpected hex data');
+    if (topo !== 'hex' || typeof h !== 'number' || typeof w !== 'number' || !empty(items)) throw Error('Unexpected hex data');
     return { h, w };
   }
   const diagram = polygonBoards(format).find(board => board.size === size && board.h === h && board.w === w);
@@ -24,6 +32,11 @@ function storageSize(format: FaceFormat, data: Record<string, unknown>) {
       !diagram.adj.every((row, i) => matchesRow(adj[i], row)) ||
       !diagram.faces.every(({ points }, i) => Array.isArray(poly[i]) && poly[i].length === points.length &&
         points.every((point, j) => matchesRow(poly[i][j], point)))) throw Error('Unexpected polygon data');
+  const lines = segments(diagram.bridges);
+  if (!Array.isArray(items) || items.length !== lines.length || !lines.every(({ k, c, v }, i) => {
+    const item = items[i];
+    return item?.k === k && item.v === v && Object.keys(item).length === 3 && matchesRow(item.c, c);
+  })) throw Error('Unexpected bridge route');
   return { h: diagram.side, w: diagram.side };
 }
 
@@ -37,10 +50,10 @@ export function faceSample(format: FaceFormat, input: unknown): CellSample {
   const fields = isPolygon(format) ? polygonKeys : keys;
   if (!input || typeof input !== 'object' || Object.keys(input).some(key => !fields.has(key)))
     throw Error('Unknown face layout');
-  const { size, clues, items, params, m, lv } = input as Record<string, unknown>;
+  const { size, clues, params, m, lv } = input as Record<string, unknown>;
   const { h, w } = storageSize(format, input as Record<string, unknown>);
   if (m !== 'shade' ||
-      !Array.isArray(clues) || !empty(items) || !empty(params) || (lv !== undefined && !Number.isInteger(lv)))
+      !Array.isArray(clues) || !empty(params) || (lv !== undefined && !Number.isInteger(lv)))
     throw Error('Unexpected face data');
   const mesh = faceMesh(format, h, w);
   if (size !== mesh.size) throw Error('Wrong mesh size');
@@ -72,5 +85,6 @@ export function faceLayout(format: FaceFormat, { h, w, cells }: CellSample) {
   const diagram = isPolygon(format) && polygonForGrid(format, h, w);
   const shape = diagram ? { topo: 'poly', h: diagram.h, w: diagram.w,
     poly: diagram.faces.map(face => face.points), adj: diagram.adj } : { topo: 'hex', h, w };
-  return { puzzle: { ...shape, size, m: 'shade', clues, items: [], params: [] }, state, result };
+  const items = diagram ? segments(diagram.bridges) : [];
+  return { puzzle: { ...shape, size, m: 'shade', clues, items, params: [] }, state, result };
 }

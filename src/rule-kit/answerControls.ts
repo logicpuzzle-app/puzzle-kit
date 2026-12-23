@@ -139,6 +139,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
   if (tool === 'ring-runs' && plan?.ring === 'hex-runs')
     return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
+  if (tool === 'tapa:cut' && plan?.ring === 'arched-strips')
+    return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
   if (tool === 'ring-runs' && isPolygon(plan?.ring))
     return { label: 'ruleDb.polygonRuns', type: 'ringRuns', operator: undefined };
   if (plan?.ring === 'inner-board-runs') {
