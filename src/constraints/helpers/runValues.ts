@@ -5,10 +5,10 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
-export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs';
+export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs' && format !== 'one-more-hint';
 
 const arrows = '↑→↓←';
 

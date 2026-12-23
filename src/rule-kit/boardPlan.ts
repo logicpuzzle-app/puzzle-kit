@@ -1,3 +1,4 @@
+import { shapeSides } from './cellLayout.js';
 import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { validBoundaryRuns, type BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
@@ -138,6 +139,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.ring === 'one-more-hint' ? shapeSides :
       ring.ring === 'quadrant-hints' ? Object.freeze([6]) :
       ring.sheets ? sheetModes[ring.sheets].sizes :
       ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' || ring.ring === 'boundary-runs' ? Object.freeze([6, 8, 10]) :
@@ -158,7 +160,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       cluePair: grids?.shared ? 'adjacent-grids' : ring.fold,
       ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
+      areaArrow: false, fixed: ring.ring === 'one-more-hint' ? ['unused'] : ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -196,12 +198,14 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
+  if (plan.ring === 'one-more-hint' && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (plan.ring === 'one-more-hint') return value === 'unused';
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
@@ -227,6 +231,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (!h || !w || sizeIssue(plan.bounds, h, w) ||
     Object.keys(input).some(k => !fields.has(k)) ||
     !Array.isArray(cells) || cells.length !== h*w ||
+    (plan.ring === 'one-more-hint' && !cells.includes(null)) ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;

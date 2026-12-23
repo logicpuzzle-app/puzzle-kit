@@ -164,6 +164,16 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(r => r.operator === 'one-more-hint' || r.geometry === 'grid-and-choices')) {
+    const board = rules.filter(r => r.type === 'tapaBoard');
+    const placement = rules.filter(r => r.type === 'placement');
+    if (tools.length || rules.length !== 4 || board.length !== 1 || placement.length !== 1 ||
+        board[0].grid !== 'cells' || board[0].geometry !== 'grid-and-choices' || Object.keys(board[0]).length !== 3 ||
+        placement[0].operator !== 'one-more-hint' || Object.keys(placement[0]).length !== 2 ||
+        !['connected', 'noSquare'].every(type => rules.some(r => r.type === type &&
+          r.color === 'black' && Object.keys(r).length === 2))) return;
+    return { ring: 'one-more-hint', region: false };
+  }
   const regional = rules.some(r => r.operator === 'quadrant-hints' || r.operator === 'quadrant-regions');
   if (regional || rules.some(r => r.operator === 'missing-segments') || tools.includes('param:segments')) {
     const op = regional ? 'quadrant-hints' : 'missing-segments';

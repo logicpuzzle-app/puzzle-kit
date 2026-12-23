@@ -1,3 +1,4 @@
+import { shapeLayout, shapeSample } from './cellLayout.js';
 import { readQuadrantSample, writeQuadrantSample } from './quadrantHints.js';
 import { segmentKey, segmentProblem } from './segmentClues.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
@@ -103,6 +104,7 @@ function lineItems(field: BoardCount, [count, weight]: number[]) {
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
+  if (board.ring === 'one-more-hint') return shapeSample(input);
   if (board.grids && input && typeof input === 'object') {
     const source = input as Record<string, unknown>;
     if (typeof source.size !== 'number') throw Error('Missing grid size');
@@ -379,8 +381,10 @@ export function collectionExchange(request: {
 }) {
   const plan = boardPlan(request.constraints, request.puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
-  const order = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
-  const puzzle = writePuzzle(plan, order);
+  const grids = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
+  const shape = plan.ring === 'one-more-hint' && shapeLayout(plan.sample);
+  const order = shape || grids;
+  const puzzle = shape ? shape.puzzle : writePuzzle(plan, grids);
   const payload = order && 'state' in request
     ? { ...request, puzzle, state: order.state(request.state) } : { ...request, puzzle };
   return { payload, receive: order?.result ?? ((value: unknown) => value) };

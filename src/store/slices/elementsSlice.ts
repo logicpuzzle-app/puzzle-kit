@@ -289,6 +289,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
     if (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get())) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
+    if (element.layer === 'problem' && activeRing() === 'one-more-hint') return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
@@ -852,6 +853,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         if (!board || !at || cardinalSteps.some(({ dr, dc }, i) =>
           clue.directions?.[i] && !board.at(at.row + dr, at.col + dc))) return '';
       }
+    }
+    if (activeRing() === 'one-more-hint') {
+      if (element.layer !== 'problem' || element.pointType !== 'cell' ||
+          element.symbolType !== 'line-d2' || element.rotation !== 0) return '';
+      const state = get();
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      if (!board?.cells.has(element.cellId)) return '';
+      const excluded = new Set(Object.values(state.puzzle.problem.symbols).map(s => s.cellId));
+      excluded.add(element.cellId);
+      if (excluded.size >= board.cells.size) return '';
     }
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();

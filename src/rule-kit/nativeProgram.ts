@@ -177,6 +177,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     }
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
+    if (plan?.ring === 'one-more-hint' && (symbol.layer !== 'problem' || symbol.rotation !== 0))
+      throw Error('Invalid excluded cell');
     if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
     else if (light && tools.has('white')) mark(symbol.cellId, 'white');
     else if (dark && tools.has('black')) mark(symbol.cellId, 'black');
@@ -203,6 +205,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (plan?.ring === 'one-more-hint' && !puzzle.cells.includes(null)) throw Error('No active cells');
   if (plan?.cluePair && !pairedHintsMatch(plan.cluePair, h, w, puzzle.cells)) throw Error('Asymmetric clues');
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
