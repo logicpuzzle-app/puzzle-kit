@@ -245,7 +245,16 @@ test('a short canvas keeps the area key and zoom controls outside the playable s
       const rect = button.getBoundingClientRect();
       return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
     });
-    return buttons && grid.bottom <= legend.top && grid.width >= 70 && grid.height >= 70 &&
+    const list = frame.querySelector('.rule-area-key')!;
+    const tools = document.querySelector('.rule-board-tools')!.getBoundingClientRect();
+    const controls = [...document.querySelectorAll('[data-area-entry] :is(button, input)')];
+    const visible = controls.length === 5 && controls.every(control => {
+      const rect = control.getBoundingClientRect();
+      return rect.top >= tools.top - 1 && rect.bottom <= tools.bottom + 1 &&
+        rect.left >= tools.left - 1 && rect.right <= tools.right + 1;
+    });
+    return buttons && visible && list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight &&
+      grid.bottom <= legend.top + 1 && grid.width >= 70 && grid.height >= 70 &&
       (grid.bottom < zoom.top || grid.right < zoom.left) && document.documentElement.scrollWidth <= window.innerWidth;
   });
   for (const [width, height] of [[480, 320], [500, 350], [568, 320], [320, 444], [390, 855]]) {

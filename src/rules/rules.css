@@ -519,12 +519,29 @@
   border: 1px solid #d0d2d7;
   border-radius: 3px;
 }
-.rule-face-zoom button { padding-inline: 6px; min-height: 26px; min-width: 28px; font-size: 12px; }
+.rule-face-zoom button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 6px;
+  min-height: 26px;
+  min-width: 28px;
+  font-size: 12px;
+}
 .rule-face-zoom button:disabled { opacity: .48; }
 .rule-face-zoom button:hover:not(:disabled) { background: #e4f0ff; }
 
-@container (max-height: 188px) {
-  .rule-area-key { flex-wrap: nowrap; }
+@container (max-height: 212px) {
+  .rule-area-key { gap: 2px .7rem; max-height: 40px; font-size: 12px; line-height: 1.25; }
+}
+@container (max-height: 110px) {
+  .rule-area-key { max-height: 24%; flex-wrap: nowrap; }
+}
+@media (max-height: 760px) {
+  .rule-board-tools [data-area-entry] form { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .rule-board-tools [data-area-entry] form.space-y-1 > * { margin-block: 0; gap: 4px; }
+  .rule-board-tools [data-area-entry] form > label { flex-basis: 100%; line-height: 1.25; }
+  .rule-canvas-workspace[data-program] .rule-board-tools [data-area-entry] button { padding-inline: 4px; white-space: nowrap; }
 }
 /* Measure the drawing space left over after the legend. Short boards
    keep the zoom controls alongside, stacking them in a narrow column. */
@@ -539,6 +556,7 @@
 }
 @media (max-width: 459px) and (max-height: 540px) {
   .rule-canvas-workspace[data-program]:has(.rule-faces) > .manual-review[open] { max-height: 3.5rem; }
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-area-entry]) { max-height: 5.125rem; }
   .rule-canvas-workspace[data-program]:has(.rule-faces) header > .flex-wrap { gap: 2px; }
   .rule-canvas-workspace[data-program]:has(.rule-faces) header > .flex-wrap button:not(.w-7) { padding-inline: 4px; }
 }

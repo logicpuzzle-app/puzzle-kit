@@ -89,7 +89,8 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const quadrant = format === 'quadrant-hints' ? cellQuadrant(board, cell.id) : undefined;
   const stored = ring ? storedRings(problem).get(cell.id) : undefined;
   const text = stored?.values?.join(',') ?? number?.value ?? '';
-  return <div ref={ref} data-quadrant={quadrant?.name} className="space-y-2 text-sm">
+  return <div ref={ref} data-quadrant={quadrant?.name} data-area-entry={format === 'subdivided-squares' ? '' : undefined}
+    className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
       format === 'missing-segments' ?
         <SegmentEntry key={JSON.stringify([cell.id, text])} value={text} submit={value => s.setRingClue(cell.id, value)} /> :

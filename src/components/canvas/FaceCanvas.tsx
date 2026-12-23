@@ -193,7 +193,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
           onClick={() => setScale(scale + 25)}><Plus size={14} /></button>
       </div>
     </div>
-    {!!areas?.legend.length && <ul className="rule-area-key" aria-label={t('ruleDb.areaKey')}>
+    {!!areas?.legend.length && <ul className="rule-area-key" tabIndex={0} aria-label={t('ruleDb.areaKey')}>
       {areas.legend.map(entry => <li key={entry}>{entry}</li>)}
     </ul>}
   </div>;
