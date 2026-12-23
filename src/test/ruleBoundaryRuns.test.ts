@@ -125,3 +125,23 @@ it('projects opaque topology references to incident cells and vertex rows after 
   expect(Object.values(store.getState().puzzle.problem.symbols).every(s => s.cellId.startsWith('key-'))).toBe(true);
   expect(file()).toEqual(datum);
 });
+
+it('rejects duplicate and one-sided incidence without replacing the existing hint', () => {
+  const { state, store } = open();
+  state.setActiveLayer('problem');
+  const topology = state.topology!;
+  for (const mark of Object.values(state.puzzle.problem.symbols)) {
+    const target = mark.pointType === 'edge' ? topology.edges.get(mark.cellId)! : topology.vertices.get(mark.cellId)!;
+    const other = [...topology.cells.keys()].find(id => !target.adjacentCells.includes(id))!;
+    const original = target.adjacentCells;
+    for (const id of [original[1], other]) {
+      target.adjacentCells = original.with(0, id);
+      try {
+        expect(state.addSymbol({ ...mark, symbolType: boundaryRunSymbol('3') })).toBe('');
+        expect(store.getState().puzzle.problem.symbols[mark.id]).toEqual(mark);
+      } finally {
+        target.adjacentCells = original;
+      }
+    }
+  }
+});

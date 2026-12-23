@@ -859,11 +859,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if ((pointType !== 'vertex' && pointType !== 'edge') || element.pointType !== pointType ||
           readBoundaryRun(element.symbolType) === undefined) return '';
       if (state.useTopology) {
-        const adjacent = (pointType === 'edge' ? state.topology?.edges : state.topology?.vertices)
-          ?.get(element.cellId)?.adjacentCells;
+        const target = (pointType === 'edge' ? state.topology?.edges : state.topology?.vertices)?.get(element.cellId);
+        if (!target || target.id !== element.cellId) return '';
+        const adjacent = target.adjacentCells;
+        const boundaryKey = pointType === 'edge' ? 'boundaryEdges' : 'boundaryVertices';
         const board = lattice({ ...state, referenceMode: 'topology' });
-        if (!board || adjacent?.length !== (pointType === 'edge' ? 2 : 4) ||
-            !adjacent.every(id => board.cells.has(id))) return '';
+        if (!board || adjacent.length !== (pointType === 'edge' ? 2 : 4) ||
+            new Set(adjacent).size !== adjacent.length ||
+            !adjacent.every(id => board.cells.has(id) &&
+              state.topology?.cells.get(id)?.[boundaryKey].includes(element.cellId))) return '';
       } else {
         const { grid } = state;
         const index = pointType === 'edge' ? getEdgeIndexById(element.cellId, grid) : getVertexIndexById(element.cellId, grid);
