@@ -13,6 +13,7 @@ import { solverBoard } from '../rule-kit/solverBoard';
 import { runBoardSolve } from '../rule-kit/useBoardSolver';
 import { EXAMPLE_TIMEOUT_MS, loadCollectionExample, ProgramTimeout, requestProgram } from '../rule-kit/worker';
 import { attachRuntime, localPresets } from '../rules/database';
+import { guideLines } from '../rules/guideLines';
 import { createEmptyElements } from '../store/slices/elements/state';
 
 const id = 'renamed';
@@ -46,6 +47,30 @@ function session() {
   const board = boardPlan(constraints, sample);
   return createProgramSession({ ...program, constraints, board }, 'Example', true).store;
 }
+
+it('groups only verbatim installed guide lines in one language and keeps the original references', () => {
+  const ja = ['黒マス', '黒マス。', '黒マス', '黒マス '];
+  const mapping = [['/constraints/1'], ['/constraints/2'], ['/constraints/3', '/constraints/1'], ['/constraints/0']];
+  const doc = { ...program.doc, ja, en: ['Black', 'Black'], constraintRefs: { ja: mapping } };
+  const session = { program: { ...program, doc }, text: doc };
+  const snapshot = structuredClone(doc);
+  expect(guideLines(session, 'ja')).toEqual([
+    { text: '黒マス', numbers: [1, 3], refs: ['/constraints/1', '/constraints/3'] },
+    { text: '黒マス。', numbers: [2], refs: ['/constraints/2'] },
+    { text: '黒マス ', numbers: [4], refs: ['/constraints/0'] },
+  ]);
+  expect(doc).toEqual(snapshot);
+  expect(guideLines(session, 'en').map(line => line.text)).toEqual(doc.en);
+  for (const other of [
+    { ...session, text: { ...doc } },
+    { ...session, program: { ...session.program, collection: undefined } },
+    { ...session, text: { ja, en: [] } },
+  ]) {
+    const lines = guideLines(other, 'ja');
+    expect(lines.map(line => line.text)).toEqual(ja);
+    expect(lines.flatMap(line => line.refs)).toEqual([]);
+  }
+});
 
 it('selects the direct board by the input vocabulary and keeps other collections embedded', () => {
   const row = attachRuntime(localPresets(), runtime).rows.find(r => r.program === program)!;
