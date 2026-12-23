@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { regionReading } from '../../e2e/fixtures/region-readings';
+import { regionReading, roomTotal } from '../../e2e/fixtures/region-readings';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { programInput } from '../rule-kit/branchExamples';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -89,6 +89,38 @@ it('reads the zero from its cell after a move, independently of vertex IDs and a
 });
 
 const engine = process.env.RULE_KIT_TEST_ENGINE;
+for (const tetromino of [false, true]) {
+  const [item] = roomTotal(tetromino).records;
+  const solution = tetromino ? [1, 1, 1, 0, 1, 0] : [0, 0, 0, 1, 1, 1];
+  it('allows independent marks on numbered room totals for ' + (tetromino ? 'tetrominoes' : 'connected groups'), () => {
+    const runtime = load(item);
+    const [installed] = runtime.programs;
+    expect(installed.board?.numberClues).toBeUndefined();
+    expect(installed.board?.numeric).toMatchObject({ min: 0, marks: ['?'], shadeable: true });
+    const session = createProgramSession(installed, 'Totals', true);
+    const state = session.store.getState();
+    const initial = programRequest(installed, state, 'check');
+    expect(initial.state.shade).toEqual([null, null, null, null, null, null]);
+    expect(initial.puzzle).toEqual(item.boardSample);
+    const view = solverBoard(state, installed);
+    const prepared = prepareRuleBoard(installed, view.grid, view.problem);
+    const answer = view.result(prepared.result({ status: 'unique', facts: { shade: solution } })).answer!;
+    session.store.setState({ puzzle: { ...state.puzzle, answer } });
+    const { session: opened } = readBoardFile(JSON.parse(writeBoardFile(session, 'play', runtime)), runtime, true);
+    const actual = programRequest(opened.program, opened.store.getState(), 'judge');
+    expect(actual.state.shade).toEqual(solution);
+    expect(actual.puzzle).toEqual(initial.puzzle);
+    expect(() => programInput({ ...installed, board: { ...installed.board!, numberClues: 'white' } })).toThrow();
+    if (engine) {
+      const reply = spawnSync(engine, ['request'], {
+        input: JSON.stringify(prepared.request) + '\n', encoding: 'utf8', timeout: 10_000,
+      });
+      expect(reply.status).toBe(0);
+      expect(JSON.parse(reply.stdout)).toEqual({ status: 'unique', facts: { shade: solution } });
+    }
+  });
+}
+
 it.runIf(!!engine)('distinguishes a forced solution from an open path with zero or multiple solutions', () => {
   for (const [borders, expected] of [
     [sample.borders, 'unique'], [[0, 0, 0, 0, 0, 1, 1], 'none'], [[0, 0, 0, 0, 1, 1, 0], 'multiple'],

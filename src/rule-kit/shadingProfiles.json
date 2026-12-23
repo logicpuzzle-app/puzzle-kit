@@ -29,5 +29,10 @@
     "tools": ["number-zero", "question", "region"],
     "style": "white",
     "operators": ["shade_routes::Kind::Kuro"]
+  },
+  {
+    "tools": ["region", "number-zero", "question"],
+    "style": "shadeable",
+    "operators": ["island_chains::Kind::Cocktail", "island_chains::Kind::TetroCtb"]
   }
 ]

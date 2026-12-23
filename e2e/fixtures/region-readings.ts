@@ -18,3 +18,20 @@ export function regionReading(operator = 'shade_routes::Kind::Kuro') {
   };
   return { ...numberPack(), records: [record] };
 }
+
+export function roomTotal(tetromino = false) {
+  const operator = tetromino ? 'island_chains::Kind::TetroCtb' : 'island_chains::Kind::Cocktail';
+  const pack = regionReading(operator);
+  const [record] = pack.records;
+  const tools = ['region', 'number-zero', 'question'];
+  return { ...pack, records: [{
+    ...record, editor: { ...record.editor, tools },
+    ja: ['数字は部屋の黒マスの数です。？のある部屋は数を指定しません。', '数字のマスも塗れます。'],
+    en: ['Count shaded cells in each room. A question mark leaves the total open.', 'Clue cells can be shaded.'],
+    boardSample: {
+      h: 2, w: 3,
+      cells: tetromino ? [1, 'question', 1, 0, 1, 0] : [0, null, null, 3, null, null],
+      borders: tetromino ? [1, 1, 1, 1, 1, 1, 1] : [0, 0, 0, 0, 1, 1, 1],
+    },
+  }] };
+}

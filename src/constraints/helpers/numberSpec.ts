@@ -2,6 +2,8 @@
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
   clueFrame?: 'circle' | 'black';
+  /** A room clue may carry either answer mark, including a white dot. */
+  shadeable?: true;
   /** Independently editable, positive upper-right visibility clue. */
   sight?: true;
   pairSymbols?: string;
