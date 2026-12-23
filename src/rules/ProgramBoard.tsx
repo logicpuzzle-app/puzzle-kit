@@ -246,7 +246,7 @@ function ClueTools({ session }: Props) {
     else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
     else state.updateNumber(matches[0][0], value);
   }
-  const hint = chosen ? 'ruleDb.pickFixed' :
+  const hint = plan.ring === 'one-more-hint' ? 'ruleDb.chooseShape' : chosen ? 'ruleDb.pickFixed' :
     plan.guide && guiding ? 'ruleDb.drawGuide.' + plan.guide :
     plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
@@ -374,6 +374,7 @@ function AnswerTools({ session }: Props) {
   }
 
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
+    {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
     {session.plan.list && <ListControl session={session} field={session.plan.list} />}
     {countKeys(session.plan.count).map(k => <CountControl key={k} session={session} field={k} />)}

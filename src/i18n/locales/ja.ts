@@ -272,6 +272,8 @@ export const ja = {
   'ruleDb.upperOffset': '右上の数字（１ずらす）',
   'ruleDb.lowerWhite': '左下の白マスの長さ',
   'ruleDb.lowerCode': '右下の文字',
+  'ruleDb.chooseShape': '盤面に含めないマスに斜線を引きます。',
+  'ruleDb.inferHint': 'ヒントを１組推理し、黒マスだけを塗ってください。',
   'ruleDb.overlays': '重ねる見本',
   'ruleDb.rotatingPieces': '回転して並べるピース',
   'ruleDb.overlayHint': '４枚から１枚を除き、残りの３枚を向きを変えずに重ねます。同じマスに同じ数字が重なったら、その個数分を使います。',
