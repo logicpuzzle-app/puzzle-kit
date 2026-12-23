@@ -220,6 +220,20 @@ A name is a label. The index compares the entire set of constraints, ignoring me
 
 Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts e2e/rule-shading-rooms.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.
 
+### Checking numbered Engine examples
+
+Use Node 24 and a trusted local Engine export. Run `npm run rules:sync -- /path/to/puzzle-engine` after updating Kit. The sync step records the digest of each supported example file after matching its full constraints, preview and base count. Older installations can still open the original preview. Installing the pack and running the checks execute local provider code.
+
+```sh
+npm run check:engine
+RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:engine -- -t '^nura-knight$'
+RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:engine
+```
+
+This command checks base series opened on Kit's constraint boards. It excludes built-in presets, single previews, custom presets and variant branches. The default checks the first and last example of each eligible set. `RULE_KIT_ENGINE_CASES=all` checks every base example. Use `RULE_KIT_ENGINE_SHA256` to pin the manifest and `RULE_KIT_TEST_ENGINE` for a trusted native build of the same version. The default pack location is `public/rule-engine`.
+
+For each number the loader checks the installed file, the program returned by the solver and the requested position in the series. It rejects mismatched bytes, reordered numbers and unrepresentable fields. The check solves the board, checks empty progress, tests undo and redo of a room divider when present, then saves, reopens and submits the answer. It checks an incorrect submission and compares the previous operator's responses when the installation advertises one. The optional native CLI receives the same requests as Wasm. The summary records one description per program, the number of puzzles and the number of responses compared.
+
 ### Checking an installed Tapa collection
 
 Use Node 24 and a trusted local export. The check executes the pack's JavaScript and Wasm. An optional native `tapagen` executable must come from a trusted build of the same provider. No browser, hosted catalog or database connection is needed.
