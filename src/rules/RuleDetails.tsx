@@ -13,6 +13,7 @@ import { RuleChangeSummary } from './RuleChanges';
 import type { BoardMode } from './RuleWorkspace';
 
 interface DetailProps {
+  catalogVisible: boolean;
   row: RuleRow;
   comparisons?: LineComparison[];
   compare: (key: string, language: RuleLanguage, line: number) => void;
@@ -65,7 +66,7 @@ function EngineLink({ url, children }: { url: string; children: ReactNode }) {
   </a>;
 }
 
-export function RuleDetails({ row, comparisons, compare, citation, branches, title, engine, lang, onOpen, onProgram, onExample }: DetailProps) {
+export function RuleDetails({ row, comparisons, compare, citation, branches, title, engine, lang, onOpen, onProgram, onExample, catalogVisible }: DetailProps) {
   const [number, setNumber] = useState(1);
   const { t } = useTranslation();
   const { doc, binding, program } = row;
@@ -171,7 +172,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
           <Play size={15} aria-hidden />{t('ruleDb.play')}
         </button>
         {numbered && program &&
-          <CollectionExample program={program} number={number} select={setNumber} open={onExample} />}
+          <CollectionExample program={program} number={number} select={setNumber} open={onExample} catalogVisible={catalogVisible} />}
         {example && !numbered && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
           {t('ruleDb.example')}
         </button>}

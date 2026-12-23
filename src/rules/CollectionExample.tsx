@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InstalledProgram } from '../rule-kit/runtime';
-import { loadProgramExample } from '../rule-kit/worker';
+import { EXAMPLE_TIMEOUT_MS, loadProgramExample, ProgramTimeout } from '../rule-kit/worker';
 
 export type OpenExample = (program: InstalledProgram, number: number) => void;
 
@@ -10,34 +10,45 @@ interface Props {
   number: number;
   select: (number: number) => void;
   open: OpenExample;
+  catalogVisible: boolean;
   inTree?: boolean;
 }
 
-export function CollectionExample({ program, number, select, open, inTree }: Props) {
+export function CollectionExample({ program, number, select, open, catalogVisible, inTree }: Props) {
   const { t } = useTranslation();
   const pending = useRef<AbortController | null>(null);
-  const [status, setStatus] = useState<'loading' | 'failed'>();
-  useEffect(() => {
-    setStatus(undefined);
-    return () => {
-      pending.current?.abort();
-      pending.current = null;
-    };
-  }, [number, program]);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [status, setStatus] = useState<'loading' | 'failed' | 'timedOut'>();
 
-  async function launch(trigger: HTMLButtonElement) {
+  function cancel() {
+    const controller = pending.current;
+    pending.current = null;
+    controller?.abort();
+  }
+
+  // The catalog stays mounted behind a board, even when the same rule is reopened.
+  useLayoutEffect(() => {
+    setStatus(undefined);
+    return cancel;
+  }, [number, program, catalogVisible]);
+
+  async function launch() {
+    if (!catalogVisible || pending.current) return;
     const controller = new AbortController();
-    pending.current?.abort();
     pending.current = controller;
     setStatus('loading');
-    const timeout = setTimeout(() => controller.abort(), 30000);
+    const timeout = setTimeout(() => {
+      if (pending.current !== controller) return;
+      cancel();
+      setStatus('timedOut');
+    }, EXAMPLE_TIMEOUT_MS);
     try {
       const ready = await loadProgramExample(program, number, controller.signal);
-      controller.signal.throwIfAborted();
-      if (trigger.isConnected && !trigger.closest('[hidden]')) open(ready, number);
+      if (pending.current !== controller) return;
+      open(ready, number);
       setStatus(undefined);
-    } catch {
-      if (pending.current === controller) setStatus('failed');
+    } catch (error) {
+      if (pending.current === controller) setStatus(error instanceof ProgramTimeout ? 'timedOut' : 'failed');
     } finally {
       clearTimeout(timeout);
       if (pending.current === controller) pending.current = null;
@@ -49,10 +60,17 @@ export function CollectionExample({ program, number, select, open, inTree }: Pro
       onChange={event => select(Number(event.target.value))}>
       {Array.from({ length: program.examples.base }, (_, i) => <option key={i + 1} value={i + 1}>#{i + 1}</option>)}
     </select>
-    <button type="button" className="btn-office" aria-busy={status === 'loading'} disabled={status === 'loading'}
-      onClick={e => void launch(e.currentTarget)}>
+    <button ref={trigger} type="button" className="btn-office" aria-busy={status === 'loading'} aria-disabled={status === 'loading'}
+      onClick={() => void launch()}>
       {t(status === 'loading' ? 'ruleDb.exampleLoading' : inTree ? 'ruleDb.branchBoard' : 'ruleDb.example')}
     </button>
-    {status === 'failed' && <span role="alert">{t('ruleDb.exampleError')}</span>}
+    {status === 'loading' && <button type="button" className="btn-office" onClick={() => {
+      cancel();
+      setStatus(undefined);
+      requestAnimationFrame(() => trigger.current?.focus());
+    }}>{t('ruleDb.cancelExample')}</button>}
+    {(status === 'failed' || status === 'timedOut') && <span role="alert">
+      {t(status === 'timedOut' ? 'ruleDb.exampleTimeout' : 'ruleDb.exampleError')}
+    </span>}
   </>;
 }
