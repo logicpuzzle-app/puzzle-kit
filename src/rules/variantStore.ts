@@ -3,7 +3,18 @@ import {
   type RuleVariant, type VariantFile, type VariantTree,
 } from '../lib/rule-kit';
 import { refersToRule, ruleKeys } from '../rule-kit/identity';
+import { branchProgram } from '../rule-kit/branchExamples';
 import type { RuleRow, RuleSnapshot } from './database';
+
+/** Only installed, unmodified branches can use these routes. Engine links
+ * name specific examples, while a collection target offers its base series. */
+export function variantBoard(target: RuleRow | undefined, node: RuleVariant, number: number) {
+  if (!target?.board || !target.program || !refersToRule(target, node.target) || node.constraints || node.group) return;
+  const { program } = target;
+  if (node.examples) return branchProgram(program, node, number);
+  if (target.board.ring && program.collection && Number.isSafeInteger(number) &&
+      number > 0 && number <= program.examples.base) return program;
+}
 
 export interface VariantRecord extends VariantTree {
   base: RuleVariant[];

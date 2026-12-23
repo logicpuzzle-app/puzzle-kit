@@ -1,9 +1,8 @@
-import { branchProgram } from '../src/rule-kit/branchExamples';
 import { refersToRule } from '../src/rule-kit/identity';
 import { filters, numberedExamples, type RuleRow, type RuleSnapshot } from '../src/rules/database';
 import { coverageOf } from '../src/rules/ruleCoverage';
 import { compareSources, comparisonKind } from '../src/rules/sourceComparisons';
-import { variantRecords } from '../src/rules/variantStore';
+import { variantBoard, variantRecords } from '../src/rules/variantStore';
 
 function count(keys: string[]) {
   const groups = new Map<string, number>();
@@ -28,13 +27,18 @@ export function catalogSummary(snapshot: RuleSnapshot) {
     return { rows: sizes.length, examples: sizes.reduce((total, n) => total + n, 0) };
   };
   const links: string[] = [];
+  const series = new Map<string, number>();
+  let collectionLinks = 0;
   for (const tree of records.values()) for (const node of tree.nodes) {
-    if (!node.target || !node.examples?.length || node.constraints) continue;
+    if (snapshot.source === 'file' || !node.target) continue;
     const target = rows.find(row => refersToRule(row, node.target));
-    if (!target?.board || !target.program) continue;
-    for (const number of node.examples) {
-      const opened = branchProgram(target.program, node, number);
+    for (const number of node.examples ?? [1]) {
+      const opened = variantBoard(target, node, number);
       if (opened?.branch) links.push(opened.branch.condition);
+      else if (opened?.collection) {
+        collectionLinks++;
+        series.set(opened.doc.key, opened.examples.base);
+      }
     }
   }
   return {
@@ -52,6 +56,10 @@ export function catalogSummary(snapshot: RuleSnapshot) {
     branches: {
       installedExamples: snapshot.runtime?.programs.reduce((n, program) => n + (program.branchExamples?.length ?? 0), 0) ?? 0,
       reachableLinks: links.length, byCondition: count(links),
+    },
+    tapaBranches: {
+      reachableLinks: collectionLinks, series: series.size,
+      examples: [...series.values()].reduce((total, n) => total + n, 0),
     },
   };
 }

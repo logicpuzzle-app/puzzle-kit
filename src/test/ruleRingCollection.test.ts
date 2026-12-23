@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { catalogSummary } from '../../scripts/catalog-summary';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import shading from '../../e2e/fixtures/shading-set.json';
 import { readRingInput } from '../constraints/helpers/runValues';
@@ -14,6 +15,7 @@ import { runBoardSolve } from '../rule-kit/useBoardSolver';
 import { EXAMPLE_TIMEOUT_MS, loadCollectionExample, ProgramTimeout, requestProgram } from '../rule-kit/worker';
 import { attachRuntime, localPresets } from '../rules/database';
 import { guideLines } from '../rules/guideLines';
+import { variantBoard } from '../rules/variantStore';
 import { createEmptyElements } from '../store/slices/elements/state';
 
 const id = 'renamed';
@@ -42,6 +44,31 @@ const puzzle = { topo: 'square', size: 2, h: 2, w: 2, clues: [[0, [1, -1]]], m: 
 const description = { id, key: 'example', modes: 'shade', shapes: [], paintClues: false, composite: false, constraints };
 const sample = ringSample(puzzle, program.board!);
 const request = { op: 'analyze', constraints, puzzle: sample };
+
+it('counts a linked series once even when multiple branches offer all its examples', () => {
+  const node = { id: 'rv-a', target: id, name: 'Private branch name' };
+  const nodes = [node, { ...node, id: 'rv-b' }, { ...node, id: 'rv-other', target: 'missing' },
+    { ...node, id: 'rv-custom', constraints }, { ...node, id: 'rv-numbered', examples: [1] }];
+  const row = attachRuntime(localPresets(), runtime).rows.find(r => r.program === program)!;
+  const series = { ...program, examples: { base: 12, variants: 0 } };
+  const snapshot = {
+    source: 'bundle' as const, rows: [{ ...row, program: series }],
+    runtime: { ...runtime, programs: [series], variantTrees: [{ root: row.key, nodes }] },
+  };
+  const shown = catalogSummary(snapshot);
+  expect(variantBoard(snapshot.rows[0], node, 12)).toBe(series);
+  for (const invalid of [0, 1.5, 13]) expect(variantBoard(snapshot.rows[0], node, invalid)).toBeUndefined();
+  expect(shown.tapaBranches).toEqual({ reachableLinks: 2, series: 1, examples: 12 });
+  expect(shown.branches.reachableLinks).toBe(0);
+  expect(JSON.stringify(shown)).not.toContain(node.name);
+  for (const hidden of [
+    { ...snapshot, source: 'file' as const },
+    { ...snapshot, rows: [{ ...row, board: undefined }] },
+    { ...snapshot, rows: [{ ...row, program: { ...program, examples: { base: 0, variants: 0 } } }] },
+  ]) {
+    expect(catalogSummary(hidden).tapaBranches).toEqual({ reachableLinks: 0, series: 0, examples: 0 });
+  }
+});
 
 function session() {
   const board = boardPlan(constraints, sample);

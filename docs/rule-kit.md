@@ -236,7 +236,8 @@ The command reads local files without starting a server or reading browser draft
 - `menu` separates direct Kit boards (including presets), embedded programs and manual review. Their counts add up to the number of menu rows. A single embedded program may contribute to several `embeddedNeeds` categories.
 - `manualReferences` counts accepted lines matching the same text in the same language and corpus. Different readings are flagged for review. A match never supplies an executable rule.
 - `numbered` counts selectable base examples with file verification available and records how many Engine series remain without it. Single previews and presets are excluded.
-- `branches` counts installed branch examples separately from links in the active tree that resolve to those examples. A record can replace its default tree. Several links can point to one example. Run the browser and solver checks separately to exercise the actual files.
+- `branches` counts installed Engine branch examples separately from active links to individual examples. A record can replace its default tree.
+- `tapaBranches` counts links to whole Tapa series. Its `series` and `examples` totals count each linked series once, including when several nodes point to it. The base puzzle can be in the menu without appearing as a branch. Run the browser and solver checks separately to exercise the actual files.
 
 ### Checking numbered Engine examples
 
