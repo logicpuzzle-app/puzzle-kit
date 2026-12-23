@@ -25,3 +25,10 @@ export function circleShading(operator = 'kurotto::Kurotto') {
   const record = numberShading(operator, 'number-zero');
   return { ...record, boardSample: { ...record.boardSample, cells: [1, 3, null, null, 'question', null, null, null, null] } };
 }
+
+export function blackShading() {
+  const record = numberShading('island_chains::Kind::Chained');
+  return { ...record, ja: ['数字と記号のあるマスは黒です。', '島を角でつなぎます。'],
+    en: ['Clue cells stay black.', 'Join islands at their corners.'],
+    boardSample: { h: 2, w: 3, cells: [1, null, 'question', null, null, null] } };
+}

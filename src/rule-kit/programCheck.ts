@@ -39,11 +39,11 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder) : {};
   if (!cells) return { ...request, op, state: lines };
   const markedSites = withTargets(plan.background, b.h, b.w, request.puzzle.background);
-  const whiteSites = plan.relation && plan.numberClues === 'white' ? answerCells.map(cell => cell !== null) :
-    markedSites?.map(marked => lockedByBackground(plan.background, marked));
+  const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));
   const values = readCellAnswer(cells, answer, b, answerCells, limits, blank, {
     excludeUnused: plan.hexRooms || isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
-    whiteSites, alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
+    whiteSites, numberPlan: plan.relation && plan.number ? plan : undefined,
+    alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
     maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
   });

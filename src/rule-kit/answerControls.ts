@@ -262,6 +262,7 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
   if (plan?.numeric?.clueFrame === 'circle') {
     if (tool === 'question') return 'ruleDb.unnumberedCircle';
     if (tool === plan.number) return 'ruleDb.circledNumber';

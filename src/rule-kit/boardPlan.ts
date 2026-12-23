@@ -62,7 +62,11 @@ export function fixedAppearance(clue: FixedClue) {
   return { color: clue === 'gray' ? grayClueColor : '#444444' };
 }
 
-export function fixedShade(value: unknown) {
+export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
+  if (plan?.relation && plan.number && (typeof value === 'number' || value === 'question')) {
+    if (plan.numberClues === 'black') return 1;
+    if (plan.numberClues === 'white') return 0;
+  }
   if (value === 'black' || value === 'sea') return 1;
   if (value === 'white' || value === 'gray') return 0;
 }
@@ -102,7 +106,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   symbolReading?: SymbolReading;
   number?: string;
   numeric?: NumberSpec;
-  numberClues?: 'white' | 'fixed';
+  numberClues?: 'white' | 'black' | 'fixed';
   region: boolean;
   outlines?: boolean;
   guide?: Guide;
@@ -135,12 +139,14 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
   const common = { answer: 'shade', relation: relation.operator, clusterSize: false, typedEdges: false,
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
-    if (hexRooms || (profile.style !== 'white' && profile.style !== 'circle') || constraints.length !== 4 ||
+    const { style } = profile;
+    if (hexRooms || (style !== 'white' && style !== 'circle' && style !== 'black') || constraints.length !== 4 ||
         !tools.includes(profile.number) || !tools.includes('question')) return;
     const clues = numericClues(profile.number, ['question']);
     if (!clues.numeric) return;
-    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false, numberClues: 'white',
-      ...clues, numeric: profile.style === 'circle' ? { ...clues.numeric, clueFrame: 'circle' } : clues.numeric };
+    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false,
+      numberClues: style === 'black' ? 'black' : 'white', ...clues,
+      numeric: style === 'white' ? clues.numeric : { ...clues.numeric, clueFrame: style } };
     return { ...plan, sample: readSample(plan, sample) };
   }
   if (constraints.length !== 3 || !tools.includes('region')) return;

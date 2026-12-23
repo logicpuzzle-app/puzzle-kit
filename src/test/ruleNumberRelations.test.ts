@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { circleShading, numberPack, numberShading } from '../../e2e/fixtures/number-shading';
+import { blackShading, circleShading, numberPack, numberShading } from '../../e2e/fixtures/number-shading';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { attachRuntime, importRows } from '../rules/database';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
@@ -107,6 +107,48 @@ it('keeps the unnumbered circle distinct from zero through edits and board files
     store.getState().removeNumber(clue.id);
     expect(programRequest(installed, store.getState(), 'check').puzzle.cells[4]).toBeNull();
   }
+});
+
+it('keeps shaded number clues in the problem, including while restoring and clearing a solution', () => {
+  const pack = load(blackShading());
+  const [installed] = pack.programs;
+  const session = createProgramSession(installed, 'Black clues', true);
+  const { store } = session;
+  const state = store.getState();
+  const input = () => programRequest(installed, store.getState(), 'check');
+  const empty = [1, null, 1, null, null, null];
+  expect(input().state.shade).toEqual(empty);
+  expect(programRequest(installed, state, 'judge').state.shade).toEqual([1, 0, 1, 0, 0, 0]);
+  const clues = Object.values(state.puzzle.problem.numbers);
+  expect(clues.map(n => n.value)).toEqual(expect.arrayContaining(['1', '?']));
+  const view = solverBoard(state, installed);
+  const { result } = prepareRuleBoard(installed, view.grid, view.problem);
+  const solve = (shade: number[]) => view.result(result({ status: 'unique', facts: { shade } })).answer!;
+  expect(() => solve([1, 0, 0, 0, 1, 1])).toThrow();
+  const solution = [1, 0, 1, 0, 1, 1];
+  const answer = solve(solution);
+  const marks = Object.values(answer.surfaces);
+  expect(marks).toHaveLength(2);
+  for (const mark of marks) expect(clues.some(n => n.cellId === mark.cellId)).toBe(false);
+  store.setState({ puzzle: { ...state.puzzle, answer } });
+  const data = JSON.parse(writeBoardFile(session, 'play', pack));
+  const restored = readBoardFile(data, pack, true).session;
+  expect(programRequest(restored.program, restored.store.getState(), 'judge').state.shade).toEqual(solution);
+  expect(Object.values(restored.store.getState().puzzle.answer.surfaces)).toHaveLength(2);
+  for (const displayMode of ['dot', 'fill'] as const) {
+    const overlap = createEmptyElements();
+    overlap.surfaces.extra = { id: 'extra', cellId: clues[0].cellId, layer: 'answer', color: '#000', displayMode };
+    store.setState({ puzzle: { ...state.puzzle, answer: overlap } });
+    expect(input).toThrow('Answer overlaps a fixed clue');
+    expect(() => writeBoardFile(session, 'play', pack)).toThrow();
+  }
+  store.setState({ puzzle: { ...state.puzzle, answer: createEmptyElements() } });
+  expect(input().state.shade).toEqual(empty);
+  const question = clues.find(n => n.value === '?')!;
+  state.removeNumber(question.id);
+  expect(input().state.shade).toEqual([1, null, null, null, null, null]);
+  state.undo();
+  expect(input().state.shade).toEqual(empty);
 });
 
 const engine = process.env.RULE_KIT_TEST_ENGINE;

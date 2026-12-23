@@ -19,5 +19,10 @@
       "sight_shading::Kind::Island",
       "sight_shading::Kind::Oasis"
     ]
+  },
+  {
+    "number": "number",
+    "style": "black",
+    "operators": ["island_chains::Kind::Chained"]
   }
 ]
