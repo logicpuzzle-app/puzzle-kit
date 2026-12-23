@@ -8,13 +8,15 @@
  */
 
 import React, { useRef, useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { getGridDimensions } from '../../utils/gridUtils';
 import { InputHandlerLayer } from './InputHandlerLayer';
 import { Grid, GridBackground, GridLines, DisabledCellsOverlay } from './Grid';
+import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
 import { SurfaceLayer } from './SurfaceLayer';
 import { MulticolorSurfaceLayer } from './MulticolorSurfaceLayer';
 import { BoxLineLayer } from './BoxLineLayer';
+import { HighlightLayer } from './HighlightLayer';
 import { LineLayer } from './LineLayer';
 import { NumberLayer } from './NumberLayer';
 import { SymbolLayer } from './SymbolLayer';
@@ -22,6 +24,8 @@ import { SpecialLayer } from './SpecialLayer';
 import { DirectionalClueLayer, ArrowStyle } from './DirectionalClueLayer';
 import { SolutionAreaMaskLayer, SolutionAreaBorderLayer } from './SolutionAreaLayer';
 import { AdjacencyOverlay } from './AdjacencyOverlay';
+import { SolverLayer } from './SolverLayer';
+import { TrialStackLayer } from './TrialStackLayer';
 
 // Re-export types from InputHandlerLayer
 export type { NumberClickInfo, TextClickInfo } from './InputHandlerLayer';
@@ -29,14 +33,17 @@ export type { NumberClickInfo, TextClickInfo } from './InputHandlerLayer';
 interface PuzzleCanvasProps {
   onNumberClick?: (info: import('./InputHandlerLayer').NumberClickInfo) => void;
   onTextClick?: (info: import('./InputHandlerLayer').TextClickInfo) => void;
-  /** Arrow style for directional clues: 'polygon' (pzprjs-style) or 'unicode' */
+  /** Arrow style for directional numbers: 'polygon' (pzprjs-style) or 'unicode' */
   arrowStyle?: ArrowStyle;
+  /** Allow multi-touch pan/zoom gestures */
+  allowMultiTouchPanZoom?: boolean;
 }
 
 export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   onNumberClick,
   onTextClick,
   arrowStyle = 'polygon',
+  allowMultiTouchPanZoom,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const {
@@ -46,29 +53,62 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     topology,
     previewTopology,
     previewGrid,
+    trialStage,
   } = usePuzzleStore();
+
+  // Trial mode opacity for current answer layer:
+  // - Not in trial: 100%
+  // - In trial: 50% (latest layer)
+  // TrialStackLayer handles base (100%) and intermediate (75%) layers
+  const currentLayerOpacity = trialStage > 0 ? 0.5 : 1;
 
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
+  const topologyPreferred =
+    useTopology ||
+    effectiveGrid.gridType === 'pyramid' ||
+    effectiveGrid.gridType === 'iso' ||
+    effectiveGrid.gridType === 'penrose_P3';
 
   const { width, height } = useMemo(() => {
     // Prefer topology bounds when available (non-square tilings)
-    if (useTopology && effectiveTopology) {
+    if (topologyPreferred && effectiveTopology) {
       const exportPaddingLeft = effectiveGrid.exportPaddingLeft ?? 0;
       const exportPaddingRight = effectiveGrid.exportPaddingRight ?? 0;
       const exportPaddingTop = effectiveGrid.exportPaddingTop ?? 0;
       const exportPaddingBottom = effectiveGrid.exportPaddingBottom ?? 0;
       return {
-        width: effectiveTopology.bounds.maxX + exportPaddingLeft + exportPaddingRight,
-        height: effectiveTopology.bounds.maxY + exportPaddingTop + exportPaddingBottom,
+        width: effectiveTopology.bounds.width + exportPaddingLeft + exportPaddingRight,
+        height: effectiveTopology.bounds.height + exportPaddingTop + exportPaddingBottom,
       };
     }
     return getGridDimensions(effectiveGrid);
-  }, [useTopology, effectiveTopology, effectiveGrid]);
+  }, [topologyPreferred, effectiveTopology, effectiveGrid]);
 
   // Export padding offsets
   const exportPaddingLeft = effectiveGrid.exportPaddingLeft ?? 0;
   const exportPaddingTop = effectiveGrid.exportPaddingTop ?? 0;
+
+  // Calculate grid area for background image
+  const gridArea = useMemo(() => {
+    if (topologyPreferred && effectiveTopology) {
+      return {
+        x: effectiveTopology.bounds.minX,
+        y: effectiveTopology.bounds.minY,
+        width: effectiveTopology.bounds.width,
+        height: effectiveTopology.bounds.height,
+      };
+    }
+    const { outerPadding, cellSize, rows, cols, marginTop = 0, marginLeft = 0 } = effectiveGrid;
+    const totalRows = rows + marginTop + (effectiveGrid.marginBottom ?? 0);
+    const totalCols = cols + marginLeft + (effectiveGrid.marginRight ?? 0);
+    return {
+      x: outerPadding,
+      y: outerPadding,
+      width: totalCols * cellSize,
+      height: totalRows * cellSize,
+    };
+  }, [topologyPreferred, effectiveTopology, effectiveGrid]);
 
   const transform = `translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom})`;
 
@@ -76,6 +116,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     <div className="flex-1 overflow-hidden bg-office-bg relative">
       <InputHandlerLayer
         svgRef={svgRef}
+        allowMultiTouchPanZoom={allowMultiTouchPanZoom}
         onNumberClick={onNumberClick}
         onTextClick={onTextClick}
       >
@@ -135,18 +176,45 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           {/* For non-square grids: use combined Grid component */}
           {effectiveGrid.gridType === 'square' || !effectiveGrid.gridType ? (
             <>
+              {/* Background image layer (rendered before grid) */}
+              <BackgroundImageLayer
+                gridConfig={effectiveGrid}
+                gridX={gridArea.x}
+                gridY={gridArea.y}
+                gridWidth={gridArea.width}
+                gridHeight={gridArea.height}
+              />
+
               {/* Grid background (cell fills) */}
               <GridBackground />
 
+              {/* Highlight layer below surfaces (play-only visual helpers) */}
+              <g opacity={currentLayerOpacity}>
+                <HighlightLayer layer="under-surfaces" />
+              </g>
+
               {/* Surface layers (rendered after grid background, before grid lines) */}
               <SurfaceLayer layer="problem" />
-              <SurfaceLayer layer="answer" />
+              {/* Trial stack layers (saved states with graduated opacity) */}
+              <TrialStackLayer />
+              {/* Answer surface with trial opacity (current/latest layer) */}
+              <g opacity={currentLayerOpacity}>
+                <SurfaceLayer layer="answer" />
+              </g>
 
-              {/* Multicolor surface layer */}
-              <MulticolorSurfaceLayer />
+              {/* Multicolor surface layers */}
+              <MulticolorSurfaceLayer layer="problem" />
+              <g opacity={currentLayerOpacity}>
+                <MulticolorSurfaceLayer layer="answer" />
+              </g>
 
               {/* Solution area mask (same layer as surfaces) */}
               <SolutionAreaMaskLayer />
+
+              {/* Highlight layer (play-only visual helpers) */}
+              <g opacity={currentLayerOpacity}>
+                <HighlightLayer layer="under-lines" />
+              </g>
 
               {/* Grid lines and frame (rendered after surfaces) */}
               <GridLines />
@@ -159,50 +227,101 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
             </>
           ) : (
             <>
+              {/* Background image layer (rendered before grid) */}
+              <BackgroundImageLayer
+                gridConfig={effectiveGrid}
+                gridX={gridArea.x}
+                gridY={gridArea.y}
+                gridWidth={gridArea.width}
+                gridHeight={gridArea.height}
+              />
+
               {/* Non-square grids: Grid renders everything together */}
               <Grid />
 
+              {/* Highlight layer below surfaces (play-only visual helpers) */}
+              <g opacity={currentLayerOpacity}>
+                <HighlightLayer layer="under-surfaces" />
+              </g>
+
               {/* Surface layers (rendered after grid for non-square) */}
               <SurfaceLayer layer="problem" />
-              <SurfaceLayer layer="answer" />
+              {/* Trial stack layers (saved states with graduated opacity) */}
+              <TrialStackLayer />
+              {/* Answer surface with trial opacity (current/latest layer) */}
+              <g opacity={currentLayerOpacity}>
+                <SurfaceLayer layer="answer" />
+              </g>
 
-              {/* Multicolor surface layer */}
-              <MulticolorSurfaceLayer />
+              {/* Multicolor surface layers */}
+              <MulticolorSurfaceLayer layer="problem" />
+              <g opacity={currentLayerOpacity}>
+                <MulticolorSurfaceLayer layer="answer" />
+              </g>
 
               {/* Solution area mask (same layer as surfaces) */}
               <SolutionAreaMaskLayer />
 
+              {/* Highlight layer (play-only visual helpers) */}
+              <g opacity={currentLayerOpacity}>
+                <HighlightLayer layer="under-lines" />
+              </g>
+
               {/* Adjacency overlay (dotted lines between adjacent cell centers) */}
               <AdjacencyOverlay />
+
+              {/* Disabled cells overlay (for hex and other non-square grids) */}
+              <DisabledCellsOverlay />
             </>
           )}
 
           {/* BoxLine layers (snake/patrol style filled boxes with connections) */}
           <BoxLineLayer layer="problem" />
-          <BoxLineLayer layer="answer" />
+          {/* Answer BoxLine with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <BoxLineLayer layer="answer" />
+          </g>
 
           {/* Line layers (edges, walls, lines) */}
           <LineLayer layer="problem" />
-          <LineLayer layer="answer" />
+          {/* Answer lines with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <LineLayer layer="answer" />
+          </g>
 
           {/* Special layers (cages, thermos, arrows) */}
           <SpecialLayer layer="problem" />
-          <SpecialLayer layer="answer" />
+          {/* Answer specials with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <SpecialLayer layer="answer" />
+          </g>
 
           {/* Symbol layers */}
           <SymbolLayer layer="problem" />
-          <SymbolLayer layer="answer" />
+          {/* Answer symbols with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <SymbolLayer layer="answer" />
+          </g>
 
           {/* Directional clue layer (Yajilin-style arrows with numbers) */}
           <DirectionalClueLayer layer="problem" arrowStyle={arrowStyle} />
-          <DirectionalClueLayer layer="answer" arrowStyle={arrowStyle} />
+          {/* Answer directional numbers with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <DirectionalClueLayer layer="answer" arrowStyle={arrowStyle} />
+          </g>
 
           {/* Number layers (rendered last, on top) */}
           <NumberLayer layer="problem" />
-          <NumberLayer layer="answer" />
+          {/* Answer numbers with trial opacity */}
+          <g opacity={currentLayerOpacity}>
+            <NumberLayer layer="answer" />
+          </g>
 
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />
+
+          {/* Solver layer (rendered on top of everything when solver mode is active) */}
+          <SolverLayer />
           </g>
         </g>
       </InputHandlerLayer>

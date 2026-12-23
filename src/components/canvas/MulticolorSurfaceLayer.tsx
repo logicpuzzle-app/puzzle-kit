@@ -7,14 +7,16 @@
  */
 
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { getPenpaColor } from '../../types/penpaElements';
-import type { MulticolorSurfaceElement } from '../../types';
+import type { DataLayerType, MulticolorSurfaceElement } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 
 interface MulticolorSurfaceLayerProps {
   /** Whether the layer is visible */
   visible?: boolean;
+  /** Which puzzle layer to render (Penpa question/answer) */
+  layer?: DataLayerType;
 }
 
 /**
@@ -135,6 +137,8 @@ const MulticolorCell: React.FC<{
 /**
  * Render a multicolor cell in topology mode
  * Uses polygon vertices and center to create sections
+ * - 'x' pattern: divide by lines from center to vertices (triangles)
+ * - 'cross' pattern: divide by lines from center to edge midpoints (quadrilaterals)
  */
 const MulticolorCellTopology: React.FC<{
   element: MulticolorSurfaceElement;
@@ -157,14 +161,51 @@ const MulticolorCellTopology: React.FC<{
     );
   }
 
-  // Multiple colors - divide polygon into sections
-  // For topology mode, we'll create triangles from center to each edge
   const numVertices = vertices.length;
   if (numVertices < 3) return null;
 
-  // Map 4 color slots to triangle sections
-  // We divide vertices into 4 groups for quadrant-like effect
+  // Map 4 color slots to sections
   const sectionsPerColor = Math.ceil(numVertices / 4);
+
+  if (pattern === 'x') {
+    // X pattern: divide by lines from center to vertices
+    // Each slot gets triangles from center to vertex to next vertex
+    return (
+      <g className="multicolor-surface">
+        {colors.map((colorIndex, colorSlot) => {
+          if (colorIndex === 0) return null; // Skip transparent
+
+          const color = getColorForIndex(colorIndex, customColors);
+          const paths: React.ReactNode[] = [];
+
+          const startIdx = colorSlot * sectionsPerColor;
+          const endIdx = Math.min(startIdx + sectionsPerColor, numVertices);
+
+          for (let i = startIdx; i < endIdx; i++) {
+            const v1 = vertices[i];
+            const v2 = vertices[(i + 1) % numVertices];
+
+            paths.push(
+              <polygon
+                key={`${colorSlot}-${i}`}
+                points={`${center.x},${center.y} ${v1.x},${v1.y} ${v2.x},${v2.y}`}
+                fill={color}
+              />
+            );
+          }
+
+          return <g key={`section-${colorSlot}`}>{paths}</g>;
+        })}
+      </g>
+    );
+  }
+
+  // Cross (+) pattern: divide by lines from center to edge midpoints
+  // Calculate edge midpoints
+  const edgeMidpoints = vertices.map((v, i) => {
+    const next = vertices[(i + 1) % numVertices];
+    return { x: (v.x + next.x) / 2, y: (v.y + next.y) / 2 };
+  });
 
   return (
     <g className="multicolor-surface">
@@ -174,18 +215,19 @@ const MulticolorCellTopology: React.FC<{
         const color = getColorForIndex(colorIndex, customColors);
         const paths: React.ReactNode[] = [];
 
-        // Calculate which vertices belong to this color slot
         const startIdx = colorSlot * sectionsPerColor;
         const endIdx = Math.min(startIdx + sectionsPerColor, numVertices);
 
         for (let i = startIdx; i < endIdx; i++) {
-          const v1 = vertices[i];
-          const v2 = vertices[(i + 1) % numVertices];
+          const prevMid = edgeMidpoints[(i - 1 + numVertices) % numVertices];
+          const vertex = vertices[i];
+          const nextMid = edgeMidpoints[i];
 
+          // Quadrilateral: center -> prevMid -> vertex -> nextMid
           paths.push(
             <polygon
               key={`${colorSlot}-${i}`}
-              points={`${center.x},${center.y} ${v1.x},${v1.y} ${v2.x},${v2.y}`}
+              points={`${center.x},${center.y} ${prevMid.x},${prevMid.y} ${vertex.x},${vertex.y} ${nextMid.x},${nextMid.y}`}
               fill={color}
             />
           );
@@ -199,36 +241,40 @@ const MulticolorCellTopology: React.FC<{
 
 export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
   visible = true,
+  layer,
 }) => {
-  const { grid, puzzle, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, useTopology, topology, showProblemLayer, showAnswerLayer } = usePuzzleStore();
   const multicolorSurfaces = puzzle.multicolorSurfaces;
 
   const cellData = useMemo(() => {
     const data: Map<string, { x: number; y: number; polygon?: { x: number; y: number }[]; center?: { x: number; y: number } }> = new Map();
 
+    if (useTopology && topology) {
+      for (const [cellId, topoCell] of topology.cells) {
+        const vertices = topoCell.boundaryVertices
+          .map(vId => topology.vertices.get(vId))
+          .filter((v): v is TopologyVertex => v !== undefined)
+          .map(v => v.position);
+
+        if (vertices.length === 0) continue;
+
+        data.set(cellId, {
+          x: 0,
+          y: 0,
+          polygon: vertices,
+          center: topoCell.center,
+        });
+      }
+
+      return data;
+    }
+
     for (let row = 0; row < grid.rows; row++) {
       for (let col = 0; col < grid.cols; col++) {
         const cellId = `cell-${row}-${col}`;
-
-        if (useTopology && topology) {
-          const topoCell = topology.cells.get(cellId);
-          if (topoCell) {
-            const vertices = topoCell.boundaryVertices
-              .map(vId => topology.vertices.get(vId))
-              .filter((v): v is TopologyVertex => v !== undefined)
-              .map(v => v.position);
-            data.set(cellId, {
-              x: 0,
-              y: 0,
-              polygon: vertices,
-              center: topoCell.center,
-            });
-          }
-        } else {
-          const x = grid.outerPadding + col * grid.cellSize;
-          const y = grid.outerPadding + row * grid.cellSize;
-          data.set(cellId, { x, y });
-        }
+        const x = grid.outerPadding + col * grid.cellSize;
+        const y = grid.outerPadding + row * grid.cellSize;
+        data.set(cellId, { x, y });
       }
     }
 
@@ -239,14 +285,22 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
     return null;
   }
 
-  const elements = Object.values(multicolorSurfaces);
+  const isLayerVisible = (dataLayer: DataLayerType) =>
+    (dataLayer === 'problem' && showProblemLayer) ||
+    (dataLayer === 'answer' && showAnswerLayer);
+
+  const elements = Object.values(multicolorSurfaces).filter((element) => {
+    const elementLayer: DataLayerType = element.layer === 'answer' ? 'answer' : 'problem';
+    if (layer && elementLayer !== layer) return false;
+    return isLayerVisible(elementLayer);
+  });
 
   if (elements.length === 0) {
     return null;
   }
 
   return (
-    <g className="multicolor-surface-layer">
+    <g className="multicolor-surface-layer" data-layer={layer ?? 'both'}>
       {elements.map((element) => {
         const cellInfo = cellData.get(element.cellId);
         if (!cellInfo) return null;

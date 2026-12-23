@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { useModalStore } from '../../store/modalStoreContext';
 import {
   generateShareUrl,
   downloadAsJson,
   exportToPng,
   downloadAsPng,
 } from '../../utils/serialization';
-import { parsePenpaUrl, isPenpaUrl, parsePuzzlinkUrl, isPuzzlinkUrl } from '../../utils/penpaCompat';
+import { parsePenpaUrl, isPenpaUrl, parsePuzzlinkUrl, isPuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle } from '../../utils/penpaCompat';
 import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 
 // SVG Icon components
@@ -152,6 +153,9 @@ export const IconToolbar: React.FC = () => {
     canUndo,
     canRedo,
   } = usePuzzleStore();
+  const store = usePuzzleStoreApi();
+
+  const { showConfirm, showAlert, showUrlImport } = useModalStore();
 
   const handleExportJson = () => {
     downloadAsJson(grid, puzzle, { title: 'Puzzle' });
@@ -170,13 +174,17 @@ export const IconToolbar: React.FC = () => {
             const content = e.target?.result as string;
             const data = JSON.parse(content);
             if (data.grid && data.state) {
-              usePuzzleStore.setState({
+              store.setState({
                 grid: data.grid,
                 puzzle: data.state,
               });
             }
           } catch {
-            alert(t('error.invalidFile') || 'Invalid file');
+            showAlert({
+              title: t('error.invalidFile'),
+              message: t('error.invalidFile'),
+              variant: 'error',
+            });
           }
         };
         reader.readAsText(file);
@@ -198,34 +206,62 @@ export const IconToolbar: React.FC = () => {
   const handleShareUrl = () => {
     const url = generateShareUrl(grid, puzzle);
     navigator.clipboard.writeText(url).then(() => {
-      alert(t('share.copied') || 'URL copied to clipboard!');
+      showAlert({
+        title: t('share.copied'),
+        message: t('share.copied'),
+        variant: 'success',
+      });
     });
   };
 
   const handleImportPenpaUrl = () => {
-    const url = prompt(t('file.importPenpaUrl') || 'Enter Penpa or puzz.link URL:');
-    if (!url) return;
+    showUrlImport(async (url) => {
+      let result = null;
 
-    let result = null;
+      // Try puzsq format first (needs async fetch)
+      if (isPuzsqUrl(url)) {
+        result = await fetchPuzsqPuzzle(url);
+      } else if (isPuzzlinkUrl(url)) {
+        result = parsePuzzlinkUrl(url);
+      } else if (isPenpaUrl(url)) {
+        result = parsePenpaUrl(url);
+      } else {
+        showAlert({
+          title: t('error.invalidPenpaUrl'),
+          message: t('error.invalidPenpaUrl'),
+          variant: 'error',
+        });
+        return;
+      }
 
-    if (isPuzzlinkUrl(url)) {
-      result = parsePuzzlinkUrl(url);
-    } else if (isPenpaUrl(url)) {
-      result = parsePenpaUrl(url);
-    } else {
-      alert(t('error.invalidPenpaUrl') || 'Invalid Penpa/puzz.link URL');
-      return;
-    }
+      if (result) {
+        if (result.topology) {
+          // Custom topology (e.g., Penrose) must be applied directly; generic presets don't cover it.
+          store.setState({
+            grid: result.grid,
+            topology: result.topology,
+            useTopology: true,
+            puzzle: result.state,
+          });
+        } else {
+          // Use store APIs so topology stays in sync with the imported grid.
+          store.getState().setGrid(result.grid);
+          store.setState({ puzzle: result.state });
+        }
 
-    if (result) {
-      usePuzzleStore.setState({
-        grid: result.grid,
-        puzzle: result.state,
-      });
-      alert(t('file.importSuccess') || 'Puzzle imported successfully!');
-    } else {
-      alert(t('error.importFailed') || 'Failed to import puzzle');
-    }
+        showAlert({
+          title: t('file.importSuccess'),
+          message: t('file.importSuccess'),
+          variant: 'success',
+        });
+      } else {
+        showAlert({
+          title: t('error.importFailed'),
+          message: t('error.importFailed'),
+          variant: 'error',
+        });
+      }
+    });
   };
 
   return (
@@ -316,9 +352,13 @@ export const IconToolbar: React.FC = () => {
         <ToolbarButton
           icon={<TrashIcon />}
           onClick={() => {
-            if (confirm(t('edit.confirmClearAll') || 'Clear all layers?')) {
-              clearAll();
-            }
+            showConfirm({
+              title: t('confirm.clearAll.title'),
+              message: t('confirm.clearAll.message'),
+              variant: 'danger',
+              confirmLabel: t('common.delete'),
+              onConfirm: () => clearAll(),
+            });
           }}
           title={t('edit.clearAll')}
         />

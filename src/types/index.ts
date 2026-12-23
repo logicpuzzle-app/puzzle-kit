@@ -123,7 +123,20 @@ export {
   type GenreInfo,
 } from './puzzleGenres';
 
-export type LayerType = 'problem' | 'answer';
+export type LayerType = 'grid' | 'problem' | 'answer' | 'constraint';
+
+/** Data layer type - layers that actually store puzzle elements */
+export type DataLayerType = 'problem' | 'answer';
+
+/** Convert LayerType to DataLayerType (virtual layers fall back to problem) */
+export function toDataLayer(layer: LayerType): DataLayerType {
+  return layer === 'problem' || layer === 'answer' ? layer : 'problem';
+}
+
+/** Check if the layer is a virtual layer (grid or constraint) */
+export function isVirtualLayer(layer: LayerType): boolean {
+  return layer === 'grid' || layer === 'constraint';
+}
 
 export type ToolCategory =
   | 'surface'
@@ -141,6 +154,7 @@ export type ToolType =
   // Surface tools
   | 'surface-fill'
   | 'surface-dot'
+  | 'surface-cycle' // Cycle through states: none -> shade -> unshade -> none
   // Line tools (cell center to center)
   | 'line-normal'
   | 'line-diagonal'
@@ -160,7 +174,7 @@ export type ToolType =
   | 'number-corner'
   | 'number-side'
   | 'number-candidates'
-  | 'number-directional' // Yajilin-style directional clue
+  | 'number-directional' // Yajilin-style directional number
   // Text tools
   | 'text-alphabet'
   | 'text-hiragana'
@@ -173,6 +187,16 @@ export type ToolType =
   | 'symbol-diamond'
   | 'symbol-star'
   | 'symbol-arrow'
+  | 'symbol-arrow_B'
+  | 'symbol-arrow_N'
+  | 'symbol-arrow_S'
+  | 'symbol-arrow_Short'
+  | 'symbol-arrow_GP'
+  | 'symbol-arrow_double'
+  | 'symbol-arrow_cross'
+  | 'symbol-arrow_eight'
+  | 'symbol-arrow_fourtip'
+  | 'symbol-arrow_fouredge'
   | 'symbol-cross'
   | 'symbol-line'
   | 'symbol-cat'
@@ -232,22 +256,68 @@ export interface GridPoint {
   y: number;  // SVG coordinate
 }
 
+// Surface display modes
+export type SurfaceDisplayMode = 'fill' | 'dot';
+
 // Drawing elements
 export interface SurfaceElement {
   id: string;
   cellId: string;
   color: string;
-  layer: LayerType;
+  layer: DataLayerType;
+  /** Logical uniqueness key per cell (same key cannot be placed twice on one cell) */
+  objectKey?: string;
+  /** Display mode: 'fill' for full cell fill, 'dot' for small dot (pzprjs qsub style) */
+  displayMode?: SurfaceDisplayMode;
 }
 
+/**
+ * Line target type - determines how lines are drawn
+ * - 'edge': Lines connect vertices (Slitherlink style)
+ * - 'cell': Lines connect cell centers via shared edge (Mashu style)
+ * - 'wall': Lines drawn on edge (room boundaries, thick borders)
+ */
+export type LineTargetType = 'edge' | 'cell' | 'wall';
+
+/**
+ * Unified line element - represents all grid-snapped lines.
+ *
+ * Grid-snapped lines use edgeId as primary identifier:
+ * - lineTarget='edge': Draw between edge's start/end vertices (Slitherlink)
+ * - lineTarget='cell': Draw between edge's adjacent cell centers (Mashu)
+ * - lineTarget='wall': Draw on edge itself (room boundaries)
+ *
+ * Freehand lines use raw SVG coordinates instead of edgeId.
+ */
 export interface LineElement {
   id: string;
-  from: string;  // point ID (for grid-snapped lines)
-  to: string;    // point ID (for grid-snapped lines)
+
+  // Edge-based representation (for grid-snapped lines)
+  edgeId?: string;             // Edge ID that this line passes through
+  lineTarget?: LineTargetType; // How to draw the line
+
+  // Legacy coordinate-based representation (for backward compatibility)
+  // These are derived from edgeId when possible, or used directly for freehand
+  from?: string;  // point ID (vertex or cell) - deprecated for grid-snapped
+  to?: string;    // point ID (vertex or cell) - deprecated for grid-snapped
+
   style: LineStyle;
   thickness: LineThickness;
   color: string;
-  layer: LayerType;
+  layer: DataLayerType;
+
+  // Arrow style: determines where arrow is drawn
+  // - 'endpoint': arrow at the end of line (standard arrow)
+  // - 'midpoint': arrow marker at the middle of line (directional indicator)
+  // - 'both': arrows at both ends (bidirectional)
+  // Default is undirected (undefined)
+  directed?: 'endpoint' | 'midpoint' | 'both';
+
+  // Arrow direction: which way the arrow points relative to from->to
+  // - 'forward': arrow points from->to (default)
+  // - 'backward': arrow points to->from
+  arrowDirection?: 'forward' | 'backward';
+
   // For freehand lines (not snapped to grid)
   isFree?: boolean;
   fromX?: number;  // SVG x coordinate
@@ -257,23 +327,15 @@ export interface LineElement {
   strokeId?: string;  // Groups freehand segments into a single stroke
 }
 
-export interface EdgeElement {
-  id: string;
-  from: string;  // vertex ID
-  to: string;    // vertex ID
-  style: LineStyle;
-  thickness: LineThickness;
-  color: string;
-  layer: LayerType;
-}
+/**
+ * @deprecated Use LineElement with lineTarget='edge' instead
+ */
+export type EdgeElement = LineElement;
 
-export interface WallElement {
-  id: string;
-  position: string;  // edge-h or edge-v point ID
-  style: LineStyle;
-  color: string;
-  layer: LayerType;
-}
+/**
+ * @deprecated Use LineElement with lineTarget='wall' instead
+ */
+export type WallElement = LineElement;
 
 export interface NumberElement {
   id: string;
@@ -284,19 +346,29 @@ export interface NumberElement {
   cornerIndex?: number;  // 0-3 for corners (TL, TR, BL, BR)
   sideIndex?: number;    // 0-3 for sides (T, R, B, L)
   candidates?: number[]; // For candidates mode (1-9 for Sudoku)
+  /** Optional direction for directional numbers (0=None,1=Up,2=Down,3=Left,4=Right). */
+  direction?: 0 | 1 | 2 | 3 | 4;
+  /** Optional arbitrary angle in degrees for directional numbers. */
+  angle?: number | null;
   color: string;
-  layer: LayerType;
+  layer: DataLayerType;
+  /** Logical uniqueness key per cell (same key cannot be placed twice on one cell) */
+  objectKey?: string;
 }
 
 export interface SymbolElement {
   id: string;
   cellId: string;
   symbolType: string;
-  size: 'large' | 'medium' | 'small';
+  size: 'largest' | 'large' | 'medium' | 'small';
   rotation: number;  // degrees
   color: string;
   fillColor?: string;
-  layer: LayerType;
+  layer: DataLayerType;
+  directions?: boolean[];  // For multi-direction arrows (8 values for 8-way, etc.)
+  directionAngles?: number[];  // Custom angles for each direction (degrees, 0=up)
+  /** Logical uniqueness key per cell (same key cannot be placed twice on one cell) */
+  objectKey?: string;
 }
 
 export interface CageElement {
@@ -305,7 +377,7 @@ export interface CageElement {
   style: 'solid' | 'dashed';
   color: string;
   label?: string;
-  layer: LayerType;
+  layer: DataLayerType;
 }
 
 export interface SpecialElement {
@@ -313,7 +385,7 @@ export interface SpecialElement {
   type: 'thermo' | 'arrow' | 'polygon';
   points: string[];  // point IDs in order
   color: string;
-  layer: LayerType;
+  layer: DataLayerType;
   data?: Record<string, unknown>;
 }
 
@@ -323,7 +395,27 @@ export interface BoxLineElement {
   id: string;
   cells: string[];  // cell IDs in order (forming a connected path)
   color: string;
-  layer: LayerType;
+  layer: DataLayerType;
+}
+
+/**
+ * Line Group - groups lines for merged rendering
+ *
+ * Line groups allow multiple lines to be rendered as a single merged chain.
+ * This is useful for arrow lines where you want arrows at the endpoints of
+ * a chain of connected lines rather than on each individual line.
+ *
+ * The groupType determines what kind of merging is applied:
+ * - 'arrow': Lines are merged for arrow rendering (arrows at chain endpoints)
+ */
+export interface LineGroup {
+  id: string;
+  /** IDs of lines that belong to this group */
+  lineIds: string[];
+  /** Type of grouping (determines rendering behavior) */
+  groupType: 'arrow';
+  /** Layer this group belongs to */
+  layer: DataLayerType;
 }
 
 // Grid type for different cell shapes (Tilings)
@@ -337,6 +429,7 @@ export type GridType =
   | 'hex'              // {6,3} - Hexagonal tiling
   | 'pyramid'          // Pyramid (special)
   | 'iso'              // Isometric cube grid (Penpa iso)
+  | 'penrose_P3'       // Penrose P3 rhombus tiling (Penpa)
   // Semi-regular tilings
   | 'snub-square'      // 3².4.3.4 - Snub square tiling
   | 'trihexagonal'     // 3.6.3.6 - Trihexagonal (kagome) tiling
@@ -369,6 +462,11 @@ export interface GridConfig {
   level?: number; // for iso/cube grids (height/depth)
   isometricFaces?: IsometricFace[]; // which faces to show: ['top', 'left', 'right'] by default
   isometricView?: IsometricView; // 'exterior' (default) or 'interior' (shows bottom instead of top)
+  // Penrose settings (used when gridType === 'penrose_P3')
+  penroseSide?: number; // Penpa: nx (tile region size)
+  penroseOrder?: number; // Penpa: ny (typically 5)
+  penroseRotational?: number; // Penpa: rotation parameter (0-4)
+  penroseVariation?: number; // Penpa: seed/variation (0.0-1.0)
   cellSize: number;
   outerPadding: number;
   showGrid: boolean;
@@ -401,13 +499,35 @@ export interface GridConfig {
   exportPaddingLeft?: number;  // pixels
   exportPaddingRight?: number;  // pixels
   // Disabled cells (cells that are excluded from the puzzle grid)
-  disabledCells?: string[];  // Array of cell IDs (e.g., "cell-0-0")
+  // Legacy: disabledCells is still used for backwards compatibility (treated as voidCells)
+  disabledCells?: string[];  // Array of cell IDs (e.g., "cell-0-0") - DEPRECATED, use voidCells
+  /** Void cells: completely removed from the grid, no topology, no hints */
+  voidCells?: string[];
+  /** Outboard cells: hint areas outside the main grid, can contain hints but excluded from adjacency */
+  outboardCells?: string[];
   disabledCellColor?: string;  // Color for disabled cells (default: background color)
+  /**
+   * Exclude mode for NEW cells being clicked:
+   * - 'void': New clicks will add to voidCells (default)
+   * - 'outboard': New clicks will add to outboardCells
+   */
+  excludeMode?: 'void' | 'outboard';
   // Merged cells (groups of cells that are combined into one)
   // Each entry is an array of cell IDs that form a merged cell
   mergedCells?: string[][];
   // Split lines (experimental)
   splitLines?: SplitLine[];
+  // Sculpt operations (rotations around vertices in isometric grids)
+  // Stored as an array of operations to be replayed when regenerating topology
+  sculptOperations?: SculptOperation[];
+}
+
+// Sculpt operation - records a vertex operation for replay
+// - 'rotate': Flip 3 cells around the vertex (existing behavior)
+// - 'cut': Remove vertex and connect 3 adjacent vertices with a triangle
+export interface SculptOperation {
+  type: 'rotate' | 'cut';
+  vertexId: string;  // The vertex around which the operation is performed
 }
 
 export type SplitPoint =
@@ -420,18 +540,38 @@ export interface SplitLine {
   endPoint: SplitPoint;
 }
 
+// Room map for region-based puzzles (Heyawake, etc.)
+// Maps cell-{row}-{col} to room ID
+export type RoomMap = Record<string, number>;
+
 // Puzzle state
 export interface PuzzleElements {
   surfaces: Record<string, SurfaceElement>;
   lines: Record<string, LineElement>;
-  edges: Record<string, EdgeElement>;
-  walls: Record<string, WallElement>;
+  /**
+   * @deprecated Use lines with lineTarget='edge' instead.
+   * Kept for backward compatibility - will be migrated to lines.
+   */
+  edges: Record<string, LineElement>;
+  /**
+   * @deprecated Use lines with lineTarget='wall' instead.
+   * Kept for backward compatibility - will be migrated to lines.
+   */
+  walls: Record<string, LineElement>;
   numbers: Record<string, NumberElement>;
   symbols: Record<string, SymbolElement>;
   cages: Record<string, CageElement>;
   specials: Record<string, SpecialElement>;
   boxLines: Record<string, BoxLineElement>;
-  directionalClues?: Record<string, import('./penpaElements').PenpaDirectionalClue>;
+  /** Line groups for merged rendering (e.g., arrow chains) */
+  lineGroups?: Record<string, LineGroup>;
+  roomMap?: RoomMap; // Optional room map for region-based puzzles
+  // Optional fields for specific puzzle types
+  borders?: Record<string, unknown>;
+  clueCells?: Record<string, any>;
+  rowClues?: Record<string, any>;
+  colClues?: Record<string, any>;
+  tapaClues?: Record<string, any>;
 }
 
 // Solution Area - cells where answer checking applies
@@ -447,7 +587,7 @@ export interface MulticolorSurfaceElement {
   colors: number[]; // array of color indices (Penpa format: up to 4 colors per cell)
   pattern: 'cross' | 'x'; // Pattern layout: + (cross) or × (x)
   customColors?: string[]; // Custom colors array (idx 9+ map to this array)
-  layer: LayerType;
+  layer: DataLayerType;
 }
 
 export interface PuzzleState {
@@ -488,7 +628,7 @@ export interface ToolSettings {
   secondaryColor: string;
   lineStyle: LineStyle;
   lineThickness: LineThickness;
-  symbolSize: 'large' | 'medium' | 'small';
+  symbolSize: 'largest' | 'large' | 'medium' | 'small';
   numberSize: 'large' | 'medium' | 'small';
   symbolRotation: number; // degrees
   // Number tool submode settings
@@ -497,6 +637,7 @@ export interface ToolSettings {
   sideIndex: number;   // 0-3 for sides (T, R, B, L)
   selectedCandidates: number[]; // For candidates mode (1-9)
   arrowDirection: number; // 0=up, 1=left, 2=right, 3=down for directional numbers
+  arrowAngle: number | null; // Arbitrary angle in degrees (null = use arrowDirection)
   // Multicolor surface mode settings
   multicolorSlots: number[]; // 4 color slots for multicolor mode (Penpa color indices)
   multicolorPattern: 'cross' | 'x'; // Pattern layout: + or ×
@@ -506,8 +647,20 @@ export interface ToolSettings {
   lineGridPoints: LineGridPoint[];   // Which grid points to use (multiple select)
   lineDirections: LineDirection[];   // Which directions to allow (multiple select)
   lineHalfMode: boolean;             // Half mode: allows lines between cell centers and edge centers
+  lineDirected?: 'endpoint' | 'midpoint' | 'both'; // Arrow style: undefined=undirected, 'endpoint'=arrow at end, 'midpoint'=arrow in middle, 'both'=arrows at both ends
+  lineArrowDirection?: 'forward' | 'backward'; // Arrow direction: 'forward'=from->to, 'backward'=to->from
+  lineMerge?: boolean;               // Merge connected lines with same style for rendering
   // Symbol tool settings
   symbolGridPoints: LineGridPoint[]; // Which grid points symbols can be placed on
+  overrideSymbolType?: string; // Override the default symbol type (e.g., 'circle-filled' for constraint modes)
+  symbolSubMode: 'direction' | 'icon' | 'multicolor'; // Symbol category sub-mode: direction (arrows), icon (symbols), or multicolor surface
+  // Surface button mode (for shading puzzles like Heyawake)
+  surfaceButtonMode: '2-button' | '1-button'; // 2-button: left=shade, right=unshade; 1-button: left cycles
+  // Input constraint for shading (e.g., 'noAdjacent' prevents shading adjacent cells)
+  inputConstraint?: 'none' | 'noAdjacent';
+  // Multi-direction arrow settings (for arrow_cross, arrow_eight, etc.)
+  multiDirections: boolean[]; // Direction toggles: [N, NE, E, SE, S, SW, W, NW] for 8-way, [N, E, S, W] for 4-way
+  multiDirectionAngles: number[]; // Custom angles for each direction (degrees, 0=up, clockwise)
 }
 
 // Canvas state
@@ -577,5 +730,13 @@ export interface PuzzleExport {
     difficulty?: string;
     created?: string;
     modified?: string;
+  };
+  // Topology settings
+  // Note: topology geometry is NOT stored - it's regenerated from grid config
+  // (grid.mergedCells, grid.splitLines are used to recreate merge/split state)
+  topologySettings?: {
+    useTopology: boolean;
+    topologyPreset: string;
+    topologyIntensity: number;
   };
 }

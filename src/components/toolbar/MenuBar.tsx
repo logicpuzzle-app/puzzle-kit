@@ -1,407 +1,145 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import {
-  generateShareUrl,
-  parseShareUrl,
-  downloadAsJson,
-  exportToPng,
-  downloadAsPng,
-  autoSave,
-  loadAutoSave,
-} from '../../utils/serialization';
-import { parsePenpaUrl, isPenpaUrl, parsePuzzlinkUrl, isPuzzlinkUrl, generatePuzzlinkUrl } from '../../utils/penpaCompat';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { useModalStore, useModalStoreApi } from '../../store/modalStoreContext';
+import { autoSave } from '../../utils/serialization';
 import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
-
-interface MenuItem {
-  labelKey: string;
-  shortcut?: string;
-  action?: () => void;
-  divider?: boolean;
-}
-
-interface MenuDefinition {
-  labelKey: string;
-  items: MenuItem[];
-}
+import { PerformanceTestDialog } from '../dialogs/PerformanceTestDialog';
+import { ShareUrlDialog } from '../dialogs/ShareUrlDialog';
+import {
+  createExportHandlers,
+  createImportHandlers,
+  createMenuDefinitions,
+  loadFromUrlOrAutoSave,
+} from './menu';
+import type { MenuDefinition } from './menu';
 
 export const MenuBar: React.FC = () => {
   const { t } = useTranslation();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
+  const [isPerformanceTestOpen, setIsPerformanceTestOpen] = useState(false);
+  const [shareUrlDialogOpen, setShareUrlDialogOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
     grid,
+    setGrid,
     puzzle,
     undo,
     redo,
     clearLayer,
     clearAll,
+    topology,
+    useTopology,
+    topologyPreset,
+    topologyIntensity,
+    showConstraintLayer,
+    toggleConstraintLayer,
+    currentSchemaId,
+    setCurrentSchemaId,
+    showAdjacency,
+    setShowAdjacency,
+    showProblemLayer,
+    showAnswerLayer,
+    toggleProblemLayer,
+    toggleAnswerLayer,
   } = usePuzzleStore();
+  const store = usePuzzleStoreApi();
+  const modalStore = useModalStoreApi();
+
+  // Check if constraint mode is enabled
+  const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null && currentSchemaId !== '__custom__';
+
+  const { showShortcuts } = useModalStore();
 
   // Auto-save on changes
   useEffect(() => {
     const timer = setTimeout(() => {
-      autoSave(grid, puzzle);
+      const topologySettings = {
+        useTopology,
+        topologyPreset,
+        topologyIntensity,
+      };
+      autoSave(grid, puzzle, undefined, topologySettings);
     }, 2000);
     return () => clearTimeout(timer);
-  }, [grid, puzzle]);
+  }, [grid, puzzle, useTopology, topologyPreset, topologyIntensity]);
 
   // Load from URL or auto-save on mount
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const encoded = urlParams.get('p');
+    loadFromUrlOrAutoSave(store);
+  }, [store]);
 
-    if (encoded) {
-      const data = parseShareUrl(window.location.href);
-      if (data) {
-        usePuzzleStore.setState({
-          grid: data.grid,
-          puzzle: data.state,
-        });
-        // Clear URL params
-        window.history.replaceState({}, '', window.location.pathname);
-        return;
-      }
-    }
+  // Create export handlers
+  const exportHandlers = createExportHandlers({
+    modalStore,
+    grid,
+    puzzle,
+    topology,
+    useTopology,
+    topologyPreset,
+    topologyIntensity,
+    setActiveMenu,
+    t,
+  });
 
-    // Try to load auto-save
-    const saved = loadAutoSave();
-    if (saved) {
-      usePuzzleStore.setState({
-        grid: saved.grid,
-        puzzle: saved.state,
-      });
-    }
-  }, []);
+  // Create import handlers
+  const importHandlers = createImportHandlers({
+    store,
+    modalStore,
+    grid,
+    puzzle,
+    setActiveMenu,
+    setCurrentSchemaId,
+    t,
+  });
 
-  const handleExportJson = () => {
-    downloadAsJson(grid, puzzle, { title: 'Puzzle' });
-    setActiveMenu(null);
-  };
-
-  const handleImportJson = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-    input.onchange = async (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          try {
-            const content = e.target?.result as string;
-            const data = JSON.parse(content);
-            if (data.grid && data.state) {
-              usePuzzleStore.setState({
-                grid: data.grid,
-                puzzle: data.state,
-              });
-            }
-          } catch {
-            alert(t('error.invalidFile') || 'Invalid file');
-          }
-        };
-        reader.readAsText(file);
-      }
-    };
-    input.click();
-    setActiveMenu(null);
-  };
-
-  // Convert nested SVG elements to group elements for proper export
-  const flattenNestedSvgs = (container: Element) => {
-    const nestedSvgs = container.querySelectorAll('svg svg');
-    nestedSvgs.forEach(nestedSvg => {
-      const parent = nestedSvg.parentElement;
-      if (!parent) return;
-
-      // Get the nested SVG's attributes
-      const width = parseFloat(nestedSvg.getAttribute('width') || '24');
-      const height = parseFloat(nestedSvg.getAttribute('height') || '24');
-      const viewBox = nestedSvg.getAttribute('viewBox') || '0 0 24 24';
-      const [, , vbWidth, vbHeight] = viewBox.split(/\s+/).map(Number);
-
-      // Calculate scale
-      const scaleX = width / (vbWidth || 24);
-      const scaleY = height / (vbHeight || 24);
-
-      // Create a group element to replace the nested SVG
-      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-
-      // Copy stroke/fill attributes
-      const stroke = nestedSvg.getAttribute('stroke');
-      const fill = nestedSvg.getAttribute('fill');
-      const strokeWidth = nestedSvg.getAttribute('stroke-width');
-      const strokeLinecap = nestedSvg.getAttribute('stroke-linecap');
-      const strokeLinejoin = nestedSvg.getAttribute('stroke-linejoin');
-
-      if (stroke) g.setAttribute('stroke', stroke);
-      if (fill) g.setAttribute('fill', fill);
-      if (strokeWidth) g.setAttribute('stroke-width', strokeWidth);
-      if (strokeLinecap) g.setAttribute('stroke-linecap', strokeLinecap);
-      if (strokeLinejoin) g.setAttribute('stroke-linejoin', strokeLinejoin);
-
-      // Apply scale transform
-      g.setAttribute('transform', `scale(${scaleX}, ${scaleY})`);
-
-      // Move all children to the group
-      while (nestedSvg.firstChild) {
-        g.appendChild(nestedSvg.firstChild);
-      }
-
-      // Replace the nested SVG with the group
-      parent.replaceChild(g, nestedSvg);
-    });
-  };
-
-  const handleExportSvg = () => {
-    const svg = document.getElementById('puzzle-canvas') as SVGSVGElement | null;
-    if (!svg) return;
-
-    // Get grid dimensions for proper viewBox
-    const { outerPadding, cellSize, rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
-    const totalRows = rows + marginTop + marginBottom;
-    const totalCols = cols + marginLeft + marginRight;
-    const width = totalCols * cellSize + outerPadding * 2;
-    const height = totalRows * cellSize + outerPadding * 2;
-
-    // Clone SVG
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-
-    // Set proper dimensions and viewBox
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(width));
-    clone.setAttribute('height', String(height));
-    clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
-
-    // Reset pan/zoom transforms to show original grid position (only top-level transforms)
-    // We need to do this BEFORE flattening nested SVGs, so icon transforms are preserved
-    const topLevelGroups = clone.querySelectorAll(':scope > g[transform]');
-    topLevelGroups.forEach(g => {
-      g.removeAttribute('transform');
-    });
-
-    // Flatten nested SVGs (icons) - this adds scale transforms that we want to keep
-    flattenNestedSvgs(clone);
-
-    // Remove UI-only elements (cursors, previews, etc.)
-    const uiElements = clone.querySelectorAll('[data-cursor], [data-preview]');
-    uiElements.forEach(el => el.remove());
-
-    // Remove the large background rect used for panning (the -1000,-1000 one)
-    const rects = clone.querySelectorAll('rect');
-    rects.forEach(rect => {
-      const x = parseFloat(rect.getAttribute('x') || '0');
-      const y = parseFloat(rect.getAttribute('y') || '0');
-      if (x < -500 || y < -500) {
-        rect.remove();
-      }
-    });
-
-    const svgData = new XMLSerializer().serializeToString(clone);
-    const blob = new Blob([svgData], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'puzzle.svg';
-    a.click();
-    URL.revokeObjectURL(url);
-    setActiveMenu(null);
-  };
-
-  const handleExportPng = async () => {
-    const svg = document.getElementById('puzzle-canvas') as SVGSVGElement | null;
-    if (!svg) return;
-
-    // Get grid dimensions for proper sizing
-    const { outerPadding, cellSize, rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
-    const totalRows = rows + marginTop + marginBottom;
-    const totalCols = cols + marginLeft + marginRight;
-    const width = totalCols * cellSize + outerPadding * 2;
-    const height = totalRows * cellSize + outerPadding * 2;
-
-    // Clone SVG and set proper dimensions
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(width));
-    clone.setAttribute('height', String(height));
-    clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
-
-    // Reset pan/zoom transforms to show original grid position (only top-level transforms)
-    // We need to do this BEFORE flattening nested SVGs, so icon transforms are preserved
-    const topLevelGroups = clone.querySelectorAll(':scope > g[transform]');
-    topLevelGroups.forEach(g => {
-      g.removeAttribute('transform');
-    });
-
-    // Flatten nested SVGs (icons) - this adds scale transforms that we want to keep
-    flattenNestedSvgs(clone);
-
-    // Remove UI-only elements (cursors, previews, invisible pan area)
-    const uiElements = clone.querySelectorAll('[data-cursor], [data-preview]');
-    uiElements.forEach(el => el.remove());
-
-    // Remove the large background rect used for panning (the -1000,-1000 one)
-    const rects = clone.querySelectorAll('rect');
-    rects.forEach(rect => {
-      const x = parseFloat(rect.getAttribute('x') || '0');
-      const y = parseFloat(rect.getAttribute('y') || '0');
-      if (x < -500 || y < -500) {
-        rect.remove();
-      }
-    });
-
-    const blob = await exportToPng(clone, 1);
-    if (blob) {
-      downloadAsPng(blob, 'puzzle.png');
-    }
-    setActiveMenu(null);
-  };
-
-  const handleExportPngHQ = async (scale: number) => {
-    const svg = document.getElementById('puzzle-canvas') as SVGSVGElement | null;
-    if (!svg) return;
-
-    // Get grid dimensions for proper sizing
-    const { outerPadding, cellSize, rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
-    const totalRows = rows + marginTop + marginBottom;
-    const totalCols = cols + marginLeft + marginRight;
-    const width = totalCols * cellSize + outerPadding * 2;
-    const height = totalRows * cellSize + outerPadding * 2;
-
-    // Clone SVG and set proper dimensions
-    const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(width));
-    clone.setAttribute('height', String(height));
-    clone.setAttribute('viewBox', `0 0 ${width} ${height}`);
-
-    // Reset pan/zoom transforms to show original grid position (only top-level transforms)
-    const topLevelGroups = clone.querySelectorAll(':scope > g[transform]');
-    topLevelGroups.forEach(g => {
-      g.removeAttribute('transform');
-    });
-
-    // Flatten nested SVGs (icons)
-    flattenNestedSvgs(clone);
-
-    // Remove UI-only elements (cursors, previews, invisible pan area)
-    const uiElements = clone.querySelectorAll('[data-cursor], [data-preview]');
-    uiElements.forEach(el => el.remove());
-
-    // Remove the large background rect used for panning
-    const rects = clone.querySelectorAll('rect');
-    rects.forEach(rect => {
-      const x = parseFloat(rect.getAttribute('x') || '0');
-      const y = parseFloat(rect.getAttribute('y') || '0');
-      if (x < -500 || y < -500) {
-        rect.remove();
-      }
-    });
-
-    const blob = await exportToPng(clone, scale);
-    if (blob) {
-      downloadAsPng(blob, `puzzle_${scale}x.png`);
-    }
-    setActiveMenu(null);
-  };
-
-  const handleShareUrl = () => {
-    const url = generateShareUrl(grid, puzzle);
-    navigator.clipboard.writeText(url).then(() => {
-      alert(t('share.copied') || 'URL copied to clipboard!');
-    });
-    setActiveMenu(null);
-  };
-
-  const handleImportPenpaUrl = () => {
-    const url = prompt(t('file.importPenpaUrl') || 'Enter Penpa or puzz.link URL:');
-    if (!url) return;
-
-    let result = null;
-
-    // Try puzz.link format first
-    if (isPuzzlinkUrl(url)) {
-      result = parsePuzzlinkUrl(url);
-    } else if (isPenpaUrl(url)) {
-      result = parsePenpaUrl(url);
-    } else {
-      alert(t('error.invalidPenpaUrl') || 'Invalid Penpa/puzz.link URL');
-      return;
-    }
-
-    if (result) {
-      usePuzzleStore.setState({
-        grid: result.grid,
-        puzzle: result.state,
-      });
-      alert(t('file.importSuccess') || 'Puzzle imported successfully!');
-    } else {
-      alert(t('error.importFailed') || 'Failed to import puzzle');
-    }
-    setActiveMenu(null);
-  };
-
-  const handleExportPuzzlink = () => {
-    const puzzleType = prompt('Enter puzzle type (e.g., sudoku, nurikabe, edit):', 'edit');
-    if (!puzzleType) return;
-
-    const url = generatePuzzlinkUrl(grid, puzzle, puzzleType);
-    navigator.clipboard.writeText(url).then(() => {
-      alert(t('share.copied') || 'puzz.link URL copied to clipboard!');
-    });
-    setActiveMenu(null);
-  };
-
-  const menus: MenuDefinition[] = [
-    {
-      labelKey: 'menu.file',
-      items: [
-        { labelKey: 'file.new', shortcut: 'Ctrl+N', action: () => { setIsNewPuzzleOpen(true); setActiveMenu(null); } },
-        { labelKey: 'file.open', shortcut: 'Ctrl+O', action: handleImportJson },
-        { labelKey: 'file.save', shortcut: 'Ctrl+S', action: handleExportJson },
-        { divider: true, labelKey: '' },
-        { labelKey: 'file.importPenpa', action: handleImportPenpaUrl },
-        { labelKey: 'file.exportPuzzlink', action: handleExportPuzzlink },
-        { labelKey: 'file.shareUrl', action: handleShareUrl },
-        { divider: true, labelKey: '' },
-        { labelKey: 'file.exportPng', action: handleExportPng },
-        { labelKey: 'file.exportPng2x', action: () => handleExportPngHQ(2) },
-        { labelKey: 'file.exportPng4x', action: () => handleExportPngHQ(4) },
-        { labelKey: 'file.exportSvg', action: handleExportSvg },
-      ],
+  // Create menu definitions
+  const menus: MenuDefinition[] = createMenuDefinitions({
+    // File menu
+    onNew: () => { setIsNewPuzzleOpen(true); setActiveMenu(null); },
+    onOpen: importHandlers.handleImportJson,
+    onSave: exportHandlers.handleExportJson,
+    onImportPenpa: importHandlers.handleImportPenpaUrl,
+    onExportPuzzlink: importHandlers.handleExportPuzzlink,
+    onShareUrl: () => exportHandlers.handleShareUrl(setShareUrl, setShareUrlDialogOpen),
+    onExportPng: exportHandlers.handleExportPng,
+    onExportPng2x: () => exportHandlers.handleExportPngHQ(2),
+    onExportPng4x: () => exportHandlers.handleExportPngHQ(4),
+    onExportSvg: exportHandlers.handleExportSvg,
+    onExitToHome: () => {
+      setActiveMenu(null);
+      window.location.href = '/';
     },
-    {
-      labelKey: 'menu.edit',
-      items: [
-        { labelKey: 'edit.undo', shortcut: 'Ctrl+Z', action: () => { undo(); setActiveMenu(null); } },
-        { labelKey: 'edit.redo', shortcut: 'Ctrl+Y', action: () => { redo(); setActiveMenu(null); } },
-        { divider: true, labelKey: '' },
-        { labelKey: 'edit.clearProblem', action: () => { clearLayer('problem'); setActiveMenu(null); } },
-        { labelKey: 'edit.clearAnswer', action: () => { clearLayer('answer'); setActiveMenu(null); } },
-        { labelKey: 'edit.clearAll', action: () => { clearAll(); setActiveMenu(null); } },
-      ],
-    },
-    {
-      labelKey: 'menu.view',
-      items: [
-        { labelKey: 'help.shortcuts', action: () => { alert(getShortcutsHelp()); setActiveMenu(null); } },
-      ],
-    },
-    {
-      labelKey: 'menu.help',
-      items: [
-        { labelKey: 'Language: 日本語', action: () => { i18n.changeLanguage('ja'); setActiveMenu(null); } },
-        { labelKey: 'Language: English', action: () => { i18n.changeLanguage('en'); setActiveMenu(null); } },
-        { divider: true, labelKey: '' },
-        { labelKey: 'help.shortcuts', action: () => { alert(getShortcutsHelp()); setActiveMenu(null); } },
-      ],
-    },
-  ];
+    // Edit menu
+    onUndo: () => { undo(); setActiveMenu(null); },
+    onRedo: () => { redo(); setActiveMenu(null); },
+    onToggleConstraintMode: () => { toggleConstraintLayer(); setActiveMenu(null); },
+    onClearProblem: () => { clearLayer('problem'); setActiveMenu(null); },
+    onClearAnswer: () => { clearLayer('answer'); setActiveMenu(null); },
+    onClearAll: () => { clearAll(); setActiveMenu(null); },
+    // View menu
+    onToggleGrid: () => { setGrid({ showGrid: !grid.showGrid }); setActiveMenu(null); },
+    onToggleAdjacency: () => { setShowAdjacency(!showAdjacency); setActiveMenu(null); },
+    onToggleProblem: () => { toggleProblemLayer(); setActiveMenu(null); },
+    onToggleAnswer: () => { toggleAnswerLayer(); setActiveMenu(null); },
+    // Help menu
+    onLanguageJa: () => { i18n.changeLanguage('ja'); setActiveMenu(null); },
+    onLanguageEn: () => { i18n.changeLanguage('en'); setActiveMenu(null); },
+    onShowShortcuts: () => { showShortcuts(); setActiveMenu(null); },
+    onPerformanceTest: () => { setIsPerformanceTestOpen(true); setActiveMenu(null); },
+    // State for checkmarks
+    showConstraintLayer,
+    showGrid: grid.showGrid,
+    showAdjacency,
+    showProblemLayer,
+    showAnswerLayer,
+  });
 
+  // Click outside to close menu
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -428,10 +166,10 @@ export const MenuBar: React.FC = () => {
         redo();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 's') {
         e.preventDefault();
-        handleExportJson();
+        exportHandlers.handleExportJson();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
         e.preventDefault();
-        handleImportJson();
+        importHandlers.handleImportJson();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
         e.preventDefault();
         setIsNewPuzzleOpen(true);
@@ -440,7 +178,7 @@ export const MenuBar: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, grid, puzzle]);
+  }, [undo, redo, grid, puzzle, exportHandlers, importHandlers]);
 
   return (
     <div
@@ -449,7 +187,7 @@ export const MenuBar: React.FC = () => {
     >
       {/* App icon/title */}
       <div className="flex items-center px-2 mr-2">
-        <span className="text-office-accent font-semibold text-sm">
+        <span className={`font-semibold text-sm ${isConstraintEnabled ? 'text-purple-600' : 'text-office-accent'}`}>
           {t('app.title')}
         </span>
       </div>
@@ -481,10 +219,22 @@ export const MenuBar: React.FC = () => {
                 ) : (
                   <button
                     key={item.labelKey}
-                    className="w-full text-left px-4 py-1.5 text-sm hover:bg-office-ribbon-hover flex justify-between items-center"
-                    onClick={() => item.action?.()}
+                    className={`w-full text-left px-4 py-1.5 text-sm flex justify-between items-center ${
+                      item.disabled
+                        ? 'text-gray-400 cursor-not-allowed'
+                        : 'hover:bg-office-ribbon-hover'
+                    }`}
+                    onClick={() => !item.disabled && item.action?.()}
+                    disabled={item.disabled}
                   >
-                    <span>{t(item.labelKey)}</span>
+                    <span className={`flex items-center gap-2 ${item.strikethrough ? 'line-through' : ''}`}>
+                      {item.checked !== undefined && (
+                        <span className="w-4 text-center">
+                          {item.checked ? '✓' : ''}
+                        </span>
+                      )}
+                      {t(item.labelKey)}{item.suffix ? ` ${item.suffix}` : ''}
+                    </span>
                     {item.shortcut && (
                       <span className="text-office-text-secondary text-xs ml-4">
                         {item.shortcut}
@@ -510,59 +260,18 @@ export const MenuBar: React.FC = () => {
         isOpen={isNewPuzzleOpen}
         onClose={() => setIsNewPuzzleOpen(false)}
       />
+
+      {/* Performance Test Dialog */}
+      <PerformanceTestDialog
+        isOpen={isPerformanceTestOpen}
+        onClose={() => setIsPerformanceTestOpen(false)}
+      />
+
+      <ShareUrlDialog
+        isOpen={shareUrlDialogOpen}
+        onClose={() => setShareUrlDialogOpen(false)}
+        url={shareUrl}
+      />
     </div>
   );
 };
-
-function getShortcutsHelp(): string {
-  return `
-Keyboard Shortcuts:
-━━━━━━━━━━━━━━━━━━━━
-Primary Tools:
-  S - Surface fill     Shift+S - Surface dot
-  L - Line normal      Shift+L - Line diagonal
-  E - Edge normal      Shift+E - Edge diagonal
-  W - Wall
-  N - Number normal    Shift+N - Number corner
-  O - Circle symbol    Shift+O - Triangle
-  X - Cross symbol
-  V - Select
-  T - Thermo
-  C - Cage
-  R - Square/Rectangle
-  D - Diamond
-  * - Star
-
-Special:
-  Shift+A - Arrow
-
-Colors:
-  Space - Swap primary/secondary color
-  F1 - Grey     F2 - Green
-  F3 - Black    F4 - Red
-
-Number Tool Size:
-  1 - Large   2 - Medium   3 - Small
-
-Layers:
-  Q - Problem layer
-  A - Answer layer
-  Tab - Toggle layer
-  P - Toggle problem visibility
-
-Edit:
-  Ctrl+Z - Undo
-  Ctrl+Shift+Z / Ctrl+Y - Redo
-  Ctrl+S - Save
-  Ctrl+O - Open
-  Ctrl+N - New
-
-View:
-  Ctrl++ - Zoom in
-  Ctrl+- - Zoom out
-  Ctrl+0 - Reset zoom
-  Mouse wheel - Pan
-  Ctrl+wheel - Zoom
-  Alt+drag - Pan
-`.trim();
-}

@@ -9,15 +9,99 @@
  * - Selection tool
  */
 
-import React, { useCallback, useMemo, RefObject, useRef, useEffect } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStore';
+import React, { useCallback, useMemo, RefObject, useEffect, useRef } from 'react';
+import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { useCanvasInteraction } from '../../hooks/useCanvasInteraction';
-import { screenToSvg, findNearestCell, getCellCenter, getCellCorners, parseCellId } from '../../utils/gridUtils';
-import { findNearestCellInTopology } from '../../utils/gridTopology';
+import { useCellFinder } from '../../hooks/useCellFinder';
+import { useSpecialPreview } from '../../hooks/useSpecialPreview';
+import { useNumberKeyboard } from '../../hooks/useNumberKeyboard';
+import { screenToSvg, getCellCorners, getCellCenter, getCellIndexById } from '../../utils/gridUtils';
+import { resolveGridIdToPosition } from '../../utils/gridIds';
+import { pointToLineSegmentDistance } from '../../utils/lineUtils';
 import type { NumberPosition, SymbolElement, Point } from '../../types';
+import { toDataLayer } from '../../types';
+import { getEditableDataLayer } from '../../utils/editPolicy';
+import {
+  buildDirectionalClueIncrementPlan,
+  findDirectionalNumberByCellId,
+  findNumberEntry,
+  getDirectionalClueValueFields,
+  toPenpaDirectionalClue,
+} from '../../utils/numberEntries';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { CanvasCursors } from './CanvasCursors';
 import { SpecialToolPreview } from './SpecialToolPreview';
+import { constraintCatalog } from '../../constraints';
+import { getAutoModeConfig, type AutoModeConfig } from '../../constraints/inputModeMapping';
+import type { GridTopology, TopologyCell } from '../../utils/gridTopology';
+import { getEdgeLineDrawInfo } from '../../utils/gridTopology';
+import {
+  type FlickState,
+  INITIAL_FLICK_STATE,
+  calculateSimpleFlickDirection,
+  calculateTopologyFlickDirection,
+  type TopologyCellInfo,
+} from '../../hooks/inputStrategies';
+import { resolveEdge } from '../../utils/pointResolver';
+import { shouldAllowOutboardForTool } from '../../utils/outboardPolicy';
+import {
+  isDirecInputMode,
+  isNumberInputMode,
+  isLineCellMode,
+  isLineMode,
+  handleDirecMouseDown,
+  handleNumberInputMouseDown,
+  handleLineCellMouseDown,
+  handleLineMouseDown,
+  handleSelectMouseDown,
+  handleNumberToolMouseDown,
+  handleTextMouseDown,
+  type MouseDownContext,
+  type CellInfo as StrategyCellInfo,
+  type MouseDownAction,
+} from '../../hooks/tool-handlers/mouseDownStrategies';
+
+// ========================================
+// Helper: Calculate flick direction (delegates to inputStrategies)
+// ========================================
+
+/**
+ * Calculate flick direction with topology support
+ * Wrapper that builds TopologyCellInfo from GridTopology
+ */
+function calculateFlickDirection(
+  dx: number,
+  dy: number,
+  threshold: number,
+  cellId: string,
+  topology: GridTopology | null
+): { direction: 0 | 1 | 2 | 3 | 4; angle: number | null } {
+  // If topology mode, build cell info and use topology-aware calculation
+  if (topology) {
+    const cell = topology.cells.get(cellId);
+    if (cell && cell.boundaryVertices.length >= 3) {
+      const vertices: Point[] = [];
+      for (const vertexId of cell.boundaryVertices) {
+        const vertex = topology.vertices.get(vertexId);
+        if (vertex) {
+          vertices.push(vertex.position);
+        }
+      }
+
+      if (vertices.length >= 3) {
+        const cellInfo: TopologyCellInfo = {
+          center: cell.center,
+          vertices,
+        };
+        return calculateTopologyFlickDirection(dx, dy, threshold, cellInfo);
+      }
+    }
+  }
+
+  // Fallback to simple 4-direction
+  const simple = calculateSimpleFlickDirection(dx, dy, threshold);
+  return { direction: simple.direction, angle: null };
+}
 
 // ========================================
 // Types
@@ -48,6 +132,8 @@ export interface TextClickInfo {
 export interface InputHandlerLayerProps {
   /** Reference to the SVG canvas element */
   svgRef: RefObject<SVGSVGElement | null>;
+  /** Allow multi-touch pan/zoom gestures */
+  allowMultiTouchPanZoom?: boolean;
   /** Callback when number tool is clicked */
   onNumberClick?: (info: NumberClickInfo) => void; // unused for number tools (typing/selection only)
   /** Callback when text tool is clicked */
@@ -62,6 +148,7 @@ export interface InputHandlerLayerProps {
 
 export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
   svgRef,
+  allowMultiTouchPanZoom,
   onNumberClick,
   onTextClick,
   children,
@@ -69,27 +156,69 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
   const {
     canvas,
     toolSettings,
+    setToolSettings,
     grid,
     hoverCell,
     setHoverCell,
+    cursorCell,
+    setCursorCell,
     puzzle,
     activeLayer,
+    isPlayerMode,
     addDirectionalClue,
     removeDirectionalClue,
-    addNumber,
     removeNumber,
-    updateNumber,
+    addSurface,
     numberSelection,
     setNumberSelection,
     useTopology,
     topology: storeTopology,
     previewTopology,
-    isGridMode,
     gridEditMode,
+    currentInputMode,
+    showConstraintLayer,
+    currentSchemaId,
+    highlightedLineIds,
+    setHighlightedLineIds,
   } = usePuzzleStore();
+
+  // Flick input state for directional number input (pzpr-puzzlink style)
+  const flickStateRef = useRef<FlickState>({ ...INITIAL_FLICK_STATE });
+
+  // Track mouse down position for detecting clicks vs drags (for line selection)
+  const mouseDownPointRef = useRef<Point | null>(null);
+
+  // Excel-like keyboard input for number tools
+  useNumberKeyboard();
+
+  // Derived state: grid mode is when activeLayer is 'grid'
+  const isGridMode = activeLayer === 'grid';
+  // Specific mode: activeLayer === 'constraint'
+  const isSpecificMode = activeLayer === 'constraint';
+  // Specific enabled: showConstraintLayer + schema selected (for number input)
+  const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null;
+  const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
   // Use preview topology if available (for grid shape preview)
   const topology = previewTopology ?? storeTopology;
+
+  // Calculate effective column count for cell index calculation
+  // For complex topologies (Cairo, etc.), this may differ from grid.cols
+  const effectiveCols = useMemo(() => {
+    if (useTopology && topology) {
+      let maxCol = 0;
+      for (const cell of topology.cells.values()) {
+        if (cell.col !== undefined && cell.col > maxCol) {
+          maxCol = cell.col;
+        }
+      }
+      return maxCol + 1; // +1 because col is 0-indexed
+    }
+    return grid.cols;
+  }, [useTopology, topology, grid.cols]);
+
+  // Unified cell finder hook
+  const { findCellAtPoint, findCellIdByRowCol } = useCellFinder();
 
   useEffect(() => {
     if (!toolSettings.currentTool.startsWith('number')) {
@@ -108,6 +237,9 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     handleTouchEnd,
     handleNumberTool,
     handleTextTool,
+    handleSurfaceCycleTool,
+    handleSymbolTool,
+    resetFillModes,
     handleSelectTool,
     isSelecting,
     selectionRect,
@@ -124,38 +256,285 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     sculptHover,
     updateSculptHover,
     getSculptHoverPolygons,
-  } = useCanvasInteraction({ svgRef });
+  } = useCanvasInteraction({ svgRef, allowMultiTouchPanZoom });
 
-  // Determine cursor based on current tool and panMode
-  const cursorClass = useMemo(() => {
-    // Pan mode has highest priority
-    if (canvas.panMode) {
-      return 'cursor-grab';
-    }
-    const tool = toolSettings.currentTool;
-    if (tool === 'select') {
-      return 'cursor-default';
-    }
-    return 'cursor-crosshair';
-  }, [toolSettings.currentTool, canvas.panMode]);
+  // Get cursor configuration from centralized cursor model
+  const { getCssCursor, getOverlayConfig } = usePuzzleStore();
+  const cursorClass = getCssCursor();
+  const overlayConfig = getOverlayConfig();
 
-  const findTopologyCellId = useCallback(
-    (row: number, col: number): string | null => {
-      if (!topology) return null;
-      const candidates = Array.from(topology.cells.values()).filter(
-        c => c.row === row && c.col === col
-      );
-      if (candidates.length === 0) return null;
-      const hex = candidates.find(c => c.id.includes('hex'));
-      return (hex ?? candidates[0]).id;
-    },
-    [topology]
-  );
+  // Helper: Build context for strategy functions
+  const buildMouseDownContext = useCallback((point: Point, isRightButton: boolean): MouseDownContext => {
+    const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+    const isEditMode = activeLayer === 'problem';
+    const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
+
+    return {
+      point,
+      isRightButton,
+      grid: { cols: grid.cols, cellSize: grid.cellSize },
+      activeLayer,
+      currentTool: toolSettings.currentTool,
+      currentInputMode,
+      currentSchemaId,
+      isConstraintEnabled,
+      autoConfig: autoConfig as AutoModeConfig,
+    };
+  }, [currentSchemaId, activeLayer, grid.cols, grid.cellSize, toolSettings.currentTool, currentInputMode, isConstraintEnabled]);
+
+  // Helper: Convert CellInfo from cell finder to strategy CellInfo
+  const toStrategyCellInfo = (cellInfo: { cellId: string; row?: number; col?: number; center?: Point } | null): StrategyCellInfo | null => {
+    if (!cellInfo) return null;
+    return {
+      cellId: cellInfo.cellId,
+      row: cellInfo.row,
+      col: cellInfo.col,
+      center: cellInfo.center,
+    };
+  };
+
+  // Helper: Execute action from strategy result
+  const executeMouseDownAction = useCallback((
+    action: MouseDownAction,
+    e: React.MouseEvent,
+    callbacks: {
+      onNumberClick?: (info: NumberClickInfo) => void;
+      onTextClick?: (info: TextClickInfo) => void;
+    }
+  ): void => {
+    switch (action.type) {
+      case 'setNumberSelection':
+        setNumberSelection({ row: action.row, col: action.col });
+        break;
+      case 'handleNumberTool': {
+        const result = handleNumberTool(action.point, action.isRightButton, action.options);
+        if (result && callbacks.onNumberClick) {
+          callbacks.onNumberClick(result as NumberClickInfo);
+        }
+        break;
+      }
+      case 'handleSelectTool':
+        handleSelectTool(action.point, action.shiftKey);
+        break;
+      case 'handleTextTool': {
+        const result = handleTextTool(action.point, action.isRightButton);
+        if (result && callbacks.onTextClick) {
+          callbacks.onTextClick(result as TextClickInfo);
+        }
+        break;
+      }
+      case 'handleSymbolTool':
+        handleSymbolTool(action.point, false, false, action.options);
+        break;
+      case 'addSurface': {
+        const dataLayer = action.layer;
+        if (!editableLayer || dataLayer !== editableLayer) {
+          break;
+        }
+        const existingSurface = Object.values(puzzle[dataLayer].surfaces).find(
+          (s) => s.cellId === action.cellId
+        );
+        if (!existingSurface) {
+          addSurface({ cellId: action.cellId, color: action.color, layer: dataLayer, displayMode: action.displayMode });
+        }
+        break;
+      }
+      case 'removeDirectionalClue':
+        if (!editableLayer) {
+          break;
+        }
+        removeDirectionalClue(action.id);
+        break;
+      case 'setCursorCell':
+        setCursorCell(action.cellId);
+        break;
+      case 'resetFillModes':
+        resetFillModes();
+        break;
+      case 'baseMouseDown':
+        baseHandleMouseDown(e);
+        break;
+    }
+  }, [setNumberSelection, handleNumberTool, handleSelectTool, handleTextTool, handleSymbolTool, puzzle, addSurface, removeDirectionalClue, setCursorCell, resetFillModes, baseHandleMouseDown, editableLayer]);
+
+  // Find nearest line to a point within threshold
+  const findNearestLineAtPoint = useCallback((point: Point, threshold: number): string | null => {
+    const dataLayer = toDataLayer(activeLayer);
+    const layerData = puzzle[dataLayer];
+    const lines = Object.values(layerData.lines);
+    const activeTopology = useTopology ? topology : null;
+
+    let nearestId: string | null = null;
+    let nearestDistance = threshold;
+
+    for (const line of lines) {
+      // Skip freehand lines for now (they have different coordinate system)
+      if (line.isFree) {
+        // For freehand lines, use raw coordinates
+        if (line.fromX !== undefined && line.fromY !== undefined &&
+            line.toX !== undefined && line.toY !== undefined) {
+          const dist = pointToLineSegmentDistance(
+            point,
+            { x: line.fromX, y: line.fromY },
+            { x: line.toX, y: line.toY }
+          );
+          if (dist < nearestDistance) {
+            nearestDistance = dist;
+            nearestId = line.id;
+          }
+        }
+        continue;
+      }
+
+      let fromPos: Point | null = null;
+      let toPos: Point | null = null;
+
+      // Try edgeId first (new format)
+      if (line.edgeId && activeTopology) {
+        const drawInfo = getEdgeLineDrawInfo(activeTopology, line.edgeId);
+        if (drawInfo) {
+          const lineTarget = line.lineTarget || 'cell';
+          if (lineTarget === 'edge' || lineTarget === 'wall') {
+            fromPos = drawInfo.startVertex;
+            toPos = drawInfo.endVertex;
+          } else if (drawInfo.adjacentCellCenters.length >= 2) {
+            fromPos = drawInfo.adjacentCellCenters[0];
+            toPos = drawInfo.adjacentCellCenters[1];
+          }
+        }
+      }
+
+      // Fallback to from/to (legacy format)
+      if (!fromPos || !toPos) {
+        if (!fromPos && line.from) fromPos = resolveGridIdToPosition(line.from, grid, activeTopology);
+        if (!toPos && line.to) toPos = resolveGridIdToPosition(line.to, grid, activeTopology);
+      }
+
+      if (!fromPos || !toPos) continue;
+
+      const dist = pointToLineSegmentDistance(point, fromPos, toPos);
+      if (dist < nearestDistance) {
+        nearestDistance = dist;
+        nearestId = line.id;
+      }
+    }
+
+    return nearestId;
+  }, [puzzle, activeLayer, grid, useTopology, topology]);
 
   // Wrap mouse down to handle number/text tool clicks
   const handleMouseDown = useCallback(
     (e: React.MouseEvent) => {
       const tool = toolSettings.currentTool;
+      const point = screenToSvg(
+        e.clientX,
+        e.clientY,
+        canvas.zoom,
+        canvas.panX,
+        canvas.panY,
+        svgRef.current
+      );
+      const isRightButton = e.button === 2;
+
+      // Save mouse down position for click detection in mouseUp (for line selection)
+      mouseDownPointRef.current = point;
+
+      // Handle constraint input based on currentInputMode (when constraint is enabled)
+      if (isConstraintEnabled && editableLayer) {
+        const ctx = buildMouseDownContext(point, isRightButton);
+        const allowOutboardForConstraint = activeLayer === 'problem' &&
+          (isDirecInputMode(ctx.currentInputMode, ctx.autoConfig) || isNumberInputMode(ctx.currentInputMode, ctx.autoConfig));
+        const cellInfo = findCellAtPoint(point, { allowOutboard: allowOutboardForConstraint });
+        const strategyCellInfo = toStrategyCellInfo(cellInfo);
+        // Ensure center is populated for flick state
+        if (strategyCellInfo && !strategyCellInfo.center && cellInfo?.row !== undefined && cellInfo?.col !== undefined) {
+          strategyCellInfo.center = getCellCenter(cellInfo.row, cellInfo.col, grid);
+        }
+
+        // Handle direc input mode or auto mode with direc type (flick gesture for arrow direction)
+        // pzprjs style: mousedown starts flick, mouseup does number input if no flick occurred
+        if (isDirecInputMode(ctx.currentInputMode, ctx.autoConfig)) {
+          const result = handleDirecMouseDown(ctx, strategyCellInfo);
+          if (result.flickState) {
+            flickStateRef.current = result.flickState;
+          }
+          if (result.action) {
+            executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+          }
+          if (result.handled) return;
+        }
+
+        // Handle number/number- input modes or auto number/border-number mode in constraint mode
+        if (isNumberInputMode(ctx.currentInputMode, ctx.autoConfig)) {
+          if (!cellInfo || cellInfo.row === undefined || cellInfo.col === undefined) return;
+          setNumberSelection({ row: cellInfo.row, col: cellInfo.col });
+          const result = handleNumberInputMouseDown(ctx, strategyCellInfo);
+          if (result.action) {
+            executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+          }
+          if (result.handled) return;
+        }
+
+        // Check if auto mode is line-cell type (Yajilin: left=line, right=dot drag, click=shade cycle)
+        if (isLineCellMode(ctx.autoConfig)) {
+          const result = handleLineCellMouseDown(ctx, strategyCellInfo);
+          if (result.flickState) {
+            // Ensure center is populated for flick state
+            if (result.flickState.startCell && !result.flickState.startCellCenter && cellInfo?.row !== undefined && cellInfo?.col !== undefined) {
+              result.flickState.startCellCenter = getCellCenter(cellInfo.row, cellInfo.col, grid);
+            }
+            flickStateRef.current = result.flickState;
+          }
+          if (result.action) {
+            if (result.action.type === 'addSurface') {
+              resetFillModes();
+            }
+            executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+          }
+          if (result.handled) return;
+          // Left button: fall through to let base handler draw lines
+        }
+
+        // Check if auto mode is line type (Slitherlink: left drag=line, left click=peke, right drag=peke)
+        if (isLineMode(ctx.autoConfig)) {
+          // Determine if peke exists at the clicked edge (for right-click input mode)
+          let pekeExists = false;
+          if (isRightButton) {
+            const dataLayer = toDataLayer(activeLayer);
+            const layerData = puzzle[dataLayer];
+            const edge = resolveEdge(
+              point,
+              { grid, useTopology, topology },
+              { maxDistance: grid.cellSize * 0.6 }
+            );
+            if (edge) {
+              pekeExists = Object.values(layerData.symbols).some(
+                (s) => s.cellId === edge.id && s.symbolType === 'cross'
+              );
+            }
+          }
+
+          const result = handleLineMouseDown(ctx, pekeExists);
+          if (result.flickState) {
+            flickStateRef.current = result.flickState;
+          }
+          if (result.action) {
+            executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+          }
+          if (result.handled) return;
+          // Left button: fall through to let base handler draw lines
+        }
+        // Fall through to handle other tools (auto mode delegates to surface/line/etc.)
+      }
+
+      // In specific mode (activeLayer === 'constraint'), disable editing
+      if (isSpecificMode) {
+        // Still allow wheel/pan interactions via base handler for pan mode
+        if (canvas.panMode) {
+          baseHandleMouseDown(e);
+        }
+        return;
+      }
 
       // In grid mode, delegate to base handler (which handles merge/split/exclude)
       if (isGridMode) {
@@ -165,95 +544,61 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
 
       // Handle select tool
       if (tool === 'select') {
-        const point = screenToSvg(
-          e.clientX,
-          e.clientY,
-          canvas.zoom,
-          canvas.panX,
-          canvas.panY,
-          svgRef.current
-        );
-        handleSelectTool(point, e.shiftKey);
-        return;
+        const ctx = buildMouseDownContext(point, isRightButton);
+        const result = handleSelectMouseDown(ctx, e.shiftKey);
+        if (result.action) {
+          executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+        }
+        if (result.handled) return;
       }
 
-      // Handle directional number tool (Yajilin-style) - same as normal number
-      if (tool === 'number-directional') {
-        const point = screenToSvg(
-          e.clientX,
-          e.clientY,
-          canvas.zoom,
-          canvas.panX,
-          canvas.panY,
-          svgRef.current
-        );
-        let targetCell: { row: number; col: number } | null = null;
-        if (useTopology && topology) {
-          const topoCell = findNearestCellInTopology(topology, point);
-          if (topoCell && topoCell.row !== undefined && topoCell.col !== undefined) {
-            targetCell = { row: topoCell.row, col: topoCell.col };
-          }
-        } else {
-          const cell = findNearestCell(point, grid);
-          if (cell) targetCell = { row: cell.row, col: cell.col };
-        }
-        if (!targetCell) return;
-        setNumberSelection(targetCell);
-        if (e.button === 2) {
-          const cellIndex = targetCell.row * grid.cols + targetCell.col;
-          const existingId = Object.entries(puzzle[activeLayer].directionalClues || {}).find(
-            ([, clue]) => clue.cell === cellIndex
-          )?.[0];
-          if (existingId) {
-            removeDirectionalClue(existingId);
-          }
-        }
-        return;
-      }
-
-      // Handle number tool clicks - select cell only (no popup)
+      // Handle number tools (including directional)
       if (tool.startsWith('number')) {
-        const point = screenToSvg(
-          e.clientX,
-          e.clientY,
-          canvas.zoom,
-          canvas.panX,
-          canvas.panY,
-          svgRef.current
-        );
-        let targetCell: { row: number; col: number } | null = null;
-        if (useTopology && topology) {
-          const topoCell = findNearestCellInTopology(topology, point);
-          if (topoCell && topoCell.row !== undefined && topoCell.col !== undefined) {
-            targetCell = { row: topoCell.row, col: topoCell.col };
-          }
-        } else {
-          const cell = findNearestCell(point, grid);
-          if (cell) targetCell = { row: cell.row, col: cell.col };
+        const cellInfo = findCellAtPoint(point, {
+          allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer),
+        });
+        if (!cellInfo || cellInfo.row === undefined || cellInfo.col === undefined) return;
+
+        setNumberSelection({ row: cellInfo.row, col: cellInfo.col });
+        const strategyCellInfo = toStrategyCellInfo(cellInfo);
+        // Ensure center is populated
+        if (strategyCellInfo && !strategyCellInfo.center) {
+          strategyCellInfo.center = getCellCenter(cellInfo.row, cellInfo.col, grid);
         }
-        if (targetCell) {
-          setNumberSelection(targetCell);
+
+        // For directional number tool: find existing clue ID for right-click delete
+        let existingDirectionalClueId: string | null = null;
+        if (tool === 'number-directional' && isRightButton) {
+          const dataLayer = toDataLayer(activeLayer);
+          existingDirectionalClueId =
+            findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellInfo.cellId)?.id ?? null;
         }
-        return; // Don't call base handler for number tool
+
+        const ctx = buildMouseDownContext(point, isRightButton);
+        const result = handleNumberToolMouseDown(ctx, strategyCellInfo, existingDirectionalClueId);
+        if (result.flickState) {
+          flickStateRef.current = result.flickState;
+        }
+        if (result.action) {
+          executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
+        }
+        if (result.handled) return;
       }
 
       // Handle text tool clicks - open dialog instead of default handler
       if (tool.startsWith('text')) {
-        if (onTextClick) {
-          const point = screenToSvg(
-            e.clientX,
-            e.clientY,
-            canvas.zoom,
-            canvas.panX,
-            canvas.panY,
-            svgRef.current
-          );
-          const result = handleTextTool(point, e.button === 2);
-          if (result) {
-            onTextClick(result as TextClickInfo);
-          }
+        const ctx = buildMouseDownContext(point, isRightButton);
+        const result = handleTextMouseDown(ctx);
+        if (result.action) {
+          executeMouseDownAction(result.action, e, { onNumberClick, onTextClick });
         }
-        return; // Don't call base handler for text tool
+        if (result.handled) return;
+      }
+
+      // Update cursor cell for any mouse down (for DirectionPanel/MulticolorSettings)
+      const cursorCellInfo = findCellAtPoint(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
+      if (cursorCellInfo?.cellId) {
+        setCursorCell(cursorCellInfo.cellId);
       }
 
       // Default handler for other tools (surface, line, edge, wall, symbol, etc.)
@@ -264,24 +609,25 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
       canvas.zoom,
       canvas.panX,
       canvas.panY,
+      canvas.panMode,
       svgRef,
       onNumberClick,
       onTextClick,
-      handleNumberTool,
-      handleTextTool,
-      handleSelectTool,
+      setCursorCell,
+      findCellAtPoint,
       baseHandleMouseDown,
-      useTopology,
-      topology,
       grid,
       setNumberSelection,
       puzzle,
       activeLayer,
-      removeDirectionalClue,
-      addDirectionalClue,
-      toolSettings.arrowDirection,
+      useTopology,
+      topology,
       isGridMode,
-      gridEditMode,
+      isSpecificMode,
+      isConstraintEnabled,
+      editableLayer,
+      buildMouseDownContext,
+      executeMouseDownAction,
     ]
   );
 
@@ -290,7 +636,7 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     (e: React.MouseEvent) => {
       baseHandleMouseMove(e);
 
-      // Update hover cell
+      // Update hover cell using unified cell finder
       const point = screenToSvg(
         e.clientX,
         e.clientY,
@@ -300,22 +646,166 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
         svgRef.current
       );
 
-      // Find nearest cell - use topology if in topology mode
-      let cellId: string | null = null;
-      if (useTopology && topology) {
-        const topoCell = findNearestCellInTopology(topology, point);
-        if (topoCell) {
-          cellId = topoCell.id;
-        }
-      } else {
-        const cell = findNearestCell(point, grid);
-        if (cell) {
-          cellId = `cell-${cell.row}-${cell.col}`;
-        }
-      }
+      const cellInfo = findCellAtPoint(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
+      const cellId = cellInfo?.cellId ?? null;
 
       if (cellId !== hoverCell) {
         setHoverCell(cellId);
+      }
+
+      // Handle flick input for direc mode, auto mode with direc type, or number-directional tool
+      // Check if flick input should be active
+      const shouldHandleFlick = flickStateRef.current.startCell && flickStateRef.current.startPoint;
+      const isNumberDirectionalTool = toolSettings.currentTool === 'number-directional';
+
+      if (shouldHandleFlick) {
+        // Check if we're in direc mode or auto mode with direc type (constraint mode)
+        const isDirecInputMode = currentInputMode === 'direc';
+        const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+        const isEditMode = activeLayer === 'problem';
+        const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
+        const isAutoDirecMode = currentInputMode === 'auto' && autoConfig.type === 'direc';
+
+        // Process flick for constraint mode or number-directional tool
+        if ((isConstraintEnabled && (isDirecInputMode || isAutoDirecMode)) || isNumberDirectionalTool) {
+          const { startPoint, startCellId } = flickStateRef.current;
+          if (!startCellId) return;
+          if (!editableLayer) return;
+          const dataLayer = editableLayer;
+
+          // Check if there's a directional number at the start cell (using cellId)
+          const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, startCellId);
+          const existingClue = existingDirectionalEntry
+            ? toPenpaDirectionalClue(existingDirectionalEntry.number)
+            : null;
+
+          // Also check if there's a regular number at this cell (for conversion)
+          const existingNumberEntry = findNumberEntry(puzzle[dataLayer].numbers, startCellId, 'center');
+
+          // Calculate direction from start point to current point
+          // For deformed grids (topology mode), use edge-perpendicular direction
+          const dx = point.x - startPoint!.x;
+          const dy = point.y - startPoint!.y;
+          const threshold = grid.cellSize * 0.3; // 30% of cell size
+
+          // Calculate direction using topology-aware helper
+          const { direction, angle } = calculateFlickDirection(
+            dx,
+            dy,
+            threshold,
+            startCellId,
+            useTopology ? topology : null
+          );
+
+          // If we got a valid direction or angle, update the clue
+          if (direction !== 0 || angle !== null) {
+            if (existingClue) {
+              // Update existing directional number's direction/angle
+              const clue = existingClue;
+              // Check if direction or angle changed
+              const directionChanged = angle === null && direction !== clue.direction;
+              const angleChanged = angle !== null && (clue.angle !== angle);
+              if (directionChanged || angleChanged) {
+                addDirectionalClue({
+                  cellId: startCellId,
+                  direction: angle !== null ? 0 : direction, // Use direction 0 when using angle
+                  value: clue.value,
+                  char: clue.char,
+                  layer: dataLayer,
+                  angle: angle,
+                  color: clue.color || toolSettings.color,
+                });
+                flickStateRef.current.inputted = true;
+              }
+            } else if (existingNumberEntry) {
+              // Convert regular number to directional number with arrow
+              const { id: numberId, number: num } = existingNumberEntry;
+              const { value, char } = getDirectionalClueValueFields(num.value);
+
+              // Add directional number with the number value and direction/angle
+              // For single char, use char field; for number, use value field
+              addDirectionalClue({
+                cellId: startCellId,
+                direction: angle !== null ? 0 : direction,
+                value,
+                char,
+                layer: dataLayer,
+                angle: angle,
+                color: toolSettings.color,
+              });
+              // Remove the original number
+              removeNumber(numberId);
+              flickStateRef.current.inputted = true;
+            }
+          }
+        }
+      }
+
+      // For line-cell auto mode: handle right click drag as dot painting
+      if (isConstraintEnabled && flickStateRef.current.rightButton && flickStateRef.current.inputted) {
+        const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+        const isPlayMode = activeLayer === 'answer';
+        const autoConfig = getAutoModeConfig(currentSchema, !isPlayMode);
+        const isAutoLineCellMode = currentInputMode === 'auto' && autoConfig.type === 'line-cell';
+
+        if (isAutoLineCellMode && editableLayer) {
+          const cellInfo = findCellAtPoint(point);
+          if (cellInfo) {
+            const dataLayer = editableLayer;
+            // Check if surface already exists (use cellInfo.cellId for topology support)
+            const existingSurface = Object.values(puzzle[dataLayer].surfaces).find(
+              (s) => s.cellId === cellInfo.cellId
+            );
+            if (!existingSurface) {
+              const rightButtonSettings = autoConfig.rightButton.settings;
+              const colorOverride = {
+                color: rightButtonSettings?.color || '#444444',
+                secondaryColor: rightButtonSettings?.secondaryColor || '#A0FFA0',
+              };
+              addSurface({ cellId: cellInfo.cellId, color: colorOverride.secondaryColor, layer: dataLayer, displayMode: 'dot' });
+            }
+          }
+        }
+      }
+
+      // For line-cell/line auto mode: track if we've moved enough to consider it a line drag
+      if (isConstraintEnabled && flickStateRef.current.startPoint && !flickStateRef.current.lineDrawn) {
+        const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+        const isPlayMode = activeLayer === 'answer';
+        const autoConfig = getAutoModeConfig(currentSchema, !isPlayMode);
+        const isAutoLineCellMode = currentInputMode === 'auto' && autoConfig.type === 'line-cell';
+        const isAutoLineMode = currentInputMode === 'auto' && autoConfig.type === 'line';
+
+        if (isAutoLineCellMode || isAutoLineMode) {
+          const startPoint = flickStateRef.current.startPoint;
+          const dx = point.x - startPoint.x;
+          const dy = point.y - startPoint.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          // If moved more than half a cell size, consider it a line drag
+          const threshold = grid.cellSize * 0.5;
+          if (distance > threshold) {
+            flickStateRef.current.lineDrawn = true;
+          }
+        }
+
+        // For line auto mode (Slitherlink): handle right click drag as peke painting
+        // pzprjs style: drag continues to add/remove peke on edges, using determined mode
+        if (isAutoLineMode && flickStateRef.current.rightButton && flickStateRef.current.inputted && flickStateRef.current.pekeInputMode) {
+          const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+          const isPlayMode = activeLayer === 'answer';
+          const autoConfigForPeke = getAutoModeConfig(currentSchema, !isPlayMode);
+          const rightButtonSettings = autoConfigForPeke.rightButton.settings;
+          const pekeColor = rightButtonSettings?.color || '#007F00';
+          const pekeGridPoints = (rightButtonSettings?.symbolGridPoints || ['edge']) as ('cell' | 'vertex' | 'edge')[];
+
+          // Continue peke input during right drag with determined mode
+          handleSymbolTool(point, false, false, {
+            symbolTypeOverride: 'cross',
+            inputMode: flickStateRef.current.pekeInputMode,
+            colorOverride: pekeColor,
+            symbolGridPointsOverride: pekeGridPoints,
+          });
+        }
       }
 
       // Update line hover point for line tool cursor
@@ -334,15 +824,233 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
         updateSculptHover(point);
       }
     },
-    [baseHandleMouseMove, canvas.zoom, canvas.panX, canvas.panY, svgRef, grid, hoverCell, setHoverCell, updateLineHoverPoint, updateSymbolHoverPoint, useTopology, topology, isGridMode, gridEditMode, updateSplitHoverVertex, updateSculptHover]
+    [baseHandleMouseMove, canvas.zoom, canvas.panX, canvas.panY, svgRef, hoverCell, setHoverCell, updateLineHoverPoint, updateSymbolHoverPoint, findCellAtPoint, isGridMode, gridEditMode, updateSplitHoverVertex, updateSculptHover, isConstraintEnabled, currentInputMode, currentSchemaId, grid.cols, grid.cellSize, puzzle, activeLayer, editableLayer, addDirectionalClue, addSurface, handleSymbolTool, toolSettings.currentTool]
   );
 
   // Handle mouse up for selection end
   const handleMouseUp = useCallback(
     (e: React.MouseEvent) => {
+      // Handle deferred number input for direc/auto-direc mode (pzprjs style)
+      // If no flick occurred (notInputted), do number input now
+      const flickState = flickStateRef.current;
+      const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+      const isEditMode = activeLayer === 'problem';
+      const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
+
+      if (flickState.startCell && !flickState.inputted) {
+        // Check if we're in direc mode or auto mode with direc type
+        const isDirecInputMode = currentInputMode === 'direc';
+        const isAutoDirecMode = currentInputMode === 'auto' && autoConfig.type === 'direc';
+
+        if ((isDirecInputMode || isAutoDirecMode) && isConstraintEnabled) {
+          // Do number input at the start cell position
+          const currentPoint = screenToSvg(
+            e.clientX,
+            e.clientY,
+            canvas.zoom,
+            canvas.panX,
+            canvas.panY,
+            svgRef.current
+          );
+          // Use start cell for number input (not current mouse position)
+          const { row, col } = flickState.startCell;
+          const cellInfo = findCellAtPoint(currentPoint, {
+            allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer),
+          });
+          // Only input if mouse is still on the same cell (or close enough)
+          const isSameCell = cellInfo && cellInfo.row === row && cellInfo.col === col;
+          if (isSameCell && flickState.startCellCenter && flickState.startCellId) {
+            // Pass cellId directly to avoid re-calculation issues in complex topologies
+            handleNumberTool(flickState.startCellCenter, flickState.rightButton, {
+              cellId: flickState.startCellId,
+            });
+          }
+        }
+      }
+
+      // Handle number-directional tool: if no flick occurred, do number increment/decrement
+      const isNumberDirectionalTool = toolSettings.currentTool === 'number-directional';
+      if (isNumberDirectionalTool && flickState.startCell && !flickState.inputted && !flickState.rightButton) {
+        const point = screenToSvg(
+          e.clientX,
+          e.clientY,
+          canvas.zoom,
+          canvas.panX,
+          canvas.panY,
+          svgRef.current
+        );
+        const cellInfo = findCellAtPoint(point, {
+          allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer),
+        });
+        const { row, col } = flickState.startCell;
+        const isSameCell = cellInfo && cellInfo.row === row && cellInfo.col === col;
+
+        if (isSameCell && flickState.startCellId && editableLayer) {
+          // Increment/decrement the directional number value (or create new one with value 1)
+          const startCellId = flickState.startCellId;
+          const dataLayer = editableLayer;
+          const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, startCellId);
+          const existingEntry = existingDirectionalEntry
+            ? toPenpaDirectionalClue(existingDirectionalEntry.number)
+            : null;
+          const plan = buildDirectionalClueIncrementPlan({
+            cellId: startCellId,
+            layer: dataLayer,
+            existingClue: existingEntry ?? null,
+            existingNumber: existingEntry ? null : findNumberEntry(puzzle[dataLayer].numbers, startCellId, 'center'),
+          });
+
+          if (plan.type === 'update' || plan.type === 'create' || plan.type === 'convert-number') {
+            addDirectionalClue(plan.clue);
+            if (plan.type === 'convert-number') {
+              removeNumber(plan.removeNumberId);
+            }
+          }
+        }
+      }
+
+      // Handle line-cell auto mode (Yajilin): if no line was drawn, input shade
+      // pzprjs behavior:
+      // - Left drag: line
+      // - Left click (no drag): shade cycle (none -> shade -> dot -> none)
+      // - Right click: reverse shade cycle (none -> dot -> shade -> none)
+      const isAutoLineCellMode = currentInputMode === 'auto' && autoConfig.type === 'line-cell';
+      if (isAutoLineCellMode && isConstraintEnabled && flickState.startCell) {
+        const point = screenToSvg(
+          e.clientX,
+          e.clientY,
+          canvas.zoom,
+          canvas.panX,
+          canvas.panY,
+          svgRef.current
+        );
+        const cellInfo = findCellAtPoint(point);
+        const { row, col } = flickState.startCell;
+        const isSameCell = cellInfo && cellInfo.row === row && cellInfo.col === col;
+
+        // Determine shade input based on button mode
+        // 2-button mode:
+        //   - Left click (no drag) = shade cycle (forward)
+        //   - Right click drag = dot painting (handled in mouseDown/mouseMove, skip here)
+        // 1-button mode: Left click without drag = shade, Drag = line
+        // Note: Right click drag already paints dots in mouseDown/mouseMove, so we skip shade cycle here
+        const shouldInputShade = !flickState.rightButton && !flickState.lineDrawn && isSameCell;
+
+        if (shouldInputShade) {
+          // Reset fill modes before surface cycle to start fresh
+          resetFillModes();
+
+          // Get color settings from autoConfig.rightButton
+          // Use colorOverride to avoid modifying toolSettings (which would affect line color)
+          const rightButtonSettings = autoConfig.rightButton.settings;
+          const colorOverride = {
+            color: rightButtonSettings?.color || '#444444',
+            secondaryColor: rightButtonSettings?.secondaryColor || '#A0FFA0',
+          };
+
+          // Apply noAdjacent constraint from schema - pass colors directly
+          // Right click = reverse cycle (isRightClick=true)
+          // Don't modify toolSettings here to preserve line color for next drag
+          handleSurfaceCycleTool(point, flickState.rightButton, colorOverride);
+        }
+      }
+
+      // Handle line auto mode (Slitherlink): if left click without drag, input peke
+      // pzprjs behavior: left click without drag = peke (toggle), right click = peke (already handled in mouseDown)
+      const isAutoLineMode = currentInputMode === 'auto' && autoConfig.type === 'line';
+      if (isAutoLineMode && isConstraintEnabled && flickState.startPoint && !flickState.inputted) {
+        // Left click without drag: input peke (X mark) with toggle mode
+        if (!flickState.rightButton && !flickState.lineDrawn) {
+          const point = screenToSvg(
+            e.clientX,
+            e.clientY,
+            canvas.zoom,
+            canvas.panX,
+            canvas.panY,
+            svgRef.current
+          );
+          // Apply peke (X mark) settings from autoConfig.rightButton
+          const rightButtonSettings = autoConfig.rightButton.settings;
+          const pekeColor = rightButtonSettings?.color || '#007F00';
+          const pekeGridPoints = (rightButtonSettings?.symbolGridPoints || ['edge']) as ('cell' | 'vertex' | 'edge')[];
+
+          // Input peke (X mark) on the nearest edge with toggle mode (for single click)
+          handleSymbolTool(point, false, false, {
+            symbolTypeOverride: 'cross',
+            inputMode: 'toggle',
+            colorOverride: pekeColor,
+            symbolGridPointsOverride: pekeGridPoints,
+          });
+        }
+      }
+
+      // Handle line selection on click (for line/edge/wall tools)
+      // Only trigger if no significant drag occurred and no line was drawn
+      const isLineCategory = toolSettings.currentCategory === 'line' ||
+        toolSettings.currentCategory === 'edge' ||
+        toolSettings.currentCategory === 'wall';
+
+      if (isLineCategory && mouseDownPointRef.current) {
+        const currentPoint = screenToSvg(
+          e.clientX,
+          e.clientY,
+          canvas.zoom,
+          canvas.panX,
+          canvas.panY,
+          svgRef.current
+        );
+        const downPoint = mouseDownPointRef.current;
+        const dragDistance = Math.sqrt(
+          Math.pow(currentPoint.x - downPoint.x, 2) +
+          Math.pow(currentPoint.y - downPoint.y, 2)
+        );
+
+        // Only treat as click if drag distance is small (less than 10% of cell size)
+        const clickThreshold = grid.cellSize * 0.1;
+        const wasClick = dragDistance < clickThreshold;
+
+        // Check if a line was drawn during this interaction (using flickState.lineDrawn)
+        const lineWasDrawn = flickState.lineDrawn;
+
+        if (wasClick && !lineWasDrawn && !flickState.rightButton) {
+          // Try to find a line near the click point
+          const lineThreshold = grid.cellSize * 0.3; // 30% of cell size
+          const nearestLineId = findNearestLineAtPoint(currentPoint, lineThreshold);
+          const isMultiSelect = e.ctrlKey || e.metaKey;
+
+          if (nearestLineId) {
+            if (isMultiSelect) {
+              // Multi-select mode: toggle the clicked line without clearing others
+              if (highlightedLineIds.includes(nearestLineId)) {
+                setHighlightedLineIds(highlightedLineIds.filter(id => id !== nearestLineId));
+              } else {
+                setHighlightedLineIds([...highlightedLineIds, nearestLineId]);
+              }
+            } else {
+              // Single-select mode: toggle if already selected, otherwise replace
+              if (highlightedLineIds.includes(nearestLineId)) {
+                setHighlightedLineIds(highlightedLineIds.filter(id => id !== nearestLineId));
+              } else {
+                setHighlightedLineIds([nearestLineId]);
+              }
+            }
+          } else {
+            // Clicked on empty area - clear selection (unless multi-select mode)
+            if (!isMultiSelect && highlightedLineIds.length > 0) {
+              setHighlightedLineIds([]);
+            }
+          }
+        }
+      }
+
+      // Reset mouse down point
+      mouseDownPointRef.current = null;
+
+      // Reset flick state on mouse up
+      flickStateRef.current = { ...INITIAL_FLICK_STATE };
       baseHandleMouseUp(e);
     },
-    [baseHandleMouseUp]
+    [baseHandleMouseUp, currentInputMode, currentSchemaId, activeLayer, editableLayer, isConstraintEnabled, canvas.zoom, canvas.panX, canvas.panY, svgRef, findCellAtPoint, handleNumberTool, handleSurfaceCycleTool, handleSymbolTool, resetFillModes, setToolSettings, toolSettings.currentTool, toolSettings.currentCategory, grid.cellSize, grid.cols, puzzle, addDirectionalClue, removeNumber, findNearestLineAtPoint, highlightedLineIds, setHighlightedLineIds]
   );
 
   // Handle mouse leave - clear hover cell
@@ -350,17 +1058,21 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     (e: React.MouseEvent) => {
       baseHandleMouseUp(e);
       setHoverCell(null);
+      // Reset flick state on mouse leave
+      flickStateRef.current = { ...INITIAL_FLICK_STATE };
     },
     [baseHandleMouseUp, setHoverCell]
   );
 
-  // Calculate hover cell position (only for non-line/symbol tools)
-  const isLineTool = toolSettings.currentTool.startsWith('line');
-  const isSymbolTool = toolSettings.currentTool.startsWith('symbol');
+  // Calculate hover cell position using overlay config
+  const isLineTool = overlayConfig.showLineCursor;
+  const isSymbolTool = overlayConfig.showSymbolCursor;
 
   // For topology mode, get polygon points for hover cell
   const hoverCellPolygon = useMemo(() => {
-    if (!hoverCell || isLineTool || isSymbolTool) return null;
+    // Use overlay config to determine if cell cursor should be shown
+    if (!overlayConfig.showCellCursor) return null;
+    if (!hoverCell) return null;
     if (!useTopology || !topology) return null;
     // Hide cursor during topology preview (but not in grid mode)
     if (previewTopology && !isGridMode) return null;
@@ -375,106 +1087,57 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
       .join(' ');
 
     return points;
-  }, [hoverCell, isLineTool, isSymbolTool, useTopology, topology, previewTopology, isGridMode]);
+  }, [hoverCell, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
 
   const hoverCellRect = useMemo(() => {
-    if (!hoverCell || isLineTool || isSymbolTool) return null;
+    // Use overlay config to determine if cell cursor should be shown
+    if (!overlayConfig.showCellCursor) return null;
+    if (!hoverCell) return null;
     if (useTopology && topology) return null; // Use polygon instead
     // Hide cursor during topology preview (but not in grid mode)
     if (previewTopology && !isGridMode) return null;
-    // Parse row/col from cellId for non-topology mode
-    const match = hoverCell.match(/^cell-(\d+)-(\d+)$/);
-    if (!match) return null;
-    const row = parseInt(match[1]);
-    const col = parseInt(match[2]);
-    const x = grid.outerPadding + col * grid.cellSize;
-    const y = grid.outerPadding + row * grid.cellSize;
-    return { x, y, size: grid.cellSize };
-  }, [hoverCell, grid.outerPadding, grid.cellSize, isLineTool, isSymbolTool, useTopology, topology, previewTopology, isGridMode]);
+    const index = getCellIndexById(hoverCell, grid);
+    if (!index) return null;
+    const [topLeft] = getCellCorners(index.row, index.col, grid);
+    return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
+  }, [hoverCell, grid.outerPadding, grid.cellSize, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
 
-  // Get current special tool type
-  const specialToolType = useMemo(() => {
-    const tool = toolSettings.currentTool;
-    if (tool === 'special-thermo') return 'thermo';
-    if (tool === 'special-arrow') return 'arrow';
-    if (tool === 'special-cage') return 'cage';
-    if (tool === 'special-boxline') return 'boxline';
-    return null;
-  }, [toolSettings.currentTool]);
+  // Cursor cell (last tapped) - for direction panel
+  const cursorCellPolygon = useMemo(() => {
+    // Use overlay config to determine if cursor cell highlight should be shown
+    if (!overlayConfig.showCursorCellHighlight) return null;
+    if (!cursorCell) return null;
+    if (!useTopology || !topology) return null;
 
-  // Type for special preview cell data
-  type SpecialPreviewCell = {
-    center: Point;
-    polygon: Point[];
-    cellId: string;
-    row: number;
-    col: number;
-  };
+    const cell = topology.cells.get(cursorCell);
+    if (!cell) return null;
 
-  // Calculate special preview path (for thermo/arrow/cage/boxline)
-  // Include current hover cell to show what would be drawn on mouse up
-  const specialPreviewCells = useMemo((): SpecialPreviewCell[] => {
-    // Build the path including current hover cell
-    const pathCells = [...specialPath];
+    const points = cell.boundaryVertices
+      .map(vId => topology.vertices.get(vId))
+      .filter((v): v is TopologyVertex => v !== undefined)
+      .map(v => `${v.position.x},${v.position.y}`)
+      .join(' ');
 
-    // Add hover cell if it's a special tool and we have a hover cell
-    if (specialToolType && hoverCell) {
-      // hoverCell is now directly a cellId string
-      if (!pathCells.includes(hoverCell)) {
-        pathCells.push(hoverCell);
-      }
-    }
+    return points;
+  }, [cursorCell, overlayConfig.showCursorCellHighlight, useTopology, topology]);
 
-    if (pathCells.length === 0) return [];
+  const cursorCellRect = useMemo(() => {
+    // Use overlay config to determine if cursor cell highlight should be shown
+    if (!overlayConfig.showCursorCellHighlight) return null;
+    if (!cursorCell) return null;
+    if (useTopology && topology) return null; // Use polygon instead
+    const index = getCellIndexById(cursorCell, grid);
+    if (!index) return null;
+    const [topLeft] = getCellCorners(index.row, index.col, grid);
+    return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
+  }, [cursorCell, overlayConfig.showCursorCellHighlight, grid.outerPadding, grid.cellSize, useTopology, topology]);
 
-    const cells: SpecialPreviewCell[] = [];
-    for (const cellId of pathCells) {
-      // In topology mode, use topology cell data
-      if (useTopology && topology) {
-        const cell = topology.cells.get(cellId);
-        if (cell) {
-          const polygon = cell.boundaryVertices
-            .map(vId => topology.vertices.get(vId))
-            .filter((v): v is TopologyVertex => v !== undefined)
-            .map(v => v.position);
-          const match = cellId.match(/^cell-(\d+)-(\d+)$/);
-          cells.push({
-            center: cell.center,
-            polygon,
-            cellId,
-            row: cell.row ?? (match ? parseInt(match[1]) : 0),
-            col: cell.col ?? (match ? parseInt(match[2]) : 0),
-          });
-        }
-      } else {
-        // Standard mode
-        const parsed = parseCellId(cellId, grid.gridType);
-        if (parsed) {
-          const center = getCellCenter(parsed.row, parsed.col, grid);
-          const half = grid.cellSize / 2;
-          cells.push({
-            center,
-            polygon: [
-              { x: center.x - half, y: center.y - half },
-              { x: center.x + half, y: center.y - half },
-              { x: center.x + half, y: center.y + half },
-              { x: center.x - half, y: center.y + half },
-            ],
-            cellId,
-            row: parsed.row,
-            col: parsed.col,
-          });
-        }
-      }
-    }
-    return cells;
-  }, [specialPath, grid, useTopology, topology, specialToolType, hoverCell]);
-
-  // For backward compatibility, extract just the center points
-  const specialPreviewPoints = useMemo(() =>
-    specialPreviewCells.map(c => c.center),
-    [specialPreviewCells]
-  );
+  // Use special preview hook for thermo/arrow/cage/boxline tools
+  const {
+    specialToolType,
+    specialPreviewCells,
+    specialPreviewPoints,
+  } = useSpecialPreview({ specialPath, hoverCell });
 
   // Calculate split mode preview (line between vertices)
   const splitPreview = useMemo(() => {
@@ -539,14 +1202,10 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     const tool = toolSettings.currentTool;
     if (!tool.startsWith('number')) return null;
 
-    // Determine target cellId
+    // Determine target cellId using unified finder
     let targetCellId: string | null = null;
     if (numberSelection) {
-      if (useTopology) {
-        targetCellId = findTopologyCellId(numberSelection.row, numberSelection.col);
-      } else {
-        targetCellId = `cell-${numberSelection.row}-${numberSelection.col}`;
-      }
+      targetCellId = findCellIdByRowCol(numberSelection.row, numberSelection.col);
     } else if (hoverCell) {
       targetCellId = hoverCell;
     }
@@ -567,194 +1226,17 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     }
 
     // Standard mode - parse row/col from cellId
-    const match = targetCellId.match(/^cell-(\d+)-(\d+)$/);
-    if (!match) return null;
-    const row = parseInt(match[1]);
-    const col = parseInt(match[2]);
-    const corners = getCellCorners(row, col, grid);
+    const index = getCellIndexById(targetCellId, grid);
+    if (!index) return null;
+    const corners = getCellCorners(index.row, index.col, grid);
     return `M ${corners[0].x} ${corners[0].y} L ${corners[1].x} ${corners[1].y} L ${corners[2].x} ${corners[2].y} L ${corners[3].x} ${corners[3].y} Z`;
-  }, [hoverCell, numberSelection, grid, toolSettings.currentTool, useTopology, topology, findTopologyCellId]);
-
-  // Excel-like typing for number tools (including directional)
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      const tool = toolSettings.currentTool;
-      if (!tool.startsWith('number')) return;
-      if ((e.target as HTMLElement)?.tagName) {
-        const tag = (e.target as HTMLElement).tagName;
-        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
-      }
-
-      // Handle arrow keys for cursor movement
-      const isArrowKey = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key);
-      if (isArrowKey) {
-        e.preventDefault();
-        const current = numberSelection || { row: 0, col: 0 };
-        let newRow = current.row;
-        let newCol = current.col;
-
-        switch (e.key) {
-          case 'ArrowUp':
-            newRow = Math.max(0, current.row - 1);
-            break;
-          case 'ArrowDown':
-            newRow = Math.min(grid.rows - 1, current.row + 1);
-            break;
-          case 'ArrowLeft':
-            newCol = Math.max(0, current.col - 1);
-            break;
-          case 'ArrowRight':
-            newCol = Math.min(grid.cols - 1, current.col + 1);
-            break;
-        }
-
-        if (newRow !== current.row || newCol !== current.col) {
-          setNumberSelection({ row: newRow, col: newCol });
-        }
-        return;
-      }
-
-      const target = numberSelection;
-      if (!target) return;
-
-      const value = e.key;
-      const isDigit = /^[0-9]$/.test(value);
-      const isDelete = e.key === 'Backspace' || e.key === 'Delete';
-      if (!isDigit && !isDelete) return;
-      e.preventDefault();
-
-      // Handle directional number tool
-      if (tool === 'number-directional') {
-        const cellIndex = target.row * grid.cols + target.col;
-        const existingEntry = Object.entries(puzzle[activeLayer].directionalClues || {}).find(
-          ([, c]) => c.cell === cellIndex
-        );
-        const existingId = existingEntry?.[0];
-
-        if (isDelete) {
-          if (existingId) {
-            removeDirectionalClue(existingId);
-          }
-          return;
-        }
-
-        // Convert arrowDirection (0=up, 1=left, 2=right, 3=down) to Penpa direction (1=up, 2=down, 3=left, 4=right)
-        const directionMap: Record<number, 1 | 2 | 3 | 4> = {
-          0: 1, // up
-          1: 3, // left
-          2: 4, // right
-          3: 2, // down
-        };
-        const direction = directionMap[toolSettings.arrowDirection] || 4;
-
-        addDirectionalClue({
-          cell: cellIndex,
-          direction,
-          value: parseInt(value, 10),
-          layer: activeLayer,
-        });
-        return;
-      }
-
-      // Handle normal number tools
-      const cellId = `cell-${target.row}-${target.col}`;
-      const numbers = puzzle[activeLayer].numbers;
-      const position = toolSettings.numberPosition;
-      const cornerIndex = toolSettings.cornerIndex;
-      const sideIndex = toolSettings.sideIndex;
-
-      // For corner/side/candidates, find by position as well
-      const existingEntry = Object.entries(numbers).find(([, n]) => {
-        if (n.cellId !== cellId) return false;
-        if (position === 'center') {
-          return n.position === 'center';
-        } else if (position === 'corner') {
-          return n.position === 'corner' && n.cornerIndex === cornerIndex;
-        } else if (position === 'side') {
-          return n.position === 'side' && n.sideIndex === sideIndex;
-        } else if (position === 'candidates') {
-          // For candidates, we need special handling - each digit is separate
-          return n.position === 'candidates' && n.value === value;
-        }
-        return n.position === position;
-      });
-      const existingId = existingEntry?.[0];
-
-      if (isDelete) {
-        if (position === 'candidates') {
-          // For candidates mode, delete doesn't do anything special
-          // User toggles individual candidates
-        } else if (existingId) {
-          removeNumber(existingId);
-        }
-        return;
-      }
-
-      // For candidates mode, toggle the digit
-      if (position === 'candidates') {
-        if (existingId) {
-          // Remove existing candidate
-          removeNumber(existingId);
-        } else {
-          // Add new candidate
-          addNumber({
-            cellId,
-            value,
-            size: toolSettings.numberSize,
-            position: 'candidates',
-            cornerIndex: 0,
-            sideIndex: 0,
-            color: toolSettings.color,
-            layer: activeLayer,
-          });
-        }
-        return;
-      }
-
-      // Add or update number for center/corner/side
-      if (existingId && existingEntry) {
-        updateNumber(existingId, value);
-      } else {
-        addNumber({
-          cellId,
-          value,
-          size: toolSettings.numberSize,
-          position,
-          cornerIndex,
-          sideIndex,
-          color: toolSettings.color,
-          layer: activeLayer,
-        });
-      }
-    };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [
-    numberSelection,
-    setNumberSelection,
-    toolSettings.currentTool,
-    toolSettings.numberSize,
-    toolSettings.numberPosition,
-    toolSettings.cornerIndex,
-    toolSettings.sideIndex,
-    toolSettings.arrowDirection,
-    toolSettings.color,
-    puzzle,
-    activeLayer,
-    grid.rows,
-    grid.cols,
-    addNumber,
-    removeNumber,
-    updateNumber,
-    addDirectionalClue,
-    removeDirectionalClue,
-  ]);
+  }, [hoverCell, numberSelection, grid, toolSettings.currentTool, useTopology, topology, findCellIdByRowCol]);
 
   return (
     <svg
       id="puzzle-canvas"
       ref={svgRef}
-      className={`w-full h-full touch-none ${cursorClass}`}
+      className={`w-full h-full touch-none select-none ${cursorClass}`}
       onWheel={handleWheel}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
@@ -780,10 +1262,13 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
         canvas={canvas}
         hoverCellPolygon={hoverCellPolygon}
         hoverCellRect={hoverCellRect}
+        cursorCellPolygon={cursorCellPolygon}
+        cursorCellRect={cursorCellRect}
         lineStartPoint={lineStartPoint}
         lineHoverPoint={lineHoverPoint}
         isLineTool={isLineTool}
         lineColor={toolSettings.color}
+        isStraightMode={toolSettings.lineDirections?.includes('straight') ?? false}
         symbolHoverPoint={symbolHoverPoint}
         isSymbolTool={isSymbolTool}
         cellCursorPath={cellCursorPath}

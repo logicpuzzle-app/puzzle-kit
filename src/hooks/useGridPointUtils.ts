@@ -1,24 +1,8 @@
 import { useCallback } from 'react';
-import {
-  findNearestCell,
-  findNearestVertex,
-  findNearestEdge,
-  getCellId,
-  getVertexId,
-  getEdgeHId,
-  getEdgeVId,
-  getCellCenter,
-  getVertexPosition,
-  getEdgePosition,
-} from '../utils/gridUtils';
-import {
-  findNearestCellInTopology,
-  findNearestVertexInTopology,
-  findNearestEdgeInTopology,
-} from '../utils/gridTopology';
+import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from '../utils/gridUtils';
 import type { Point, LineGridPoint, LineDirection, GridConfig } from '../types';
-import type { GridTopology } from '../utils/gridTopology';
-import { usePuzzleStore } from '../store/puzzleStore';
+import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { resolveGridPoint, type ResolveOptions } from '../utils/pointResolver';
 
 /**
  * Hook providing grid point utilities for line/edge tools
@@ -30,100 +14,19 @@ export function useGridPointUtils(grid: GridConfig) {
    * Returns { id: string, position: Point } or null
    */
   const findNearestGridPoint = useCallback(
-    (point: Point, allowedTypes: LineGridPoint[]): { id: string; position: Point } | null => {
-      const threshold = grid.cellSize * 0.4; // Detection threshold
-      let bestId: string | null = null;
-      let bestPosition: Point | null = null;
-      let bestDistance = Infinity;
-
-      // Use topology-based finding if in topology mode
-      if (useTopology && topology) {
-        // Check cell centers
-        if (allowedTypes.includes('cell')) {
-          const cell = findNearestCellInTopology(topology, point);
-          if (cell) {
-            const distance = Math.sqrt(Math.pow(point.x - cell.center.x, 2) + Math.pow(point.y - cell.center.y, 2));
-            if (distance < threshold && distance < bestDistance) {
-              bestId = cell.id;
-              bestPosition = cell.center;
-              bestDistance = distance;
-            }
-          }
-        }
-
-        // Check vertices
-        if (allowedTypes.includes('vertex')) {
-          const vertex = findNearestVertexInTopology(topology, point);
-          if (vertex) {
-            const distance = Math.sqrt(Math.pow(point.x - vertex.position.x, 2) + Math.pow(point.y - vertex.position.y, 2));
-            if (distance < threshold && distance < bestDistance) {
-              bestId = vertex.id;
-              bestPosition = vertex.position;
-              bestDistance = distance;
-            }
-          }
-        }
-
-        // Check edge centers
-        if (allowedTypes.includes('edge')) {
-          const edge = findNearestEdgeInTopology(topology, point);
-          if (edge) {
-            const distance = Math.sqrt(Math.pow(point.x - edge.midpoint.x, 2) + Math.pow(point.y - edge.midpoint.y, 2));
-            if (distance < threshold && distance < bestDistance) {
-              bestId = edge.id;
-              bestPosition = edge.midpoint;
-              bestDistance = distance;
-            }
-          }
-        }
-
-        return bestId && bestPosition ? { id: bestId, position: bestPosition } : null;
-      }
-
-      // Standard mode - use grid-based finding
-      // Check cell centers
-      if (allowedTypes.includes('cell')) {
-        const cell = findNearestCell(point, grid);
-        if (cell) {
-          const center = getCellCenter(cell.row, cell.col, grid);
-          const distance = Math.sqrt(Math.pow(point.x - center.x, 2) + Math.pow(point.y - center.y, 2));
-          if (distance < threshold && distance < bestDistance) {
-            bestId = getCellId(cell.row, cell.col);
-            bestPosition = center;
-            bestDistance = distance;
-          }
-        }
-      }
-
-      // Check vertices
-      if (allowedTypes.includes('vertex')) {
-        const vertex = findNearestVertex(point, grid, threshold);
-        if (vertex) {
-          const pos = getVertexPosition(vertex.row, vertex.col, grid);
-          const distance = Math.sqrt(Math.pow(point.x - pos.x, 2) + Math.pow(point.y - pos.y, 2));
-          if (distance < threshold && distance < bestDistance) {
-            bestId = getVertexId(vertex.row, vertex.col);
-            bestPosition = pos;
-            bestDistance = distance;
-          }
-        }
-      }
-
-      // Check edge centers
-      if (allowedTypes.includes('edge')) {
-        const edge = findNearestEdge(point, grid, threshold);
-        if (edge) {
-          const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
-          const distance = Math.sqrt(Math.pow(point.x - pos.x, 2) + Math.pow(point.y - pos.y, 2));
-          if (distance < threshold && distance < bestDistance) {
-            bestId = edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
-            bestPosition = pos;
-            bestDistance = distance;
-          }
-        }
-      }
-
-      return bestId && bestPosition ? { id: bestId, position: bestPosition } : null;
+    (
+      point: Point,
+      allowedTypes: LineGridPoint[],
+      halfMode: boolean = false,
+      options: ResolveOptions = {}
+    ): { id: string; position: Point } | null => {
+      return resolveGridPoint(
+        point,
+        { grid, useTopology, topology },
+        allowedTypes,
+        halfMode,
+        options
+      );
     },
     [grid, useTopology, topology]
   );
@@ -131,24 +34,21 @@ export function useGridPointUtils(grid: GridConfig) {
   // Parse ID to get row/col coordinates
   // For topology mode, returns null (topology IDs don't have row/col)
   const parsePointId = useCallback((id: string): { row: number; col: number; type: string } | null => {
-    // Standard cell ID: cell-row-col
-    const cellMatch = id.match(/^cell-(\d+)-(\d+)$/);
-    if (cellMatch) return { row: parseInt(cellMatch[1]), col: parseInt(cellMatch[2]), type: 'cell' };
-
-    // Standard vertex ID: vertex-row-col
-    const vertexMatch = id.match(/^vertex-(\d+)-(\d+)$/);
-    if (vertexMatch) return { row: parseInt(vertexMatch[1]), col: parseInt(vertexMatch[2]), type: 'vertex' };
-
-    // Standard edge IDs: edge-h-row-col, edge-v-row-col
-    const edgeHMatch = id.match(/^edge-h-(\d+)-(\d+)$/);
-    if (edgeHMatch) return { row: parseInt(edgeHMatch[1]), col: parseInt(edgeHMatch[2]), type: 'edge-h' };
-
-    const edgeVMatch = id.match(/^edge-v-(\d+)-(\d+)$/);
-    if (edgeVMatch) return { row: parseInt(edgeVMatch[1]), col: parseInt(edgeVMatch[2]), type: 'edge-v' };
-
-    // Topology IDs (cell-row-col-suffix, vertex-N, edge-N) don't have standard row/col
+    if (id.startsWith('cell-')) {
+      const index = getCellIndexById(id, grid);
+      return index ? { row: index.row, col: index.col, type: 'cell' } : null;
+    }
+    if (id.startsWith('vertex-')) {
+      const index = getVertexIndexById(id, grid);
+      return index ? { row: index.row, col: index.col, type: 'vertex' } : null;
+    }
+    if (id.startsWith('edge-')) {
+      const edge = getEdgeIndexById(id, grid);
+      return edge ? { row: edge.row, col: edge.col, type: edge.type === 'h' ? 'edge-h' : 'edge-v' } : null;
+    }
+    // Topology IDs (e.g., cell-*-*-suffix, vertex-N, edge-N) don't have standard row/col.
     return null;
-  }, []);
+  }, [grid]);
 
   // Build ID from row/col and type
   const buildPointId = useCallback((row: number, col: number, type: string): string => {
@@ -208,28 +108,65 @@ export function useGridPointUtils(grid: GridConfig) {
       const from = parsePointId(fromId);
       const to = parsePointId(toId);
 
-      // For topology mode with non-standard IDs, use direct connection
-      // (topology cells use IDs like cell-0-0-hex, vertices use vertex-0, etc.)
+      // For topology mode with non-standard IDs, use adjacency-based direction checking
+      // - Orthogonal (縦横): Edge adjacency (cells sharing an edge / vertices connected by edge)
+      // - Diagonal (斜め): Vertex/Cell adjacency (cells sharing a vertex / vertices sharing a cell)
       if (!from || !to) {
-        // In topology mode, allow direct connections between adjacent elements
         if (useTopology && topology) {
-          // For cell-to-cell connections, check if cells are adjacent
+          // For cell-to-cell connections
           if (fromId.startsWith('cell-') && toId.startsWith('cell-')) {
             const fromCell = topology.cells.get(fromId);
-            if (fromCell && fromCell.adjacentCells.includes(toId)) {
-              return [toId]; // Direct connection to adjacent cell
+            const toCell = topology.cells.get(toId);
+            if (!fromCell || !toCell) return null;
+
+            // Check edge adjacency (orthogonal)
+            const isEdgeAdjacent = fromCell.adjacentCells.includes(toId);
+            if (isEdgeAdjacent && allowedDirections.includes('orthogonal')) {
+              return [toId];
             }
+
+            // Check vertex adjacency (diagonal) - shares a vertex but not an edge (頂点隣接)
+            if (allowedDirections.includes('diagonal')) {
+              const sharedVertices = fromCell.boundaryVertices.filter(
+                v => toCell.boundaryVertices.includes(v)
+              );
+              const isVertexAdjacent = sharedVertices.length > 0 && !isEdgeAdjacent;
+              if (isVertexAdjacent) {
+                return [toId];
+              }
+            }
+
+            return null;
           }
+
           // For vertex-to-vertex connections
           if (fromId.startsWith('vertex-') && toId.startsWith('vertex-')) {
             const fromVertex = topology.vertices.get(fromId);
-            if (fromVertex && fromVertex.adjacentVertices.includes(toId)) {
-              return [toId]; // Direct connection to adjacent vertex
+            const toVertex = topology.vertices.get(toId);
+            if (!fromVertex || !toVertex) return null;
+
+            // Check edge adjacency (orthogonal) - connected by an edge
+            const isEdgeConnected = fromVertex.adjacentVertices.includes(toId);
+            if (isEdgeConnected && allowedDirections.includes('orthogonal')) {
+              return [toId];
             }
+
+            // Check cell adjacency (diagonal) - share a cell but not an edge (セル隣接)
+            if (allowedDirections.includes('diagonal')) {
+              const sharedCells = fromVertex.adjacentCells.filter(
+                c => toVertex.adjacentCells.includes(c)
+              );
+              const isVertexAdjacent = sharedCells.length > 0 && !isEdgeConnected;
+              if (isVertexAdjacent) {
+                return [toId];
+              }
+            }
+
+            return null;
           }
-          // For edge-to-edge or other connections in topology mode
-          // Just allow direct connection (no interpolation possible without row/col)
-          return [toId];
+
+          // For edge-to-edge connections (not yet supported in topology mode)
+          // Not adjacent in topology mode - no connection allowed
         }
         return null;
       }

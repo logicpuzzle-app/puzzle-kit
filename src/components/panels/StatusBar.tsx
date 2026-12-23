@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePuzzleStore } from '../../store/puzzleStore';
-import { historyManager } from '../../store/historyManager';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 
 export const StatusBar: React.FC = () => {
   const { t } = useTranslation();
-  const { grid, activeLayer, toolSettings, canvas, isGridMode } = usePuzzleStore();
+  const { grid, canvas } = usePuzzleStore();
+  const store = usePuzzleStoreApi();
 
   // Subscribe to history changes for reactive updates
-  const [historyState, setHistoryState] = useState(() => historyManager.getState());
+  const [historyState, setHistoryState] = useState(() =>
+    store.getState().historyManager.getState()
+  );
   useEffect(() => {
-    return historyManager.subscribe(setHistoryState);
-  }, []);
+    return store.getState().historyManager.subscribe(setHistoryState);
+  }, [store]);
 
   const historyLength = historyState.entries.length;
   const historyIndex = historyState.currentIndex;
@@ -36,20 +38,6 @@ export const StatusBar: React.FC = () => {
       <span>
         {grid.rows} × {grid.cols}
       </span>
-
-      {/* Separator */}
-      <div className="mx-3 h-4 border-l border-office-border" />
-
-      {/* Active layer */}
-      <span>
-        {t('layer.active')}: {isGridMode ? t('layer.grid') : t(`layer.${activeLayer}`)}
-      </span>
-
-      {/* Separator */}
-      <div className="mx-3 h-4 border-l border-office-border" />
-
-      {/* Current tool */}
-      <span>{t(`tool.${toolSettings.currentTool.replace('-', '.')}`)}</span>
 
       {/* Right side */}
       <div className="ml-auto flex items-center gap-4">

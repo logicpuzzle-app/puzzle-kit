@@ -4,8 +4,8 @@
  * Automatically saves and loads settings from localStorage
  */
 
-import { useEffect, useRef } from 'react';
-import { usePuzzleStore } from '../store/puzzleStore';
+import { useEffect, useRef, useCallback } from 'react';
+import { usePuzzleStore } from '../store/puzzleStoreContext';
 import {
   saveToolSettings,
   loadToolSettings,
@@ -17,7 +17,9 @@ import {
   loadCanvasState,
   saveTopologyState,
   loadTopologyState,
-  isStorageAvailable,
+  saveConstraintState,
+  loadConstraintState,
+  isLocalStorageAvailable,
 } from '../utils/storage';
 
 // Debounce time in milliseconds
@@ -39,21 +41,45 @@ export function useStoragePersistence() {
     topologyIntensity,
     showProblemLayer,
     showAnswerLayer,
+    currentSchemaId,
+    currentInputMode,
+    validationOverrides,
     setToolSettings,
     setGrid,
     setCanvasState,
     setUseTopology,
     setTopologyPreset,
     setTopologyIntensity,
+    setCurrentSchemaId,
+    setInputMode,
+    setValidationOverride,
   } = usePuzzleStore();
 
   const hasInitialized = useRef(false);
-  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toolSettingsSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gridSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const canvasSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const topologySaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const constraintSaveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleSave = useCallback(
+    (ref: React.MutableRefObject<ReturnType<typeof setTimeout> | null>, fn: () => void, delay: number) => {
+      if (ref.current) {
+        clearTimeout(ref.current);
+      }
+      ref.current = setTimeout(fn, delay);
+      return () => {
+        if (ref.current) {
+          clearTimeout(ref.current);
+        }
+      };
+    },
+    []
+  );
 
   // Initialize from localStorage on mount
   useEffect(() => {
-    if (hasInitialized.current || !isStorageAvailable()) return;
+    if (hasInitialized.current || !isLocalStorageAvailable()) return;
 
     // Load persisted settings
     const persistedToolSettings = loadToolSettings();
@@ -61,6 +87,7 @@ export function useStoragePersistence() {
     const persistedUIPrefs = loadUIPreferences();
     const persistedCanvasState = loadCanvasState();
     const persistedTopologyState = loadTopologyState();
+    const persistedConstraintState = loadConstraintState();
 
     // Apply to store (merge with defaults)
     setToolSettings({
@@ -88,93 +115,59 @@ export function useStoragePersistence() {
     // Note: topology itself is restored via setGrid which regenerates it,
     // or via importPuzzle which includes topology data
 
+    // Apply constraint state
+    if (persistedConstraintState.currentSchemaId !== undefined) {
+      setCurrentSchemaId(persistedConstraintState.currentSchemaId);
+    }
+    if (persistedConstraintState.currentInputMode) {
+      // Cast to InputModeType - the stored value should always be valid
+      setInputMode(persistedConstraintState.currentInputMode as Parameters<typeof setInputMode>[0]);
+    }
+    if (persistedConstraintState.validationOverrides) {
+      for (const [ruleId, enabled] of Object.entries(persistedConstraintState.validationOverrides)) {
+        setValidationOverride(ruleId, enabled);
+      }
+    }
+
     // Apply UI preferences
     if (persistedUIPrefs.showProblemLayer !== undefined) {
       // Would need toggleProblemLayer/toggleAnswerLayer if needed
     }
 
     hasInitialized.current = true;
-  }, [setToolSettings, setGrid, setCanvasState, setUseTopology, setTopologyPreset, setTopologyIntensity]);
+  }, [setToolSettings, setGrid, setCanvasState, setUseTopology, setTopologyPreset, setTopologyIntensity, setCurrentSchemaId, setInputMode, setValidationOverride]);
 
   // Save tool settings when they change (debounced)
   useEffect(() => {
-    if (!hasInitialized.current || !isStorageAvailable()) return;
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      saveToolSettings(toolSettings);
-    }, SAVE_DEBOUNCE_MS);
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
+    return scheduleSave(toolSettingsSaveTimeoutRef, () => saveToolSettings(toolSettings), SAVE_DEBOUNCE_MS);
   }, [toolSettings]);
 
   // Save grid config when it changes (debounced)
   useEffect(() => {
-    if (!hasInitialized.current || !isStorageAvailable()) return;
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      saveGridConfig(grid);
-    }, SAVE_DEBOUNCE_MS);
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
+    return scheduleSave(gridSaveTimeoutRef, () => saveGridConfig(grid), SAVE_DEBOUNCE_MS);
   }, [grid]);
 
   // Save canvas state when it changes (debounced)
   useEffect(() => {
-    if (!hasInitialized.current || !isStorageAvailable()) return;
-
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-
-    saveTimeoutRef.current = setTimeout(() => {
-      saveCanvasState(canvas);
-    }, SAVE_DEBOUNCE_MS);
-
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
+    return scheduleSave(canvasSaveTimeoutRef, () => saveCanvasState(canvas), SAVE_DEBOUNCE_MS);
   }, [canvas.zoom]); // Only save on zoom change, not pan
 
   // Save topology state when it changes (debounced with longer interval)
   useEffect(() => {
-    if (!hasInitialized.current || !isStorageAvailable()) return;
-
-    if (topologySaveTimeoutRef.current) {
-      clearTimeout(topologySaveTimeoutRef.current);
-    }
-
-    topologySaveTimeoutRef.current = setTimeout(() => {
-      saveTopologyState(topology, useTopology, topologyPreset, topologyIntensity);
-    }, TOPOLOGY_SAVE_DEBOUNCE_MS);
-
-    return () => {
-      if (topologySaveTimeoutRef.current) {
-        clearTimeout(topologySaveTimeoutRef.current);
-      }
-    };
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
+    return scheduleSave(
+      topologySaveTimeoutRef,
+      () => saveTopologyState(topology, useTopology, topologyPreset, topologyIntensity),
+      TOPOLOGY_SAVE_DEBOUNCE_MS
+    );
   }, [topology, useTopology, topologyPreset, topologyIntensity]);
 
   // Save UI preferences when they change
   useEffect(() => {
-    if (!hasInitialized.current || !isStorageAvailable()) return;
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
 
     saveUIPreferences({
       showProblemLayer,
@@ -182,9 +175,19 @@ export function useStoragePersistence() {
     });
   }, [showProblemLayer, showAnswerLayer]);
 
+  // Save constraint state when it changes (debounced)
+  useEffect(() => {
+    if (!hasInitialized.current || !isLocalStorageAvailable()) return;
+    return scheduleSave(
+      constraintSaveTimeoutRef,
+      () => saveConstraintState(currentSchemaId, currentInputMode, validationOverrides),
+      SAVE_DEBOUNCE_MS
+    );
+  }, [currentSchemaId, currentInputMode, validationOverrides]);
+
   return {
     isInitialized: hasInitialized.current,
-    isStorageAvailable: isStorageAvailable(),
+    isLocalStorageAvailable: isLocalStorageAvailable(),
   };
 }
 
