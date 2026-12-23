@@ -1,10 +1,31 @@
 import { faceMesh, type FaceFormat } from '../constraints/helpers/faceMesh.js';
+import { isPolygon, polygonBoards, polygonForGrid } from '../constraints/helpers/polygonBoards.js';
 import { readRingInput } from '../constraints/helpers/runValues.js';
 import type { CellSample } from './boardPlan.js';
 import { shadeOrder } from './shadeOrder.js';
 
 const keys = new Set(['topo', 'h', 'w', 'size', 'm', 'items', 'params', 'clues', 'lv']);
+const polygonKeys = new Set([...keys, 'poly', 'adj']);
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
+
+function matchesRow(input: unknown, expected: readonly number[]) {
+  return Array.isArray(input) && input.length === expected.length && expected.every((v, i) => input[i] === v);
+}
+
+function storageSize(format: FaceFormat, data: Record<string, unknown>) {
+  const { h, w, size, topo, adj, poly } = data;
+  if (!isPolygon(format)) {
+    if (topo !== 'hex' || typeof h !== 'number' || typeof w !== 'number') throw Error('Unexpected hex data');
+    return { h, w };
+  }
+  const diagram = polygonBoards(format).find(board => board.size === size && board.h === h && board.w === w);
+  if (!diagram || topo !== 'poly' || !Array.isArray(poly) || !Array.isArray(adj) ||
+      poly.length !== diagram.faces.length || adj.length !== diagram.adj.length ||
+      !diagram.adj.every((row, i) => matchesRow(adj[i], row)) ||
+      !diagram.faces.every(({ points }, i) => Array.isArray(poly[i]) && poly[i].length === points.length &&
+        points.every((point, j) => matchesRow(poly[i][j], point)))) throw Error('Unexpected polygon data');
+  return { h: diagram.side, w: diagram.side };
+}
 
 function runs(format: FaceFormat, text: string) {
   const values = readRingInput(text, format);
@@ -13,10 +34,12 @@ function runs(format: FaceFormat, text: string) {
 }
 
 export function faceSample(format: FaceFormat, input: unknown): CellSample {
-  if (!input || typeof input !== 'object' || Object.keys(input).some(key => !keys.has(key)))
+  const fields = isPolygon(format) ? polygonKeys : keys;
+  if (!input || typeof input !== 'object' || Object.keys(input).some(key => !fields.has(key)))
     throw Error('Unknown face layout');
-  const { h, w, size, topo, clues, items, params, m, lv } = input as Record<string, unknown>;
-  if (typeof h !== 'number' || typeof w !== 'number' || topo !== 'hex' || m !== 'shade' ||
+  const { size, clues, items, params, m, lv } = input as Record<string, unknown>;
+  const { h, w } = storageSize(format, input as Record<string, unknown>);
+  if (m !== 'shade' ||
       !Array.isArray(clues) || !empty(items) || !empty(params) || (lv !== undefined && !Number.isInteger(lv)))
     throw Error('Unexpected face data');
   const mesh = faceMesh(format, h, w);
@@ -46,5 +69,8 @@ export function faceLayout(format: FaceFormat, { h, w, cells }: CellSample) {
     clues.push([index, runs(format, mark.slice(4))]);
   }
   const { state, result } = shadeOrder(h * w, slots);
-  return { puzzle: { topo: 'hex', size, h, w, m: 'shade', clues, items: [], params: [] }, state, result };
+  const diagram = isPolygon(format) && polygonForGrid(format, h, w);
+  const shape = diagram ? { topo: 'poly', h: diagram.h, w: diagram.w,
+    poly: diagram.faces.map(face => face.points), adj: diagram.adj } : { topo: 'hex', h, w };
+  return { puzzle: { ...shape, size, m: 'shade', clues, items: [], params: [] }, state, result };
 }

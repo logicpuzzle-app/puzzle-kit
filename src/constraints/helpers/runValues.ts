@@ -1,3 +1,4 @@
+import { isPolygon, polygonRuns, type PolygonFormat } from './polygonBoards.js';
 import { readQuadrantText } from './quadrantHints.js';
 import { readSegmentGroup } from './segmentClues.js';
 import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.js';
@@ -5,7 +6,7 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'hex-runs' | 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'inner-board-runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = PolygonFormat | 'hex-runs' | 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'inner-board-runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs' && format !== 'one-more-hint';
@@ -76,6 +77,7 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (!hasCellClues(format)) return null;
+  if (isPolygon(format)) return polygonRuns(format, raw);
   if (format === 'missing-segments') return readSegmentGroup(raw);
   if (format === 'quadrant-hints') return readQuadrantText(raw);
   if (format === 'concentric-runs') {
@@ -157,6 +159,7 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
 // be canonical so that exports and subsequent edits agree with the display.
 export function validStoredRing(value: string, format: RingFormat) {
   const values = readRingInput(value, format);
+  if (isPolygon(format)) return values?.join(',') === value;
   return !!values && (!isTextRing(format) || values[0] === value);
 }
 

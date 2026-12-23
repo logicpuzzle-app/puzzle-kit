@@ -1,4 +1,5 @@
 import { faceMesh, hexSides, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
 import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { shapeSides } from './cellLayout.js';
 import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
@@ -142,6 +143,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
       ring.ring === 'hex-runs' ? hexSides :
+      isPolygon(ring.ring) ? Object.freeze(polygonBoards(ring.ring).map(board => board.side)) :
       ring.ring === 'one-more-hint' ? shapeSides :
       ring.ring === 'quadrant-hints' ? Object.freeze([6]) :
       ring.sheets ? sheetModes[ring.sheets].sizes :

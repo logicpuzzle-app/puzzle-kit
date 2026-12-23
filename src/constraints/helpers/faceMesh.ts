@@ -1,21 +1,20 @@
 import type { Lattice } from './lattice.js';
 import type { RingFormat } from './runValues.js';
+import { isPolygon, polygonForGrid, type Polygon, type PolygonFormat, type Vertex } from './polygonBoards.js';
 
-export type FaceFormat = 'hex-runs';
-export const isFaceFormat = (format?: RingFormat): format is FaceFormat => format === 'hex-runs';
+export type FaceFormat = 'hex-runs' | PolygonFormat;
+export const isFaceFormat = (format?: RingFormat): format is FaceFormat => format === 'hex-runs' || isPolygon(format);
 
-type Vertex = readonly [x: number, y: number];
-export interface Face {
+export interface Face extends Polygon {
   /** Coordinates in the Kit storage grid, never an entity reference. */
   row: number;
   col: number;
-  center: Vertex;
-  points: readonly Vertex[];
-  span: number;
 }
 
 export const hexSides = Object.freeze([7, 9]);
 const validHex = (h: number, w: number) => h === w && hexSides.includes(h);
+const validGrid = (format: FaceFormat, h: number, w: number) =>
+  format === 'hex-runs' ? validHex(h, w) : isPolygon(format) && !!polygonForGrid(format, h, w);
 
 /** Commit the origin first and allocate a pair of storage coordinates
  * for each new radius. Growing the playable hexagon then preserves the
@@ -42,8 +41,8 @@ function hexagons(h: number, w: number) {
 }
 
 export function faceMesh(format: FaceFormat, h: number, w: number) {
-  if (format !== 'hex-runs') throw Error('Unsupported mesh');
-  const data = hexagons(h, w);
+  const data = format === 'hex-runs' ? hexagons(h, w) : isPolygon(format) && polygonForGrid(format, h, w);
+  if (!data) throw Error('Unsupported mesh');
   const slots = data.faces.map(({ row, col }) => row * w + col);
   const active = new Set(slots);
   if (active.size !== slots.length || data.faces.some(({ row, col }) =>
@@ -54,7 +53,7 @@ export function faceMesh(format: FaceFormat, h: number, w: number) {
 
 export function hasFace(format: FaceFormat, board: Lattice | null, id: string) {
   const cell = board?.cells.get(id);
-  if (!board || !cell || cell.id !== id || board.excluded.has(id) || !validHex(board.h, board.w)) return false;
+  if (!board || !cell || cell.id !== id || board.excluded.has(id) || !validGrid(format, board.h, board.w)) return false;
   const row = cell.row - board.top, col = cell.col - board.left;
   return board.cell(row, col) === cell && faceMesh(format, board.h, board.w).active.has(row * board.w + col);
 }
@@ -62,7 +61,7 @@ export function hasFace(format: FaceFormat, board: Lattice | null, id: string) {
 /** Resolve the entire layout against one live board. No generated key,
  * iteration order, or missing entry can change which polygon is selected. */
 export function faceTargets(format: FaceFormat, board: Lattice | null) {
-  if (!board || !validHex(board.h, board.w)) return;
+  if (!board || !validGrid(format, board.h, board.w)) return;
   const { faces } = faceMesh(format, board.h, board.w);
   const ids = new Set<string>();
   const targets = [];

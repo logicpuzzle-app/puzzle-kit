@@ -1,0 +1,109 @@
+import { outlinedCells } from './outlinedCells.js';
+
+export type Vertex = readonly [x: number, y: number];
+export interface Polygon {
+  points: readonly Vertex[];
+  center: Vertex;
+  span: number;
+}
+
+interface Diagram {
+  size: number;
+  h: number;
+  w: number;
+  faces: Polygon[];
+}
+
+const layouts = {
+  'outlined-cells': { sizes: [6, 8, 10], build: outlinedCells, maxRuns: 13 },
+};
+export type PolygonFormat = keyof typeof layouts;
+export const isPolygon = (value: unknown): value is PolygonFormat =>
+  typeof value === 'string' && Object.hasOwn(layouts, value);
+
+export function polygonRuns(format: PolygonFormat, raw: string) {
+  if (/[^0-9０-９,，、·\s]/u.test(raw)) return null;
+  const parts = raw.normalize('NFKC').trim().split(/\s*[,、·]\s*|\s+/u);
+  if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;
+  const values = parts.map(Number);
+  if (values.includes(0)) return values.length === 1 ? values : null;
+  const gaps = values.length > 1 ? values.length : 0;
+  return values.reduce((n, v) => n + v, gaps) <= layouts[format].maxRuns ? values : null;
+}
+
+function samePoint(a: Vertex, b: Vertex) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+
+// A vertex contact counts for reading clues but does not join black cells.
+// Only shared edges belong in the adjacency array sent to the provider.
+function neighbors(faces: Polygon[]) {
+  const points: Vertex[] = [];
+  const incidence = new Map<number, Map<number, number[]>>();
+  const vertex = (p: Vertex) => {
+    const i = points.findIndex(q => samePoint(q, p));
+    if (i >= 0) return i;
+    return points.push(p) - 1;
+  };
+  const adj = faces.map(() => new Set<number>());
+  for (const [i, face] of faces.entries()) {
+    const loop = face.points.map(vertex);
+    if (loop.length < 3 || new Set(loop).size !== loop.length) throw Error('Invalid polygon');
+    for (const [k, a] of loop.entries()) {
+      const b = loop[(k + 1) % loop.length];
+      const from = Math.min(a, b), to = Math.max(a, b);
+      const edges = incidence.get(from) ?? new Map<number, number[]>();
+      incidence.set(from, edges);
+      const owners = edges.get(to) ?? [];
+      if (owners.length > 1) throw Error('Ambiguous polygon edge');
+      if (owners.length) {
+        adj[i].add(owners[0]);
+        adj[owners[0]].add(i);
+      }
+      owners.push(i);
+      edges.set(to, owners);
+    }
+  }
+  return adj.map(row => Object.freeze([...row].sort((a, b) => a - b)));
+}
+
+// Grow the storage square by one row and one column without moving
+// earlier sites. Only an unchanged unit outline keeps its position on a
+// different board size. A split or a new union receives a different site.
+function site(n: number) {
+  const side = Math.floor(Math.sqrt(n)), offset = n - side * side;
+  return offset <= side ? { row: side, col: offset } : { row: 2 * side - offset, col: side };
+}
+
+function compile(format: PolygonFormat) {
+  const { sizes, build } = layouts[format];
+  const sites: Polygon[] = [];
+  return Object.freeze(sizes.map(size => {
+    const diagram: Diagram = build(size);
+    const { faces, h, w } = diagram;
+    const adj = Object.freeze(neighbors(faces));
+    const mapped = faces.map(face => {
+      const same = sites.findIndex(other => other.points.length === face.points.length &&
+        other.points.every((v, i) => samePoint(v, face.points[i])));
+      const position = site(same >= 0 ? same : sites.push(face) - 1);
+      const points = Object.freeze(face.points.map(p => Object.freeze(p)));
+      return Object.freeze({ ...position, points, center: Object.freeze(face.center), span: face.span });
+    });
+    const side = Math.ceil(Math.sqrt(sites.length));
+    return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj });
+  }));
+}
+
+const cache = new Map<PolygonFormat, ReturnType<typeof compile>>();
+export function polygonBoards(format: PolygonFormat) {
+  let boards = cache.get(format);
+  if (!boards) {
+    boards = compile(format);
+    cache.set(format, boards);
+  }
+  return boards;
+}
+
+export function polygonForGrid(format: PolygonFormat, h: number, w: number) {
+  return h === w ? polygonBoards(format).find(board => board.side === h) : undefined;
+}

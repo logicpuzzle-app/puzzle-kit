@@ -1,4 +1,5 @@
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
 import { faceLayout, faceSample } from './faceMesh.js';
 import { embeddedLayout, embeddedSample } from './embeddedPair.js';
 import { shapeLayout, shapeSample } from './cellLayout.js';
@@ -56,6 +57,11 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   // written clues and circle diagrams. Their rules keep marked cells white.
   if (paint !== (!!board.fold || isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
   if (board.ring === 'hex-runs') return empty(shapes);
+  if (isPolygon(board.ring)) {
+    const diagrams = polygonBoards(board.ring);
+    return Array.isArray(shapes) && shapes.length === diagrams.length && diagrams.every(({ size, h, w }) =>
+      shapes.some(row => Array.isArray(row) && row.length === 3 && row[0] === size && row[1] === h && row[2] === w));
+  }
   const grids = board.grids;
   if (grids) return Array.isArray(shapes) && shapes.length === grids.sides.length &&
     grids.sides.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&

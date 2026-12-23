@@ -1,4 +1,5 @@
 import { dotBlock } from '../constraints/helpers/dotPatterns.js';
+import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { isSheetMode, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import type { BoardList } from '../constraints/helpers/boardLists.js';
 import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
@@ -164,15 +165,20 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
-  if (rules.some(rule => rule.grid === 'hex')) {
+  const mesh = rules.find(rule => rule.grid === 'hex' || rule.grid === 'poly');
+  if (mesh) {
+    const ring = mesh.grid === 'hex' ? 'hex-runs' : isPolygon(mesh.geometry) ? mesh.geometry : undefined;
+    if (!ring) return;
+    const board = ring === 'hex-runs' ? { type: 'tapaBoard', grid: 'hex' } :
+      { type: 'tapaBoard', grid: 'poly', geometry: ring };
     const required = [
-      { type: 'tapaBoard', grid: 'hex' }, { type: 'whiteClues' }, { type: 'ringRuns' },
+      board, { type: 'whiteClues' }, { type: 'ringRuns' },
       { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
     ];
     if (tools.length !== 1 || tools[0] !== 'ring-runs' || rules.length !== required.length ||
         !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
           Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
-    return { ring: 'hex-runs', region: false };
+    return { ring, region: false };
   }
   if (rules.some(r => r.operator === 'inner-board-runs' || r.operator === 'embed-boards' || r.geometry === 'scaled-pair')) {
     const required = [

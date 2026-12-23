@@ -1,5 +1,7 @@
 import { resizedSheets } from '../../constraints/helpers/clueSheets';
 import { resizePairedNumbers } from './pairedNumbers';
+import { isPolygon } from '../../constraints/helpers/polygonBoards.js';
+import { faceRetention } from './faceResize';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
 import { resizeOutside } from '../../constraints/helpers/resizeOutside';
 import { validList } from '../../constraints/helpers/boardLists.js';
@@ -138,7 +140,10 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
   const pairing = state.currentSchemaId === null && (state.workspaceCluePair || state.workspaceGrids);
   const diagram = pairing ? resizePairedNumbers(state, grid, topology) : undefined;
   if (pairing && !diagram) return { gridChangeBlocked: true };
-  const problem = diagram ? {
+  const polygon = state.currentSchemaId === null && isPolygon(state.workspaceRing) ? state.workspaceRing : undefined;
+  const retainFaces = polygon && faceRetention(polygon, state, grid, topology);
+  if (polygon && !retainFaces) return { gridChangeBlocked: true };
+  const problem = retainFaces ? retainFaces(resizedProblem) : diagram ? {
     ...resizedProblem, numbers: diagram.numbers, surfaces: diagram.problemSurfaces ?? resizedProblem.surfaces,
   } : resizedProblem;
   // Cropping one end removes the pair. The other end is still a cell,
@@ -149,7 +154,7 @@ function editGridExtent(state: PuzzleStore, newGrid: GridConfig): Partial<Puzzle
       if (!Object.hasOwn(problem.cages, id)) for (const cell of pair.cells) lost.add(cell);
     }
   }
-  const retainMarks = (layer: typeof retained.answer, source: typeof retained.answer) => diagram ? {
+  const retainMarks = (layer: typeof retained.answer, source: typeof retained.answer) => retainFaces ? retainFaces(layer) : diagram ? {
     ...layer,
     surfaces: diagram.surfaces(source, layer),
   } : lost.size === 0 ? layer : {
