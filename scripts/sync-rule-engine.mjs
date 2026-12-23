@@ -86,11 +86,21 @@ async function includeBoardSamples(directory) {
   const source = path.join(directory, 'js/variants.js');
   const describe = fs.existsSync(source) ? (await import(pathToFileURL(source).href)).variantDescriptions : undefined;
   for (const row of manifest.records) {
-    if (row.source !== 'elements' || !row.examples?.base) continue;
+    const rooms = row.source === 'native' &&
+      isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } }) &&
+      isDeepStrictEqual(row.player, { layers: ['shade'] });
+    if ((!rooms && row.source !== 'elements') || !row.examples?.base) continue;
     const matches = catalog.filter(g => g?.id === row.id &&
       (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
       isDeepStrictEqual(g.constraints, row.solver.constraints));
     if (matches.length !== 1 || !matches[0].sample) continue;
+    if (rooms) {
+      const [entry] = matches;
+      const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
+      if (genre === entry.id && entry.count === row.examples.base &&
+          Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) row.boardSample = sample;
+      continue;
+    }
     const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
     row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
     row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);

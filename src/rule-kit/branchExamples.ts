@@ -1,5 +1,5 @@
 import conditions from './branchConditions.json' with { type: 'json' };
-import { boardPlan, type CellSample } from './boardPlan.js';
+import { boardPlan, roomShadingPlan, type CellSample } from './boardPlan.js';
 import type { RuleDocument } from './catalog.js';
 import { refersToRule } from './identity.js';
 import type { InstalledProgram } from './runtime.js';
@@ -88,11 +88,16 @@ export function branchTitle(branch: BranchExample, english: boolean) {
   return (english ? conditions[branch.condition].enName : branch.node.name) + ' #' + branch.number;
 }
 
-export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch'>;
+export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch' | 'board'>;
 
 export function programInput(source: ProgramSource) {
   if (!('constraints' in source)) return { constraints: source };
-  const { constraints, branch } = source;
+  const { constraints, branch, board } = source;
+  if (board?.relation) {
+    const relationPlan = roomShadingPlan(constraints);
+    if (branch || relationPlan?.relation !== board.relation) throw Error('Incompatible board relation');
+    return { constraints, relationPlan };
+  }
   if (!branch) return { constraints };
   if (!known(branch.condition) || branch.signature !== signatureFor(constraints, branch))
     throw Error('Incompatible variant conditions');

@@ -1,10 +1,10 @@
-import { boardPlan, type ProgramBoardPlan } from './boardPlan.js';
+import { boardPlan, roomShadingPlan, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
-import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
-import { ConstraintIndex, readConstraints, type Constraint, type NamedConstraintSet } from './sets.js';
+import { createRuleAdapters, resolveRule, type RuleAdapters, type RuleHost } from './bindings.js';
+import { ConstraintIndex, readConstraints, structuralKey, type Constraint, type NamedConstraintSet } from './sets.js';
 
 export const runtimePath = '/rule-engine/kit/index.html';
 const runtimeFiles = { engine: runtimePath, tapa: '/rule-tapa/kit/index.html' } as const;
@@ -77,7 +77,13 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // parseRuleCatalog validates these exact records without reordering them.
     // Never read a board preview from a file selected in the database view.
     const preview = family === 'engine' && doc.examples.base > 0 ? records[index].boardSample : undefined;
-    const board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
+    let board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
+    if (doc.source === 'native' && preview && !resolveRule(doc, host) &&
+        structuralKey(records[index].editor) === structuralKey({ tools: ['region'], profile: { regions: true } }) &&
+        structuralKey(records[index].player) === structuralKey({ layers: ['shade'] })) {
+      const candidate = roomShadingPlan(constraints, preview);
+      if (candidate?.sample) board = candidate;
+    }
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];
     if (operator !== undefined) {

@@ -119,9 +119,9 @@ export function nativeShape(constraints: readonly Constraint[]) {
 /** This boundary accepts only the explicit Grid projection from solverBoard.
  * Use its matching result() method to restore Topology references. */
 export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, problem: PuzzleElements) {
-  const { constraints, variants } = programInput(source);
+  const { constraints, variants, relationPlan } = programInput(source);
   const { tools, outputs, numberedRooms, lamps } = requireBoard(nativeShape(constraints));
-  const plan = boardPlan(constraints);
+  const plan = relationPlan ?? boardPlan(constraints);
   if (plan && !fitsBoard(plan.bounds, grid)) throw Error('Unsupported board size or shape');
   const ctx = { grid, topology: null, referenceMode: 'grid' as const, puzzle: { problem, answer: createEmptyElements() } };
   const b = requireBoard(lattice(ctx));
