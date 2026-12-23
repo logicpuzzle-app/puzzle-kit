@@ -1,6 +1,6 @@
 [
   {
-    "number": "number",
+    "tools": ["number", "question"],
     "style": "white",
     "operators": [
       "island_chains::Kind::Corner",
@@ -12,7 +12,7 @@
     ]
   },
   {
-    "number": "number-zero",
+    "tools": ["number-zero", "question"],
     "style": "circle",
     "operators": [
       "kurotto::Kurotto",
@@ -21,8 +21,13 @@
     ]
   },
   {
-    "number": "number",
+    "tools": ["number", "question"],
     "style": "black",
     "operators": ["island_chains::Kind::Chained"]
+  },
+  {
+    "tools": ["number-zero", "question", "region"],
+    "style": "white",
+    "operators": ["shade_routes::Kind::Kuro"]
   }
 ]

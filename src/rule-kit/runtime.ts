@@ -1,4 +1,4 @@
-import { boardPlan, shadingRelationPlan, type ProgramBoardPlan } from './boardPlan.js';
+import { boardPlan, shadingEditor, shadingRelationPlan, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
@@ -83,9 +83,8 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     if (doc.source === 'native' && preview && !resolveRule(doc, host) &&
         structuralKey(records[index].player) === structuralKey({ layers: ['shade'] })) {
       const candidate = shadingRelationPlan(constraints, preview);
-      const editor = candidate?.number ? { tools: [candidate.number, 'question'], profile: {} } :
-        { tools: ['region'], profile: { regions: true } };
-      if (candidate?.sample && structuralKey(records[index].editor) === structuralKey(editor)) board = candidate;
+      if (candidate?.sample && candidate.relation &&
+          structuralKey(records[index].editor) === structuralKey(shadingEditor(candidate.relation))) board = candidate;
     }
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];
