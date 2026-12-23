@@ -116,6 +116,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           format === 'subdivided-squares' ? t('ruleDb.areaRuns') :
           format === 'stacked-cubes' ? t('ruleDb.cubeGroups') :
           format === 'irregular-tiling' ? t('ruleDb.touchGroups') :
+          format === 'rhombuses' ? t('ruleDb.rhombusGroups') :
           isPolygon(format) ? t('ruleDb.polygonRuns') :
           format === 'inner-board-runs' ? t('ruleDb.overlayDigits') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}

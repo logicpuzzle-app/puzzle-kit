@@ -176,3 +176,47 @@ test('the tabs of irregular cells are clickable on their own side of the drawn b
   await expect(ink(page)).toHaveCount(6);
   await expect(dots).toHaveCount(16);
 });
+
+test('a numbered diamond accepts both marks and leaves its clue visible at each zoom', async ({ page, isMobile }) => {
+  const { key, verify } = await playCellBoard(page, 'rhombileloop', 6, isMobile, 2);
+  const face = page.locator('[data-face]').filter({ hasText: /^6$/ });
+  const target = face.locator('polygon[role]');
+  const mark = () => isMobile ? target.tap() : target.click();
+  await expect(faces(page)).toHaveCount(24);
+  await expect(target).toBeEnabled();
+  const separate = async () => {
+    await expect(face.locator('circle')).toHaveCount(1);
+    const gap = await face.evaluate(parent => {
+      const polygon = parent.querySelector('polygon')!;
+      const dot = parent.querySelector('circle')!;
+      const r = dot.r.baseVal.value, x = dot.cx.baseVal.value, y = dot.cy.baseVal.value;
+      const inside = [-1, 1].every(dx => [-1, 1].every(dy =>
+        polygon.isPointInFill(new DOMPoint(x + r * dx, y + r * dy))));
+      const bottom = dot.getBoundingClientRect().bottom;
+      return inside && [...parent.querySelectorAll('text')].every(t => t.getBoundingClientRect().top > bottom);
+    });
+    expect(gap).toBe(true);
+  };
+  await key('White');
+  await mark();
+  await expect(target).toHaveAccessibleName(/Clue 6 White dot/);
+  await separate();
+  await verify('conflict');
+  await key('Zoom In');
+  await separate();
+  await key('Actual Size (100%)');
+  await key('Undo');
+  await verify('possible');
+  await key('Black');
+  await mark();
+  await expect(target).toHaveAccessibleName(/Clue 6 Black cell/);
+  await expect(face.locator('text')).toHaveAttribute('fill', '#fff');
+  await verify('possible');
+  await reopen(page, key);
+  await expect(target).toHaveAccessibleName(/Clue 6 Black cell/);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(6);
+  await expect(face).toHaveAttribute('data-mark', 'ink');
+  await expect(face.locator('text')).toHaveAttribute('fill', '#141820');
+});

@@ -132,13 +132,15 @@ export function FaceCanvas({ format, svgRef }: Props) {
               ? state.trialStack.findIndex(saved => saved.surfaces[mark.id]?.cellId === cellId) : 0;
             const opacity = stage < 0 ? .5 : stage > 0 ? .75 : 1;
             const selected = !locked && writing && state.numberSelection?.cellId === cellId;
-            const content = hint ? t('ruleDb.faceDigit', { value: hint }) :
-              t(ink ? 'ruleDb.faceInk' : dot ? 'ruleDb.faceDot' : 'ruleDb.faceOpen');
+            const status = t(ink ? 'ruleDb.faceInk' : dot ? 'ruleDb.faceDot' : 'ruleDb.faceOpen');
+            const fixed = state.workspaceFixedClues === 'all' && clues.has(cellId);
+            const content = hint ? t('ruleDb.faceDigit', { value: hint }) + (fixed ? '' : ' ' + status) : status;
             const site = cellLabel(i);
             const fill = ink ? (isSolverMode ? '#cbdffb' : '#171717') : selected ? '#d7f4df' : 'white';
             const digits = areas?.text.get(i)?.split(' ') ?? hint?.split(',');
             const labels = digits && (digits.length > 2
               ? [digits.slice(0, -2).join('·'), digits.slice(-2).join('·')] : [digits.join('·')]);
+            const offset = dot && hint ? .08 : 0;
             return <g key={cellId} data-face="" data-mark={ink ? 'ink' : dot ? 'dot' : undefined}
               data-selected={selected || undefined}>
               <polygon ref={el => {
@@ -148,7 +150,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
                   return () => { map.delete(el); };
                 }
               }} points={points.map(p => p.join(',')).join(' ')} role="button" tabIndex={locked ? -1 : 0}
-                aria-label={site + ' ' + content} aria-disabled={locked || (!writing && clues.has(cellId))}
+                aria-label={site + ' ' + content} aria-disabled={locked || (!writing && fixed)}
                 aria-keyshortcuts={cube ? 'PageUp PageDown' : undefined}
                 fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
                 onPointerDown={event => start(event, cellId)}
@@ -167,12 +169,13 @@ export function FaceCanvas({ format, svgRef }: Props) {
                 }} />
               {selected && <polygon className="rule-face-selection" points={points.map(p => p.join(',')).join(' ')}
                 fill="none" stroke="#15803d" strokeWidth={.065} />}
-              {dot && !hint && <circle cx={x} cy={y} r={.083 * span} fill="#334155" fillOpacity={opacity} />}
+              {dot && <circle cx={x} cy={hint ? y - span * .44 : y} r={.083 * span}
+                fill="#334155" fillOpacity={opacity} />}
               {labels?.map((label, row) => <text key={row} x={x}
-                y={y + (row - (labels.length - 1) / 2) * span * .38}
+                y={y + (offset + (row - (labels.length - 1) / 2) * (.38 - offset)) * span}
                 textAnchor="middle" dominantBaseline="central" fontWeight={600}
-                fontSize={span * Math.min(labels.length === 1 ? .55 : .37, 1.36 / label.length)}
-                fill="#141820">{label}</text>)}
+                fontSize={span * Math.min((labels.length === 1 ? .55 : .37) - offset, 1.36 / label.length)}
+                fill={ink && !isSolverMode && opacity > .5 ? '#fff' : '#141820'}>{label}</text>)}
             </g>;
           })}
           {!!diagram?.markers.length && <g data-face-grid="" role="img" aria-label={t('ruleDb.gridDots')}

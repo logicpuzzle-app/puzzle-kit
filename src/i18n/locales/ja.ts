@@ -282,6 +282,7 @@ export const ja = {
   'ruleDb.cubeGroups': '面でつながる黒い立方体の個数',
   'ruleDb.gridDots': '元の格子の頂点',
   'ruleDb.touchGroups': '接する黒マスのまとまりごとの個数',
+  'ruleDb.rhombusGroups': 'ヒントのマスを含む黒マスのまとまりの個数',
   'ruleDb.faceInk': '黒マス',
   'ruleDb.faceDot': '白マスの印',
   'ruleDb.faceOpen': '空きマス',

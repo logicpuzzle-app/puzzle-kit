@@ -282,6 +282,7 @@ export const en = {
   'ruleDb.cubeGroups': 'Sizes of face-connected groups',
   'ruleDb.gridDots': 'Vertices of the underlying grid',
   'ruleDb.touchGroups': 'Group sizes among touching cells',
+  'ruleDb.rhombusGroups': 'Group sizes including the clue cell',
   'ruleDb.faceInk': 'Black cell',
   'ruleDb.faceDot': 'White dot',
   'ruleDb.faceOpen': 'Empty cell',
