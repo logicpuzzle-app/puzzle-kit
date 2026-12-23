@@ -3,6 +3,7 @@ import { isPolygon, polygonBoards, polygonForGrid } from '../constraints/helpers
 import { readRingInput } from '../constraints/helpers/runValues.js';
 import type { CellSample } from './boardPlan.js';
 import { shadeOrder } from './shadeOrder.js';
+import { areaHints, areaItems } from './areaLabels.js';
 import type { Bridge } from '../constraints/helpers/archedStrips.js';
 
 const keys = new Set(['topo', 'h', 'w', 'size', 'm', 'items', 'params', 'clues', 'lv']);
@@ -32,6 +33,7 @@ function storageSize(format: FaceFormat, data: Record<string, unknown>) {
       !diagram.adj.every((row, i) => matchesRow(adj[i], row)) ||
       !diagram.faces.every(({ points }, i) => Array.isArray(poly[i]) && poly[i].length === points.length &&
         points.every((point, j) => matchesRow(poly[i][j], point)))) throw Error('Unexpected polygon data');
+  if (format === 'subdivided-squares') return { h: diagram.side, w: diagram.side };
   const lines = segments(diagram.bridges);
   if (!Array.isArray(items) || items.length !== lines.length || !lines.every(({ k, c, v }, i) => {
     const item = items[i];
@@ -42,7 +44,7 @@ function storageSize(format: FaceFormat, data: Record<string, unknown>) {
 
 function runs(format: FaceFormat, text: string) {
   const values = readRingInput(text, format);
-  if (!values || values.join(',') !== text || !values.every(Number.isInteger)) throw Error('Invalid perimeter clue');
+  if (!values || values.join(',') !== text || !values.every(Number.isFinite)) throw Error('Invalid perimeter clue');
   return values as number[];
 }
 
@@ -50,7 +52,7 @@ export function faceSample(format: FaceFormat, input: unknown): CellSample {
   const fields = isPolygon(format) ? polygonKeys : keys;
   if (!input || typeof input !== 'object' || Object.keys(input).some(key => !fields.has(key)))
     throw Error('Unknown face layout');
-  const { size, clues, params, m, lv } = input as Record<string, unknown>;
+  const { size, clues, params, m, lv, items } = input as Record<string, unknown>;
   const { h, w } = storageSize(format, input as Record<string, unknown>);
   if (m !== 'shade' ||
       !Array.isArray(clues) || !empty(params) || (lv !== undefined && !Number.isInteger(lv)))
@@ -59,6 +61,9 @@ export function faceSample(format: FaceFormat, input: unknown): CellSample {
   if (size !== mesh.size) throw Error('Wrong mesh size');
   const cells = Array<string | null>(h * w).fill('unused');
   for (const slot of mesh.slots) cells[slot] = null;
+  if (format === 'subdivided-squares') {
+    for (const [index, text] of areaHints(mesh.faces, items)) cells[mesh.slots[index]] = 'seq:' + text;
+  }
   for (const clue of clues) {
     if (!Array.isArray(clue) || clue.length !== 2) throw Error('Malformed face clue');
     const [index, digits] = clue;
@@ -71,20 +76,24 @@ export function faceSample(format: FaceFormat, input: unknown): CellSample {
 }
 
 export function faceLayout(format: FaceFormat, { h, w, cells }: CellSample) {
-  const { slots, size, active } = faceMesh(format, h, w);
+  const { slots, size, active, faces } = faceMesh(format, h, w);
   if (cells.length !== h * w || Array.from(cells).some((value, i) => !active.has(i) && value !== 'unused'))
     throw Error('Unexpected mark outside mesh');
   const clues: [number, number[]][] = [];
+  const areas = new Map<number, string>();
   for (const [index, slot] of slots.entries()) {
     const mark = cells[slot];
     if (mark === null) continue;
     if (typeof mark !== 'string' || !mark.startsWith('seq:')) throw Error('Invalid mesh hint');
-    clues.push([index, runs(format, mark.slice(4))]);
+    const values = runs(format, mark.slice(4));
+    if (format === 'subdivided-squares' && values.some(n => !Number.isInteger(n)))
+      areas.set(index, values.join(','));
+    else clues.push([index, values]);
   }
   const { state, result } = shadeOrder(h * w, slots);
   const diagram = isPolygon(format) && polygonForGrid(format, h, w);
   const shape = diagram ? { topo: 'poly', h: diagram.h, w: diagram.w,
     poly: diagram.faces.map(face => face.points), adj: diagram.adj } : { topo: 'hex', h, w };
-  const items = diagram ? segments(diagram.bridges) : [];
+  const items = format === 'subdivided-squares' ? areaItems(faces, areas) : diagram ? segments(diagram.bridges) : [];
   return { puzzle: { ...shape, size, m: 'shade', clues, items, params: [] }, state, result };
 }

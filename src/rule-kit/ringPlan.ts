@@ -173,11 +173,15 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     if (!ring) return;
     const board = ring === 'hex-runs' ? { type: 'tapaBoard', grid: 'hex' } :
       { type: 'tapaBoard', grid: 'poly', geometry: ring };
+    const readings = ring === 'subdivided-squares'
+      ? [{ type: 'readClue', operator: 'subdivided-runs' }, { type: 'placement', operator: 'subdivided-cells' }]
+      : [{ type: 'ringRuns' }];
     const required = [
-      board, { type: 'whiteClues' }, { type: 'ringRuns' },
+      board, { type: 'whiteClues' }, ...readings,
       { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
     ];
-    const inputs = ring === 'arched-strips' ? ['ring-runs', bridgeTool] : ['ring-runs'];
+    const inputs = ring === 'subdivided-squares' ? ['ring-runs', writtenTool, labelTool] :
+      ring === 'arched-strips' ? ['ring-runs', bridgeTool] : ['ring-runs'];
     if (tools.length !== inputs.length || !inputs.every(tool => tools.includes(tool)) || rules.length !== required.length ||
         !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
           Object.entries(want).every(([key, value]) => rule[key] === value)))) return;

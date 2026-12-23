@@ -1,4 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
+import { areaRuns, subdividedSquares } from './subdividedSquares.js';
 import { archedStrips, type Bridge } from './archedStrips.js';
 import { cubeFaces, mergedSquares, perspective } from './projectedFaces.js';
 
@@ -23,12 +24,14 @@ const layouts = {
   'perspective-projection': { sizes: [3, 4], build: perspective, maxRuns: 8 },
   'merged-squares': { sizes: [5, 7], build: mergedSquares, maxRuns: 12 },
   'arched-strips': { sizes: [3, 4], build: archedStrips, maxRuns: 8 },
+  'subdivided-squares': { sizes: [4, 5, 7], build: subdividedSquares },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
   typeof value === 'string' && Object.hasOwn(layouts, value);
 
 export function polygonRuns(format: PolygonFormat, raw: string) {
+  if (format === 'subdivided-squares') return areaRuns(raw);
   if (/[^0-9０-９,，、·\s]/u.test(raw)) return null;
   const parts = raw.normalize('NFKC').trim().split(/\s*[,、·]\s*|\s+/u);
   if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;

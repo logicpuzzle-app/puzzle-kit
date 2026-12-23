@@ -141,6 +141,11 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
   if (tool === 'tapa:cut' && plan?.ring === 'arched-strips')
     return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
+  if (plan?.ring === 'subdivided-squares') {
+    if (tool === labelTool) return { label: 'ruleDb.areaKey', type: 'placement', operator: 'subdivided-cells' };
+    if (tool === 'ring-runs' || tool === writtenTool)
+      return { label: tool === writtenTool ? 'ruleDb.decimalAreas' : 'ruleDb.areaRuns', type: 'readClue', operator: 'subdivided-runs' };
+  }
   if (tool === 'ring-runs' && isPolygon(plan?.ring))
     return { label: 'ruleDb.polygonRuns', type: 'ringRuns', operator: undefined };
   if (plan?.ring === 'inner-board-runs') {
