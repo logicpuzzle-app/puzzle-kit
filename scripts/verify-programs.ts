@@ -153,6 +153,19 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     const wrong = { ...state, puzzle: { ...solved, answer: { ...answer, surfaces } } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
+  } else if (mounted.board?.answer === 'shade' && original.state.shade) {
+    // The givens alone can solve an example. Add a black cell on the same
+    // board through the provider's slot mapping to exercise both negative checks.
+    assert.deepEqual(programRequest(mounted, state, 'judge'), original);
+    const shade = [...original.state.shade];
+    const slot = shade.findIndex((color, i) => color === 0 && prepared.answerCells[i] === null);
+    assert(slot >= 0, 'Expected an editable white cell in a solution with no player marks');
+    shade[slot] = 1;
+    const changed = view.result(prepared.result({ status: 'unique', facts: { shade } })).answer;
+    assert(changed);
+    const wrong = { ...state, puzzle: { ...solved, answer: changed } };
+    assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
+    assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else {
     assert.equal(await checkProgram(mounted, state, 'judge', signal), false);
   }
