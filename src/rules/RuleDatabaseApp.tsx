@@ -153,16 +153,17 @@ export default function RuleDatabaseApp() {
   }
   function openExample(program: InstalledProgram, number?: number) {
     const { branch, doc } = program;
-    if (!branch && (!program.collection || !number || !program.board?.sample)) return;
+    const series = program.exampleDigest && selected?.program?.doc === doc ? selected : undefined;
+    if (!branch && (!(program.collection || series) || !number || !program.board?.sample)) return;
     const key = structuralKey(branch ? ['variant', doc.key, branch.signature] :
-      ['collection', doc.key, number, constraintSetKey(program.constraints), program.board?.sample]);
+      ['collection', series?.key ?? doc.key, number, constraintSetKey(program.constraints), program.board?.sample]);
     const name = branch ? branchTitle(branch, lang === 'en') :
-      (lang === 'en' && doc.enName || program.name) + ' #' + number;
+      (series ? title(series) : lang === 'en' && doc.enName || program.name) + ' #' + number;
     const cached = sessions.get(key) ?? createProgramSession(program, name, true);
     if (!('plan' in cached)) return;
     sessions.set(key, cached);
     opener.current = document.activeElement as HTMLElement;
-    setBoard({ session: { ...cached, name, text: branch?.text ?? doc }, mode: 'play' });
+    setBoard({ session: { ...cached, name, text: branch?.text ?? series?.doc ?? doc }, mode: 'play' });
   }
 
   async function openFile(file: File) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InstalledProgram } from '../rule-kit/runtime';
-import { loadCollectionExample } from '../rule-kit/worker';
+import { loadProgramExample } from '../rule-kit/worker';
 
 export type OpenExample = (program: InstalledProgram, number: number) => void;
 
@@ -32,7 +32,7 @@ export function CollectionExample({ program, number, select, open, inTree }: Pro
     setStatus('loading');
     const timeout = setTimeout(() => controller.abort(), 30000);
     try {
-      const ready = await loadCollectionExample(program, number, controller.signal);
+      const ready = await loadProgramExample(program, number, controller.signal);
       controller.signal.throwIfAborted();
       if (trigger.isConnected && !trigger.closest('[hidden]')) open(ready, number);
       setStatus(undefined);

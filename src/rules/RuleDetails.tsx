@@ -53,6 +53,8 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   const record = doc?.record;
   const schema = binding?.schema;
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
+  const numbered = row.board && program && program.examples.base > 0 &&
+    (row.board.ring && program.collection || program.exampleDigest && !!globalThis.crypto?.subtle);
   const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(null);
   const collection = program?.collection;
   const fileOnly = !engine && !program && !!doc?.solver;
@@ -128,9 +130,9 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
         <button type="button" className="btn-office" onClick={() => onOpen('play')}>
           <Play size={15} aria-hidden />{t('ruleDb.play')}
         </button>
-        {row.board?.ring && program?.collection && program.examples.base > 0 &&
+        {numbered && program &&
           <CollectionExample program={program} number={number} select={setNumber} open={onExample} />}
-        {example && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
+        {example && !numbered && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
           {t('ruleDb.example')}
         </button>}
       </div>
