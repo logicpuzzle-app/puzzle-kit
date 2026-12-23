@@ -1,5 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
-import { cubeFaces } from './projectedFaces.js';
+import { cubeFaces, mergedSquares } from './projectedFaces.js';
 
 export type Vertex = readonly [x: number, y: number];
 export interface Polygon {
@@ -18,6 +18,7 @@ interface Diagram {
 const layouts = {
   'outlined-cells': { sizes: [6, 8, 10], build: outlinedCells, maxRuns: 13 },
   'cube-faces': { sizes: [3, 4], build: cubeFaces, maxRuns: 8 },
+  'merged-squares': { sizes: [5, 7], build: mergedSquares, maxRuns: 12 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
@@ -48,8 +49,20 @@ function neighbors(faces: Polygon[]) {
     return points.push(p) - 1;
   };
   const adj = faces.map(() => new Set<number>());
-  for (const [i, face] of faces.entries()) {
-    const loop = face.points.map(vertex);
+  const loops = faces.map(face => face.points.map(vertex));
+  // The file stores four corners even if several cells abut a single
+  // side. Split the side at their exact endpoints only for incidence.
+  function split(a: number, b: number) {
+    const u = points[a], v = points[b];
+    const axis = u[0] === v[0] ? 1 : u[1] === v[1] ? 0 : undefined;
+    if (axis === undefined) return [a];
+    const low = Math.min(u[axis], v[axis]), high = Math.max(u[axis], v[axis]);
+    const interior = points.flatMap((p, i) => p[1 - axis] === u[1 - axis] && low < p[axis] && p[axis] < high ? [i] : []);
+    const sign = Math.sign(v[axis] - u[axis]);
+    return [a, ...interior.sort((i, j) => sign * (points[i][axis] - points[j][axis]))];
+  }
+  for (const [i, corners] of loops.entries()) {
+    const loop = corners.flatMap((a, k) => split(a, corners[(k + 1) % corners.length]));
     if (loop.length < 3 || new Set(loop).size !== loop.length) throw Error('Invalid polygon');
     for (const [k, a] of loop.entries()) {
       const b = loop[(k + 1) % loop.length];

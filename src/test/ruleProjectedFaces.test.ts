@@ -60,3 +60,26 @@ it('keeps a clue and shades on separate folded faces across the provider boundar
   expect(() => faceSample('outlined-cells', doc)).toThrow();
   expect(() => faceSample('cube-faces', { ...doc, adj: doc.adj!.with(8, [5, 7]) })).toThrow();
 });
+
+it('keeps four drawn corners and connects all eight subedges of a two-by-two cell', () => {
+  for (const size of [5, 7]) {
+    const { puzzle } = blank('merged-squares', size);
+    expect(puzzle.poly).toHaveLength(size === 5 ? 22 : 43);
+    const x = size - 3;
+    expect(puzzle.poly![0]).toEqual([[x, 1], [x + 2, 1], [x + 2, 3], [x, 3]]);
+    expect(puzzle.adj![0]).toEqual(size === 5 ? [3, 4, 7, 8, 10, 11, 14, 15] : [6, 7, 12, 13, 17, 18, 23, 24]);
+    for (const neighbor of puzzle.adj![0]) expect(puzzle.adj![neighbor]).toContain(0);
+    if (size === 7) expect(puzzle.adj![1]).toEqual([20, 21, 26, 27, 31, 32, 37, 38]);
+  }
+});
+
+it('distinguishes eleven consecutive cells from two isolated ones in a twelve-site ring', () => {
+  const { puzzle } = blank('merged-squares', 7);
+  const format = 'merged-squares';
+  for (const digits of [[10], [11], [1, 1], [7, 3], [12]]) {
+    const doc = { ...puzzle, clues: [[0, digits]] };
+    expect(faceLayout(format, faceSample(format, doc)).puzzle).toEqual(doc);
+  }
+  for (const digits of [[13], [10, 1], [1, 0]])
+    expect(() => faceSample(format, { ...puzzle, clues: [[0, digits]] })).toThrow();
+});

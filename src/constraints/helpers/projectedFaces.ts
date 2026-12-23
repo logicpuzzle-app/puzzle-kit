@@ -31,3 +31,19 @@ export function cubeFaces(size: number) {
   }
   return { size, h: size * 2, w: size * 2, faces };
 }
+
+export function rectangle(x: number, y: number, width: number, height: number): Polygon {
+  return { points: [[x, y], [x + width, y], [x + width, y + height], [x, y + height]],
+    center: [x + width / 2, y + height / 2], span: Math.min(width, height) };
+}
+
+export function mergedSquares(size: number) {
+  const large = [[size - 3, 1]];
+  if (size >= 6) large.push([1, size - 3]);
+  const faces = large.map(([x, y]) => rectangle(x, y, 2, 2));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    if (!large.some(([u, v]) => u <= x && x < u + 2 && v <= y && y < v + 2))
+      faces.push(rectangle(x, y, 1, 1));
+  }
+  return { size, h: size, w: size, faces };
+}
