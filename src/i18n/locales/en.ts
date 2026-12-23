@@ -492,6 +492,8 @@ export const en = {
   'ruleDb.tool.number-zero': 'Number (0 and up)',
   'ruleDb.circledNumber': 'Circled number (0 and up)',
   'ruleDb.blackCellNumber': 'Number on black',
+  'ruleDb.sightNumber': 'Corner sight number',
+  'ruleDb.pickSight': 'Enter the visible white cell count in the upper right, separately from the circle.',
   'ruleDb.unnumberedCircle': 'Empty circle',
   'ruleDb.tool.neighbor-count': 'Neighbor count (0–8)',
   'ruleDb.grayInk': 'Gray',

@@ -1,9 +1,66 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { blackShading, circleShading, groupBranches, numberPack, numberShading } from './fixtures/number-shading';
+import { blackShading, circleShading, groupBranches, numberPack, numberShading, sightBranch } from './fixtures/number-shading';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
+
+test('a corner sight number can share a cell with a circle and change independently', async ({ page }, info) => {
+  const { button, cell, mode, verify } = await openBoardExample(page, info, sightBranch(), { branch: 'rv-sight' });
+  const circle = page.locator('[data-clue-circle="0"]');
+  const sights = page.locator('[data-sight-clue]');
+  const panel = page.locator('.rule-board-tools');
+  const clue = (name: string) => panel.getByRole('button', { name, exact: true });
+  await expect(circle.locator('text')).toHaveText('0');
+  await expect(sights).toHaveCount(3);
+  const c = (await circle.locator('circle').boundingBox())!;
+  const corner = (await page.locator('[data-sight-clue="5"] rect').evaluateAll(nodes =>
+    nodes.map(node => node.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number })
+  )).find(box => box.y < c.y)!;
+  expect(Math.hypot(corner.x - c.x - c.width / 2, c.y + c.height / 2 - corner.y - corner.height)).toBeGreaterThan(c.width / 2);
+  await cell(0, 1);
+  await cell(1, 1);
+  await verify('possible');
+  await cell(0, 0);
+  await cell(0, 2);
+  await verify('correct');
+  await mode('Editor');
+  await clue('Corner sight number').click();
+  await expect(clue('Corner sight number')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clue('Empty circle')).toHaveCount(0);
+  await cell(1, 1);
+  await clue('4').click();
+  await expect(circle).toHaveCount(1);
+  await expect(page.locator('[data-sight-clue="4"]')).toHaveCount(1);
+  await expect(clue('0')).toBeDisabled();
+  await mode('Player');
+  await verify('conflict');
+  await mode('Editor');
+  await clue('Corner sight number').click();
+  await cell(1, 1);
+  await clue('Clear').click();
+  await expect(sights).toHaveCount(2);
+  await expect(circle).toHaveCount(1);
+  await clue('5').click();
+  await expect(sights).toHaveCount(3);
+  await clue('Circled number (0 and up)').click();
+  await clue('Empty circle').click();
+  await expect(page.locator('[data-clue-circle="?"]')).toHaveCount(1);
+  await expect(sights).toHaveCount(3);
+  await mode('Player');
+  await button('Undo').click();
+  await expect(circle).toHaveCount(1);
+  await verify('correct');
+  const [download] = await Promise.all([page.waitForEvent('download'), button('Save with rules').click()]);
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'sight.json', mimeType: 'application/json', buffer: await readFile(await download.path()),
+  });
+  await expect(circle).toHaveCount(1);
+  await expect(sights).toHaveCount(3);
+  await verify('correct');
+});
 
 for (const [branch, number, reading] of [
   ['rv-first', '2', 'Count a group only once'],

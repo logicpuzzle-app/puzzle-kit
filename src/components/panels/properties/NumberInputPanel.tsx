@@ -147,7 +147,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   };
 
   const currentValue = getCurrentValue();
-  const domain = inputDomain({ currentSchemaId, workspaceNumbers, grid, topology, useTopology, puzzle }, editableLayer, effectiveCellId);
+  const domain = inputDomain({ currentSchemaId, workspaceNumbers, grid, topology, useTopology, puzzle },
+    editableLayer, effectiveCellId, toolSettings.numberPosition);
   const digitValue = (digit: number) => domain
     ? nextDigit(domain, currentValue, String(digit))
     : appendDigit(currentValue === '?' ? null : currentValue, String(digit), maxDigits);
