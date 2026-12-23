@@ -21,7 +21,7 @@ export type CheckMode = 'check' | 'judge';
  * the same rectangular board as the clues, including any display margins. */
 export function programRequest(source: ProgramSource, board: Board, op: CheckMode) {
   if (board.currentSchemaId !== null) throw Error('Wrong board');
-  const view = solverBoard(board);
+  const view = solverBoard(board, source);
   const { plan, request, limits, answerCells } = prepareRuleBoard(source, view.grid, view.problem);
   if (!plan) throw Error('Unsupported answer');
   const context = { ...board, referenceMode: board.useTopology ? 'topology' as const : 'grid' as const };

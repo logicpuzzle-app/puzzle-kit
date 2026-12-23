@@ -139,3 +139,28 @@ it('uses exact cell references on a renamed, reordered or moved mesh and rejects
   }
   expect(hexRoomTargets(b, { ...problem.lines, duplicate: { ...line, id: 'duplicate', from: name, to: collision } })).toBeUndefined();
 });
+
+it('rejects both missing endpoint kinds before a legacy conversion can supply them', () => {
+  const { session, state } = open();
+  const { puzzle } = state;
+  const { problem } = puzzle;
+  const [one] = Object.values(problem.lines);
+  const lines = { ...problem.lines, [one.id]: { ...one, fromType: undefined, toType: undefined } };
+  const untyped = { ...state, puzzle: { ...puzzle, problem: { ...problem, lines } } };
+  expect(() => solverBoard(untyped)).toThrow();
+  for (const op of ['check', 'judge'] as const) expect(() => programRequest(branch, untyped, op)).toThrow();
+  const saved = JSON.parse(writeBoardFile(session, 'edit', runtime));
+  const divider = saved.board.state.problem.lines[one.id];
+  delete divider.fromType;
+  delete divider.toType;
+  expect(() => readBoardFile(saved, runtime, false)).toThrow();
+  expect(state.puzzle.problem.lines).toEqual(problem.lines);
+});
+
+it('does not use a blank square board as a hexagonal workspace or vice versa', () => {
+  const { store } = createProgramSession(branch, 'Empty');
+  const withoutMesh = { ...store.getState(), workspaceHexRooms: undefined };
+  expect(() => programRequest(branch, withoutMesh, 'check')).toThrow();
+  expect(() => programRequest(base, store.getState(), 'check')).toThrow();
+  expect(programRequest(branch, store.getState(), 'check').puzzle.borders).toEqual(Array(42).fill(0));
+});

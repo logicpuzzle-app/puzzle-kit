@@ -93,7 +93,16 @@ test('hexagonal rooms accept ink and dots through save, reload and undo', async 
   const buffer = await readFile(await file.path());
   await page.reload();
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
-  await page.locator('.rule-db-bar input[type=file]').setInputFiles({ buffer, name: 'rooms.json', mimeType: 'application/json' });
+  const input = page.locator('.rule-db-bar input[type=file]');
+  const broken = JSON.parse(buffer.toString());
+  const lines = broken.board.state.problem.lines;
+  const [first] = Object.keys(lines);
+  delete lines[first].fromType;
+  delete lines[first].toType;
+  await input.setInputFiles({ buffer: Buffer.from(JSON.stringify(broken)), name: 'broken.json', mimeType: 'application/json' });
+  await expect(page.getByRole('alert').filter({ hasText: 'Cannot open this board' })).toBeVisible();
+  await expect(board).toHaveCount(0);
+  await input.setInputFiles({ buffer, name: 'rooms.json', mimeType: 'application/json' });
   await expect(board.locator('[data-mark=dot]')).toHaveCount(1);
   await expect(ink).toHaveCount(16);
   await verify('correct');
