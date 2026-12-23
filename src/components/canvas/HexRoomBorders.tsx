@@ -33,13 +33,15 @@ export function HexRoomBorders({ sides, state, editable, label }: Props) {
     else live.addLine(match.placement);
   };
 
+  const marked = sides.flatMap(side => side.lineId !== undefined ? [{ id: side.lineId, points: side.points }] : []);
   return <>
     <g pointerEvents="none" strokeLinecap="round">
-      {sides.map(({ lineId, points: [[x1, y1], [x2, y2]] }) => lineId !== undefined &&
-        <g key={lineId} data-hex-divider="">
-          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="white" strokeWidth={.145} />
-          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#111827" strokeWidth={.09} />
-        </g>)}
+      {/* Draw the halo underneath the entire network. A new segment must
+          not cut a white gap at a three-way junction. */}
+      <path stroke="white" strokeWidth={.145} fill="none" d={marked.map(({ points: [a, b] }) =>
+        'M' + a.join(' ') + 'L' + b.join(' ')).join(' ')} />
+      {marked.map(({ id, points: [[x1, y1], [x2, y2]] }) =>
+        <line key={id} data-hex-divider="" x1={x1} y1={y1} x2={x2} y2={y2} stroke="#111827" strokeWidth={.09} />)}
     </g>
     {editable && sides.map(side => {
       const { first, second, from, to, points: [[x1, y1], [x2, y2]] } = side;

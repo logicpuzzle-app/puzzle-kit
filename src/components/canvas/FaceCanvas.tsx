@@ -159,7 +159,8 @@ export function FaceCanvas({ format, svgRef }: Props) {
               }} points={points.map(p => p.join(',')).join(' ')} role={dividing ? 'img' : 'button'} tabIndex={locked || dividing ? -1 : 0}
                 aria-label={site + ' ' + content} aria-disabled={dividing ? undefined : locked || (!writing && fixed)}
                 aria-keyshortcuts={cube ? 'PageUp PageDown' : undefined}
-                fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
+                fill={fill} fillOpacity={ink ? opacity : 1}
+                stroke={board.sides && ink && !isSolverMode ? '#6b7280' : '#30343d'} strokeWidth={.024} strokeLinejoin="round"
                 onPointerDown={event => start(event, cellId)}
                 onKeyDown={event => {
                   if (dividing) return;
