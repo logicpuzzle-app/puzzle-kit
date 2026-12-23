@@ -1,10 +1,10 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
-import { roomPack, roomProgram } from '../../e2e/fixtures/room-relations';
+import { roomPack, roomProgram, roomVariants } from '../../e2e/fixtures/room-relations';
 import { attachRuntime, filters, importRows } from '../rules/database';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { boardPlan } from '../rule-kit/boardPlan';
-import { programInput } from '../rule-kit/branchExamples';
+import { branchProgram, programInput } from '../rule-kit/branchExamples';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
 import { programRequest } from '../rule-kit/programCheck';
@@ -80,6 +80,41 @@ it('reopens borders and player ink only against the matching installed relation'
 });
 
 const backend = process.env.RULE_KIT_TEST_ENGINE;
+it('retains room conditions through undo and native save without changing the base program', () => {
+  const data = roomVariants();
+  const pack = readRuleRuntime(data, puzzleKitHost);
+  const [base] = pack.programs;
+  const [first, second] = pack.variantTrees[0].nodes;
+  const plus = branchProgram(base, first, 2)!;
+  const double = branchProgram(base, second, 3)!;
+  expect(plus.branch?.text.en.join(' ')).toContain('leave the room empty');
+  expect(double.branch?.text.ja.join('')).toContain('かたまりを2つ');
+  expect(branchProgram(base, first, 3)).toBeUndefined();
+  expect(programInput(base).variants).toBeUndefined();
+  for (const current of [plus, double]) {
+    const session = createProgramSession(current, 'Test', true);
+    const state = session.store.getState();
+    const branch = current.branch!;
+    const expected = { ...branch.sample, variants: [branch.condition] };
+    const view = solverBoard(state);
+    expect(prepareRuleBoard(current, view.grid, view.problem).request.puzzle).toEqual(expected);
+    state.removeLine(Object.values(state.puzzle.problem.lines)[0].id);
+    expect(programRequest(current, session.store.getState(), 'check').puzzle.variants).toEqual([branch.condition]);
+    state.undo();
+    const file = JSON.parse(writeBoardFile(session, 'edit', pack));
+    const copy = readBoardFile(file, pack, false).session;
+    expect(programRequest(copy.program, copy.store.getState(), 'judge').puzzle).toEqual(expected);
+    expect(() => readBoardFile({ ...file, branch: { ...file.branch, number: 1 } }, pack, true)).toThrow();
+    expect(() => programInput({ ...current, branch: { ...branch, condition: 'full' } })).toThrow();
+    expect(() => programInput({ ...current, board: undefined })).toThrow();
+  }
+  const [source] = data.records;
+  const other = roomProgram('lits::Lits::Norino');
+  const changed = readRuleRuntime({ ...data, records: [{ ...source, solver: other.solver }] }, puzzleKitHost);
+  expect(changed.programs[0].board).toBeDefined();
+  expect(changed.programs[0].branchExamples).toBeUndefined();
+});
+
 it.runIf(!!backend)('sends the unchanged relation for identical rooms with different solution sets', () => {
   const run = (request: unknown) => {
     const res = spawnSync(backend!, ['request'], { input: JSON.stringify(request) + '\n', encoding: 'utf8', timeout: 10000 });

@@ -60,9 +60,12 @@ function variantSamples(directory, genre, row, trees, describe) {
     // it with a condition. Node IDs and titles encode no program semantics.
     if (descriptions.length !== 1 || descriptions[0].id !== condition ||
         !node.ja || descriptions[0].description !== node.ja) continue;
-    const { layer, rule } = conditions[condition];
-    if (!genre.constraints.some(c => c.type === 'output' && c.layer === layer) ||
-        !genre.constraints.some(c => c.type === 'rule' && c.rule.type === rule)) continue;
+    const clause = conditions[condition];
+    if (!genre.constraints.some(c => c.type === 'output' && c.layer === clause.layer)) continue;
+    const matched = clause.operator
+      ? genre.constraints.some(c => c.type === 'relation' && c.operator === clause.operator)
+      : genre.constraints.some(c => c.type === 'rule' && c.rule.type === clause.rule);
+    if (!matched) continue;
     // Never strip an unfamiliar feature to make a board appear compatible.
     const { genre: _genre, variants: _variants, n: _serial, hash: _hash, ...sample } = puzzle;
     if (!Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
@@ -141,8 +144,8 @@ async function includeBoardSamples(directory) {
     } else {
       const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
       row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
-      row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
     }
+    row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
     row.exampleDigest = exampleDigest(directory, matches[0], row);
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
