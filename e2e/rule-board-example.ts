@@ -3,8 +3,11 @@ import type { Page, TestInfo } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 /** Replace just the catalog. Checking and solving use the real installed worker. */
-export async function openBoardExample(page: Page, info: TestInfo, file: string, tool: string) {
-  const sample = JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8'));
+export async function openBoardExample(page: Page, info: TestInfo, file: string | {
+  records: { recordId: string; boardSample: { h: number; w: number } }[];
+}, tool: string) {
+  const sample = typeof file === 'string' ?
+    JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8')) : file;
   let installed = false;
   await page.route('**/rule-engine/manifest.json', async route => {
     installed = true;
