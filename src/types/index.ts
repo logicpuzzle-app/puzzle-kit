@@ -375,6 +375,8 @@ export interface NumberElement {
   size: 'large' | 'medium' | 'small';
   position: 'center' | 'corner' | 'side' | 'candidates';
   cornerIndex?: number;  // 0-3 for corners (TL, TR, BL, BR)
+  /** Order within an installed rule's sight clue list, independent of the target cell. */
+  sightOrder?: number;
   sideIndex?: number;    // 0-3 for sides (T, R, B, L)
   candidates?: number[]; // For candidates mode (1-9 for Sudoku)
   /** Optional direction for directional numbers (0=None,1=Up,2=Down,3=Left,4=Right). */

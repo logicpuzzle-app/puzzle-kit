@@ -75,7 +75,7 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
     if (matches.length !== 1 || !constraints.some(c => c.type === 'output' && c.layer === conditions[condition].layer)) return [];
     const [node] = matches;
     if (node.id !== item.nodeId) return [];
-    const plan = program.board.relation ? shadingRelationPlan(constraints, item.sample, condition === 'hex') :
+    const plan = program.board.relation ? shadingRelationPlan(constraints, item.sample, condition) :
       boardPlan(constraints, item.sample);
     const sample = plan?.sample;
     const text = ruleText(doc, condition);
@@ -89,7 +89,7 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
 export function branchProgram(program: InstalledProgram, node: RuleVariant, number: number): InstalledProgram | undefined {
   const branch = program.branchExamples?.find(e => e.number === number && structuralKey(node) === structuralKey(e.node));
   if (!branch || !program.board || branch.signature !== signatureFor(program.constraints, branch)) return;
-  const board = program.board.relation ? shadingRelationPlan(program.constraints, branch.sample, branch.condition === 'hex') :
+  const board = program.board.relation ? shadingRelationPlan(program.constraints, branch.sample, branch.condition) :
     { ...program.board, sample: branch.sample };
   if (board?.sample) return { ...program, branch, board };
 }
@@ -107,7 +107,7 @@ export function programInput(source: ProgramSource) {
     throw Error('Incompatible variant conditions');
   const clause = branch && conditions[branch.condition];
   if (board?.relation) {
-    const relationPlan = shadingRelationPlan(constraints, undefined, branch?.condition === 'hex');
+    const relationPlan = shadingRelationPlan(constraints, undefined, branch?.condition);
     if (!relationPlan || structuralKey(relationPlan) !== structuralKey({ ...board, sample: undefined }) || (clause &&
         (!('operator' in clause) || clause.operator !== board.relation))) throw Error('Incompatible board relation');
     return { constraints, relationPlan, variants: branch ? [branch.condition] : undefined };

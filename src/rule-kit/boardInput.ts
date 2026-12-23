@@ -5,6 +5,7 @@ import { validList } from '../constraints/helpers/boardLists.js';
 import { validParameters } from '../constraints/helpers/boardCounts.js';
 import { isBlackSurface } from '../constraints/helpers/lattice';
 import { inDomain, numberDomain } from '../constraints/helpers/numberSpec.js';
+import { readSightClues, type SightClue } from '../constraints/helpers/sightClues.js';
 import type { PuzzleElements } from '../types/index.js';
 import { areaArrowKey } from './areaArrow.js';
 import { validStoredRing } from '../constraints/helpers/runValues.js';
@@ -18,7 +19,8 @@ export function onlyMarks(elements: PuzzleElements, keys: (keyof PuzzleElements)
   }
 }
 
-export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, area: number) {
+export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElements, keys: readonly string[]) {
+  const area = keys.length;
   const allowed: (keyof PuzzleElements)[] = ['numbers'];
   if (plan.guide) allowed.push('specials');
   if (plan.outlines) allowed.push('cages');
@@ -66,8 +68,19 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   }
   const placed = new Set<string>();
   const domain = plan.numeric && numberDomain(plan.numeric, area);
-  for (const number of Object.values(problem.numbers)) {
-    const { cellId, value, position } = number;
+  const slots = domain?.sight ? new Map(keys.map((key, slot) => [key, slot])) : undefined;
+  const sights = new Map<number, SightClue>();
+  for (const [id, number] of Object.entries(problem.numbers)) {
+    const { cellId, value, position, sightOrder } = number;
+    if (slots && position === 'corner') {
+      const cell = slots.get(cellId);
+      if (number.layer !== 'problem' || number.id !== id || number.cornerIndex !== 1 || cell === undefined ||
+          sightOrder === undefined || !Number.isSafeInteger(sightOrder) || sightOrder < 0 || sights.has(sightOrder) ||
+          !inDomain({ min: 1, max: area, marks: [] }, value)) throw Error('Invalid sight clue');
+      sights.set(sightOrder, { cell, value: Number(value) });
+      continue;
+    }
+    if (sightOrder !== undefined) throw Error('Unexpected sight clue');
     if (number.layer !== 'problem' || placed.has(cellId) || position !== 'center')
       throw Error('Unexpected or overlapping clues');
     if (plan.ring) {
@@ -75,5 +88,11 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
     } else if (plan.areaArrow) areaArrowKey(number);
     else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
     placed.add(cellId);
+  }
+  if (slots) {
+    const ordered = [...sights].sort(([a], [b]) => a - b).map(([, clue]) => clue);
+    const bounds = readSightClues(ordered, area);
+    if (!bounds) throw Error('Overlapping sight clues');
+    return bounds;
   }
 }

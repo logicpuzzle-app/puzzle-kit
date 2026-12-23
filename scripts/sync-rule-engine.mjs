@@ -69,7 +69,8 @@ function variantSamples(directory, genre, row, trees, describe) {
     if (!matched) continue;
     // Never strip an unfamiliar feature to make a board appear compatible.
     const { genre: _genre, variants: _variants, n: _serial, hash: _hash, ...sample } = puzzle;
-    if (!Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+    const fields = condition === 'kurodoko' ? ['h', 'w', 'cells', 'bounds'] : ['h', 'w', 'cells', 'borders'];
+    if (!Object.keys(sample).every(key => fields.includes(key))) continue;
     samples.push({ nodeId: node.id, number, condition, sample });
   }
   return samples.length ? samples : undefined;

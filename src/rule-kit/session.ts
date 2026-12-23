@@ -342,6 +342,12 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');
     });
+    for (const { cell: slot, value } of sample.bounds ?? []) {
+      const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
+      if (!plan.numeric?.sight || !cell || !state.addNumber({ cellId: cell.id, value: String(value),
+        position: 'corner', cornerIndex: 1, layer: 'problem', size: 'small', color: '#000000' }))
+        throw Error('Invalid sight clue');
+    }
     // A colored clue can only be placed after its number exists.
     if (sample.background) {
       const keys = board.rows.flat();

@@ -25,6 +25,21 @@
     ],
     "enName": "Area or group count"
   },
+  "kurodoko": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。丸の数字は、そのマスに辺で接する黒いかたまりの面積の合計です。数字のない丸には面積の指定がありません。",
+      "右上に数字のあるマスも白く残します。この数字は、そこから上下左右に黒マスか盤の端まで見通せる白マスの数です。自分のマスも一度だけ数えます。",
+      "黒マスどうしは辺で接してはいけません。白マスはすべて辺でひと続きにします。"
+    ],
+    "en": [
+      "Leave circles white. A circled number gives the total area of the black groups touching it along an edge. An empty circle gives no area clue.",
+      "A cell with a number in its upper right corner stays white. Count that cell once, then count the white cells you can see in the four directions up to a black cell or the edge. The sum must equal the corner number.",
+      "Black cells cannot share an edge. All white cells must be connected along edges."
+    ],
+    "enName": "White cells in sight"
+  },
   "hex": {
     "layer": "shade",
     "operator": "lots::Lots",

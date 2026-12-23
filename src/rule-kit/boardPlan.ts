@@ -29,6 +29,7 @@ import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } fro
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { readSightClues, type SightClue } from '../constraints/helpers/sightClues.js';
 import { readAreaArrow } from './areaArrow.js';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
@@ -75,6 +76,7 @@ export interface CellSample extends RuleParameters {
   h: number;
   w: number;
   cells: (string | number | null)[];
+  bounds?: SightClue[];
   borders?: number[];
   outlines?: number[][];
   guides?: number[][];
@@ -131,11 +133,14 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
 
 /** The provider evaluates the complete relation. An input profile only
  * describes how to draw and preserve the clues on a Kit board. */
-export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, hexRooms = false): ProgramBoardPlan | undefined {
+export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
   if (!relation || !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
   const profile = shadingProfiles.find(p => p.operators.includes(relation.operator));
+  const hexRooms = condition === 'hex';
+  const sight = condition === 'kurodoko';
+  if (sight && relation.operator !== 'kurotto::Kurotto') return;
   const common = { answer: 'shade', relation: relation.operator, clusterSize: false, typedEdges: false,
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
@@ -146,7 +151,7 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
     if (!clues.numeric) return;
     const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false,
       numberClues: style === 'black' ? 'black' : 'white', ...clues,
-      numeric: style === 'white' ? clues.numeric : { ...clues.numeric, clueFrame: style } };
+      numeric: style === 'white' ? clues.numeric : { ...clues.numeric, clueFrame: style, ...(sight && { sight }) } };
     return { ...plan, sample: readSample(plan, sample) };
   }
   if (constraints.length !== 3 || !tools.includes('region')) return;
@@ -262,6 +267,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (!input || typeof input !== 'object') return;
   const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
+  if (plan.numeric?.sight) fields.add('bounds');
   if (plan.background) fields.add('background');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
@@ -286,6 +292,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.numeric?.sight) {
+    const bounds = readSightClues((input as Partial<CellSample>).bounds, h*w);
+    if (!bounds?.length) return;
+    sample.bounds = bounds;
+  }
   if (plan.ring === 'boundary-runs') {
     const { boundaryRuns } = input as Partial<CellSample>;
     if (cells.some(cell => cell !== null) || !validBoundaryRuns(h, w, boundaryRuns)) return;

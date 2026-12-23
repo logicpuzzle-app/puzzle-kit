@@ -52,6 +52,7 @@ type Clue = string | number | null;
 export type ProgramProblem = RuleParameters & {
   h: number; w: number; cells: Clue[];
   variants?: string[];
+  bounds?: import('../constraints/helpers/sightClues.js').SightClue[];
   outlines?: number[][];
   guides?: number[][];
   background?: boolean[];
@@ -145,7 +146,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits: undefined, answerCells };
   }
   if (plan?.partition && !matchesPartition(plan.partition, grid)) throw Error('Unexpected fixed partition');
-  if (plan) validateBoardInput(plan, problem, w*h);
+  const bounds = plan && validateBoardInput(plan, problem, keys);
   const edges = requireBoard(borders(ctx, b, problem));
   const layout = lineLayout(ctx, rows, edges, plan?.cellOrder);
   const { pairs } = layout;
@@ -223,6 +224,13 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  // Sight clues stay separate in the provider input. Only the answer
+  // projection needs their fixed color, including cells without circles.
+  const answerCells = bounds ? puzzle.cells.slice() : puzzle.cells;
+  if (bounds) {
+    puzzle.bounds = bounds;
+    for (const { cell } of bounds) answerCells[cell] ??= 'white';
+  }
   if (plan?.ring === 'one-more-hint' && !puzzle.cells.includes(null)) throw Error('No active cells');
   if (plan?.cluePair && !pairedHintsMatch(plan.cluePair, h, w, puzzle.cells)) throw Error('Asymmetric clues');
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
@@ -301,11 +309,11 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const bridges = tools.has('bridge-count');
   function result(data: unknown) {
     return restoreSolution({
-      outputs, plan, cells: puzzle.cells, keys, black, limits, background, lineDigits: puzzle.lineDigits,
+      outputs, plan, cells: answerCells, keys, black, limits, background, lineDigits: puzzle.lineDigits,
       settings: puzzle,
       lamps, bridges,
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
     }, data);
   }
-  return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits, answerCells: puzzle.cells };
+  return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits, answerCells };
 }

@@ -1,7 +1,7 @@
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
-import type { DataLayerType } from '../../types';
+import type { DataLayerType, NumberPosition } from '../../types';
 import type { LitsContext } from './litsBorders';
 import { partitionRooms } from './rooms';
 import { numberDomain, type NumberSpec } from './numberSpec.js';
@@ -13,11 +13,12 @@ type Board = LitsContext & {
   workspaceNumbers?: Partial<Record<DataLayerType, NumberSpec>>;
 };
 
-export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null) {
+export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer || board.currentSchemaId !== null) return;
   const spec = board.workspaceNumbers?.[layer];
   if (!spec) return;
   const { rows, cols } = board.grid;
+  if (spec.sight && position === 'corner') return { ...spec, min: 1, max: rows * cols, marks: [] };
   const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
     .some(n => n.position === 'center' && n.cellId === cellId);
   if (usesWhiteDigits(spec.limit)) {

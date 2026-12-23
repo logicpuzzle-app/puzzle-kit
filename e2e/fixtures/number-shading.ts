@@ -47,3 +47,16 @@ export function groupBranches() {
   const record = { ...source, boardSample: puzzle(1), examples: { base: 1, variants: 2 }, variantSamples };
   return { ...numberPack(), examples: 3, records: [record], variantTrees: [{ root: source.recordId, nodes }] };
 }
+
+/** Top corners are black. The center cell has both a circled 0 and a 5. */
+export function sightBranch() {
+  const source = circleShading();
+  const node = { id: 'rv-sight', name: 'Sight', target: source.id, examples: [2] };
+  const sample = {
+    h: 3, w: 3, cells: [null, null, null, null, 0, null, null, null, null],
+    bounds: [{ cell: 7, value: 5 }, { cell: 4, value: 5 }, { cell: 1, value: 3 }],
+  };
+  const variantSamples = [{ nodeId: node.id, number: 2, condition: 'kurodoko', sample }];
+  const record = { ...source, examples: { base: 1, variants: 1 }, variantSamples };
+  return { ...numberPack(), examples: 2, records: [record], variantTrees: [{ root: source.recordId, nodes: [node] }] };
+}
