@@ -1,3 +1,4 @@
+import { lattice } from '../constraints/helpers/lattice';
 import { expect, it } from 'vitest';
 import checker from '../../e2e/fixtures/checker-counts.json';
 import { readListInput, validList } from '../constraints/helpers/boardLists';
@@ -65,7 +66,7 @@ it('normalizes distance punctuation without renaming cities or tying a name to a
   expect(enoughStations(list, 2)).toBe(false);
   expect(enoughStations(list, 4)).toBe(true);
   for (const row of ['A – B = 0', 'A – B = 26', 'A – A = 2', 'A – B = 1.5', 'A – B = 01', 'A - = 1',
-    'A – B = a', 'A – B = 4\nB – A = 4', 'A – B = 1\nA – B = 2', 'A – B – C = 1', 'A – B = 2 = 3'])
+    'A – B = a', 'A – B = 1²', 'A – B = ④', 'A – B = 4\nB – A = 4', 'A – B = 1\nA – B = 2', 'A – B – C = 1', 'A – B = 2 = 3'])
     expect(read(row), row).toBeUndefined();
   expect(validList('stationDistances', ['A-B=1'], 25)).toBe(false);
   expect(validList('words', [], 25)).toBe(false);
@@ -106,4 +107,21 @@ it('keeps station cells and distances independent when addresses change or symbo
   expect(() => file()).toThrow();
   state.undo();
   expect(file()).toEqual(datum);
+});
+
+it('uses the current cell position even when a station ID moves or matches a vertex', () => {
+  const { state, file } = open();
+  state.setActiveLayer('problem');
+  const view = lattice({ ...state, referenceMode: 'topology' })!;
+  const origin = view.cell(0, 2)!.id;
+  const destination = view.cell(0, 3)!.id;
+  const shared = state.topology!.vertices.keys().next().value!;
+  const data = state.exportPuzzle()
+    .replaceAll(JSON.stringify(origin), JSON.stringify(shared))
+    .replaceAll(JSON.stringify(destination), JSON.stringify(origin));
+  expect(state.importPuzzle(data)).toBe(true);
+  expect(file()).toEqual(datum);
+  expect(state.setRingClue('cell-999-999', '1')).toBe(false);
+  expect(state.setRingClue(origin, '1')).toBe(true);
+  expect(file()).toEqual({ ...datum, clues: [[3, [1]], ...datum.clues] });
 });

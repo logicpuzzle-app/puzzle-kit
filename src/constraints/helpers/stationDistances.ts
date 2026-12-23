@@ -19,7 +19,10 @@ export function parseDistance(text: string) {
   const ends = pair.includes('–') ? pair.split('–') : /\s[-−－]\s/u.test(pair)
     ? pair.split(/\s[-−－]\s/u) : pair.split(/[-−－]/u);
   if (ends.length !== 2) return text;
-  return ends.map(name => name.trim()).join(separator) + ' = ' + parts[1].trim().normalize('NFKC');
+  // NFKC also converts superscripts and circled numbers into valid distances.
+  const distance = parts[1].trim();
+  if (!/^[0-9０-９]+$/u.test(distance)) return text;
+  return ends.map(name => name.trim()).join(separator) + ' = ' + distance.normalize('NFKC');
 }
 
 export function isDistance(text: string, area: number) {
