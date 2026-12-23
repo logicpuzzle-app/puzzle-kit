@@ -28,6 +28,8 @@ export interface InstalledProgram extends NamedConstraintSet {
   examples: { base: number; variants: number };
   doc: RuleDocument;
   collection?: CollectionEntry;
+  /** Display-only information from the installed editor, outside the program signature. */
+  editorTopology?: string;
   board?: ProgramBoardPlan;
   branchExamples?: readonly BranchExample[];
   branch?: BranchExample;
@@ -86,7 +88,10 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
         { type: 'relation', operator },
       ]) };
     }
-    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board, previous };
+    const topology: unknown = records[index].editor?.profile?.topology;
+    const editorTopology = typeof topology === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(topology) ? topology : undefined;
+    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
+      board, previous, editorTopology };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });

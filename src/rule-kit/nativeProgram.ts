@@ -59,7 +59,7 @@ export type ProgramProblem = RuleParameters & {
   edgeClues?: (BoundaryClue | null)[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
-const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);
+export const nativeLayer = (layer: string): layer is NativeLayer => layers.has(layer);
 const numeric = new Set(['number', 'number-zero', 'neighbor-count', 'ingredient-number', 'area-total', 'side-count', 'wall-number', 'bridge-count']);
 const inputs = new Set([...numeric, 'region', 'one-plus', 'circle', 'white', 'black', 'wall', 'sea', 'gray', 'unused', 'question',
   'arrow-number', 'clone-arrow', 'ring-runs', 'outside-sum', 'outside-runs', 'outside-number-zero', 'split-counts']);
