@@ -7,6 +7,7 @@ import { areaHints, areaItems } from './areaLabels.js';
 
 const keys = new Set(['topo', 'h', 'w', 'size', 'm', 'items', 'params', 'clues', 'lv']);
 const polygonKeys = new Set([...keys, 'poly', 'adj']);
+const paintableKeys = new Set([...polygonKeys, 'pc']);
 const empty = (list: unknown) => Array.isArray(list) && list.length === 0;
 
 function matchesRow(input: unknown, expected: readonly number[]) {
@@ -50,10 +51,11 @@ function runs(format: FaceFormat, text: string) {
 }
 
 export function faceSample(format: FaceFormat, input: unknown): CellSample {
-  const fields = isPolygon(format) ? polygonKeys : keys;
+  const fields = format === 'rhombuses' ? paintableKeys : isPolygon(format) ? polygonKeys : keys;
   if (!input || typeof input !== 'object' || Object.keys(input).some(key => !fields.has(key)))
     throw Error('Unknown face layout');
-  const { size, clues, params, m, lv, items } = input as Record<string, unknown>;
+  const { size, clues, params, m, lv, items, pc } = input as Record<string, unknown>;
+  if (format === 'rhombuses' && pc !== 1 && pc !== true) throw Error('Missing paintable clue flag');
   const { h, w } = storageSize(format, input as Record<string, unknown>);
   if (m !== 'shade' ||
       !Array.isArray(clues) || !empty(params) || (lv !== undefined && !Number.isInteger(lv)))

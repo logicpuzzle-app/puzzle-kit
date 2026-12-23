@@ -174,13 +174,14 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     const board = ring === 'hex-runs' ? { type: 'tapaBoard', grid: 'hex' } :
       { type: 'tapaBoard', grid: 'poly', geometry: ring };
     const operators = ring === 'subdivided-squares' ? ['subdivided-runs', 'subdivided-cells'] :
+      ring === 'rhombuses' ? ['rhombus-contacts', 'rhombus-cycle'] :
       ring === 'irregular-tiling' ? ['touching-groups', 'merged-cells'] :
       ring === 'stacked-cubes' ? ['face-components', 'stacked-faces'] : undefined;
     const readings = operators
       ? [{ type: 'readClue', operator: operators[0] }, { type: 'placement', operator: operators[1] }]
       : [{ type: 'ringRuns' }];
     const required = [
-      board, { type: 'whiteClues' }, ...readings,
+      board, ...(ring === 'rhombuses' ? [] : [{ type: 'whiteClues' }]), ...readings,
       { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
     ];
     const inputs = ring === 'subdivided-squares' ? ['ring-runs', writtenTool, labelTool] :

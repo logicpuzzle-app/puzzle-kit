@@ -1,5 +1,6 @@
 import { outlinedCells } from './outlinedCells.js';
 import { irregularTiling } from './irregularTiling.js';
+import { rhombuses } from './rhombuses.js';
 import { areaRuns, subdividedSquares } from './subdividedSquares.js';
 import { archedStrips, type Bridge } from './archedStrips.js';
 import { cubeFaces, mergedSquares, perspective, stackedCubes } from './projectedFaces.js';
@@ -31,6 +32,7 @@ const layouts = {
   'subdivided-squares': { sizes: [4, 5, 7], build: subdividedSquares },
   'stacked-cubes': { sizes: [3, 4], build: stackedCubes, maxRuns: 26 },
   'irregular-tiling': { sizes: [5, 7], build: irregularTiling, maxRuns: 10 },
+  'rhombuses': { sizes: [2, 3], build: rhombuses, maxRuns: 11 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
@@ -43,7 +45,7 @@ export function polygonRuns(format: PolygonFormat, raw: string) {
   if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;
   const values = parts.map(Number);
   if (values.includes(0)) return values.length === 1 ? values : null;
-  const groups = format === 'stacked-cubes' || format === 'irregular-tiling';
+  const groups = format === 'stacked-cubes' || format === 'irregular-tiling' || format === 'rhombuses';
   const gaps = !groups && values.length > 1 ? values.length : 0;
   return values.reduce((n, v) => n + v, gaps) <= layouts[format].maxRuns ? values : null;
 }

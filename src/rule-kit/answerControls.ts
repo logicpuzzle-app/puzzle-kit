@@ -143,6 +143,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
   if (tool === 'ring-runs' && plan?.ring === 'stacked-cubes')
     return { label: 'ruleDb.cubeGroups', type: 'readClue', operator: 'face-components' };
+  if (tool === 'ring-runs' && plan?.ring === 'rhombuses')
+    return { label: 'ruleDb.rhombusGroups', type: 'readClue', operator: 'rhombus-contacts' };
   if (plan?.ring === 'irregular-tiling') {
     if (tool === nodeTool) return { label: 'ruleDb.gridDots', type: 'placement', operator: 'merged-cells' };
     if (tool === 'ring-runs') return { label: 'ruleDb.touchGroups', type: 'readClue', operator: 'touching-groups' };
