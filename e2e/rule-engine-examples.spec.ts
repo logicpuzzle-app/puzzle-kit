@@ -1,7 +1,36 @@
 import { expect, requireRulePack, test } from './fixtures';
-import { engineSeries } from './fixtures/engine-examples';
+import { combinationSeries, engineSeries } from './fixtures/engine-examples';
 
 requireRulePack('engine');
+
+test('numbered combinations use the installed series and submit the selected room totals', async ({ page }, info) => {
+  const { record, pack, body } = combinationSeries();
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', route => {
+    installed = true;
+    return route.fulfill({ json: pack });
+  });
+  await page.route('**/rule-engine/data/kit/' + record.exampleDigest + '.json',
+    route => route.fulfill({ contentType: 'application/json', body }));
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=' + record.recordId);
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const launch = page.locator('.rule-builtin');
+  await launch.getByRole('combobox', { name: 'Example number' }).selectOption('2');
+  await launch.getByRole('button', { name: 'Play example' }).click();
+  await expect(page.locator('.rule-workspace-bar strong')).toContainText('#2');
+  const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
+  for (const row of [0, 1, 2]) for (const col of [1, 2]) {
+    const box = (await grid.boundingBox())!;
+    const x = box.x + (col + .5) * box.width / 3;
+    const y = box.y + (row + .5) * box.height / 3;
+    if (info.project.use.hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  }
+  await page.getByRole('button', { name: 'Submit answer' }).click();
+  await expect(page.locator('.rule-board-tools [role=status]')).toHaveAttribute('data-result', 'correct');
+});
 
 test('numbered examples keep separate sessions and ignore stale files and delayed loads', async ({ page }) => {
   const { pack, body } = engineSeries();

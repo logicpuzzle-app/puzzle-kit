@@ -230,7 +230,9 @@ RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_TEST_ENGINE=/path/to/kgen npm 
 RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:engine
 ```
 
-This command checks base series opened on Kit's constraint boards. It excludes built-in presets, single previews, custom presets and variant branches. The default checks the first and last example of each eligible set. `RULE_KIT_ENGINE_CASES=all` checks every base example. Use `RULE_KIT_ENGINE_SHA256` to pin the manifest and `RULE_KIT_TEST_ENGINE` for a trusted native build of the same version. The default pack location is `public/rule-engine`.
+This command checks base series opened on Kit's constraint boards. It excludes built-in presets, single previews and variant branches. The default checks the first and last example of each eligible set. `RULE_KIT_ENGINE_CASES=all` checks every base example. Use `RULE_KIT_ENGINE_SHA256` to pin the manifest and `RULE_KIT_TEST_ENGINE` for a trusted native build of the same version. The default pack location is `public/rule-engine`.
+
+Several collections share the provider ID `custom`. The sync step matches the source record and the full constraint set, verifies each item's rules and writes a data-only series under `data/kit/`. The loader checks the installed digest, source record, solver description and rule set before it uses the clues. Run `npm run check:engine -- -t '^rule-'` to check these combinations by record key.
 
 For each number the loader checks the installed file, the program returned by the solver and the requested position in the series. It rejects mismatched bytes, reordered numbers and unrepresentable fields. The check solves the board, checks empty progress, tests undo and redo of a room divider when present, then saves, reopens and submits the answer. It checks an incorrect submission and compares the previous operator's responses when the installation advertises one. The optional native CLI receives the same requests as Wasm. The summary records one description per program, the number of puzzles and the number of responses compared.
 

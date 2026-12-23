@@ -71,11 +71,33 @@ function variantSamples(directory, genre, row, trees, describe) {
   return samples.length ? samples : undefined;
 }
 
+// The provider keeps the data-only sets together in a JS module. Export
+// only the matched examples. The shared genre has no unique data path.
+function combinationDigest(directory, entry, row) {
+  const { samples, ruleSet } = entry;
+  if (!row.recordId || !isDeepStrictEqual(row.solver.ruleSet, ruleSet) ||
+      !Array.isArray(samples) || samples.length !== entry.count || !isDeepStrictEqual(samples[0], entry.sample)) return;
+  const data = [];
+  for (const [offset, puzzle] of samples.entries()) {
+    if (puzzle?.genre !== entry.id || puzzle.n !== offset + 1 || !isDeepStrictEqual(puzzle.ruleSet, ruleSet)) return;
+    const { ruleSet: _set, hash: _hash, ...sample } = puzzle;
+    if (Object.keys(sample).some(key => !['genre', 'n'].includes(key) && !Object.hasOwn(row.boardSample, key))) return;
+    data.push(sample);
+  }
+  const bytes = Buffer.from(JSON.stringify({ recordId: row.recordId, ruleSet, data }) + '\n');
+  if (bytes.length > 2_000_000) return;
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const folder = path.join(directory, 'data', 'kit');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, digest + '.json'), bytes, { flag: 'wx' });
+  return digest;
+}
+
 // Match the series to its preview before advertising a numbered selector.
 // Do not carry a provider's individual solution hashes into the manifest.
 function exampleDigest(directory, entry, row) {
-  if (row.examples.base <= 1 || entry.count !== row.examples.base || entry.id === 'custom' ||
-      !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) return;
+  if (row.examples.base <= 1 || entry.count !== row.examples.base || !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) return;
+  if (entry.id === 'custom') return combinationDigest(directory, entry, row);
   const file = path.join(directory, 'data', entry.id + '.json');
   if (!fs.existsSync(file) || fs.statSync(file).size > 2_000_000) return;
   const bytes = fs.readFileSync(file);

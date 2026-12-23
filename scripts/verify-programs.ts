@@ -148,7 +148,7 @@ export async function registerPack(family: RuntimeFamily) {
   const expected = process.env[variable + '_SHA256'];
   if (expected !== undefined) assert.equal(version, expected, 'Wrong ' + family + ' manifest');
   const runtime = readRuleRuntime(JSON.parse(manifest.toString()), puzzleKitHost, family);
-  const programs = engine ? runtime.programs.filter(p => p.board?.sample && p.doc.id !== 'custom' &&
+  const programs = engine ? runtime.programs.filter(p => p.board?.sample &&
     p.examples.base > 1 && !runtime.adapters.resolve(p.constraints, puzzleKitHost, p.doc)) : runtime.programs;
   assert(programs.length, 'No compatible examples. Resync the installed pack.');
   const name = engine ? 'kgen' : 'tapagen';
@@ -163,7 +163,8 @@ export async function registerPack(family: RuntimeFamily) {
 
   for (const program of programs) {
     assert(program.doc.id, 'Missing program ID');
-    it(program.doc.id, async () => {
+    const id = program.doc.id === 'custom' ? program.doc.key : program.doc.id;
+    it(id, async () => {
       const request = { op: 'describe', constraints: program.constraints, ...(engine && { puzzle: {} }) };
       const description = invoke(request);
       const path = (engine ? engineExampleFile : exampleFile)(program, description);
@@ -203,13 +204,13 @@ export async function registerPack(family: RuntimeFamily) {
       for (const number of cases) {
         current = number;
         try { await verify(runtime, program, number); }
-        catch (cause) { throw Error(program.doc.id + ' #' + number, { cause }); }
+        catch (cause) { throw Error(id + ' #' + number, { cause }); }
       }
       if (cli) compare(exchanges, cli, family);
       passed.programs++;
       passed.examples += cases.length;
       passed.responses += exchanges.length;
-      report({ id: program.doc.id, examples: cases.length, responses: exchanges.length,
+      report({ id, examples: cases.length, responses: exchanges.length,
         data: digest(bytes), results: digest(JSON.stringify(exchanges.map(entry => entry.result))) });
     });
   }

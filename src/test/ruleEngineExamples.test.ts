@@ -1,6 +1,6 @@
 import { createHash, webcrypto } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
-import { engineSeries } from '../../e2e/fixtures/engine-examples';
+import { combinationSeries, engineSeries } from '../../e2e/fixtures/engine-examples';
 import elements from '../../e2e/fixtures/room-shading-set.json';
 import { engineExampleFile, engineExample } from '../rule-kit/engineExamples';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -104,4 +104,25 @@ it('also validates ordinary element-based examples with room numbers', async () 
   await expect(engineExample(runtime.programs[0], 0, bytes.buffer)).rejects.toThrow('Missing program example');
   expect(current.board.sample?.cells).toEqual(second.cells);
   expect(current.board.sample?.borders).toEqual(first.borders);
+});
+
+it('links a shared provider genre only to its installed source and full rule set', async () => {
+  vi.stubGlobal('crypto', webcrypto);
+  const { pack, file, body } = combinationSeries();
+  const [installed] = readRuleRuntime(pack, puzzleKitHost).programs;
+  const descriptor = { id: 'custom', tools: file.ruleSet.tools, layers: ['shade'], composite: false,
+    constraints: installed.constraints, ruleSet: file.ruleSet };
+  expect(engineExampleFile(installed, descriptor)).toBe('/rule-engine/data/kit/' + installed.exampleDigest + '.json');
+  const changed = { ...file.ruleSet, rules: [] };
+  expect(() => engineExampleFile(installed, { ...descriptor, ruleSet: changed })).toThrow();
+  expect(() => engineExampleFile({ ...installed, exampleDigest: '../other' }, descriptor)).toThrow();
+  const bytes = (value: string) => new TextEncoder().encode(value).buffer;
+  const next = await engineExample(installed, 2, bytes(body));
+  expect(next.board.sample?.cells).toEqual(file.data[1].cells);
+  for (const invalid of [{ ...file, recordId: 'rule-9999' }, { ...file, ruleSet: changed },
+    { ...file, source: 'other' }, file.data]) {
+    const source = JSON.stringify(invalid);
+    const exampleDigest = createHash('sha256').update(source).digest('hex');
+    await expect(engineExample({ ...installed, exampleDigest }, 1, bytes(source))).rejects.toThrow('Mismatched');
+  }
 });
