@@ -60,6 +60,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:rules:offline": "playwright test --config playwright.rules.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "deploy": "npm run build:hosting -- --deploy",
     "test:unit": "vitest run",

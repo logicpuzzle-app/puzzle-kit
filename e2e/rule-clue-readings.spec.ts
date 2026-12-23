@@ -6,7 +6,7 @@ test('the selected reading preserves multi-digit numbers, separators and symbols
   const sample = { topo: 'square', size: 3, h: 3, w: 3, clues: [[4, [11]], [1, [1, 1]]],
     items: [], params: [], m: 'shade' };
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.route('**/rule-tapa/data/briquet.json', route => route.fulfill({ json: Array(100).fill(sample) }));
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-briquet');

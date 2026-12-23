@@ -8,7 +8,7 @@ test('a ring puzzle judges the edited partition and explains loose borders', asy
   const puzzle = { topo: 'square', size: 2, h: 2, w: 3, clues: [[1, [5]]],
     items: [{ k: 'region', c: [3, 1, 0, 4, 2, 5], v: 0 }], params: [], m: 'shade' };
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.route('**/rule-tapa/data/makeroom.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-makeroom');

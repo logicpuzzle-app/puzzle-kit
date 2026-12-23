@@ -4,7 +4,7 @@ requireRulePack('engine', 'Requires the optional catalogue');
 
 test('the same 3×3 dividers appear on a new board and on the built-in example', async ({ page }) => {
   let installed = false;
-  await page.route('**/rule-engine/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-engine/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   for (const action of ['Edit', 'Play', 'Play example']) {
     await page.goto('/rules/?rule=rule-0021');

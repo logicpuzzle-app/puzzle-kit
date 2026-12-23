@@ -6,7 +6,7 @@ test('the installed collection edits multi-run clues and checks a hand-drawn ans
   const puzzle = { topo: 'square', size: 3, h: 3, w: 3, clues: [[4, [5]], [6, [1]], [7, [1, 1]], [8, [1]]],
     items: [], params: [], m: 'shade' };
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.route('**/rule-tapa/data/tapa.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-tapa');
@@ -63,14 +63,14 @@ test('the installed collection edits multi-run clues and checks a hand-drawn ans
 
 test('the tree ignores late examples and lets the user retry an unreadable collection', async ({ page }) => {
   let installed = false, requests = 0;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   let release!: () => void;
   const hold = new Promise<void>(r => { release = r; });
   await page.route('**/rule-tapa/data/islands.json', async route => {
     requests++;
     if (requests === 1) await hold;
     if (requests === 2) await route.fulfill({ json: [] });
-    else await route.continue();
+    else await route.fallback();
   });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=rule-0026&branch=rv-tapa-islands');

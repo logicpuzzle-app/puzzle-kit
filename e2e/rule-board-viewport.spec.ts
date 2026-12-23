@@ -30,7 +30,7 @@ test('resizing a rule guide preserves the center of a manually enlarged puzzle',
 test('the rule, the bottom row and the input box fit together in a short workspace', async ({ page }, info) => {
   const example = {"topo":"square","size":6,"h":6,"w":6,"clues":[[3,[2,2]],[6,[1,2]],[7,[1,5]],[9,[7]],[11,[4]],[13,[2,3]],[17,[4]],[20,[3,2]],[21,[1,4]],[24,[3]],[27,[1,4]],[28,[6]],[30,[1]],[31,[3]]],"items":[],"params":[],"m":"shade"};
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.route('**/rule-tapa/data/tapa.json', route => route.fulfill({ json: Array(100).fill(example) }));
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'ja'));
   await page.setViewportSize({ width: 390, height: 855 });

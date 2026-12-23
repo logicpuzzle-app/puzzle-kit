@@ -235,3 +235,17 @@ The default directory is `public/rule-tapa`. The first and last example of each 
 The check opens each selected example through Kit, solves it, checks the empty board, removes and undoes a number clue when present, and saves and reopens the answer. It verifies the restored submission and an incorrect answer. For shaded answers it also checks that a contradictory dot fails partial checking. The optional CLI receives the same description and solver queries as Wasm, grouped by program.
 
 The log includes SHA-256 hashes for the manifest, Wasm, optional CLI, each example file and each group of responses. Set `RULE_KIT_TAPA_SHA256` to the expected manifest digest to reject a different catalog before loading its modules. The final count covers the selected programs and includes one description per program. This check exercises Kit's request conversion in process. Browser tests cover the actual worker transport and controls.
+
+### Running browser checks against a local build
+
+Install both rule packs and the Playwright Chromium and WebKit browsers first. From the repository root, build the QA client and run the rule tests.
+
+```sh
+npx vite build --config vite.qa.config.ts
+npm run test:rules:offline
+npm run test:rules:offline -- --project=mobile-webkit -g 'a short canvas'
+```
+
+Use `QA_STATIC_DIR` to select an existing build instead of `dist`. If it was built with a static catalog, `RULE_KIT_HOSTING=1` also checks reloads and failures of the local `rule-catalog.json`. These tests never require a live database. Unset `QA_EXTERNAL_BASE_URL` and `RULE_KIT_REQUIRE_DB`.
+
+The rule suite uses `./fixtures`, a separate browser context for each test, and the reserved origin `https://puzzle-kit.invalid`. The context serves local client files, blocks service workers and rejects unexpected requests and WebSockets. Chromium also runs in offline mode. WebKit needs the context routes alone because its offline mode rejects local navigations. Use `route.fallback()` for a request that a test observes and wants to pass on to the local handler. Use `route.fulfill()` to provide a test response.
