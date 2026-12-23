@@ -41,6 +41,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['borderline', 'tapa:node', 'Intersection clues', 'assign-side-hints', [2, 3, 6, 8], [2, 3, 6, 7, 8]],
   ['tapatapa', 'tapa:ctext', 'Stations', 'station-network', [7, 8, 9], [7, 8, 9]],
   ['tapatapa', 'tapa:label', 'Distances between cities', 'station-network', [8, 9], [7, 8, 9]],
+  ['digital', 'tapa:panel', 'Original digits', 'missing-segments', [7, 8], [2, 3, 7, 8]],
+  ['digital', 'param:segments', 'Visible segments', 'missing-segments', [7, 8], [2, 3, 7, 8]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],

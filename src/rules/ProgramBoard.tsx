@@ -1,3 +1,4 @@
+import { SegmentLegend } from '../components/panels/properties/SegmentEntry';
 import { distanceCityCount } from '../constraints/helpers/stationDistances';
 import { BoundaryRunTools } from './BoundaryRunTools';
 import type { ja } from '../i18n/locales/ja';
@@ -75,6 +76,7 @@ function ListControl({ session, field }: Props & { field: BoardList }) {
   const spec = boardLists[field];
   const list = useBoard(s => s.puzzle.problem.ruleParameters?.list);
   const editing = useBoard(s => s.activeLayer === 'problem' && !s.isSolving && !s.isSolverMode);
+  if (field === 'segmentMasks') return editing ? null : <SegmentLegend />;
   const saved = list?.join(field === 'stationDistances' ? '\n' : ', ') ?? '';
   if (!editing && field === 'stationDistances')
     return <div data-board-list={field} className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-1">
@@ -416,7 +418,7 @@ export function ProgramTools({ session }: Props) {
   if (!available) return null;
   if (preview && session.plan.sheets)
     return <div className="rule-board-tools"><ClueSheets session={session} mode={session.plan.sheets} /></div>;
-  if (preview) return session.plan.list && (session.plan.list === 'surrounding' || session.plan.list === 'stationDistances' || isIllustrated(session.plan.list))
+  if (preview) return session.plan.list && (session.plan.list === 'segmentMasks' || session.plan.list === 'surrounding' || session.plan.list === 'stationDistances' || isIllustrated(session.plan.list))
     ? <div className="rule-board-tools"><ListControl session={session} field={session.plan.list} /></div>
     : null;
   if (layer === 'problem') return <ClueTools session={session} />;

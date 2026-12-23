@@ -1,3 +1,5 @@
+import { SegmentDigit } from './SegmentDigit';
+import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
@@ -173,6 +175,20 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           hints.push(<ConcentricHint key={num.id} center={center} cellSize={cellSize}
             inner={pair.inner} outer={pair.outer} ink={textColor(num.cellId, num.color)} />);
           return;
+        }
+        if (collection === 'missing-segments') {
+          const masks = readSegmentGroup(num.value);
+          if (masks) {
+            hints.push(<g key={num.id} data-segment-clue={num.value} color={textColor(num.cellId, num.color)}>
+              {masks.map((mask, i) => {
+                const [dx, dy] = hintPosition(masks.length, i);
+                const height = cellSize * (masks.length === 1 ? 0.64 : masks.length === 2 ? 0.37 : 0.32);
+                return <SegmentDigit key={i} mask={mask} height={height}
+                  x={center.x + dx * cellSize} y={center.y + dy * cellSize} />;
+              })}
+            </g>);
+            return;
+          }
         }
         const hint = readRingInput(num.value, collection) ?? ['!'];
         const paired = collection === 'paired-walls';

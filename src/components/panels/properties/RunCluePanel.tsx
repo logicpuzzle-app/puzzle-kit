@@ -1,3 +1,4 @@
+import { SegmentEntry } from './SegmentEntry';
 import { ConcentricEntry } from './ConcentricEntry';
 import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -84,6 +85,8 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   const text = stored?.values?.join(',') ?? number?.value ?? '';
   return <div ref={ref} className="space-y-2 text-sm">
     {ring && (stored === null ? <p role="alert">{t('ruleDb.invalidClue')}</p> :
+      format === 'missing-segments' ?
+        <SegmentEntry key={JSON.stringify([cell.id, text])} value={text} submit={value => s.setRingClue(cell.id, value)} /> :
       format === 'concentric-runs' ?
         <ConcentricEntry key={JSON.stringify([cell.id, text])} value={text} submit={value => s.setRingClue(cell.id, value)} /> :
       <Entry key={JSON.stringify([cell.id, stored?.key, text, letters])}
