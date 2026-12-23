@@ -1,10 +1,11 @@
+import { readQuadrantText } from './quadrantHints.js';
 import { readSegmentGroup } from './segmentClues.js';
 import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.js';
 import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs';
@@ -28,7 +29,7 @@ export type DirectionFormat = keyof typeof directionFormats;
 export const isDirectionFormat = (value: unknown): value is DirectionFormat =>
   typeof value === 'string' && Object.hasOwn(directionFormats, value);
 
-export const isTextRing = (format: RingFormat) => format === 'concentric-runs' || format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
+export const isTextRing = (format: RingFormat) => format === 'quadrant-hints' || format === 'concentric-runs' || format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
 
 // Normalize only the ordinary digits. NFKC would turn e.g. ① into 1
 // and change which wall the author asked the solver to count.
@@ -76,6 +77,7 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (!hasCellClues(format)) return null;
   if (format === 'missing-segments') return readSegmentGroup(raw);
+  if (format === 'quadrant-hints') return readQuadrantText(raw);
   if (format === 'concentric-runs') {
     const pair = concentricClue(raw);
     return pair && [pair.text];

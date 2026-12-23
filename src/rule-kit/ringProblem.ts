@@ -1,3 +1,4 @@
+import { readQuadrantSample, writeQuadrantSample } from './quadrantHints.js';
 import { segmentKey, segmentProblem } from './segmentClues.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { boundaryRunItems, sampleBoundaryRuns } from './boundaryRuns.js';
@@ -115,7 +116,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const directed = isDirectionFormat(board.ring) ? directionFormats[board.ring] : undefined;
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
-  const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
+  const layout = board.ring === 'quadrant-hints' ? { style: 'letters' } : written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
   const extra = board.ring === 'boundary-runs' || board.sheets || board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
@@ -129,6 +130,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
       (!extra && items.length !== 0) || (board.list === 'segmentMasks' || board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.ring === 'quadrant-hints') return readQuadrantSample(h, w, clues, items);
   if (board.sheets) {
     if (clues.length) throw Error('Clues must be in the diagrams');
     const cells = Array(h * w).fill(null);
@@ -390,6 +392,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (ring === 'quadrant-hints') return { ...wire, ...writeQuadrantSample(h, w, cells) };
   if (plan.ring === 'boundary-runs' && plan.sample.boundaryRuns)
     return { ...wire, items: boundaryRunItems(h, w, plan.sample.boundaryRuns) };
   if (plan.sheets) {

@@ -1,3 +1,4 @@
+import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { validBoundaryRuns, type BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { dotSizes } from '../constraints/helpers/dotPatterns.js';
@@ -137,6 +138,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.ring === 'quadrant-hints' ? Object.freeze([6]) :
       ring.sheets ? sheetModes[ring.sheets].sizes :
       ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' || ring.ring === 'boundary-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
@@ -227,6 +229,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     !Array.isArray(cells) || cells.length !== h*w ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
+  if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
   if (plan.ring === 'boundary-runs') {

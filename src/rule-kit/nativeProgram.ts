@@ -1,3 +1,4 @@
+import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { projectBoundaryRuns } from './boundarySlots';
@@ -143,6 +144,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   } else if (plan?.ring) {
     // Board input has been restricted to unique, centered cell labels.
     for (const [id, label] of labels) {
+      if (plan.ring === 'quadrant-hints' && !allowedInQuadrant(cellQuadrant(b, id), label))
+        throw Error('Clue in the wrong quadrant');
       const values = requireBoard(readRingInput(label, plan.ring));
       mark(id, (isTextRing(plan.ring) ? 'text:' : 'seq:') + values.join(','));
     }

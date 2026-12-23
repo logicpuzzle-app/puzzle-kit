@@ -1,3 +1,4 @@
+import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
 import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
 import { getEdgeIndexById, getVertexIndexById } from '../../utils/gridUtils';
 import { pairedSites, relatedNumbers } from './pairedNumbers';
@@ -125,6 +126,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const conflictingClue = (id: string, value: string) => {
     if (editingPairs() && Object.values(get().puzzle.problem.cages).some(c => c.cells.includes(id))) return true;
     const state = get();
+    if (state.currentSchemaId === null && state.workspaceRing === 'quadrant-hints') {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      if (!board || !allowedInQuadrant(cellQuadrant(board, id), value)) return true;
+    }
     if (usesWhiteDigits(state.workspaceCount) &&
         neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
     if (state.workspaceCount === 'lineLetters' &&
