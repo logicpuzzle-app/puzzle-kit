@@ -141,6 +141,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
   if (tool === 'tapa:cut' && plan?.ring === 'arched-strips')
     return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
+  if (tool === 'ring-runs' && plan?.ring === 'stacked-cubes')
+    return { label: 'ruleDb.cubeGroups', type: 'readClue', operator: 'face-components' };
   if (plan?.ring === 'subdivided-squares') {
     if (tool === labelTool) return { label: 'ruleDb.areaKey', type: 'placement', operator: 'subdivided-cells' };
     if (tool === 'ring-runs' || tool === writtenTool)

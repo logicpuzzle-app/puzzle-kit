@@ -1,13 +1,14 @@
 import { outlinedCells } from './outlinedCells.js';
 import { areaRuns, subdividedSquares } from './subdividedSquares.js';
 import { archedStrips, type Bridge } from './archedStrips.js';
-import { cubeFaces, mergedSquares, perspective } from './projectedFaces.js';
+import { cubeFaces, mergedSquares, perspective, stackedCubes } from './projectedFaces.js';
 
 export type Vertex = readonly [x: number, y: number];
 export interface Polygon {
   points: readonly Vertex[];
   center: Vertex;
   span: number;
+  cube?: Readonly<{ x: number; y: number; z: number }>;
 }
 
 interface Diagram {
@@ -16,6 +17,7 @@ interface Diagram {
   w: number;
   faces: Polygon[];
   bridges?: Bridge[];
+  contacts?: [number, number][];
 }
 
 const layouts = {
@@ -25,6 +27,7 @@ const layouts = {
   'merged-squares': { sizes: [5, 7], build: mergedSquares, maxRuns: 12 },
   'arched-strips': { sizes: [3, 4], build: archedStrips, maxRuns: 8 },
   'subdivided-squares': { sizes: [4, 5, 7], build: subdividedSquares },
+  'stacked-cubes': { sizes: [3, 4], build: stackedCubes, maxRuns: 26 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
@@ -37,7 +40,7 @@ export function polygonRuns(format: PolygonFormat, raw: string) {
   if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;
   const values = parts.map(Number);
   if (values.includes(0)) return values.length === 1 ? values : null;
-  const gaps = values.length > 1 ? values.length : 0;
+  const gaps = format !== 'stacked-cubes' && values.length > 1 ? values.length : 0;
   return values.reduce((n, v) => n + v, gaps) <= layouts[format].maxRuns ? values : null;
 }
 
@@ -47,7 +50,7 @@ function samePoint(a: Vertex, b: Vertex) {
 
 // A vertex contact counts for reading clues but does not join black cells.
 // Only shared edges belong in the adjacency array sent to the provider.
-function neighbors(faces: Polygon[], bridges: readonly Bridge[]) {
+function neighbors(faces: Polygon[], contacts: readonly (readonly [number, number])[]) {
   const points: Vertex[] = [];
   const incidence = new Map<number, Map<number, number[]>>();
   const vertex = (p: Vertex) => {
@@ -86,8 +89,8 @@ function neighbors(faces: Polygon[], bridges: readonly Bridge[]) {
       edges.set(to, owners);
     }
   }
-  for (const { ends: [a, b] } of bridges) {
-    if (a === b || !adj[a] || !adj[b] || adj[a].has(b)) throw Error('Invalid bridge endpoints');
+  for (const [a, b] of contacts) {
+    if (a === b || !adj[a] || !adj[b] || adj[a].has(b)) throw Error('Invalid face contact');
     adj[a].add(b);
     adj[b].add(a);
   }
@@ -112,13 +115,15 @@ function compile(format: PolygonFormat) {
       path.forEach(p => Object.freeze(p));
       return Object.freeze({ ends: Object.freeze(ends), path: Object.freeze(path) });
     }));
-    const adj = Object.freeze(neighbors(faces, bridges));
+    const adj = Object.freeze(neighbors(faces, [...bridges.map(b => b.ends), ...diagram.contacts ?? []]));
     const mapped = faces.map(face => {
-      const same = sites.findIndex(other => other.points.length === face.points.length &&
+      const same = sites.findIndex(other => other.cube?.z === face.cube?.z && other.cube?.x === face.cube?.x &&
+        other.cube?.y === face.cube?.y && other.points.length === face.points.length &&
         other.points.every((v, i) => samePoint(v, face.points[i])));
       const position = site(same >= 0 ? same : sites.push(face) - 1);
       const points = Object.freeze(face.points.map(p => Object.freeze(p)));
-      return Object.freeze({ ...position, points, center: Object.freeze(face.center), span: face.span });
+      const cube = face.cube && Object.freeze(face.cube);
+      return Object.freeze({ ...position, points, center: Object.freeze(face.center), span: face.span, cube });
     });
     const side = Math.ceil(Math.sqrt(sites.length));
     return Object.freeze({ size, h, w, side, faces: Object.freeze(mapped), adj, bridges });

@@ -32,6 +32,34 @@ export function cubeFaces(size: number) {
   return { size, h: size * 2, w: size * 2, faces };
 }
 
+// Levels are laid out two to a row. Contacts between levels do not
+// project to shared edges, so link the matching cubes while building.
+export function stackedCubes(size: number) {
+  const columnStep = Math.ceil(4 * size / 3) + 1;
+  const rowStep = size + 1;
+  const faces: Polygon[] = [];
+  const contacts: [number, number][] = [];
+  let below: number[][] = [];
+  for (let z = 0; z < size; z++) {
+    const x0 = z % 2 * columnStep, y0 = Math.floor(z / 2) * rowStep;
+    const point = (x: number, y: number): Vertex =>
+      [Math.round(1000 * (x0 + x + (size - y) / 3)) / 1000, y0 + y];
+    const level: number[][] = [];
+    for (let y = 0; y < size; y++) {
+      const row: number[] = [];
+      for (let x = 0; x < size; x++) {
+        const face = convexFace([point(x, y), point(x + 1, y), point(x + 1, y + 1), point(x, y + 1)]);
+        if (z) contacts.push([below[y][x], faces.length]);
+        row.push(faces.length);
+        faces.push({ ...face, cube: { x, y, z } });
+      }
+      level.push(row);
+    }
+    below = level;
+  }
+  return { size, h: rowStep * Math.ceil(size / 2) - 1, w: 2 * columnStep - 1, faces, contacts };
+}
+
 export function rectangle(x: number, y: number, width: number, height: number): Polygon {
   return { points: [[x, y], [x + width, y], [x + width, y + height], [x, y + height]],
     center: [x + width / 2, y + height / 2], span: Math.min(width, height) };

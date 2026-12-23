@@ -137,3 +137,38 @@ it('keeps the eight external links separate from the square-grid clue neighborho
     expect(() => faceSample(format, { ...puzzle, items: [] })).toThrow();
   }
 });
+
+it('uses face contacts in all three dimensions, independent of gaps in the drawing', () => {
+  const format = 'stacked-cubes';
+  const constraints: Constraint[] = rules(format).map(c => c.type === 'rule' && c.rule.type === 'ringRuns'
+    ? { type: 'rule', rule: { type: 'readClue', operator: 'face-components' } } : c);
+  constraints.push({ type: 'rule', rule: { type: 'placement', operator: 'stacked-faces' } });
+  expect(boardPlan(constraints)?.ring).toBe(format);
+  expect(boardPlan(rules(format))).toBeUndefined();
+  expect(nativeShape(constraints)?.tools).toEqual(new Set(['ring-runs']));
+  expect(boardPlan(constraints.slice(0, -1))).toBeUndefined();
+  for (const { size, side, adj, faces } of polygonBoards(format)) {
+    expect(faces).toHaveLength(size ** 3);
+    for (const [i, neighbors] of adj.entries()) {
+      const p = faces[i].cube!;
+      const incident = faces.flatMap(({ cube: q }, j) =>
+        q && Math.abs(p.x - q.x) + Math.abs(p.y - q.y) + Math.abs(p.z - q.z) === 1 ? [j] : []);
+      expect(neighbors).toEqual(incident);
+    }
+    const { active } = faceMesh(format, side, side);
+    const cells = Array.from({ length: side ** 2 }, (_, i) => active.has(i) ? null : 'unused');
+    const { puzzle } = faceLayout(format, { h: side, w: side, cells });
+    if (!('adj' in puzzle)) throw Error('Missing volume contacts');
+    const front = 1 + size, center = front + size ** 2;
+    expect(puzzle.adj![center]).toHaveLength(6);
+    expect(puzzle.adj![center]).toContain(front);
+    const flat = puzzle.adj!.with(center, puzzle.adj![center].filter(i => i !== front));
+    expect(() => faceSample(format, { ...puzzle, adj: flat })).toThrow();
+    for (const digits of [[26], [2, 11], [1, 1, 1, 2], [0]]) {
+      const doc = { ...puzzle, clues: [[center, digits]] };
+      expect(faceLayout(format, faceSample(format, doc)).puzzle).toEqual(doc);
+    }
+    for (const digits of [[27], [24, 3], [1, 0]])
+      expect(() => faceSample(format, { ...puzzle, clues: [[center, digits]] })).toThrow();
+  }
+});

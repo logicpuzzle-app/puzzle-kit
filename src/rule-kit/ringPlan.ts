@@ -173,8 +173,10 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
     if (!ring) return;
     const board = ring === 'hex-runs' ? { type: 'tapaBoard', grid: 'hex' } :
       { type: 'tapaBoard', grid: 'poly', geometry: ring };
-    const readings = ring === 'subdivided-squares'
-      ? [{ type: 'readClue', operator: 'subdivided-runs' }, { type: 'placement', operator: 'subdivided-cells' }]
+    const operators = ring === 'subdivided-squares' ? ['subdivided-runs', 'subdivided-cells'] :
+      ring === 'stacked-cubes' ? ['face-components', 'stacked-faces'] : undefined;
+    const readings = operators
+      ? [{ type: 'readClue', operator: operators[0] }, { type: 'placement', operator: operators[1] }]
       : [{ type: 'ringRuns' }];
     const required = [
       board, { type: 'whiteClues' }, ...readings,
