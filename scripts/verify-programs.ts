@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { afterAll, afterEach, it, vi } from 'vitest';
 import { readBoardFile, writeBoardFile } from '../src/rule-kit/boardFile';
+import { branchProgram } from '../src/rule-kit/branchExamples';
 import { puzzleKitHost } from '../src/rule-kit/host';
 import { prepareRuleBoard } from '../src/rule-kit/nativeProgram';
 import { checkProgram, programRequest } from '../src/rule-kit/programCheck';
@@ -80,13 +81,14 @@ function compare(exchanges: Exchange[], cli: string, family: RuntimeFamily) {
     assert.deepEqual(JSON.parse(lines[i]), result, 'CLI mismatch #' + number + ' ' + request.op));
 }
 
-async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number) {
+async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number, expected?: unknown) {
   const signal = new AbortController().signal;
-  const mounted = await loadProgramExample(program, number, signal);
+  const mounted = program.branch ? program : await loadProgramExample(program, number, signal);
   const session = createProgramSession(mounted, program.name, true);
   const state = session.store.getState();
   const view = solverBoard(state);
   const prepared = prepareRuleBoard(mounted, view.grid, view.problem);
+  if (mounted.branch) assert.deepEqual(prepared.request.puzzle, expected, 'Wrong variant or board input');
   const data = await requestProgram(prepared.request, signal);
   assert(data && typeof data === 'object' && 'status' in data && data.status === 'unique');
   const { answer } = view.result(prepared.result(data));
@@ -134,22 +136,29 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
 }
 
 // Only these opt-in checks load trusted provider files. No dev server or active database is used.
-export async function registerPack(family: RuntimeFamily) {
+export async function registerPack(family: RuntimeFamily, branches = false) {
   const engine = family === 'engine';
+  assert(!branches || engine);
   const suffix = family.toUpperCase();
   const variable = 'RULE_KIT_' + suffix;
   const dir = resolve(process.env[variable + '_DIR'] ?? 'public/rule-' + family);
   const native = process.env['RULE_KIT_TEST_' + suffix];
   const cli = native && resolve(native);
-  const selection = process.env[variable + '_CASES'] ?? 'sample';
-  assert(['sample', 'all'].includes(selection), variable + '_CASES must be sample or all');
+  const selection = branches ? 'branches' : process.env[variable + '_CASES'] ?? 'sample';
+  assert(branches || ['sample', 'all'].includes(selection), variable + '_CASES must be sample or all');
   const manifest = readFileSync(join(dir, 'manifest.json'));
   const version = digest(manifest);
   const expected = process.env[variable + '_SHA256'];
   if (expected !== undefined) assert.equal(version, expected, 'Wrong ' + family + ' manifest');
-  const runtime = readRuleRuntime(JSON.parse(manifest.toString()), puzzleKitHost, family);
-  const programs = engine ? runtime.programs.filter(p => p.board?.sample &&
+  const data = JSON.parse(manifest.toString());
+  const runtime = readRuleRuntime(data, puzzleKitHost, family);
+  const programs = branches ? runtime.programs.filter(p => p.branchExamples?.length) :
+    engine ? runtime.programs.filter(p => p.board?.sample &&
     p.examples.base > 1 && !runtime.adapters.resolve(p.constraints, puzzleKitHost, p.doc)) : runtime.programs;
+  if (branches) {
+    const declared = data.records.flatMap((row: { variantSamples?: unknown[] }) => row.variantSamples ?? []);
+    assert.equal(programs.flatMap(p => p.branchExamples!).length, declared.length, 'Variant rejected by runtime');
+  }
   assert(programs.length, 'No compatible examples. Resync the installed pack.');
   const name = engine ? 'kgen' : 'tapagen';
   const wasm = readFileSync(join(dir, 'js/wasm', name + '.wasm'));
@@ -167,11 +176,16 @@ export async function registerPack(family: RuntimeFamily) {
     it(id, async () => {
       const request = { op: 'describe', constraints: program.constraints, ...(engine && { puzzle: {} }) };
       const description = invoke(request);
-      const path = (engine ? engineExampleFile : exampleFile)(program, description);
+      const basePath = (engine ? engineExampleFile : exampleFile)(program, description);
+      if (branches) assert.equal(basePath, '/rule-engine/data/' + id + '.json');
+      const path = branches ? '/rule-engine/data/variants/' + id + '.json' : basePath;
       const bytes = readFileSync(join(dir, path.slice(('/rule-' + family + '/').length)));
+      const variants = branches ? JSON.parse(bytes.toString()) : undefined;
+      if (branches) assert(Array.isArray(variants) && variants.length === program.examples.variants);
       const count = program.examples.base;
       assert(count > 0);
-      const cases = selection === 'all' ? Array.from({ length: count }, (_, i) => i + 1) : [...new Set([1, count])];
+      const cases = branches ? program.branchExamples!.map(e => e.number) :
+        selection === 'all' ? Array.from({ length: count }, (_, i) => i + 1) : [...new Set([1, count])];
       const exchanges: Exchange[] = [{ number: 0, request, result: description }];
       let current = 0;
       if (engine) vi.stubGlobal('crypto', webcrypto);
@@ -203,7 +217,19 @@ export async function registerPack(family: RuntimeFamily) {
       });
       for (const number of cases) {
         current = number;
-        try { await verify(runtime, program, number); }
+        try {
+          if (branches) {
+            const entry = program.branchExamples!.find(e => e.number === number)!;
+            const mounted = branchProgram(program, entry.node, number);
+            assert(mounted?.branch);
+            // The catalog number indexes the series, not the provider's puzzle serial.
+            const record = variants[number - count - 1];
+            assert.equal(record.genre, id);
+            const expected = Object.fromEntries(Object.entries(record).filter(([field]) =>
+              !['genre', 'n', 'hash'].includes(field)));
+            await verify(runtime, mounted, number, expected);
+          } else await verify(runtime, program, number);
+        }
         catch (cause) { throw Error(id + ' #' + number, { cause }); }
       }
       if (cli) compare(exchanges, cli, family);
