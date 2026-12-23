@@ -1,5 +1,26 @@
 import { numberPack, numberShading } from './number-shading';
 
+export function positiveRooms(stone = false) {
+  const operator = stone ? 'gravity::Gravity::Stone' : 'firewall::Firewall';
+  const record = numberShading(operator);
+  const tools = ['region', 'number'];
+  return { ...numberPack(), records: [{
+    ...record,
+    ja: ['太線で部屋を区切ります。数字のマスも塗れます。',
+      stone ? '数字は部屋の黒マスの数です。' : '数字は部屋で最も大きな白マスのかたまりの面積です。'],
+    en: ['Bold lines separate rooms. Clue cells can be shaded.',
+      stone ? 'Count shaded cells in each room.' : 'Count the cells in the largest white group in each room.'],
+    editor: { tools, profile: { regions: true } },
+    solver: { ...record.solver, constraints: [
+      ...tools.map(tool => ({ type: 'tool', tool })), ...record.solver.constraints.slice(2),
+    ] },
+    boardSample: stone
+      ? { h: 2, w: 2, cells: [1, 1, null, null], borders: [1, 0, 1, 0] }
+      : { h: 3, w: 3, cells: [null, null, 3, null, 5, null, null, null, null],
+        borders: [0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0] },
+  }] };
+}
+
 export function regionReading(operator = 'shade_routes::Kind::Kuro') {
   const source = numberShading(operator, 'number-zero');
   const tools = ['number-zero', 'question', 'region'];

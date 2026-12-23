@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { regionReading, roomTotal } from '../../e2e/fixtures/region-readings';
+import { positiveRooms, regionReading, roomTotal } from '../../e2e/fixtures/region-readings';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { programInput } from '../rule-kit/branchExamples';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -89,6 +89,48 @@ it('reads the zero from its cell after a move, independently of vertex IDs and a
 });
 
 const engine = process.env.RULE_KIT_TEST_ENGINE;
+for (const stone of [false, true]) {
+  const [item] = positiveRooms(stone).records;
+  const { editor, solver, boardSample } = item;
+  const solution = stone ? [1, 0, 0, 1] : [0, 0, 1, 0, 0, 0, 0, 0, 0];
+  it('keeps the positive room interface independent of the ' + (stone ? 'gravity' : 'wall') + ' condition', () => {
+    const [installed] = load(item).programs;
+    expect(installed.board).toMatchObject({ region: true, number: 'number', sample: boardSample,
+      numeric: { min: 1, marks: [], shadeable: true } });
+    expect(installed.board?.numberClues).toBeUndefined();
+    for (const value of [0, -1, 'question']) {
+      const cells = [value, ...boardSample.cells.slice(1)];
+      expect(load({ ...item, boardSample: { ...boardSample, cells } }).programs[0].board).toBeUndefined();
+    }
+    for (const [tool, layer] of [['question', ''], ['', 'line']]) {
+      const extra = tool ? { type: 'tool', tool } : { type: 'output', layer };
+      const expanded = { ...item, solver: { ...solver, constraints: [...solver.constraints, extra] },
+        editor: tool ? { ...editor, tools: [...editor.tools, tool] } : editor,
+        player: layer ? { layers: ['shade', layer] } : item.player };
+      expect(load(expanded).programs[0].board).toBeUndefined();
+    }
+    const { store } = createProgramSession(installed, 'Positive numbers', true);
+    const state = store.getState();
+    const initial = programRequest(installed, state, 'check');
+    expect(initial.puzzle).toEqual(boardSample);
+    expect(initial.state.shade).toEqual(solution.map(() => null));
+    const view = solverBoard(state, installed);
+    const prepared = prepareRuleBoard(installed, view.grid, view.problem);
+    const response = { status: 'unique', facts: { shade: solution } };
+    if (engine) {
+      const result = spawnSync(engine, ['request'], {
+        input: JSON.stringify(prepared.request) + '\n', encoding: 'utf8', timeout: 10_000,
+      });
+      expect(result.status).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(response);
+    }
+    const answer = view.result(prepared.result(response)).answer!;
+    const submission = programRequest(installed, { ...state, puzzle: { ...state.puzzle, answer } }, 'judge');
+    expect(submission.state.shade).toEqual(solution);
+    expect(submission.puzzle).toEqual(boardSample);
+  });
+}
+
 for (const tetromino of [false, true]) {
   const [item] = roomTotal(tetromino).records;
   const solution = tetromino ? [1, 1, 1, 0, 1, 0] : [0, 0, 0, 1, 1, 1];
