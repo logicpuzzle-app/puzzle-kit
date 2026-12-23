@@ -5,7 +5,7 @@ import { test, expect } from './fixtures';
 /** Replace just the catalog. Checking and solving use the real installed worker. */
 export async function openBoardExample(page: Page, info: TestInfo, file: string | {
   records: { recordId: string; boardSample: { h: number; w: number } }[];
-}, tool: string) {
+}, tool: string | { branch: string }) {
   const sample = typeof file === 'string' ?
     JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8')) : file;
   let installed = false;
@@ -15,14 +15,19 @@ export async function openBoardExample(page: Page, info: TestInfo, file: string 
   });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   const [record] = sample.records;
-  await page.goto('/rules?rule=' + record.recordId);
+  const query = typeof tool === 'string' ? '' : '&branch=' + encodeURIComponent(tool.branch);
+  await page.goto('/rules?rule=' + record.recordId + query);
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
   test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
   const button = (name: string) => page.getByRole('button', { name, exact: true }).first();
   const mode = (name: string) => page.locator('.rule-workspace-bar').getByRole('button', { name, exact: true }).click();
-  await page.locator('[data-source=kit] [data-tool="' + tool + '"]').click();
-  await expect(page.locator('[data-source=engine] .is-linked').first()).toBeVisible();
-  await button('Play example').click();
+  if (typeof tool === 'string') {
+    await page.locator('[data-source=kit] [data-tool="' + tool + '"]').click();
+    await expect(page.locator('[data-source=engine] .is-linked').first()).toBeVisible();
+    await button('Play example').click();
+  } else {
+    await page.locator('.variant-preview').getByRole('button', { name: 'Open in Kit' }).click();
+  }
   await expect(page.locator('iframe.program-board')).toHaveCount(0);
   const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
   const status = page.locator('.rule-board-tools [role=status]');

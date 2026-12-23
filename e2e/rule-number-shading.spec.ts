@@ -1,8 +1,35 @@
+import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { blackShading, circleShading, numberPack, numberShading } from './fixtures/number-shading';
+import { blackShading, circleShading, groupBranches, numberPack, numberShading } from './fixtures/number-shading';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
+
+for (const [branch, number, reading] of [
+  ['rv-first', '2', 'Count a group only once'],
+  ['rv-second', '3', 'either the total area'],
+]) {
+  test('touching the same black group twice uses the saved reading ' + branch, async ({ page }, info) => {
+    const { button, cell, verify } = await openBoardExample(page, info, groupBranches(), { branch });
+    const guide = page.locator('.manual-review');
+    await guide.locator('summary').click();
+    await expect(guide).toContainText(reading);
+    await guide.locator('summary').click();
+    await verify('possible');
+    await cell(0, 0);
+    await cell(1, 0);
+    await cell(0, 1);
+    await verify('correct');
+    const [download] = await Promise.all([page.waitForEvent('download'), button('Save with rules').click()]);
+    await page.reload();
+    await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+      name: 'group.json', mimeType: 'application/json', buffer: await readFile(await download.path()),
+    });
+    await expect(page.locator('.rule-workspace-bar strong')).toContainText('#' + number);
+    await verify('correct');
+  });
+}
 
 test('numbered shading preserves white clues and keeps undo and redo after a clue edit', async ({ page }, info) => {
   const { button, cell, mode, verify } = await openBoardExample(page, info, numberPack(), 'number');
