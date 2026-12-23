@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RuleKitChange } from '../lib/rule-kit';
 import { filters, searchable, type RuleRow } from './database';
+import { coverageOf, type CoverageItem, type CoverageKind } from './ruleCoverage';
+import { drawingKinds } from '../rule-kit/catalog';
 
 type Kind = RuleKitChange['kind'];
 const kinds: Kind[] = ['tool', 'solver', 'validation', 'binding', 'program', 'manual'];
@@ -21,12 +23,25 @@ function Change({ change }: { change: RuleKitChange }) {
   </div>;
 }
 
-export function RuleChangeSummary({ changes }: { changes: RuleKitChange[] }) {
+function Requirements({ items }: { items: CoverageItem[] }) {
   const { t } = useTranslation();
+  if (!items.length) return null;
+  return <div className="rule-requirements">
+    {items.map(({ kind, values }) => <div key={kind}>
+      <span>{t('ruleDb.coverage.' + kind)}</span>
+      {values.length > 0 && <code>{values.join(' · ')}</code>}
+    </div>)}
+  </div>;
+}
+
+export function RuleChangeSummary({ row }: { row: RuleRow }) {
+  const { t } = useTranslation();
+  const { changes } = row;
   if (!changes.length) return null;
   const labels = [...new Set(changes.map(change => t('ruleDb.change.' + change.kind)))];
   return <details className="rule-change-summary">
     <summary>{t('ruleDb.changeTitle')} <span>{labels.join(' / ')}</span></summary>
+    <Requirements items={coverageOf(row)} />
     {changes.map(change => <Change key={key(change)} change={change} />)}
   </details>;
 }
@@ -41,23 +56,33 @@ export function RuleChangeReport({ rows, title, onSelect }: ReportProps) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Kind>();
+  const [filter, setFilter] = useState('');
   const [limit, setLimit] = useState(40);
   const report = useMemo(() => {
-    const groups = new Map<Kind, { row: RuleRow; change: RuleKitChange }[]>();
+    const groups = new Map<Kind, { row: RuleRow; change: RuleKitChange; requirements: CoverageItem[] }[]>();
+    const counts = new Map<CoverageKind, number>();
     const tools = new Set<string>();
     for (const row of rows) for (const change of row.changes) {
       const items = groups.get(change.kind) ?? [];
-      items.push({ row, change });
+      const requirements = change.kind === 'program' || change.kind === 'manual' ? coverageOf(row) : [];
+      items.push({ row, change, requirements });
+      for (const { kind } of requirements) counts.set(kind, (counts.get(kind) ?? 0) + 1);
       groups.set(change.kind, items);
       if (change.tool) tools.add(change.tool);
     }
-    return { groups, tools };
+    return { groups, tools, counts };
   }, [rows]);
   const active = chosen && report.groups.has(chosen) ? chosen : kinds.find(k => report.groups.has(k));
+  const choices: CoverageKind[] = active === 'program' ? ['layout', 'inputs', 'layers', 'mapping'] :
+    active === 'manual' ? [...drawingKinds, 'unspecified'] : [];
+  const options = choices.filter(kind => report.counts.has(kind));
+  const selected = options.find(kind => kind === filter);
   const words = searchable(query).split(/\s+/).filter(Boolean);
-  const entries = active ? report.groups.get(active)!.filter(({ row, change }) => {
+  const entries = active ? report.groups.get(active)!.filter(({ row, change, requirements }) => {
+    if (selected && !requirements.some(item => item.kind === selected)) return false;
     if (!words.length) return true;
     const text = searchable([title(row), row.key, row.id, change.pid, change.tool,
+      ...requirements.flatMap(item => [t('ruleDb.coverage.' + item.kind), ...item.values]),
       ...(change.checks ?? []), ...(change.tool ? [] : row.doc?.editor?.tools ?? [])].join(' '));
     return words.every(word => text.includes(word));
   }) : [];
@@ -72,28 +97,36 @@ export function RuleChangeReport({ rows, title, onSelect }: ReportProps) {
         {kinds.map(group => {
           const list = report.groups.get(group);
           return list && <button key={group} type="button" aria-pressed={group === active}
-            onClick={() => { setChosen(group); setQuery(''); setLimit(40); }}>
+            onClick={() => { setChosen(group); setQuery(''); setFilter(''); setLimit(40); }}>
             {t('ruleDb.report.' + group)} <span>{group === 'tool' ? report.tools.size : list.length}</span>
           </button>;
         })}
       </div>
       {!active ? <p>{t('ruleDb.gapsNone')}</p> : <>
         <div className="rule-gap-search">
-          <input type="search" value={query} aria-label={t('ruleDb.gapSearch')} placeholder={t('ruleDb.gapSearch')}
+          {options.length > 1 && <select aria-label={t('ruleDb.coverage.group.' + active)}
+            value={selected ?? ''} onChange={e => { setFilter(e.target.value); setLimit(40); }}>
+            <option value="">{t('ruleDb.coverage.all.' + active)}</option>
+            {options.map(kind => <option key={kind} value={kind}>
+              {t('ruleDb.coverage.' + kind)} ({report.counts.get(kind)})
+            </option>)}
+          </select>}
+          <input type="search" value={query} aria-label={t('ruleDb.gapSearch')} placeholder={t('ruleDb.gapPrompt')}
             onChange={e => { setQuery(e.target.value); setLimit(40); }} />
           <span aria-live="polite">{t('ruleDb.gapCount', { count: entries.length })}</span>
         </div>
         <section data-kind={active}>
           <h3>{t('ruleDb.report.' + active)}</h3>
-          <p className="rule-note">{t('ruleDb.reason.' + active)}</p>
+          <p className="rule-note">{t(active === 'program' ? 'ruleDb.coverage.note' : 'ruleDb.reason.' + active)}</p>
           <ul>
-            {entries.slice(0, limit).map(({ row, change }) =>
+            {entries.slice(0, limit).map(({ row, change, requirements }) =>
               <li key={JSON.stringify([row.key, key(change)])}>
                 <div>
                   <button type="button" onClick={() => onSelect(row)}>{title(row)}</button>
                   <code>{row.key}</code>
                 </div>
-                {active === 'solver' || active === 'validation' ? <Change change={change} /> :
+                {requirements.length ? <Requirements items={requirements} /> :
+                  active === 'solver' || active === 'validation' ? <Change change={change} /> :
                   <div className="rule-gap-details">
                     {change.tool && <code>{change.tool}</code>}
                     {!change.tool && row.doc?.editor?.tools?.length ? <code>{row.doc.editor.tools.join(' · ')}</code> : null}

@@ -147,7 +147,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
       </div>
     </div>}
     {branches}
-    <RuleChangeSummary changes={row.changes} />
+    <RuleChangeSummary row={row} />
     {active && <div className="rule-selection">
       <span>{[...new Set([...selectedElements?.map(elementName) ?? [], ...selectedMembers])].join(' / ')}</span>
       <button type="button" onClick={() => setActive(null)}>{t('ruleDb.detail')}</button>
