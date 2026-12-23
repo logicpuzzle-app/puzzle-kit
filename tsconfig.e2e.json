@@ -3,11 +3,12 @@
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
     "types": ["node"],
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
     "esModuleInterop": true
   },
-  "include": ["playwright*.config.ts", "e2e/**/*.ts"]
+  "include": ["playwright*.config.ts", "e2e/**/*.ts", "scripts/qa-rule-screens.ts"]
 }
