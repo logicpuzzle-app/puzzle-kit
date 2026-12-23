@@ -39,6 +39,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   const meshSize = ({ rows, cols }: BoardSize) => {
     if (!mesh) return;
     const { size, faces } = faceMesh(mesh, rows, cols);
+    if (mesh !== 'hex-runs') return t('ruleDb.diagramSize', { size, cells: faces.length });
     return t('ruleDb.hexSize', { side: size, cells: faces.length });
   };
   const sizes = bounds && boardSizes(bounds);
@@ -160,6 +161,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           </div>}
         </div>
 
+        {mesh && mesh !== 'hex-runs' && localGrid.rows !== grid.rows &&
+          <p role="status" className="text-sm mb-4">{t('ruleDb.changedDiagram')}</p>}
         {bounds && issue ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
           {sizes ? t('grid.chooseSize') : issue === 'area' ? t('grid.areaLimit', {
             total: (localGrid.rows * localGrid.cols).toLocaleString(i18n.language),

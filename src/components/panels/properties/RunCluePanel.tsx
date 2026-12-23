@@ -111,6 +111,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
           s.workspaceCluePair === 'adjacent-grids' ? t('ruleDb.sharedRuns') :
           format === 'hex-runs' ? t('ruleDb.sixRuns') :
+          format === 'outlined-cells' ? t('ruleDb.polygonRuns') :
           format === 'inner-board-runs' ? t('ruleDb.overlayDigits') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
