@@ -262,6 +262,10 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.numeric?.clueFrame === 'circle') {
+    if (tool === 'question') return 'ruleDb.unnumberedCircle';
+    if (tool === plan.number) return 'ruleDb.circledNumber';
+  }
   const meaning = clueMeaning(tool, plan);
   if (meaning) return meaning.label;
   if (isDirectionFormat(plan?.ring) && tool === directionFormats[plan.ring].tool) return 'ruleDb.directionNumbers';

@@ -135,10 +135,12 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
   const common = { answer: 'shade', relation: relation.operator, clusterSize: false, typedEdges: false,
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
-    if (hexRooms || profile.style !== 'white' || !ranges.has(profile.number) || constraints.length !== 4 ||
+    if (hexRooms || (profile.style !== 'white' && profile.style !== 'circle') || constraints.length !== 4 ||
         !tools.includes(profile.number) || !tools.includes('question')) return;
+    const clues = numericClues(profile.number, ['question']);
+    if (!clues.numeric) return;
     const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false, numberClues: 'white',
-      ...numericClues(profile.number, ['question']) };
+      ...clues, numeric: profile.style === 'circle' ? { ...clues.numeric, clueFrame: 'circle' } : clues.numeric };
     return { ...plan, sample: readSample(plan, sample) };
   }
   if (constraints.length !== 3 || !tools.includes('region')) return;

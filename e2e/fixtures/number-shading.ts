@@ -20,3 +20,8 @@ export function numberShading(operator = 'sight_shading::Kind::Chute', number = 
 export function numberPack(record = numberShading()) {
   return { format: 'puzzle-engine/rule-kit', version: 1, examples: 1, records: [record] };
 }
+
+export function circleShading(operator = 'kurotto::Kurotto') {
+  const record = numberShading(operator, 'number-zero');
+  return { ...record, boardSample: { ...record.boardSample, cells: [1, 3, null, null, 'question', null, null, null, null] } };
+}

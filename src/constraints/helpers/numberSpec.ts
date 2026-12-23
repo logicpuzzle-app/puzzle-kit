@@ -1,6 +1,7 @@
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
+  clueFrame?: 'circle';
   pairSymbols?: string;
   letters?: import('./cellLetters.js').LetterSide;
   min: number;

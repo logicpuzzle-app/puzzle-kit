@@ -10,5 +10,14 @@
       "sight_shading::Kind::City",
       "sight_shading::Kind::Territory"
     ]
+  },
+  {
+    "number": "number-zero",
+    "style": "circle",
+    "operators": [
+      "kurotto::Kurotto",
+      "sight_shading::Kind::Island",
+      "sight_shading::Kind::Oasis"
+    ]
   }
 ]

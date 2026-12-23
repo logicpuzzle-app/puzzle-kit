@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { numberPack, numberShading } from '../../e2e/fixtures/number-shading';
+import { circleShading, numberPack, numberShading } from '../../e2e/fixtures/number-shading';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { attachRuntime, importRows } from '../rules/database';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
@@ -84,6 +84,29 @@ it('uses current cell references for clues, even if another kind or another posi
   expect(read(input)).toEqual(['question', null, null, null]);
   const moved = input.replaceAll('"a|b"', '"retired"').replaceAll('"A"', '"a|b"');
   expect(read(moved)).toEqual([null, null, 'question', null]);
+});
+
+it('keeps the unnumbered circle distinct from zero through edits and board files', () => {
+  for (const operator of ['kurotto::Kurotto', 'sight_shading::Kind::Island', 'sight_shading::Kind::Oasis']) {
+    const pack = load(circleShading(operator));
+    const [installed] = pack.programs;
+    expect(installed.board?.numeric).toMatchObject({ min: 0, marks: ['?'], clueFrame: 'circle' });
+    expect(load(numberShading(operator)).programs[0].board).toBeUndefined();
+    const session = createProgramSession(installed, 'Circles', true);
+    const store = session.store;
+    const original = programRequest(installed, store.getState(), 'check');
+    const clue = Object.values(store.getState().puzzle.problem.numbers).find(n => n.value === '?')!;
+    expect(original.puzzle.cells[4]).toBe('question');
+    store.getState().updateNumber(clue.id, '0');
+    const file = JSON.parse(writeBoardFile(session, 'edit', pack));
+    const loaded = readBoardFile(file, pack, true).session;
+    expect(loaded.store.getState().workspaceNumbers?.problem?.clueFrame).toBe('circle');
+    expect(programRequest(loaded.program, loaded.store.getState(), 'check').puzzle.cells[4]).toBe(0);
+    store.getState().undo();
+    expect(programRequest(installed, store.getState(), 'check')).toEqual(original);
+    store.getState().removeNumber(clue.id);
+    expect(programRequest(installed, store.getState(), 'check').puzzle.cells[4]).toBeNull();
+  }
 });
 
 const engine = process.env.RULE_KIT_TEST_ENGINE;
