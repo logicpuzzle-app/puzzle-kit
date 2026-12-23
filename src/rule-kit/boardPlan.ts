@@ -39,6 +39,7 @@ import {
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
+import shadingProfiles from './shadingProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
@@ -124,18 +125,32 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   sample?: CellSample;
 }
 
-/** The provider evaluates the complete relation. Its name never chooses a
- * shape, a local rule or a substitute predicate. */
-export function roomShadingPlan(constraints: readonly Constraint[], sample?: unknown, hexRooms = false): ProgramBoardPlan | undefined {
+/** The provider evaluates the complete relation. An input profile only
+ * describes how to draw and preserve the clues on a Kit board. */
+export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, hexRooms = false): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
-  if (constraints.length !== 3 || !relation ||
-      !constraints.some(c => c.type === 'tool' && c.tool === 'region') ||
-      !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
+  if (!relation || !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
+  const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
+  const profile = shadingProfiles.find(p => p.operators.includes(relation.operator));
+  const common = { answer: 'shade', relation: relation.operator, clusterSize: false, typedEdges: false,
+    areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
+  if (profile) {
+    if (hexRooms || profile.style !== 'white' || !ranges.has(profile.number) || constraints.length !== 4 ||
+        !tools.includes(profile.number) || !tools.includes('question')) return;
+    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false, numberClues: 'white',
+      ...numericClues(profile.number, ['question']) };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
+  if (constraints.length !== 3 || !tools.includes('region')) return;
   const bounds = hexRooms ? { ...rectangularBounds, squareSides: roomSides } : rectangularBounds;
-  const plan: ProgramBoardPlan = { answer: 'shade', bounds, relation: relation.operator, ...(hexRooms && { hexRooms: true }),
-    region: true, clusterSize: false, typedEdges: false, areaArrow: false, outside: false,
-    fixed: [], vertices: [], marks: [] };
+  const plan: ProgramBoardPlan = { ...common, bounds, ...(hexRooms && { hexRooms: true }), region: true, marks: [] };
   return { ...plan, sample: readSample(plan, sample) };
+}
+
+function numericClues(number: string | undefined, marks: string[]) {
+  const range = number && ranges.get(number);
+  const numeric = range ? { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) } : undefined;
+  return { number, marks, numeric };
 }
 
 export function boardPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
@@ -207,12 +222,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
       !tools.every(t => t === 'region' || t === 'clone-arrow' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
-  const marks = tools.filter(t => tokens.has(t));
-  const range = ranges.get(numbers[0]);
-  const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
+  const clues = numericClues(numbers[0], tools.filter(t => tokens.has(t)));
   const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize,
     count: clusterSize ? 'clusterSize' : undefined, region, typedEdges, areaArrow, fixed, vertices, outside,
-    number: numbers[0], marks, numeric, numberClues };
+    ...clues, numeric: solution.answer === 'number' ? solution.digits : clues.numeric, numberClues };
   return { ...plan, sample: readSample(plan, sample) };
 }
 

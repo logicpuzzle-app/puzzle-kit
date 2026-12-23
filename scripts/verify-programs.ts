@@ -101,6 +101,16 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     state.undo();
     assert.deepEqual(programRequest(mounted, session.store.getState(), 'judge').puzzle, prepared.request.puzzle);
   }
+  if (mounted.board?.relation && mounted.board.number && clue) {
+    state.removeNumber(clue.id);
+    const edited = programRequest(mounted, session.store.getState(), 'check');
+    assert.notDeepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
+    state.undo();
+    assert.deepEqual(programRequest(mounted, session.store.getState(), 'check').puzzle, prepared.request.puzzle);
+    state.redo();
+    assert.deepEqual(programRequest(mounted, session.store.getState(), 'check').puzzle, edited.puzzle);
+    state.undo();
+  }
 
   const [divider] = Object.values(state.puzzle.problem.lines);
   if (divider && !program.collection && prepared.request.puzzle.borders) {

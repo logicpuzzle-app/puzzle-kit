@@ -68,10 +68,10 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   const domain = plan.numeric && numberDomain(plan.numeric, area);
   for (const number of Object.values(problem.numbers)) {
     const { cellId, value, position } = number;
-    if (placed.has(cellId) || position !== 'center') throw Error('Unexpected or overlapping clues');
+    if (number.layer !== 'problem' || placed.has(cellId) || position !== 'center')
+      throw Error('Unexpected or overlapping clues');
     if (plan.ring) {
-      if (number.layer !== 'problem' || !validStoredRing(value, plan.ring))
-        throw Error('Invalid ring clue');
+      if (!validStoredRing(value, plan.ring)) throw Error('Invalid ring clue');
     } else if (plan.areaArrow) areaArrowKey(number);
     else if (!domain || !inDomain(domain, value)) throw Error('Unsupported number or marker');
     placed.add(cellId);

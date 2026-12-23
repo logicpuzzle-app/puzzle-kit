@@ -1,5 +1,5 @@
 import conditions from './branchConditions.json' with { type: 'json' };
-import { boardPlan, roomShadingPlan, type CellSample } from './boardPlan.js';
+import { boardPlan, shadingRelationPlan, type CellSample } from './boardPlan.js';
 import type { RuleDocument } from './catalog.js';
 import { refersToRule } from './identity.js';
 import type { InstalledProgram } from './runtime.js';
@@ -75,7 +75,7 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
     if (matches.length !== 1 || !constraints.some(c => c.type === 'output' && c.layer === conditions[condition].layer)) return [];
     const [node] = matches;
     if (node.id !== item.nodeId) return [];
-    const plan = program.board.relation ? roomShadingPlan(constraints, item.sample, condition === 'hex') :
+    const plan = program.board.relation ? shadingRelationPlan(constraints, item.sample, condition === 'hex') :
       boardPlan(constraints, item.sample);
     const sample = plan?.sample;
     const text = ruleText(doc, condition);
@@ -89,7 +89,7 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
 export function branchProgram(program: InstalledProgram, node: RuleVariant, number: number): InstalledProgram | undefined {
   const branch = program.branchExamples?.find(e => e.number === number && structuralKey(node) === structuralKey(e.node));
   if (!branch || !program.board || branch.signature !== signatureFor(program.constraints, branch)) return;
-  const board = program.board.relation ? roomShadingPlan(program.constraints, branch.sample, branch.condition === 'hex') :
+  const board = program.board.relation ? shadingRelationPlan(program.constraints, branch.sample, branch.condition === 'hex') :
     { ...program.board, sample: branch.sample };
   if (board?.sample) return { ...program, branch, board };
 }
@@ -107,8 +107,8 @@ export function programInput(source: ProgramSource) {
     throw Error('Incompatible variant conditions');
   const clause = branch && conditions[branch.condition];
   if (board?.relation) {
-    const relationPlan = roomShadingPlan(constraints, undefined, branch?.condition === 'hex');
-    if (relationPlan?.relation !== board.relation || relationPlan.hexRooms !== board.hexRooms || (clause &&
+    const relationPlan = shadingRelationPlan(constraints, undefined, branch?.condition === 'hex');
+    if (!relationPlan || structuralKey(relationPlan) !== structuralKey({ ...board, sample: undefined }) || (clause &&
         (!('operator' in clause) || clause.operator !== board.relation))) throw Error('Incompatible board relation');
     return { constraints, relationPlan, variants: branch ? [branch.condition] : undefined };
   }

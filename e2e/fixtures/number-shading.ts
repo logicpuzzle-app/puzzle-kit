@@ -1,0 +1,22 @@
+/** Same inputs and interface for distinct installed predicates. */
+export function numberShading(operator = 'sight_shading::Kind::Chute', number = 'number') {
+  const refs = [['/constraints/0', '/constraints/1'], ['/constraints/2', '/constraints/3']];
+  return {
+    id: 'example', recordId: 'rule-9842', name: 'Clues', enName: 'Clues', source: 'native',
+    ja: ['数字と記号のあるマスは白です。', '指定の条件で黒マスを置きます。'],
+    en: ['Clue cells stay white.', 'Shade the other cells according to the selected rule.'],
+    editor: { tools: [number, 'question'], profile: {} },
+    player: { layers: ['shade'] },
+    solver: { genre: 'example', constraints: [
+      { type: 'tool', tool: number }, { type: 'tool', tool: 'question' },
+      { type: 'output', layer: 'shade' }, { type: 'relation', operator },
+    ] },
+    constraintRefs: { ja: refs, en: refs },
+    examples: { base: 1, variants: 0 },
+    boardSample: { h: 3, w: 3, cells: [2, 2, null, null, 'question', null, null, null, null] },
+  };
+}
+
+export function numberPack(record = numberShading()) {
+  return { format: 'puzzle-engine/rule-kit', version: 1, examples: 1, records: [record] };
+}
