@@ -278,6 +278,8 @@ export const en = {
   'ruleDb.overlayDigits': 'Digits to overlay',
   'ruleDb.sixRuns': 'Runs around six cells',
   'ruleDb.faceSite': 'Row {{row}}, cell {{col}} from the left',
+  'ruleDb.cubeSite': 'Level {{level}}, row {{row}}, column {{col}}',
+  'ruleDb.cubeGroups': 'Sizes of face-connected groups',
   'ruleDb.faceInk': 'Black cell',
   'ruleDb.faceDot': 'White dot',
   'ruleDb.faceOpen': 'Empty cell',

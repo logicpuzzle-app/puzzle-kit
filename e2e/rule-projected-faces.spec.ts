@@ -128,3 +128,29 @@ test('fractional clues are edited as areas and their letter key follows undo and
   await expect(ink(page)).toHaveCount(10);
   await expect(lines).toHaveText(original);
 });
+
+test('stacked cubes retain row and column on level changes, including changes across a page break', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, '3dtapa', 3, isMobile);
+  await expect(faces(page)).toHaveCount(27);
+  const cube = (level: number) => page.getByRole('button', { name: new RegExp('^Level ' + level + ', row 1, column 2 ') });
+  await key('Black');
+  await cube(1).focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('PageUp');
+  await expect(cube(2)).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('PageUp');
+  await expect(cube(3)).toBeFocused();
+  await page.keyboard.press('PageUp');
+  await expect(cube(3)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(ink(page)).toHaveCount(3);
+  await page.keyboard.press('PageDown');
+  await expect(cube(2)).toBeFocused();
+  await reopen(page, key);
+  await expect(ink(page)).toHaveCount(3);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(14);
+  await expect(board(page).locator('text')).toHaveCount(7);
+});

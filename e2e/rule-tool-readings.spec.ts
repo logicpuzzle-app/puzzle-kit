@@ -58,6 +58,7 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['fractional', 'ring-runs', 'Area of each shaded run', 'subdivided-runs', [2, 5, 6], [5, 6]],
   ['fractional', 'tapa:ctext', 'Decimal clues', 'subdivided-runs', [5, 6], [5, 6]],
   ['fractional', 'tapa:label', 'Clue letters and areas', 'subdivided-cells', [5, 6], [5, 6]],
+  ['3dtapa', 'ring-runs', 'Sizes of face-connected groups', 'face-components', [2, 5, 6, 7], [5, 6, 7]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],

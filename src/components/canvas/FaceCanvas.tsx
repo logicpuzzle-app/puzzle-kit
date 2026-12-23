@@ -59,13 +59,24 @@ export function FaceCanvas({ format, svgRef }: Props) {
   };
   // Navigate by the displayed rows. A half-cell offset between rows
   // must never move the selection into storage-only padding.
-  const move = (key: string, line: number, position: number, x: number) => {
+  const move = (key: string, index: number) => {
     if (!board) return;
+    const { cube, center: [x], line, position } = board.tiles[index];
     const horizontal = key === 'ArrowRight' || key === 'ArrowLeft';
-    const delta = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : -1;
-    const next = horizontal ? board.tiles.find(face => face.line === line && face.position === position + delta) :
-      board.tiles.filter(face => face.line === line + delta).sort((a, b) =>
-        Math.abs(a.center[0] - x) - Math.abs(b.center[0] - x) || a.position - b.position)[0];
+    const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+    const delta = key === 'ArrowRight' || key === 'ArrowDown' || key === 'PageUp' ? 1 : -1;
+    let next;
+    if (cube) {
+      const u = cube.x + (horizontal ? delta : 0), v = cube.y + (vertical ? delta : 0);
+      const z = cube.z + (!horizontal && !vertical ? delta : 0);
+      const target = board.tiles.filter(face => face.cube?.x === u && face.cube.y === v && face.cube.z === z);
+      if (target.length !== 1) return;
+      next = target[0];
+    } else {
+      next = horizontal ? board.tiles.find(face => face.line === line && face.position === position + delta) :
+        board.tiles.filter(face => face.line === line + delta).sort((a, b) =>
+          Math.abs(a.center[0] - x) - Math.abs(b.center[0] - x) || a.position - b.position)[0];
+    }
     if (!next) return;
     for (const [el, id] of hits.current) if (id === next.cellId && el instanceof SVGElement) {
       el.focus();
@@ -96,7 +107,8 @@ export function FaceCanvas({ format, svgRef }: Props) {
   const areas = format === 'subdivided-squares' && state.showProblemLayer
     ? printedAreas(board.tiles, i => clues.get(board.tiles[i].cellId)) : undefined;
   const cellLabel = (i: number) => {
-    const { line, position } = board.tiles[i];
+    const { line, position, cube } = board.tiles[i];
+    if (cube) return t('ruleDb.cubeSite', { level: cube.z + 1, row: cube.y + 1, col: cube.x + 1 });
     return t('ruleDb.faceSite', { row: line, col: position });
   };
   return <div className="rule-faces flex-1 flex flex-col">
@@ -111,7 +123,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
               aria-label={t('ruleDb.boardLink', { from: cellLabel(from), to: cellLabel(to) })}
               points={path.map(p => p.join(',')).join(' ')} pointerEvents="none"
               fill="none" stroke="#365b7e" strokeWidth={.13} strokeLinejoin="round" />)}
-          {board.tiles.map(({ cellId, center: [x, y], points, span, line, position }, i) => {
+          {board.tiles.map(({ cellId, center: [x, y], points, span, cube }, i) => {
             const hint = state.showProblemLayer ? clues.get(cellId) : undefined;
             const mark = shades.get(cellId);
             const dot = mark && (mark.displayMode === 'dot' || mark.color.toLowerCase() === '#cfcfcf');
@@ -122,7 +134,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
             const selected = !locked && writing && state.numberSelection?.cellId === cellId;
             const content = hint ? t('ruleDb.faceDigit', { value: hint }) :
               t(ink ? 'ruleDb.faceInk' : dot ? 'ruleDb.faceDot' : 'ruleDb.faceOpen');
-            const site = t('ruleDb.faceSite', { row: line, col: position });
+            const site = cellLabel(i);
             const fill = ink ? (isSolverMode ? '#cbdffb' : '#171717') : selected ? '#d7f4df' : 'white';
             const digits = areas?.text.get(i)?.split(' ') ?? hint?.split(',');
             const labels = digits && (digits.length > 2
@@ -137,13 +149,14 @@ export function FaceCanvas({ format, svgRef }: Props) {
                 }
               }} points={points.map(p => p.join(',')).join(' ')} role="button" tabIndex={locked ? -1 : 0}
                 aria-label={site + ' ' + content} aria-disabled={locked || (!writing && clues.has(cellId))}
+                aria-keyshortcuts={cube ? 'PageUp PageDown' : undefined}
                 fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
                 onPointerDown={event => start(event, cellId)}
                 onKeyDown={event => {
-                  if (event.key.startsWith('Arrow')) {
+                  if (event.key.startsWith('Arrow') || cube && (event.key === 'PageUp' || event.key === 'PageDown')) {
                     event.preventDefault();
                     event.stopPropagation();
-                    move(event.key, line, position, x);
+                    move(event.key, i);
                     return;
                   }
                   if (event.key !== 'Enter' && event.key !== ' ') return;
