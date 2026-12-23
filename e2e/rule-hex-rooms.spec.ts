@@ -47,6 +47,7 @@ test('hexagonal room dividers follow the three visible edge directions and the c
     if (isMobile) await page.touchscreen.tap(x + width / 2, y + height / 2);
     else await page.mouse.click(x + width / 2, y + height / 2);
     await expect(side).toHaveAttribute('aria-pressed', 'true');
+    await expect(side).toHaveCSS('outline-style', 'none');
     await expect(borders).toHaveCount(initial + 1);
     await key('Undo');
     await expect(side).toHaveAttribute('aria-pressed', 'false');
@@ -54,6 +55,8 @@ test('hexagonal room dividers follow the three visible edge directions and the c
   const divider = sides.nth(3);
   await divider.press('Space');
   await expect(borders).toHaveCount(initial - 1);
+  await expect(divider).toBeFocused();
+  await expect(divider).toHaveCSS('stroke', 'rgb(2, 132, 199)');
   await divider.press('Enter');
   await expect(borders).toHaveCount(initial);
   await key('Show Problem Layer');

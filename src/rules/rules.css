@@ -532,13 +532,19 @@
 .rule-face-scroll svg { display: block; margin-inline: auto; max-width: none; max-height: none; user-select: none; }
 .rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
 .rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
-.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
+/* A browser outline is scaled by the SVG viewBox. Even pointer focus can
+ * paint over several cells. Trace the actual geometry for keyboard focus. */
+.rule-face-scroll :is(polygon[role="button"], [data-hex-side]):focus { outline: none; }
+.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; }
 .rule-face-scroll [data-hex-side] { cursor: pointer; touch-action: manipulation; }
 .rule-face-scroll [data-hex-side]:focus-visible {
-  stroke: #0284c7; stroke-width: .16; outline: none; stroke-linecap: round;
+  stroke: #0284c7; stroke-width: .16; stroke-linecap: round;
 }
 @media (hover: hover) {
-  .rule-face-scroll [data-hex-side]:hover { stroke: #0284c7; stroke-opacity: .5; }
+  .rule-face-scroll [data-hex-side]:hover:not(:focus-visible) { stroke: #0284c7; stroke-opacity: .5; }
+}
+@media (forced-colors: active) {
+  .rule-face-scroll :is(polygon[role="button"], [data-hex-side]):focus-visible { stroke: Highlight; }
 }
 .rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
 .rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon {
