@@ -10,6 +10,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
+import { fitsSegmentKey } from '../constraints/helpers/segmentClues';
 import { validSteps } from '../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
@@ -130,6 +131,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const layout = lineLayout(ctx, rows, edges, plan?.cellOrder);
   const { pairs } = layout;
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
+  if (plan?.ring === 'missing-segments' && !fitsSegmentKey(labels.values())) throw Error('Too many segment patterns');
   const marks = new Map<string, Clue>();
   function mark(id: string, clue: Clue) {
     if (!b.cells.has(id) || marks.has(id)) throw Error('Conflicting clue');

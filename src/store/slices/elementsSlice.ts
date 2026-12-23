@@ -3,6 +3,7 @@ import { getEdgeIndexById, getVertexIndexById } from '../../utils/gridUtils';
 import { pairedSites, relatedNumbers } from './pairedNumbers';
 import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
+import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
@@ -128,6 +129,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
     if (state.workspaceCount === 'lineLetters' &&
         requiredLetters(value) > (state.puzzle.problem.ruleParameters?.lineLetters ?? 0)) return true;
+    if (state.workspaceRing === 'missing-segments') {
+      const others = Object.values(state.puzzle.problem.numbers).filter(n => n.cellId !== id);
+      if (!fitsSegmentKey([value, ...others.map(n => n.value)])) return true;
+    }
     return !acceptsBackground(state.workspaceBackground, value) &&
       Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
   };

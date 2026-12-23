@@ -1,3 +1,4 @@
+import { segmentKey, segmentProblem } from './segmentClues.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { boundaryRunItems, sampleBoundaryRuns } from './boundaryRuns.js';
 import { dotPanel, readDotPanel } from './dotPanels.js';
@@ -124,8 +125,8 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== (board.ringGrid ?? 'square') || m !== ringMode(board) ||
       size !== (board.list === 'dotPatterns' ? w : h) ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
-      cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
+      cs !== (board.ring === 'missing-segments' ? 'digital' : layout?.style) || !Array.isArray(items) ||
+      (!extra && items.length !== 0) || (board.list === 'segmentMasks' || board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
   if (board.sheets) {
@@ -190,8 +191,9 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     }
     return sample;
   }
-  const legend = board.ring === 'visible-wall' ? directionLabels(h, w, items) :
-    board.ring === 'directional-runs' ? sideClues(cells, items) : undefined;
+  const segments = board.ring === 'missing-segments' ? segmentKey(params, items) : undefined;
+  const legend = segments?.read ?? (board.ring === 'visible-wall' ? directionLabels(h, w, items) :
+    board.ring === 'directional-runs' ? sideClues(cells, items) : undefined);
   for (const entry of clues) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
@@ -203,6 +205,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (segments) return { h, w, cells, list: segments.list };
   if (board.grids && !board.background && !perimeterReading(board)) return { h, w, cells };
   if (board.list === 'fleet' || board.list === 'pairedPieces') {
     const panels = items.filter(item => item?.k === 'panel');
@@ -444,6 +447,10 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       return n;
     })]);
   });
+  if (ring === 'missing-segments') {
+    if (!validList('segmentMasks', plan.sample.list, h * w)) throw Error('Missing segment key');
+    return { ...wire, ...segmentProblem(clues, plan.sample.list) };
+  }
   if (order && !perimeterReading(plan)) return order.write(clues, plan.sample.background, plan.sample.list);
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);

@@ -63,7 +63,7 @@ const extraInputs = new Map<string, ReadInput>([
 ]);
 
 export function isRingInput(tool: string) {
-  return extraInputs.has(tool) || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
+  return extraInputs.has(tool) || tool === 'param:segments' || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
     tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
 }
 
@@ -163,6 +163,17 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(r => r.operator === 'missing-segments') || tools.includes('param:segments')) {
+    const board = rules.filter(r => r.type === 'tapaBoard');
+    const read = rules.filter(r => r.type === 'readClue');
+    const white = rules.filter(r => r.type === 'whiteClues');
+    if (tools.length !== 3 || !['ring-runs', 'tapa:panel', 'param:segments'].every(t => tools.includes(t)) ||
+        board.length !== 1 || board[0].grid !== 'square' || board[0].style !== 'digital' || Object.keys(board[0]).length !== 3 ||
+        read.length !== 1 || read[0].operator !== 'missing-segments' || Object.keys(read[0]).length !== 2 ||
+        white.length !== 1 || Object.keys(white[0]).length !== 1 ||
+        rules.some(r => !['tapaBoard', 'readClue', 'whiteClues'].includes(r.type) && (!shading.has(r.type) || r.type === 'placement'))) return;
+    return { ring: 'missing-segments', list: 'segmentMasks', clueOperator: 'missing-segments', region: false };
+  }
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
     if (grids?.sheets) return { ring: 'sheet-runs', sheets: grids.sheets,

@@ -24,6 +24,7 @@ import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
+import { fitsSegmentKey } from '../constraints/helpers/segmentClues.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
@@ -243,6 +244,8 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;
     if (plan.list === 'stationDistances' && !enoughStations(list, cells.filter(c => c === stationToken).length)) return;
+    if (plan.list === 'segmentMasks' && !fitsSegmentKey(cells.flatMap(c =>
+      typeof c === 'string' ? [c.slice('seq:'.length)] : []))) return;
     sample.list = [...list];
   }
   if (plan.background) {
