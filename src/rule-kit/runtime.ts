@@ -31,6 +31,8 @@ export interface InstalledProgram extends NamedConstraintSet {
   /** Display-only information from the installed editor, outside the program signature. */
   editorTopology?: string;
   board?: ProgramBoardPlan;
+  /** Digest of the base example file supplied by this installation. */
+  exampleDigest?: string;
   branchExamples?: readonly BranchExample[];
   branch?: BranchExample;
   /** A former operator published by this installation for the same inputs and outputs. */
@@ -96,8 +98,11 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     }
     const topology: unknown = records[index].editor?.profile?.topology;
     const editorTopology = typeof topology === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(topology) ? topology : undefined;
+    const digest: unknown = records[index].exampleDigest;
+    const exampleDigest = family === 'engine' && board?.sample && doc.examples.base > 1 &&
+      typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) ? digest : undefined;
     const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
-      board, previous, editorTopology };
+      board, previous, editorTopology, exampleDigest };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });

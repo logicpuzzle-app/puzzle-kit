@@ -1,0 +1,43 @@
+import { boardPlan, roomShadingPlan } from './boardPlan';
+import type { InstalledProgram } from './runtime';
+import { constraintSetKey, readConstraints, structuralKey } from './sets';
+
+const object = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+function sameFields(value: unknown, fields: string[] | undefined) {
+  return !!fields && Array.isArray(value) && value.every(s => typeof s === 'string') &&
+    structuralKey([...value].sort()) === structuralKey([...fields].sort());
+}
+
+/** Only the installed engine can select a data file. A catalog may use a
+ * different name and ID even for a matching program. */
+export function engineExampleFile(program: InstalledProgram, description: unknown) {
+  const { board, collection, branch, constraints, doc, exampleDigest } = program;
+  if (!board?.sample || branch || collection || !exampleDigest || !object(description) ||
+      'error' in description || description.composite !== false ||
+      typeof description.id !== 'string' || description.id !== doc.id ||
+      description.id === 'custom' || !/^[a-z0-9][a-z0-9-]*$/.test(description.id) ||
+      !sameFields(description.tools, doc.editor?.tools) || !sameFields(description.layers, doc.player?.layers) ||
+      constraintSetKey(readConstraints(description.constraints)) !== constraintSetKey(constraints))
+    throw Error('Incompatible example data');
+  return '/rule-engine/data/' + description.id + '.json';
+}
+
+export async function engineExample(program: InstalledProgram, number: number, bytes: ArrayBuffer) {
+  const { board, constraints, doc, examples } = program;
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+  if (!board?.sample || hex !== program.exampleDigest) throw Error('Mismatched example file');
+  const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  if (!Array.isArray(data) || data.length !== examples.base ||
+      !data.every((item, i) => object(item) && item.genre === doc.id && item.n === i + 1))
+    throw Error('Unexpected example numbering');
+  // The provider numbers base puzzles from one within the matched file.
+  const { genre: _genre, n: _serial, hash: _hash, ...sample } = data[number - 1];
+  const plan = board.relation ? roomShadingPlan(constraints, sample) : boardPlan(constraints, sample);
+  if (!plan?.sample || plan.relation !== board.relation ||
+      (number === 1 && structuralKey(plan.sample) !== structuralKey(board.sample)))
+    throw Error('Unrepresentable example');
+  return { ...program, board: plan };
+}

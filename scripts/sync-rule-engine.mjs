@@ -2,6 +2,7 @@
 // Opt in with a trusted, local checkout of a provider. An ordinary build of
 // this public project never downloads or publishes another repository.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -70,6 +71,21 @@ function variantSamples(directory, genre, row, trees, describe) {
   return samples.length ? samples : undefined;
 }
 
+// Match the series to its preview before advertising a numbered selector.
+// Do not carry a provider's individual solution hashes into the manifest.
+function exampleDigest(directory, entry, row) {
+  if (row.examples.base <= 1 || entry.count !== row.examples.base || entry.id === 'custom' ||
+      !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) return;
+  const file = path.join(directory, 'data', entry.id + '.json');
+  if (!fs.existsSync(file) || fs.statSync(file).size > 2_000_000) return;
+  const bytes = fs.readFileSync(file);
+  const data = JSON.parse(bytes);
+  if (!Array.isArray(data) || data.length !== entry.count || !isDeepStrictEqual(data[0], entry.sample) ||
+      !data.every((sample, i) => sample?.genre === entry.id && sample.n === i + 1 &&
+        Object.keys(sample).every(key => ['n', 'genre', 'hash'].includes(key) || Object.hasOwn(row.boardSample, key)))) return;
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
 // Add a small, data-only preview to this local installation. Some providers
 // have several programs called "custom". Match each record and its complete
 // constraint program before copying any clues. Never copy an answer or hash.
@@ -97,13 +113,15 @@ async function includeBoardSamples(directory) {
     if (rooms) {
       const [entry] = matches;
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
-      if (genre === entry.id && entry.count === row.examples.base &&
-          Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) row.boardSample = sample;
-      continue;
+      if (genre !== entry.id || entry.count !== row.examples.base ||
+          !Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+      row.boardSample = sample;
+    } else {
+      const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
+      row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
+      row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
     }
-    const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
-    row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
-    row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
+    row.exampleDigest = exampleDigest(directory, matches[0], row);
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
 }
