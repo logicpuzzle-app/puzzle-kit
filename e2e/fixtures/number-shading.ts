@@ -32,3 +32,18 @@ export function blackShading() {
     en: ['Clue cells stay black.', 'Join islands at their corners.'],
     boardSample: { h: 2, w: 3, cells: [1, null, 'question', null, null, null] } };
 }
+
+export function groupBranches() {
+  const source = circleShading();
+  const nodes = [
+    { id: 'rv-first', name: 'Count groups', target: source.id, examples: [2] },
+    { id: 'rv-second', name: 'Area or count', target: source.id, examples: [3] },
+  ];
+  const puzzle = (n: number) => ({ h: 3, w: 3, cells: [null, null, null, null, n, null, null, null, null] });
+  const variantSamples = [
+    { nodeId: nodes[0].id, number: 2, condition: 'cell-to-block', sample: puzzle(1) },
+    { nodeId: nodes[1].id, number: 3, condition: 'cell-or-block', sample: puzzle(3) },
+  ];
+  const record = { ...source, boardSample: puzzle(1), examples: { base: 1, variants: 2 }, variantSamples };
+  return { ...numberPack(), examples: 3, records: [record], variantTrees: [{ root: source.recordId, nodes }] };
+}

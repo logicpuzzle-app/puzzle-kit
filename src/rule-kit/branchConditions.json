@@ -1,4 +1,30 @@
 {
+  "cell-to-block": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。タテヨコにつながる黒マスを一つのかたまりとします。",
+      "丸の数字は、そのマスに辺で接する黒いかたまりの個数です。同じかたまりが何辺で接していても1個と数えます。"
+    ],
+    "en": [
+      "Leave circles white. Black cells joined along edges form a group.",
+      "Each number counts the black groups that touch its circle along an edge. Count a group only once, even if it touches several sides."
+    ],
+    "enName": "Count groups"
+  },
+  "cell-or-block": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。タテヨコにつながる黒マスを一つのかたまりとします。",
+      "丸の数字は、辺で接する黒いかたまりの面積の合計か、かたまりの個数です。どちらを使うかは丸ごとに選べます。同じかたまりは一度だけ数えます。"
+    ],
+    "en": [
+      "Leave circles white. Black cells joined along edges form a group.",
+      "For each circle, the number gives either the total area or the number of black groups touching it along an edge. Each circle may use either rule. Count a group only once."
+    ],
+    "enName": "Area or group count"
+  },
   "hex": {
     "layer": "shade",
     "operator": "lots::Lots",

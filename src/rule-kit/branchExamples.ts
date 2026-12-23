@@ -31,8 +31,8 @@ function ruleText(doc: RuleDocument, condition: Condition) {
   const clause = conditions[condition];
   if ('operator' in clause) {
     if (!doc.solver?.constraints?.some(c => c.type === 'relation' && c.operator === clause.operator)) return;
-    // The base sentence combines the room quota and global connectivity.
-    // A standalone delta would leave two contradictory quotas on screen.
+    // One provider sentence can combine the base reading with other
+    // conditions. Appending a change would leave contradictory rules.
     return { ja: clause.ja.slice(), en: clause.en.slice() };
   }
   const matches = doc.elements.filter(e => e.group === 'rules' && typeof e.value !== 'string' && e.value.type === clause.rule);
