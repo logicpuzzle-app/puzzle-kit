@@ -101,6 +101,7 @@ it('also validates ordinary element-based examples with room numbers', async () 
   const runtime = readRuleRuntime({ ...elements, examples: 2,
     records: [{ ...source, exampleDigest, examples: { base: 2, variants: 0 } }] }, puzzleKitHost);
   const current = await engineExample(runtime.programs[0], 2, bytes.buffer);
+  await expect(engineExample(runtime.programs[0], 0, bytes.buffer)).rejects.toThrow('Missing program example');
   expect(current.board.sample?.cells).toEqual(second.cells);
   expect(current.board.sample?.borders).toEqual(first.borders);
 });
