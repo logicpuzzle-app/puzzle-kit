@@ -1,5 +1,5 @@
 import { expect, requireRulePack, test } from './fixtures';
-import { circleShading, numberPack, numberShading } from './fixtures/number-shading';
+import { blackShading, circleShading, numberPack, numberShading } from './fixtures/number-shading';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -36,6 +36,32 @@ test('a different installed predicate on the same numbered clues rejects the emp
   const { verify } = await openBoardExample(page, info, pack, 'question');
   await verify('conflict');
   await verify('incorrect');
+});
+
+test('black clues belong to the question and require no paint in the answer layer', async ({ page }, info) => {
+  const { cell, button, mode, verify } = await openBoardExample(page, info, numberPack(blackShading()), 'number');
+  const givens = page.locator('.number-layer-problem [data-black-clue]');
+  await expect(givens.locator('rect')).toHaveCount(2);
+  await expect(givens.locator('text')).toHaveText(['1', '?']);
+  await expect(givens.locator('text').first()).toHaveAttribute('fill', 'white');
+  await verify('possible');
+  await verify('incorrect');
+  await button('White').click();
+  await cell(0, 0);
+  await cell(0, 2);
+  await verify('possible');
+  await button('Black').click();
+  await cell(1, 1);
+  await cell(1, 2);
+  await verify('correct');
+  await button('Undo').click();
+  await verify('incorrect');
+  await expect(givens).toHaveCount(2);
+  await button('Redo').click();
+  await verify('correct');
+  await mode('Editor');
+  await expect(page.locator('.rule-board-tools').getByRole('button', { name: 'Number on black' })).toBeVisible();
+  await expect(givens).toHaveCount(2);
 });
 
 test('an unnumbered circle is distinct from zero and survives a change of layer and undo', async ({ page }, info) => {

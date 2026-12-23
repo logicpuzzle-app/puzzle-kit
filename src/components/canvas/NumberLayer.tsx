@@ -214,14 +214,19 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const fontSize = getFontSize(num.size, cellSize);
 
-      if (layer === 'problem' && currentSchemaId === null && num.position === 'center' &&
-          workspaceNumbers?.problem?.clueFrame === 'circle') {
+      const frame = layer === 'problem' && currentSchemaId === null && num.position === 'center' &&
+        workspaceNumbers?.problem?.clueFrame;
+      if (frame) {
         const { x, y } = center;
-        // An empty circle and a circled zero have different meanings.
-        elements.push(<g key={num.id} data-clue-circle={num.value} aria-label={num.value === '?' ? '○' : num.value}>
-          <circle cx={x} cy={y} r={cellSize * 0.39} stroke="#171717" strokeWidth={cellSize * 0.038} fill="white" />
-          {num.value !== '?' && <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#171717"
-            fontWeight="bold" fontSize={cellSize * Math.min(0.55, 0.95 / num.value.length)}>{num.value}</text>}
+        const circle = frame === 'circle';
+        const empty = circle && num.value === '?';
+        elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
+          data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>
+          {circle ?
+            <circle cx={x} cy={y} r={cellSize * 0.39} stroke="#171717" strokeWidth={cellSize * 0.038} fill="white" /> :
+            <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}
+          {!empty && <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={circle ? '#171717' : 'white'}
+            fontWeight="bold" fontSize={cellSize * Math.min(circle ? 0.55 : 0.64, (circle ? 0.95 : 1.3) / num.value.length)}>{num.value}</text>}
         </g>);
         return;
       }

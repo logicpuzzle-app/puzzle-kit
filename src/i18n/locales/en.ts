@@ -491,6 +491,7 @@ export const en = {
   'ruleDb.pickNumber': 'Select a cell to enter a number.',
   'ruleDb.tool.number-zero': 'Number (0 and up)',
   'ruleDb.circledNumber': 'Circled number (0 and up)',
+  'ruleDb.blackCellNumber': 'Number on black',
   'ruleDb.unnumberedCircle': 'Empty circle',
   'ruleDb.tool.neighbor-count': 'Neighbor count (0–8)',
   'ruleDb.grayInk': 'Gray',
