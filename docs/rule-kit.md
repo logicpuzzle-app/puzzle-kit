@@ -219,3 +219,19 @@ A name is a label. The index compares the entire set of constraints, ignoring me
 ## Verification
 
 Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts e2e/rule-shading-rooms.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.
+
+### Checking an installed Tapa collection
+
+Use Node 24 and a trusted local export. The check executes the pack's JavaScript and Wasm. An optional native `tapagen` executable must come from a trusted build of the same provider. No browser, hosted catalog or database connection is needed.
+
+```sh
+npm run check:tapa
+RULE_KIT_TAPA_DIR=/path/to/rule-tapa RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa -- -t '^tapa-fractional$'
+RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
+```
+
+The default directory is `public/rule-tapa`. The first and last example of each installed program run by default. Use `RULE_KIT_TAPA_CASES=all` to check every base example. A missing board, unknown example format or unrecognized selection fails the command. The regular unit suite remains independent of these optional files.
+
+The check opens each selected example through Kit, solves it, checks the empty board, removes and undoes a number clue when present, and saves and reopens the answer. It verifies the restored submission and an incorrect answer. For shaded answers it also checks that a contradictory dot fails partial checking. The optional CLI receives the same description and solver queries as Wasm, grouped by program.
+
+The log includes SHA-256 hashes for the manifest, Wasm, optional CLI, each example file and each group of responses. Set `RULE_KIT_TAPA_SHA256` to the expected manifest digest to reject a different catalog before loading its modules. The final count covers the selected programs and includes one description per program. This check exercises Kit's request conversion in process. Browser tests cover the actual worker transport and controls.

@@ -52,6 +52,7 @@
     "build:hosting": "npm run typecheck && npm run build:lib && node scripts/build-hosting.mjs",
     "build:lib": "tsc -p tsconfig.lib.json",
     "check:package": "node scripts/check-package.mjs",
+    "check:tapa": "tsc --noEmit --skipLibCheck --strict --types node,vite/client --target es2023 --jsx react-jsx --moduleResolution bundler --module esnext scripts/verify-tapa.ts scripts/vitest.tapa.ts && vitest run --config scripts/vitest.tapa.ts",
     "check:rule-kit": "node scripts/check-rule-library.mjs && tsc --noEmit --strict --allowJs --checkJs --types node --target ES2023 --module NodeNext scripts/check-rule-library.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
