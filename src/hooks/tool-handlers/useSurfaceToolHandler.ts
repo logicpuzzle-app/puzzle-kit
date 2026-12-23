@@ -1,3 +1,5 @@
+import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { lattice } from '../../constraints/helpers/lattice';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { resolveLinePoints } from '../../utils/lineReferences';
@@ -101,15 +103,16 @@ export function useSurfaceToolHandler() {
     }
   }), [store, resetSurfaceFillModes]);
 
-  const handleSurfaceTool = useCallback(
-    (point: Point, isRightClick: boolean, isShiftKey: boolean = false) => {
+  const applySurface = useCallback(
+    (target: { point: Point } | { cellId: string }, isRightClick: boolean, isShiftKey: boolean = false) => {
       if (!editableLayer) return;
       const vertexMode = usesVertexSurface(toolSettings);
       const vertexTopology = topology;
       if (vertexMode && !vertexTopology) return;
-      const cellId = vertexMode
-        ? resolveVertex(point, { grid, useTopology: true, topology: vertexTopology }, { maxDistance: grid.cellSize * 0.75 })?.id
-        : findCellId(point);
+      if ('cellId' in target && vertexMode) return;
+      const cellId = 'cellId' in target ? target.cellId : vertexMode
+        ? resolveVertex(target.point, { grid, useTopology: true, topology: vertexTopology }, { maxDistance: grid.cellSize * 0.75 })?.id
+        : findCellId(target.point);
       if (!cellId) return;
       if (vertexMode && !getVertexSurfaceRegion(vertexTopology!, cellId)) return;
       const removeCurrentSurface = vertexMode ? removeVertexSurface : removeSurface;
@@ -160,6 +163,21 @@ export function useSurfaceToolHandler() {
       addSurface, removeSurface, findCellId, canShade, topology,
     ]
   );
+
+  const handleSurfaceTool = useCallback((point: Point, right: boolean, shift = false) => {
+    applySurface({ point }, right, shift);
+  }, [applySurface]);
+
+  // Polygon views resolve hits in their own geometry. Recheck the live
+  // board, kind and target before using the shared drag/erase behavior.
+  const handleFaceSurface = useCallback((cellId: string, right: boolean, shift = false) => {
+    const state = store.getState(), format = state.workspaceRing;
+    if (state.currentSchemaId !== null || state.activeLayer !== 'answer' || state.isSolverMode ||
+        state.topology !== topology || state.grid !== grid || state.useTopology !== useTopology ||
+        !isFaceFormat(format)) return;
+    const board = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
+    if (hasFace(format, board, cellId)) applySurface({ cellId }, right, shift);
+  }, [applySurface, grid, topology, store, useTopology]);
 
   /**
    * Topology that still contains the excluded cells.
@@ -332,7 +350,7 @@ export function useSurfaceToolHandler() {
   );
 
   return {
-    handleSurfaceTool,
+    handleSurfaceTool, handleFaceSurface,
     handleGridTool,
     finishGridTool,
     handleMulticolorSurfaceTool,

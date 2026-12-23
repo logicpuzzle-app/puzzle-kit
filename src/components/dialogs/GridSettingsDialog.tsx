@@ -1,3 +1,4 @@
+import { faceMesh, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
 import { resizedSheets, sheetModes } from '../../constraints/helpers/clueSheets';
 import { listIssue } from '../../constraints/helpers/boardLists';
 import { stepsFit } from '../../constraints/helpers/resizeSteps';
@@ -34,6 +35,12 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
   if (draft && draft.source !== grid) setDraft(null);
   const localGrid = draft?.source === grid ? draft.value : grid;
 
+  const mesh = bounds && isFaceFormat(state.workspaceRing) ? state.workspaceRing : undefined;
+  const meshSize = ({ rows, cols }: BoardSize) => {
+    if (!mesh) return;
+    const { size, faces } = faceMesh(mesh, rows, cols);
+    return t('ruleDb.hexSize', { side: size, cells: faces.length });
+  };
   const sizes = bounds && boardSizes(bounds);
   const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
   const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
@@ -112,7 +119,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
             }}>
             {issue && <option disabled value="">—</option>}
             {sizes.map(size => <option value={sizeValue(size)} key={sizeValue(size)}>{
-              bands?.across === 2 && bands.down === 1
+              mesh ? meshSize(size) : bands?.across === 2 && bands.down === 1
                 ? t('grid.twoBoards', { side: size.rows })
                 : bands?.across === 2 && bands.down === 2
                   ? t('grid.fourBoards', { side: size.rows / 2 }) : `${size.rows} × ${size.cols}`
@@ -176,6 +183,7 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
           {t('grid.removedClues', { count: removed })}
         </p>}
 
+        {!mesh && <>
         {/* Cell Size */}
         <div className="mb-4">
           <label className="block text-xs text-office-text-secondary mb-1">
@@ -376,6 +384,8 @@ const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ 
             <span className="text-sm">{t('view.showGrid')}</span>
           </label>
         </div>
+
+        </>}
 
         {/* Action buttons */}
         <div className="flex gap-2 justify-end border-t border-office-border pt-3">

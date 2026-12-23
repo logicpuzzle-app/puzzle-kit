@@ -478,3 +478,32 @@
 @media (max-height: 540px) {
   .rule-canvas-workspace[data-program] .rule-board-tools:has([data-segment-editor]) { max-height: 18dvh; }
 }
+
+.rule-faces { container-type: size; min-width: 0; min-height: 0; background: #f3f2f1; }
+.rule-face-scroll { position: absolute; inset: 6px 6px 36px; overflow: auto; }
+.rule-face-scroll svg { display: block; margin-inline: auto; max-width: none; max-height: none; user-select: none; }
+.rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
+.rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
+.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
+.rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
+.rule-face-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  display: flex;
+  color: #424752;
+  background: #fff;
+  border: 1px solid #d0d2d7;
+  border-radius: 3px;
+}
+.rule-face-zoom button { padding-inline: 6px; min-height: 26px; min-width: 28px; font-size: 12px; }
+.rule-face-zoom button:disabled { opacity: .48; }
+.rule-face-zoom button:hover:not(:disabled) { background: #e4f0ff; }
+
+@container (max-height: 188px) and (min-width: 216px) {
+  .rule-face-scroll { inset: 3px 112px 3px 3px; }
+  .rule-face-zoom { right: 4px; }
+}
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has(.rule-faces) > .manual-review[open] { max-height: 3.5rem; }
+}
