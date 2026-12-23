@@ -129,7 +129,7 @@ test('fractional clues are edited as areas and their letter key follows undo and
   await expect(lines).toHaveText(original);
 });
 
-test('stacked cubes retain row and column on level changes, including changes across a page break', async ({ page, isMobile }) => {
+test('stacked cubes retain row and column when the next level is drawn below the first two', async ({ page, isMobile }) => {
   const { key } = await playCellBoard(page, '3dtapa', 3, isMobile);
   await expect(faces(page)).toHaveCount(27);
   const cube = (level: number) => page.getByRole('button', { name: new RegExp('^Level ' + level + ', row 1, column 2 ') });
@@ -152,5 +152,15 @@ test('stacked cubes retain row and column on level changes, including changes ac
   await key('Editor');
   await key('Solve');
   await expect(ink(page)).toHaveCount(14);
-  await expect(board(page).locator('text')).toHaveCount(7);
+  const labels = await board(page).locator('[data-face]:has(text)').evaluateAll(groups =>
+    groups.map(group => [group.querySelector('polygon')?.getAttribute('aria-label'),
+      [...group.querySelectorAll('text')].map(text => text.textContent).join('·')]));
+  expect(labels).toEqual([
+    ['Level 1, row 3, column 2 Clue 1,2', '1·2'],
+    ['Level 2, row 1, column 1 Clue 7', '7'],
+    ['Level 2, row 1, column 3 Clue 8', '8'],
+    ['Level 2, row 3, column 1 Clue 1,3', '1·3'],
+    ['Level 2, row 3, column 3 Clue 1,1,1,2', '1·1·1·2'],
+    ['Level 3, row 3, column 3 Clue 1,1,1', '1·1·1'],
+  ]);
 });
