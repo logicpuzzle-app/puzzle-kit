@@ -20,7 +20,7 @@ const DOT_SIZE_RATIO = 0.06;
 
 export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology,
-    currentSchemaId, workspacePointCells, workspaceRing, workspaceFixedClues, workspaceSymbolReading } = useCanvasRenderState();
+    currentSchemaId, workspacePointCells, workspaceRing, workspaceFixedClues, workspaceSymbolReading, workspaceNumbers } = useCanvasRenderState();
 
   const pointsOnly = currentSchemaId === null && workspacePointCells;
   const surfacesData = puzzle[layer].surfaces;
@@ -39,7 +39,10 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
         for (const symbol of Object.values(puzzle.problem.symbols))
           if (symbol.pointType === 'cell') result.set(symbol.cellId, hintDotOffset(1));
       }
-      if (workspaceRing && workspaceFixedClues !== 'all') {
+      if (workspaceNumbers?.problem?.shadeable) {
+        for (const clue of Object.values(puzzle.problem.numbers))
+          if (clue.position === 'center') result.set(clue.cellId, [0, 0.36]);
+      } else if (workspaceRing && workspaceFixedClues !== 'all') {
         for (const clue of Object.values(puzzle.problem.numbers)) {
           if (clue.position !== 'center') continue;
           const count = readRingInput(clue.value, workspaceRing)?.length ?? 1;
@@ -48,7 +51,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
       }
     }
     return result;
-  }, [layer, currentSchemaId, workspaceRing, workspaceFixedClues, workspaceSymbolReading,
+  }, [layer, currentSchemaId, workspaceRing, workspaceFixedClues, workspaceSymbolReading, workspaceNumbers,
     showProblemLayer, puzzle.problem.symbols, puzzle.problem.numbers]);
 
   const surfaces = useMemo(() => {
