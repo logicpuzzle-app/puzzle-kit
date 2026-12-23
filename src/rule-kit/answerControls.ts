@@ -1,3 +1,4 @@
+import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide } from './valueReadings.js';
 import { boardLists } from '../constraints/helpers/boardLists.js';
@@ -138,7 +139,7 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
   if (tool === 'ring-runs' && plan?.ring === 'hex-runs')
     return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
-  if (tool === 'ring-runs' && plan?.ring === 'outlined-cells')
+  if (tool === 'ring-runs' && isPolygon(plan?.ring))
     return { label: 'ruleDb.polygonRuns', type: 'ringRuns', operator: undefined };
   if (plan?.ring === 'inner-board-runs') {
     if (tool === backgroundTool) return { label: 'ruleDb.overlayGray', type: 'placement', operator: 'embed-boards' };

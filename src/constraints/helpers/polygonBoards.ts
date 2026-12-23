@@ -1,4 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
+import { cubeFaces } from './projectedFaces.js';
 
 export type Vertex = readonly [x: number, y: number];
 export interface Polygon {
@@ -16,6 +17,7 @@ interface Diagram {
 
 const layouts = {
   'outlined-cells': { sizes: [6, 8, 10], build: outlinedCells, maxRuns: 13 },
+  'cube-faces': { sizes: [3, 4], build: cubeFaces, maxRuns: 8 },
 };
 export type PolygonFormat = keyof typeof layouts;
 export const isPolygon = (value: unknown): value is PolygonFormat =>
