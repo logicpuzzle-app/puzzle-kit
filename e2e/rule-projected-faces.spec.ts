@@ -60,3 +60,20 @@ test('a two-digit clue remains a single run when clicked on either side of a mer
   await expect(ink(page)).toHaveCount(12);
   await expect(board(page).locator('text').filter({ hasText: /^10$/ })).toHaveCount(1);
 });
+
+test('the near and far parts of a perspective board stay independently reachable', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, 'perspective', 15, isMobile);
+  await expect(faces(page)).toHaveCount(45);
+  await key('Black');
+  await point(page, isMobile, 15, 5.5, 5.5);
+  await point(page, isMobile, 15, 3, 1);
+  await expect(ink(page)).toHaveCount(2);
+  await key('Zoom In');
+  await expect(page.locator('[data-canvas-zoom]')).toContainText('125%');
+  await key('Actual Size (100%)');
+  await reopen(page, key);
+  await expect(ink(page)).toHaveCount(2);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(19);
+});

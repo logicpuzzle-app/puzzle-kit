@@ -52,6 +52,7 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['irregular', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
   ['cubic', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
   ['quad', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['perspective', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],
