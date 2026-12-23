@@ -1,3 +1,4 @@
+import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
 import { boundarySlots } from './boundarySlots';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -297,7 +298,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
         throw Error('Invalid sample perimeter clue');
     });
     sample.cells.forEach((clue, slot) => {
-      if (clue === null || (plan.ring === 'inner-board-runs' && clue === 'unused')) return;
+      if (clue === null || ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && clue === 'unused')) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
       const symbol = readCellHint(clue, plan.symbolReading);

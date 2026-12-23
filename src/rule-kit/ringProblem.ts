@@ -1,3 +1,5 @@
+import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { faceLayout, faceSample } from './faceMesh.js';
 import { embeddedLayout, embeddedSample } from './embeddedPair.js';
 import { shapeLayout, shapeSample } from './cellLayout.js';
 import { readQuadrantSample, writeQuadrantSample } from './quadrantHints.js';
@@ -53,6 +55,7 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   // The worker flag concerns the numeric clue array, which is empty for
   // written clues and circle diagrams. Their rules keep marked cells white.
   if (paint !== (!!board.fold || isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
+  if (board.ring === 'hex-runs') return empty(shapes);
   const grids = board.grids;
   if (grids) return Array.isArray(shapes) && shapes.length === grids.sides.length &&
     grids.sides.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
@@ -105,6 +108,7 @@ function lineItems(field: BoardCount, [count, weight]: number[]) {
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
+  if (isFaceFormat(board.ring)) return faceSample(board.ring, input);
   if (board.ring === 'inner-board-runs') return embeddedSample(input);
   if (board.ring === 'one-more-hint') return shapeSample(input);
   if (board.grids && input && typeof input === 'object') {
@@ -384,7 +388,8 @@ export function collectionExchange(request: {
   const plan = boardPlan(request.constraints, request.puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
   const grids = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
-  const shape = plan.ring === 'inner-board-runs' ? embeddedLayout(plan.sample) :
+  const shape = isFaceFormat(plan.ring) ? faceLayout(plan.ring, plan.sample) :
+    plan.ring === 'inner-board-runs' ? embeddedLayout(plan.sample) :
     plan.ring === 'one-more-hint' && shapeLayout(plan.sample);
   const order = shape || grids;
   const puzzle = shape ? shape.puzzle : writePuzzle(plan, grids);

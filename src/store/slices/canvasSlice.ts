@@ -1,3 +1,4 @@
+import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
 import { onPanel } from '../../constraints/helpers/gridWindows.js';
 import { lattice } from '../../constraints/helpers/lattice';
 import { resolveCellSelection } from '../../utils/cellSelection';
@@ -82,9 +83,11 @@ export const createCanvasSlice: SliceCreator<CanvasSlice> = (set, get) => ({
   numberSelection: null,
   setNumberSelection: (cell) => set(state => {
     const numberSelection = resolveCellSelection(state, cell);
-    if (numberSelection && state.currentSchemaId === null && state.workspaceRing === 'inner-board-runs') {
+    const format = state.workspaceRing;
+    if (numberSelection && state.currentSchemaId === null && (format === 'inner-board-runs' || isFaceFormat(format))) {
       const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-      if (!onPanel(board, numberSelection.cellId)) return { numberSelection: null };
+      const visible = isFaceFormat(format) ? hasFace(format, board, numberSelection.cellId) : onPanel(board, numberSelection.cellId);
+      if (!visible) return { numberSelection: null };
     }
     return { numberSelection };
   }),

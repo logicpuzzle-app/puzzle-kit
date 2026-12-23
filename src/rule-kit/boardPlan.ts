@@ -1,3 +1,4 @@
+import { faceMesh, hexSides, isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { shapeSides } from './cellLayout.js';
 import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
@@ -140,6 +141,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.ring === 'hex-runs' ? hexSides :
       ring.ring === 'one-more-hint' ? shapeSides :
       ring.ring === 'quadrant-hints' ? Object.freeze([6]) :
       ring.sheets ? sheetModes[ring.sheets].sizes :
@@ -199,7 +201,7 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
-  if ((plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
+  if ((isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
@@ -207,7 +209,7 @@ export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cel
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   if (plan.ring === 'one-more-hint') return value === 'unused';
-  if (plan.ring === 'inner-board-runs' && value === 'unused') return true;
+  if ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
@@ -235,6 +237,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     !Array.isArray(cells) || cells.length !== h*w ||
     (plan.ring === 'one-more-hint' && !cells.includes(null)) ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
+  if (isFaceFormat(plan.ring)) {
+    const mesh = faceMesh(plan.ring, h, w);
+    if (cells.some((cell, slot) => mesh.active.has(slot) === (cell === 'unused'))) return;
+  }
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;

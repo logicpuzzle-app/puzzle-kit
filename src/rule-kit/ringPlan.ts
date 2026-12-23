@@ -164,6 +164,16 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(rule => rule.grid === 'hex')) {
+    const required = [
+      { type: 'tapaBoard', grid: 'hex' }, { type: 'whiteClues' }, { type: 'ringRuns' },
+      { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
+    ];
+    if (tools.length !== 1 || tools[0] !== 'ring-runs' || rules.length !== required.length ||
+        !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
+          Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
+    return { ring: 'hex-runs', region: false };
+  }
   if (rules.some(r => r.operator === 'inner-board-runs' || r.operator === 'embed-boards' || r.geometry === 'scaled-pair')) {
     const required = [
       { type: 'tapaBoard', geometry: 'scaled-pair', grid: 'cells' }, { type: 'whiteClues' },

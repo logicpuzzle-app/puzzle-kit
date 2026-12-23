@@ -1,3 +1,4 @@
+import { faceMesh, isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
@@ -226,6 +227,14 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
     throw Error('Missing reserved clue cell');
+  if (isFaceFormat(plan?.ring)) {
+    const mesh = faceMesh(plan.ring, h, w);
+    for (const [i, value] of puzzle.cells.entries()) {
+      if (mesh.active.has(i)) continue;
+      if (value !== null) throw Error('Clue outside mesh');
+      puzzle.cells[i] = 'unused';
+    }
+  }
   if (plan?.ring === 'inner-board-runs') {
     const windows = pairWindows(h, w);
     for (let i = 0; i < keys.length; i++) {

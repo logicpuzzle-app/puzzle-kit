@@ -1,3 +1,4 @@
+import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { cellAlphabet } from './valueReadings.js';
 import { lineMarker, wallDigitMax } from '../constraints/helpers/wallColors';
 import { withTargets } from '../constraints/helpers/gridTransfer.js';
@@ -40,7 +41,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const markedSites = withTargets(plan.background, b.h, b.w, request.puzzle.background);
   const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));
   const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
-    excludeUnused: plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
+    excludeUnused: isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
     whiteSites, alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
     maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),

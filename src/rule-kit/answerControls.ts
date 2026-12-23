@@ -136,6 +136,8 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.stackOrder', type: 'placement', operator: plan.grids.sheets };
   if (plan?.grids?.sheets === 'distribute-hints' && tool === backgroundTool)
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
+  if (tool === 'ring-runs' && plan?.ring === 'hex-runs')
+    return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
   if (plan?.ring === 'inner-board-runs') {
     if (tool === backgroundTool) return { label: 'ruleDb.overlayGray', type: 'placement', operator: 'embed-boards' };
     if (tool === 'ring-runs') return { label: 'ruleDb.overlayDigits', type: 'readClue', operator: plan.ring };
