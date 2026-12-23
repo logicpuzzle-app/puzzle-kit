@@ -46,6 +46,8 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['combined', 'tapa:ctext', 'Arithmetic and letters', 'quadrant-hints', [2, 5, 6, 9, 10], [5, 6, 7, 8, 9, 10]],
   ['combined', 'ring-runs', 'Upper-right and lower-left digits', 'quadrant-hints', [2, 5, 7, 8, 10], [5, 6, 7, 8, 9, 10]],
   ['combined', 'tapa:region', 'Four quadrants (automatic)', 'quadrant-regions', [5, 6, 7, 8, 9, 10], [5, 6, 7, 8, 9, 10]],
+  ['telescopic', 'tapa:grey', 'Gray cells to overlay', 'embed-boards', [7, 8, 9, 10], [1, 2, 7, 8, 9, 10]],
+  ['telescopic', 'ring-runs', 'Digits to overlay', 'inner-board-runs', [3, 4, 5, 8, 9, 10], [3, 4, 7, 8, 9, 10]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],

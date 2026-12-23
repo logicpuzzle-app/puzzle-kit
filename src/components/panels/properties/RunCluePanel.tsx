@@ -1,3 +1,4 @@
+import { onPanel } from '../../../constraints/helpers/gridWindows.js';
 import { cellQuadrant } from '../../../constraints/helpers/quadrantHints';
 import { SegmentEntry } from './SegmentEntry';
 import { ConcentricEntry } from './ConcentricEntry';
@@ -77,7 +78,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
   if (format === 'printed-runs' && (!cell ||
       Object.values(s.puzzle.problem.cages).some(pair => pair.cells.includes(cell.id))))
     return <div ref={ref}>{t('ruleDb.plateSingle')}</div>;
-  if (!cell || !board) return <div ref={ref}>{kind === 'outside-sum' ? null :
+  if (!cell || !board || (format === 'inner-board-runs' && !onPanel(board, cell.id))) return <div ref={ref}>{kind === 'outside-sum' ? null :
     t(format && s.workspaceOutside ? 'ruleDb.pickClue' : 'ruleDb.selectHintCell')}</div>;
   const problem = s.puzzle.problem;
   const letters = format === 'latin-letters' && letterSet(problem.ruleParameters?.lineLetters ?? 0);
@@ -107,6 +108,7 @@ export function RunCluePanel({ onLayoutChange }: { onLayoutChange?: (height: num
           format === 'circle-counts' ? t('ruleDb.reading.circle-counts') :
           written ? t('ruleDb.written.' + written) : format === 'candidates' ? t('ruleDb.candidateInput') :
           s.workspaceCluePair === 'adjacent-grids' ? t('ruleDb.sharedRuns') :
+          format === 'inner-board-runs' ? t('ruleDb.overlayDigits') :
           format === 'optional-runs' ? t('ruleDb.coveredRuns') : format === 'digits' ? t('ruleDb.clueEntries') : t('ruleDb.ringClue')}
         value={text} invalid={stored?.values === null} submit={value => s.setRingClue(cell.id, value)} />)}
     {kind && (['row', 'col'] as const).map(axis => {

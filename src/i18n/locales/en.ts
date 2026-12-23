@@ -274,6 +274,8 @@ export const en = {
   'ruleDb.lowerCode': 'Lower right · letters',
   'ruleDb.chooseShape': 'Mark the cells outside the board with a slash.',
   'ruleDb.inferHint': 'Find the missing clue. Submit just the shading.',
+  'ruleDb.overlayGray': 'Gray cells to overlay',
+  'ruleDb.overlayDigits': 'Digits to overlay',
   'ruleDb.overlays': 'Overlapping diagrams',
   'ruleDb.rotatingPieces': 'Rotating pieces',
   'ruleDb.overlayHint': 'Leave out one diagram. Overlay the other three without rotating them. Keep repeated digits in the same cell.',
