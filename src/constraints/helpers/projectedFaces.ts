@@ -47,3 +47,27 @@ export function mergedSquares(size: number) {
   }
   return { size, h: size, w: size, faces };
 }
+
+// A square at the back and four strips of trapezoids per depth.
+// Work in sixths until projection, then match the collection's precision.
+export function perspective(size: number) {
+  const faces: Polygon[] = [];
+  const levels = [6];
+  for (let i = 0; i < size; i++) levels.push(levels[i] + i + 2);
+  const offset = levels[size] * size;
+  const round = (n: number) => Math.round((n + offset) * 1000 / 6) / 1000;
+  const point = (x: number, y: number): Vertex => [round(x), round(y)];
+  const back = (x: number, y: number) => point((2 * x - size) * 6, (2 * y - size) * 6);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++)
+    faces.push(convexFace([back(x, y), back(x + 1, y), back(x + 1, y + 1), back(x, y + 1)]));
+  for (let depth = 0; depth < size; depth++) for (let side = 0; side < 4; side++) {
+    const rim = (k: number, level: number) => {
+      const scale = levels[level], a = (2 * k - size) * scale, b = size * scale;
+      return side === 0 ? point(a, -b) : side === 1 ? point(b, a) : side === 2 ? point(-a, b) : point(-b, -a);
+    };
+    for (let k = 0; k < size; k++) faces.push(convexFace([rim(k, depth + 1), rim(k + 1, depth + 1),
+      rim(k + 1, depth), rim(k, depth)]));
+  }
+  const extent = Math.ceil(offset / 3);
+  return { size, h: extent, w: extent, faces };
+}

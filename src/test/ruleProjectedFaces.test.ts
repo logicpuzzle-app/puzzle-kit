@@ -83,3 +83,20 @@ it('distinguishes eleven consecutive cells from two isolated ones in a twelve-si
   for (const digits of [[13], [10, 1], [1, 0]])
     expect(() => faceSample(format, { ...puzzle, clues: [[0, digits]] })).toThrow();
 });
+
+it('reconstructs each perspective strip in the collection precision with no open inside edge', () => {
+  for (const size of [3, 4]) {
+    const { puzzle } = blank('perspective-projection', size);
+    const back = size * size;
+    const span = size === 3 ? 15 : 27;
+    expect(puzzle).toMatchObject({ w: span, h: span });
+    expect(puzzle.poly).toHaveLength(5 * back);
+    expect(puzzle.adj![0]).toEqual([1, size, back, back + 4 * size - 1]);
+    expect(puzzle.poly!.at(-1)).toEqual(size === 3 ?
+      [[0, 5], [0, 0], [2, 2], [2, 5.667]] : [[0, 6.667], [0, 0], [3.333, 3.333], [3.333, 8.333]]);
+    for (const [slot, edges] of puzzle.adj!.entries()) {
+      expect(edges).toHaveLength(slot < 5 * back - 4 * size ? 4 : 3);
+      for (const other of edges) expect(puzzle.adj![other]).toContain(slot);
+    }
+  }
+});

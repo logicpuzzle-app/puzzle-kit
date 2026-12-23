@@ -1,5 +1,5 @@
 import { outlinedCells } from './outlinedCells.js';
-import { cubeFaces, mergedSquares } from './projectedFaces.js';
+import { cubeFaces, mergedSquares, perspective } from './projectedFaces.js';
 
 export type Vertex = readonly [x: number, y: number];
 export interface Polygon {
@@ -18,6 +18,7 @@ interface Diagram {
 const layouts = {
   'outlined-cells': { sizes: [6, 8, 10], build: outlinedCells, maxRuns: 13 },
   'cube-faces': { sizes: [3, 4], build: cubeFaces, maxRuns: 8 },
+  'perspective-projection': { sizes: [3, 4], build: perspective, maxRuns: 8 },
   'merged-squares': { sizes: [5, 7], build: mergedSquares, maxRuns: 12 },
 };
 export type PolygonFormat = keyof typeof layouts;
