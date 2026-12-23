@@ -154,3 +154,25 @@ test('stacked cubes retain row and column on level changes, including changes ac
   await expect(ink(page)).toHaveCount(14);
   await expect(board(page).locator('text')).toHaveCount(7);
 });
+
+test('the tabs of irregular cells are clickable on their own side of the drawn border', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, 'ugly', 10, isMobile);
+  await expect(faces(page)).toHaveCount(18);
+  const dots = board(page).locator('[data-face-grid] circle');
+  await expect(dots).toHaveCount(16);
+  await key('Black');
+  // Just inside the leftward tab of the second cell, still inside the
+  // bounding rectangle of the first (unpaintable) clue.
+  await point(page, isMobile, 10, 3.8, 1.05);
+  await expect(ink(page)).toHaveCount(1);
+  await expect(board(page).locator('[data-face]').nth(1)).toHaveAttribute('data-mark', 'ink');
+  await point(page, isMobile, 10, 3.25, 1);
+  await expect(ink(page)).toHaveCount(1);
+  await reopen(page, key);
+  await expect(dots).toHaveCount(16);
+  await expect(ink(page)).toHaveCount(1);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(6);
+  await expect(dots).toHaveCount(16);
+});

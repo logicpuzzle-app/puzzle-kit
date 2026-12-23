@@ -175,6 +175,10 @@ export function FaceCanvas({ format, svgRef }: Props) {
                 fill="#141820">{label}</text>)}
             </g>;
           })}
+          {!!diagram?.markers.length && <g data-face-grid="" role="img" aria-label={t('ruleDb.gridDots')}
+            stroke="#fff" strokeWidth={.04} fill="#27303d" pointerEvents="none">
+            {diagram.markers.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={.085} />)}
+          </g>}
           </g>
         </svg>
       </div>

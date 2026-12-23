@@ -280,6 +280,8 @@ export const ja = {
   'ruleDb.faceSite': '上から{{row}}段目、左から{{col}}番目',
   'ruleDb.cubeSite': '{{level}}層目、{{row}}行{{col}}列',
   'ruleDb.cubeGroups': '面でつながる黒い立方体の個数',
+  'ruleDb.gridDots': '元の格子の頂点',
+  'ruleDb.touchGroups': '接する黒マスのまとまりごとの個数',
   'ruleDb.faceInk': '黒マス',
   'ruleDb.faceDot': '白マスの印',
   'ruleDb.faceOpen': '空きマス',

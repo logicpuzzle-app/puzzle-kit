@@ -280,6 +280,8 @@ export const en = {
   'ruleDb.faceSite': 'Row {{row}}, cell {{col}} from the left',
   'ruleDb.cubeSite': 'Level {{level}}, row {{row}}, column {{col}}',
   'ruleDb.cubeGroups': 'Sizes of face-connected groups',
+  'ruleDb.gridDots': 'Vertices of the underlying grid',
+  'ruleDb.touchGroups': 'Group sizes among touching cells',
   'ruleDb.faceInk': 'Black cell',
   'ruleDb.faceDot': 'White dot',
   'ruleDb.faceOpen': 'Empty cell',
