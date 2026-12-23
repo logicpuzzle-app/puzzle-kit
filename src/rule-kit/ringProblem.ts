@@ -1,3 +1,4 @@
+import { embeddedLayout, embeddedSample } from './embeddedPair.js';
 import { shapeLayout, shapeSample } from './cellLayout.js';
 import { readQuadrantSample, writeQuadrantSample } from './quadrantHints.js';
 import { segmentKey, segmentProblem } from './segmentClues.js';
@@ -59,7 +60,7 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   const rectangles = board.bounds.sizes;
   if (rectangles) return Array.isArray(shapes) && shapes.length === rectangles.length &&
     rectangles.every(({ rows, cols }) => shapes.some(row => Array.isArray(row) && row.length === 3 &&
-      row[0] === cols && row[1] === rows && row[2] === cols));
+      row[0] === (board.ring === 'inner-board-runs' ? rows : cols) && row[1] === rows && row[2] === cols));
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -104,6 +105,7 @@ function lineItems(field: BoardCount, [count, weight]: number[]) {
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
+  if (board.ring === 'inner-board-runs') return embeddedSample(input);
   if (board.ring === 'one-more-hint') return shapeSample(input);
   if (board.grids && input && typeof input === 'object') {
     const source = input as Record<string, unknown>;
@@ -382,7 +384,8 @@ export function collectionExchange(request: {
   const plan = boardPlan(request.constraints, request.puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
   const grids = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
-  const shape = plan.ring === 'one-more-hint' && shapeLayout(plan.sample);
+  const shape = plan.ring === 'inner-board-runs' ? embeddedLayout(plan.sample) :
+    plan.ring === 'one-more-hint' && shapeLayout(plan.sample);
   const order = shape || grids;
   const puzzle = shape ? shape.puzzle : writePuzzle(plan, grids);
   const payload = order && 'state' in request

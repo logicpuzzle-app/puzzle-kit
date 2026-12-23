@@ -1,3 +1,5 @@
+import { onPanel } from '../../constraints/helpers/gridWindows.js';
+import { lattice } from '../../constraints/helpers/lattice';
 import { resolveCellSelection } from '../../utils/cellSelection';
 /**
  * Canvas Slice - Canvas viewport and interaction state
@@ -78,7 +80,14 @@ export const createCanvasSlice: SliceCreator<CanvasSlice> = (set, get) => ({
 
   // Number tool selection
   numberSelection: null,
-  setNumberSelection: (cell) => set(state => ({ numberSelection: resolveCellSelection(state, cell) })),
+  setNumberSelection: (cell) => set(state => {
+    const numberSelection = resolveCellSelection(state, cell);
+    if (numberSelection && state.currentSchemaId === null && state.workspaceRing === 'inner-board-runs') {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      if (!onPanel(board, numberSelection.cellId)) return { numberSelection: null };
+    }
+    return { numberSelection };
+  }),
 
   // Highlighted lines (for preview in line list)
   highlightedLineIds: [],

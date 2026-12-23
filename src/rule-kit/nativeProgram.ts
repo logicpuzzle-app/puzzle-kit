@@ -1,3 +1,4 @@
+import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
@@ -225,6 +226,14 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
     throw Error('Missing reserved clue cell');
+  if (plan?.ring === 'inner-board-runs') {
+    const windows = pairWindows(h, w);
+    for (let i = 0; i < keys.length; i++) {
+      if (panelAt(windows, Math.floor(i / w), i % w) >= 0) continue;
+      if (puzzle.cells[i] !== null || puzzle.background?.[i]) throw Error('Clue between panels');
+      puzzle.cells[i] = 'unused';
+    }
+  }
   if (plan?.ring === 'boundary-runs') puzzle.boundaryRuns = projectBoundaryRuns(grid, problem, rows, edges);
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');

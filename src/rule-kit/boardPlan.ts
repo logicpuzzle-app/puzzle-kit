@@ -1,3 +1,4 @@
+import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { shapeSides } from './cellLayout.js';
 import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
@@ -149,7 +150,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
-    const rectangles = ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
+    const rectangles = ring.ring === 'inner-board-runs' ? pairSizes : ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
       grids.sides.map(side => ({ rows: grids.partition.down * side, cols: grids.partition.across * side }));
     const bounds = rectangles ? { ...ringBounds, sizes: rectangles } :
       ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
@@ -198,7 +199,7 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
-  if (plan.ring === 'one-more-hint' && value === 'unused') return true;
+  if ((plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
@@ -206,6 +207,7 @@ export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cel
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   if (plan.ring === 'one-more-hint') return value === 'unused';
+  if (plan.ring === 'inner-board-runs' && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
@@ -263,7 +265,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (plan.grids?.transfer && !transferPairs(plan.grids.transfer, h, w, background)) return;
     if (plan.ring === 'assigned-runs' && sample.list && background.filter(Boolean).length !== sample.list.length) return;
     if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
-    if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
+    if (plan.ring === 'inner-board-runs') {
+      const windows = pairWindows(h, w);
+      if (cells.some((v, i) => panelAt(windows, Math.floor(i / w), i % w) < 0
+        ? v !== 'unused' || background[i] : v === 'unused' || (v !== null && !background[i]))) return;
+    } else if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
     sample.background = [...background];
   }

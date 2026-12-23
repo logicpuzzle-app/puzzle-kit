@@ -1,3 +1,4 @@
+import { onPanel } from '../../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
 import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
 import { getEdgeIndexById, getVertexIndexById } from '../../utils/gridUtils';
@@ -123,7 +124,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return Object.values(get().puzzle.answer.numbers)
       .filter(n => removed.has(n.cellId)).map(n => createRemoveNumberAction(n.id, n));
   };
+  const inGap = (id: string) => {
+    const state = get();
+    if (state.currentSchemaId !== null || state.workspaceRing !== 'inner-board-runs') return false;
+    return !onPanel(lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' }), id);
+  };
   const conflictingClue = (id: string, value: string) => {
+    if (inGap(id)) return true;
     if (editingPairs() && Object.values(get().puzzle.problem.cages).some(c => c.cells.includes(id))) return true;
     const state = get();
     if (state.currentSchemaId === null && state.workspaceRing === 'quadrant-hints') {
@@ -287,7 +294,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Surface operations
   addSurface: (element) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
-    if (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get())) return '';
+    if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
     if (element.layer === 'problem' && activeRing() === 'one-more-hint') return '';
     const id = generateSurfaceId();
@@ -563,7 +570,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((!activeRing() && !usesRingClues(state.currentSchemaId)) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    if (!board?.cells.has(cellId)) return false;
+    if (!board?.cells.has(cellId) || (activeRing() === 'inner-board-runs' && !onPanel(board, cellId))) return false;
     const { problem } = state.puzzle;
     const stored = storedRings(problem).get(cellId);
     if (stored === null) return false;

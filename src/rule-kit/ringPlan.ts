@@ -164,6 +164,18 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  if (rules.some(r => r.operator === 'inner-board-runs' || r.operator === 'embed-boards' || r.geometry === 'scaled-pair')) {
+    const required = [
+      { type: 'tapaBoard', geometry: 'scaled-pair', grid: 'cells' }, { type: 'whiteClues' },
+      { type: 'readClue', operator: 'inner-board-runs' }, { type: 'noSquare', color: 'black' },
+      { type: 'placement', operator: 'embed-boards' },
+    ];
+    if (tools.length !== 2 || !tools.includes('ring-runs') || !tools.includes(backgroundTool) ||
+        rules.length !== required.length || !required.every(want => rules.some(rule =>
+          Object.keys(want).length === Object.keys(rule).length &&
+          Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
+    return { ring: 'inner-board-runs', region: false, background: 'reserved' };
+  }
   if (rules.some(r => r.operator === 'one-more-hint' || r.geometry === 'grid-and-choices')) {
     const board = rules.filter(r => r.type === 'tapaBoard');
     const placement = rules.filter(r => r.type === 'placement');

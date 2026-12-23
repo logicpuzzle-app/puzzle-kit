@@ -5,7 +5,7 @@ import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'inner-board-runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
 export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs' && format !== 'one-more-hint';
@@ -125,7 +125,9 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
     const text = readWritten(raw, format);
     return text ? [text] : null;
   }
-  if (format === 'runs' || format === 'printed-runs' || format === 'optional-runs') {
+  if (format === 'runs' || format === 'inner-board-runs' || format === 'printed-runs' || format === 'optional-runs') {
+    // Compatibility normalization would split e.g. ⑫ into two printed groups.
+    if (format === 'inner-board-runs' && /[^0-9０-９,，、·\s]/u.test(raw)) return null;
     const runs = readRuns(format !== 'runs' ? raw.replaceAll('·', ',') : raw, 'ring-runs', 8);
     return format !== 'runs' && runs?.includes('?') ? null : runs;
   }

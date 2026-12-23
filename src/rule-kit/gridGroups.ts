@@ -1,3 +1,4 @@
+import { stripPositions } from '../constraints/helpers/gridWindows.js';
 import { shadeOrder } from './shadeOrder.js';
 import { transferPairs, type GridTransfer } from '../constraints/helpers/gridTransfer.js';
 import { boardLists } from '../constraints/helpers/boardLists.js';
@@ -69,16 +70,10 @@ export function gridOrder(group: GridGroup, side: number) {
   if (!group.sides.includes(side)) throw Error('Unsupported grid size');
   const { down, across } = group.partition;
   const h = down * side, w = across * side;
-  const pos: [number, number][] = [];
-  const local: number[] = [];
-  for (let panel = 0; panel < down * across; panel++) {
-    const top = Math.floor(panel / across) * side, left = (panel % across) * side;
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const slot = (top + y) * w + left + x;
-      local.push(slot);
-      pos.push([y, panel * (side + 1) + x]);
-    }
-  }
+  const windows = Array.from({ length: down * across }, (_, panel) => ({
+    top: Math.floor(panel / across) * side, left: (panel % across) * side, width: side, height: side,
+  }));
+  const { local, pos } = stripPositions(windows, w);
   const { provider, state, result } = shadeOrder(h * w, local);
   const frame = { topo: 'cells', size: side, h: side, w: stripSize(group, side), pos };
   function transferredItems(kind: GridTransfer, mask?: readonly boolean[]) {

@@ -136,6 +136,10 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.stackOrder', type: 'placement', operator: plan.grids.sheets };
   if (plan?.grids?.sheets === 'distribute-hints' && tool === backgroundTool)
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
+  if (plan?.ring === 'inner-board-runs') {
+    if (tool === backgroundTool) return { label: 'ruleDb.overlayGray', type: 'placement', operator: 'embed-boards' };
+    if (tool === 'ring-runs') return { label: 'ruleDb.overlayDigits', type: 'readClue', operator: plan.ring };
+  }
   if (plan?.ring === 'quadrant-hints') {
     if (tool === ringRoomTool) return { label: 'ruleDb.fourAreas', type: 'placement', operator: 'quadrant-regions' };
     if (tool === writtenTool || tool === 'ring-runs') return {
