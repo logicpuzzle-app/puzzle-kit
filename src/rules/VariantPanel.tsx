@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, FileDown, FileUp, Folder, GitBranch, Plus } 
 import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import {
-  branchProgram, putVariant, readVariantFile, removeVariant, runtimeFamily, structuralKey, variantBranches, variantFile,
+  putVariant, readVariantFile, removeVariant, runtimeFamily, structuralKey, variantBranches, variantFile,
   type InstalledProgram, type RuleVariant, type VariantTree,
 } from '../lib/rule-kit';
 import { searchable, type RuleRow } from './database';
@@ -12,7 +12,7 @@ import type { useVariantTrees } from './useVariantTrees';
 import { CollectionExample } from './CollectionExample';
 import { VariantForm } from './VariantForm';
 import { databaseUrl } from './useVariantPreview';
-import { variantParents } from './variantStore';
+import { variantBoard, variantParents } from './variantStore';
 
 interface Props {
   catalogVisible: boolean;
@@ -69,10 +69,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
   const installed = !readOnly && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
-  const direct = installed && program && selected && example && target?.board
-    ? branchProgram(program, selected, example) : undefined;
-  const collection = installed && selected?.target && !selected.constraints && !selected.examples &&
-    target?.board?.ring && program?.collection && program.examples.base > 0;
+  const direct = installed && selected && example ? variantBoard(target, selected, example) : undefined;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
@@ -240,9 +237,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
                   className="select-office" value={example} onChange={e => setNumber(Number(e.target.value))}>
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
-                {collection && program && example && <CollectionExample inTree key={selected.id}
-                  program={program} number={example} select={setNumber} open={startBoard} catalogVisible={catalogVisible} />}
-                {direct && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
+                {direct?.collection && example && <CollectionExample inTree key={selected.id}
+                  program={direct} number={example} select={setNumber} open={startBoard} catalogVisible={catalogVisible} />}
+                {direct?.branch && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>
                   {t(example ? 'ruleDb.example' : 'ruleDb.playSet')}

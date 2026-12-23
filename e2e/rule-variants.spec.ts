@@ -53,6 +53,17 @@ test('Tapa collection and its DB record share a tree without changing the origin
   const panel = page.locator('.rule-variants');
   await expect(panel.locator('.variant-preview h3')).toHaveText('Double Tapa');
   await expect(panel.locator('.variant-head')).toContainText('140');
+  const preview = panel.locator('.variant-preview');
+  const choices = preview.getByRole('combobox');
+  await expect(choices.locator('option')).toHaveCount(100);
+  await choices.selectOption('100');
+  await preview.getByRole('button', { name: 'Open in Kit', exact: true }).click();
+  await expect(page.locator('.rule-workspace-bar strong')).toHaveText('Double Tapa #100');
+  await expect(page.locator('#puzzle-canvas')).toBeVisible();
+  await expect(page.locator('iframe.program-board')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to rules', exact: true }).click();
+  await expect(choices).toHaveValue('100');
   await panel.locator('.variant-preview .btn-office-primary').click();
   await expect(page.frameLocator('iframe.program-board').locator('svg.board')).toBeVisible();
+  await expect(page.locator('.rule-workspace-bar input[type=number]')).toHaveValue('100');
 });
