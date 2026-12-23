@@ -286,6 +286,8 @@ export const ja = {
   'ruleDb.diagramSize': 'サイズ{{size}}（全{{cells}}マス）',
   'ruleDb.changedDiagram': '形と位置が同じマスだけにヒントと解答が残ります。変更は取り消せます。',
   'ruleDb.polygonRuns': '外周に沿った黒マスのかたまり',
+  'ruleDb.boardLinks': '盤面どうしをつなぐ線',
+  'ruleDb.boardLink': '{{from}} と {{to}} をつなぐ線',
   'ruleDb.overlays': '重ねる見本',
   'ruleDb.rotatingPieces': '回転して並べるピース',
   'ruleDb.overlayHint': '４枚から１枚を除き、残りの３枚を向きを変えずに重ねます。同じマスに同じ数字が重なったら、その個数分を使います。',

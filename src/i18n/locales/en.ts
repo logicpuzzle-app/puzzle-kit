@@ -286,6 +286,8 @@ export const en = {
   'ruleDb.diagramSize': 'Size {{size}} ({{cells}} cells)',
   'ruleDb.changedDiagram': 'Only cells with the same shape and position keep their clues and marks. You can undo this change.',
   'ruleDb.polygonRuns': 'Shaded runs around the outline',
+  'ruleDb.boardLinks': 'Connections between boards',
+  'ruleDb.boardLink': 'Connection from {{from}} to {{to}}',
   'ruleDb.overlays': 'Overlapping diagrams',
   'ruleDb.rotatingPieces': 'Rotating pieces',
   'ruleDb.overlayHint': 'Leave out one diagram. Overlay the other three without rotating them. Keep repeated digits in the same cell.',

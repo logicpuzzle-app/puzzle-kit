@@ -2,6 +2,7 @@ import { Minus, Plus } from 'lucide-react';
 import { useMemo, useRef, useState, type RefObject, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { faceTargets, type FaceFormat } from '../../constraints/helpers/faceMesh';
+import { isPolygon, polygonForGrid } from '../../constraints/helpers/polygonBoards';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { useSurfaceToolHandler } from '../../hooks/tool-handlers/useSurfaceToolHandler';
@@ -90,12 +91,22 @@ export function FaceCanvas({ format, svgRef }: Props) {
     if (id !== null && id !== undefined) press(id, !!(event.buttons & 2), event.shiftKey);
   };
   if (!board) return <div role="alert">{t('grid.cannotTransfer')}</div>;
+  const diagram = isPolygon(format) ? polygonForGrid(format, grid.rows, grid.cols) : undefined;
+  const cellLabel = (i: number) => {
+    const { line, position } = board.tiles[i];
+    return t('ruleDb.faceSite', { row: line, col: position });
+  };
   return <div className="rule-faces flex-1 relative">
     <div className="rule-face-scroll">
       <svg ref={svgRef} id="puzzle-canvas" data-face-mesh={format} viewBox={board.viewBox}
         width={scale + '%'} height={scale + '%'} onContextMenu={e => e.preventDefault()}
         onPointerMove={drag} onLostPointerCapture={() => { stroke.current = null; }}>
         <g data-face-board="">
+        {diagram?.bridges.map(({ ends: [from, to], path }) =>
+          <polyline key={board.tiles[from].cellId} data-face-link="" role="img"
+            aria-label={t('ruleDb.boardLink', { from: cellLabel(from), to: cellLabel(to) })}
+            points={path.map(p => p.join(',')).join(' ')} pointerEvents="none"
+            fill="none" stroke="#365b7e" strokeWidth={.13} strokeLinejoin="round" />)}
         {board.tiles.map(({ cellId, center: [x, y], points, span, line, position }) => {
           const hint = state.showProblemLayer ? clues.get(cellId) : undefined;
           const mark = shades.get(cellId);

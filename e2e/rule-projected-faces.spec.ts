@@ -77,3 +77,23 @@ test('the near and far parts of a perspective board stay independently reachable
   await key('Solve');
   await expect(ink(page)).toHaveCount(19);
 });
+
+test('connections between four boards do not intercept neighboring cells and survive a reload', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, 'taparch', 6, isMobile);
+  await expect(faces(page)).toHaveCount(36);
+  const links = board(page).locator('[data-face-link]');
+  await expect(links).toHaveCount(8);
+  await expect(links.first()).toHaveAccessibleName(/^Connection from Row/);
+  await key('Black');
+  await point(page, isMobile, 22, 13, 1);
+  await point(page, isMobile, 22, 21, 9);
+  await point(page, isMobile, 22, 21, 1);
+  await expect(ink(page)).toHaveCount(2);
+  await reopen(page, key);
+  await expect(links).toHaveCount(8);
+  await expect(ink(page)).toHaveCount(2);
+  await key('Editor');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(16);
+  await expect(links).toHaveCount(8);
+});

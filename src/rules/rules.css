@@ -486,11 +486,11 @@
 .rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
 .rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
 .rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
-.rule-face-scroll [data-face-mesh="perspective-projection"] polygon {
+.rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon {
   vector-effect: non-scaling-stroke;
   stroke-width: 1.15px;
 }
-.rule-face-scroll [data-face-mesh="perspective-projection"] polygon:is(:focus-visible, .rule-face-selection) {
+.rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon:is(:focus-visible, .rule-face-selection) {
   stroke-width: 3px;
 }
 .rule-face-zoom {
