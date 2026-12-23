@@ -112,7 +112,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
     return t('ruleDb.faceSite', { row: line, col: position });
   };
   return <div className="rule-faces flex-1 flex flex-col">
-    <div className="relative flex-1 min-h-0">
+    <div className="rule-face-viewport relative flex-1 min-h-0">
       <div className="rule-face-scroll">
         <svg ref={svgRef} id="puzzle-canvas" data-face-mesh={format} viewBox={board.viewBox}
           width={scale + '%'} height={scale + '%'} onContextMenu={e => e.preventDefault()}

@@ -428,13 +428,13 @@
   .rule-canvas-workspace[data-program]:has([data-pair-grid]) .rule-board-tools { max-height: 15dvh; }
 }
 @media (min-width: 460px) and (max-height: 385px) {
-  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar {
+  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar {
     flex-wrap: nowrap; padding-inline: 0.375rem;
   }
-  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar strong {
+  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar strong {
     min-width: 0; font-size: 0.75rem; line-height: 1rem; overflow-wrap: anywhere;
   }
-  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
+  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
 }
 
 .segment-entry { @apply grid min-w-0 max-w-full gap-1; }
@@ -480,6 +480,7 @@
 }
 
 .rule-faces { container-type: size; min-width: 0; min-height: 0; background: #f3f2f1; }
+.rule-face-viewport { container: face-space / size; }
 .rule-area-key {
   display: flex;
   justify-content: safe center;
@@ -522,11 +523,22 @@
 .rule-face-zoom button:disabled { opacity: .48; }
 .rule-face-zoom button:hover:not(:disabled) { background: #e4f0ff; }
 
-@container (max-height: 188px) and (min-width: 216px) {
+@container (max-height: 188px) {
   .rule-area-key { flex-wrap: nowrap; }
+}
+/* Measure the drawing space left over after the legend. Short boards
+   keep the zoom controls alongside, stacking them in a narrow column. */
+@container face-space (max-height: 188px) and (min-width: 174px) {
   .rule-face-scroll { inset: 3px 112px 3px 3px; }
   .rule-face-zoom { right: 4px; }
 }
+@container face-space (92px <= height <= 212px) and (148px <= width <= 282px) {
+  .rule-face-scroll { inset: 3px 54px 3px 3px; }
+  .rule-face-zoom { flex-direction: column; right: 4px; width: 46px; }
+  .rule-face-zoom button { min-height: 27px; padding: 0; }
+}
 @media (max-width: 459px) and (max-height: 540px) {
   .rule-canvas-workspace[data-program]:has(.rule-faces) > .manual-review[open] { max-height: 3.5rem; }
+  .rule-canvas-workspace[data-program]:has(.rule-faces) header > .flex-wrap { gap: 2px; }
+  .rule-canvas-workspace[data-program]:has(.rule-faces) header > .flex-wrap button:not(.w-7) { padding-inline: 4px; }
 }
