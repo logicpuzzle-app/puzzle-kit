@@ -22,7 +22,7 @@ export type CheckMode = 'check' | 'judge';
 export function programRequest(source: ProgramSource, board: Board, op: CheckMode) {
   if (board.currentSchemaId !== null) throw Error('Wrong board');
   const view = solverBoard(board);
-  const { plan, request, limits } = prepareRuleBoard(source, view.grid, view.problem);
+  const { plan, request, limits, answerCells } = prepareRuleBoard(source, view.grid, view.problem);
   if (!plan) throw Error('Unsupported answer');
   const context = { ...board, referenceMode: board.useTopology ? 'topology' as const : 'grid' as const };
   const b = lattice(context);
@@ -40,8 +40,8 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   if (!cells) return { ...request, op, state: lines };
   const markedSites = withTargets(plan.background, b.h, b.w, request.puzzle.background);
   const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));
-  const values = readCellAnswer(cells, answer, b, request.puzzle.cells, limits, blank, {
-    excludeUnused: isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
+  const values = readCellAnswer(cells, answer, b, answerCells, limits, blank, {
+    excludeUnused: plan.hexRooms || isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
     whiteSites, alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
     maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),

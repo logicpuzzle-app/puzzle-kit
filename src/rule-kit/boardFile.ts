@@ -43,8 +43,8 @@ export function readBoardFile(data: unknown, runtime: RuleRuntime | undefined, e
   const program = resolveBranch(base, data.branch);
   check(object(board) && board.version === PUZZLE_EXPORT_VERSION && object(board.grid));
   const { rows, cols, gridType } = board.grid;
-  check(gridType === base.board.bounds.gridType && typeof rows === 'number' && typeof cols === 'number' &&
-    !sizeIssue(base.board.bounds, rows, cols));
+  check(program.board && gridType === program.board.bounds.gridType && typeof rows === 'number' && typeof cols === 'number' &&
+    !sizeIssue(program.board.bounds, rows, cols));
   check(object(board.constraintSettings) && board.constraintSettings.currentSchemaId === null &&
     object(board.topologySettings) && typeof board.topologySettings.useTopology === 'boolean' &&
     (!board.topologySettings.useTopology || object(board.topologySettings.topology)));

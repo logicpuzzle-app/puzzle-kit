@@ -1,4 +1,5 @@
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
 import { boundarySlots } from './boundarySlots';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -182,7 +183,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
-  const interior = plan.region || plan.typedEdges;
+  if (plan.hexRooms) store.setState({ workspaceHexRooms: true });
+  const interior = (plan.region || plan.typedEdges) && !plan.hexRooms;
   if (interior || controls.edges) {
     store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
@@ -252,7 +254,13 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       }
     }
     const boundaries = sample.edgeClues ?? sample.borders;
-    if (boundaries) {
+    if (boundaries && plan.hexRooms) {
+      const sides = hexRoomTargets(board, state.puzzle.problem.lines);
+      if (!sides || sides.length !== boundaries.length) throw Error('Invalid hexagonal room geometry');
+      for (const [slot, side] of sides.entries()) {
+        if (boundaries[slot] && !state.addLine(side.placement)) throw Error('Unresolved room boundary');
+      }
+    } else if (boundaries) {
       const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
       if (!walls) throw Error('Invalid room geometry');
       const slots = lineLayout({ ...state, referenceMode }, board.rows, walls).slots('border');

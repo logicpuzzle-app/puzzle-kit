@@ -1,4 +1,5 @@
-import { faceMesh, hexSides, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { faceMesh, hexSides, isFaceFormat, roomSides } from '../constraints/helpers/faceMesh.js';
+import { hexRoomEdges } from '../constraints/helpers/hexRoomBorders.js';
 import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
 import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { shapeSides } from './cellLayout.js';
@@ -85,6 +86,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   /** A provider relation with an installed, verified board interface. */
   relation?: string;
+  hexRooms?: true;
   count?: BoardCount;
   sheets?: SheetMode;
   list?: BoardList;
@@ -124,12 +126,13 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
 
 /** The provider evaluates the complete relation. Its name never chooses a
  * shape, a local rule or a substitute predicate. */
-export function roomShadingPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
+export function roomShadingPlan(constraints: readonly Constraint[], sample?: unknown, hexRooms = false): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
   if (constraints.length !== 3 || !relation ||
       !constraints.some(c => c.type === 'tool' && c.tool === 'region') ||
       !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
-  const plan: ProgramBoardPlan = { answer: 'shade', bounds: rectangularBounds, relation: relation.operator,
+  const bounds = hexRooms ? { ...rectangularBounds, squareSides: roomSides } : rectangularBounds;
+  const plan: ProgramBoardPlan = { answer: 'shade', bounds, relation: relation.operator, ...(hexRooms && { hexRooms: true }),
     region: true, clusterSize: false, typedEdges: false, areaArrow: false, outside: false,
     fixed: [], vertices: [], marks: [] };
   return { ...plan, sample: readSample(plan, sample) };
@@ -218,7 +221,7 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
-  if ((isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
+  if ((plan.hexRooms || isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
@@ -303,7 +306,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (usesWhiteDigits(field) && cells.some(c => typeof c === 'string' && neededDigit(c) > n)) return;
     sample[field] = n;
   }
-  const shared = h * (w-1) + (h-1) * w;
+  const shared = plan.hexRooms ? hexRoomEdges(h, w).length : h * (w-1) + (h-1) * w;
   if (plan.guide) {
     try { sample.guides = guidePaths(plan.guide, h, w, (input as Partial<CellSample>).guides); } catch { return; }
   }

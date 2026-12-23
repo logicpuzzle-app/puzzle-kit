@@ -1,4 +1,5 @@
-import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
+import { hexRoomSide, hexRoomTargets } from '../../constraints/helpers/hexRoomBorders.js';
 import { onPanel } from '../../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
 import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
@@ -127,10 +128,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const inGap = (id: string) => {
     const state = get();
-    const format = state.workspaceRing;
-    if (state.currentSchemaId !== null || (format !== 'inner-board-runs' && !isFaceFormat(format))) return false;
+    const format = workspaceFace(state);
+    if (state.currentSchemaId !== null || (state.workspaceRing !== 'inner-board-runs' && !format)) return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    return isFaceFormat(format) ? !hasFace(format, board, id) : !onPanel(board, id);
+    return format ? !hasFace(format, board, id) : !onPanel(board, id);
   };
   const conflictingClue = (id: string, value: string) => {
     if (inGap(id)) return true;
@@ -299,7 +300,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
-    if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()))) return '';
+    if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()) ||
+        get().currentSchemaId === null && get().workspaceHexRooms)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
@@ -407,6 +409,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (state.currentSchemaId === null && state.workspaceHexRooms) {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const sides = hexRoomTargets(board, lines);
+      if (!sides || !hexRoomSide(sides, element)) return '';
+    }
     if (!element.isFree) {
       const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
       const points = resolveLinePoints({ ...element, id: '' }, context);

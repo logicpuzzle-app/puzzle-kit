@@ -1,4 +1,5 @@
 import { faceMesh, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
@@ -38,7 +39,7 @@ import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { grayClueColor, boardPlan } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
-import { validateBoardInput } from './boardInput';
+import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
 
 function matchesPartition(partition: FixedPartition, grid: GridConfig) {
@@ -127,9 +128,24 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const b = requireBoard(lattice(ctx));
   const { h, w, rows } = b;
   if (rows.some(row => row.length !== w) || b.cells.size !== h * w) throw Error('Incomplete rectangular board');
+  const keys = rows.flat();
+  if (plan?.hexRooms) {
+    onlyMarks(problem, ['lines']);
+    const sides = requireBoard(hexRoomTargets(b, problem.lines));
+    const { active } = faceMesh('hex-rooms', h, w);
+    // Engine expects null clues at the padded corners. Kit treats them as
+    // excluded for both answer input and result projection.
+    const answerCells = keys.map((_, i) => active.has(i) ? null : 'unused');
+    const puzzle: ProgramProblem = { h, w, cells: keys.map(() => null), variants,
+      borders: sides.map(side => Number(side.lineId !== undefined)) };
+    const result = (data: unknown) => restoreSolution({
+      outputs, plan, cells: answerCells, keys, black: new Set(), settings: puzzle, lamps, bridges: false,
+      routes: () => { throw Error('Unexpected path on a room board'); },
+    }, data);
+    return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits: undefined, answerCells };
+  }
   if (plan?.partition && !matchesPartition(plan.partition, grid)) throw Error('Unexpected fixed partition');
   if (plan) validateBoardInput(plan, problem, w*h);
-  const keys = rows.flat();
   const edges = requireBoard(borders(ctx, b, problem));
   const layout = lineLayout(ctx, rows, edges, plan?.cellOrder);
   const { pairs } = layout;
@@ -291,5 +307,5 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       routes: layer => layout.routes(layer, bridges ? labels : undefined),
     }, data);
   }
-  return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits };
+  return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits, answerCells: puzzle.cells };
 }

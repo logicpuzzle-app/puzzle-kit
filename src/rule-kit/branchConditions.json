@@ -1,4 +1,19 @@
 {
+  "hex": {
+    "layer": "shade",
+    "operator": "lots::Lots",
+    "ja": [
+      "太線で区切られた部屋ごとに、辺でつながる4マスを黒く塗ります。盤全体の黒マスも辺でひと続きにします。",
+      "六角形のマスが並ぶ3方向のどの直線上でも、黒マスを4マス連続させてはいけません。",
+      "部屋の境界を挟んで黒マスが辺で接するとき、両側の4マスは回転や裏返しで重ならない形にします。"
+    ],
+    "en": [
+      "Shade four edge-connected hexagons in each room outlined by thick borders. Connect all shaded cells across the board by their edges.",
+      "No four consecutive cells may be shaded in a straight line along any of the three axes.",
+      "Pieces that touch across a room border must have different shapes, even after rotation or reflection."
+    ],
+    "enName": "Hexagonal rooms"
+  },
   "plus": {
     "layer": "shade",
     "operator": "lots::Lots",
