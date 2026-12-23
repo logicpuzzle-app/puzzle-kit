@@ -6,7 +6,7 @@ import type { ProgramStart } from './ProgramWorkspace';
 import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '../lib/rule-kit';
 import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
-import type { RuleRow } from './database';
+import { numberedExamples, type RuleRow } from './database';
 import type { LineComparison } from './sourceComparisons';
 import { CollectionExample, type OpenExample } from './CollectionExample';
 import { RuleChangeSummary } from './RuleChanges';
@@ -85,8 +85,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
   const recordLang = citation?.language ?? lang;
   const schema = binding?.schema;
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
-  const numbered = row.board && program && program.examples.base > 0 &&
-    (row.board.ring && program.collection || program.exampleDigest && !!globalThis.crypto?.subtle);
+  const numbered = numberedExamples(row, !!globalThis.crypto?.subtle) > 0;
   const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(() => {
     if (!citation) return null;
     const index = citation.line - 1;
