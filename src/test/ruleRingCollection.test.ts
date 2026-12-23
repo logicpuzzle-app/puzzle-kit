@@ -11,7 +11,7 @@ import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { runBoardSolve } from '../rule-kit/useBoardSolver';
-import { loadCollectionExample, requestProgram } from '../rule-kit/worker';
+import { EXAMPLE_TIMEOUT_MS, loadCollectionExample, ProgramTimeout, requestProgram } from '../rule-kit/worker';
 import { attachRuntime, localPresets } from '../rules/database';
 import { createEmptyElements } from '../store/slices/elements/state';
 
@@ -224,7 +224,19 @@ it('resolves a ring using only the current cell map even if its key looks like a
   expect(() => run(moved, 'cell-1-0')).toThrow();
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+it('distinguishes an expired example request from malformed data and stops its worker', async () => {
+  vi.useFakeTimers();
+  const terminate = vi.fn(), fetcher = vi.fn();
+  vi.stubGlobal('Worker', class { postMessage = vi.fn(); terminate = terminate; });
+  vi.stubGlobal('fetch', fetcher);
+  const example = loadCollectionExample(program, 1, new AbortController().signal);
+  vi.advanceTimersByTime(EXAMPLE_TIMEOUT_MS);
+  await expect(example).rejects.toBeInstanceOf(ProgramTimeout);
+  expect(terminate).toHaveBeenCalledOnce();
+  expect(fetcher).not.toHaveBeenCalled();
+});
 
 it('isolates pending workers and rejects wrong IDs, failure envelopes, stale jobs and guessed filenames', async () => {
   const jobs: StubWorker[] = [];
