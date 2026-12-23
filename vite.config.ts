@@ -13,7 +13,10 @@ export default defineConfig({
       },
       output: {
         manualChunks(id) {
+          // React also uses this helper. Keep it out of the on-demand PDF bundle.
+          if (id === '\0commonjsHelpers.js') return 'vendor';
           if (id.includes('node_modules')) {
+            if (id.includes('/node_modules/pdf-lib/') || id.includes('/node_modules/@pdf-lib/')) return 'pdf-export';
             if (id.includes('i18next')) return 'i18n';
             if (id.includes('firebase')) return 'firebase';
             if (id.includes('lucide-react') || id.includes('react-icons')) return 'icons';
