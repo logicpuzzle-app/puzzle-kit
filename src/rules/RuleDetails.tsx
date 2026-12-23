@@ -212,7 +212,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
             const walls = constraint.type === 'action' && row.board?.valueReading;
             if (walls && constraint.action === 'cellValue') return null;
             const label = constraint.type === 'tool' ? t(clueLabel(constraint.tool, row.board), constraint.tool) :
-              walls || output ? choices.map(choice => t(choice.label)).join(' / ') :
+              walls || constraint.type === 'output' ? choices.map(choice => t(choice.label)).join(' / ') :
               choices.filter(choice => choice.action === constraint.action).map(choice => t(choice.label)).join(' / ');
             const key = 'kit' + i;
             const meaning = tool && clueMeaning(tool, row.board);
