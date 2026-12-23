@@ -490,6 +490,8 @@ export const en = {
   'ruleDb.selectHintCell': 'Select a cell to enter a clue.',
   'ruleDb.pickNumber': 'Select a cell to enter a number.',
   'ruleDb.tool.number-zero': 'Number (0 and up)',
+  'ruleDb.circledNumber': 'Circled number (0 and up)',
+  'ruleDb.unnumberedCircle': 'Empty circle',
   'ruleDb.tool.neighbor-count': 'Neighbor count (0–8)',
   'ruleDb.grayInk': 'Gray',
   'ruleDb.ink': 'Black',

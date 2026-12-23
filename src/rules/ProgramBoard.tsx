@@ -284,7 +284,7 @@ function ClueTools({ session }: Props) {
       {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel(plan.fold ? 'tapa:panel' : 'ring-runs', plan))}
     </button>}
     {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t(clueLabel(plan.number))}
+      {t(clueLabel(plan.number, plan))}
     </button>}
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
@@ -306,8 +306,14 @@ function ClueTools({ session }: Props) {
     {number && plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.enterRings')}</span>}
     {number && hasCellClues(plan.ring) && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
-    {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
-      onClick={() => place(mark)}>{clueText(mark)}</button>)}
+    {plan.marks.map(mark => {
+      const circle = mark === 'question' && plan.numeric?.clueFrame === 'circle';
+      const label = circle ? t(clueLabel(mark, plan)) : undefined;
+      return <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
+        aria-label={label} title={label} onClick={() => place(mark)}>
+        {circle ? <Circle size={15} aria-hidden /> : clueText(mark)}
+      </button>;
+    })}
     {hint && <span>{t(hint)}</span>}
   </div>;
 }

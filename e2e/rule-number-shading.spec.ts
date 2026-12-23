@@ -1,5 +1,5 @@
 import { expect, requireRulePack, test } from './fixtures';
-import { numberPack, numberShading } from './fixtures/number-shading';
+import { circleShading, numberPack, numberShading } from './fixtures/number-shading';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -36,4 +36,36 @@ test('a different installed predicate on the same numbered clues rejects the emp
   const { verify } = await openBoardExample(page, info, pack, 'question');
   await verify('conflict');
   await verify('incorrect');
+});
+
+test('an unnumbered circle is distinct from zero and survives a change of layer and undo', async ({ page }, info) => {
+  const { cell, button, mode, verify } = await openBoardExample(page, info, numberPack(circleShading()), 'question');
+  const circles = page.locator('#puzzle-canvas [data-clue-circle]');
+  const empty = page.locator('#puzzle-canvas [data-clue-circle="?"]');
+  await expect(circles.locator('circle')).toHaveCount(3);
+  await expect(empty.locator('text')).toHaveCount(0);
+  await expect(circles.locator('text')).toHaveText(['1', '3']);
+  await cell(1, 1);
+  for (const [row, col] of [[0, 2], [1, 0], [1, 2], [2, 2]]) await cell(row, col);
+  await verify('correct');
+  await mode('Editor');
+  const panel = page.locator('.rule-board-tools');
+  await expect(panel.getByRole('button', { name: 'Circled number (0 and up)' })).toBeVisible();
+  await cell(1, 1);
+  await panel.getByRole('button', { name: '0', exact: true }).click();
+  await expect(empty).toHaveCount(0);
+  await expect(page.locator('#puzzle-canvas [data-clue-circle="0"] text')).toHaveText('0');
+  await mode('Player');
+  await verify('conflict');
+  await mode('Editor');
+  await cell(1, 1);
+  await panel.getByRole('button', { name: 'Empty circle' }).click();
+  await expect(empty).toHaveCount(1);
+  await mode('Player');
+  await verify('correct');
+  await button('Undo').click();
+  await expect(empty).toHaveCount(0);
+  await button('Redo').click();
+  await expect(empty).toHaveCount(1);
+  await verify('correct');
 });

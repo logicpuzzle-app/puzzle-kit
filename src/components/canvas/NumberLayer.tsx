@@ -214,6 +214,18 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const fontSize = getFontSize(num.size, cellSize);
 
+      if (layer === 'problem' && currentSchemaId === null && num.position === 'center' &&
+          workspaceNumbers?.problem?.clueFrame === 'circle') {
+        const { x, y } = center;
+        // An empty circle and a circled zero have different meanings.
+        elements.push(<g key={num.id} data-clue-circle={num.value} aria-label={num.value === '?' ? '○' : num.value}>
+          <circle cx={x} cy={y} r={cellSize * 0.39} stroke="#171717" strokeWidth={cellSize * 0.038} fill="white" />
+          {num.value !== '?' && <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#171717"
+            fontWeight="bold" fontSize={cellSize * Math.min(0.55, 0.95 / num.value.length)}>{num.value}</text>}
+        </g>);
+        return;
+      }
+
       let x = center.x;
       let y = center.y;
       let textAnchor: 'start' | 'middle' | 'end' = 'middle';

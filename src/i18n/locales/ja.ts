@@ -490,6 +490,8 @@ export const ja = {
   'ruleDb.selectHintCell': 'ヒントを入れるマスを選んでください。',
   'ruleDb.pickNumber': 'マスを選んで数字を入力します。',
   'ruleDb.tool.number-zero': '数字（０から）',
+  'ruleDb.circledNumber': '丸数字（０から）',
+  'ruleDb.unnumberedCircle': '数字のない丸',
   'ruleDb.tool.neighbor-count': '周囲の個数（0〜8）',
   'ruleDb.grayInk': '灰色マス',
   'ruleDb.ink': '黒マス',
