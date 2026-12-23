@@ -87,5 +87,12 @@ test('all arrow directions fit beside the board with a short screen and the guid
     await button('Right').click();
     await expect(button('Right')).toHaveAttribute('aria-pressed', 'true');
     await expect(button('Grid Settings')).toBeInViewport();
+    if (height <= 540) {
+      await expect.poll(() => button('Grid Settings').evaluate(button => {
+        const settings = button.getBoundingClientRect();
+        const menu = document.querySelector('.rule-app-menu')!.getBoundingClientRect();
+        return settings.left >= menu.right && Math.abs(settings.top + settings.height / 2 - menu.top - menu.height / 2) < 1;
+      })).toBe(true);
+    }
   }
 });

@@ -465,7 +465,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-editor-actions="">
             <div className="flex items-center gap-1">
               <div className="flex items-center">
                 <button

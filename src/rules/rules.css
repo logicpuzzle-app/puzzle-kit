@@ -452,10 +452,11 @@
   .rule-canvas-workspace[data-program] [data-rule-editor] .rule-app-menu + div button {
     min-height: 1.75rem; padding: 0.125rem 0.375rem; font-size: 0.75rem;
   }
-  .rule-canvas-workspace[data-program] [data-rule-editor] > .flex-wrap {
+  .rule-canvas-workspace[data-program] [data-rule-editor] > [data-editor-actions] {
     grid-column: 1 / -1; column-gap: 0.1875rem;
   }
-  .rule-canvas-workspace[data-program] [data-rule-editor] > .flex-wrap button:not(.w-7) {
+  .rule-canvas-workspace[data-program] [data-rule-editor] .rule-app-menu > div > button,
+  .rule-canvas-workspace[data-program] [data-rule-editor] > [data-editor-actions] button:not(.w-7) {
     padding-inline: 0.25rem;
   }
 }
