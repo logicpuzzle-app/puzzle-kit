@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import { isFaceFormat } from '../constraints/helpers/faceMesh';
 import { useBoardCentering } from './useBoardCentering';
 import { boardFrame, sameView, viewAfterResize, type BoardFrame } from './workspaceViewport';
 
@@ -13,6 +14,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
   const tool = usePuzzleStore(s => temporary ? s.toolSettings.currentTool : undefined);
   const layer = usePuzzleStore(s => temporary ? s.activeLayer : undefined);
+  const zoomLimit = usePuzzleStore(s => temporary && s.workspaceRing && !isFaceFormat(s.workspaceRing) ? 1.5 : 1);
   const refresh = useRef<() => void>(undefined);
   const { setPan, setZoom } = store.getState();
   const { centerBoard, getBoardDimensions } = useBoardCentering({
@@ -39,7 +41,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
       const area = wrapper.getBoundingClientRect();
       const bar = controls?.getBoundingClientRect();
       const next = boardFrame(area, getBoardDimensions(), bar && bar.width && bar.height
-        ? { left: bar.left - area.left, top: bar.top - area.top } : undefined);
+        ? { left: bar.left - area.left, top: bar.top - area.top } : undefined, zoomLimit);
       if (!next) return;
       const { canvas, setCanvasState } = store.getState();
       const view = viewAfterResize(canvas, next, previous);
@@ -60,7 +62,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', update);
     };
-  }, [canvasWrapperRef, getBoardDimensions, store, temporary]);
+  }, [canvasWrapperRef, getBoardDimensions, store, temporary, zoomLimit]);
 
   // An inline number pad can disappear when the tool changes. Reconcile
   // the board before the next input, using the same frame history as the

@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures';
 import { openBoardExample } from './rule-board-example';
+import { playCellBoard } from './rule-cell-board';
 
 test('resizing a rule guide preserves the center of a manually enlarged puzzle', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 855 });
@@ -71,4 +72,26 @@ test('the rule, the bottom row and the input box fit together in a short workspa
   await page.setViewportSize({ width: 320, height: 568 });
   await expect.poll(fits).toBe(true);
   await enter(5, 0, '1');
+});
+
+test('a small ring board uses available space and keeps an explicit actual-size choice', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 1220, height: 920 });
+  const { key, mark, paint } = await playCellBoard(page, 'telescopic', 4, isMobile, 1, 8);
+  const bar = page.locator('[data-canvas-zoom]');
+  const reset = bar.getByRole('button', { name: 'Actual Size (100%)' });
+  const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
+  await expect(reset).toHaveText('150%');
+  const large = (await grid.boundingBox())!;
+  await key('Black');
+  await mark(1);
+  await expect(paint).toHaveCount(1);
+  await reset.click();
+  await expect(reset).toHaveText('100%');
+  const width = async () => (await grid.boundingBox())!.width;
+  await expect.poll(width).toBeCloseTo(large.width / 1.5, 1);
+  await page.locator('.manual-review summary').click();
+  await page.setViewportSize({ width: 940, height: 800 });
+  await expect(reset).toHaveText('100%');
+  await expect.poll(width).toBeCloseTo(large.width / 1.5, 1);
+  await expect(paint).toHaveCount(1);
 });
