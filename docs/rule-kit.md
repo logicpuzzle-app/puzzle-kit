@@ -18,7 +18,26 @@ On square boards with a single `ring-runs` input and a shade output, Kit can han
 
 A `readClue` set without `whiteClues` allows the player to shade a clue. Try **Twilight Tapa**. A shaded clue counts white groups and an unshaded clue counts black groups. Editing the clue preserves the player's mark. Kit verifies the collection's shading flag against the constraints before showing the example.
 
-Kit verifies the collection before opening an example. It asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. A branch with additional tools or another geometry keeps the embedded controls.
+Kit asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. The provider's editor and player remain available for other combinations of tools, shapes and answer layers.
+
+### Opening examples and editing faces
+
+Select an **Example number** and choose **Play example** on the Kit board or **Open in Kit** in the variant tree. **Cancel loading** stops a pending request. Changing the number or opening a different board also cancels it. If loading takes more than 30 seconds, retry the selected number. A failed load leaves the current session intact.
+
+For **Hexa Tapa** and the polygon boards, select the visible face with the pointer or use the arrow keys. On stacked cubes, Page Up and Page Down change the level. Enter or Space applies the current tool. Check the guide for the clue reading. For example, **Fractional Tapa** supports area clues on subdivided cells. In **Rhombile Transparent Tapa Loop**, a clue can also take an answer mark.
+
+Kit checks the example against a finite set of layouts. These are the collection's `size` values. The storage grid can be larger than the visible board.
+
+| Collection geometry | Supported sizes |
+| --- | --- |
+| Hexagons | 4, 5 |
+| Outlined cells | 6, 8, 10 |
+| Cube faces, perspective projection, arched strips, stacked cubes | 3, 4 |
+| Merged squares, irregular tiling | 5, 7 |
+| Subdivided squares | 4, 5, 7 |
+| Rhombuses | 2, 3 |
+
+Changing size keeps marks on surviving faces. Splitting a face or joining it to another can remove its clues and marks. Use **Undo** to return to the previous board. For worked examples of how the references survive a resize, see the [board migration notes](board-id-migration.md).
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
 
@@ -93,6 +112,19 @@ Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black`
 
 The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. For region samples, the first block of border flags corresponds to horizontally adjacent cells and the second to vertically adjacent cells, each in row-major order. Resolve the shared edge of the pair on this board. The two endpoints, when present, must match that edge in either order. An unresolved, duplicate or ambiguous placement fails the request.
 
+### Numbered clues in shading programs
+
+For a native relation, Kit matches the installed operator, editor tools and profile, constraints and output layer. The [input profiles](../src/rule-kit/shadingProfiles.json) determine the tools, valid numbers and clue appearance. Two programs can share all three and give different answers. The worker still evaluates the complete installed relation.
+
+| Clue behavior | Examples | Player input |
+| --- | --- | --- |
+| White clue or white circle | Kuromenbun, Kurotto | A clue fixes the cell to white. In Kuromenbun the editor also sets region borders. |
+| Black number | Chained Block, Aquapelago, Archipelago | A numbered cell stays black. Aquapelago and Archipelago also accept a **Given black cell** without a number. |
+| Room totals from zero, including `?` | Cocktail Lamp, Tetro Chain-CTB | Shade a clue or place a white dot below the text. |
+| Positive room clues | Firewall, Stostone | The clue may be black or white. The installed rule determines what the number counts. |
+
+**Check progress** includes the givens. **Submit answer** can accept a solution consisting entirely of given black cells. Saving and reopening such a board leaves the player's answer layer empty.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -101,6 +133,7 @@ The local installer can supply `variantSamples` for a branch when the provider c
 
 - For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
 - For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
+- For Kurotto, **Count groups** counts each adjacent black group once. **Area or group count** lets each number use either reading. The Kurodoko combination also has an upper-right number that measures white cells in sight. This corner clue and the center circle remain separate when edited or saved.
 - For LOTS, one square-grid branch allows empty rooms and requires a shaded cell in every 2×2 block. The other requires two separate pieces per room. Each guide gives the complete room rule so that the base quota cannot contradict the branch.
 - The hexagonal LOTS branch has 19 playable cells. In the editor, select a shared side to toggle a room border. Keyboard users can focus a side and press Space or Enter. The player draws only cell marks. Changing layers, checking and saving retain the selected shape.
 
