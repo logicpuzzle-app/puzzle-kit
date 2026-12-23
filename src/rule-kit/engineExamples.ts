@@ -26,6 +26,7 @@ export function engineExampleFile(program: InstalledProgram, description: unknow
 
 export async function engineExample(program: InstalledProgram, number: number, bytes: ArrayBuffer) {
   const { board, constraints, doc, examples } = program;
+  if (!Number.isSafeInteger(number) || number < 1 || number > examples.base) throw Error('Missing program example');
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   if (!board?.sample || hex !== program.exampleDigest) throw Error('Mismatched example file');
@@ -34,7 +35,8 @@ export async function engineExample(program: InstalledProgram, number: number, b
       !data.every((item, i) => object(item) && item.genre === doc.id && item.n === i + 1))
     throw Error('Unexpected example numbering');
   // The provider numbers base puzzles from one within the matched file.
-  const { genre: _genre, n: _serial, hash: _hash, ...sample } = data[number - 1];
+  const sample = Object.fromEntries(Object.entries(data[number - 1]).filter(([field]) =>
+    field !== 'genre' && field !== 'n' && field !== 'hash'));
   const plan = board.relation ? roomShadingPlan(constraints, sample) : boardPlan(constraints, sample);
   if (!plan?.sample || plan.relation !== board.relation ||
       (number === 1 && structuralKey(plan.sample) !== structuralKey(board.sample)))
