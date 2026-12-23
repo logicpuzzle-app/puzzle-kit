@@ -64,9 +64,11 @@ const extraInputs = new Map<string, ReadInput>([
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
 ]);
 
+const bridgeTool = 'tapa:cut';
+
 export function isRingInput(tool: string) {
   return extraInputs.has(tool) || tool === 'param:segments' || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
-    tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
+    tool === backgroundTool || tool === ringRoomTool || tool === writtenTool || tool === bridgeTool;
 }
 
 function matchExtraInput(tools: string[], placements: RulePredicate[], annotations: RulePredicate[]): ExtraInput | undefined | null {
@@ -175,7 +177,7 @@ export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | un
       board, { type: 'whiteClues' }, { type: 'ringRuns' },
       { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
     ];
-    const inputs = ring === 'arched-strips' ? ['ring-runs', 'tapa:cut'] : ['ring-runs'];
+    const inputs = ring === 'arched-strips' ? ['ring-runs', bridgeTool] : ['ring-runs'];
     if (tools.length !== inputs.length || !inputs.every(tool => tools.includes(tool)) || rules.length !== required.length ||
         !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
           Object.entries(want).every(([key, value]) => rule[key] === value)))) return;

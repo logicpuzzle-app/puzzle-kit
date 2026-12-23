@@ -4,6 +4,7 @@ import { polygonBoards, type PolygonFormat } from '../constraints/helpers/polygo
 import { boardPlan } from '../rule-kit/boardPlan';
 import { faceLayout, faceSample } from '../rule-kit/faceMesh';
 import { collectionExchange } from '../rule-kit/ringProblem';
+import { nativeShape } from '../rule-kit/nativeProgram';
 import type { Constraint } from '../rule-kit/sets';
 
 const rules = (geometry: PolygonFormat): Constraint[] => [
@@ -107,6 +108,9 @@ it('keeps the eight external links separate from the square-grid clue neighborho
   expect(boardPlan(rules(format))).toBeUndefined();
   expect(boardPlan([...constraints, constraints.at(-1)!])).toBeUndefined();
   expect(boardPlan(constraints.toReversed())?.ring).toBe(format);
+  expect(nativeShape(constraints)?.tools).toEqual(new Set(['ring-runs']));
+  expect(nativeShape(rules(format))).toBeNull();
+  expect(nativeShape([...rules('cube-faces'), constraints.at(-1)!])).toBeNull();
   for (const { side, size, faces, bridges } of polygonBoards(format)) {
     const { active } = faceMesh(format, side, side);
     const cells = Array.from({ length: side * side }, (_, slot) => active.has(slot) ? null : 'unused');
