@@ -96,6 +96,10 @@ test('the tree ignores late examples and lets the user retry an unreadable colle
   await page.getByRole('button', { name: 'Expand all', exact: true }).click();
   await nodes.getByRole('button', { name: 'Hexa Tapa', exact: true }).click();
   await expect(panel.locator('h3')).toHaveText('Hexa Tapa');
-  await expect(start).toHaveCount(0);
+  await expect(start).toBeVisible();
   await expect(panel.locator('button.btn-office-primary')).toBeVisible();
+  await start.click();
+  await expect(page.locator('.rule-workspace-bar strong')).toContainText('#1');
+  await expect(page.locator('[data-face-mesh="hex-runs"] [data-face]')).toHaveCount(37);
+  await expect(page.locator('iframe.program-board')).toHaveCount(0);
 });
