@@ -39,5 +39,10 @@
     "tools": ["region", "number"],
     "style": "shadeable",
     "operators": ["firewall::Firewall", "gravity::Gravity::Stone"]
+  },
+  {
+    "tools": ["number", "sea"],
+    "style": "black",
+    "operators": ["shade_routes::Kind::Aqua", "island_chains::Kind::Archipelago"]
   }
 ]

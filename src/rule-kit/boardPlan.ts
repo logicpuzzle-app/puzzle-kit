@@ -155,7 +155,9 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
         !profile.tools.every(tool => tools.includes(tool))) return;
     const clues = numericClues(profile.tools.find(tool => ranges.has(tool)), profile.tools.filter(tool => tokens.has(tool)));
     if (!clues.numeric) return;
-    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: tools.includes('region'), ...clues };
+    const plan: ProgramBoardPlan = {
+      ...common, bounds: rectangularBounds, region: tools.includes('region'), fixed: tools.filter(fixedClue), ...clues,
+    };
     if (style === 'shadeable') {
       plan.numeric = { ...clues.numeric, shadeable: true };
     } else {
