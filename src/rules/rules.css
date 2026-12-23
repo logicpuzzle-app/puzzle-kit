@@ -150,6 +150,16 @@
 }
 .rule-change-summary summary { @apply cursor-pointer font-semibold; }
 .rule-change-summary summary span { @apply ml-2 font-normal; }
+.rule-comparison-label { @apply block text-xs text-office-text-secondary; }
+.rule-comparisons details { @apply border-b border-office-border; overflow-wrap: anywhere; }
+.rule-comparisons summary { @apply py-2; }
+.rule-comparisons summary span:first-child, .rule-comparisons p span {
+  @apply mr-2 text-xs text-office-text-secondary;
+}
+.rule-comparisons strong { @apply ml-2 text-xs text-amber-900; }
+.rule-comparisons details > div { @apply border-t border-office-bg px-4 py-2; }
+.rule-comparisons code { @apply text-xs; }
+.rule-comparisons button { @apply block w-full py-1 text-left text-office-accent-hover hover:underline; }
 .rule-change {
   @apply grid min-w-0 gap-x-6 gap-y-1 py-3 text-office-text;
   grid-template-columns: minmax(155px, 1fr) minmax(260px, 2.3fr) minmax(110px, 1fr);

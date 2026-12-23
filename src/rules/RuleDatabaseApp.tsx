@@ -8,10 +8,11 @@ import { VariantPanel } from './VariantPanel';
 import { useVariantTrees } from './useVariantTrees';
 import { useRuleDatabase } from './useRuleDatabase';
 import { RuleChangeReport } from './RuleChanges';
+import { compareSources } from './sourceComparisons';
 import { RuleDetails } from './RuleDetails';
 import { RuleWorkspace, type BoardMode } from './RuleWorkspace';
 import { ProgramWorkspace, type ProgramStart } from './ProgramWorkspace';
-import { branchTitle, constraintSetKey, manualSet, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeDraft } from '../lib/rule-kit';
+import { branchTitle, constraintSetKey, manualSet, structuralKey, type InstalledProgram, type RuleLanguage, type RuleRuntime, type RuntimeDraft } from '../lib/rule-kit';
 import './rules.css';
 
 const params = new URLSearchParams(location.search);
@@ -33,6 +34,7 @@ export default function RuleDatabaseApp() {
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
   const [category, setCategory] = useState('');
   const [selection, setSelection] = useState(requested ?? 'rule-0008');
+  const [citation, setCitation] = useState<{ source: RuleRow; target: RuleRow; language: RuleLanguage; line: number }>();
   const [expanded, setExpanded] = useState(false);
   const [board, setBoard] = useState<{ session: BoardSession; mode: BoardMode; runtime?: RuleRuntime } | null>(null);
   const [opened, setOpened] = useState<typeof board>(null);
@@ -48,6 +50,7 @@ export default function RuleDatabaseApp() {
   const opener = useRef<HTMLElement | null>(null);
   const trees = useVariantTrees(snapshot);
   const rows = trees.rows;
+  const comparisons = useMemo(() => compareSources(rows), [rows]);
   const route = new URLSearchParams(location.search);
   const record = rows.find(row => row.doc?.record)?.doc?.record;
 
@@ -67,6 +70,7 @@ export default function RuleDatabaseApp() {
   const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
   const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
+  const cited = citation && citation.target === selected && rows.includes(citation.source) ? citation : undefined;
 
   useEffect(() => {
     document.title = t('ruleDb.title') + ' · Puzzle Kit';
@@ -104,12 +108,20 @@ export default function RuleDatabaseApp() {
       showReport(false);
     }
     setSelection(row.key);
+    setCitation(undefined);
     setExpanded(false);
     const url = new URL(window.location.href);
     url.searchParams.set('rule', row.key);
     if (branch === undefined) url.searchParams.delete('branch');
     else url.searchParams.set('branch', branch);
     history.replaceState(null, '', url);
+  }
+  function compare(key: string, language: RuleLanguage, line: number) {
+    const target = rows.find(row => row.key === key);
+    if (!selected || !target?.doc?.record?.refs[language]?.[line - 1]?.length) return;
+    clear();
+    select(target);
+    setCitation({ source: selected, target, language, line });
   }
   function changeFilter(next: RuleFilter) {
     setCategory('');
@@ -241,7 +253,7 @@ export default function RuleDatabaseApp() {
         <button className="btn-office" onClick={trees.discard}>{t('ruleDb.closePreview')}</button>
       </p>}
       {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
-      {report ? <RuleChangeReport rows={rows} title={title} onSelect={select} /> :
+      {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={select} /> :
       <main className="rule-catalog" aria-busy={busy}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
           <button type="button" className="rule-index-toggle" aria-expanded={expanded}
@@ -291,8 +303,11 @@ export default function RuleDatabaseApp() {
             </ul>
           </div>
         </nav>
-        {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang])}
+        {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang, cited?.language, cited?.line])}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram} onExample={openExample}
+          comparisons={comparisons.get(selected)} compare={compare}
+          citation={cited && { name: title(cited.source), language: cited.language, line: cited.line,
+            back: () => visit(cited.source.key) }}
           branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
             branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
