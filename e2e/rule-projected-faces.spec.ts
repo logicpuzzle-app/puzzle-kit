@@ -38,3 +38,25 @@ test('cube faces meeting at the middle corner can be painted independently and r
   await expect(ink(page)).toHaveCount(11);
   await expect(board(page).locator('text')).toHaveCount(7);
 });
+
+test('a two-digit clue remains a single run when clicked on either side of a merged square', async ({ page, isMobile }) => {
+  const { key } = await playCellBoard(page, 'quad', 5, isMobile, 9);
+  await expect(faces(page)).toHaveCount(22);
+  await key('Editor');
+  const label = 'Shaded runs around the outline';
+  const field = page.locator('.rule-board-tools').getByLabel(label, { exact: true });
+  await point(page, isMobile, 5, 2.5, 1.5);
+  await expect(field).toHaveValue('10');
+  await field.fill('１、１');
+  await key('Apply clue ' + label);
+  await point(page, isMobile, 5, 3.5, 2.5);
+  await expect(field).toHaveValue('1,1');
+  await field.fill('10,1');
+  await key('Apply clue ' + label);
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await key('Undo');
+  await expect(field).toHaveValue('10');
+  await key('Solve');
+  await expect(ink(page)).toHaveCount(12);
+  await expect(board(page).locator('text').filter({ hasText: /^10$/ })).toHaveCount(1);
+});
