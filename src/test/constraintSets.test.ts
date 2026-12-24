@@ -42,6 +42,22 @@ describe('named sets', () => {
     expect(index.register(shade, 'ok').resolve(shade)).toBe('ok');
   });
 
+  it('does not drop a missing member during a union or a non-JSON item during lookup', () => {
+    const incomplete = new Array<Constraint>(1);
+    expect(() => combineConstraints(shade, incomplete)).toThrow(/Invalid rule data/);
+    expect(combineConstraints(shade, [])).toEqual(shade);
+    for (const field of [undefined, Symbol('slot'), () => 'row', NaN, Infinity]) {
+      expect(() => structuralKey([field])).toThrow(/Invalid rule data/);
+    }
+  });
+
+  it('sorts property names as strings, escapes their contents and keeps defined falsy values', () => {
+    const input = { 2: 'two', 11: 'eleven', ignored: undefined, '∞': 0, a: false, 'a"': ['', null], 'あ': '\n' };
+    const names = ['11', '2', 'a', 'a"', '∞', 'あ'] as const;
+    const expected = names.map(k => JSON.stringify(k) + ':' + JSON.stringify(input[k])).join(',');
+    expect(structuralKey(input)).toBe('{' + expected + '}');
+  });
+
   it('preserves parameter order and the registered value when the caller edits nested arrays', () => {
     const groups = ['row', 'column', 'room'];
     const rules: Constraint[] = [...shade, { type: 'rule', rule: { type: 'quota', groups } }];

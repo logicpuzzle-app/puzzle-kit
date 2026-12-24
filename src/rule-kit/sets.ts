@@ -29,13 +29,15 @@ export function scopeOf(c: Constraint): ConstraintScope {
   return 'validation';
 }
 
-// Array.map skips holes. A single missing item would otherwise encode as [].
+// Both map and flat skip holes, making a single missing item look like [].
+function requiredItem<T>(items: readonly T[], i: number) {
+  if (!Object.hasOwn(items, i)) throw new Error('Invalid rule data (parameter)');
+  return items[i];
+}
+
 function orderedKeys(items: readonly unknown[]) {
   const keys: string[] = [];
-  for (let i = 0; i < items.length; i++) {
-    if (!Object.hasOwn(items, i)) throw new Error('Invalid rule data (parameter)');
-    keys.push(structuralKey(items[i]));
-  }
+  for (let i = 0; i < items.length; i++) keys.push(structuralKey(requiredItem(items, i)));
   return keys;
 }
 
@@ -48,7 +50,7 @@ export function structuralKey(value: unknown): string {
       .sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
       .map(([name, field]) => JSON.stringify(name) + ':' + structuralKey(field)).join(',') + '}';
   }
-  if (typeof value === 'number' && !Number.isFinite(value) || value === undefined)
+  if (value !== null && typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value))
     throw new Error('Invalid rule data (parameter)');
   return JSON.stringify(value);
 }
@@ -127,7 +129,14 @@ export function namedSet(name: string, constraints: unknown): NamedConstraintSet
 }
 
 export function combineConstraints(...sets: (readonly Constraint[])[]): Constraint[] {
-  return readConstraints([...new Map(sets.flat().map(c => [structuralKey(c), c])).values()]);
+  const members = new Map<string, Constraint>();
+  for (const set of sets) {
+    for (let i = 0; i < set.length; i++) {
+      const member = requiredItem(set, i);
+      members.set(structuralKey(member), member);
+    }
+  }
+  return readConstraints([...members.values()]);
 }
 
 /** A registration indexes handlers by content. A renamed, reordered copy
