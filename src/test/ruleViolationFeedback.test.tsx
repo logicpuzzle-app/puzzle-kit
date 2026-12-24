@@ -29,14 +29,14 @@ afterEach(async () => {
   await i18n.changeLanguage(original);
 });
 
-function board(edited = false, changedQuota = false) {
+function board({ edited = false, changedQuota = false, second = 6 } = {}) {
   const session = createProgramSession(program, 'Example', true);
   if (edited) session.text = { ...program.doc, en: ['My first rule', 'Second rule', 'Unrelated note'] };
   const { store } = session;
   const state = store.getState();
   const cells = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' })!.rows.flat();
   state.setActiveLayer('answer');
-  for (const i of [0, 6]) state.addSymbol({
+  for (const i of [0, second]) state.addSymbol({
     cellId: cells[i], layer: 'answer', pointType: 'cell', symbolType: 'star-filled',
     rotation: 0, color: '#000', size: 'large',
   });
@@ -105,7 +105,7 @@ it('keeps just the verdict if the optional inspection fails or an unknown place 
 });
 
 it('links only the installed text and removes the highlights when the problem changes', async () => {
-  const { store, check, result, lines, fills } = board(false, true);
+  const { store, check, result, lines, fills } = board({ changedQuota: true });
   send.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(report);
   await check();
   expect(fills()).toHaveLength(2);
@@ -127,11 +127,23 @@ it('links only the installed text and removes the highlights when the problem ch
 });
 
 it('never links a rewritten or imported line by the position of the original text', async () => {
-  const { check, result, lines, fills } = board(true);
+  const { check, result, lines, fills } = board({ edited: true });
   send.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce(report);
   await check();
   expect(result).toHaveTextContent('Two stars touch.');
   expect(result.querySelector('button')).toBeNull();
   expect(fills()).toHaveLength(2);
+  expect(lines()).toHaveLength(0);
+});
+
+it('does not invent a local reason when a global conflict has no reported places', async () => {
+  // Opposite ends of the first two rows leave no solution on this board.
+  const { check, result, lines, fills } = board({ second: 9 });
+  send.mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ...report, violations: [] });
+  await check();
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(result).toHaveAttribute('data-result', 'conflict');
+  expect(result.querySelector('button')).toBeNull();
+  expect(fills()).toHaveLength(0);
   expect(lines()).toHaveLength(0);
 });

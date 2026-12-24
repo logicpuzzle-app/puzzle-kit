@@ -70,3 +70,19 @@ test('star checks show a concrete pair, a quota, or a shortage without guessed c
   await expect(related).toHaveCount(0);
   await expect(marks).toHaveCount(0);
 });
+
+test('crosses can block a row, and leaving it open restores the ordinary verdict', async ({ page }, info) => {
+  const { cell, button, verify } = await openBoardExample(page, info, starBattle, 'region');
+  const status = page.locator('.rule-board-tools [role=status]');
+  const marks = page.locator('#puzzle-canvas [fill="#dc2626"]');
+  await button('No star').click();
+  for (let col = 0; col < 5; col++) await cell(0, col);
+  await verify('conflict');
+  await expect(status).toHaveText('Too few spaces left for stars.');
+  await expect(marks).toHaveCount(5);
+  await expect(page.locator('.manual-review li mark')).toContainText('specified number');
+  await button('Undo').click();
+  await expect(marks).toHaveCount(0);
+  await verify('possible');
+  await expect(page.locator('.manual-review li mark')).toHaveCount(0);
+});
