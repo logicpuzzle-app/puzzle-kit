@@ -39,8 +39,7 @@ async function open(page: Page, info: TestInfo, id: string, en: string[], ja?: s
     const original = await grid.boundingBox();
     await show(sentence);
     await guide.click();
-    // The canvas refits through ResizeObserver. Do not compute the next
-    // input coordinate partway through restoring its previous dimensions.
+    // Closing the guide must restore the same targets for the next input.
     await expect.poll(() => grid.boundingBox()).toEqual(original);
   };
   const clear = async () => {
