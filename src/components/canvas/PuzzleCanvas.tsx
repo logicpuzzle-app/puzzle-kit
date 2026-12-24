@@ -31,6 +31,7 @@ import { BoxLineLayer } from './BoxLineLayer';
 import { HighlightLayer } from './HighlightLayer';
 import { LineLayer } from './LineLayer';
 import { NumberLayer } from './NumberLayer';
+import { MarkedVertexInput } from './MarkedVertexInput';
 import { SymbolLayer } from './SymbolLayer';
 import { SpecialLayer } from './SpecialLayer';
 import { DirectionalClueLayer, ArrowStyle } from './DirectionalClueLayer';
@@ -89,11 +90,12 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     previewGrid,
     gridChangeBlocked,
     dismissGridWarning,
-    trialStage, currentSchemaId, workspaceSymbolReading, workspaceRing, workspaceHexRooms, isSolverMode,
+    trialStage, currentSchemaId, workspaceGeometry, workspaceSymbolReading, workspaceRing, workspaceHexRooms, isSolverMode,
   } = useCanvasRenderState();
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
-  const clueOnTop = isSolverMode && currentSchemaId === null && !!workspaceSymbolReading;
+  const clueOnTop = currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
+    workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:
   // - Not in trial: 100%
@@ -365,6 +367,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           <SolverLayer />
           {clueOnTop && <SymbolLayer layer="problem" />}
           <AnnotationSelectionLayer />
+          {currentSchemaId === null && workspaceGeometry === 'marked-pairs' && <MarkedVertexInput />}
           </g>
         </g>
       </InputHandlerLayer>

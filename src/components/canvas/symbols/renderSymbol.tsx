@@ -1,4 +1,5 @@
 import { readBoundaryRun } from '../../../constraints/helpers/boundaryRuns';
+import { angleGlyph, tileGlyph } from './GeometrySymbols';
 import { readVertexSymbol, segmentLabel, turnCount } from '../../../utils/vertexClueSymbols';
 import { getTextSymbolValue } from '../../../utils/textSymbols';
 /**
@@ -110,7 +111,11 @@ const renderAnimalSymbol = (
 export const renderSymbol = (type: string, props: SymbolProps): React.ReactElement | null => {
   if (isCornerSymbol(type)) return <CornerSymbol type={type} {...props} />;
   if (isBattleshipSymbol(type)) return <BattleshipSymbol type={type} {...props} />;
+  const tile = tileGlyph(type, props);
+  if (tile) return tile;
   const clue = readVertexSymbol(type);
+  if (clue === 'acute' || clue === 'right-angle' || clue === 'obtuse' || clue === 'question')
+    return angleGlyph(clue, props);
   const boundary = readBoundaryRun(type);
   const label = clue === undefined ? boundary : segmentLabel(clue);
   if (label) {
