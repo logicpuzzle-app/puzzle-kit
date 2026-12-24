@@ -1,0 +1,180 @@
+{
+  "stage": 98,
+  "label": "Fractional Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-fractional",
+  "program": "tapa-fractional",
+  "before": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+  "after": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+  "build": {
+    "start": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+    "end": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+    "tests": 1664,
+    "files": 1701
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "9c2145639fb84be9d80c83fbb0009ca539e0da95a692f38e0141d17483c20e2a",
+      "sha": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-fractional",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "23c97fa30d305c72b8a399298649673d23e12b186635a36d2bb05981c1ac22e9",
+      "sha": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-fractional",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "decimal texts",
+        "legend",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "3b01f3a6161433f489c81d6c5117e8ab109e180fd0a5d55cda948e0fbfeecba5",
+      "sha": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-fractional",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "decimal texts",
+        "legend",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "1e20d62e018df04e3d821ebfa76600ff6e4f168bb6db02a33c4f8bfd51bff01b",
+      "sha": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-fractional",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "decimal texts",
+        "legend",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      18,
+      28,
+      42,
+      36,
+      67,
+      100
+    ],
+    "checks": 28
+  },
+  "fit": {
+    "sha": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1728,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 53
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1304,
+      "passed": 1304,
+      "failed": 0,
+      "excludedManual": 8
+    },
+    "retries": []
+  },
+  "geometry": {
+    "clues": 515,
+    "black": 2047,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+    "complete": true,
+    "matched": 137,
+    "count": 138,
+    "cases": 13800,
+    "native": 98604,
+    "sha256": "c4d13a549bbd36e5b60c91a20db77ac2d0b289fe1c372e40e9aff9821943db9d",
+    "previous": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+    "series": {
+      "id": "tapa-fractional",
+      "key": "fractional",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 390,
+      "gaps": 1952,
+      "edits": 905,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "2373a49572b8d64a887e3d139fb40beaebe698a74ce8f88965a85279d7a553b6"
+    }
+  }
+}

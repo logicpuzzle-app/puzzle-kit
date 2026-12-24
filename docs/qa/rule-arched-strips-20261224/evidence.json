@@ -1,0 +1,173 @@
+{
+  "stage": 97,
+  "label": "Tap-Arch",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-taparch",
+  "program": "tapa-taparch",
+  "before": "5b160b92189929cec903ce3dda63ca1531a842fc",
+  "after": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+  "build": {
+    "start": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+    "end": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+    "tests": 1659,
+    "files": 1695
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "ec9be944b2e0bf28a16a3658cddfb1908f6a676594d91f179ad0fd8483979cd3",
+      "sha": "5b160b92189929cec903ce3dda63ca1531a842fc",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-taparch",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "8b9d71cf5fa7647cd05e0045612c8b2b55ff49bf94c1c1366031ebd2bc3e9da9",
+      "sha": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-taparch",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "82d3f5dc4b52105e1f33cff438f3798d147fdbe0f8186610f9d2ef8c62ba8fee",
+      "sha": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-taparch",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "b72e2312409ccb45f537bb7ec392e7de54371726e90454aa6ae23c2ec243b044",
+      "sha": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-taparch",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      18,
+      96,
+      36,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 73
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1288,
+      "passed": 1288,
+      "failed": 0,
+      "excludedManual": 8
+    },
+    "retries": []
+  },
+  "geometry": {
+    "clues": 1177,
+    "black": 2388,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "28b2c01dc4aef256f9a1c154c14c970b0e5901bb",
+    "complete": true,
+    "matched": 136,
+    "count": 137,
+    "cases": 13700,
+    "native": 97604,
+    "sha256": "f18bc855526ddb664cbd979e9d51c58441b34671a2bf22e044f83e3f4493c668",
+    "previous": "5b160b92189929cec903ce3dda63ca1531a842fc",
+    "series": {
+      "id": "tapa-taparch",
+      "key": "taparch",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "edits": 1177,
+      "examined": 100,
+      "playSaved": 100,
+      "gaps": 1872,
+      "native": 1000,
+      "sha256": "fa499add559995f0d9e2590e7412a560bb34f17e7b70338c98515ab732d0b438"
+    }
+  }
+}
