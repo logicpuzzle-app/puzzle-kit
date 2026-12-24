@@ -24,11 +24,13 @@ export function quotaRooms() {
   const item = roomProgram('lits::Lits::Classic');
   const recordId = 'rule-0012';
   const sample = { h: 2, w: 4, cells: Array(8).fill(null), borders: [0, 0, 1, 0, 0, 1, 0, 0, 0, 0] };
+  // A preset row keeps the built-in genre ID when it gains a provider.
+  // Its record key is shared by the local menu and the installed document.
   const nodes = [
-    { id: 'rv-a', target: item.id, name: 'First', examples: [2, 4] },
-    { id: 'rv-b', target: item.id, name: 'Second', examples: [3] },
-    { id: 'rv-c', target: item.id, name: 'Third', examples: [5] },
-    { id: 'rv-d', target: item.id, name: 'Fourth', examples: [6] },
+    { id: 'rv-a', target: recordId, name: 'First', examples: [2, 4] },
+    { id: 'rv-b', target: recordId, name: 'Second', examples: [3] },
+    { id: 'rv-c', target: recordId, name: 'Third', examples: [5] },
+    { id: 'rv-d', target: recordId, name: 'Fourth', examples: [6] },
   ];
   const variantSamples = [
     { nodeId: 'rv-a', number: 4, condition: 'triple', sample },
