@@ -237,7 +237,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
         selection === 'all' ? Array.from({ length: count }, (_, i) => i + 1) : [...new Set([1, count])];
       const exchanges: Exchange[] = [{ number: 0, request, result: description }];
       let current = 0;
-      if (engine) vi.stubGlobal('crypto', webcrypto);
+      vi.stubGlobal('crypto', webcrypto);
       vi.stubGlobal('fetch', async (url: string) => {
         assert.equal(url, path);
         return new Response(bytes);

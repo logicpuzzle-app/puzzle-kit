@@ -22,6 +22,7 @@ export interface CollectionEntry {
   category: string;
   author: string;
   recordId?: string;
+  examplesFile?: { key: string; sha256: string };
 }
 
 export interface InstalledProgram extends NamedConstraintSet {
@@ -59,6 +60,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     if (!Array.isArray(data.collection) || data.collection.length !== docs.length)
       throw Error('Invalid rule data (runtime.collection)');
     const numbers = new Set<number>();
+    const fileKeys = new Set<string>();
     for (const item of data.collection) {
       if (!item || typeof item.id !== 'string' || collection.has(item.id) ||
           !Number.isSafeInteger(item.no) || item.no < 0 || numbers.has(item.no) ||
@@ -66,8 +68,18 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
           (item.recordId !== undefined && (typeof item.recordId !== 'string' || !/^rule-\d{4}$/.test(item.recordId))))
         throw Error('Invalid rule data (runtime.entry)');
       numbers.add(item.no);
-      collection.set(item.id, { no: item.no, category: item.category, author: item.author, recordId: item.recordId });
+      const file = item.examplesFile;
+      if (file !== undefined) {
+        if (!file || typeof file.key !== 'string' || !/^[a-z0-9_-]+$/.test(file.key) || fileKeys.has(file.key) ||
+            typeof file.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(file.sha256))
+          throw Error('Invalid rule data (runtime.examplesFile)');
+        fileKeys.add(file.key);
+      }
+      collection.set(item.id, { no: item.no, category: item.category, author: item.author, recordId: item.recordId,
+        examplesFile: file && { key: file.key, sha256: file.sha256 } });
     }
+    // Exports predating file checks have no entries. A partial index is never a legacy export.
+    if (fileKeys.size && fileKeys.size !== collection.size) throw Error('Invalid rule data (runtime.exampleFiles)');
   }
   let total = 0;
   const programs = docs.map((doc, index) => {

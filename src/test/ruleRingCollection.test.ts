@@ -1,3 +1,4 @@
+import { createHash, webcrypto } from 'node:crypto';
 import { afterEach, expect, it, vi } from 'vitest';
 import { catalogSummary } from '../../scripts/catalog-summary';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
@@ -59,6 +60,7 @@ it('counts a linked series once even when multiple branches offer all its exampl
   expect(variantBoard(snapshot.rows[0], node, 12)).toBe(series);
   for (const invalid of [0, 1.5, 13]) expect(variantBoard(snapshot.rows[0], node, invalid)).toBeUndefined();
   expect(shown.tapaBranches).toEqual({ reachableLinks: 2, series: 1, examples: 12 });
+  expect(shown.numbered.tapaWithoutDigest).toEqual(shown.numbered.tapa);
   expect(shown.branches.reachableLinks).toBe(0);
   expect(JSON.stringify(shown)).not.toContain(node.name);
   for (const hidden of [
@@ -277,6 +279,71 @@ it('resolves a ring using only the current cell map even if its key looks like a
 });
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const other = { ...puzzle, clues: [[1, [1]]] };
+const body = JSON.stringify([puzzle, other]);
+const examplesFile = { key: description.key, sha256: createHash('sha256').update(body).digest('hex') };
+const entry = { ...pack.collection[0], examplesFile };
+const numbered = { ...pack, examples: 2, collection: [entry],
+  records: [{ ...pack.records[0], examples: { base: 2, variants: 0 } }] };
+
+function serveCollection() {
+  vi.stubGlobal('crypto', webcrypto);
+  const fetcher = vi.fn(async () => new Response(body));
+  vi.stubGlobal('fetch', fetcher);
+  vi.stubGlobal('Worker', class {
+    onmessage!: (e: { data: unknown }) => void;
+    postMessage() { this.onmessage({ data: { id: 1, result: description } }); }
+    terminate() {}
+  });
+  return fetcher;
+}
+
+it('checks the installed collection before using the requested ordinal, including after a retry', async () => {
+  const installed = readRuleRuntime(numbered, puzzleKitHost, 'tapa');
+  const [active] = installed.programs;
+  const stats = catalogSummary(attachRuntime(localPresets(), installed)).numbered;
+  expect(stats.tapa.examples).toBe(2);
+  expect(stats.tapaWithoutDigest.examples).toBe(0);
+  const fetcher = serveCollection();
+  const { signal } = new AbortController();
+  expect(() => exampleFile(active, { ...description, key: 'other' })).toThrow();
+  for (const wrong of [JSON.stringify([other, puzzle]), JSON.stringify([other, other]), body + ' ']) {
+    fetcher.mockResolvedValueOnce(new Response(wrong));
+    await expect(loadCollectionExample(active, 1, signal)).rejects.toThrow('Mismatched example file');
+  }
+  expect((await loadCollectionExample(active, 1, signal)).board?.sample).toEqual(sample);
+  expect((await loadCollectionExample(active, 2, signal)).board?.sample).toEqual(ringSample(other, program.board!));
+  expect(active.board?.sample).toBeUndefined();
+});
+
+it('accepts a previous export without file metadata but rejects malformed or partial metadata', async () => {
+  const read = (collection: unknown[]) => readRuleRuntime({ ...pack, collection }, puzzleKitHost, 'tapa');
+  const old = read(pack.collection).programs[0];
+  serveCollection().mockResolvedValueOnce(new Response(JSON.stringify([puzzle])));
+  expect((await loadCollectionExample(old, 1, new AbortController().signal)).board?.sample).toEqual(sample);
+  for (const file of [null, {}, { ...examplesFile, key: '../data' }, { ...examplesFile, key: '' },
+    { ...examplesFile, sha256: '0' }, { ...examplesFile, sha256: 'X'.repeat(64) }]) {
+    expect(() => read([{ ...entry, examplesFile: file }])).toThrow();
+  }
+  const copy = { ...pack.records[0], id: 'another', solver: { ...pack.records[0].solver, genre: 'another' } };
+  const another = { ...pack.collection[0], id: 'another', no: 2 };
+  for (const second of [another, { ...another, examplesFile }]) {
+    const changed = { ...pack, examples: 2, records: [copy, pack.records[0]], collection: [entry, second] };
+    expect(() => readRuleRuntime(changed, puzzleKitHost, 'tapa')).toThrow(/runtime\./);
+  }
+});
+
+it('discards a collection if the user cancels while the file is being checked', async () => {
+  const active = readRuleRuntime(numbered, puzzleKitHost, 'tapa').programs[0];
+  const controller = new AbortController();
+  serveCollection();
+  vi.stubGlobal('crypto', { subtle: { digest: async (algorithm: string, bytes: ArrayBuffer) => {
+    controller.abort(Error('Selection changed'));
+    return webcrypto.subtle.digest(algorithm, bytes);
+  } } });
+  await expect(loadCollectionExample(active, 1, controller.signal)).rejects.toThrow('Selection changed');
+});
 
 it('distinguishes an expired example request from malformed data and stops its worker', async () => {
   vi.useFakeTimers();

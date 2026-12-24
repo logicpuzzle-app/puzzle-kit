@@ -52,7 +52,10 @@ export function catalogSummary(snapshot: RuleSnapshot) {
       ...count(manual.map(row => comparisonKind(comparisons.get(row)))),
       lines: count([...comparisons.values()].flatMap(group => group.map(line => line.language))),
     },
-    numbered: { engine: numbered(false, true), tapa: numbered(true, true), engineWithoutDigest: numbered(false, false) },
+    numbered: {
+      engine: numbered(false, true), tapa: numbered(true, true),
+      engineWithoutDigest: numbered(false, false), tapaWithoutDigest: numbered(true, false),
+    },
     branches: {
       installedExamples: snapshot.runtime?.programs.reduce((n, program) => n + (program.branchExamples?.length ?? 0), 0) ?? 0,
       reachableLinks: links.length, byCondition: count(links),

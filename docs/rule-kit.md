@@ -268,7 +268,7 @@ The command reads local files without starting a server or reading browser draft
 
 - `menu` separates direct Kit boards (including presets), embedded programs and manual review. Their counts add up to the number of menu rows. A single embedded program may contribute to several `embeddedNeeds` categories.
 - `manualReferences` counts accepted lines matching the same text in the same language and corpus. Different readings are flagged for review. A match never supplies an executable rule.
-- `numbered` counts selectable base examples with file verification available and records how many Engine series remain without it. Single previews and presets are excluded.
+- `numbered` counts selectable base examples with file verification available. The `engineWithoutDigest` and `tapaWithoutDigest` counts show which series remain selectable without browser digest support. Single previews and presets are excluded.
 - `branches` counts installed Engine branch examples separately from active links to individual examples. A record can replace its default tree.
 - `tapaBranches` counts links to whole Tapa series. Its `series` and `examples` totals count each linked series once, including when several nodes point to it. The base puzzle can be in the menu without appearing as a branch. Run the browser and solver checks separately to exercise the actual files.
 
@@ -301,6 +301,8 @@ RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
 ```
 
 The default directory is `public/rule-tapa`. The first and last example of each installed program run by default. Use `RULE_KIT_TAPA_CASES=all` to check every base example. A missing board, unknown example format or unrecognized selection fails the command. The regular unit suite remains independent of these optional files.
+
+Run `npm run rules:tapa -- /path/to/logicpuzzle-gym/tapa` to record the file key and SHA-256 digest for each set. The sync step joins the two catalogs by the provider's variant number, checks the document and example count, and fingerprints the exported bytes. During play the worker must supply the same file key. Kit checks the bytes before selecting a puzzle by number. Use HTTPS or localhost so Web Crypto is available. Existing installations without file metadata still check the worker description, board shape and example count, but cannot detect reordering within a file. An incomplete file index is rejected.
 
 The check opens each selected example through Kit, solves it, checks the empty board, removes and undoes a number clue when present, and saves and reopens the answer. It verifies the restored submission and an incorrect answer. For shaded answers it also checks that a contradictory dot fails partial checking. The optional CLI receives the same description and solver queries as Wasm, grouped by program.
 
