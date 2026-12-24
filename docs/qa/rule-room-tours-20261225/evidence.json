@@ -1,0 +1,221 @@
+{
+  "issue": 498,
+  "recorded": "2026-12-25",
+  "before": {
+    "revision": "67a8d44c7b9516ae2cf39b3efbf5118d1d7fb6b6",
+    "files": 1822,
+    "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "8b583a7df2a5a0ff9af5b8b6ce812ed84675e28017aeacd797f717e002d8ab6a",
+    "sha256": "bb134edc615c55a2fd524666abca69306ab941eade844a00efffef96c34f2cf8"
+  },
+  "after": {
+    "stage": 171,
+    "revision": "1a7126880655aeb9fd177d5b5858f274703e5db9",
+    "files": 1822,
+    "engine": "390ee21ffac048262134cf768ea4453518207e422c26605d3d28d540ac851bcb",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "80b096522964d5f5ddf04e1d8e190b58ea8e075d031378423183426a24bdbb45",
+    "sha256": "6e58c1d20c5ae4555d05ceb1c44699888dde42c7867080f21aef3d01d5dd4ae1"
+  },
+  "programs": [
+    "country-road",
+    "nagenawa",
+    "detour"
+  ],
+  "menu": {
+    "total": 1324,
+    "kit": 247,
+    "embedded": 429,
+    "manual": 648
+  },
+  "images": {
+    "before-ja.png": {
+      "sha256": "c2462875ff434890803de1dda39cbc7dfe4407af6328e3de9cabb4b28c89d46d",
+      "width": 390,
+      "height": 855
+    },
+    "after-ja.png": {
+      "sha256": "6e211e85b101d29807c22518cf496c3053ca672cd73a7ecf28b4ca461c3f4c26",
+      "width": 390,
+      "height": 855
+    },
+    "before-en.png": {
+      "sha256": "f7ec7a7b453343b4a5e48a43c6b356c927f0346532a800f07566c02a2b055c2c",
+      "width": 1220,
+      "height": 920
+    },
+    "after-en.png": {
+      "sha256": "5b8afbaafd03d9df22176e0bbc0ed0abea23e7ebf289c68c2390bab0d23997b1",
+      "width": 1220,
+      "height": 920
+    }
+  },
+  "checks": [
+    {
+      "id": "country-road",
+      "entry": "rule-0052",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "c2462875ff434890803de1dda39cbc7dfe4407af6328e3de9cabb4b28c89d46d",
+          "after": "6e211e85b101d29807c22518cf496c3053ca672cd73a7ecf28b4ca461c3f4c26"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "ea3162ef5844e38ed9468f2a2dfc5ea21ff32e09eeed9c8adbd68e81f26d5a96",
+          "after": "8a8646361cde8fb2d686c1f26f7345c02baba3df3870a604c26d0fd65c377521"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "1dfa37084d6cfaa80fff3a25ea78909dfd5d63fcf0f5377e6ac1e4f112e89e1c",
+          "after": "70389b4bdba152eadf23be70c224b787b7f6c2d89b402f88642c810a6d1c6f49"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "f7ec7a7b453343b4a5e48a43c6b356c927f0346532a800f07566c02a2b055c2c",
+          "after": "5b8afbaafd03d9df22176e0bbc0ed0abea23e7ebf289c68c2390bab0d23997b1"
+        }
+      ]
+    },
+    {
+      "id": "nagenawa",
+      "entry": "rule-0092",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "3ad15a60e97c110a1493f2913bea60c02f0c3f7969948539dafad38077d5b43a",
+          "after": "17204e156137b6b05f350c69f2ff70d8508084f71f8a96c5653d8ed49c45f93e"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "78153bcf8aabdf8284b13f38d440e7f6ebe8b2df74f5af1f578d608b4aa5f78f",
+          "after": "8de2b7b093db9e1839b7aa103050fdfd7de61ef396b6c80936b3b4db414f54ef"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "042f6b56f222ec5b13a370895864593acbe3e71da12fbda22770f9c02c3de818",
+          "after": "5b0dda8b9d04cfd35ef643b364cbc9adb5153392b6952e3a0be175c3ca17edc8"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "bacf4db34e5bbd4c9106812e8cb695595a01398d77e78b150b91afcc743a8d19",
+          "after": "21d13d90f17c3ad86da015c0ec5a6ab2a21ab8ad76d68f33ef7d3dd393c0d923"
+        }
+      ]
+    },
+    {
+      "id": "detour",
+      "entry": "rule-0219",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "264b8fe6d565da41d3dc753fa510e8e87210dd6f12c1563e0c19d9f37c87e1e2",
+          "after": "314fd6d580a8b744c91bd3abc74655081374c7532c1c770742982c4b58abb6f1"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "908dd8ebeeeef5807705223f3b9179e3a3ed027e27745c2963df0397cf45392a",
+          "after": "8524d5adb9694915260bce6edeaea0cde232cc79658d7aa2dcf0c6abbeee4cb9"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "4b1ca26fb9b100bb94d66feb4e3d08f8f3b1d1668df5400d80101c56e9599347",
+          "after": "108c1a24c47501d5724656d7b0d4cb6c2c0ccf16a0599d10c45ccaaa1d03cf7c"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "1d35d11bc4ae18d245aef2977fa94e54b8b021089639eab98e288358bd9ba39a",
+          "after": "f85480798870007c9f19e2bd4de9474a56c6a4fd97c4824d6b2340d62793fcb9"
+        }
+      ]
+    }
+  ],
+  "engine": {
+    "manifest": "390ee21ffac048262134cf768ea4453518207e422c26605d3d28d540ac851bcb",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 150,
+    "responses": 603,
+    "series": [
+      {
+        "id": "country-road",
+        "examples": 50,
+        "responses": 201,
+        "data": "875e3dbaa7b4a4dd196693d6c6a58aef176f43f5af9b606149c1da450b8d4850",
+        "requests": "051cca23a1e73435b9b03b61e180000c6f6b8774371234890d37d8d4376098a9",
+        "results": "e5f8053f1beab9026de8551573d98ead0e099367bf1e7567935d6f4b96e974bd"
+      },
+      {
+        "id": "nagenawa",
+        "examples": 50,
+        "responses": 201,
+        "data": "6af63fab4b7ae3c5cc690da8f4f94ba55d06e51fe0de8cbe8945bee7f8bd279c",
+        "requests": "8f8754fc04f75ce94a3526a8ff6dd818207e227da8b95c31debaafb4594c1a4a",
+        "results": "84d5c0af4bc86c760d9b8ff7e98077d49ed98ac75bef072c3960ecb26cd0b17c"
+      },
+      {
+        "id": "detour",
+        "examples": 50,
+        "responses": 201,
+        "data": "0e12ca67986db1a690a06c8edc7915370e77af39561f132b589a8252d8745759",
+        "requests": "4de1170274c593afcfd79daeefe213f8fc94e899317ca01124bd92d5bb52ed0b",
+        "results": "9a37c7ca283299207822f94bc371a54c7f076f5dee226b269b38b07aadc84987"
+      }
+    ]
+  }
+}
