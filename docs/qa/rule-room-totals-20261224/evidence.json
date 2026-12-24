@@ -1,0 +1,357 @@
+{
+  "stage": 130,
+  "title": "部屋の数字と白い印を同時に表示する",
+  "description": "カクテルランプとテトロチェーンCTBでは数字のマスにも白や黒を入力できる。数字と白い印が重なることを再現し、印を数字の下に移した。拡大、取り消し、再読込後の位置を検証した。",
+  "before": "7b0b1990d9d763faaf040cc06bf91a59998d2380",
+  "after": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+  "unit": {
+    "revision": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+    "node": "v24.22.1",
+    "files": 273,
+    "tests": 1720,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c",
+      "width": 390,
+      "height": 855,
+      "sha256": "c3dc0c8449185fbfd6837791a6ea2f616aeac3cacd35ff2019964c9f789616fb",
+      "route": "/rules/?rule=rule-0285",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+      "width": 390,
+      "height": 855,
+      "sha256": "77d57da79bad2d062f3fb7e61781304beab0225a540c880e0563f1198145d64d",
+      "route": "/rules/?rule=rule-0285",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+      "width": 390,
+      "height": 855,
+      "sha256": "a5ff1cfcd561245b2af73378dd7dfb6025b54786847187f331f9b08a3ddc7d2d",
+      "route": "/rules/?rule=rule-0285",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+      "width": 390,
+      "height": 855,
+      "sha256": "9ee4488c46caebea6db62c28befed2f28a2fccc2ae14106d67120e403c85d9e9",
+      "route": "/rules/?rule=rule-0285",
+      "number": 1
+    },
+    {
+      "file": "overlap.png",
+      "caption": "数字と印の重なり",
+      "language": "en",
+      "sha": "27f93d763dbbaa5ea5d00d5a5af59a2a3d547a02",
+      "width": 1280,
+      "height": 720,
+      "sha256": "47b5da4cfe114c99b2c2c731f188c17fe858afd9769c01b4e721f2beb82ca0b9"
+    },
+    {
+      "file": "separated.png",
+      "caption": "同じテスト盤面で印を分離",
+      "language": "en",
+      "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+      "width": 1280,
+      "height": 720,
+      "sha256": "648d84b160ef0b570cee66cd992f990db2e898828c3b24025391a84c27a62919"
+    }
+  ],
+  "playwright": {
+    "total": 40,
+    "ok": 40,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-clue-dot",
+      "rule-room-totals"
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0285",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=tetro-chain-ctb",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0285",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0285",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=tetro-chain-ctb",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=tetro-chain-ctb",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "engineCheck": {
+    "sha": "27f93d763dbbaa5ea5d00d5a5af59a2a3d547a02",
+    "manifest": "84efad9ec61fd3c7c53eb8f1d06e6fb7c389d234ea14e42af765d0c2178e501e",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 100,
+    "responses": 802,
+    "programs": [
+      {
+        "key": "cocktail-lamp",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "7f827beed21cf80f90032f9de321470448fc3156d77e389ae15c8ee061d2e088"
+      },
+      {
+        "key": "tetro-chain-ctb",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "313aaee495bf0b2ae1c626e602fdbf6b5ee87612203b222c4414bf604b7cb62b"
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "84efad9ec61fd3c7c53eb8f1d06e6fb7c389d234ea14e42af765d0c2178e501e",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 229,
+        "embedded": 447,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 229,
+        "solver": 676,
+        "changes": 1095,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 16,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 129
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 63,
+          "examples": 2596
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    }
+  }
+}
