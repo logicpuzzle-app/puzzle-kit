@@ -1,0 +1,200 @@
+{
+  "stage": 91,
+  "label": "Telescopic Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+  "program": "tapa-telescopic",
+  "before": "f8a74c10ef2abc52b62dd464ed904ee32865b81a",
+  "after": "e5544e94db26319822e6f90f64460c3c5e401213",
+  "build": {
+    "start": "e5544e94db26319822e6f90f64460c3c5e401213",
+    "end": "e5544e94db26319822e6f90f64460c3c5e401213",
+    "tests": 1640,
+    "files": 1671
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "49b48bedcf00cd0c9ab3f149e970271b9113c2d3a6f36b92144afffe2c152304",
+      "sha": "f8a74c10ef2abc52b62dd464ed904ee32865b81a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "d00873c3ba6ed97fb2bb48c53158621e7e543e844f1a89d3482848b2e7d41481",
+      "sha": "e5544e94db26319822e6f90f64460c3c5e401213",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "panels",
+        "digits",
+        "gray",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "87365bab72eb4b98cc1832248544648dd5f0136bd8dacfa8af5660710183f05c",
+      "sha": "e5544e94db26319822e6f90f64460c3c5e401213",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "panels",
+        "digits",
+        "gray",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "a4ce1cf569e9f70c86785fc9343efb6552e98d00a9eec4e1f21021a523dc750b",
+      "sha": "e5544e94db26319822e6f90f64460c3c5e401213",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "panels",
+        "digits",
+        "gray",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      10,
+      14,
+      68,
+      70,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "e5544e94db26319822e6f90f64460c3c5e401213",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1728,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 61
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1228,
+      "passed": 1224,
+      "failed": 4,
+      "excludedManual": 0
+    },
+    "retries": [
+      {
+        "label": "91-second",
+        "count": 1,
+        "passed": 1,
+        "failed": 0
+      }
+    ]
+  },
+  "compare": {
+    "rev": "e5544e94db26319822e6f90f64460c3c5e401213",
+    "complete": true,
+    "matched": 130,
+    "count": 131,
+    "cases": 13100,
+    "native": 91604,
+    "sha256": "7fcd7721979e5362bacd6804417b8f538c9d406c2b1f840af6f8459f30e812bd",
+    "previous": "f8a74c10ef2abc52b62dd464ed904ee32865b81a",
+    "series": {
+      "id": "tapa-telescopic",
+      "key": "telescopic",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "gaps": 808,
+      "edits": 550,
+      "size4": 46,
+      "positions": 3364,
+      "unused": 808,
+      "marked": 550,
+      "hints": 507,
+      "bare": 43,
+      "smallClue": 279,
+      "digits": 543,
+      "bigClue": 228,
+      "black": 1283,
+      "smallDark": 518,
+      "connected": 200,
+      "bigDark": 765,
+      "choices": 100,
+      "mirrors": 23,
+      "rotated": 74,
+      "examined": 100,
+      "playSaved": 100,
+      "zeros": 43,
+      "overlap": 21,
+      "joined": 17,
+      "repeated": 7,
+      "withBlanks": 33,
+      "bareSmall": 30,
+      "partial": 33,
+      "less": 33,
+      "size5": 54,
+      "bareBig": 13,
+      "native": 1000,
+      "sha256": "2f61949bd6ea8727d3c25194351e444652c90d215dba5fc4b372bcc388ac1f21"
+    }
+  }
+}

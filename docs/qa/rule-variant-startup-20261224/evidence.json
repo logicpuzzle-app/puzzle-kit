@@ -1,0 +1,259 @@
+{
+  "stage": 153,
+  "title": "派生ツリーの起動と編集中の入力",
+  "description": "ルール一覧とブラウザの下書きが揃ってから派生を編集できるようにした。別ファイルを読み込めなかった場合は、編集していた名前をそのまま残す。",
+  "before": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+  "after": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+  "unit": {
+    "revision": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+    "node": "v24.22.1",
+    "files": 283,
+    "tests": 1775,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before-loading.png",
+      "caption": "変更前・読込中",
+      "language": "en",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 1220,
+      "height": 880,
+      "sha256": "2bf4e5e2cf4322097bb8cc12e2ef4f2dec5b15ed53719e0a5a1dd39659895c46",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "after-loading.png",
+      "caption": "変更後・読込中",
+      "language": "en",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 1220,
+      "height": 880,
+      "sha256": "9312c8ef11de9ca156968fc144f53db5fdb2343eeac243b578219388e30ad0b2",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "before-ready.png",
+      "caption": "変更前・読込後",
+      "language": "en",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 1220,
+      "height": 880,
+      "sha256": "12d6025c27aaf2ea76a29107921e45a606a4b931400251f9e437df014055aec5",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "after-ready.png",
+      "caption": "変更後・読込後",
+      "language": "en",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 1220,
+      "height": 880,
+      "sha256": "b46fb6449b2471f717f437392c3f3f171864a55a7c7f5147f2e1cc001b1c730a",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "ja-ready.png",
+      "caption": "編集を開始",
+      "language": "ja",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 390,
+      "height": 855,
+      "sha256": "b6ccd44e0b39f7264b04f039dcf422ecd646427b8d7f63437bf3763ae73dbe45",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "ja-preserved.png",
+      "caption": "読込エラー後も保持",
+      "language": "ja",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 390,
+      "height": 855,
+      "sha256": "43b0e7795675036630b970a57781bd6fb20c08bb217342ad25de5d6bdf32f38f",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0008&branch="
+    }
+  ],
+  "playwright": {
+    "total": 48,
+    "ok": 48,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-variant-startup",
+      "rule-variants"
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "completeRun": {
+    "total": 1676,
+    "ok": 1671,
+    "failed": 5,
+    "issues": [
+      "[chromium] › e2e/rule-board-file.spec.ts:124:1 › the downloaded board reopens after a reload in either mode with the same active condition",
+      "[chromium] › e2e/rule-direction-clues.spec.ts:7:1 › changing only the direction of two numbers changes the verdict and survives a save",
+      "[chromium] › e2e/rule-domino-list.spec.ts:5:1 › a list change affects the same answer, undo restores it and a file keeps duplicates",
+      "[chromium] › e2e/rule-variants.spec.ts:15:1 › discarding a stale draft cannot delete changes from another tab",
+      "[mobile-chrome] › e2e/rule-letter-lists.spec.ts:10:3 › scrabble keeps its letters, shading, locked cells and verdict on reopen"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 121,
+    "rechecks": [
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-board-file"
+        ]
+      },
+      {
+        "total": 2,
+        "ok": 2,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-direction-clues",
+          "rule-domino-list"
+        ]
+      },
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-variants"
+        ]
+      },
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-letter-lists"
+        ]
+      }
+    ]
+  },
+  "startup": [
+    {
+      "revision": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "language": "en",
+      "driver": "chromium",
+      "viewport": {
+        "width": 1220,
+        "height": 880
+      },
+      "events": [
+        {
+          "key": "loading",
+          "busy": "true",
+          "panel": true,
+          "value": "Draft during startup"
+        },
+        {
+          "key": "ready",
+          "busy": "false",
+          "panel": true,
+          "value": null
+        }
+      ]
+    },
+    {
+      "revision": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "language": "en",
+      "driver": "chromium",
+      "viewport": {
+        "width": 1220,
+        "height": 880
+      },
+      "events": [
+        {
+          "key": "loading",
+          "busy": "true",
+          "panel": false,
+          "value": null
+        },
+        {
+          "key": "ready",
+          "busy": "false",
+          "panel": true,
+          "value": "Draft during startup"
+        },
+        {
+          "key": "preserved",
+          "busy": "false",
+          "panel": true,
+          "value": "Draft during startup"
+        }
+      ]
+    },
+    {
+      "revision": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "language": "ja",
+      "driver": "webkit",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "events": [
+        {
+          "key": "loading",
+          "busy": "true",
+          "panel": false,
+          "value": null
+        },
+        {
+          "key": "ready",
+          "busy": "false",
+          "panel": true,
+          "value": "読込中の派生案"
+        },
+        {
+          "key": "preserved",
+          "busy": "false",
+          "panel": true,
+          "value": "読込中の派生案"
+        }
+      ]
+    }
+  ]
+}

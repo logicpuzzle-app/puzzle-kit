@@ -1,0 +1,572 @@
+{
+  "stage": 154,
+  "title": "白マスに置く丸と星",
+  "description": "カービングロードとブラックホールをKit本体で解けるようにした。丸や星のあるマスは白のままに保ち、解答者の白い印とは分けて判定する。",
+  "before": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+  "after": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+  "unit": {
+    "revision": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+    "node": "v24.22.1",
+    "files": 284,
+    "tests": 1781,
+    "initial": {
+      "files": {
+        "total": 284,
+        "failed": 1,
+        "ok": 283
+      },
+      "tests": {
+        "total": 1781,
+        "failed": 1,
+        "ok": 1780
+      },
+      "failures": [
+        {
+          "file": "src/test/storageCompression.test.ts",
+          "test": "retains the storage threshold and the exact compressed snapshot for old readers"
+        }
+      ]
+    },
+    "rechecks": [
+      {
+        "files": {
+          "total": 1,
+          "failed": 1,
+          "ok": 0
+        },
+        "tests": {
+          "total": 5,
+          "failed": 3,
+          "ok": 2
+        },
+        "failures": [
+          {
+            "file": "src/test/storageCompression.test.ts",
+            "test": "keeps every UTF-16 unit across dictionary growth, collisions and output blocks"
+          },
+          {
+            "file": "src/test/storageCompression.test.ts",
+            "test": "retains the storage threshold and the exact compressed snapshot for old readers"
+          },
+          {
+            "file": "src/test/storageCompression.test.ts",
+            "test": "keeps plain JSON if the complete envelope would enlarge a large snapshot"
+          }
+        ]
+      },
+      {
+        "files": {
+          "total": 1,
+          "failed": 0,
+          "ok": 1
+        },
+        "tests": {
+          "total": 5,
+          "failed": 0,
+          "ok": 5
+        },
+        "failures": []
+      }
+    ],
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "カービングロード・変更前",
+      "language": "ja",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 390,
+      "height": 855,
+      "sha256": "1edb785ceab17539d8b7c2936b2a52809289d0bdc8797e421a1b8bd223699d20",
+      "route": "/rules/?rule=rule-0910",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "カービングロード・変更後",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "ccbaf7fe66d2a67adf2df4dd996c118c7543df7cb1d96a9655c60501edf137bc",
+      "route": "/rules/?rule=rule-0910",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "カービングロード・作問",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "bf0e3da60748575845ee45f07d2752d6ac2bb9c2900048f82d9edd7340ecd0c2",
+      "route": "/rules/?rule=rule-0910",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "カービングロード・解析",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "49050b3a2d7a8834a54214a9a2e1940f9bffb82ab1ea8087b662860a00ff1d24",
+      "route": "/rules/?rule=rule-0910",
+      "number": 1
+    },
+    {
+      "file": "before-star.png",
+      "caption": "ブラックホール・変更前",
+      "language": "ja",
+      "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d",
+      "width": 390,
+      "height": 855,
+      "sha256": "e17684df4a400a1b0039ad5abd50fb9df22a468563b246e5db9e86bb3ede452b",
+      "route": "/rules/?rule=black-holes",
+      "number": 1
+    },
+    {
+      "file": "after-star.png",
+      "caption": "ブラックホール・変更後",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "f7e65a97e781cb9d50261c9b261493cbd2dfb09fd28d9005060eac2928dd7bfc",
+      "route": "/rules/?rule=black-holes",
+      "number": 1
+    },
+    {
+      "file": "edit-star.png",
+      "caption": "ブラックホール・作問",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "bc89809efbcead393450276a52c513a7a546efe6e54c6485c92e2c052710ae88",
+      "route": "/rules/?rule=black-holes",
+      "number": 1
+    },
+    {
+      "file": "solve-star.png",
+      "caption": "ブラックホール・解析",
+      "language": "ja",
+      "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+      "width": 390,
+      "height": 855,
+      "sha256": "1ff29eb28d674ced227afbf492de3873ba50319ac0c3fedd09830017ddd30d23",
+      "route": "/rules/?rule=black-holes",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 40,
+    "ok": 40,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-circle-hints",
+      "rule-fixed-shades",
+      "rule-star-paths",
+      "rule-star-quota",
+      "rule-white-symbols"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "7ba33e551eeffb2559741839d6444a7b96c4c06d"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0910",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=black-holes",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0910",
+        "number": 1,
+        "checks": [
+          "direct",
+          "fixed",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0910",
+        "number": 50,
+        "checks": [
+          "direct",
+          "fixed",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=black-holes",
+        "number": 1,
+        "checks": [
+          "direct",
+          "fixed",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=black-holes",
+        "number": 50,
+        "checks": [
+          "direct",
+          "fixed",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 238,
+        "embedded": 438,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 238,
+        "solver": 676,
+        "changes": 1086,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 25,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 121
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 72,
+          "examples": 2997
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 238,
+        "embedded": 438,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 238,
+        "solver": 676,
+        "changes": 438,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 25,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 121
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 72,
+          "examples": 2997
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+    "manifest": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 100,
+    "responses": 502,
+    "programs": [
+      {
+        "id": "black-holes",
+        "examples": 50,
+        "responses": 251,
+        "data": "1cb70ba22c009005b211af29ffb72f1c592b4d06615f8818929f8005a56d5c51",
+        "requests": "87761138383c2e7e0e5c90381d58865cc7e10b24ebabf3d487f555f835f7e63e",
+        "results": "fcb160cb9a32223a4b188dad994b02edec22f438a17e29093c7a0851bb2eae2e"
+      },
+      {
+        "id": "curving-road",
+        "examples": 50,
+        "responses": 251,
+        "data": "bca9f5042ab19f8740efe51e7fb732e84f065b95749ba01308eb1e30202a9e39",
+        "requests": "a824705757fbc66583c05ed61347fa979e5644e22d76a47d80aefe1e6edbb2a8",
+        "results": "27eb860f18269eebf53e630f494562a4e67ecdf228f331436eee219f93517517"
+      }
+    ],
+    "changes": {
+      "previousDigest": "1d5fc39be29c660ac7c01dbed40995d2cd8f7b385ca719e4b4667fb2a3da84ab",
+      "version": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "curving-road",
+          "examples": 50,
+          "data": "bca9f5042ab19f8740efe51e7fb732e84f065b95749ba01308eb1e30202a9e39",
+          "preview": "a6d747b8a6e2cace0dccc52d95b57eb104ba34aae037317f1577a45bec4eed8e"
+        },
+        {
+          "id": "black-holes",
+          "examples": 50,
+          "data": "1cb70ba22c009005b211af29ffb72f1c592b4d06615f8818929f8005a56d5c51",
+          "preview": "040faff9b6b0e651a1679ec92658975e83db6d3964b0f4f4a475aed427ef7b87"
+        }
+      ]
+    }
+  }
+}
