@@ -1,0 +1,436 @@
+{
+  "stage": 147,
+  "title": "親メニューから開く派生例題",
+  "description": "LOTSとエニミノの派生50問を、親ルールからも同じ条件と番号で開けるようにした。入口の数と、重複を除いた例題の数を分けて集計した。",
+  "before": "48caaad33c4ae4301ac265bf5ed0608054c7fdc3",
+  "after": "f60846a16373c781745b70b402ab326a4a819e7d",
+  "unit": {
+    "revision": "f60846a16373c781745b70b402ab326a4a819e7d",
+    "node": "v24.22.1",
+    "files": 280,
+    "tests": 1767,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "LOTSの六角盤・例題51・変更前の専用画面",
+      "language": "ja",
+      "sha": "899949cbe2801169041290ecdd9d49ccc0bf3b0e",
+      "width": 390,
+      "height": 855,
+      "sha256": "ff04f1dd097a8b6d8818061b87a166033e54d8e7fb2b157037ea92d4e47a625b",
+      "route": "/rules/?rule=rule-0012&branch=rv-lots-hex",
+      "number": 51,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "LOTSの六角盤・例題51・変更後の解答画面",
+      "language": "ja",
+      "sha": "f60846a16373c781745b70b402ab326a4a819e7d",
+      "width": 390,
+      "height": 855,
+      "sha256": "437ae3483da400cdba0c9714c0eafdaacf2138184eedc9c3e76a752d7cbf9726",
+      "route": "/rules/?rule=rule-0012&branch=rv-lots-hex",
+      "number": 51,
+      "browser": "chromium"
+    },
+    {
+      "file": "prior-menu.png",
+      "caption": "LOTSの六角盤・例題51・変更前の入口",
+      "language": "ja",
+      "sha": "899949cbe2801169041290ecdd9d49ccc0bf3b0e",
+      "width": 390,
+      "height": 855,
+      "sha256": "a852b9fea3e531e9662a4167670d3d644c9f2680667873b8a0ecb1d913a333ea",
+      "route": "/rules/?rule=rule-0012&branch=rv-lots-hex",
+      "number": 51,
+      "browser": "chromium"
+    },
+    {
+      "file": "menu.png",
+      "caption": "LOTSの六角盤・例題51・変更後の入口",
+      "language": "ja",
+      "sha": "f60846a16373c781745b70b402ab326a4a819e7d",
+      "width": 390,
+      "height": 855,
+      "sha256": "14b3df8bc405059aeda74422f513b246b32ef6df3a5b4bca467713b0a6fd277a",
+      "route": "/rules/?rule=rule-0012&branch=rv-lots-hex",
+      "number": 51,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-second.png",
+      "caption": "エニミノ・例題21・変更前の専用画面",
+      "language": "ja",
+      "sha": "899949cbe2801169041290ecdd9d49ccc0bf3b0e",
+      "width": 390,
+      "height": 855,
+      "sha256": "5b9d10ce700ddc85fe9d98ab314ee177b179709c4e1472d2b85d89f807db8990",
+      "route": "/rules/?rule=rule-0012&branch=rv-anymino-plus",
+      "number": 21,
+      "browser": "chromium"
+    },
+    {
+      "file": "after-second.png",
+      "caption": "エニミノ・例題21・変更後の解答画面",
+      "language": "ja",
+      "sha": "f60846a16373c781745b70b402ab326a4a819e7d",
+      "width": 390,
+      "height": 855,
+      "sha256": "257926c166dfaff67a417d4495493d0f3dc286ef6979d5292db3f3b292371fa7",
+      "route": "/rules/?rule=rule-0012&branch=rv-anymino-plus",
+      "number": 21,
+      "browser": "chromium"
+    },
+    {
+      "file": "prior-menu-second.png",
+      "caption": "エニミノ・例題21・変更前の入口",
+      "language": "ja",
+      "sha": "899949cbe2801169041290ecdd9d49ccc0bf3b0e",
+      "width": 390,
+      "height": 855,
+      "sha256": "ae7bc5f441f5736913f410691817d598a1a75c31e77f6c4522c51e2e62b6637d",
+      "route": "/rules/?rule=rule-0012&branch=rv-anymino-plus",
+      "number": 21,
+      "browser": "chromium"
+    },
+    {
+      "file": "menu-second.png",
+      "caption": "エニミノ・例題21・変更後の入口",
+      "language": "ja",
+      "sha": "f60846a16373c781745b70b402ab326a4a819e7d",
+      "width": 390,
+      "height": 855,
+      "sha256": "828fc1b34d25cc2cdcc72f1899674cbf6fd642fb6dff4a348a3ce2fdc2ecc902",
+      "route": "/rules/?rule=rule-0012&branch=rv-anymino-plus",
+      "number": 21,
+      "browser": "chromium"
+    }
+  ],
+  "playwright": {
+    "total": 8,
+    "ok": 8,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-parent-examples",
+      "rule-room-quotas"
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "db00b101c17bffc724d2b895a949877800fb739e034f50ad7a5412d4ceeb0471",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 235,
+        "embedded": 441,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 235,
+        "solver": 676,
+        "changes": 1089,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 22,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 123
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 69,
+          "examples": 2847
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "db00b101c17bffc724d2b895a949877800fb739e034f50ad7a5412d4ceeb0471",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 235,
+        "embedded": 441,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 235,
+        "solver": 676,
+        "changes": 441,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 22,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 123
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 69,
+          "examples": 2847
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "linkedRoutes": {
+    "before": 10,
+    "after": 50,
+    "oldRevision": "899949cbe2801169041290ecdd9d49ccc0bf3b0e",
+    "engine": "db00b101c17bffc724d2b895a949877800fb739e034f50ad7a5412d4ceeb0471",
+    "views": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        }
+      },
+      {
+        "driver": "chromium",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        }
+      }
+    ],
+    "entries": [
+      {
+        "route": "/rules/?rule=rule-0012&branch=rv-lots-hex",
+        "target": "lots",
+        "condition": "hex",
+        "numbers": [
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60
+        ],
+        "checked": "30a3cf85718631a35f7b6c85e081a19fe4855a3321bec57e8a3116c7f5faa69c"
+      },
+      {
+        "route": "/rules/?rule=rule-0012&branch=rv-lots-plus",
+        "target": "lots",
+        "condition": "plus",
+        "numbers": [
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70
+        ],
+        "checked": "00144c8f93eaeb73de32428fbfbdc220082839c8dd6f3bce44912741caac64df"
+      },
+      {
+        "route": "/rules/?rule=rule-0012&branch=rv-lots-double",
+        "target": "lots",
+        "condition": "double",
+        "numbers": [
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80
+        ],
+        "checked": "8b4f62eedd87c180a344f869636a3a382236a348a21aa4b3fabe5f7427e24842"
+      },
+      {
+        "route": "/rules/?rule=rule-0012&branch=rv-anymino-plus",
+        "target": "anymino",
+        "condition": "plus",
+        "numbers": [
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30
+        ],
+        "checked": "eafc1fc9e4ec906689667b1ba657a9da01cdcbbef28e9c4898e38e45eda86e2c"
+      },
+      {
+        "route": "/rules/?rule=rule-0012&branch=rv-anymino-double",
+        "target": "anymino",
+        "condition": "double",
+        "numbers": [
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40
+        ],
+        "checked": "a7d2aa236d0ae1fb16e5c2c2858e4c71dbfb8b70f2dc42fc0ca18b871195fa95"
+      }
+    ]
+  }
+}
