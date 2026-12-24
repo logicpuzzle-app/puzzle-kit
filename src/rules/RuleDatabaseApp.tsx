@@ -149,8 +149,10 @@ export default function RuleDatabaseApp() {
     setCurrentRule(row, branch);
   }, [expanded, setCurrentRule]);
   function selectFromReport(row: RuleRow) {
+    // Only the Back button restores the previous filter. This row can come
+    // from outside the collection, so clear its view in state and in the URL.
+    setReport(false);
     clear();
-    showReport(false);
     select(row);
   }
   function compare(key: string, language: RuleLanguage, line: number) {
