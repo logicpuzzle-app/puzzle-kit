@@ -36,6 +36,11 @@
     "operators": ["island_chains::Kind::Cocktail", "island_chains::Kind::TetroCtb"]
   },
   {
+    "tools": ["region", "number", "question"],
+    "style": "shadeable",
+    "operators": ["island_chains::Kind::Twin"]
+  },
+  {
     "tools": ["region", "number"],
     "style": "shadeable",
     "operators": ["firewall::Firewall", "gravity::Gravity::Stone"]

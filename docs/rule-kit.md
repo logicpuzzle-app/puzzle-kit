@@ -121,6 +121,7 @@ For a native relation, Kit matches the installed operator, editor tools and prof
 | White clue or white circle | Kuromenbun, Kurotto | A clue fixes the cell to white. In Kuromenbun the editor also sets region borders. |
 | Black number | Chained Block, Aquapelago, Archipelago | A numbered cell stays black. Aquapelago and Archipelago also accept a **Given black cell** without a number. |
 | Room totals from zero, including `?` | Cocktail Lamp, Tetro Chain-CTB | Shade a clue or place a white dot below the text. |
+| Positive room clues or `?` | Nuritwin | A number gives the size of each of two equal black groups. A question mark leaves the size open. Either clue may be shaded. |
 | Positive room clues | Firewall, Stostone | The clue may be black or white. The installed rule determines what the number counts. |
 
 **Check progress** includes the givens. **Submit answer** can accept a solution consisting entirely of given black cells. Saving and reopening such a board leaves the player's answer layer empty.
