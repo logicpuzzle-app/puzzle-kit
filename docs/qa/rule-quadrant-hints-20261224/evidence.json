@@ -1,0 +1,201 @@
+{
+  "stage": 89,
+  "label": "Combined Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-combined",
+  "program": "tapa-combined",
+  "before": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+  "after": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+  "build": {
+    "start": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+    "end": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+    "tests": 1625,
+    "files": 1656
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "35cbd899103c937e00fb3e473f1c33acbb438941a0296a60b165fc3b6a66a151",
+      "sha": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-combined",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "d9a9c59ca1859efb211a7b9cca24441cd6c9f4fe83b82d67fdd416fe260d5069",
+      "sha": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-combined",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "quadrants",
+        "clues",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "5da8d3a4b4f5762db98ef66ca0217404cff6964a8f874b3d7961cb8794008dcc",
+      "sha": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-combined",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "quadrants",
+        "clues",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "38dd0b71562102abfd20cf23dd651a52d256cc006bdecb89027827e6c9444706",
+      "sha": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-combined",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "quadrants",
+        "clues",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      8,
+      34,
+      50,
+      98,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 2112,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 68
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1196,
+      "passed": 1191,
+      "failed": 5,
+      "excludedManual": 0
+    },
+    "retries": [
+      {
+        "label": "89-repeat",
+        "count": 8,
+        "passed": 7,
+        "failed": 1
+      },
+      {
+        "label": "89-second",
+        "count": 1,
+        "passed": 1,
+        "failed": 0
+      }
+    ]
+  },
+  "compare": {
+    "rev": "17d78229bbaed5b47a9cf49edd51a5b6682a4620",
+    "complete": true,
+    "matched": 128,
+    "count": 129,
+    "cases": 12900,
+    "native": 89604,
+    "sha256": "f106773c4c078596f102167dbd83039f3188046e0033d43b02c0b810989e63b7",
+    "previous": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+    "series": {
+      "id": "tapa-combined",
+      "key": "combined",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "edits": 913,
+      "size6": 100,
+      "black": 1531,
+      "connected": 100,
+      "cross": 381,
+      "hints": 913,
+      "zone1": 234,
+      "zone2": 192,
+      "edge": 120,
+      "regions": 400,
+      "zone0": 175,
+      "multiple0": 175,
+      "op+": 119,
+      "zone3": 312,
+      "zero3": 58,
+      "op×": 21,
+      "examined": 100,
+      "playSaved": 100,
+      "op−": 19,
+      "multiple3": 39,
+      "multiple1": 13,
+      "multiple2": 29,
+      "zero1": 18,
+      "elided": 18,
+      "zero2": 6,
+      "uniqueCode": 7,
+      "repeat": 15,
+      "op÷": 16,
+      "native": 1200,
+      "sha256": "e49b66a6766e634fc5e043be81bee592fac8fc365ef36b9749568ea0cf0e9666"
+    }
+  }
+}
