@@ -1,0 +1,38 @@
+{
+  "stage": 105,
+  "title": "WebKitでの手動確認欄",
+  "description": "手動確認欄のチェックボックスを押すと手前のリスト項目に入力が届く現象を再現した。ラベルと入力欄を直接操作できるようにした版を取り込み、端末別に再検証した。",
+  "before": "bfa7e36dcd2acc4675e64397261be1b157903717",
+  "after": "0624adc51758c82a24379d433bd219fee2921f9d",
+  "unit": {
+    "revision": "0624adc51758c82a24379d433bd219fee2921f9d",
+    "node": "v24.22.1",
+    "files": 261,
+    "tests": 1672,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-database",
+      "rule-native-signature"
+    ]
+  },
+  "reproduction": {
+    "failed": 5
+  }
+}

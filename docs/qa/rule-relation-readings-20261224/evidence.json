@@ -1,0 +1,460 @@
+{
+  "stage": 119,
+  "title": "数字を白に固定する6種類",
+  "description": "数字と「？」を白マスに固定する6種類を同じ入力で扱う。問題名の変更で判定が変わらないこと、作問での変更を取り消せることを確かめた。",
+  "before": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+  "after": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e",
+  "unit": {
+    "revision": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e",
+    "node": "v24.22.1",
+    "files": 268,
+    "tests": 1699,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+      "width": 390,
+      "height": 855,
+      "sha256": "8f6cf1f83157973c7fdd9ba595606dd75bd1963979a5830bf8ad45c76b89cff7",
+      "route": "/rules/?rule=city-space",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "9e479fbd2962f8ff19f19de3f86365c9a6369ed4",
+      "width": 390,
+      "height": 855,
+      "sha256": "da8c0e4ae773e54743b520c921bc0d1ae788088be07722538a58d1fb764c4c04",
+      "route": "/rules/?rule=city-space",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "9e479fbd2962f8ff19f19de3f86365c9a6369ed4",
+      "width": 390,
+      "height": 855,
+      "sha256": "257686277fdbc00a94cd4d00464c4dc1fc0306ccdabd8fcc50ee05c457fbf4a4",
+      "route": "/rules/?rule=city-space",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "9e479fbd2962f8ff19f19de3f86365c9a6369ed4",
+      "width": 390,
+      "height": 855,
+      "sha256": "161869781582eb5212b4b4b9845813171d461da27f44343e6282e38cb57b1739",
+      "route": "/rules/?rule=city-space",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 44,
+    "ok": 44,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-inline-numbers",
+      "rule-clue-dot",
+      "rule-number-shading",
+      "rule-room-relations"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=city-space",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=corner-chain",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0128",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0028",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0077",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0518",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "9e479fbd2962f8ff19f19de3f86365c9a6369ed4"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "9e479fbd2962f8ff19f19de3f86365c9a6369ed4"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=city-space",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=city-space",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=corner-chain",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=corner-chain",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0128",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0128",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0028",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0028",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0077",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0077",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0518",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0518",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 6,
+      "examples": 300,
+      "responses": 1506,
+      "manifest": "c21cfb5c8feb5c4c462b7d1ac2d6018e5b11c5ec4981ce855b4e01889e0935da",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "city-space",
+          "examples": 50,
+          "responses": 251,
+          "data": "aa22b79de6141b2ba3f0e0a50d13567f2321f584f462b9939aa90b700f231a8c",
+          "results": "39bb2c9362a3d58392b9cbe2b6e61356fd34e9995ee86bda0e4c7537a548ce83"
+        },
+        {
+          "id": "corner-chain",
+          "examples": 50,
+          "responses": 251,
+          "data": "601b653bdd16d96efb586659c9dfc80a5ca8d53bfc26705d85880a50c643d1d1",
+          "results": "a6278085eb1c5d066aa17a3191c17cba7ce831dc4df7730a02adedeee650813b"
+        },
+        {
+          "id": "kurochute",
+          "examples": 50,
+          "responses": 251,
+          "data": "fad7137fc3442286b31f07f5cf57aca31658b3e55bc4b2f1ef6f7b3b077d4758",
+          "results": "19c0b4be06e5aff656d2671bf7da9af49eb69f8cc585332a0849e4db7cbfe63c"
+        },
+        {
+          "id": "mochikoro",
+          "examples": 50,
+          "responses": 251,
+          "data": "a287831e5c5a3a33bc1d5ec90cf25d271fb4809be66f45b89e2cac55599df099",
+          "results": "81dd683aacf7b637871d77bf70280794de5f8884f184bef5fa829e39c151670e"
+        },
+        {
+          "id": "nuribou",
+          "examples": 50,
+          "responses": 251,
+          "data": "e8b4a4e91545db14e6c5ffb87dd30cfeebe06c9a175037fa5619d686ec322ce1",
+          "results": "738202555fd1f6eef6c41f90dfee0ffcc0668d5469151ade115f3f2b3b3d94fc"
+        },
+        {
+          "id": "territory",
+          "examples": 50,
+          "responses": 251,
+          "data": "3e113f9bf1c6014e7f78bb5828f56bd2442ea6ced78ab2d7bd2d250fbd65b678",
+          "results": "381cd486a3f172a0f67af3ea7ae4f823e0205956b87e85e8df810749cfae0843"
+        }
+      ]
+    }
+  ]
+}

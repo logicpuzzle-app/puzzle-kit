@@ -1,0 +1,122 @@
+{
+  "stage": 136,
+  "title": "例題とファイルの同時読込を防ぐ",
+  "description": "ルール付きファイルを開くときに、先に始めた例題の読み込みを中止する。ファイルを待つ間は一覧の操作を止め、取り消したときは選択を保って開くボタンに戻す。",
+  "before": "80b1b1b804e793fc69e709befa690eb88eecbb9f",
+  "after": "a5f53b7537f5a289b6565dcf5110882b72c28ebb",
+  "unit": {
+    "revision": "a5f53b7537f5a289b6565dcf5110882b72c28ebb",
+    "node": "v24.22.1",
+    "files": 274,
+    "tests": 1728,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "ファイルを待つ間に別の例題が開く",
+      "language": "en",
+      "sha": "80b1b1b804e793fc69e709befa690eb88eecbb9f",
+      "width": 390,
+      "height": 855,
+      "sha256": "db2674891b122371a484e3fedf763c50b0f3d351b6d402c68dae14f36719fce7",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "読込中に取り消せる",
+      "language": "en",
+      "sha": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "width": 390,
+      "height": 855,
+      "sha256": "7d1a4c22c5b952a33b8ae5902e0b08e2cf956514269315d2ed741d4ecb21822b",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "browser": "chromium"
+    }
+  ],
+  "beforeVerificationFix": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+  "playwright": {
+    "total": 60,
+    "ok": 60,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-engine-examples",
+      "rule-ring-collection",
+      "rule-variants"
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  },
+  "opening": [
+    {
+      "revision": "80b1b1b804e793fc69e709befa690eb88eecbb9f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "chromium",
+      "language": "en",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "example": "Tapa Islands #79",
+      "file": "Tapa Islands",
+      "fileBlockedExample": false,
+      "pendingExampleOpened": true
+    },
+    {
+      "revision": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "chromium",
+      "language": "en",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "example": "Tapa Islands #79",
+      "file": "Tapa Islands",
+      "fileBlockedExample": true,
+      "pendingExampleOpened": false
+    },
+    {
+      "revision": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "ja",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "example": "Tapa Islands #79",
+      "file": "Tapa Islands",
+      "fileBlockedExample": true,
+      "pendingExampleOpened": false
+    },
+    {
+      "revision": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "webkit",
+      "language": "ja",
+      "route": "/rules/?rule=tapa-tapa&branch=rv-tapa-islands",
+      "example": "Tapa Islands #79",
+      "file": "Tapa Islands",
+      "fileBlockedExample": true,
+      "pendingExampleOpened": false
+    }
+  ]
+}

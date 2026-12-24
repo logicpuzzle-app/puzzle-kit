@@ -1,0 +1,235 @@
+{
+  "stage": 142,
+  "title": "未対応の下書きがあるときも別のツリーを編集する",
+  "description": "読み取れない下書きが1件あると、ほかのルールも保存内容が表示されず一時編集になった。対象のツリーだけ元の内容を閲覧用に開き、正常な下書きは引き続き編集・保存できる。",
+  "before": "f077c9cff2d036925ce084463ebb29a4e4f5d7ff",
+  "after": "2c1452594cad34a25042155793adc77d6c66062c",
+  "unit": {
+    "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+    "node": "v24.22.1",
+    "files": 276,
+    "tests": 1749,
+    "packageFiles": 1722,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前は別のルールの保存内容が見えない",
+      "language": "ja",
+      "sha": "f077c9cff2d036925ce084463ebb29a4e4f5d7ff",
+      "width": 390,
+      "height": 855,
+      "sha256": "a5fbb21bcc25547ef9d6e89c6b4ac1769344b83466436efb0dcfed27dfe2662c",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後は別のルールを復元できる",
+      "language": "ja",
+      "sha": "2c1452594cad34a25042155793adc77d6c66062c",
+      "width": 390,
+      "height": 855,
+      "sha256": "cecdcee003ee157d06e7fee33c2ee9dfd3b2bf73b129c7387e363e92484f846e",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0008&branch="
+    },
+    {
+      "file": "unsupported.png",
+      "caption": "変更前は未対応の下書きも一時編集",
+      "language": "ja",
+      "sha": "f077c9cff2d036925ce084463ebb29a4e4f5d7ff",
+      "width": 390,
+      "height": 855,
+      "sha256": "d53acdd38acb717d74a3860847211f3275ae09f7309a02c5ef4dcc29f43f0c2a",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0009&branch="
+    },
+    {
+      "file": "protected.png",
+      "caption": "変更後は警告を表示し元のツリーを保護",
+      "language": "ja",
+      "sha": "2c1452594cad34a25042155793adc77d6c66062c",
+      "width": 390,
+      "height": 855,
+      "sha256": "7b64732986ae938c1632cc65e1902c867eb5c79be5af461ea7dca145fc440885",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0009&branch="
+    }
+  ],
+  "playwright": {
+    "total": 36,
+    "ok": 36,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-branch-examples",
+      "rule-variants"
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  },
+  "completeRun": {
+    "total": 1640,
+    "ok": 1638,
+    "failed": 2,
+    "issues": [
+      "[mobile-chrome] › e2e/rule-shared-pieces.spec.ts:5:1 › pentopool covers both sides and reserves unnumbered gray cells",
+      "[mobile-chrome] › e2e/rule-variants.spec.ts:144:1 › cyclic drafts from an older session remain exportable without becoming active"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 114,
+    "rechecks": [
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-shared-pieces"
+        ]
+      },
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-variants"
+        ]
+      }
+    ]
+  },
+  "recovery": [
+    {
+      "revision": "f077c9cff2d036925ce084463ebb29a4e4f5d7ff",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "webkit",
+      "language": "ja",
+      "records": [
+        {
+          "id": "rule-0008",
+          "visible": [
+            "rv-nurisquare"
+          ],
+          "alerts": [],
+          "active": true
+        },
+        {
+          "id": "rule-0009",
+          "visible": [],
+          "alerts": [],
+          "active": true
+        }
+      ],
+      "savedAndPreserved": null
+    },
+    {
+      "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "webkit",
+      "language": "ja",
+      "records": [
+        {
+          "id": "rule-0008",
+          "visible": [
+            "rv-record"
+          ],
+          "alerts": [],
+          "active": true
+        },
+        {
+          "id": "rule-0009",
+          "visible": [],
+          "alerts": [
+            "下書きを読み込めません。保存した内容を残すため、このツリーは閲覧のみです。"
+          ],
+          "active": false
+        }
+      ],
+      "savedAndPreserved": true
+    },
+    {
+      "revision": "f077c9cff2d036925ce084463ebb29a4e4f5d7ff",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "records": [
+        {
+          "id": "rule-0008",
+          "visible": [
+            "rv-nurisquare"
+          ],
+          "alerts": [],
+          "active": true
+        },
+        {
+          "id": "rule-0009",
+          "visible": [],
+          "alerts": [],
+          "active": true
+        }
+      ],
+      "savedAndPreserved": null
+    },
+    {
+      "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "records": [
+        {
+          "id": "rule-0008",
+          "visible": [
+            "rv-record"
+          ],
+          "alerts": [],
+          "active": true
+        },
+        {
+          "id": "rule-0009",
+          "visible": [],
+          "alerts": [
+            "Kit cannot read this draft. This tree is read-only to keep the saved data intact."
+          ],
+          "active": false
+        }
+      ],
+      "savedAndPreserved": true
+    }
+  ]
+}
