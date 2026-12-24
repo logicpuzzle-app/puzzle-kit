@@ -1,6 +1,59 @@
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample, swapFirstExamples } from './tapa-examples';
+import type { Page, Response } from '@playwright/test';
 
 requireRulePack('tapa');
+
+function watchCollection(page: Page) {
+  let manifest: Response | undefined;
+  page.on('response', response => {
+    if (new URL(response.url()).pathname === '/rule-tapa/manifest.json') manifest = response;
+  });
+  return async () => {
+    if (!manifest?.ok()) return false;
+    const value = await manifest.json();
+    return value.collection?.some((entry: { examplesFile?: unknown }) => !!entry.examplesFile);
+  };
+}
+
+const mismatch = 'The example file does not match the catalog. Try again from the latest catalog.';
+
+test('a reordered set cannot replace the selected example, and the original file can be retried', async ({ page }) => {
+  const indexed = watchCollection(page);
+  await page.route('**/rule-tapa/data/islands.json', swapFirstExamples, { times: 1 });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=tapa-tapa&branch=rv-tapa-islands');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!await indexed(), 'Requires an indexed Tapa collection');
+  const panel = page.locator('.variant-preview');
+  const open = panel.getByRole('button', { name: 'Open in Kit', exact: true });
+  await panel.getByRole('combobox').selectOption('2');
+  await open.click();
+  await expect(panel.getByRole('alert')).toHaveText(mismatch);
+  await expect(page.locator('.rule-workspace')).toHaveCount(0);
+  await expect(panel.getByRole('combobox')).toHaveValue('2');
+  await open.click();
+  await expect(page.locator('.rule-workspace-bar strong')).toHaveText('Tapa Islands #2');
+  await expect(page.locator('#puzzle-canvas .ring-hints g[aria-label]')).toHaveCount(6);
+});
+
+test('both example selectors explain unavailable verification without blocking editing', async ({ page }) => {
+  const indexed = watchCollection(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('puzzlekit-language', 'en');
+    Object.defineProperty(crypto, 'subtle', { value: undefined });
+  });
+  await page.goto('/rules?rule=tapa-tapa&branch=rv-tapa-islands');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!await indexed(), 'Requires an indexed Tapa collection');
+  for (const container of ['.variant-preview', '.rule-builtin']) {
+    const panel = page.locator(container);
+    await expect(panel).toContainText('Open this page on HTTPS or localhost to verify examples.');
+    await expect(panel.getByRole('combobox')).toHaveCount(0);
+  }
+  await page.locator('.rule-builtin button.btn-office-primary').click();
+  await expect(page.locator('.rule-workspace')).toBeVisible();
+});
 
 test('a file takes priority over a pending branch example and can be cancelled', async ({ page }) => {
   let installed = false;
@@ -129,7 +182,7 @@ test('the installed collection edits multi-run clues and checks a hand-drawn ans
     items: [], params: [], m: 'shade' };
   let installed = false;
   await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
-  await page.route('**/rule-tapa/data/tapa.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, 'tapa', puzzle);
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-tapa');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
@@ -184,6 +237,7 @@ test('the installed collection edits multi-run clues and checks a hand-drawn ans
 });
 
 test('the tree ignores late examples and lets the user retry an unreadable collection', async ({ page }) => {
+  const indexed = watchCollection(page);
   let installed = false, requests = 0;
   await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   let release!: () => void;
@@ -205,7 +259,7 @@ test('the tree ignores late examples and lets the user retry an unreadable colle
   await panel.locator('select').selectOption('100');
   release();
   await start.click();
-  await expect(panel.getByRole('alert')).toHaveText('Unable to open this example. Try again.');
+  await expect(panel.getByRole('alert')).toHaveText(await indexed() ? mismatch : 'Unable to open this example. Try again.');
   await expect(page.locator('.rule-workspace')).toHaveCount(0);
   await start.click();
   await expect(page.locator('.rule-workspace-bar strong')).toContainText('#100');

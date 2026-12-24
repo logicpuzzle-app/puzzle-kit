@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 import { playCellBoard } from './rule-cell-board';
 
 requireRulePack('tapa');
@@ -53,7 +54,7 @@ test('editing the total invalidates a solution without changing the marks or the
 test('zero endpoints is a real clue, and shrinking cannot discard a count', async ({ page }, info) => {
   const puzzle = { topo: 'square', h: 6, w: 6, size: 6, m: 'shade', params: [], clues: [],
     items: [{ k: 'label', c: [], v: 0, t: '地雷 0 個' }] };
-  await page.route('**/rule-tapa/data/mine.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, 'mine', puzzle);
   const { key, verify, mark } = await playCellBoard(page, 'mine', 6, !!info.project.use.hasTouch);
   await key('Black');
   for (const slot of [0, 1, 2, 6, 8, 12, 13, 14]) await mark(slot);

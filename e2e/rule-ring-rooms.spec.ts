@@ -1,4 +1,5 @@
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 
 requireRulePack('tapa');
 
@@ -9,7 +10,7 @@ test('a ring puzzle judges the edited partition and explains loose borders', asy
     items: [{ k: 'region', c: [3, 1, 0, 4, 2, 5], v: 0 }], params: [], m: 'shade' };
   let installed = false;
   await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
-  await page.route('**/rule-tapa/data/makeroom.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, 'makeroom', puzzle);
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-makeroom');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

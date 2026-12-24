@@ -1,4 +1,5 @@
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 
 requireRulePack('tapa');
 
@@ -9,7 +10,7 @@ test('an outlined region can be removed and redrawn without changing clues or ce
     items: [[0, 3], [1, 4]].map(c => ({ k: 'region', c, v: 0 })), params: [], m: 'shade' };
   let installed = false;
   await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
-  await page.route('**/rule-tapa/data/different.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, 'different', puzzle);
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules/?rule=tapa-different');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

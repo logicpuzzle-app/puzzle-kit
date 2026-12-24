@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 import { playCellBoard } from './rule-cell-board';
 
 requireRulePack('tapa');
@@ -54,7 +55,7 @@ test('only a shaded run clue may be changed without affecting the answer', async
 test('at least one clue must be shaded even if every visible count matches', async ({ page }, info) => {
   const input = { topo: 'square', h: 3, w: 3, size: 3, m: 'shade', pc: 1, params: [], clues: [],
     items: [{ k: 'sym', c: [0], t: '1', v: 0 }] };
-  await page.route('**/rule-tapa/data/tapaornottapa.json', route => route.fulfill({ json: Array(100).fill(input) }));
+  await installTapaExample(page, 'tapaornottapa', input);
   const { key, mark, verify } = await playCellBoard(page, 'tapaornottapa', 3, !!info.project.use.hasTouch);
   await key('Black');
   await mark(1);

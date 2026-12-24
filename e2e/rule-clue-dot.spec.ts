@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 import { playCellBoard } from './rule-cell-board';
 
 requireRulePack('tapa');
@@ -42,7 +43,7 @@ test('digits in groups of one to eight leave the answer dot visible, and empty c
   // A fixture for layout only. None of these labels is a board identifier.
   const clues = Array.from({ length: 8 }, (_, i) => [i, Array.from({ length: i + 1 }, () => 1)]);
   const grid = { topo: 'square', size: 3, h: 3, w: 3, clues, items: [], params: [], m: 'shade', pc: 1 };
-  await page.route('**/rule-tapa/data/twilight.json', route => route.fulfill({ json: Array(100).fill(grid) }));
+  await installTapaExample(page, 'twilight', grid);
   const { mark, key } = await playCellBoard(page, 'twilight', 3, !!info.project.use.hasTouch);
   await key('White');
   for (let i = 0; i < 9; i++) await mark(i);
