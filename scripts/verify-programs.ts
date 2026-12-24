@@ -105,8 +105,10 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     state.undo();
     assert.deepEqual(programRequest(mounted, session.store.getState(), 'judge').puzzle, prepared.request.puzzle);
   }
-  if (mounted.board?.relation && mounted.board.number && clue) {
-    state.removeNumber(clue.id);
+  const symbol = Object.values(state.puzzle.problem.symbols)[0];
+  if (mounted.board?.relation && (clue || symbol)) {
+    if (clue) state.removeNumber(clue.id);
+    else state.removeSymbol(symbol.id);
     const edited = programRequest(mounted, session.store.getState(), 'check');
     assert.notDeepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
     state.undo();
