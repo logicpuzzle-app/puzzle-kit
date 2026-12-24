@@ -1,0 +1,72 @@
+{
+  "stage": 107,
+  "title": "一覧から作問・解答の対応状況を探す",
+  "description": "作問や解答に必要な道具、盤面の形、判定との対応を確認できる。保存済みのカタログを使ったこの版では、1,324件のうちKit本体213件、専用画面463件、手動確認648件だった。",
+  "before": "6cbee6e3619faddc52e89e65d696d1078f5ae3f4",
+  "after": "9cc928ba82f17b2023c479accec07c330ff3379a",
+  "unit": {
+    "revision": "9cc928ba82f17b2023c479accec07c330ff3379a",
+    "node": "v24.22.1",
+    "files": 263,
+    "tests": 1677,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "6cbee6e3619faddc52e89e65d696d1078f5ae3f4",
+      "width": 390,
+      "height": 855,
+      "sha256": "b5ee106e28172589533e57cdac8f66f5969144d87b6011271dad528e0ab9cd9d"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "9cc928ba82f17b2023c479accec07c330ff3379a",
+      "width": 390,
+      "height": 855,
+      "sha256": "8f8c522c6354ab1651a373ef3f516d55895e5a781d885e5cd8d7f3438356e192"
+    },
+    {
+      "file": "layers.png",
+      "caption": "解答層で絞り込み",
+      "language": "ja",
+      "sha": "9cc928ba82f17b2023c479accec07c330ff3379a",
+      "width": 390,
+      "height": 855,
+      "sha256": "6d8a662b97326dba86ee07a5c465337965d22b6362d4873515d2b0ac050b2c28"
+    },
+    {
+      "file": "manual.png",
+      "caption": "手動で確認する項目",
+      "language": "ja",
+      "sha": "9cc928ba82f17b2023c479accec07c330ff3379a",
+      "width": 390,
+      "height": 855,
+      "sha256": "cd2e3901fa879c5ca4f8a71d2905c438e2185e1b8e3e0ea0323438ae1531f4ea"
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-coverage",
+      "rule-database"
+    ]
+  }
+}

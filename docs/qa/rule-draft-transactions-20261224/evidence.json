@@ -1,0 +1,125 @@
+{
+  "stage": 138,
+  "title": "同時に保存した下書きの相互参照を防ぐ",
+  "description": "2つのタブから別々のツリーを更新しても、先の保存内容を含めて循環を調べる。循環が生じる保存を止め、すでに保存された下書きを残す。",
+  "before": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+  "after": "783321b5ccc39046c868e71a474284c86adda18f",
+  "unit": {
+    "revision": "783321b5ccc39046c868e71a474284c86adda18f",
+    "node": "v24.22.1",
+    "files": 274,
+    "tests": 1731,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "2つ目のタブで相互参照を保存できた状態",
+      "language": "en",
+      "sha": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+      "width": 1220,
+      "height": 920,
+      "sha256": "de18bbd05b66e4881cd0240c45e5920e2eb561566c18e3bb7f4b0b431e711555",
+      "route": "/rules/?rule=rule-0009&branch=",
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "直前に保存された参照との循環を検出",
+      "language": "en",
+      "sha": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "width": 1220,
+      "height": 920,
+      "sha256": "a7bcce226dd98caf7ec65d325e59c074263514f0d79dacd34c48639912228c48",
+      "route": "/rules/?rule=rule-0009&branch=",
+      "browser": "chromium"
+    }
+  ],
+  "beforeVerificationFix": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+  "playwright": {
+    "total": 24,
+    "ok": 24,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-branch-examples",
+      "rule-variants"
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "links": [
+    {
+      "revision": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "saved": [
+        "rule-0008",
+        "rule-0009"
+      ],
+      "secondTab": "Tree updated.",
+      "loaded": [
+        "rv-nurisquare"
+      ],
+      "warnings": [
+        "Links between trees form a cycle. You can export the draft and correct its links."
+      ],
+      "exported": true
+    },
+    {
+      "revision": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "saved": [
+        "rule-0008"
+      ],
+      "secondTab": "This link would create a cycle. Choose a different parent or target rule.",
+      "loaded": [
+        "rv-nurisquare"
+      ],
+      "warnings": [
+        "Links between trees form a cycle. You can export the draft and correct its links."
+      ],
+      "exported": true
+    },
+    {
+      "revision": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "webkit",
+      "language": "ja",
+      "saved": [
+        "rule-0008"
+      ],
+      "secondTab": "参照が循環します。別の親か参照先を選んでください。",
+      "loaded": [
+        "rv-nurisquare"
+      ],
+      "warnings": [
+        "ツリー間の参照が循環しています。下書きを書き出して参照先を修正できます。"
+      ],
+      "exported": true
+    }
+  ]
+}
