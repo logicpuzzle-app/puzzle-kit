@@ -133,9 +133,22 @@ test('search follows the current language and contents of a replacement file', a
   await importManual(page, 'Mint');
   await search('Orchid', 0);
   await search('みんと', 0);
-  await search('Ｍｉｎｔ　rule-9999', 1);
   await field.press('Enter');
-  await expect(page.locator('#rule-heading')).toHaveText('Mint');
+  await expect(field).toBeFocused();
+  await search('Ｍｉｎｔ　rule-9999', 1);
+  await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  const heading = page.locator('#rule-heading');
+  await expect(heading).toHaveText('Mint');
+  await expect(heading).toBeVisible();
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) {
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+  } else {
+    await expect(field).toBeFocused();
+  }
 });
 
 test('a new import closes the previous variant form even with the same filename, record and hash', async ({ page }) => {
