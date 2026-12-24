@@ -1,0 +1,193 @@
+{
+  "stage": 86,
+  "label": "Tapa Borderline",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-borderline",
+  "program": "tapa-borderline",
+  "before": "22d2bb2bc71d6b8a3e39b567c4a96b9ee9edefe1",
+  "after": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+  "build": {
+    "start": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+    "end": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+    "tests": 1609,
+    "files": 1635
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "8307a5b52787692762452bcb73d36fc4d86085d7533f2a66c3ea8525c7de8760",
+      "sha": "22d2bb2bc71d6b8a3e39b567c4a96b9ee9edefe1",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-borderline",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "e213fcbe70ec1483993e9ce4083c2f5048f4b8fdd1468747e8bc3fb31b8e7f11",
+      "sha": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-borderline",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "clues",
+        "sites",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "5a847cdab0169de2dcf1ef89a15449ba3be8254023072088f7c7086c16d64b5c",
+      "sha": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-borderline",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "clues",
+        "sites",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "c59b67d32dfe325ac7365df56016c473f702ae484793b52c22f45070dc1a541e",
+      "sha": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-borderline",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "clues",
+        "sites",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      13,
+      26,
+      71,
+      97,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 72
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1132,
+      "passed": 1131,
+      "failed": 1,
+      "excludedManual": 0
+    },
+    "retries": [
+      {
+        "label": "86-retry",
+        "count": 4,
+        "passed": 4,
+        "failed": 0
+      }
+    ]
+  },
+  "compare": {
+    "rev": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+    "complete": true,
+    "matched": 125,
+    "count": 126,
+    "cases": 12600,
+    "native": 86004,
+    "sha256": "f724a36a7edfd7c9ae98caf3b401d5364b8fe3eea2198d4b8ea6fa0728001564",
+    "previous": "95d25a4cb3c9ba5ec30e486e80226a4353d4b671",
+    "series": {
+      "id": "tapa-borderline",
+      "key": "borderline",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 0,
+      "saved": 100,
+      "edits": 200,
+      "size6": 40,
+      "black": 2757,
+      "connected": 100,
+      "edge": 827,
+      "hints": 1412,
+      "digits": 1787,
+      "candidates": 1622,
+      "touching": 3994,
+      "blackChoices": 74,
+      "node": 585,
+      "multi": 355,
+      "color": 53,
+      "mixed": 100,
+      "ways": 376,
+      "examined": 100,
+      "playSaved": 100,
+      "choices": 193,
+      "options": 66,
+      "branched": 76,
+      "shared": 48,
+      "three": 20,
+      "zero": 87,
+      "size8": 40,
+      "full": 2,
+      "size10": 20,
+      "native": 1000,
+      "sha256": "0a602b7b53d0e8a48a2b332a52787add204bfa313022b490aaf1051ec3224e90"
+    }
+  }
+}
