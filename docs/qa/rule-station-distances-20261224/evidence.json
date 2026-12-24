@@ -1,0 +1,189 @@
+{
+  "stage": 87,
+  "label": "TAPA TAPA",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-tapatapa",
+  "program": "tapa-tapatapa",
+  "before": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+  "after": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+  "build": {
+    "start": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+    "end": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+    "tests": 1614,
+    "files": 1638
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "2e0d7a5313b891d65ff08a0aa859b1803d33f23521049c3f5565378da2f3cf37",
+      "sha": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-tapatapa",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "7364fe4d8ec476b6b3337023d6101a5c9d2719b5daaa650917e194a75390da1b",
+      "sha": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-tapatapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "stations",
+        "distances",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "e1423e6925e10b4ca9a48b0d5a06750195aafe2435575a4fe27aec5ec6fd42ec",
+      "sha": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-tapatapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "stations",
+        "distances",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "7d195e424ac08e4124ad05a6afd8191e39171c7e1274ecc9fefd6d6a13eb075a",
+      "sha": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-tapatapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "stations",
+        "distances",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      2,
+      19,
+      33,
+      34,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 2112,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 69
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1152,
+      "passed": 1148,
+      "failed": 4,
+      "excludedManual": 0
+    },
+    "retries": [
+      {
+        "label": "87-retry",
+        "count": 12,
+        "passed": 9,
+        "failed": 3
+      }
+    ]
+  },
+  "compare": {
+    "rev": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+    "complete": true,
+    "matched": 126,
+    "count": 127,
+    "cases": 12700,
+    "native": 87204,
+    "sha256": "02c11cdb5b3b0d63a97420c7da0e1386d4be74434eefa29e77e4fe0653fed728",
+    "previous": "7e9767365385f947cb8b4c60fd1f26950027e1e9",
+    "series": {
+      "id": "tapa-tapatapa",
+      "key": "tapatapa",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 98,
+      "saved": 100,
+      "edits": 100,
+      "size5": 38,
+      "black": 1270,
+      "connected": 100,
+      "hints": 409,
+      "digits": 470,
+      "station": 300,
+      "links": 361,
+      "diagonal": 185,
+      "routes": 300,
+      "total": 1734,
+      "notRowOrder": 89,
+      "ways": 100,
+      "examined": 100,
+      "playSaved": 100,
+      "multiple": 56,
+      "several": 55,
+      "single": 26,
+      "zero": 37,
+      "twoDigit": 46,
+      "size6": 34,
+      "size7": 28,
+      "native": 1200,
+      "sha256": "828abd944359c2c211f0e674505172fc1cbb22d621c9224622ba51de7de4aaab"
+    }
+  }
+}

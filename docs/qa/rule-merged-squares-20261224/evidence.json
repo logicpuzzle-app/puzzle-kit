@@ -1,0 +1,192 @@
+{
+  "stage": 95,
+  "label": "Tapa Quad",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-quad",
+  "program": "tapa-quad",
+  "before": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+  "after": "0288a856079d553d8a57437000598a80cc7c6907",
+  "build": {
+    "start": "34af53a4c71bf16ec340129032db5e039bb24aec",
+    "end": "34af53a4c71bf16ec340129032db5e039bb24aec",
+    "tests": 1657,
+    "files": 1692
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "2769c99618a882d9b89a7715af933329c732313e0ee1d9691eebf3e1d576c938",
+      "sha": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-quad",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "70a6cff0b8da90ed27053f3d09b6877aaf8e19f026a92813e5a1671a84049bcc",
+      "sha": "0288a856079d553d8a57437000598a80cc7c6907",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-quad",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "2d920729463859c78eb982e52c106f07da5452c9c3e723c8703ad859cf43946c",
+      "sha": "0288a856079d553d8a57437000598a80cc7c6907",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-quad",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "1fbb0684a3e4e31ceb41e836cb945b5db18744e1c5b8807ee0908d2267de1bde",
+      "sha": "0288a856079d553d8a57437000598a80cc7c6907",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-quad",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      21,
+      3,
+      9,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "0288a856079d553d8a57437000598a80cc7c6907",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 71
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1268,
+      "passed": 1266,
+      "failed": 2,
+      "excludedManual": 8
+    },
+    "retries": [
+      {
+        "label": "95-second",
+        "count": 2,
+        "passed": 1,
+        "failed": 1
+      },
+      {
+        "label": "95-third",
+        "count": 1,
+        "passed": 0,
+        "failed": 1
+      },
+      {
+        "label": "95-isolated",
+        "count": 24,
+        "passed": 24,
+        "failed": 0
+      }
+    ]
+  },
+  "geometry": {
+    "clues": 622,
+    "black": 1450,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "0288a856079d553d8a57437000598a80cc7c6907",
+    "complete": true,
+    "matched": 134,
+    "count": 135,
+    "cases": 13500,
+    "native": 95604,
+    "sha256": "296daef2d2fb5b3991edc866bb9b892be4c3764f70f8f01b35266ba52ee541d7",
+    "previous": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+    "series": {
+      "id": "tapa-quad",
+      "key": "quad",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 456,
+      "edits": 622,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "cd35b963be45476ef098dd48df824b9c268460bf3afa81c41518a75aa5af6cae"
+    }
+  }
+}
