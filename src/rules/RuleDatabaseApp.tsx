@@ -3,7 +3,7 @@ import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
-import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
+import { createRuleSearch, filters, type RuleFilter, type RuleRow } from './database';
 import { VariantPanel } from './VariantPanel';
 import { useVariantTrees } from './useVariantTrees';
 import { useRuleDatabase } from './useRuleDatabase';
@@ -58,19 +58,12 @@ export default function RuleDatabaseApp() {
   const route = new URLSearchParams(location.search);
   const record = rows.find(row => row.doc?.record)?.doc?.record;
 
-  const index = useMemo(() => rows.map(row => ({
-    row, terms: searchIndex(row, key => t(key)),
-  })), [rows, t]);
+  const search = useMemo(() => createRuleSearch(rows, key => t(key)), [rows, t]);
   const counts = useMemo(() => (Object.keys(filters) as RuleFilter[]).map(key =>
     ({ key, count: rows.filter(filters[key]).length })), [rows]);
   const categories = useMemo(() => [...new Set(rows.flatMap(row =>
     row.program?.collection?.category ? [row.program.collection.category] : []))], [rows]);
-  const hits = useMemo(() => {
-    const words = searchable(query).split(/\s+/).filter(Boolean);
-    return index.filter(({ row, terms }) => filters[filter](row) &&
-      (filter !== 'tapa' || !category || row.program?.collection?.category === category) &&
-      words.every(word => terms.includes(word))).map(entry => entry.row);
-  }, [index, query, filter, category]);
+  const hits = useMemo(() => search(query, filter, category), [search, query, filter, category]);
   const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
   const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];

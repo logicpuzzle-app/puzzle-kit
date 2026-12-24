@@ -214,3 +214,29 @@ export const filters = {
 };
 
 export type RuleFilter = keyof typeof filters;
+
+/** Keep the index local to this catalog and language. A direct link or a
+ * filter without search words needs no translated terms at all. */
+export function createRuleSearch(rows: RuleRow[], translate: (key: string) => string) {
+  const index = new Map<RuleRow, string>();
+  const labels = new Map<string, string>();
+  function label(key: string) {
+    let text = labels.get(key);
+    if (text === undefined) {
+      text = translate(key);
+      labels.set(key, text);
+    }
+    return text;
+  }
+  return (query: string, filter: RuleFilter, category: string) => {
+    const words = searchable(query).split(/\s+/).filter(Boolean);
+    if (!words.length && filter === 'all') return rows;
+    return rows.filter(row => {
+      if (!filters[filter](row) || (filter === 'tapa' && category && row.program?.collection?.category !== category)) return false;
+      if (!words.length) return true;
+      const terms = index.get(row) ?? searchIndex(row, label);
+      index.set(row, terms);
+      return words.every(word => terms.includes(word));
+    });
+  };
+}
