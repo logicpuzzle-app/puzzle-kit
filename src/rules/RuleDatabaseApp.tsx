@@ -285,7 +285,11 @@ export default function RuleDatabaseApp() {
                 <input className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
                   value={query} onChange={e => setQuery(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && hits.length) select(hits[0]);
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !hits.length) return;
+                    // Focus moves to the toggle on narrow screens. The same
+                    // Enter must not activate it and reopen the list.
+                    e.preventDefault();
+                    select(hits[0]);
                   }} />
               </label>
               <select className="select-office" value={filter} aria-label={t('ruleDb.filter')}
