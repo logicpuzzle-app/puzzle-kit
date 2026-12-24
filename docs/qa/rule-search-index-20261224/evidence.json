@@ -1,0 +1,684 @@
+{
+  "stage": 159,
+  "title": "ルール一覧の検索準備",
+  "description": "検索語が入力されたときに対象の行を調べる。同じ言語、同じカタログの間だけ訳語と検索用の文字列を再利用する。",
+  "before": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+  "after": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+  "unit": {
+    "revision": "02c1844731e2e036ef484ecf54c498316afa0a3c",
+    "node": "v24.22.1",
+    "files": 285,
+    "tests": 1794,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "cojun-ja.png",
+      "caption": "日本語・全角の検索語",
+      "language": "ja",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 390,
+      "height": 844,
+      "sha256": "0a8c2296cf472e0d61fd6fcae029553a70a0d6b8b75c5d64dc77e2d524d10b9a",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0008"
+    },
+    {
+      "file": "shape-ja.png",
+      "caption": "日本語・特殊な盤に絞り込み",
+      "language": "ja",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 390,
+      "height": 844,
+      "sha256": "8064b0442e9bba6b5d47744bb29750cf2f67f61e12c552731abdc731de2a74bd",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0230&view=tapa"
+    },
+    {
+      "file": "cojun-en.png",
+      "caption": "英語・全角の検索語",
+      "language": "en",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 1220,
+      "height": 920,
+      "sha256": "726b86a54437aa7dbb9bdbdaed31e6afb4b7b31c31b24d70742a1fed18b32666",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0008"
+    },
+    {
+      "file": "shape-en.png",
+      "caption": "英語・特殊な盤に絞り込み",
+      "language": "en",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 1220,
+      "height": 920,
+      "sha256": "3a4a9069a8d13324fb32376a8028ce955a08d48ea59674063c0abe7ef5308327",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0230&view=tapa"
+    }
+  ],
+  "playwright": {
+    "total": 132,
+    "ok": 132,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-database"
+    ]
+  },
+  "searchCost": {
+    "rev": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+    "versions": [
+      "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+      "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74"
+    ],
+    "snapshot": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+    "series": [
+      {
+        "lang": "ja",
+        "withFile": false,
+        "rows": 676,
+        "references": 25169,
+        "checks": 1012,
+        "keywords": 46,
+        "metrics": [
+          {
+            "opening": 0.115,
+            "baseline": 35.046,
+            "query": 19.112,
+            "translations": 225,
+            "again": 0.62
+          },
+          {
+            "baseline": 40.482,
+            "opening": 0.011,
+            "query": 17.225,
+            "translations": 225,
+            "again": 0.75
+          },
+          {
+            "opening": 0.027,
+            "baseline": 33.571,
+            "query": 21.435,
+            "translations": 225,
+            "again": 0.579
+          },
+          {
+            "baseline": 21.353,
+            "opening": 0.011,
+            "query": 21.326,
+            "translations": 225,
+            "again": 0.501
+          },
+          {
+            "opening": 0.011,
+            "baseline": 89.597,
+            "query": 28.102,
+            "translations": 225,
+            "again": 0.475
+          },
+          {
+            "baseline": 54.627,
+            "opening": 0.009,
+            "query": 22.981,
+            "translations": 225,
+            "again": 0.763
+          },
+          {
+            "opening": 0.016,
+            "baseline": 30.739,
+            "query": 19.487,
+            "translations": 225,
+            "again": 0.563
+          },
+          {
+            "baseline": 27.413,
+            "opening": 0.02,
+            "query": 16.722,
+            "translations": 225,
+            "again": 0.434
+          }
+        ],
+        "digest": "3d98dcc3fa1e666650b119ae0c8b8ea4441987516eb366a34d5b7b9a07d96d8e",
+        "categories": 10,
+        "filters": 12,
+        "median": {
+          "opening": 0.011,
+          "baseline": 33.571,
+          "query": 21.326,
+          "translations": 225,
+          "again": 0.563
+        }
+      },
+      {
+        "lang": "en",
+        "withFile": false,
+        "rows": 676,
+        "references": 25289,
+        "checks": 1012,
+        "keywords": 46,
+        "metrics": [
+          {
+            "opening": 0.025,
+            "baseline": 20.071,
+            "query": 15.017,
+            "translations": 225,
+            "again": 0.608
+          },
+          {
+            "baseline": 27.597,
+            "opening": 0.007,
+            "query": 31.186,
+            "translations": 225,
+            "again": 0.508
+          },
+          {
+            "opening": 0.008,
+            "baseline": 35.959,
+            "query": 19.008,
+            "translations": 225,
+            "again": 0.566
+          },
+          {
+            "baseline": 22.545,
+            "opening": 0.006,
+            "query": 17.112,
+            "translations": 225,
+            "again": 0.657
+          },
+          {
+            "opening": 0.018,
+            "baseline": 49.439,
+            "query": 14.75,
+            "translations": 225,
+            "again": 0.538
+          },
+          {
+            "baseline": 24.545,
+            "opening": 0.031,
+            "query": 17.731,
+            "translations": 225,
+            "again": 0.513
+          },
+          {
+            "opening": 0.007,
+            "baseline": 27.725,
+            "query": 16.446,
+            "translations": 225,
+            "again": 0.56
+          },
+          {
+            "baseline": 21.108,
+            "opening": 0.008,
+            "query": 44.39,
+            "translations": 225,
+            "again": 0.492
+          }
+        ],
+        "digest": "cdb3a98eda2dc93ac9a8f0bd614a9ca9a20fae4adf8ebf41ef9242cf7fdf779b",
+        "categories": 10,
+        "filters": 12,
+        "median": {
+          "opening": 0.008,
+          "baseline": 27.597,
+          "query": 17.731,
+          "translations": 225,
+          "again": 0.538
+        }
+      },
+      {
+        "lang": "ja",
+        "withFile": true,
+        "rows": 1324,
+        "references": 37445,
+        "checks": 1012,
+        "keywords": 46,
+        "metrics": [
+          {
+            "opening": 0.028,
+            "baseline": 42.285,
+            "query": 34.2,
+            "translations": 226,
+            "again": 0.611
+          },
+          {
+            "baseline": 46.936,
+            "opening": 0.013,
+            "query": 36.087,
+            "translations": 226,
+            "again": 3.037
+          },
+          {
+            "opening": 0.057,
+            "baseline": 55.977,
+            "query": 32.301,
+            "translations": 226,
+            "again": 0.917
+          },
+          {
+            "baseline": 29.878,
+            "opening": 0.012,
+            "query": 20.747,
+            "translations": 226,
+            "again": 0.817
+          },
+          {
+            "opening": 0.01,
+            "baseline": 29.356,
+            "query": 21.136,
+            "translations": 226,
+            "again": 0.972
+          },
+          {
+            "baseline": 30.663,
+            "opening": 0.011,
+            "query": 23.686,
+            "translations": 226,
+            "again": 1.066
+          },
+          {
+            "opening": 0.018,
+            "baseline": 32.835,
+            "query": 22.948,
+            "translations": 226,
+            "again": 1.121
+          },
+          {
+            "baseline": 29.577,
+            "opening": 0.009,
+            "query": 26.116,
+            "translations": 226,
+            "again": 0.711
+          }
+        ],
+        "digest": "a252be0c5196dfcdca3ee0639171e157800f8ede40e4170ce1a47b942e3854db",
+        "categories": 10,
+        "filters": 12,
+        "median": {
+          "opening": 0.012,
+          "baseline": 30.663,
+          "query": 23.686,
+          "translations": 226,
+          "again": 0.972
+        }
+      },
+      {
+        "lang": "en",
+        "withFile": true,
+        "rows": 1324,
+        "references": 37571,
+        "checks": 1012,
+        "keywords": 46,
+        "metrics": [
+          {
+            "opening": 0.05,
+            "baseline": 45.581,
+            "query": 36.095,
+            "translations": 226,
+            "again": 0.947
+          },
+          {
+            "baseline": 39.167,
+            "opening": 0.018,
+            "query": 25.9,
+            "translations": 226,
+            "again": 1.04
+          },
+          {
+            "opening": 0.017,
+            "baseline": 35.229,
+            "query": 23.988,
+            "translations": 226,
+            "again": 0.753
+          },
+          {
+            "baseline": 38.563,
+            "opening": 0.006,
+            "query": 24.194,
+            "translations": 226,
+            "again": 1.141
+          },
+          {
+            "opening": 0.02,
+            "baseline": 32.265,
+            "query": 22.125,
+            "translations": 226,
+            "again": 1.096
+          },
+          {
+            "baseline": 31.369,
+            "opening": 0.016,
+            "query": 31.985,
+            "translations": 226,
+            "again": 1.171
+          },
+          {
+            "opening": 0.013,
+            "baseline": 34.3,
+            "query": 23.615,
+            "translations": 226,
+            "again": 1.079
+          },
+          {
+            "baseline": 30.999,
+            "opening": 0.01,
+            "query": 25.234,
+            "translations": 226,
+            "again": 0.679
+          }
+        ],
+        "digest": "0ae00ce85e21a2e9640f7cd12cf2bcbcb0b3f2dd2d5f647a642476142060532d",
+        "categories": 10,
+        "filters": 12,
+        "median": {
+          "opening": 0.016,
+          "baseline": 34.3,
+          "query": 24.194,
+          "translations": 226,
+          "again": 1.079
+        }
+      }
+    ],
+    "complete": true
+  },
+  "searchScreens": [
+    {
+      "driver": "chromium",
+      "lang": "ja",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "2549bc22131692d499ea57748b777edecacaeb73cac65ab17848aceed9b1c5c0",
+          "after": "0a8c2296cf472e0d61fd6fcae029553a70a0d6b8b75c5d64dc77e2d524d10b9a"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "8064b0442e9bba6b5d47744bb29750cf2f67f61e12c552731abdc731de2a74bd",
+          "after": "8064b0442e9bba6b5d47744bb29750cf2f67f61e12c552731abdc731de2a74bd"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "c3b44e5ce70cb8b051ae4a0eb48beb69eb21764f62fea41eaca8ef186b236dd4",
+          "after": "c3b44e5ce70cb8b051ae4a0eb48beb69eb21764f62fea41eaca8ef186b236dd4"
+        }
+      ]
+    },
+    {
+      "driver": "chromium",
+      "lang": "en",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "af6a1a3efdb58df8d69cd6ba9a394217309b73504d5f22c797f08efe15f74c44",
+          "after": "af6a1a3efdb58df8d69cd6ba9a394217309b73504d5f22c797f08efe15f74c44"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "3b42b53ece17baedc2c4535d47729bd8ef31ffcf11d69460f52c574e45ca0928",
+          "after": "3b42b53ece17baedc2c4535d47729bd8ef31ffcf11d69460f52c574e45ca0928"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "6998dac6e2ad67520fb6e54faf75f97cab49225222ae069a36940e34eeb7e7b1",
+          "after": "6998dac6e2ad67520fb6e54faf75f97cab49225222ae069a36940e34eeb7e7b1"
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        }
+      ]
+    },
+    {
+      "driver": "webkit",
+      "lang": "ja",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "1998987f6e262057cb3b3ecfb8bf963639d47371a07da8c62c988fe273ac8c02",
+          "after": "1998987f6e262057cb3b3ecfb8bf963639d47371a07da8c62c988fe273ac8c02"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "7039aa4079548e3d9b14dd5b7db1da91327f494af34ca5a50482c76b25706cfa",
+          "after": "7039aa4079548e3d9b14dd5b7db1da91327f494af34ca5a50482c76b25706cfa"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "363f009cb17d6fa9367903b95bce520323b2e4c21136732df881ca0b572cd9ec",
+          "after": "363f009cb17d6fa9367903b95bce520323b2e4c21136732df881ca0b572cd9ec"
+        }
+      ]
+    },
+    {
+      "driver": "webkit",
+      "lang": "en",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "726b86a54437aa7dbb9bdbdaed31e6afb4b7b31c31b24d70742a1fed18b32666",
+          "after": "726b86a54437aa7dbb9bdbdaed31e6afb4b7b31c31b24d70742a1fed18b32666"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "3a4a9069a8d13324fb32376a8028ce955a08d48ea59674063c0abe7ef5308327",
+          "after": "3a4a9069a8d13324fb32376a8028ce955a08d48ea59674063c0abe7ef5308327"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "d18092ccfdb4f26258fd32c133c8b3514579cbee8bc98278744a5453a7aa448e",
+          "after": "d18092ccfdb4f26258fd32c133c8b3514579cbee8bc98278744a5453a7aa448e"
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        }
+      ]
+    }
+  ]
+}

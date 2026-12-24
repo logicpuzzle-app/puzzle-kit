@@ -1,0 +1,869 @@
+{
+  "stage": 158,
+  "title": "部屋ごとに数字を入れる3種類",
+  "description": "コージュン、にょろにょろナンバー、波及効果をKit本体で解けるようにした。使わないマスは数字を入れられる範囲にも部屋のマス数にも含めない。",
+  "before": "4b48dc114493f591307b86d43f124d8b88cec680",
+  "after": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+  "unit": {
+    "revision": "826d01c79643ee69bc3f00fb442b9bafb28ada9e",
+    "node": "v24.22.1",
+    "files": 285,
+    "tests": 1792,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "コージュン 第1問・変更前",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "ed162e6098c8c06102808bb33aa79e4398b23d9d008c8c73f9f28c37b3244318",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "コージュン 第1問・変更後",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "518fd3c0a453da61394883bfdea23a475692bc418a06a88ef4766206056e416b",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit.png",
+      "caption": "コージュン 第1問・ヒントを編集",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "b8080baba59273bafb11bad87f1005635dff24cfb56e3ce77751425f71b4f01d",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve.png",
+      "caption": "コージュン 第1問・解析",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "9d2d6358e9efa90bf40f3c56cd7dfb17e4c423b68f6eef22ffafe3d97058b02a",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-meander.png",
+      "caption": "にょろにょろナンバー 第1問・変更前",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "5b2641053bc250f988153e44fc0901dfcf1779daa62ca308797572bd15c44cfb",
+      "route": "/rules/?rule=rule-0190",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after-meander.png",
+      "caption": "にょろにょろナンバー 第1問・変更後",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "0db5932e22cf860681a6fb100b763df4f727116599f609c5992cc259d8c928e6",
+      "route": "/rules/?rule=rule-0190",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit-meander.png",
+      "caption": "にょろにょろナンバー 第1問・ヒントを編集",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "f0b4b5fe1ea66f8caaa5af00228b95e1b3a4cdba29607794bbabd0a5a7c98659",
+      "route": "/rules/?rule=rule-0190",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve-meander.png",
+      "caption": "にょろにょろナンバー 第1問・解析",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "3e274a38b4c8f385d82c083c9c043b347a0c4d849d8e9a8857a3f31bbb71e595",
+      "route": "/rules/?rule=rule-0190",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-ripple.png",
+      "caption": "波及効果 第1問・変更前",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "38ae4e982ee3b3674776297f11f3abba8140d1ff91dfc4d65939e85a1e1314d4",
+      "route": "/rules/?rule=rule-0024",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after-ripple.png",
+      "caption": "波及効果 第1問・変更後",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "f6a76f3e17fc25a634f5c35381ad55fd263104ade3280eab9e3b412124c19b71",
+      "route": "/rules/?rule=rule-0024",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit-ripple.png",
+      "caption": "波及効果 第1問・ヒントを編集",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "9be8a5966c5d9a14e5ad33a991d1f3bff235b2a36994fbd70e5c032978385f77",
+      "route": "/rules/?rule=rule-0024",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve-ripple.png",
+      "caption": "波及効果 第1問・解析",
+      "language": "ja",
+      "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+      "width": 390,
+      "height": 855,
+      "sha256": "a64a340fdadef0ce246fe1cc795c86f627ba4d7fd2b59a18588dcb43b50d9645",
+      "route": "/rules/?rule=rule-0024",
+      "number": 1,
+      "browser": "chromium"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-number-range",
+      "rule-number-rooms",
+      "rule-room-values"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0230",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0190",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0024",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0230",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0230",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0190",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0190",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0024",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0024",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 242,
+        "embedded": 434,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 242,
+        "solver": 676,
+        "changes": 1082,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 29,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 117
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 76,
+          "examples": 3197
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 242,
+        "embedded": 434,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 242,
+        "solver": 676,
+        "changes": 434,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 29,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 117
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 76,
+          "examples": 3197
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+    "manifest": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 150,
+    "responses": 603,
+    "programs": [
+      {
+        "id": "cojun",
+        "examples": 50,
+        "responses": 201,
+        "data": "032d85172ce088eb8ad8bd9e6a558c6f546555fefacbbd1c32926955965b83b8",
+        "requests": "2b3bcb9fce7339367c873300de7b22ef216270b13b223eeec061350b318b2397",
+        "results": "63abd520265fb9746ab232c54bb4591fd9cf20dd405cdfa0b3b5163fb164c9cb"
+      },
+      {
+        "id": "meandering-numbers",
+        "examples": 50,
+        "responses": 201,
+        "data": "b6c436ad6eb6747a7f4093b8a4e63b4026d899d4e1dbb3d9ab9a6a2a9d782783",
+        "requests": "fbc63d48e2cb8c899aa74c16f06f82e1220e07c4b488a7d0fa53149069d3b44f",
+        "results": "139be49187d54de5234851c9d0f95f7d87609b1482264acdcfa81261130faf48"
+      },
+      {
+        "id": "ripple-effect",
+        "examples": 50,
+        "responses": 201,
+        "data": "6c09ca49820c449c089dfd627fc653e086cb1743f75b248e7f978c02c0bf02d1",
+        "requests": "b211b2a0b86a847be14eb973342f250e67cd7460fa4727f3d3414bf9e8887b2e",
+        "results": "3deb327f6092d7141ef8e3d93f0a18258df988f196523dbc2053ad25c4b7e496"
+      }
+    ],
+    "changes": {
+      "previousDigest": "78ac5a163455539508511a4f0805f8d74ed0a3b868bdc9f1ca2bf03f7aa3e8a6",
+      "version": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "cojun",
+          "examples": 50,
+          "data": "032d85172ce088eb8ad8bd9e6a558c6f546555fefacbbd1c32926955965b83b8",
+          "preview": "440fdab6557473c1073caf03cc8c364972d28569c4857f5df04ad0f6ea7d8e60"
+        },
+        {
+          "id": "meandering-numbers",
+          "examples": 50,
+          "data": "b6c436ad6eb6747a7f4093b8a4e63b4026d899d4e1dbb3d9ab9a6a2a9d782783",
+          "preview": "200927e731656719dbfb53151f7d743ca735674a30fd0d37850f53fbaa2b3429"
+        },
+        {
+          "id": "ripple-effect",
+          "examples": 50,
+          "data": "6c09ca49820c449c089dfd627fc653e086cb1743f75b248e7f978c02c0bf02d1",
+          "preview": "d1600552291faf25427680dcf18bb5f2b18449814eb643a0eb65c443a5eedfdf"
+        }
+      ]
+    }
+  },
+  "sourceDigits": [
+    {
+      "key": "cojun",
+      "examples": 50,
+      "printed": 1101,
+      "empty": 1639,
+      "inactive": 0,
+      "rooms": 668,
+      "largest": 6,
+      "maxGiven": 6,
+      "dimensions": [
+        "5×5",
+        "6×6",
+        "7×7",
+        "8×8",
+        "10×10"
+      ],
+      "walls": 2485,
+      "loose": 0,
+      "multiDigit": 0,
+      "withdraw": 50,
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "data": "032d85172ce088eb8ad8bd9e6a558c6f546555fefacbbd1c32926955965b83b8"
+    },
+    {
+      "key": "meandering-numbers",
+      "examples": 50,
+      "printed": 494,
+      "empty": 2246,
+      "inactive": 0,
+      "rooms": 158,
+      "largest": 30,
+      "maxGiven": 30,
+      "dimensions": [
+        "5×5",
+        "6×6",
+        "7×7",
+        "8×8",
+        "10×10"
+      ],
+      "walls": 776,
+      "loose": 0,
+      "multiDigit": 1353,
+      "withdraw": 50,
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "data": "b6c436ad6eb6747a7f4093b8a4e63b4026d899d4e1dbb3d9ab9a6a2a9d782783"
+    },
+    {
+      "key": "ripple-effect",
+      "examples": 50,
+      "printed": 802,
+      "empty": 1938,
+      "inactive": 0,
+      "rooms": 641,
+      "largest": 6,
+      "maxGiven": 6,
+      "dimensions": [
+        "5×5",
+        "6×6",
+        "7×7",
+        "8×8",
+        "10×10"
+      ],
+      "walls": 2451,
+      "loose": 0,
+      "multiDigit": 0,
+      "withdraw": 50,
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "data": "6c09ca49820c449c089dfd627fc653e086cb1743f75b248e7f978c02c0bf02d1"
+    }
+  ],
+  "entered": [
+    {
+      "screen": "390",
+      "touched": [
+        {
+          "label": "cojun-1",
+          "typed": 17,
+          "multi": 0,
+          "saved": "e777d6b99b6ed3a20fef4c702b9565d0eccf0dceed37eacec81ee1dfa6f893f8"
+        },
+        {
+          "label": "cojun-50",
+          "typed": 53,
+          "multi": 0,
+          "saved": "c607fcdc0ffaab530b893ae875466d4544749c79a80a44184348dbaa4c3a2c57"
+        },
+        {
+          "label": "meandering-numbers-1",
+          "typed": 19,
+          "multi": 6,
+          "saved": "d77ce72c5d935a4a3866a213cab20a3caf47d370407bddfbed6b8c7327183ebf"
+        },
+        {
+          "label": "meandering-numbers-50",
+          "typed": 85,
+          "multi": 55,
+          "saved": "603ad2ed27d2ff418dba02f265754c707b1916b96de3e6d53f095348712cabca"
+        },
+        {
+          "label": "ripple-effect-1",
+          "typed": 14,
+          "multi": 0,
+          "saved": "a6054d37f97f04803c2474a0953b8054ec40b84423081f6b7dc361e3940a63e4"
+        },
+        {
+          "label": "ripple-effect-50",
+          "typed": 83,
+          "multi": 0,
+          "saved": "ddd3c29508f423771d10bcfe0e371d63ee04adc36c739c0fb88aa2dda8e0f5ab"
+        }
+      ]
+    },
+    {
+      "screen": "390-en",
+      "touched": [
+        {
+          "label": "cojun-1",
+          "typed": 17,
+          "multi": 0,
+          "saved": "da2890d8230e5e21d692be4dd45e5020774a47cf0ee6c641e3576111dd8c535f"
+        },
+        {
+          "label": "cojun-50",
+          "typed": 53,
+          "multi": 0,
+          "saved": "da63458b5b009008652b14739de71ae2de9e0ef6f28b57f2413a6232ed1a767f"
+        },
+        {
+          "label": "meandering-numbers-1",
+          "typed": 19,
+          "multi": 6,
+          "saved": "e02a583e0b2393c8b39170bd117b2da15625b2418c54de392cd484d8291b2308"
+        },
+        {
+          "label": "meandering-numbers-50",
+          "typed": 85,
+          "multi": 55,
+          "saved": "19db532a57bd298ff68caf483b2326fa50f40452f4077be276bafb5e4a63a3e2"
+        },
+        {
+          "label": "ripple-effect-1",
+          "typed": 14,
+          "multi": 0,
+          "saved": "c5e099db3455ff0bb162536b83e3d076bea8743350c2defe872e2a522f5a519e"
+        },
+        {
+          "label": "ripple-effect-50",
+          "typed": 83,
+          "multi": 0,
+          "saved": "7e3cadc162c97cad17e901d8b9e519d219fb43c78e74fd467e61bc3ea03f595f"
+        }
+      ]
+    },
+    {
+      "screen": "1220",
+      "touched": [
+        {
+          "label": "cojun-1",
+          "typed": 17,
+          "multi": 0,
+          "saved": "5db5f171b464e75c3bd0099e056c44fbc176278a6b98b701fd3f72128b2b807f"
+        },
+        {
+          "label": "cojun-50",
+          "typed": 53,
+          "multi": 0,
+          "saved": "966c095da66355c9ac37d7324d4c65694bd7b2cf864b9c5c3fd93e75978fa579"
+        },
+        {
+          "label": "meandering-numbers-1",
+          "typed": 19,
+          "multi": 6,
+          "saved": "34adb566c149e746ca369c7a2bcfba840405820aaa5390f84a9391b797c374ad"
+        },
+        {
+          "label": "meandering-numbers-50",
+          "typed": 85,
+          "multi": 55,
+          "saved": "fc751a60a71f467320cde7a3fc9fa8345810ce307a28c4b91942272f1a901c52"
+        },
+        {
+          "label": "ripple-effect-1",
+          "typed": 14,
+          "multi": 0,
+          "saved": "74f6f4364ed7b125318981ff8376f272bc3f450f19280b26ecb5d0c86c07289d"
+        },
+        {
+          "label": "ripple-effect-50",
+          "typed": 83,
+          "multi": 0,
+          "saved": "122f0dd4b8e34f2721426b6285e6d4fd64ec21f1355ddff2edeed916781a3a29"
+        }
+      ]
+    },
+    {
+      "screen": "1220-en",
+      "touched": [
+        {
+          "label": "cojun-1",
+          "typed": 17,
+          "multi": 0,
+          "saved": "33e1d796bd39aa3f296b712f8a550dcffa1a71d14589d99fa1bab63aca755d6d"
+        },
+        {
+          "label": "cojun-50",
+          "typed": 53,
+          "multi": 0,
+          "saved": "a292a4e878296dbbab9e2e13f2811eba0e07aec8e12c7b2c64eced1cc1e32455"
+        },
+        {
+          "label": "meandering-numbers-1",
+          "typed": 19,
+          "multi": 6,
+          "saved": "18a969005d385fb64f05dff1c98682f25b31ecb95b7280bb8cf14323d7038bdf"
+        },
+        {
+          "label": "meandering-numbers-50",
+          "typed": 85,
+          "multi": 55,
+          "saved": "5649483a92699e839a709e16409ddc523dfe2cf58503d086754c97d3867b87b5"
+        },
+        {
+          "label": "ripple-effect-1",
+          "typed": 14,
+          "multi": 0,
+          "saved": "212694308adfa41dfa54559888368d6949f82b608de5c8f011e19ad2d364b5bf"
+        },
+        {
+          "label": "ripple-effect-50",
+          "typed": 83,
+          "multi": 0,
+          "saved": "af3123e21024e4192440f158030a8b1ab197a060af7081ad767b574e32d68516"
+        }
+      ]
+    }
+  ]
+}
