@@ -333,7 +333,8 @@ function ClueTools({ session }: Props) {
   </div>;
 }
 
-type Result = 'checking' | 'possible' | 'conflict' | 'correct' | 'incorrect' | 'checkError' | 'incompleteBorder';
+const results = ['checking', 'possible', 'conflict', 'correct', 'incorrect', 'checkError', 'incompleteBorder'] as const;
+type Result = typeof results[number];
 
 type Choice = ProgramSession['controls']['choices'][number];
 
@@ -367,6 +368,10 @@ function AnswerTools({ session }: Props) {
   }, [message]);
   const pending = useRef<AbortController | null>(null);
   const { hint } = current ?? choices[0];
+  const messages = new Set(choices.map(choice => choice.hint));
+  for (const result of results) {
+    if (result !== 'incompleteBorder' || session.plan.region) messages.add('ruleDb.' + result);
+  }
   useEffect(() => {
     chooseAnswer(useBoard, selectedAnswer(session, useBoard.getState().toolSettings) ?? choices[0]);
   }, [useBoard, session, choices]);
@@ -428,7 +433,10 @@ function AnswerTools({ session }: Props) {
     {session.plan.ringGrid === 'torus' && <span className="text-xs">{t('ruleDb.wrapEdges')}</span>}
     {session.plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.twoRings')}</span>}
     {session.plan.optionalLines && <span className="text-xs">{t('ruleDb.optionalLines')}</span>}
-    <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
+    <div className="rule-answer-feedback">
+      {Array.from(messages, key => <span key={key} aria-hidden="true" data-measure={t(key)} />)}
+      <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
+    </div>
   </div>;
 }
 
