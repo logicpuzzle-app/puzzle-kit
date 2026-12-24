@@ -1,0 +1,174 @@
+{
+  "stage": 93,
+  "label": "Irregular Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-irregular",
+  "program": "tapa-irregular",
+  "before": "bfc9f4832a276e32abecf31648bf398569a9c14b",
+  "after": "7841d700a07910ff7230e177565eba73ebe82939",
+  "build": {
+    "start": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+    "end": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+    "tests": 1653,
+    "files": 1689
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "9fc8e5fefdaf74c5012c96e0bac09c76cb61f6244af6edb72db121dfa3233fe1",
+      "sha": "21652f755bef37eeaf820e044a0017f400d9eae4",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-irregular",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "ac2623b99a3cea29cdd05682e124908cce68bee4e9569e83526b41adef243422",
+      "sha": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-irregular",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "c1f53dbf23146f8b3df6ba90cfd1b9fe2aaeebefa3e8517b91d4aadb7b809923",
+      "sha": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-irregular",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "ee725e336affce1f9ba5ee71965d3da67bc0634fbdda1dd4a3442802a5d1bde9",
+      "sha": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-irregular",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      14,
+      27,
+      12,
+      36,
+      67,
+      100
+    ],
+    "checks": 28
+  },
+  "fit": {
+    "sha": "95a930f503ca4b1e3a8fdcd53228b6060c235bf4",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 72
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1252,
+      "passed": 1252,
+      "failed": 0,
+      "excludedManual": 8
+    },
+    "retries": []
+  },
+  "geometry": {
+    "clues": 1098,
+    "black": 2468,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "7841d700a07910ff7230e177565eba73ebe82939",
+    "complete": true,
+    "matched": 132,
+    "count": 133,
+    "cases": 13300,
+    "native": 93604,
+    "sha256": "b8cabfdaececa7e1b8b900220717830de804d1c91848a9465a0454aa6dec8002",
+    "previous": "bfc9f4832a276e32abecf31648bf398569a9c14b",
+    "series": {
+      "id": "tapa-irregular",
+      "key": "irregular",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 1761,
+      "edits": 1098,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "22e5e5465d19cee81bfdc48834ad4fb3986219544734623d4561d002cded0b74"
+    }
+  }
+}

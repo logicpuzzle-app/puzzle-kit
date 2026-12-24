@@ -1,0 +1,453 @@
+{
+  "stage": 116,
+  "title": "部屋の境界の参照を検査する",
+  "description": "六角形の区切りには隣接する2セルを使う。端点の種類が欠けたり、セルが削除されたり、同じ組が重複したりした場合は判定前に中止する。",
+  "before": "23469d3e665d6fccbf3bf0b5be31e003bf910e09",
+  "after": "593c56cd04f6d65aa534c1cf488aa7b495f90b71",
+  "unit": {
+    "revision": "593c56cd04f6d65aa534c1cf488aa7b495f90b71",
+    "node": "v24.22.1",
+    "files": 266,
+    "tests": 1693,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-branch-examples",
+      "rule-hex-rooms"
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 50,
+      "examples": 1946,
+      "responses": 9764,
+      "manifest": "b911a534216431d95002617d1438d8e63f48df674d78d69b6dcfd46a288d23d9",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 50,
+          "responses": 201,
+          "data": "fe990e4e24279580bb596d5d5de6dff45d86d85bfa016a7857eeed297ac1fed8",
+          "results": "7cf85c498a0ae2e2a709b8c3f81c47a3116e9e95f5d74529ec31df1eeaa03a68"
+        },
+        {
+          "id": "kurodoko",
+          "examples": 50,
+          "responses": 251,
+          "data": "ea4288a9d98552b0c6b9767484b30621776de460a5f0c768c9c0eb7521a86b9a",
+          "results": "55a66aaf93a6ba93aeec9dd205ea024191dd0910304c1b95c9cb8f11766a6c03"
+        },
+        {
+          "id": "cave",
+          "examples": 50,
+          "responses": 251,
+          "data": "a68f3c29163efcc039581590c437c9fafcd474ef20ab3d403e94d67157bcbbc5",
+          "results": "ea9c16089853ce6fb2569cca71a2154867f79115221266786d6af00cd052a570"
+        },
+        {
+          "id": "tasquare",
+          "examples": 50,
+          "responses": 251,
+          "data": "e37faf899312c486d324f19390df6f3a7f46bfdbf7e3ae6c9af473c11c028a03",
+          "results": "98d8f0e019de0c832310106379122ceb1f3ef5b8527faffb1732074c86d3661e"
+        },
+        {
+          "id": "yin-yang",
+          "examples": 50,
+          "responses": 251,
+          "data": "09b9e7a5951cc55198ec151995ae7e9db28aa76df84865d05968172283c24218",
+          "results": "8dff95ed6402477163d6c0373abff4dcf92c6e426ee2d5b308b07857d8d5a6dc"
+        },
+        {
+          "id": "norino-lits",
+          "examples": 20,
+          "responses": 101,
+          "data": "9bd981dc6d933b8f51b525f36d8e08d86f6a241194e26fbe0ebd60eb2c670e86",
+          "results": "b0759266346fc317375b82a8d140511a60dd9c85f1a06269c6ad3f5da786181b"
+        },
+        {
+          "id": "kurohappo",
+          "examples": 50,
+          "responses": 251,
+          "data": "ca9cfaa9f13eb59e6d6b126dc10e9833cf9b460eb25451acf1084ef3a74fe6da",
+          "results": "4a6ad807d9135e089f991cbdbe506a7c1b15659d17093ddbbf9837b6a1ea0a10"
+        },
+        {
+          "id": "nurisquare",
+          "examples": 50,
+          "responses": 251,
+          "data": "f29142667c86d429b52eb225382443bde096ef9d65445c1f7b29c6a1ca6e5833",
+          "results": "2110b5b28a51846d080fdb16f57fe121901998b0d41ce8280e7b3419074c2774"
+        },
+        {
+          "id": "nurikabe-loop",
+          "examples": 26,
+          "responses": 105,
+          "data": "dad5063b9db7238183ff47d904baa2f82407b3877765aef2983a631e5fe1759e",
+          "results": "47f2d37057a877d41fdb0c3825e59e6245e6b946065440bc51c0609680f534fd"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 50,
+          "responses": 201,
+          "data": "11e51b4605a7d146dc87a401ba7de24fdeb369eeae95b0ae9e5a8f1a659b1f66",
+          "results": "de802e03e043b97eb2ba847e9688bb46d41eb2d3e44e3a5acb3deb1aaa902a7c"
+        },
+        {
+          "id": "aqre",
+          "examples": 50,
+          "responses": 251,
+          "data": "967a70796ee54bbfd4fed53ca00a9ceb75f6d53056b87454abf1d5b5561b018a",
+          "results": "b1ebd4a1e39c7565cb8e9356e8aec7ad894368217a1f19cdadd21b1c5428aa7e"
+        },
+        {
+          "id": "battenberg-painting",
+          "examples": 50,
+          "responses": 251,
+          "data": "2e22c933502624348cc0c9e4736ff4a4ec16d79899dbc94a0ddf3c69a6ceda14",
+          "results": "c9e3f40110655e7525613d328df90b7e3ef23bc8bfcdd497b7131ab8f229228d"
+        },
+        {
+          "id": "bosnian-road",
+          "examples": 50,
+          "responses": 251,
+          "data": "6c14ed1b7381bb30e3d01bb4ca911fee2e99e02e8ff3d33af58a79e72b3d691d",
+          "results": "46bb793ab0e5dce5ecf937423a6f414fa7251aafa7e1b17598790b8db9dce43a"
+        },
+        {
+          "id": "canal-view",
+          "examples": 50,
+          "responses": 251,
+          "data": "408fa15ef50e8f01481841bc82aff6ae60757a1e41bf2ca24e5d96b7b958a197",
+          "results": "6702293fcda8e799cc1b6048e52f831b8a3f0bbb514ed35610ea4759b78471fe"
+        },
+        {
+          "id": "chocona",
+          "examples": 50,
+          "responses": 251,
+          "data": "8427df1963ba46b3da158efabd010dccad1ba8a36a7f8052e859bcc7a8dffc76",
+          "results": "46b89ebcac5481a1c18621ce183d6fc423bcec26d4007b7c9c889eade3e60fdd"
+        },
+        {
+          "id": "context",
+          "examples": 50,
+          "responses": 251,
+          "data": "58f4eb9f3315e66d202776d42c6896a3fb296da8d2847d71732467e50ce82632",
+          "results": "6a88268e82600f5235bcbaa55be0974e507fc29a815246b233672257aa291879"
+        },
+        {
+          "id": "creek",
+          "examples": 50,
+          "responses": 251,
+          "data": "355eaf488deea4623541199f5efc1e07f57bb5e8dccc5bd41ffb34166ff94f95",
+          "results": "a7cb1f16795b305abe8fb14f972f7c601387b6eaf910227e1f4e232da4d575b5"
+        },
+        {
+          "id": "disconnection",
+          "examples": 50,
+          "responses": 251,
+          "data": "05a50275ea26dbbaa60371aedf349faeacf1c9b5399632a07f64d95298f84c46",
+          "results": "b9d267ce4806a2a869cb4afb07cb48feff2b5c50b8ed632b5ad84f4e08f0a018"
+        },
+        {
+          "id": "heyablock",
+          "examples": 50,
+          "responses": 251,
+          "data": "92b63f2a8cb52b80480fb3945099d9a131415a3a941f8908bc18302560cdd5ab",
+          "results": "0b0e95cc7a72017b3adf57ccc688a4d8ddd019eb17e52aa207daaf1a0f9ee262"
+        },
+        {
+          "id": "hinge",
+          "examples": 50,
+          "responses": 251,
+          "data": "15428ae77109231e6e9204e7017c618013b49694297a5f9919b1cca0b2478886",
+          "results": "95a9f3518541a52d704371d2070421cde72d7ea8c732db7c5ba060b505bc6cf9"
+        },
+        {
+          "id": "inverse-litso",
+          "examples": 50,
+          "responses": 251,
+          "data": "1b48aaf8d06e5e96813de5a7453faef1f9c4b5455b2fd3df8b6b929794c8b7a3",
+          "results": "18ed06537a825dc632bcc3f0f74f0f067edcecc5196f9ab13f4d65c2ab23f298"
+        },
+        {
+          "id": "koburin",
+          "examples": 40,
+          "responses": 201,
+          "data": "53a58cde4725cbefa7594921a5b00abb832124ebeab1179e5027236c1f17a1d1",
+          "results": "92bb9ea1172804dbe864ee1b7d47549f580593cfec87beeb8ab79611a620fbe8"
+        },
+        {
+          "id": "kuroclone",
+          "examples": 50,
+          "responses": 251,
+          "data": "53ae369d2950c5af9781b47fa84a164c63aca33d4904a40ebd97ff510ac8fb2c",
+          "results": "b6baa80d314f5f0ed4f30decec53537946243f15138280075eb5a27a6bb9ce8b"
+        },
+        {
+          "id": "kurohori",
+          "examples": 50,
+          "responses": 251,
+          "data": "60739ae6671d83d3f5207a705b8aa91fc0a657104d54caad5fc85f3413fe5da7",
+          "results": "8b31070a1a80658e2b682406ca10f1655813be5437bcb4532f83b7d58f3b88c3"
+        },
+        {
+          "id": "linesweeper",
+          "examples": 40,
+          "responses": 161,
+          "data": "c7f559e0b4d4f20d27fee731332b4aad4b8909a7fec6ca143c0b78c591532259",
+          "results": "606c53c403243dda306a5def64de76694b8dfbbe5a6e270bf9a41b320cae23b0"
+        },
+        {
+          "id": "lots",
+          "examples": 50,
+          "responses": 251,
+          "data": "687ca5d39c60cc39f74c6adfd606d29558e222504c718629f11d31a26e310619",
+          "results": "60788f36573a93ddccc43ae40641bfb026dd48fc970c5ddf8f7a465263094d35"
+        },
+        {
+          "id": "mannequin-gate",
+          "examples": 50,
+          "responses": 251,
+          "data": "677420356eef3532aed8fb2be5b9ac80a6ccfeb2dd778ab48f3fe53a3ff2cfd5",
+          "results": "c1fd173f585e2dae68e39d160b6fdcd2ff5f1af6afc6e87e0a5171b89702f978"
+        },
+        {
+          "id": "marutaring",
+          "examples": 50,
+          "responses": 251,
+          "data": "b4e29f93aaf8f3014d98f615491aecdfaf626a6c6d12566f2b9f799bd4a2c2f8",
+          "results": "f5bd35db2419e40f9e9d02505064eea6531ffce1bc0fd3afd9cfe92cd33f5bed"
+        },
+        {
+          "id": "minesweeper",
+          "examples": 50,
+          "responses": 251,
+          "data": "a6f9c773482ffd89a00d40f20b5f48acb906a52d4a4545b1838a647341d84ffe",
+          "results": "e37adf3393bb2948de7c6b6ab9495d47bc00c6eb8dd83496522ede329cb30153"
+        },
+        {
+          "id": "nawabari",
+          "examples": 50,
+          "responses": 201,
+          "data": "1568705f790a41cd73afd96f9185844c518c62e12701ee1fa0a34ff4edd9c387",
+          "results": "d81987b74b528f531585f14afe3426f2cb4a06930024c8381b38097275481561"
+        },
+        {
+          "id": "norinuri",
+          "examples": 50,
+          "responses": 251,
+          "data": "f8f1f7defb1a234c2a151c5088f3c4af2735290a666db176fdb5caa3bb350f61",
+          "results": "ac84853b816e0caa53efa32725007ad9a8d23cee96310060bc043f4eb988125d"
+        },
+        {
+          "id": "nura-knight",
+          "examples": 50,
+          "responses": 501,
+          "data": "3eedd1561bdf6c1d414a6a13cb46d8408865ca9ac2a997873a969fa4f0ab0bed",
+          "results": "a5812e4e89173e138e25f2b0a451f95b274edc7879a3c78a0d3c298c5cdb1795"
+        },
+        {
+          "id": "one-room-one-door",
+          "examples": 50,
+          "responses": 251,
+          "data": "2b52fa37e5747b39cc103cf869dee3748540c3ffd37208e84a0e412e3620c317",
+          "results": "a9dbebf1a2baa48950221e0326ee320b2e11795acf0cae249357fc2600e8018c"
+        },
+        {
+          "id": "paintarea",
+          "examples": 50,
+          "responses": 251,
+          "data": "ab7211b14e80a9185a9be9a2587b297a991992cde11835178cb5fc6bc1a7afe6",
+          "results": "f5d13c30245506c217f5e1e062cbe288fd8f84fe50b402ed58a8dfa7b3258f69"
+        },
+        {
+          "id": "parquet",
+          "examples": 50,
+          "responses": 251,
+          "data": "b60d58d843facaa31fc5fff6d9642b828ef67585968fc01298dda123706a4afe",
+          "results": "5b320387f18d41169a00f36419cbf19586101a307271138ea5d74285f2feb10c"
+        },
+        {
+          "id": "shimaguni",
+          "examples": 50,
+          "responses": 251,
+          "data": "849e93a4ab4f48e93e3e3d5090afd6477a79cc3eb982a4f19375034851e4f67a",
+          "results": "b2d69c632cfa5f1df968eb1f319c04eee1b13584a40cdfad9d3b9612074d4f05"
+        },
+        {
+          "id": "star-battle",
+          "examples": 50,
+          "responses": 201,
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "results": "54dff745fe34756634502a63cb2b3992d96e741269502210590a3e9c641a6a72"
+        },
+        {
+          "id": "sumiwake",
+          "examples": 50,
+          "responses": 251,
+          "data": "44f3eef95ba4927c74e03089aff483f600c566d9149109804b650d087bf3336d",
+          "results": "6a6f75db97007dc19fa35543833787f2a89239bd8fd1a8848deeb352223ccf12"
+        },
+        {
+          "id": "tile-city",
+          "examples": 50,
+          "responses": 251,
+          "data": "80581d5c8d3f724e6d9ee1d58dfa0f7a2fa34d5297c14695c93f17fdacc82a66",
+          "results": "d48019670cb515634e0cc48b7e25184e7258f17688b1ac57b7fc4cce5c626326"
+        },
+        {
+          "id": "uso-one",
+          "examples": 50,
+          "responses": 251,
+          "data": "2d7c8dcf9d34492761a322c4d66997b1c63c9036c08ba96ad0274fcfcf41702b",
+          "results": "eb0513a4130697200600581279495cbf1368f89280151def0dbdd7512a62bf33"
+        },
+        {
+          "id": "rule-0186",
+          "examples": 2,
+          "responses": 11,
+          "data": "ead8049784a77e44b934210bae7e3af41bcb3412165cc5bdb21bbefa78de7b6a",
+          "results": "dc8bb998c31b8f98b8c90bf36d2162ece47ecf9ea5fc4896e1227743c99ce771"
+        },
+        {
+          "id": "rule-0284",
+          "examples": 2,
+          "responses": 11,
+          "data": "1ef83b8f54a023acdb0272f22d8abef27a2fa7c421bb9467d02a1e8071ee0800",
+          "results": "abf58225835ad9999749fb3b3014a7ae00c1c40c7a8d6c1d8bd637e7e0618db7"
+        },
+        {
+          "id": "rule-0306",
+          "examples": 2,
+          "responses": 11,
+          "data": "5fe768610cad17755aa9daf612b0d8a5fa34b34d5efe64199aa4ad9eed92b657",
+          "results": "39af32e57b06cb392fdcf131cf60f4b8bd4914c0768ad892dc560666813d9383"
+        },
+        {
+          "id": "rule-0316",
+          "examples": 2,
+          "responses": 11,
+          "data": "07588d6521497d0ca5862eabebb2abc7dcccbbca8a259a865252c8c3f121c756",
+          "results": "3a4d4e875f230b1ec19da0d61ad4400edc94634a272a984c51338c3b7aabae1b"
+        },
+        {
+          "id": "rule-0338",
+          "examples": 2,
+          "responses": 11,
+          "data": "6ef112900a41b0356b7d2edfc8401e192715c40465b2afe78af3964c5dcc7468",
+          "results": "40f1634aec78b9bef3e5a177c0548be4a064772edbeb3d65f32fa95eaf559695"
+        },
+        {
+          "id": "rule-0371",
+          "examples": 2,
+          "responses": 11,
+          "data": "4d043b1ce01a671b6d6bafc9eb25c19c54db31b9be940b45869fdc256821d088",
+          "results": "0f6116b58319ff00d9d06f3ee598a64b922dc4628c0aece649153de703e9c980"
+        },
+        {
+          "id": "rule-0379",
+          "examples": 2,
+          "responses": 11,
+          "data": "bafc94a67a548f268a9c5550f1b5e57008182d731c5448cf120b07cf0855e63b",
+          "results": "e274a14cdbbc845852e7dcd8ade45639187d2c44c8997c4a6b84a3533a99485b"
+        },
+        {
+          "id": "rule-0431",
+          "examples": 2,
+          "responses": 11,
+          "data": "6cf2e39d5015a0d184e9a3043f690149f23ed7408cfd063a73d09dd26504e579",
+          "results": "0af9c488fedc9668ffbcd510d629e159566236e94c7aee9ba592db4304865fcf"
+        },
+        {
+          "id": "rule-0492",
+          "examples": 2,
+          "responses": 11,
+          "data": "0ac501e067f4f48e1e8c2c568128bfe08fea8c0bdcf2227976e2a8540a4d4275",
+          "results": "9adbb60ebb28c4c8617d71e96a0f5480e9eec49da913ebad118087fa0fcf4e1d"
+        },
+        {
+          "id": "rule-0508",
+          "examples": 2,
+          "responses": 11,
+          "data": "799e0ffeb198fe3135d49ca6074df812f08cace81a8d1d16e7e13a86701bc28c",
+          "results": "6513bda886675da95a0ab675f33cf0ddd37e65ab28b45118fd1b2ab004b4c52c"
+        }
+      ]
+    },
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 3,
+      "examples": 70,
+      "responses": 313,
+      "manifest": "b911a534216431d95002617d1438d8e63f48df674d78d69b6dcfd46a288d23d9",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "lots",
+          "examples": 30,
+          "responses": 151,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "results": "3b590723bba044f5c42ec52b57978c2e9c1944e0583eb533f835a2fbaa62a944"
+        }
+      ]
+    }
+  ],
+  "matched": [
+    {
+      "stage": 111,
+      "family": "Engine",
+      "programs": 40,
+      "examples": 1926,
+      "added": [
+        "rule-0186",
+        "rule-0284",
+        "rule-0306",
+        "rule-0316",
+        "rule-0338",
+        "rule-0371",
+        "rule-0379",
+        "rule-0431",
+        "rule-0492",
+        "rule-0508"
+      ]
+    }
+  ]
+}
