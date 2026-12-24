@@ -19,7 +19,7 @@ import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { readCellHint } from '../constraints/helpers/cellHints';
-import { clueText, fixedAppearance, fixedClue, grayClueColor } from './boardPlan';
+import { clueText, fixedAppearance, fixedClue, grayClueColor, splitClue } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
 import { drawingTools, type DrawingSet } from './manual';
@@ -332,16 +332,18 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           size: 'large', color: '#000000' })) throw Error('Invalid sample arrow');
         return;
       }
-      if (fixedClue(clue)) {
-        const { color, symbolType } = fixedAppearance(clue);
+      const combined = splitClue(plan.numeric, sample.h * sample.w, clue);
+      const mark = combined?.mark ?? clue;
+      if (fixedClue(mark)) {
+        const { color, symbolType } = fixedAppearance(mark);
         const placed = symbolType
           ? state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,
             size: 'large', layer: 'problem', color })
           : state.addSurface({ cellId: cell.id, layer: 'problem', color, displayMode: 'fill' });
         if (!placed) throw Error('Unresolved sample mark');
-        return;
+        if (!combined) return;
       }
-      const value = clueText(clue);
+      const value = combined?.digit ?? clueText(clue);
       if (!value) throw Error('Unresolved sample clue');
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');

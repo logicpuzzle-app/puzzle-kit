@@ -156,13 +156,19 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   if (!constraints.some(c => c.type === 'output' && c.layer === layer)) return;
   if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
       !profile.tools.every(tool => tools.includes(tool)))) return;
-  if (profile?.style === 'roomTours' && layer === 'line') {
+  if ((profile?.style === 'roomTours' && layer === 'line') || (profile?.style === 'division' && layer === 'border')) {
     if (condition !== undefined) return;
-    const clues = numericClues('number-zero', ['question']);
+    const clues = numericClues(tools.find(t => ranges.has(t)), tools.filter(t => tokens.has(t)));
     if (!clues.numeric) return;
+    const fixed = tools.filter(fixedClue);
+    const overlay = fixed.find(t => t === 'circle' || t === 'gray');
+    const numeric: NumberSpec = { ...clues.numeric, ...(layer === 'line' && { clueFrame: 'corner' }),
+      ...(overlay && { overlay }) };
+    const solution: AnswerPlan = layer === 'line'
+      ? { answer: 'path', path: 'line' } : { answer: 'path', path: 'border' };
     const plan: ProgramBoardPlan = {
-      answer: 'path', path: 'line', edgeCrosses: true, relation: relation.operator, bounds: rectangularBounds,
-      ...clues, numeric: { ...clues.numeric, clueFrame: 'corner' }, region: true, fixed: [],
+      ...solution, edgeCrosses: true, relation: relation.operator, bounds: rectangularBounds,
+      ...clues, numeric, region: tools.includes('region'), fixed,
       clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
     };
     return { ...plan, sample: readSample(plan, sample) };
@@ -312,7 +318,16 @@ export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cel
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
+/** Decode a provider token only when the installed number tool allows
+ * the second clue. Keep the two annotations independent on the board. */
+export function splitClue(spec: NumberSpec | undefined, area: number, value: unknown) {
+  if (!spec?.overlay || typeof value !== 'string' || !value.startsWith(spec.overlay + ':')) return;
+  const digit = value.slice(spec.overlay.length + 1);
+  if (inDomain(numberDomain(spec, area), digit)) return { mark: spec.overlay, digit };
+}
+
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (splitClue(plan.numeric, area, value)) return true;
   if (plan.ring === 'one-more-hint') return value === 'unused';
   if ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);

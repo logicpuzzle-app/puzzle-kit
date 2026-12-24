@@ -156,8 +156,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   if (plan?.ring === 'missing-segments' && !fitsSegmentKey(labels.values())) throw Error('Too many segment patterns');
   const marks = new Map<string, Clue>();
   function mark(id: string, clue: Clue) {
-    if (!b.cells.has(id) || marks.has(id)) throw Error('Conflicting clue');
-    marks.set(id, clue);
+    if (!b.cells.has(id)) throw Error('Missing clue cell');
+    const prior = marks.get(id);
+    if (prior === undefined) marks.set(id, clue);
+    else if (clue === plan?.numeric?.overlay && (typeof prior === 'number' || prior === 'question')) {
+      marks.set(id, clue + ':' + (prior === 'question' ? '?' : prior));
+    } else throw Error('Conflicting clue');
   }
   if (tools.has('clone-arrow')) {
     if (!plan?.areaArrow) throw Error('Unsupported area arrow tools');

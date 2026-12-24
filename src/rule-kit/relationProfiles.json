@@ -6,6 +6,24 @@
     "operators": ["room_tours::Kind::Country", "measured_circuits::Kind::Lasso", "room_tours::Kind::Detour"]
   },
   {
+    "tools": ["number", "question"],
+    "layer": "border",
+    "style": "division",
+    "operators": ["area_division::Division::Uso"]
+  },
+  {
+    "tools": ["number-zero", "circle", "question"],
+    "layer": "border",
+    "style": "division",
+    "operators": ["area_division::Division::Family"]
+  },
+  {
+    "tools": ["gray", "number", "question"],
+    "layer": "border",
+    "style": "division",
+    "operators": ["boundary_rooms::Division::Chocolate"]
+  },
+  {
     "tools": ["region"],
     "layer": "value",
     "style": "sectionDigits",

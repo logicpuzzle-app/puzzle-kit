@@ -2,6 +2,8 @@
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
   clueFrame?: 'circle' | 'black' | 'corner';
+  /** A separately editable mark below a number or a question mark. */
+  overlay?: 'gray' | 'circle';
   /** A room clue may carry either answer mark, including a white dot. */
   shadeable?: true;
   /** Independently editable, positive upper-right visibility clue. */
