@@ -122,6 +122,10 @@ For a native relation, Kit matches the installed operator, editor tools and prof
 
 A blank edge stays open during a progress check and counts as absent on submission. A cross explicitly excludes the edge in both operations. An analysis can return a line, a cross or an undecided slot. The relation evaluates the rule for each genre, including crossings between rectangular loops in Nagenawa and turns inside a room in Detour.
 
+**Uso-Tatami**, **Family Photo** and **Double Choco** use the `border` layer. In the player, draw or erase a divider along a shared edge. Use **No border** to keep two cells together. The outer frame belongs to the board. The same cross and undo rules apply as for cell lines.
+
+In Family Photo, **Circle** and the number or question mark in the same cell are independent. In Double Choco, use **Gray cell** to toggle the background without losing the digit. A Family Photo count can be zero. A Double Choco size must be positive. When reading or writing a provider example, Kit combines the two parts only for the declared input pair, such as `circle:0` or `gray:?`.
+
 The following profiles use the `shade` layer.
 
 | Clue behavior | Examples | Player input |
