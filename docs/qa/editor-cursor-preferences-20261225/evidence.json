@@ -1,0 +1,320 @@
+{
+  "issue": 503,
+  "before": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+  "after": "90b4a41613d93163ecd5623f903d4b90d8da611f",
+  "verification": {
+    "independentlyBuilt": 97,
+    "boardTestBefore": {
+      "passed": 7,
+      "failed": 1
+    },
+    "boardTestsAfter": 11,
+    "unit": {
+      "passed": 1604,
+      "skipped": 2,
+      "files": 250
+    },
+    "before": {
+      "passed": 0,
+      "failed": 2,
+      "cases": [
+        {
+          "project": "chromium",
+          "spec": "cursor-style.spec.ts",
+          "passed": false,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "cursor-style.spec.ts",
+          "passed": false,
+          "retries": 0
+        }
+      ]
+    },
+    "after": {
+      "passed": 18,
+      "failed": 0,
+      "cases": [
+        {
+          "project": "chromium",
+          "spec": "autosave-quota.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-chrome",
+          "spec": "autosave-quota.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "autosave-quota.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-webkit",
+          "spec": "autosave-quota.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "chromium",
+          "spec": "board-id-persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-chrome",
+          "spec": "board-id-persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "board-id-persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-webkit",
+          "spec": "board-id-persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "chromium",
+          "spec": "constraint-settings-io.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-chrome",
+          "spec": "constraint-settings-io.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "constraint-settings-io.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-webkit",
+          "spec": "constraint-settings-io.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "chromium",
+          "spec": "cursor-style.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-chrome",
+          "spec": "cursor-style.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "cursor-style.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "mobile-webkit",
+          "spec": "cursor-style.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "chromium",
+          "spec": "persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        },
+        {
+          "project": "webkit",
+          "spec": "persistence.spec.ts",
+          "passed": true,
+          "retries": 0
+        }
+      ]
+    }
+  },
+  "screens": [
+    {
+      "file": "before-ja-surface.png",
+      "sha256": "c48458a3592ddaeef2e2f32de1ac187e0059dca98d46b29d8aac9c7063566d36",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "language": "ja",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#00A000",
+        3
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 160, 0, 0.95)",
+      "strokeWidth": 3
+    },
+    {
+      "file": "before-ja-number.png",
+      "sha256": "f25917593b18e12dccdd6dcbad6b2a3dbfb2fdb6334352c2740fa9ac9d243138",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "language": "ja",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#00A000",
+        3
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 160, 0, 0.95)",
+      "strokeWidth": 3
+    },
+    {
+      "file": "after-ja-surface.png",
+      "sha256": "a036e6ff46717aa120e6a1447993665113551d356c79c6278cb7e846f95e7618",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "language": "ja",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#0000ff",
+        8
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 0, 255, 0.95)",
+      "strokeWidth": 8
+    },
+    {
+      "file": "after-ja-number.png",
+      "sha256": "00310d17484d95046681c5560f002c143e49e1c1e270721e3f6b888d7d15e05f",
+      "engine": "chromium",
+      "version": "151.0.7922.34",
+      "language": "ja",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#0000ff",
+        8
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 0, 255, 0.95)",
+      "strokeWidth": 8
+    },
+    {
+      "file": "before-en-surface.png",
+      "sha256": "be17db5f169a919d96513f4289edf911a4f5ea0d35f3c03414f9d09539cf0788",
+      "engine": "webkit",
+      "version": "26.5",
+      "language": "en",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#00A000",
+        3
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 160, 0, 0.95)",
+      "strokeWidth": 3
+    },
+    {
+      "file": "before-en-number.png",
+      "sha256": "502fdbd6253503c231a6eed4c8d9879798bef1ef3ee0cb31eb4cc712bc844d6d",
+      "engine": "webkit",
+      "version": "26.5",
+      "language": "en",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#00A000",
+        3
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 160, 0, 0.95)",
+      "strokeWidth": 3
+    },
+    {
+      "file": "after-en-surface.png",
+      "sha256": "343bea147343713d0d9e7a343949d9fa5122792e2cdfe565fa3944df48a659ee",
+      "engine": "webkit",
+      "version": "26.5",
+      "language": "en",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#0000ff",
+        8
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 0, 255, 0.95)",
+      "strokeWidth": 8
+    },
+    {
+      "file": "after-en-number.png",
+      "sha256": "31cdc79276f30ba994621cb0298f3aec7d2e02a43563bfecc8e6000293f0fb3b",
+      "engine": "webkit",
+      "version": "26.5",
+      "language": "en",
+      "expectedBeforeReload": [
+        "#0000ff",
+        8
+      ],
+      "afterTwoReloads": [
+        "#0000ff",
+        8
+      ],
+      "surfaceCountBeforeEachReload": [
+        1,
+        2
+      ],
+      "stroke": "rgba(0, 0, 255, 0.95)",
+      "strokeWidth": 8
+    }
+  ]
+}
