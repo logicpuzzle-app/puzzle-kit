@@ -182,6 +182,8 @@ Use `http://127.0.0.1:5038/rules`. Kit requests `GET /api/rules?view=catalog` fr
 
 For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exact origin of the database UI when starting Kit. Configure that UI to open the Kit origin. A preview accepts a tree only from its opener at the expected origin and with a matching token. Open `/rules?rule=rule-0026&branch=rv-tapa-double` with the collection installed to check a direct branch link. Saving a set in Kit stores it on this device. Updating a shared tree is a separate operation in the database UI.
 
+Kit checks saved drafts one tree at a time. If a draft has an unsupported format, Kit shows the original tree as read-only and leaves the stored data untouched. Other drafts can still be opened, edited and saved. An export from the read-only tree contains the visible original tree. A valid draft with conflicting links can still be exported using **Export draft**. The save operation also checks for changes made in another tab, including changes to the stored format.
+
 ## Publishing the catalog on Firebase Hosting
 
 The hosted app loads `/rule-catalog.json` on the same origin. The file contains the approved text and its mappings at build time. Use **Reload** to retry a failed request or return from an imported file. If the initial request fails, installed programs still open. Rebuilding updates the snapshot. Editing a puzzle or importing a local file leaves the shared database unchanged.

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 function linkFile(root: string, target: string, name: string) {
@@ -74,6 +75,72 @@ test('two tabs cannot create a cycle by saving opposite links to different rules
   }
 });
 
+// Read or seed only this test's isolated browser context.
+function localDrafts(page: Page, drafts: unknown[] = []) {
+  return page.evaluate(async files => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('puzzle-kit-rule-variants', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      return await new Promise<unknown[]>((resolve, reject) => {
+        const tx = db.transaction('drafts', files.length ? 'readwrite' : 'readonly');
+        tx.onabort = () => reject(tx.error);
+        const store = tx.objectStore('drafts');
+        for (const file of files) store.put(file);
+        const read = store.getAll();
+        tx.oncomplete = () => resolve(read.result);
+      });
+    } finally { db.close(); }
+  }, drafts);
+}
+
+test('an unreadable draft does not hide or prevent saving valid trees', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008&branch=');
+  const panel = page.locator('.rule-variants');
+  const button = (name: string) => panel.getByRole('button', { name, exact: true });
+  await expect(panel).toContainText('Changes are saved in this browser');
+  const original = JSON.parse(linkFile('rule-0008', 'rule-0009', 'Stored branch').buffer.toString());
+  const newer = { ...original, root: 'rule-0009', version: 2, nodes: [{ id: 'rv-other', name: 'Unreadable' }] };
+  await localDrafts(page, [original, newer]);
+  await page.reload();
+  await expect(button('Stored branch')).toBeVisible({ timeout: 7500 });
+  await expect(panel).toContainText('Changes are saved in this browser');
+  const update = linkFile('rule-0008', 'rule-0009', 'Updated branch');
+  page.once('dialog', d => d.accept());
+  await panel.locator('input[type=file]').setInputFiles(update);
+  await expect(button('Updated branch')).toBeVisible();
+  await page.goto('/rules?rule=rule-0009&branch=');
+  await expect(panel.getByRole('alert')).toContainText('cannot read this draft');
+  await expect(button('Unreadable')).toHaveCount(0);
+  await expect(button('Add variant')).toBeDisabled();
+  await expect(button('Import tree')).toBeDisabled();
+  await expect(button('Discard draft')).toHaveCount(0);
+  await expect(panel).not.toContainText('Changes are saved in this browser');
+  expect(await localDrafts(page)).toEqual([JSON.parse(update.buffer.toString()), newer]);
+  await page.goto('/rules?rule=rule-0008&branch=');
+  await expect(button('Updated branch')).toBeVisible();
+  page.once('dialog', d => d.accept());
+  await button('Discard draft').click();
+  await expect(button('Discard draft')).toHaveCount(0);
+  expect(await localDrafts(page)).toEqual([newer]);
+});
+
+test('a different draft format saved after opening a tree cannot be overwritten', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008&branch=');
+  const panel = page.locator('.rule-variants');
+  await expect(panel).toContainText('Changes are saved in this browser');
+  const newer = { root: 'rule-0008', format: 'other', version: 2, saved: 'keep' };
+  await localDrafts(page, [newer]);
+  page.once('dialog', d => d.accept());
+  await panel.locator('input[type=file]').setInputFiles(linkFile('rule-0008', 'rule-0009', 'Replacement'));
+  await expect(panel.getByRole('status')).toContainText('source has changed', { timeout: 7500 });
+  expect(await localDrafts(page)).toEqual([newer]);
+});
+
 test('cyclic drafts from an older session remain exportable without becoming active', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=rule-0008&branch=');
@@ -85,22 +152,7 @@ test('cyclic drafts from an older session remain exportable without becoming act
     { root: 'rule-0008', nodes: [{ id: 'rv-out', name: 'To the other tree', target: 'rule-0009' }] },
     { root: 'rule-0009', nodes: [{ id: 'rv-back', name: 'Back to the first', target: 'rule-0008' }] },
   ].map(tree => ({ ...tree, version: 1, format: 'puzzle-kit/rule-variants', base: [] }));
-  // Seed this test's isolated browser context with the old on-disk format.
-  await page.evaluate(async files => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open('puzzle-kit-rule-variants', 1);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error);
-    });
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('drafts', 'readwrite');
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-        for (const file of files) tx.objectStore('drafts').put(file);
-      });
-    } finally { db.close(); }
-  }, drafts);
+  await localDrafts(page, drafts);
   await page.reload();
   await expect(panel.getByRole('alert')).toContainText('cycle', { timeout: 7500 });
   await expect(button('To the other tree')).toHaveCount(0);

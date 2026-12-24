@@ -41,7 +41,8 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const { root } = record;
   const transfer = trees.transfer?.root === root ? trees.transfer : undefined;
   const nodes = transfer?.nodes ?? record.nodes;
-  const readOnly = !!record.stale || !!transfer;
+  const locked = !!record.stale || !!record.unreadable;
+  const readOnly = locked || !!transfer;
 
   const parents = variantParents(records, row);
   const base = rows.find(r => r.variantRoot === root && r.program?.collection?.recordId);
@@ -69,7 +70,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const program = target?.program;
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
-  const installed = !readOnly && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
+  const installed = !transfer && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
   const direct = installed && selected && example ? variantBoard(target, selected, example) : undefined;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
@@ -184,7 +185,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
     {open && <div className="variant-body">
       {transfer && <div className="rule-buttons" role="status">
         <strong>{t('ruleDb.previewDraft')}</strong>
-        <button className="btn-office" disabled={busy || record.stale || trees.status !== 'local'} onClick={() => {
+        <button className="btn-office" disabled={busy || locked || trees.status !== 'local'} onClick={() => {
           if (!record.draft || confirm(t('ruleDb.branchImportConfirm', { count: nodes.length })))
             void change(() => transfer, active);
         }}>{t('ruleDb.keepPreview')}</button>
@@ -202,7 +203,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
           {t(!transfer && record.stale ? 'ruleDb.branchExportDraft' : 'ruleDb.branchExport')}
         </button>
         <button className="btn-office" onClick={() => upload.current?.click()} disabled={busy || readOnly}><FileUp size={14} />{t('ruleDb.branchImport')}</button>
-        <input hidden type="file" ref={upload} accept=".json,application/json" onChange={e => {
+        <input hidden type="file" ref={upload} disabled={busy || readOnly} accept=".json,application/json" onChange={e => {
           const file = e.currentTarget.files?.[0];
           e.currentTarget.value = '';
           if (file) void readFile(file);
@@ -210,7 +211,8 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
         {!transfer && record.draft && <button className="btn-office" disabled={busy}
           onClick={() => { if (confirm(t('ruleDb.branchResetConfirm'))) void change(() => undefined); }}>{t('ruleDb.branchReset')}</button>}
       </div>
-      {!transfer && <p className="rule-note">{t(trees.status === 'local' ? 'ruleDb.branchScope' : 'ruleDb.branchTemporary')}</p>}
+      {record.unreadable && <p role="alert">{t('ruleDb.branchUnreadable')}</p>}
+      {!transfer && !record.unreadable && <p className="rule-note">{t(trees.status === 'local' ? 'ruleDb.branchScope' : 'ruleDb.branchTemporary')}</p>}
       {!transfer && record.stale && <p role="alert">{t(record.invalidLink === 'cycle' ? 'ruleDb.branchDraftCycle'
         : record.invalidLink === 'examples' ? 'ruleDb.branchDraftExamples' : 'ruleDb.branchConflict')}</p>}
       {message && <p role="status">{t('ruleDb.' + message)}</p>}

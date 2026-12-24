@@ -663,6 +663,7 @@ export const en = {
   'ruleDb.branchConstraintChanges': 'Changed constraints',
   'ruleDb.branchInactive': 'Draft not applied',
   'ruleDb.branchDraftCycle': 'Links between trees form a cycle. You can export the draft and correct its links.',
+  'ruleDb.branchUnreadable': 'Kit cannot read this draft. This tree is read-only to keep the saved data intact.',
   'ruleDb.branchDraftExamples': 'The draft refers to an example outside the installed range. Export the draft to correct the number.',
   'ruleDb.branchView': 'Open rule',
   'ruleDb.branchFind': 'Search tree',

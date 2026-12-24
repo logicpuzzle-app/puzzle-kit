@@ -663,6 +663,7 @@ export const ja = {
   'ruleDb.branchConstraintChanges': '変更した制約',
   'ruleDb.branchInactive': '下書き未適用',
   'ruleDb.branchDraftCycle': 'ツリー間の参照が循環しています。下書きを書き出して参照先を修正できます。',
+  'ruleDb.branchUnreadable': '下書きを読み込めません。保存した内容を残すため、このツリーは閲覧のみです。',
   'ruleDb.branchDraftExamples': '配布範囲にない例題番号が含まれています。下書きを書き出して番号を修正できます。',
   'ruleDb.branchView': 'ルールを開く',
   'ruleDb.branchFind': 'ツリー内を検索',
