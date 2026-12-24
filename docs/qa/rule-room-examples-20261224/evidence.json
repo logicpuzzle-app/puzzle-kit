@@ -1,0 +1,435 @@
+{
+  "stage": 109,
+  "title": "Engineの例題を番号で開く",
+  "description": "配布ファイルの内容と番号を検証してから例題を開く。Norino LITSの例題20、DisconnectionとLOTSの例題50を作問・解答の両画面で試した。",
+  "before": "fa8da44c940d299c1cece76f6420b0982418209a",
+  "after": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+  "unit": {
+    "revision": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+    "node": "v24.22.1",
+    "files": 265,
+    "tests": 1685,
+    "packageFiles": 1710,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前の例題一覧",
+      "language": "ja",
+      "sha": "fa8da44c940d299c1cece76f6420b0982418209a",
+      "width": 390,
+      "height": 855,
+      "sha256": "693b3a453b9c893496dd3072908a9e1e0cd7b76c7c6c69760fa86ddf1254599a"
+    },
+    {
+      "file": "after.png",
+      "caption": "例題20を選択",
+      "language": "ja",
+      "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+      "width": 390,
+      "height": 855,
+      "sha256": "e8ed35ee18aa818ed909c09f1ca491ed8da9b81c9dc84f25f9addf2e7a809d46"
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+      "width": 390,
+      "height": 855,
+      "sha256": "21f1f8361b3a40fedea02190f7786eb1a4c6a85a15ea594c62af8b6693bd6c68"
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+      "width": 390,
+      "height": 855,
+      "sha256": "4e7de7c64bde2692118a0d1ff7a545d8f47196713e02f5150e5d106c8d3b93a8"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-viewport",
+      "rule-engine-examples",
+      "rule-ring-collection",
+      "rule-room-relations"
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0083",
+        "number": 20,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0821",
+        "number": 50,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots",
+        "number": 50,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "engineCheck": {
+    "sha": "8f373cd0e836110f9fc3d137f459a4920f3b53c3",
+    "manifest": "50a031c6ea281ea5a76a64bbc77e86f0181588aad8e4ef7f3ecbf2c268943d2d",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 1926,
+    "responses": 15182,
+    "programs": [
+      {
+        "key": "suguru",
+        "examples": 50,
+        "total": 50,
+        "responses": 351,
+        "data": "fe990e4e24279580bb596d5d5de6dff45d86d85bfa016a7857eeed297ac1fed8"
+      },
+      {
+        "key": "kurodoko",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "ea4288a9d98552b0c6b9767484b30621776de460a5f0c768c9c0eb7521a86b9a"
+      },
+      {
+        "key": "cave",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "a68f3c29163efcc039581590c437c9fafcd474ef20ab3d403e94d67157bcbbc5"
+      },
+      {
+        "key": "tasquare",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "e37faf899312c486d324f19390df6f3a7f46bfdbf7e3ae6c9af473c11c028a03"
+      },
+      {
+        "key": "yin-yang",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "09b9e7a5951cc55198ec151995ae7e9db28aa76df84865d05968172283c24218"
+      },
+      {
+        "key": "norino-lits",
+        "examples": 20,
+        "total": 20,
+        "responses": 161,
+        "data": "9bd981dc6d933b8f51b525f36d8e08d86f6a241194e26fbe0ebd60eb2c670e86"
+      },
+      {
+        "key": "kurohappo",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "ca9cfaa9f13eb59e6d6b126dc10e9833cf9b460eb25451acf1084ef3a74fe6da"
+      },
+      {
+        "key": "nurisquare",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "f29142667c86d429b52eb225382443bde096ef9d65445c1f7b29c6a1ca6e5833"
+      },
+      {
+        "key": "nurikabe-loop",
+        "examples": 26,
+        "total": 26,
+        "responses": 183,
+        "data": "dad5063b9db7238183ff47d904baa2f82407b3877765aef2983a631e5fe1759e"
+      },
+      {
+        "key": "corner-loop",
+        "examples": 50,
+        "total": 50,
+        "responses": 351,
+        "data": "11e51b4605a7d146dc87a401ba7de24fdeb369eeae95b0ae9e5a8f1a659b1f66"
+      },
+      {
+        "key": "aqre",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "967a70796ee54bbfd4fed53ca00a9ceb75f6d53056b87454abf1d5b5561b018a"
+      },
+      {
+        "key": "battenberg-painting",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "2e22c933502624348cc0c9e4736ff4a4ec16d79899dbc94a0ddf3c69a6ceda14"
+      },
+      {
+        "key": "bosnian-road",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "6c14ed1b7381bb30e3d01bb4ca911fee2e99e02e8ff3d33af58a79e72b3d691d"
+      },
+      {
+        "key": "canal-view",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "408fa15ef50e8f01481841bc82aff6ae60757a1e41bf2ca24e5d96b7b958a197"
+      },
+      {
+        "key": "chocona",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "8427df1963ba46b3da158efabd010dccad1ba8a36a7f8052e859bcc7a8dffc76"
+      },
+      {
+        "key": "context",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "58f4eb9f3315e66d202776d42c6896a3fb296da8d2847d71732467e50ce82632"
+      },
+      {
+        "key": "creek",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "355eaf488deea4623541199f5efc1e07f57bb5e8dccc5bd41ffb34166ff94f95"
+      },
+      {
+        "key": "disconnection",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "05a50275ea26dbbaa60371aedf349faeacf1c9b5399632a07f64d95298f84c46"
+      },
+      {
+        "key": "heyablock",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "92b63f2a8cb52b80480fb3945099d9a131415a3a941f8908bc18302560cdd5ab"
+      },
+      {
+        "key": "hinge",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "15428ae77109231e6e9204e7017c618013b49694297a5f9919b1cca0b2478886"
+      },
+      {
+        "key": "inverse-litso",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "1b48aaf8d06e5e96813de5a7453faef1f9c4b5455b2fd3df8b6b929794c8b7a3"
+      },
+      {
+        "key": "koburin",
+        "examples": 40,
+        "total": 40,
+        "responses": 321,
+        "data": "53a58cde4725cbefa7594921a5b00abb832124ebeab1179e5027236c1f17a1d1"
+      },
+      {
+        "key": "kuroclone",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "53ae369d2950c5af9781b47fa84a164c63aca33d4904a40ebd97ff510ac8fb2c"
+      },
+      {
+        "key": "kurohori",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "60739ae6671d83d3f5207a705b8aa91fc0a657104d54caad5fc85f3413fe5da7"
+      },
+      {
+        "key": "linesweeper",
+        "examples": 40,
+        "total": 40,
+        "responses": 281,
+        "data": "c7f559e0b4d4f20d27fee731332b4aad4b8909a7fec6ca143c0b78c591532259"
+      },
+      {
+        "key": "lots",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "687ca5d39c60cc39f74c6adfd606d29558e222504c718629f11d31a26e310619"
+      },
+      {
+        "key": "mannequin-gate",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "677420356eef3532aed8fb2be5b9ac80a6ccfeb2dd778ab48f3fe53a3ff2cfd5"
+      },
+      {
+        "key": "marutaring",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "b4e29f93aaf8f3014d98f615491aecdfaf626a6c6d12566f2b9f799bd4a2c2f8"
+      },
+      {
+        "key": "minesweeper",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "a6f9c773482ffd89a00d40f20b5f48acb906a52d4a4545b1838a647341d84ffe"
+      },
+      {
+        "key": "nawabari",
+        "examples": 50,
+        "total": 50,
+        "responses": 351,
+        "data": "1568705f790a41cd73afd96f9185844c518c62e12701ee1fa0a34ff4edd9c387"
+      },
+      {
+        "key": "norinuri",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "f8f1f7defb1a234c2a151c5088f3c4af2735290a666db176fdb5caa3bb350f61"
+      },
+      {
+        "key": "nura-knight",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "3eedd1561bdf6c1d414a6a13cb46d8408865ca9ac2a997873a969fa4f0ab0bed"
+      },
+      {
+        "key": "one-room-one-door",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "2b52fa37e5747b39cc103cf869dee3748540c3ffd37208e84a0e412e3620c317"
+      },
+      {
+        "key": "paintarea",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "ab7211b14e80a9185a9be9a2587b297a991992cde11835178cb5fc6bc1a7afe6"
+      },
+      {
+        "key": "parquet",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "b60d58d843facaa31fc5fff6d9642b828ef67585968fc01298dda123706a4afe"
+      },
+      {
+        "key": "shimaguni",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "849e93a4ab4f48e93e3e3d5090afd6477a79cc3eb982a4f19375034851e4f67a"
+      },
+      {
+        "key": "star-battle",
+        "examples": 50,
+        "total": 50,
+        "responses": 351,
+        "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29"
+      },
+      {
+        "key": "sumiwake",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "44f3eef95ba4927c74e03089aff483f600c566d9149109804b650d087bf3336d"
+      },
+      {
+        "key": "tile-city",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "80581d5c8d3f724e6d9ee1d58dfa0f7a2fa34d5297c14695c93f17fdacc82a66"
+      },
+      {
+        "key": "uso-one",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "2d7c8dcf9d34492761a322c4d66997b1c63c9036c08ba96ad0274fcfcf41702b"
+      }
+    ]
+  }
+}

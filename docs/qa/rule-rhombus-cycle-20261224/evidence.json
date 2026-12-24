@@ -1,0 +1,198 @@
+{
+  "stage": 101,
+  "label": "Rhombile Transparent Tapa Loop",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-rhombileloop",
+  "program": "tapa-rhombileloop",
+  "before": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+  "after": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+  "build": {
+    "start": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+    "end": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+    "tests": 1670,
+    "files": 1707
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "e3257ca35286cd68e3e8a697cada1cbae5042e7fb1a89e8990d42d159239e73e",
+      "sha": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-rhombileloop",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "a3e9c94627f5ae147f088f3bb6e37e4f1730c9b6a75f44c64df81afc9b53cbd4",
+      "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-rhombileloop",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "c01f0bcbca554cba2e5558502edd247a892fb3652acfa3b3c98566b25d29c4d5",
+      "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-rhombileloop",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "573a9614509edf8875a99eea61040a040d84cbda0979025724409c67ea3c0e06",
+      "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-rhombileloop",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      17,
+      5,
+      36,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 41
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1332,
+      "passed": 1328,
+      "failed": 4,
+      "excludedManual": 8
+    },
+    "retries": [
+      {
+        "label": "101-second",
+        "count": 1,
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "label": "101-another",
+        "count": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      {
+        "label": "101-isolated",
+        "count": 24,
+        "passed": 24,
+        "failed": 0
+      },
+      {
+        "label": "101-poles",
+        "count": 1,
+        "passed": 1,
+        "failed": 0
+      }
+    ]
+  },
+  "geometry": {
+    "clues": 276,
+    "black": 1076,
+    "shadedClues": 108
+  },
+  "compare": {
+    "rev": "3a03ecd9597b9a54eb48c8351a3e140cae42c977",
+    "complete": true,
+    "matched": 140,
+    "count": 141,
+    "cases": 14100,
+    "native": 101604,
+    "sha256": "eb434e9d81f8b7594a5af37b8a4bc6bc6aa78bfd83fbe67648251fb79345f422",
+    "previous": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+    "series": {
+      "id": "tapa-rhombileloop",
+      "key": "rhombileloop",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 100,
+      "edits": 276,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "0c9cc93afac33ea5bb6a080da5c093a6271df321258ab54fb7924132ace20449"
+    }
+  }
+}
