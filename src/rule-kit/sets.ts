@@ -45,10 +45,15 @@ function orderedKeys(items: readonly unknown[]) {
 // JSON property order, the display label or an unchecked hash as identity.
 export function structuralKey(value: unknown): string {
   if (Array.isArray(value)) return '[' + orderedKeys(value).join(',') + ']';
-  if (value && typeof value === 'object') {
-    return '{' + Object.entries(value).filter(([, field]) => field !== undefined)
-      .sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
-      .map(([name, field]) => JSON.stringify(name) + ':' + structuralKey(field)).join(',') + '}';
+  if (object(value)) {
+    let key = '{';
+    for (const name of Object.keys(value).sort()) {
+      const field = value[name];
+      if (field === undefined) continue;
+      if (key.length > 1) key += ',';
+      key += JSON.stringify(name) + ':' + structuralKey(field);
+    }
+    return key + '}';
   }
   if (value !== null && typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value))
     throw new Error('Invalid rule data (parameter)');
