@@ -71,7 +71,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
   const installed = !transfer && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
-  const direct = installed && selected && example ? variantBoard(target, selected, example) : undefined;
+  const direct = installed && selected && example ? variantBoard(target, selected, example, { tree: record, records }) : undefined;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
