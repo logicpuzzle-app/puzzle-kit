@@ -1,0 +1,203 @@
+{
+  "stage": 92,
+  "label": "Hexa Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-hexa",
+  "program": "tapa-hexa",
+  "before": "e5544e94db26319822e6f90f64460c3c5e401213",
+  "after": "bfc9f4832a276e32abecf31648bf398569a9c14b",
+  "build": {
+    "start": "21652f755bef37eeaf820e044a0017f400d9eae4",
+    "end": "21652f755bef37eeaf820e044a0017f400d9eae4",
+    "tests": 1648,
+    "files": 1680
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "7aba7fc17b038bfc1895c35f4758826e5d37814e2d9dbdfc0ba72dd7c06cad49",
+      "sha": "e5544e94db26319822e6f90f64460c3c5e401213",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-hexa",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "a96b7f7a6b2afea9267915ef13426b217ee087f0e7d0fde3b88e07f25b4aca15",
+      "sha": "21652f755bef37eeaf820e044a0017f400d9eae4",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-hexa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "hexagons",
+        "digits",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "bfebbd027703b81b8a6ed90c9143a67bfbfc26e08c75639beed1a7ae6a4952cf",
+      "sha": "21652f755bef37eeaf820e044a0017f400d9eae4",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-hexa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "hexagons",
+        "digits",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "f3999ef1357da00afc7e19ec15ee0cba294429ef5ae0727572a795010db5e51b",
+      "sha": "21652f755bef37eeaf820e044a0017f400d9eae4",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-hexa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "hexagons",
+        "digits",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      16,
+      29,
+      42,
+      60,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "21652f755bef37eeaf820e044a0017f400d9eae4",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 71
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1240,
+      "passed": 1239,
+      "failed": 1,
+      "excludedManual": 8
+    },
+    "retries": [
+      {
+        "label": "92-tree",
+        "count": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      {
+        "label": "92-rest",
+        "count": 144,
+        "passed": 144,
+        "failed": 0
+      },
+      {
+        "label": "92-repeat",
+        "count": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      {
+        "label": "92-second",
+        "count": 1,
+        "passed": 1,
+        "failed": 0
+      }
+    ]
+  },
+  "compare": {
+    "rev": "bfc9f4832a276e32abecf31648bf398569a9c14b",
+    "complete": true,
+    "matched": 131,
+    "count": 132,
+    "cases": 13200,
+    "native": 92604,
+    "sha256": "d3e09c33c0f5ab207041cd7e2cd68a89320fb963b6885b479efbcf147876624c",
+    "previous": "e5544e94db26319822e6f90f64460c3c5e401213",
+    "series": {
+      "id": "tapa-hexa",
+      "key": "hexa",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "gaps": 1608,
+      "edits": 1077,
+      "size4": 49,
+      "positions": 4924,
+      "unused": 1608,
+      "black": 1919,
+      "connected": 100,
+      "hints": 1077,
+      "digits": 1275,
+      "edge": 559,
+      "zeros": 132,
+      "across": 127,
+      "multiple": 195,
+      "examined": 100,
+      "playSaved": 100,
+      "triple": 3,
+      "size5": 51,
+      "surrounded": 1,
+      "native": 1000,
+      "sha256": "0c77b056af9c2769fe0387a349847b76e080eb098bc79001354fb456bf567cd6"
+    }
+  }
+}
