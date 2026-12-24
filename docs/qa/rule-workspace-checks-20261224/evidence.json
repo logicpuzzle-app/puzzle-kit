@@ -1,0 +1,51 @@
+{
+  "stage": 106,
+  "title": "静的ビルドを使う画面試験",
+  "description": "インストール済みの配布ファイルとローカルビルドだけで実行する。外部ページや書き込み要求を拒否し、データベースや開発サーバーには接続しない。",
+  "before": "0624adc51758c82a24379d433bd219fee2921f9d",
+  "after": "6cbee6e3619faddc52e89e65d696d1078f5ae3f4",
+  "unit": {
+    "revision": "6cbee6e3619faddc52e89e65d696d1078f5ae3f4",
+    "node": "v24.22.1",
+    "files": 262,
+    "tests": 1674,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 1348,
+    "ok": 1347,
+    "failed": 1,
+    "issues": [
+      "[chromium] › e2e/rule-projected-faces.spec.ts:168:1 › the tabs of irregular cells are clickable on their own side of the drawn border"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 104,
+    "rechecks": [
+      {
+        "total": 4,
+        "ok": 4,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium",
+          "mobile-chrome",
+          "webkit",
+          "mobile-webkit"
+        ],
+        "specs": [
+          "rule-projected-faces"
+        ]
+      }
+    ]
+  }
+}

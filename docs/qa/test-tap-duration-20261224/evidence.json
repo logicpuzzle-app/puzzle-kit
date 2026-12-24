@@ -1,0 +1,29 @@
+{
+  "stage": 161,
+  "title": "2本指タップの時間を確かめる試験",
+  "description": "2本の指を離すまでの時間を固定して、主色と副色の境目、確定の時点と取り消しを確認した。",
+  "before": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+  "after": "41c3d53dee216c61b8552a21c2cfc1e9c616c5fa",
+  "unit": {
+    "revision": "0b6f25d297165ea898aa722ddf781d8c11be5f63",
+    "node": "v24.22.1",
+    "files": 285,
+    "tests": 1795,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "threshold": {
+    "ms": 300,
+    "probe": {
+      "failed": 1,
+      "passed": 1,
+      "skipped": 13
+    },
+    "focused": 56,
+    "first": "5efef29138f79260448cc53251a0a9031816b1a0"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "stage": 110,
+  "title": "番号付き例題の表示倍率",
+  "description": "幅390のLOTSの例題1で、案内を閉じた解答画面の一辺が200pxから300pxに広がった。小さい横画面で残ったクロクローンの操作欄のはみ出しは第115段階で再検証した。",
+  "before": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+  "after": "415a9045a9fe583f3cb8e825e023f973136a3929",
+  "unit": {
+    "revision": "415a9045a9fe583f3cb8e825e023f973136a3929",
+    "node": "v24.22.1",
+    "files": 265,
+    "tests": 1685,
+    "packageFiles": 1710,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "c57753fbfc39fc4ed5196e6aa48667726459cebc",
+      "width": 390,
+      "height": 855,
+      "sha256": "8011fc03588f299e4de119482e28a5b062b04b01af746e937d6a7407afd5e3bb"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "415a9045a9fe583f3cb8e825e023f973136a3929",
+      "width": 390,
+      "height": 855,
+      "sha256": "0170db03738f0637c393e1bb2099043e58fb8c933aa984c44ae9c9cd8357cd0e"
+    }
+  ],
+  "playwright": {
+    "total": 24,
+    "ok": 24,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-viewport",
+      "rule-engine-examples",
+      "rule-projected-faces",
+      "rule-shading-rooms"
+    ]
+  },
+  "layouts": [
+    {
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "sizes": [
+        "320×444",
+        "320×568",
+        "390×855",
+        "480×320",
+        "568×320",
+        "844×390",
+        "720×780",
+        "1220×920"
+      ],
+      "screens": 2560,
+      "controls": 19456,
+      "unfitted": 0,
+      "clipped": 0,
+      "miss": 0,
+      "overflow": 4
+    }
+  ]
+}

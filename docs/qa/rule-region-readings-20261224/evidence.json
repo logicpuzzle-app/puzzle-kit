@@ -1,0 +1,286 @@
+{
+  "stage": 129,
+  "title": "クロメンブンの白い数字と区切り線",
+  "description": "数字と「？」は白マスとして扱い、区切り線は独立に編集できる。タップと数字キーで行った2回の編集を順に取り消し、作問と解答の保存を確かめた。",
+  "before": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+  "after": "7b0b1990d9d763faaf040cc06bf91a59998d2380",
+  "unit": {
+    "revision": "7b0b1990d9d763faaf040cc06bf91a59998d2380",
+    "node": "v24.22.1",
+    "files": 273,
+    "tests": 1718,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+      "width": 390,
+      "height": 855,
+      "sha256": "20b4556193e9d54e3ea59d63c63f3b2153fc28ee8426b449b32159cf8c2c8a5e",
+      "route": "/rules/?rule=kuromenbun",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c",
+      "width": 390,
+      "height": 855,
+      "sha256": "0bcafb9353b1c16fc248e6ac3f9c097fc037b11b796aff49be3a03cfc6764967",
+      "route": "/rules/?rule=kuromenbun",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c",
+      "width": 390,
+      "height": 855,
+      "sha256": "0f4aa1df05cc5488f78c4d23ce7099f096ea9d77af7eb4481632c519952d6ad5",
+      "route": "/rules/?rule=kuromenbun",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c",
+      "width": 390,
+      "height": 855,
+      "sha256": "79da5065cafaedf646d72f014e28adbc75dc493b9a3ff0bd550381c4cf65566b",
+      "route": "/rules/?rule=kuromenbun",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 4,
+    "ok": 4,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-region-readings"
+    ]
+  },
+  "reproduction": {
+    "failed": 4
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=kuromenbun",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=kuromenbun",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=kuromenbun",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "engineCheck": {
+    "sha": "58d42c4639cdc134bd0fd03f58365b78ccd8069c",
+    "manifest": "aa1db31add954109cd41cab944d9986208b946113455c5d4190d1c5cd237af20",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 50,
+    "responses": 401,
+    "programs": [
+      {
+        "key": "kuromenbun",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "78fff77e0974df02e62c8d2c797679d2573fca1d5158eec4bf38ab6146992fab"
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "aa1db31add954109cd41cab944d9986208b946113455c5d4190d1c5cd237af20",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 227,
+        "embedded": 449,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 227,
+        "solver": 676,
+        "changes": 1097,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 14,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 131
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 61,
+          "examples": 2496
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    }
+  }
+}
