@@ -1,0 +1,173 @@
+{
+  "stage": 126,
+  "title": "2つのローカルビルドの画面比較",
+  "description": "例題、言語、表示幅を指定して変更前と変更後を撮影する。変更がないビルド同士、専用画面からKit本体に変わる場合、両方がKit本体の場合を検査した。",
+  "before": "8fb612f05d2d4f370d3621ba0b707ad5f2e86f8f",
+  "after": "5db0967c7eaf106deba01c69c7f66b78224b2914",
+  "unit": {
+    "revision": "5db0967c7eaf106deba01c69c7f66b78224b2914",
+    "node": "v24.22.1",
+    "files": 272,
+    "tests": 1712,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "comparisons": {
+    "summary": [
+      {
+        "stage": 86,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-borderline",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 87,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-tapatapa",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 88,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-digital",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 89,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-combined",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 90,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-meta",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 91,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-telescopic",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 92,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-hexa",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 93,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-irregular",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 94,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-cubic",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 95,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-quad",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 96,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-perspective",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 97,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-taparch",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 98,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-fractional",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 99,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-3dtapa",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 100,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-ugly",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      },
+      {
+        "stage": 101,
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-rhombileloop",
+        "frames": 4,
+        "chromium": "151.0.7922.34"
+      }
+    ],
+    "controls": [
+      {
+        "route": "/rules?rule=rule-0031",
+        "frames": 4,
+        "examples": [
+          {
+            "changed": 0,
+            "number": "50",
+            "mode": "kit"
+          },
+          {
+            "changed": 0,
+            "number": "50",
+            "mode": "kit"
+          },
+          {
+            "changed": 0,
+            "number": "50",
+            "mode": "kit"
+          },
+          {
+            "changed": 0,
+            "number": "50",
+            "mode": "kit"
+          }
+        ]
+      },
+      {
+        "route": "/rules?rule=rule-0026&branch=rv-tapa-fractional",
+        "frames": 4,
+        "examples": [
+          {
+            "changed": 213842,
+            "number": "100",
+            "mode": "kit"
+          },
+          {
+            "changed": 689400,
+            "number": "100",
+            "mode": "kit"
+          },
+          {
+            "changed": 206998,
+            "number": "100",
+            "mode": "kit"
+          },
+          {
+            "changed": 689625,
+            "number": "100",
+            "mode": "kit"
+          }
+        ]
+      }
+    ]
+  }
+}

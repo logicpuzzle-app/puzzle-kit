@@ -1,0 +1,76 @@
+{
+  "stage": 127,
+  "title": "例題の読み込みを中止して同じ番号を再試行する",
+  "description": "例題を取得中に別の盤面へ移ると、一覧に戻っても読込中の表示が残る場合があった。操作を中止するボタンを加え、30秒の期限を超えた場合も同じ番号でやり直せるようにした。",
+  "before": "5db0967c7eaf106deba01c69c7f66b78224b2914",
+  "after": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+  "unit": {
+    "revision": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+    "node": "v24.22.1",
+    "files": 272,
+    "tests": 1713,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "5db0967c7eaf106deba01c69c7f66b78224b2914",
+      "width": 390,
+      "height": 855,
+      "sha256": "99617aecda184b7fee0dd4a17aa83619c62ce1262373069e2252f2254ff26f66"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+      "width": 390,
+      "height": 855,
+      "sha256": "022beb88ec196c089cdb5c2dbd87c4ffb0eae57e48b375631094531b79419e6e"
+    },
+    {
+      "file": "loading.png",
+      "caption": "英語で読み込み中",
+      "language": "en",
+      "sha": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+      "width": 390,
+      "height": 855,
+      "sha256": "c60071003428eaf7011d1a625bcbeb6e36cd80ce28c620562808f711fd989296"
+    },
+    {
+      "file": "retry.png",
+      "caption": "同じ番号を再試行",
+      "language": "en",
+      "sha": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+      "width": 390,
+      "height": 855,
+      "sha256": "7f23cc0ff59595abb4b38d09859f7e8e506c1b22b7de67a57656b55d2083e68f"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-clue-sheets",
+      "rule-engine-examples",
+      "rule-ring-collection"
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  }
+}
