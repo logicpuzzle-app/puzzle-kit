@@ -9,10 +9,11 @@ import type { RuleRow, RuleSnapshot } from './database';
 /** Only installed, unmodified branches can use these routes. Engine links
  * name specific examples, while a collection target offers its base series. */
 export function variantBoard(target: RuleRow | undefined, node: RuleVariant, number: number) {
-  if (!target?.board || !target.program || !refersToRule(target, node.target) || node.constraints || node.group) return;
+  if (!target?.program || !refersToRule(target, node.target) || node.constraints || node.group) return;
   const { program } = target;
-  if (node.examples) return branchProgram(program, node, number);
-  if (target.board.ring && program.collection && Number.isSafeInteger(number) &&
+  if (node.examples && (target.board || target.binding?.solver === 'rule-engine'))
+    return branchProgram(program, node, number);
+  if (!node.examples && target.board?.ring && program.collection && Number.isSafeInteger(number) &&
       number > 0 && number <= program.examples.base) return program;
 }
 

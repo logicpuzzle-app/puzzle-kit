@@ -81,6 +81,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // Exports predating file checks have no entries. A partial index is never a legacy export.
     if (fileKeys.size && fileKeys.size !== collection.size) throw Error('Invalid rule data (runtime.exampleFiles)');
   }
+  const trees = readVariantTrees(data.variantTrees ?? []);
   let total = 0;
   const programs = docs.map((doc, index) => {
     const constraints = doc.solver?.constraints;
@@ -92,7 +93,7 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // Never read a board preview from a file selected in the database view.
     const preview = family === 'engine' && doc.examples.base > 0 ? records[index].boardSample : undefined;
     let board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
-    if (doc.source === 'native' && preview && !resolveRule(doc, host) &&
+    if (doc.source === 'native' && preview &&
         structuralKey(records[index].player) === structuralKey({ layers: ['shade'] })) {
       const candidate = shadingRelationPlan(constraints, preview);
       if (candidate?.sample && candidate.relation &&
@@ -110,26 +111,28 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     }
     const topology: unknown = records[index].editor?.profile?.topology;
     const editorTopology = typeof topology === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(topology) ? topology : undefined;
+    // A preset owns only the base constraints. Its variants still need a
+    // verified editor and output profile, but must not replace its own board.
+    const baseBoard = board?.relation && resolveRule(doc, host) ? undefined : board;
     const digest: unknown = records[index].exampleDigest;
-    const exampleDigest = family === 'engine' && board?.sample && doc.examples.base > 1 &&
+    const exampleDigest = family === 'engine' && baseBoard?.sample && doc.examples.base > 1 &&
       typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) ? digest : undefined;
-    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
-      board, previous, editorTopology, exampleDigest };
+    const program: InstalledProgram = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
+      board: baseBoard, previous, editorTopology, exampleDigest };
+    if (family === 'engine' && records[index].variantSamples) {
+      const examples = readBranchExamples({ ...program, board }, trees, records[index].variantSamples);
+      if (examples.length) program.branchExamples = examples;
+    }
     total += doc.examples.base + doc.examples.variants;
     return program;
   });
   if (total !== data.examples) throw Error('Invalid rule data (runtime.count)');
-  const trees = readVariantTrees(data.variantTrees ?? []);
   for (const tree of trees) for (const node of tree.nodes) {
     if (!node.target) continue;
     const preset = programs.find(p => refersToRule(p.doc, node.target));
     if (!preset || node.examples?.some(n => n > preset.examples.base + preset.examples.variants))
       throw Error('Invalid rule data (runtime.variant)');
   }
-  if (family === 'engine') programs.forEach((program: InstalledProgram, i) => {
-    const examples = readBranchExamples(program, trees, records[i].variantSamples);
-    if (examples.length) program.branchExamples = examples;
-  });
   return createRuntime(programs, host, trees);
 }
 

@@ -99,6 +99,19 @@
           "Shade all black circles. Connect all shaded cells across the board by their edges. No 2×2 block may be entirely shaded.",
           "Groups touching across a room border must have different shapes, even after rotation or reflection. Each group must share an edge with at least one group of the same size in another room."
         ]
+      },
+      {
+        "operator": "lits::Lits::Classic",
+        "ja": [
+          "各部屋では、縦横につながる4マスを黒く塗るか、すべてのマスを白にします。盤全体で少なくとも1マスを黒く塗り、黒マスを縦横にひと続きにします。",
+          "どの2×2の範囲にも、黒マスと白マスの両方が必要です。",
+          "部屋の境界を挟んで辺で接するかたまりは、回転や裏返しで重ならない形にします。"
+        ],
+        "en": [
+          "In each room, shade four edge-connected cells or leave the room empty. Shade at least one cell and connect all shaded cells across the board by their edges.",
+          "Every 2×2 block must contain both shaded and unshaded cells.",
+          "Groups touching across a room border must have different shapes, even after rotation or reflection."
+        ]
       }
     ],
     "enName": "No empty 2×2 blocks"
@@ -128,6 +141,19 @@
           "In each room, shade two groups of at least three edge-connected cells each. The two groups in a room cannot share an edge.",
           "Shade all black circles. Connect all shaded cells across the board by their edges. No 2×2 block may be entirely shaded.",
           "Groups touching across a room border must have different shapes, even after rotation or reflection. Each group must share an edge with at least one group of the same size in another room."
+        ]
+      },
+      {
+        "operator": "lits::Lits::Classic",
+        "ja": [
+          "各部屋に、縦横につながる4マスの黒いかたまりを2つ作ります。同じ部屋の別のかたまりとは辺で接しません。",
+          "盤全体の黒マスを縦横にひと続きにします。2×2のマスをすべて黒にはできません。",
+          "部屋の境界を挟んで辺で接するかたまりは、回転や裏返しで重ならない形にします。"
+        ],
+        "en": [
+          "In each room, shade two groups of four edge-connected cells each. Groups in the same room cannot share an edge.",
+          "Connect all shaded cells across the board by their edges. No 2×2 block may be entirely shaded.",
+          "Groups touching across a room border must have different shapes, even after rotation or reflection."
         ]
       }
     ],
@@ -164,5 +190,43 @@
     "ja": "輪っかが曲がる格子点では、曲がる前と後の直線の長さが同じになってはいけません。",
     "en": "At each turn, the straight segments immediately before and after the turn must have different lengths.",
     "enName": "Unequal lengths"
+  },
+  "triple": {
+    "layer": "shade",
+    "readings": [
+      {
+        "operator": "lits::Lits::Classic",
+        "ja": [
+          "各部屋に、縦横につながる4マスの黒いかたまりを3つ作ります。同じ部屋の別のかたまりとは辺で接しません。",
+          "盤全体の黒マスを縦横にひと続きにします。2×2のマスをすべて黒にはできません。",
+          "部屋の境界を挟んで辺で接するかたまりは、回転や裏返しで重ならない形にします。"
+        ],
+        "en": [
+          "In each room, shade three groups of four edge-connected cells each. Groups in the same room cannot share an edge.",
+          "Connect all shaded cells across the board by their edges. No 2×2 block may be entirely shaded.",
+          "Groups touching across a room border must have different shapes, even after rotation or reflection."
+        ]
+      }
+    ],
+    "enName": "Three pieces per room"
+  },
+  "quadruple": {
+    "layer": "shade",
+    "readings": [
+      {
+        "operator": "lits::Lits::Classic",
+        "ja": [
+          "各部屋に、縦横につながる4マスの黒いかたまりを4つ作ります。同じ部屋の別のかたまりとは辺で接しません。",
+          "盤全体の黒マスを縦横にひと続きにします。2×2のマスをすべて黒にはできません。",
+          "部屋の境界を挟んで辺で接するかたまりは、回転や裏返しで重ならない形にします。"
+        ],
+        "en": [
+          "In each room, shade four groups of four edge-connected cells each. Groups in the same room cannot share an edge.",
+          "Connect all shaded cells across the board by their edges. No 2×2 block may be entirely shaded.",
+          "Groups touching across a room border must have different shapes, even after rotation or reflection."
+        ]
+      }
+    ],
+    "enName": "Four pieces per room"
   }
 }

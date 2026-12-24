@@ -97,9 +97,9 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
 
 export function branchProgram(program: InstalledProgram, node: RuleVariant, number: number): InstalledProgram | undefined {
   const branch = program.branchExamples?.find(e => e.number === number && structuralKey(node) === structuralKey(e.node));
-  if (!branch || !program.board || branch.signature !== signatureFor(program.constraints, branch)) return;
-  const board = program.board.relation ? shadingRelationPlan(program.constraints, branch.sample, branch.condition) :
-    { ...program.board, sample: branch.sample };
+  if (!branch || branch.signature !== signatureFor(program.constraints, branch)) return;
+  const board = program.board && !program.board.relation ? { ...program.board, sample: branch.sample } :
+    shadingRelationPlan(program.constraints, branch.sample, branch.condition);
   if (board?.sample) return { ...program, branch, board };
 }
 

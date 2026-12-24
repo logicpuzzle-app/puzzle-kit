@@ -6,7 +6,7 @@ import { nativeShape } from './nativeProgram';
 import { programRequest } from './programCheck';
 import type { InstalledProgram, RuleRuntime } from './runtime';
 import { createProgramSession, type ProgramSession } from './session';
-import { readConstraints, structuralKey } from './sets';
+import { constraintSetKey, readConstraints, structuralKey } from './sets';
 
 const format = 'puzzle-kit/rule-board';
 const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -38,9 +38,12 @@ export function readBoardFile(data: unknown, runtime: RuleRuntime | undefined, e
   check(mode === 'edit' || mode === 'play');
   const constraints = readConstraints(data.constraints);
   const base = runtime?.index.resolve(constraints);
-  check(runtime && base?.board && nativeShape(base.constraints) &&
-    !runtime.adapters.resolve(base.constraints, puzzleKitHost, base.doc));
+  check(runtime && base && nativeShape(base.constraints));
   const program = resolveBranch(base, data.branch);
+  // An installed branch is a separate program. A missing branch must never
+  // turn a file into a preset board or add conditions to a legacy operator.
+  if (program.branch) check(constraintSetKey(constraints) === constraintSetKey(base.constraints));
+  else check(!runtime.adapters.resolve(base.constraints, puzzleKitHost, base.doc));
   check(object(board) && board.version === PUZZLE_EXPORT_VERSION && object(board.grid));
   const { rows, cols, gridType } = board.grid;
   check(program.board && gridType === program.board.bounds.gridType && typeof rows === 'number' && typeof cols === 'number' &&
