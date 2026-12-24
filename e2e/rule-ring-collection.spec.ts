@@ -2,6 +2,49 @@ import { expect, requireRulePack, test } from './fixtures';
 
 requireRulePack('tapa');
 
+for (const latest of ['base', 'branch'] as const) {
+  test(`the last example requested from the catalog or tree wins (${latest})`, async ({ page }) => {
+    let installed = false;
+    await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
+    await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+    await page.goto('/rules?rule=tapa-tapa&branch=rv-tapa-islands');
+    await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires the optional collection');
+    const base = page.locator('.rule-builtin');
+    const branch = page.locator('.variant-preview');
+    await base.getByRole('combobox').selectOption('3');
+    await branch.getByRole('combobox').selectOption('79');
+    const choices = {
+      base: { panel: base, button: 'Play example', file: 'tapa', title: 'Tapa #3' },
+      branch: { panel: branch, button: 'Open in Kit', file: 'islands', title: 'Tapa Islands #79' },
+    };
+    const first = choices[latest === 'base' ? 'branch' : 'base'];
+    const last = choices[latest];
+    let release!: () => void;
+    const hold = new Promise<void>(next => { release = next; });
+    await page.route('**/rule-tapa/data/*.json', async route => { await hold; await route.fallback(); });
+    try {
+      for (const { panel, button, file } of [first, last]) {
+        await Promise.all([
+          page.waitForRequest('**/rule-tapa/data/' + file + '.json'),
+          panel.getByRole('button', { name: button, exact: true }).click(),
+        ]);
+      }
+      await expect(first.panel.getByRole('button', { name: first.button, exact: true })).toBeEnabled({ timeout: 5000 });
+      await expect(last.panel.getByRole('button', { name: 'Cancel loading' })).toBeVisible();
+      await expect(page.getByRole('alert')).toHaveCount(0);
+    } finally {
+      release();
+    }
+    await expect(page.locator('.rule-workspace-bar strong')).toHaveText(last.title);
+    await page.getByRole('button', { name: 'Back to rules' }).click();
+    await expect(base.getByRole('combobox')).toHaveValue('3');
+    await expect(branch.getByRole('combobox')).toHaveValue('79');
+    await first.panel.getByRole('button', { name: first.button, exact: true }).click();
+    await expect(page.locator('.rule-workspace-bar strong')).toHaveText(first.title);
+  });
+}
+
 test('a slow example can be cancelled or retried after timing out without changing its number', async ({ page }) => {
   let installed = false;
   let requests = 0;

@@ -8,7 +8,7 @@ import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import { numberedExamples, type RuleRow } from './database';
 import type { LineComparison } from './sourceComparisons';
-import { CollectionExample, type OpenExample } from './CollectionExample';
+import { CollectionExample, ExampleGroup, type OpenExample } from './CollectionExample';
 import { RuleChangeSummary } from './RuleChanges';
 import type { BoardMode } from './RuleWorkspace';
 
@@ -128,7 +128,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
     </ol>;
   }
 
-  return <article className="rule-detail" aria-labelledby="rule-heading">
+  return <ExampleGroup><article className="rule-detail" aria-labelledby="rule-heading">
     {citation && <div className="rule-selection">
       <button type="button" onClick={citation.back}>{t('ruleDb.comparison.back', { name: citation.name })}</button>
       <span>{t('ruleDb.comparison.line', { lang: recordLang.toUpperCase(), line: citation.line })}</span>
@@ -358,5 +358,5 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
         {doc?.source === 'database' && !binding && <p className="rule-note">{t('ruleDb.manualNote')}</p>}
       </div>
     </div>
-  </article>;
+  </article></ExampleGroup>;
 }
