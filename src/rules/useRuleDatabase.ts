@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { combineRuleRuntimes, type RuntimeFamily } from '../lib/rule-kit';
+import type { RuleRuntime, RuntimeFamily } from '../lib/rule-kit';
 import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
-import { puzzleKitHost } from '../rule-kit/host';
-import { attachRuntime, fetchRuntime, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
+import { attachRuntime, createRuntimeLoader, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
 
 const origin = import.meta.env.DEV
   ? engineOrigin(import.meta.env.VITE_RULE_ENGINE_ORIGIN, window.location.hostname) : null;
@@ -14,6 +13,7 @@ if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
 const installed = families.length > 0;
 
 export function useRuleDatabase() {
+  const [loadRuntime] = useState(() => createRuntimeLoader(families));
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
   const [loading, setLoading] = useState<'catalog' | 'file' | null>(hasCatalog || installed ? 'catalog' : null);
   const [error, setError] = useState<string | null>(null);
@@ -25,15 +25,14 @@ export function useRuleDatabase() {
     current.current = controller;
     setError(null);
     setLoading(file ? 'file' : 'catalog');
-    let runtime: Awaited<ReturnType<typeof fetchRuntime>> | undefined;
+    let runtime: RuleRuntime | undefined;
     try {
       if (installed) {
         try {
-          const results = await Promise.allSettled(families.map(family => fetchRuntime(controller.signal, family)));
+          const result = await loadRuntime(controller.signal);
           if (controller.signal.aborted) return;
-          const parts = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-          if (parts.length !== results.length) setError('runtimeError');
-          if (parts.length) runtime = combineRuleRuntimes(parts, puzzleKitHost);
+          if (!result.complete) setError('runtimeError');
+          runtime = result.runtime;
         } catch {
           if (controller.signal.aborted) return;
           setError('runtimeError');
@@ -82,7 +81,7 @@ export function useRuleDatabase() {
         setLoading(null);
       }
     }
-  }, []);
+  }, [loadRuntime]);
 
   useEffect(() => {
     if (hasCatalog || installed) void load();

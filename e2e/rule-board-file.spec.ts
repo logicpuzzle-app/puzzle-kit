@@ -78,6 +78,41 @@ test('a second file can replace a pending import without opening two workspaces'
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('reopening the same file checks for changed or unavailable installed rules', async ({ page }) => {
+  const pack = roomBranches();
+  const [record] = pack.records;
+  let requests = 0;
+  let available = true;
+  await page.route('**/rule-engine/manifest.json', async route => {
+    requests++;
+    if (available) await route.fulfill({ json: pack });
+    else await route.fulfill({ status: 503, body: 'unavailable' });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=' + record.recordId);
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!requests && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const file = Buffer.from(JSON.stringify({ ...ruleBoardFile(), branch: null }));
+  const open = () => page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'same.json', mimeType: 'application/json', buffer: file,
+  });
+  const workspace = page.locator('.rule-workspace-bar');
+  for (const name of ['Digits in rooms', 'Values in rooms']) {
+    const previous = requests;
+    record.enName = name;
+    await open();
+    await expect(workspace).toContainText(name);
+    expect(requests).toBeGreaterThan(previous);
+    await workspace.getByRole('button', { name: 'Back to rules' }).click();
+  }
+  available = false;
+  await open();
+  await expect(page.getByRole('alert').filter({ hasText: 'Cannot open this board' })).toBeVisible();
+  await expect(workspace).toHaveCount(0);
+  await page.getByRole('button', { name: 'Resume imported board' }).click();
+  await expect(workspace).toContainText('Values in rooms');
+});
+
 test('a rule file restores the edited board, additional condition and player marks without replacing the catalog', async ({ page }) => {
   const pack = roomBranches();
   let installed = false;
