@@ -8,6 +8,7 @@ import { lattice } from '../constraints/helpers/lattice';
 import { solverBoard } from './solverBoard';
 import { prepareRuleBoard } from './nativeProgram';
 import { readLineAnswer } from './lineAnswer';
+import { readMarkedAnswer } from './markedPairs';
 import { answerInputs } from './answerPlan';
 import { readCellAnswer } from './cellAnswer';
 import { onlyMarks } from './boardInput';
@@ -42,7 +43,9 @@ export function checkProjection(source: ProgramSource, board: Board, op: CheckMo
 
   // Partial checks leave missing marks open. Only submission fills them in.
   const blank = op === 'check' ? null : 0;
-  const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder, plan.edgeCrosses) : {};
+  const lines: ReturnType<typeof readLineAnswer> = plan.joinMarks
+    ? readMarkedAnswer(board.grid, request.puzzle.vertexClues, board, answer, blank)
+    : path ? readLineAnswer(path, context, b, blank, plan.cellOrder, plan.edgeCrosses) : {};
   if (!cells) return { rows: b.rows, request: { ...request, op, state: lines } };
   const markedSites = withTargets(plan.background, b.h, b.w, request.puzzle.background);
   const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));

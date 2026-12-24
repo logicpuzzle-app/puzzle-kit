@@ -15,12 +15,14 @@ const isSegment = (value: VertexClue): value is typeof segmentMarks[number] => l
 export const segmentLabel = (value: VertexClue) => labels.get(value);
 export const segmentMark = (label: unknown) => sections.find(([, text]) => text === label)?.[0];
 
-export const vertexClues = [0, 1, 2, 3, 4, 'white', 'black', 'checker', 'center', ...turnMarks, ...segmentMarks] as const;
+export const angleMarks = ['acute', 'right-angle', 'obtuse', 'question'] as const;
+export const vertexClues = [0, 1, 2, 3, 4, 'white', 'black', 'checker', 'center', ...turnMarks, ...segmentMarks, ...angleMarks] as const;
 export type VertexClue = typeof vertexClues[number];
 export const vertexClueSlot = 'vertex-clue';
 
 const shapes: Record<Exclude<VertexClue, typeof segmentMarks[number]>, string> = {
   0: 'vertex-count-0', 1: 'vertex-count-1', 2: 'vertex-count-2', 3: 'vertex-count-3', 4: 'vertex-count-4',
+  acute: 'vertex-acute', 'right-angle': 'vertex-right-angle', obtuse: 'vertex-obtuse', question: 'vertex-question',
   white: 'vertex-white', black: 'vertex-black', checker: 'vertex-checker', center: 'vertex-center',
   'turn-0': 'vertex-turn-0', 'turn-1': 'vertex-turn-1', 'turn-2': 'vertex-turn-2', 'turn-3': 'vertex-turn-3',
 };

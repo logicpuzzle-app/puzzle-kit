@@ -1,5 +1,6 @@
 import { cellAlphabet, pairSymbols, type CellAlphabet } from './valueReadings.js';
 import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { answerTile } from '../constraints/helpers/answerTiles.js';
 import { arrowSymbol, cardinalArrows, givenArrow } from '../constraints/helpers/relationMarks.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
@@ -12,6 +13,7 @@ import { answerInputs, starSymbols } from './answerPlan';
 import { fixedShade, requiresWhiteClue, type CellSample, type ProgramBoardPlan } from './boardPlan';
 import type { PathLayer } from './answerLayers.js';
 import type { LineSlot } from './lineSlots';
+import type { markedRoutes } from './markedPairs';
 
 export type NativeLayer = PathLayer | 'shade' | 'value';
 
@@ -27,7 +29,7 @@ interface Projection {
   limits?: readonly number[];
   lamps: boolean;
   bridges: boolean;
-  routes: (layer: PathLayer) => LineSlot[][];
+  routes: (layer: PathLayer) => LineSlot[][] | ReturnType<typeof markedRoutes>;
 }
 
 export class InvalidSolution extends Error {}
@@ -41,7 +43,8 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
   const routes = layer === 'shade' || layer === 'value' ? undefined : board.routes(layer);
   if (!Array.isArray(raw) || raw.length !== (routes?.length ?? board.keys.length))
     throw new InvalidSolution('Invalid solution shape');
-  const max = layer === 'value' ? 65535 : layer === 'line' && board.bridges ? 2 : 1;
+  const max = layer === 'value' ? 65535 : layer === 'line' && board.bridges ? 2 :
+    layer === 'shade' && board.plan?.answer === 'tiles' ? 4 : 1;
   const { plan, limits, cells } = board;
   const values = Array.from(raw, (n: unknown, i) => {
     if (n === null && partial) return null;
@@ -58,6 +61,11 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
       if (clue === 'unused' && limits[i] === 0 && n === 0) return n;
       if (n < 1 || n > limits[i] || clue !== null && n !== clue)
         throw new InvalidSolution('Invalid digit in solution');
+    }
+    if (layer === 'shade' && plan?.answer === 'tiles') {
+      if (clue === null ? !answerTile(plan.tile, n) : n !== 0)
+        throw new InvalidSolution('Invalid diagonal or triangle');
+      return n;
     }
     if (layer === 'shade' && plan) {
       if (n && (requiresWhiteClue(plan, clue) || lockedByBackground(plan.background, !!board.background?.[i])))
@@ -164,6 +172,13 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
     }
     if (walls && layer === 'value') continue;
     for (const [i, n] of values.entries()) {
+      if (layer === 'shade' && board.plan?.answer === 'tiles') {
+        if (n === null || board.cells[i] !== null) continue;
+        const id = generateId('y');
+        answer.symbols[id] = { id, cellId: board.keys[i], pointType: 'cell',
+          symbolType: answerTile(board.plan.tile, n)!.symbol, rotation: 0, size: 'large', layer: 'answer', color: '#00a000' };
+        continue;
+      }
       if (layer === 'value' && board.plan?.answer === 'arrows') {
         if (n === null || board.cells[i] !== null) continue;
         const arrow = cardinalArrows.find(a => a.value === n);
@@ -175,6 +190,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
       if (n === 0 && routes && board.plan?.edgeCrosses) {
         for (const { placement } of routes[i]) {
           const id = generateId('y');
+          if (!('edgeId' in placement)) throw new InvalidSolution('Only a grid edge can carry a cross');
           answer.symbols[id] = { id, cellId: placement.edgeId, pointType: 'edge', symbolType: 'cross',
             rotation: 0, size: layer === 'border' ? 'small' : 'medium', layer: 'answer', color: '#00a000' };
         }

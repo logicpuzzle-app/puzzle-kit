@@ -62,7 +62,7 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   for (const surface of Object.values(problem.surfaces)) {
     const gray = surface.color.toLowerCase() === grayClueColor && surface.displayMode !== 'dot';
     if (surface.layer !== 'problem' || painted.has(surface.cellId) || !(gray && plan.fixed.includes('gray') ||
-        isBlackSurface(surface) && plan.fixed.includes('sea'))) throw Error('Unknown fixed cell');
+        isBlackSurface(surface) && (plan.fixed.includes('sea') || plan.fixed.includes('wall')))) throw Error('Unknown fixed cell');
     painted.add(surface.cellId);
   }
   if (plan.region || plan.typedEdges) for (const line of Object.values(problem.lines)) {
@@ -87,7 +87,8 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
       continue;
     }
     if (sightOrder !== undefined) throw Error('Unexpected sight clue');
-    if (number.layer !== 'problem' || placed.has(cellId) || position !== 'center')
+    if (number.layer !== 'problem' || placed.has(cellId) || position !== 'center' ||
+        plan.fixed.includes('wall') && (number.id !== id || painted.has(cellId)))
       throw Error('Unexpected or overlapping clues');
     if (plan.ring) {
       if (!validStoredRing(value, plan.ring)) throw Error('Invalid ring clue');

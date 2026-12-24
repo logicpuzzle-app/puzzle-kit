@@ -1,4 +1,5 @@
 import type { CellAlphabet } from './valueReadings.js';
+import { tileValue } from '../constraints/helpers/answerTiles.js';
 import { arrowValue, givenArrow } from '../constraints/helpers/relationMarks.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { readCellHint, type SymbolReading } from '../constraints/helpers/cellHints';
@@ -42,6 +43,18 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
     values.set(cellId, value);
   }
 
+  if (relationPlan?.answer === 'tiles') {
+    for (const [id, entry] of Object.entries(answer.symbols)) {
+      const n = tileValue(relationPlan.tile, entry);
+      if (n === undefined || entry.id !== id) throw Error('Invalid tile answer');
+      set(entry, n);
+    }
+    return { shade: board.rows.flat().map((id, slot) => {
+      if (clues[slot] === null) return values.get(id) ?? blank;
+      if (values.has(id)) throw Error('Tile overlaps a black cell');
+      return 0;
+    }) };
+  }
   if (relationPlan?.answer === 'arrows') {
     for (const entry of Object.values(answer.symbols)) {
       const n = arrowValue(entry);

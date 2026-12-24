@@ -1,3 +1,4 @@
+import { tiles, type Tile } from '../constraints/helpers/answerTiles.js';
 import { arrowSymbol, cardinalArrows } from '../constraints/helpers/relationMarks.js';
 import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -18,7 +19,7 @@ import type { ToolSettings } from '../types';
 import type { ProgramBoardPlan } from './boardPlan';
 import { drawingTools } from './manual.js';
 
-export const answerTools = { ...drawingTools, direction: ['symbol-circle', 'symbol'], square: ['symbol-square', 'symbol'] } as const;
+export const answerTools = { ...drawingTools, tile: ['symbol-circle', 'symbol'], direction: ['symbol-circle', 'symbol'], square: ['symbol-square', 'symbol'] } as const;
 
 interface Control {
   action: string;
@@ -63,6 +64,14 @@ function cellControls(marks: CellMarks, region: boolean, points = false, hint?: 
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (plan.answer === 'tiles') {
+    const control = ({ symbol, label }: Tile): Control => ({
+      action: 'shade', kind: 'tile', label, hint: plan.tile === 'diagonal' ? 'ruleDb.pickDiagonal' : 'ruleDb.pickTriangle',
+      settings: { color: blue, symbolGridPoints: ['cell'], overrideSymbolType: symbol, symbolRotation: 0, symbolSize: 'large' },
+    });
+    const [first, ...others] = tiles[plan.tile];
+    return { choices: [control(first), ...others.map(control)] };
+  }
   if (plan.answer === 'arrows') {
     const common: Partial<ToolSettings> = { color: blue, symbolGridPoints: ['cell'], symbolSize: 'large' };
     const choices = cardinalArrows.map(({ token, rotation }): Control => ({
@@ -133,6 +142,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
     },
   };
+  if (plan.joinMarks) return { choices: [{ ...path, label: 'ruleDb.joinMarks', hint: 'ruleDb.joinMarksHint' }] };
   if (plan.edgeCrosses) return { choices: [path, {
     action, kind: 'cross', label: centers ? 'ruleDb.noLine' : 'ruleDb.noBorder', hint: 'ruleDb.crossEdge',
     settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross',
@@ -287,6 +297,7 @@ export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.symbolReading === 'wall-arrows' && tool === 'wall') return 'ruleDb.blackCell';
   if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
   if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';
+  if (tool === 'wall' && plan?.fixed.includes('wall')) return 'ruleDb.blackCell';
   if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
   if (plan?.numeric?.clueFrame === 'circle') {
     if (tool === 'question') return 'ruleDb.unnumberedCircle';
