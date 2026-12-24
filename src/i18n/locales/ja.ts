@@ -369,6 +369,7 @@ export const ja = {
   'ruleDb.starQuota': '各組に星を{{count}}個ずつ',
   'ruleDb.noStar': '星なし',
   'ruleDb.fillNumbers': '空欄のマスに数字を入れます。問題の数字は変更できません。',
+  'ruleDb.fillSectionNumbers': '縦横の区間ごとに、1からマス数までの数字を一度ずつ使います。',
   'ruleDb.blankStar': '解答判定では、空欄のマスには星がないものとします。',
   'ruleDb.pickFixed': 'マスを押して印を置きます。もう一度押すと消えます。',
   'ruleDb.background': '灰色のマス',

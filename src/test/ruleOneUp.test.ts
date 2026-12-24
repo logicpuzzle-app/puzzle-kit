@@ -3,6 +3,7 @@ import oneUp from '../../e2e/fixtures/one-up.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
 import { lattice } from '../constraints/helpers/lattice';
 import { inputDomain } from '../constraints/helpers/numberDomain';
+import { answerControls } from '../rule-kit/answerControls';
 import { digitLimits } from '../rule-kit/answerPlan';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -24,6 +25,7 @@ it('accepts only walls in the editor and digits in the player', () => {
   expect(program.board).toMatchObject({ answer: 'number', region: true, fixed: [], sample });
   expect(program.board?.numeric).toBeUndefined();
   expect(program.board?.number).toBeUndefined();
+  expect(answerControls(program.board!).choices[0].hint).toBe('ruleDb.fillSectionNumbers');
   const { editor, solver } = row;
   expect(install({ ...row, solver: { ...solver, constraints: [...solver.constraints].reverse() } }).board)
     .toEqual(program.board);

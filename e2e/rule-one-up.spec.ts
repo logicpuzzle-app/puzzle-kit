@@ -10,6 +10,8 @@ test('section digits respond to individual walls and survive reopening with no p
   const answers = page.locator('.number-layer-answer text');
   const key = (name: string) => page.locator('.rule-board-tools').getByRole('button', { name, exact: true });
   await expect(borders).toHaveCount(3);
+  await expect(page.locator('.rule-board-tools')).toContainText('Use 1 to N once each');
+  await expect(page.locator('.rule-board-tools')).not.toContainText('Given numbers are fixed');
   await verify('possible');
   await cell(0, 0);
   await expect(answers).toHaveText(['1']);
