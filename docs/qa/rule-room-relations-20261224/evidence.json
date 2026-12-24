@@ -1,0 +1,227 @@
+{
+  "stage": 108,
+  "title": "部屋の区切りと黒マスを共有する3種類",
+  "description": "Norino LITS、Disconnection、LOTSで同じ区切り線と解答入力を使う。例題1で途中判定と解答判定、ルール付きファイルの再読込、解析を比較した。",
+  "before": "9cc928ba82f17b2023c479accec07c330ff3379a",
+  "after": "fa8da44c940d299c1cece76f6420b0982418209a",
+  "unit": {
+    "revision": "fa8da44c940d299c1cece76f6420b0982418209a",
+    "node": "v24.22.1",
+    "files": 264,
+    "tests": 1681,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "9cc928ba82f17b2023c479accec07c330ff3379a",
+      "width": 390,
+      "height": 855,
+      "sha256": "ebdf8b2331c992370fc228aedda88fd83fdccda60dc32d13ff8d3591cb0696f2",
+      "route": "/rules/?rule=rule-0083",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "fa8da44c940d299c1cece76f6420b0982418209a",
+      "width": 390,
+      "height": 855,
+      "sha256": "a2bb8960377cbcb4bc43fc0cd84bed672aeb54a90a4e6fa38e9acd79c597d639",
+      "route": "/rules/?rule=rule-0083",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "fa8da44c940d299c1cece76f6420b0982418209a",
+      "width": 390,
+      "height": 855,
+      "sha256": "bd78862c6659568d9f9ffc1c4028c711e5d4eda8e43b8e26ed7d0944999efaf1",
+      "route": "/rules/?rule=rule-0083",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "fa8da44c940d299c1cece76f6420b0982418209a",
+      "width": 390,
+      "height": 855,
+      "sha256": "2308ca199697614132901df97b036a977dba7e68ded13e0495b1063de44b4f29",
+      "route": "/rules/?rule=rule-0083",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-native-signature",
+      "rule-room-relations",
+      "rule-shading-rooms"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "9cc928ba82f17b2023c479accec07c330ff3379a"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "9cc928ba82f17b2023c479accec07c330ff3379a"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "9cc928ba82f17b2023c479accec07c330ff3379a"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "9cc928ba82f17b2023c479accec07c330ff3379a"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0083",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0821",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "fa8da44c940d299c1cece76f6420b0982418209a"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "fa8da44c940d299c1cece76f6420b0982418209a"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "fa8da44c940d299c1cece76f6420b0982418209a"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "fa8da44c940d299c1cece76f6420b0982418209a"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0083",
+        "number": 1,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0821",
+        "number": 1,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots",
+        "number": 1,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "engineCheck": {
+    "sha": "08c5c5ab5bdfbe102da11dc34ff0735c2d2d28c8",
+    "manifest": "03807159dbbd299a7718308351f1daec852923e9f518289a8c0fd4d1a29a2b65",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 120,
+    "responses": 723,
+    "programs": [
+      {
+        "key": "norino-lits",
+        "examples": 20,
+        "responses": 121,
+        "data": "9bd981dc6d933b8f51b525f36d8e08d86f6a241194e26fbe0ebd60eb2c670e86"
+      },
+      {
+        "key": "disconnection",
+        "examples": 50,
+        "responses": 301,
+        "data": "05a50275ea26dbbaa60371aedf349faeacf1c9b5399632a07f64d95298f84c46"
+      },
+      {
+        "key": "lots",
+        "examples": 50,
+        "responses": 301,
+        "data": "687ca5d39c60cc39f74c6adfd606d29558e222504c718629f11d31a26e310619"
+      }
+    ]
+  }
+}
