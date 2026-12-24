@@ -657,7 +657,7 @@ export const ja = {
   'ruleDb.branchScope': '編集はこのブラウザのルールDBに保存します。共有用のデータはツリーから書き出せます。',
   'ruleDb.branchTemporary': '一時編集です。閉じる前にツリーを書き出してください。',
   'ruleDb.branchInvalid': 'ツリーの形式・親・参照先または保存先を確認してください。',
-  'ruleDb.branchCycle': '自分自身や子孫を親として指定できません。',
+  'ruleDb.branchCycle': '参照が循環します。別の親か参照先を選んでください。',
   'ruleDb.branchConflict': '保存元が変わりました。ツリーを書き出してから再読み込みしてください。',
   'ruleDb.branchSaved': 'ツリーに反映しました。',
   'ruleDb.branchReset': '下書きを破棄',

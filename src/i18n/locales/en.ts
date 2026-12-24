@@ -657,7 +657,7 @@ export const en = {
   'ruleDb.branchScope': 'Changes are saved in this browser. Export the tree to share it.',
   'ruleDb.branchTemporary': 'Temporary edits. Export the tree before leaving.',
   'ruleDb.branchInvalid': 'Check the file, parent, reference or storage.',
-  'ruleDb.branchCycle': 'A variant cannot be its own ancestor.',
+  'ruleDb.branchCycle': 'This link would create a cycle. Choose a different parent or target rule.',
   'ruleDb.branchConflict': 'The source has changed. Export your changes and reload.',
   'ruleDb.branchSaved': 'Tree updated.',
   'ruleDb.branchReset': 'Discard draft',
