@@ -262,8 +262,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const shared = sightCells?.has(num.cellId);
         const offset = shared ? cellSize * 0.17 : 0;
         const x = center.x - offset, y = center.y + offset;
-        const size = shared ? cellSize * 0.68 : cellSize;
-        const circle = frame === 'circle';
+        const size = shared ? cellSize * 0.68 : frame === 'bend' ? cellSize * 0.85 : cellSize;
+        const circle = frame === 'circle' || frame === 'bend';
         const empty = circle && num.value === '?';
         elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
           data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>

@@ -58,6 +58,19 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
         const hint = placedCellHint(symbol, workspaceSymbolReading);
+        if (hint && workspaceSymbolReading === 'wall-arrows') {
+          elements.push(<g key={symbol.id} data-wall-arrow={hint.token}>
+            <rect x={center.x - cellSize / 2} y={center.y - cellSize / 2} width={cellSize} height={cellSize} fill="#171717" />
+            {hint.item.k === 'arrow' && <ArrowBSymbol x={center.x} y={center.y} size={cellSize * 0.82}
+              rotation={hint.rotation} color="#ffffff" />}
+          </g>);
+          return;
+        }
+        if (hint?.item.k === 'bend') {
+          elements.push(<circle key={symbol.id} data-bend="" cx={center.x} cy={center.y} r={cellSize * 0.33}
+            stroke="#171717" strokeWidth={cellSize * 0.034} fill="none" />);
+          return;
+        }
         if (symbolSet(workspaceSymbolReading).given && hint?.item.t) {
           elements.push(<CellLetter key={symbol.id} side="black" value={hint.item.t} center={center} cellSize={cellSize} given />);
           return;
