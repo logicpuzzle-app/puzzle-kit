@@ -86,7 +86,9 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
   const recordLang = citation?.language ?? lang;
   const schema = binding?.schema;
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
-  const numbered = numberedExamples(row, !!globalThis.crypto?.subtle) > 0;
+  const canVerify = !!globalThis.crypto?.subtle;
+  const numbered = numberedExamples(row, canVerify) > 0;
+  const needsVerification = !canVerify && row.board?.ring && program?.collection?.examplesFile && program.examples.base > 0;
   const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(() => {
     if (!citation) return null;
     const index = citation.line - 1;
@@ -171,7 +173,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
         <button type="button" className="btn-office" onClick={() => onOpen('play')}>
           <Play size={15} aria-hidden />{t('ruleDb.play')}
         </button>
-        {numbered && program &&
+        {(numbered || needsVerification) && program &&
           <CollectionExample program={program} number={number} select={setNumber} open={onExample} catalogVisible={catalogVisible} />}
         {example && !numbered && <button type="button" className="btn-office" onClick={() => onOpen('play', true)}>
           {t('ruleDb.example')}

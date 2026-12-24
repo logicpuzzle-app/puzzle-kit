@@ -642,6 +642,8 @@ export const en = {
   'ruleDb.openingFile': 'Opening file…',
   'ruleDb.exampleTimeout': 'The example took too long to load. Try again.',
   'ruleDb.exampleError': 'Unable to open this example. Try again.',
+  'ruleDb.exampleMismatch': 'The example file does not match the catalog. Try again from the latest catalog.',
+  'ruleDb.exampleNeedsCrypto': 'Open this page on HTTPS or localhost to verify examples.',
   'ruleDb.branchBoard': 'Open in Kit',
   'ruleDb.branchNumbers': 'Example numbers (optional, comma-separated)',
   'ruleDb.branchReturn': 'Tree for {{name}}',

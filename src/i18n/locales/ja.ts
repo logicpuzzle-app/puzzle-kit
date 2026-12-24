@@ -642,6 +642,8 @@ export const ja = {
   'ruleDb.openingFile': 'ファイルを開いています…',
   'ruleDb.exampleTimeout': '例題の読み込みが時間内に終わりませんでした。もう一度お試しください。',
   'ruleDb.exampleError': '例題を開けませんでした。もう一度お試しください。',
+  'ruleDb.exampleMismatch': '例題ファイルが一覧と一致しません。最新の一覧から開き直してください。',
+  'ruleDb.exampleNeedsCrypto': '例題を照合するには、HTTPSまたはlocalhostで開いてください。',
   'ruleDb.branchBoard': 'Kit本体で開く',
   'ruleDb.branchNumbers': '例題番号（任意、カンマ区切り）',
   'ruleDb.branchReturn': '{{name}} のツリーへ',

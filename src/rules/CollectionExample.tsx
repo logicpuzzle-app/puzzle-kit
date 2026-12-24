@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { InstalledProgram } from '../rule-kit/runtime';
+import { ExampleFileMismatch } from '../rule-kit/exampleData';
 import { EXAMPLE_TIMEOUT_MS, loadProgramExample, ProgramTimeout } from '../rule-kit/worker';
 
 export type OpenExample = (program: InstalledProgram, number: number) => void;
@@ -28,7 +29,7 @@ export function CollectionExample({ program, number, select, open, catalogVisibl
   const cancelActive = useContext(CancelExample);
   const pending = useRef<AbortController | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const [status, setStatus] = useState<'loading' | 'failed' | 'timedOut'>();
+  const [status, setStatus] = useState<'loading' | 'failed' | 'timedOut' | 'mismatch'>();
 
   function cancel() {
     const controller = pending.current;
@@ -67,13 +68,17 @@ export function CollectionExample({ program, number, select, open, catalogVisibl
       open(ready, number);
       setStatus(undefined);
     } catch (error) {
-      if (pending.current === controller) setStatus(error instanceof ProgramTimeout ? 'timedOut' : 'failed');
+      if (pending.current === controller) setStatus(error instanceof ProgramTimeout ? 'timedOut' :
+        error instanceof ExampleFileMismatch ? 'mismatch' : 'failed');
     } finally {
       clearTimeout(timeout);
       if (cancelActive?.current === stop) cancelActive.current = null;
       if (pending.current === controller) pending.current = null;
     }
   }
+
+  if (program.collection?.examplesFile && !globalThis.crypto?.subtle)
+    return <span className="rule-note">{t('ruleDb.exampleNeedsCrypto')}</span>;
 
   return <>
     <select className="select-office" aria-label={t('ruleDb.problemNo')} value={number}
@@ -89,8 +94,9 @@ export function CollectionExample({ program, number, select, open, catalogVisibl
       setStatus(undefined);
       requestAnimationFrame(() => trigger.current?.focus());
     }}>{t('ruleDb.cancelLoading')}</button>}
-    {(status === 'failed' || status === 'timedOut') && <span role="alert">
-      {t(status === 'timedOut' ? 'ruleDb.exampleTimeout' : 'ruleDb.exampleError')}
+    {status && status !== 'loading' && <span role="alert">
+      {t(status === 'timedOut' ? 'ruleDb.exampleTimeout' :
+        status === 'mismatch' ? 'ruleDb.exampleMismatch' : 'ruleDb.exampleError')}
     </span>}
   </>;
 }
