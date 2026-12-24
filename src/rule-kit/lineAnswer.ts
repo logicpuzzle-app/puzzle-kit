@@ -40,7 +40,7 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
     if (byEdge.size !== slots.length) throw Error('Ambiguous answer edge');
     for (const mark of Object.values(ctx.puzzle.answer.symbols)) {
       const key = byEdge.get(mark.cellId);
-      if (mark.layer !== 'answer' || mark.pointType !== 'edge' || mark.symbolType !== 'cross' ||
+      if (mark.layer !== 'answer' || mark.pointType !== 'edge' || mark.symbolType !== 'cross' || mark.rotation !== 0 ||
           key === undefined || selected.has(key)) throw Error('Invalid or conflicting line exclusion');
       selected.set(key, 0);
     }
