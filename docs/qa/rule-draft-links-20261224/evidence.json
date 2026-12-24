@@ -1,0 +1,105 @@
+{
+  "stage": 137,
+  "title": "別のツリーも含めて下書きの参照を確認する",
+  "description": "古い下書きに複数のツリーをまたぐ循環がある場合、配布されたツリーを表示する。元の下書きはそのまま書き出せる。",
+  "before": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+  "after": "a20d97e597099909088d496edd003124749acd68",
+  "unit": {
+    "revision": "a20d97e597099909088d496edd003124749acd68",
+    "node": "v24.22.1",
+    "files": 274,
+    "tests": 1731,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "循環する下書きを復元した状態",
+      "language": "en",
+      "sha": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "width": 1220,
+      "height": 920,
+      "sha256": "c3ad5bd18121e4efbe3d49ac6188d9cf179884b6d12e77dc95a6bcd7306659b2",
+      "route": "/rules/?rule=rule-0008&branch=",
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "元のツリーと下書きの警告",
+      "language": "en",
+      "sha": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+      "width": 1220,
+      "height": 920,
+      "sha256": "4cf4537fe6d7814d0259eef2363ef9598b0e31971bc1847344450d63481518aa",
+      "route": "/rules/?rule=rule-0008&branch=",
+      "browser": "chromium"
+    }
+  ],
+  "beforeVerificationFix": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-branch-examples",
+      "rule-variants"
+    ]
+  },
+  "reproduction": {
+    "failed": 1,
+    "unitFailed": 2
+  },
+  "links": [
+    {
+      "revision": "b3e7757805a9b28163f6b20f45eba48d34cb18b9",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "saved": [
+        "rule-0008",
+        "rule-0009"
+      ],
+      "secondTab": "Tree updated.",
+      "loaded": [
+        "rv-east"
+      ],
+      "warnings": [],
+      "exported": true
+    },
+    {
+      "revision": "220f5dcc0747ab7cc3cd396b330c4a956751cc65",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "saved": [
+        "rule-0008",
+        "rule-0009"
+      ],
+      "secondTab": "Tree updated.",
+      "loaded": [
+        "rv-nurisquare"
+      ],
+      "warnings": [
+        "Links between trees form a cycle. You can export the draft and correct its links."
+      ],
+      "exported": true
+    }
+  ]
+}
