@@ -7,7 +7,8 @@
  */
 
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { getCellIndexMap, getCellCorners } from '../../utils/gridUtils';
 import { getPenpaColor } from '../../types/penpaElements';
 import type { DataLayerType, MulticolorSurfaceElement } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
@@ -243,20 +244,21 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
   visible = true,
   layer,
 }) => {
-  const { grid, puzzle, useTopology, topology, showProblemLayer, showAnswerLayer } = usePuzzleStore();
+  const { grid, puzzle, useTopology, topology, showProblemLayer, showAnswerLayer } = useCanvasRenderState();
   const multicolorSurfaces = puzzle.multicolorSurfaces;
 
   const cellData = useMemo(() => {
     const data: Map<string, { x: number; y: number; polygon?: { x: number; y: number }[]; center?: { x: number; y: number } }> = new Map();
 
-    if (useTopology && topology) {
+    if (useTopology) {
+      if (!topology) return data;
       for (const [cellId, topoCell] of topology.cells) {
         const vertices = topoCell.boundaryVertices
           .map(vId => topology.vertices.get(vId))
           .filter((v): v is TopologyVertex => v !== undefined)
           .map(v => v.position);
 
-        if (vertices.length === 0) continue;
+        if (vertices.length < 3 || vertices.length !== topoCell.boundaryVertices.length) continue;
 
         data.set(cellId, {
           x: 0,
@@ -269,13 +271,8 @@ export const MulticolorSurfaceLayer: React.FC<MulticolorSurfaceLayerProps> = ({
       return data;
     }
 
-    for (let row = 0; row < grid.rows; row++) {
-      for (let col = 0; col < grid.cols; col++) {
-        const cellId = `cell-${row}-${col}`;
-        const x = grid.outerPadding + col * grid.cellSize;
-        const y = grid.outerPadding + row * grid.cellSize;
-        data.set(cellId, { x, y });
-      }
+    for (const [cellId, { row, col }] of getCellIndexMap(grid)) {
+      data.set(cellId, getCellCorners(row, col, grid)[0]);
     }
 
     return data;

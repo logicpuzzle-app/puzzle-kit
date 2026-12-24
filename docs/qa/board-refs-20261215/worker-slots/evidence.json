@@ -1,0 +1,28 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "worker-slots",
+  "before": {
+    "commit": "37860bba4d6c26c257ba486262b44683975c81bc",
+    "observed": [
+      20,
+      20,
+      120,
+      120
+    ],
+    "sha256": "234e1e5f52b36ea8a4c17f0a5ecae5d5d0b887fc3132bd9710f5684f57361b77"
+  },
+  "after": {
+    "commit": "4d8ba7b2cad0e93736479920bc8c505276e8f2bc",
+    "observed": [
+      120,
+      70,
+      220,
+      170
+    ],
+    "sha256": "e4a6154e91512da58c1d936727b4763bfc5c66bfbafd7ddb3d2763bcd52d8209"
+  }
+}

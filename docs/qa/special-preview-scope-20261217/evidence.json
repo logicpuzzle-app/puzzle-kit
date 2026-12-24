@@ -1,0 +1,231 @@
+{
+  "issue": 371,
+  "viewport": {
+    "width": 1024,
+    "height": 760
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "1f7d5661ebf0a95815d46350283e4102eb6eb08e",
+    "route": "/index.html",
+    "sha256": "844bdcbbcd7246bbd65550425263e6c4b45ac62fd788c47ae627505668a43e48"
+  },
+  "after": {
+    "commit": "b722746b2167e6e0b4fda9f05650a8d811dc0be9",
+    "route": "/index.html",
+    "sha256": "0513f6f2acddb787d14534c58492b3640adebb1f8296cbb4317c40e6b8f85505"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "specialPreview": {
+    "candidate2": {
+      "sha": "3da13eb8ea4f0bb6042b5c54b34f27076a07091e",
+      "fixture": "456dd0eb61614e43400a85f5e186ab3f02f575e612e24c1093ba494d77d9fcaf",
+      "pages": [
+        {
+          "viewport": {
+            "width": 1024,
+            "height": 760
+          },
+          "counts": [
+            3,
+            2,
+            3,
+            1
+          ],
+          "figures": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "281c7d05629476e5afb97bf6c2d7b9defbd6a7e69c5c84f7888fbaaada872c11",
+          "sha256": "844bdcbbcd7246bbd65550425263e6c4b45ac62fd788c47ae627505668a43e48"
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 862
+          },
+          "counts": [
+            3,
+            2,
+            3,
+            1
+          ],
+          "figures": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "136a6bbdef5196b09e5f1d03bbde1711de1ca56546e0c42302039523e5d14ed7",
+          "sha256": "add398d61fe85346bb3c0ae41405e86e5f9555dcd61c1d50eeb1265379cab647"
+        }
+      ]
+    },
+    "before": {
+      "sha": "1f7d5661ebf0a95815d46350283e4102eb6eb08e",
+      "fixture": "456dd0eb61614e43400a85f5e186ab3f02f575e612e24c1093ba494d77d9fcaf",
+      "pages": [
+        {
+          "viewport": {
+            "width": 1024,
+            "height": 760
+          },
+          "counts": [
+            3,
+            2,
+            3,
+            1
+          ],
+          "figures": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "281c7d05629476e5afb97bf6c2d7b9defbd6a7e69c5c84f7888fbaaada872c11",
+          "sha256": "844bdcbbcd7246bbd65550425263e6c4b45ac62fd788c47ae627505668a43e48"
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 862
+          },
+          "counts": [
+            3,
+            2,
+            3,
+            1
+          ],
+          "figures": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "136a6bbdef5196b09e5f1d03bbde1711de1ca56546e0c42302039523e5d14ed7",
+          "sha256": "add398d61fe85346bb3c0ae41405e86e5f9555dcd61c1d50eeb1265379cab647"
+        }
+      ]
+    },
+    "after": {
+      "sha": "b722746b2167e6e0b4fda9f05650a8d811dc0be9",
+      "fixture": "456dd0eb61614e43400a85f5e186ab3f02f575e612e24c1093ba494d77d9fcaf",
+      "pages": [
+        {
+          "viewport": {
+            "width": 1024,
+            "height": 760
+          },
+          "counts": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "figures": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "281c7d05629476e5afb97bf6c2d7b9defbd6a7e69c5c84f7888fbaaada872c11",
+          "sha256": "0513f6f2acddb787d14534c58492b3640adebb1f8296cbb4317c40e6b8f85505"
+        },
+        {
+          "viewport": {
+            "width": 390,
+            "height": 862
+          },
+          "counts": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "figures": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "overflow": [
+            0,
+            0
+          ],
+          "sample": "136a6bbdef5196b09e5f1d03bbde1711de1ca56546e0c42302039523e5d14ed7",
+          "sha256": "1b3656eb7c1d6763b17d2ec5c744d399b9f169ef01bc181a91b214b8f4982fd5"
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "file": "phone-before.png",
+      "title": "幅390pxで3つの欠落を作った変更前の表示",
+      "sha256": "add398d61fe85346bb3c0ae41405e86e5f9555dcd61c1d50eeb1265379cab647",
+      "commit": "1f7d5661ebf0a95815d46350283e4102eb6eb08e",
+      "viewport": {
+        "width": 390,
+        "height": 862
+      }
+    },
+    {
+      "file": "phone-after.png",
+      "title": "幅390pxで正しい入力だけを表示",
+      "sha256": "1b3656eb7c1d6763b17d2ec5c744d399b9f169ef01bc181a91b214b8f4982fd5",
+      "commit": "b722746b2167e6e0b4fda9f05650a8d811dc0be9",
+      "viewport": {
+        "width": 390,
+        "height": 862
+      }
+    }
+  ]
+}

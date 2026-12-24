@@ -1,14 +1,13 @@
+import { solverSlots, solverCell } from '../gridSlots';
 /**
  * Mashu Solver Adapter
  *
  * Bridges puzzle-kit's data model to solver-kit's MasyuSolver
  */
 
-import { MasyuField, MasyuSolver, PearlType } from '@logicpuzzle-app/solver-kit';
-import { EdgeState, Direction, SolveStatus } from '@logicpuzzle-app/solver-kit';
+import { MasyuField, MasyuSolver, PearlType, EdgeState, Direction, SolveStatus } from '../solverKit';
 import type { SolverAdapter, SolveResult } from '../types';
 import type { PuzzleState, GridConfig } from '../../types';
-import { getCellIndexById } from '../../utils/gridUtils';
 
 /**
  * Mashu solver adapter implementation
@@ -26,7 +25,7 @@ export const mashuSolverAdapter: SolverAdapter = {
       // Extract pearl clues from symbols
       if (problem.symbols) {
         for (const symbol of Object.values(problem.symbols)) {
-          const index = getCellIndexById(symbol.cellId, grid);
+          const index = solverCell(symbol.cellId, grid);
           if (index) {
             const { row, col } = index;
 
@@ -91,6 +90,7 @@ function convertMashuSolutionToAnswer(
   grid: GridConfig,
   state: MasyuField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -111,10 +111,11 @@ function convertMashuSolutionToAnswer(
     for (let col = 0; col < grid.cols - 1; col++) {
       const edge = state.getEdge(row, col, Direction.RIGHT);
       if (edge === EdgeState.LINE) {
-        const fromCell = `cell-${row}-${col}`;
-        const toCell = `cell-${row}-${col + 1}`;
+        const fromCell = slots.cell(row, col);
+        const toCell = slots.cell(row, col + 1);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromCell,
           to: toCell,
           color: '#22C55E', // Green
@@ -131,10 +132,11 @@ function convertMashuSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const edge = state.getEdge(row, col, Direction.DOWN);
       if (edge === EdgeState.LINE) {
-        const fromCell = `cell-${row}-${col}`;
-        const toCell = `cell-${row + 1}-${col}`;
+        const fromCell = slots.cell(row, col);
+        const toCell = slots.cell(row + 1, col);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromCell,
           to: toCell,
           color: '#22C55E', // Green

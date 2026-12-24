@@ -1,9 +1,15 @@
+import { readVertexSymbol, segmentLabel, turnCount } from '../../../utils/vertexClueSymbols';
+import { getTextSymbolValue } from '../../../utils/textSymbols';
 /**
  * Main symbol rendering function
  */
 
 import React from 'react';
 import type { SymbolProps } from './types';
+import { isBattleshipSymbol } from '../../../utils/battleshipSymbols';
+import { BattleshipSymbol } from './BattleshipSymbols';
+import { CornerSymbol } from './CornerSymbols';
+import { isCornerSymbol } from '../../../utils/cornerSymbols';
 
 // Basic shapes
 import {
@@ -101,9 +107,55 @@ const renderAnimalSymbol = (
 );
 
 export const renderSymbol = (type: string, props: SymbolProps): React.ReactElement | null => {
+  if (isCornerSymbol(type)) return <CornerSymbol type={type} {...props} />;
+  if (isBattleshipSymbol(type)) return <BattleshipSymbol type={type} {...props} />;
+  const clue = readVertexSymbol(type);
+  if (clue !== undefined) {
+    const { x, y, size, color } = props;
+    const label = segmentLabel(clue);
+    if (label) {
+      const digits = label.split(',');
+      const count = digits.length;
+      const r = size * (count === 1 ? .29 : .396);
+      const offset = r * .42;
+      return <g transform={`translate(${x} ${y})`} data-vertex-clue={clue} aria-label={label}>
+        <circle r={r} fill="white" stroke={color} strokeWidth={1.3} />
+        {digits.map((digit, i) => {
+          const single = count === 1 || count === 3 && i === 0;
+          const dx = single ? 0 : (i % 2 === count % 2 ? -offset : offset);
+          // A diagonal pair reads as two counts, even at small scales.
+          const dy = count === 1 ? 0 : count === 2 ? dx * .65 : i < count - 2 ? -offset : offset;
+          return <text key={i} x={dx} y={dy} fill={color} fontSize={r * (count === 1 ? 1.56 : count === 2 ? 1.06 : .87)}
+            fontWeight="bold" textAnchor="middle" dominantBaseline="central"
+            fontFamily="Arial, sans-serif">{digit}</text>;
+        })}
+      </g>;
+    }
+    const turns = turnCount(clue);
+    const number = typeof clue === 'number' ? clue : turns;
+    const r = size * (number === undefined ? 0.17 : 0.265);
+    // The white backing keeps the glyph readable over a submitted answer.
+    return <g transform={`translate(${x} ${y})`} data-vertex-clue={clue}>
+      {clue === 'checker' ? <>
+        <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke="white" strokeWidth={4} />
+        <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke={color} strokeWidth={1.25} />
+        <rect x={-r} y={-r} width={r} height={r} fill={color} />
+        <rect x={0} y={0} width={r} height={r} fill={color} />
+      </> : <>
+        {turns !== undefined ?
+          <rect x={-r} y={-r} width={2*r} height={2*r} fill="white" stroke={color} strokeWidth={1.2} /> :
+          <>
+            <circle r={r + 1.5} fill="white" />
+            <circle r={r} fill={clue === 'black' || clue === 'center' ? color : 'white'} stroke={color} strokeWidth={1.4} />
+          </>}
+        {number !== undefined && <text fill={color} textAnchor="middle" dominantBaseline="central"
+          fontFamily="Arial, sans-serif" fontSize={size * .43}>{number}</text>}
+      </>}
+    </g>;
+  }
   // Handle text symbols (format: text-{type}:{value})
   if (type.startsWith('text-') && type.includes(':')) {
-    const text = type.split(':')[1] || '';
+    const text = getTextSymbolValue(type);
     return <TextSymbol {...props} text={text} />;
   }
 
@@ -204,6 +256,8 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
 
     // Penpa-edit style arrows
     // Single direction arrows
+    case 'arrow_B-outline':
+      return <ArrowBSymbol {...props} fillColor="#ffffff" />;
     case 'arrow_B':
       return <ArrowBSymbol {...props} />;
     case 'arrow_N':

@@ -76,7 +76,8 @@ export class HistoryManager {
   /**
    * End the current history group
    */
-  endGroup(): void {
+  endGroup(expectedId?: string): void {
+    if (expectedId !== undefined && this.groupId !== expectedId) return;
     this.groupId = null;
   }
 

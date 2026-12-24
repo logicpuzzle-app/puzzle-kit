@@ -1,0 +1,27 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "states": [
+    {
+      "lines": 3,
+      "groups": 0,
+      "preview": 3,
+      "highlighted": 0
+    },
+    {
+      "lines": 6,
+      "groups": 0,
+      "preview": 6,
+      "highlighted": 0
+    }
+  ],
+  "undo": {
+    "lines": 3,
+    "groups": 0
+  },
+  "errors": [],
+  "sha256": "04e2ce62d3cce2bfe7a815e3cbfdeecd068e171324b5a29bebf6f467d40a3f60"
+}

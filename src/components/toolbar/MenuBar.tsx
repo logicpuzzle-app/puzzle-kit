@@ -1,9 +1,12 @@
+import { useInitialPuzzleLoad } from '../../hooks/useInitialPuzzleLoad';
+import { captureConstraintSettings } from '../../utils/constraintPersistence';
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { useModalStore, useModalStoreApi } from '../../store/modalStoreContext';
 import { autoSave } from '../../utils/serialization';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
 import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 import { PerformanceTestDialog } from '../dialogs/PerformanceTestDialog';
 import { ShareUrlDialog } from '../dialogs/ShareUrlDialog';
@@ -11,7 +14,6 @@ import {
   createExportHandlers,
   createImportHandlers,
   createMenuDefinitions,
-  loadFromUrlOrAutoSave,
 } from './menu';
 import type { MenuDefinition } from './menu';
 
@@ -22,6 +24,7 @@ export const MenuBar: React.FC = () => {
   const [isPerformanceTestOpen, setIsPerformanceTestOpen] = useState(false);
   const [shareUrlDialogOpen, setShareUrlDialogOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
+  const [autoSaveFailed, setAutoSaveFailed] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -39,6 +42,10 @@ export const MenuBar: React.FC = () => {
     showConstraintLayer,
     toggleConstraintLayer,
     currentSchemaId,
+    currentInputMode,
+    validationOverrides,
+    highlightOverrides,
+    savedInputModes,
     setCurrentSchemaId,
     showAdjacency,
     setShowAdjacency,
@@ -55,26 +62,30 @@ export const MenuBar: React.FC = () => {
 
   const { showShortcuts } = useModalStore();
 
+  const saveCurrent = React.useCallback(() => {
+    try {
+      const state = store.getState();
+      autoSave(state.grid, state.puzzle, undefined, captureTopologySettings(state), captureConstraintSettings(state));
+      setAutoSaveFailed(false);
+    } catch {
+      // Quota and unavailable storage must not escape the background timer.
+      // Keep the editor usable and let the user export or retry the latest state.
+      setAutoSaveFailed(true);
+    }
+  }, [store]);
+
   // Auto-save on changes
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const topologySettings = {
-        useTopology,
-        topologyPreset,
-        topologyIntensity,
-      };
-      autoSave(grid, puzzle, undefined, topologySettings);
-    }, 2000);
+    const timer = setTimeout(saveCurrent, 2000);
     return () => clearTimeout(timer);
-  }, [grid, puzzle, useTopology, topologyPreset, topologyIntensity]);
+  }, [grid, puzzle, topology, useTopology, topologyPreset, topologyIntensity, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes, saveCurrent]);
 
   // Load from URL or auto-save on mount
-  useEffect(() => {
-    loadFromUrlOrAutoSave(store);
-  }, [store]);
+  useInitialPuzzleLoad(store);
 
   // Create export handlers
   const exportHandlers = createExportHandlers({
+    constraintSettings: captureConstraintSettings(store.getState()),
     modalStore,
     grid,
     puzzle,
@@ -112,7 +123,7 @@ export const MenuBar: React.FC = () => {
     onExportSvg: exportHandlers.handleExportSvg,
     onExitToHome: () => {
       setActiveMenu(null);
-      window.location.href = '/';
+      window.location.assign('/');
     },
     // Edit menu
     onUndo: () => { undo(); setActiveMenu(null); },
@@ -181,9 +192,14 @@ export const MenuBar: React.FC = () => {
   }, [undo, redo, grid, puzzle, exportHandlers, importHandlers]);
 
   return (
+    <>
+    {autoSaveFailed && <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 shrink-0">
+      <span>{t('file.autoSaveFailed')}</span>
+      <button className="rounded border border-amber-500 px-2 py-1 font-medium" onClick={saveCurrent}>{t('file.retryAutoSave')}</button>
+    </div>}
     <div
       ref={menuRef}
-      className="flex items-center bg-office-ribbon border-b border-office-border h-7 px-1"
+      className="flex items-center bg-office-ribbon border-b border-office-border h-7 px-1 shrink-0"
     >
       {/* App icon/title */}
       <div className="flex items-center px-2 mr-2">
@@ -249,7 +265,7 @@ export const MenuBar: React.FC = () => {
       ))}
 
       {/* Right side - language indicator */}
-      <div className="ml-auto flex items-center gap-2 px-2">
+      <div className="ml-auto hidden md:flex items-center gap-2 px-2">
         <span className="text-xs text-office-text-secondary">
           {i18n.language === 'ja' ? '日本語' : 'English'}
         </span>
@@ -273,5 +289,6 @@ export const MenuBar: React.FC = () => {
         url={shareUrl}
       />
     </div>
+    </>
   );
 };

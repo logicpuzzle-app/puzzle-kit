@@ -1,4 +1,6 @@
 // Core type definitions for PuzzleKit
+import type { BoundaryClue } from './boundaryClue.js';
+export type { BoundaryClue };
 
 // Re-export Penpa Point types (renamed to avoid conflicts)
 export {
@@ -174,6 +176,7 @@ export type ToolType =
   | 'number-corner'
   | 'number-side'
   | 'number-candidates'
+  | 'number-kakuro'
   | 'number-directional' // Yajilin-style directional number
   // Text tools
   | 'text-alphabet'
@@ -199,6 +202,23 @@ export type ToolType =
   | 'symbol-arrow_fouredge'
   | 'symbol-cross'
   | 'symbol-line'
+  | 'symbol-ship_single'
+  | 'symbol-ship_middle_h'
+  | 'symbol-ship_middle_v'
+  | 'symbol-ship_left'
+  | 'symbol-ship_top'
+  | 'symbol-ship_right'
+  | 'symbol-ship_bottom'
+  | 'symbol-water'
+  | 'symbol-ship_dot'
+  | 'symbol-quarter-top-left'
+  | 'symbol-quarter-top-right'
+  | 'symbol-quarter-bottom-right'
+  | 'symbol-quarter-bottom-left'
+  | 'symbol-arc-top-left'
+  | 'symbol-arc-top-right'
+  | 'symbol-arc-bottom-right'
+  | 'symbol-arc-bottom-left'
   | 'symbol-cat'
   | 'symbol-dog'
   | 'symbol-rabbit'
@@ -210,6 +230,7 @@ export type ToolType =
   | 'symbol-snake'
   | 'symbol-frog'
   // Special tools
+  | 'special-path'
   | 'special-thermo'
   | 'special-arrow'
   | 'special-cage'
@@ -260,6 +281,14 @@ export interface GridPoint {
 export type SurfaceDisplayMode = 'fill' | 'dot';
 
 // Drawing elements
+export interface VertexSurfaceElement {
+  id: string;
+  vertexId: string;
+  color: string;
+  layer: DataLayerType;
+  displayMode?: SurfaceDisplayMode;
+}
+
 export interface SurfaceElement {
   id: string;
   cellId: string;
@@ -290,16 +319,18 @@ export type LineTargetType = 'edge' | 'cell' | 'wall';
  * Freehand lines use raw SVG coordinates instead of edgeId.
  */
 export interface LineElement {
+  boundaryClue?: BoundaryClue;
   id: string;
 
   // Edge-based representation (for grid-snapped lines)
   edgeId?: string;             // Edge ID that this line passes through
   lineTarget?: LineTargetType; // How to draw the line
 
-  // Legacy coordinate-based representation (for backward compatibility)
-  // These are derived from edgeId when possible, or used directly for freehand
-  from?: string;  // point ID (vertex or cell) - deprecated for grid-snapped
-  to?: string;    // point ID (vertex or cell) - deprecated for grid-snapped
+  // Scoped endpoints, in drawing order. Older records may omit the kinds.
+  from?: string;
+  to?: string;
+  fromType?: LineGridPoint;
+  toType?: LineGridPoint;
 
   style: LineStyle;
   thickness: LineThickness;
@@ -356,11 +387,16 @@ export interface NumberElement {
   objectKey?: string;
 }
 
+/** Presets retain legacy values; numbers are cell-relative scales from 0.1 to 3. */
+export type SymbolSize = 'largest' | 'large' | 'medium' | 'small' | number;
+
 export interface SymbolElement {
   id: string;
+  /** Scoped placement reference; legacy untyped targets must resolve uniquely. */
   cellId: string;
+  pointType?: LineGridPoint;
   symbolType: string;
-  size: 'largest' | 'large' | 'medium' | 'small';
+  size: SymbolSize;
   rotation: number;  // degrees
   color: string;
   fillColor?: string;
@@ -382,7 +418,7 @@ export interface CageElement {
 
 export interface SpecialElement {
   id: string;
-  type: 'thermo' | 'arrow' | 'polygon';
+  type: 'thermo' | 'arrow' | 'path' | 'polygon';
   points: string[];  // point IDs in order
   color: string;
   layer: DataLayerType;
@@ -457,6 +493,14 @@ export type IsometricFace = 'top' | 'left' | 'right' | 'bottom';
 export type IsometricView = 'exterior' | 'interior';
 
 export interface GridConfig {
+  /** Hex layout phase, retained when top margin rows are inserted or removed. Not a node identity. */
+  hexRowOffset?: 0 | 1;
+  /** Triangle orientation phase, retained on odd top/left margin edits. Not a node identity. */
+  trianglePhase?: 0 | 1;
+  /** One configured column is a triangle or a pair; old Grid files use pairs. */
+  triangleColumnUnit?: 'cell' | 'pair';
+  /** Clockwise display rotation in degrees; logical cell/edge IDs remain unchanged. */
+  boardRotation?: number;
   rows: number;
   cols: number;
   level?: number; // for iso/cube grids (height/depth)
@@ -471,6 +515,8 @@ export interface GridConfig {
   outerPadding: number;
   showGrid: boolean;
   gridStyle: 'normal' | 'thick' | 'sudoku' | 'dots' | 'dashed';
+  blockRows?: number;
+  blockCols?: number;
   // Grid type (cell shape)
   gridType: GridType;
   // Extended margin options (extra cells outside main grid)
@@ -493,6 +539,7 @@ export interface GridConfig {
   backgroundTile?: boolean;  // Whether to tile the image
   backgroundOffsetX?: number;  // X offset in pixels
   backgroundOffsetY?: number;  // Y offset in pixels
+  backgroundClip?: boolean;  // Clip background image to grid bounds (default: true)
   // Export padding (extra space around the entire grid)
   exportPaddingTop?: number;  // pixels
   exportPaddingBottom?: number;  // pixels
@@ -544,8 +591,37 @@ export interface SplitLine {
 // Maps cell-{row}-{col} to room ID
 export type RoomMap = Record<string, number>;
 
+export interface KakuroClueElement {
+  id: string;
+  cellId: string;
+  horizontal: number | null;
+  vertical: number | null;
+}
+
+/** Outside clues store the logical axis explicitly, independently of the record key. */
+export interface OutsideClue {
+  /** Omitted on legacy top and left entries. */
+  side?: import('../constraints/helpers/perimeter.js').PerimeterSide;
+  /** A symbolic hint has no numeric runs. The placement rule defines its meaning. */
+  text?: string;
+  row?: number;
+  col?: number;
+  values: (number | '?')[];
+}
+
+/** Legacy ring clues may store a single label or a list of runs. */
+export interface TapaClue {
+  cellId: string;
+  value?: number | string;
+  values?: (number | string)[];
+}
+
 // Puzzle state
 export interface PuzzleElements {
+  /** Puzzle-wide scalar clues. They contain no element references. */
+  ruleParameters?: import('../constraints/helpers/boardCounts.js').RuleParameters;
+  /** Visual dual-grid shading, separate from cell-based rule inputs. */
+  vertexSurfaces?: Record<string, VertexSurfaceElement>;
   surfaces: Record<string, SurfaceElement>;
   lines: Record<string, LineElement>;
   /**
@@ -568,10 +644,10 @@ export interface PuzzleElements {
   roomMap?: RoomMap; // Optional room map for region-based puzzles
   // Optional fields for specific puzzle types
   borders?: Record<string, unknown>;
-  clueCells?: Record<string, any>;
-  rowClues?: Record<string, any>;
-  colClues?: Record<string, any>;
-  tapaClues?: Record<string, any>;
+  clueCells?: Record<string, KakuroClueElement>;
+  rowClues?: Record<string, OutsideClue>;
+  colClues?: Record<string, OutsideClue>;
+  tapaClues?: Record<string, TapaClue>;
 }
 
 // Solution Area - cells where answer checking applies
@@ -622,19 +698,29 @@ export interface MulticolorSwatch {
 
 // Tool settings
 export interface ToolSettings {
+  boundaryClue?: BoundaryClue;
+  surfaceTarget?: 'cell' | 'vertex';
   currentTool: ToolType;
   currentCategory: ToolCategory;
   color: string;
   secondaryColor: string;
+  /** Outline colour of the selected-cell cursor. */
+  cursorCellColor: string;
+  /** Outline width of the selected-cell cursor, in screen CSS pixels (compensated for zoom). */
+  cursorCellThickness: number;
   lineStyle: LineStyle;
   lineThickness: LineThickness;
-  symbolSize: 'largest' | 'large' | 'medium' | 'small';
+  symbolSize: SymbolSize;
   numberSize: 'large' | 'medium' | 'small';
   symbolRotation: number; // degrees
   // Number tool submode settings
   numberPosition: NumberPosition;
   cornerIndex: number; // 0-3 for corners (TL, TR, BL, BR)
   sideIndex: number;   // 0-3 for sides (T, R, B, L)
+  numberInputMode: 'number' | 'alphabet' | 'hiragana' | 'custom';
+  numberInputCase: 'upper' | 'lower';
+  numberInputKana: 'hiragana' | 'katakana';
+  numberWordDirection: 'horizontal' | 'vertical';
   selectedCandidates: number[]; // For candidates mode (1-9)
   arrowDirection: number; // 0=up, 1=left, 2=right, 3=down for directional numbers
   arrowAngle: number | null; // Arbitrary angle in degrees (null = use arrowDirection)
@@ -718,9 +804,20 @@ export const DEFAULT_COLORS: ColorPalette = {
   ],
 };
 
+// Settings travel with the puzzle, independently of board identity and geometry.
+export interface PuzzleConstraintSettings {
+  currentSchemaId: string | null;
+  currentInputMode: import('../constraints/types').InputMode;
+  validationOverrides: Record<string, boolean>;
+  highlightOverrides: Record<string, boolean>;
+  showConstraintLayer?: boolean;
+  savedInputModes?: { edit: import('../constraints/types').InputMode; play: import('../constraints/types').InputMode };
+}
+
 // Export format
 export interface PuzzleExport {
   version: string;
+  constraintSettings?: PuzzleConstraintSettings;
   grid: GridConfig;
   state: PuzzleState;
   metadata?: {
@@ -731,12 +828,12 @@ export interface PuzzleExport {
     created?: string;
     modified?: string;
   };
-  // Topology settings
-  // Note: topology geometry is NOT stored - it's regenerated from grid config
-  // (grid.mergedCells, grid.splitLines are used to recreate merge/split state)
+  // Native files preserve the graph. Files without a snapshot use the legacy
+  // grid/preset conversion once on import.
   topologySettings?: {
     useTopology: boolean;
     topologyPreset: string;
     topologyIntensity: number;
+    topology?: import('../utils/serialization').SerializedTopology;
   };
 }

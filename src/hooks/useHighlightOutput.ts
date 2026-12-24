@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { useCanvasRenderState } from './useCanvasRenderState';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { getHighlightProvider, mergeHighlightOutputs, type HighlightContext, type HighlightOutput } from '../constraints/highlights';
 import type { InputMode } from '../constraints/types';
@@ -16,7 +16,7 @@ export const useHighlightOutput = (): HighlightOutput | null => {
     isHighlightRuleEnabled,
     useTopology,
     topology,
-  } = usePuzzleStore();
+  } = useCanvasRenderState();
 
   return useMemo(() => {
     if (!showConstraintLayer || !currentSchemaId) return null;
@@ -29,6 +29,7 @@ export const useHighlightOutput = (): HighlightOutput | null => {
       grid,
       schema,
       topology: useTopology ? topology : null,
+      referenceMode: useTopology ? 'topology' : 'grid',
       currentInputMode: currentInputMode as InputMode,
       activeLayer: 'answer',
     };

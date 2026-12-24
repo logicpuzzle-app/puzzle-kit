@@ -1,0 +1,185 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-count-shade-loop",
+      "recordId": "rule-9914",
+      "name": "黒マスを数える輪",
+      "enName": "Loop with shaded neighbors",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒く塗り、白マスの中心をタテヨコに線でつないで、１つの輪っかを作ります。", "数字や斜線のマスは、黒く塗ったり線を通したりしてはいけません。残りのマスのうち、黒く塗らなかったマスをすべて１度ずつ線が通ります。", "数字は、そのマスのタテヨコに隣り合う黒マスの個数を表します。", "黒マスどうしはタテヨコに隣り合ってはいけません。"],
+      "en": ["Shade some cells. Join the centers of unshaded cells horizontally and vertically to make a single loop.", "Do not shade or enter cells with numbers or slashes. The loop must pass through every other unshaded cell exactly once.", "Each number counts the shaded cells that share a side with it.", "Shaded cells cannot share a side."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0", "/actions/1"],
+          "ja": "いくつかのマスを黒く塗り、白マスの中心をタテヨコに線でつないで、１つの輪っかを作ります。",
+          "en": "Shade some cells. Join the centers of unshaded cells horizontally and vertically to make a single loop."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "数字や斜線のマスは、黒く塗ったり線を通したりしてはいけません。残りのマスのうち、黒く塗らなかったマスをすべて１度ずつ線が通ります。",
+          "en": "Do not shade or enter cells with numbers or slashes. The loop must pass through every other unshaded cell exactly once."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/rules/1"],
+          "ja": "数字は、そのマスのタテヨコに隣り合う黒マスの個数を表します。",
+          "en": "Each number counts the shaded cells that share a side with it."
+        },
+        {
+          "number": 4,
+          "refs": ["/rules/2"],
+          "ja": "黒マスどうしはタテヨコに隣り合ってはいけません。",
+          "en": "Shaded cells cannot share a side."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/actions/1",
+          "value": "cellLoop",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "side-count",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "unused",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "visit",
+            "cells": "unshaded"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "neighborCount",
+            "neighbors": "orthogonal"
+          },
+          "numbers": [3]
+        },
+        {
+          "ref": "/rules/2",
+          "value": {
+            "type": "separate",
+            "neighbors": "orthogonal"
+          },
+          "numbers": [4]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade", "cellLoop"],
+        "tools": ["side-count", "unused"],
+        "rules": [
+          {
+            "type": "visit",
+            "cells": "unshaded"
+          },
+          {
+            "type": "neighborCount",
+            "neighbors": "orthogonal"
+          },
+          {
+            "type": "separate",
+            "neighbors": "orthogonal"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["side-count", "unused"]
+      },
+      "player": {
+        "layers": ["shade", "line"]
+      },
+      "solver": {
+        "genre": "example-count-shade-loop",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "output",
+            "layer": "line"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "action",
+            "action": "cellLoop"
+          },
+          {
+            "type": "tool",
+            "tool": "side-count"
+          },
+          {
+            "type": "tool",
+            "tool": "unused"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "visit",
+              "cells": "unshaded"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "neighborCount",
+              "neighbors": "orthogonal"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "separate",
+              "neighbors": "orthogonal"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/2", "/constraints/1", "/constraints/3"],
+          ["/constraints/4", "/constraints/5", "/constraints/6"],
+          ["/constraints/4", "/constraints/7"],
+          ["/constraints/8"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/2", "/constraints/1", "/constraints/3"],
+          ["/constraints/4", "/constraints/5", "/constraints/6"],
+          ["/constraints/4", "/constraints/7"],
+          ["/constraints/8"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "w": 3,
+        "h": 2,
+        "cells": [null, null, 1, null, null, null]
+      }
+    }
+  ]
+}

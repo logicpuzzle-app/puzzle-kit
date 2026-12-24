@@ -20,7 +20,7 @@ interface UseSculptModeOptions {
   topology: GridTopology | null;
 }
 
-interface SculptHover {
+export interface SculptHover {
   vertexId: string;
   cellIds: string[];
 }
@@ -31,29 +31,15 @@ export function useSculptMode({ grid, topology }: UseSculptModeOptions) {
 
   const candidates = useMemo(() => {
     if (!topology || grid.gridType !== 'iso') {
-      console.log('[useSculptMode] candidates: empty (no topology or not iso)', { hasTopology: !!topology, gridType: grid.gridType });
       return [];
     }
     const result: { vertex: TopologyVertex; cellIds: string[] }[] = [];
-    let totalVertices = 0;
-    let verticesWith3Cells = 0;
     topology.vertices.forEach((v) => {
-      totalVertices++;
       if (v.adjacentCells.length === 3) {
-        verticesWith3Cells++;
         const cells = v.adjacentCells
           .map((id) => topology.cells.get(id))
           .filter((c): c is TopologyCell => !!c);
         if (cells.length === 3) {
-          // Exclude vertices that are adjacent to cells created by cut operation
-          // These include: 'cell-triangle-' (center triangle) and 'cell-trapezoid-' (remaining triangles)
-          const hasCutCell = cells.some(
-            (c) => c.id.startsWith('cell-triangle-') || c.id.startsWith('cell-trapezoid-')
-          );
-          if (hasCutCell) {
-            return; // Skip this vertex - it's adjacent to a cut cell
-          }
-
           // Also verify all adjacent cells are quadrilaterals (4 vertices)
           // This ensures we're targeting original isometric grid vertices
           const allQuads = cells.every((c) => c.boundaryVertices.length === 4);
@@ -65,7 +51,6 @@ export function useSculptMode({ grid, topology }: UseSculptModeOptions) {
         }
       }
     });
-    console.log('[useSculptMode] candidates:', { totalVertices, verticesWith3Cells, candidateCount: result.length });
     return result;
   }, [topology, grid.gridType]);
 
@@ -105,7 +90,7 @@ export function useSculptMode({ grid, topology }: UseSculptModeOptions) {
   );
 
   const handleSculptMode = useCallback(
-    (point: Point, _isRightClick: boolean) => {
+    (point: Point) => {
       const hit = findNearestVertex(point);
       if (hit) {
         // Call appropriate function based on sculptMode

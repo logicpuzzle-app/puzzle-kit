@@ -1,14 +1,23 @@
-import { useCallback, useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import { parseEdgeId } from '../../utils/gridIds';
+import { cardinalSteps } from '../../constraints/helpers/stepHints';
+import { placedCellHint } from '../../constraints/helpers/cellHints';
+import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides';
+import { lattice } from '../../constraints/helpers/lattice';
+import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
+import { getVertexIndexById } from '../../utils/gridUtils';
+import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { useCallback, useMemo, useEffect } from 'react';
+import { usesCluePanel } from '../../utils/kakuro';
+import { inputDomain } from '../../constraints/helpers/numberDomain';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
+import { resolveBoardPoint, resolveLinePoints, sameBoardPoint } from '../../utils/lineReferences';
 import type { Point } from '../../types';
 import {
   resolveAutoMode,
+  areCellsAdjacent,
   findCellIdFromPoint,
-  findNearestTarget,
+  resolveSymbolTarget,
   getNumberRange,
   calculateNextValue,
-  getSymbolMetadata,
   findExistingNumber,
   findConflictingSymbols,
   MULTI_DIRECTION_ARROWS,
@@ -45,6 +54,7 @@ export function useElementToolHandler({
     updateNumber,
     addSymbol,
     removeSymbol,
+    rotateSymbol,
     removeLine,
     addCage,
     removeCage,
@@ -59,9 +69,15 @@ export function useElementToolHandler({
     currentInputMode,
     currentSchemaId,
     showConstraintLayer,
+    workspaceRing,
+    workspaceOutlines,
+    workspaceGuide,
   } = usePuzzleStore();
 
+  const store = usePuzzleStoreApi();
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
+  const isPaintSchema = freeDrawing(currentSchemaId);
+  useEffect(() => { setSpecialPath([]); }, [grid, topology, useTopology, activeLayer, toolSettings.currentTool, setSpecialPath]);
 
   // Unified auto mode detection - replaces 3 separate useMemo blocks
   const autoModeInfo = useMemo(
@@ -83,10 +99,9 @@ export function useElementToolHandler({
   );
 
   // Get number range based on current mode
-  // Use primitive dimensions as dependencies to avoid stale memo when grid object mutates in place
   const numberRange = useMemo(
-    () => getNumberRange(grid, autoModeInfo),
-    [grid.rows, grid.cols, autoModeInfo]
+    () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
+    [grid, autoModeInfo, currentSchemaId, editableLayer]
   );
 
   const handleNumberTool = useCallback(
@@ -94,6 +109,7 @@ export function useElementToolHandler({
       if (!editableLayer) return null;
       const cellId = options?.cellId ?? findCellId(point, { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) });
       if (!cellId) return null;
+      if (usesCluePanel(toolSettings.currentTool, editableLayer, currentSchemaId, showConstraintLayer, !!workspaceRing)) return null;
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
@@ -118,7 +134,7 @@ export function useElementToolHandler({
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
         const isPlayMode = editableLayer === 'answer';
-        if (currentSchemaId === 'simplegako' && isPlayMode) {
+        if (locksGivens(currentSchemaId) && isPlayMode) {
           const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
             Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
           if (hasProblemNumber) {
@@ -159,7 +175,7 @@ export function useElementToolHandler({
             value: newValue,
             layer: dataLayer,
             angle: angle,
-            color: existingDirectionalNumber?.color || toolSettings.color,
+            color: isPaintSchema ? toolSettings.color : existingDirectionalNumber?.color || toolSettings.color,
             objectKey: 'directional-clue',
           });
           // Remove legacy number if it exists (migrate to directional number)
@@ -181,8 +197,10 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const currentNum = existingNumber ? parseInt(existingNumber.value, 10) : null;
-      const nonConstraintRange = { min: 0, max: 99 };
+      const domain = inputDomain(store.getState(), dataLayer, cellId);
+      const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
+        ? parseInt(existingNumber.value, 10) : null;
+      const nonConstraintRange = domain ?? { min: 0, max: 99 };
       const newValue = calculateNextValue(
         isNaN(currentNum as number) ? null : currentNum,
         nonConstraintRange,
@@ -212,19 +230,21 @@ export function useElementToolHandler({
       }
       return null;
     },
-    [grid, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer]
+    [store, puzzle, activeLayer, editableLayer, currentSchemaId, toolSettings, currentInputMode, autoModeInfo, numberRange, addNumber, removeNumber, updateNumber, addDirectionalClue, findCellId, showConstraintLayer, isPaintSchema, workspaceRing]
   );
 
   /**
    * Handle symbol tool input
    */
   const handleSymbolTool = useCallback(
-    (point: Point, isRightClick: boolean, _isShiftKey: boolean = false, options?: {
+    // Dispatchers also pass a Shift flag. Symbol actions are determined by the input mode.
+    (point: Point, isRightClick: boolean, ...[, options]: [shift?: boolean, options?: {
       symbolTypeOverride?: string;
       inputMode?: 'add' | 'remove' | 'toggle';
       colorOverride?: string;
       symbolGridPointsOverride?: ('cell' | 'vertex' | 'edge')[];
-    }) => {
+      rotationOverride?: number;
+    }]) => {
       if (!editableLayer) return;
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
@@ -232,34 +252,47 @@ export function useElementToolHandler({
       const symbolType = options?.symbolTypeOverride || toolSettings.overrideSymbolType || toolSettings.currentTool.replace('symbol-', '');
       const color = options?.colorOverride || toolSettings.color;
       const symbolGridPoints = options?.symbolGridPointsOverride || toolSettings.symbolGridPoints || ['cell'];
+      const rotation = options?.rotationOverride ?? toolSettings.symbolRotation;
       const inputMode = options?.inputMode || 'toggle';
 
-      // Find nearest target using unified helper
-      const target = findNearestTarget(
-        point,
-        symbolGridPoints,
-        grid,
-        useTopology,
-        topology,
+      const resolved = resolveSymbolTarget(
+        point, symbolGridPoints, symbolType, layerData.symbols,
+        { grid, useTopology, topology },
         { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) }
       );
-
-      if (!target) return;
+      if (!resolved) return;
+      const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
-      // Get symbol metadata for handling conflicts and side effects
-      const metadata = getSymbolMetadata(symbolType);
-      const objectKey = metadata.objectKey ?? symbolType;
-
-      // Find existing symbol of the same type
-      const existingSymbol = Object.values(
-        layerData.symbols as Record<string, { id: string; cellId: string; symbolType: string; color: string; objectKey?: string }>
-      ).find(
-        (s) =>
-          s.cellId === targetId &&
-          s.symbolType === symbolType &&
-          (!objectKey || !s.objectKey || s.objectKey === objectKey)
-      );
+      // One clue per cell, regardless of ink or orientation. addSymbol
+      // validates and replaces the old clue in one history entry.
+      const reading = store.getState().workspaceSymbolReading;
+      if (dataLayer === 'problem' && currentSchemaId === null && reading) {
+        if (target.type !== 'cell') return;
+        const previous = Object.values(layerData.symbols).find(sameTarget);
+        if (reading === 'toward-star' && symbolType === 'arrow_cross' && !isRightClick) {
+          const index = cardinalSteps.findIndex(({ v }) => v * 45 === rotation);
+          const before = previous && placedCellHint(previous, reading);
+          if (index < 0 || (previous && !before)) return;
+          const flags = before?.directions ?? cardinalSteps.map(() => false);
+          const enabled = inputMode === 'toggle' ? !flags[index] : inputMode === 'add';
+          if (enabled === flags[index]) return;
+          const directions = flags.map((value, i) => i === index ? enabled : value);
+          if (directions.some(Boolean)) {
+            addSymbol({ cellId: targetId, pointType: 'cell', layer: dataLayer, symbolType, objectKey,
+              directions, rotation: 0, size: toolSettings.symbolSize, color: '#000000' });
+          } else if (previous) removeSymbol(previous.id);
+          return;
+        }
+        const same = previous?.symbolType === symbolType && previous.rotation === rotation;
+        if (isRightClick || inputMode === 'remove' || (same && inputMode === 'toggle')) {
+          if (previous) removeSymbol(previous.id);
+        } else if (!same) {
+          addSymbol({ cellId: targetId, pointType: 'cell', layer: dataLayer, symbolType, objectKey,
+            rotation, size: toolSettings.symbolSize, color: '#000000' });
+        }
+        return;
+      }
 
       // Right-click: delete
       if (isRightClick) {
@@ -269,21 +302,31 @@ export function useElementToolHandler({
         return;
       }
 
+      if (interiorMark(readVertexSymbol(symbolType)) && !existingSymbol) {
+        if (target.type !== 'vertex') return;
+        if (useTopology) {
+          if (topology?.vertices.get(target.id)?.adjacentCells.length !== 4) return;
+        } else {
+          const index = getVertexIndexById(target.id, grid);
+          if (!index) return;
+          const row = index.row - (grid.marginTop ?? 0), col = index.col - (grid.marginLeft ?? 0);
+          if (row <= 0 || row >= grid.rows || col <= 0 || col >= grid.cols) return;
+        }
+      }
+
       // Helper: remove line at the same edge when adding peke
       const applyOnAddEffects = () => {
         if (metadata.onAdd?.removeLineAtEdge && targetId) {
-          const edgeParsed = parseEdgeId(targetId);
-          if (!edgeParsed) return;
-
-          const { type, row, col } = edgeParsed;
-          const vertexFrom = type === 'h' ? `vertex-${row}-${col}` : `vertex-${row}-${col}`;
-          const vertexTo = type === 'h' ? `vertex-${row}-${col + 1}` : `vertex-${row + 1}-${col}`;
-
-          const existingLine = Object.values(puzzle[dataLayer].lines).find(
-            (line) =>
-              (line.from === vertexFrom && line.to === vertexTo) ||
-              (line.from === vertexTo && line.to === vertexFrom)
-          );
+          if (target.type !== 'edge') return;
+          const context = { grid, topology, useTopology };
+          const endpoints = resolveLinePoints({ id: '', edgeId: targetId, lineTarget: 'edge',
+            layer: dataLayer, color, style: 'solid', thickness: 'normal' }, context);
+          if (!endpoints) return;
+          const existingLine = Object.values(puzzle[dataLayer].lines).find(line => {
+            const points = resolveLinePoints(line, context);
+            return points && ((sameBoardPoint(points[0], endpoints[0]) && sameBoardPoint(points[1], endpoints[1])) ||
+              (sameBoardPoint(points[0], endpoints[1]) && sameBoardPoint(points[1], endpoints[0])));
+          });
           if (existingLine) {
             removeLine(existingLine.id);
           }
@@ -293,7 +336,7 @@ export function useElementToolHandler({
       // Remove conflicting symbols
       const removeConflicts = () => {
         const conflicts = findConflictingSymbols(
-          layerData.symbols as Record<string, { id: string; cellId: string; symbolType: string; color: string; objectKey?: string }>,
+          Object.fromEntries(Object.entries(layerData.symbols).filter(([, symbol]) => sameTarget(symbol))),
           targetId,
           symbolType,
           objectKey
@@ -307,9 +350,10 @@ export function useElementToolHandler({
       const isMultiDirection = (MULTI_DIRECTION_ARROWS as readonly string[]).includes(symbolType);
       const symbolProps = {
         cellId: targetId,
+        pointType: target.type,
         symbolType,
         size: toolSettings.symbolSize,
-        rotation: toolSettings.symbolRotation,
+        rotation,
         color,
         layer: dataLayer,
         objectKey,
@@ -321,7 +365,9 @@ export function useElementToolHandler({
 
       // Handle based on inputMode
       if (inputMode === 'add') {
-        if (!existingSymbol) {
+        if (existingSymbol && options?.rotationOverride !== undefined) {
+          rotateSymbol(existingSymbol.id, options.rotationOverride);
+        } else if (!existingSymbol) {
           removeConflicts();
           applyOnAddEffects();
           addSymbol(symbolProps);
@@ -352,14 +398,40 @@ export function useElementToolHandler({
         addSymbol(symbolProps);
       }
     },
-    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, removeLine, useTopology, topology]
+    [grid, puzzle, activeLayer, editableLayer, toolSettings, addSymbol, removeSymbol, rotateSymbol, removeLine, useTopology, topology, store, currentSchemaId]
   );
 
-  // Handle special tools (thermo, arrow)
+  // Special tools and ordered clue paths
   const handleSpecialTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
       if (!editableLayer) return;
       const cellId = findCellId(point);
+      if (workspaceGuide && currentSchemaId === null) {
+        if (isStart || isEnd || isRightClick) setSpecialPath([]);
+        if (editableLayer !== 'problem' || toolSettings.currentTool !== 'special-' + workspaceGuide || cellId === null) return;
+        if (!isEnd && !isRightClick) {
+          setSpecialPath(path => isStart ? [cellId] : !path.length ? path :
+            handlePathContinuation(path, cellId, { allowReuse: true }));
+          return;
+        }
+        if (!isStart && !isRightClick && !specialPath.length) return;
+        const points = isStart || isRightClick ? [cellId] : finalizeCellPath(specialPath, cellId);
+        const state = store.getState();
+        if (state.grid !== grid || state.topology !== topology || state.useTopology !== useTopology ||
+            state.puzzle.problem !== puzzle.problem || state.activeLayer !== activeLayer) return;
+        const board = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
+        if (!board || board.rows.some(row => row.length !== board.w) || !board.cells.has(cellId)) return;
+        const placed = state.puzzle.problem.specials;
+        if (points.length === 1) {
+          const matches = Object.entries(placed).filter(([, path]) => path.type === workspaceGuide && path.points.includes(cellId));
+          if (matches.length === 1 && matches[0][0] === matches[0][1].id) removeSpecial(matches[0][0]);
+          return;
+        }
+        // Validate the entire stroke on the current board before creating history.
+        try { projectGuides(workspaceGuide, board.rows, placed, points); } catch { return; }
+        addSpecial({ type: workspaceGuide, color: guideColor, points, layer: 'problem' });
+        return;
+      }
       if (!cellId) return;
 
       const dataLayer = editableLayer;
@@ -403,7 +475,8 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId]
+    [puzzle, editableLayer, toolSettings, specialPath, addSpecial, removeSpecial, setSpecialPath, findCellId,
+      workspaceGuide, currentSchemaId, store, grid, topology, useTopology, activeLayer]
   );
 
   // Handle text tool
@@ -418,7 +491,7 @@ export function useElementToolHandler({
       const textType = toolSettings.currentTool.replace('text-', '');
 
       const existingText = Object.values(layerData.symbols).find(
-        (s) => s.cellId === cellId && s.symbolType.startsWith('text-')
+        (s) => s.cellId === cellId && resolveBoardPoint(s.cellId, s.pointType, { grid, useTopology, topology })?.type === 'cell' && s.symbolType.startsWith('text-')
       );
 
       if (isRightClick && existingText) {
@@ -429,18 +502,46 @@ export function useElementToolHandler({
       }
       return null;
     },
-    [puzzle, activeLayer, editableLayer, toolSettings.currentTool, removeSymbol, findCellId]
+    [puzzle, activeLayer, editableLayer, toolSettings.currentTool, removeSymbol, findCellId, grid, useTopology, topology]
   );
+
+  const outlining = workspaceOutlines && currentSchemaId === null && editableLayer === 'problem';
 
   // Handle cage tool
   const handleCageTool = useCallback(
     (point: Point, isStart: boolean, isEnd: boolean, isRightClick: boolean) => {
       if (!editableLayer) return;
       const cellId = findCellId(point);
-      if (!cellId) return;
+      if (!cellId) {
+        if (outlining && (isEnd || isStart)) setSpecialPath([]);
+        return;
+      }
 
       const dataLayer = editableLayer;
       const layerData = puzzle[dataLayer];
+
+      if (outlining && !isRightClick) {
+        // Unlike freehand cages these are disjoint sets. Revisiting a cell
+        // lets the pointer trace a branch without losing earlier members.
+        if (!isEnd) {
+          setSpecialPath(path => isStart ? [cellId] :
+            !path.length || path.includes(cellId) ? path : [...path, cellId]);
+          return;
+        }
+        setSpecialPath([]);
+        if (!isStart && !specialPath.length) return;
+        const cells = isStart ? [cellId] : specialPath.includes(cellId) ? specialPath : [...specialPath, cellId];
+        const selected = new Set(cells);
+        const hits = Object.values(layerData.cages).filter(cage => cage.cells.some(c => selected.has(c)));
+        if (hits.length) {
+          if (cells.length === 1 && hits.length === 1) removeCage(hits[0].id);
+          return;
+        }
+        const connected = cells.every((c, i) => !i || cells.some((other, j) =>
+          j < i && areCellsAdjacent(c, other, useTopology, topology, grid)));
+        if (connected) addCage({ cells, style: 'solid', color: '#000000', layer: dataLayer });
+        return;
+      }
 
       if (isRightClick) {
         const existingCage = Object.values(layerData.cages).find(
@@ -479,7 +580,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId]
+    [puzzle, editableLayer, specialPath, addCage, removeCage, setSpecialPath, findCellId, outlining, useTopology, topology, grid]
   );
 
   // Handle BoxLine tool
@@ -535,7 +636,7 @@ export function useElementToolHandler({
         setSpecialPath([]);
       }
     },
-    [puzzle, activeLayer, editableLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, setSpecialPath, findCellId, useTopology, topology]
+    [grid, puzzle, editableLayer, toolSettings.color, specialPath, addBoxLine, removeBoxLine, setSpecialPath, findCellId, useTopology, topology]
   );
 
   return {

@@ -1,15 +1,17 @@
+import { readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
+import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
 /**
  * Shared utilities for tool handlers
  * Centralizes common logic for auto mode detection, target finding, and number handling
  */
 
-import type { GridConfig, NumberPosition, Point } from '../../types';
+import type { GridConfig, NumberPosition, Point, SymbolElement } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
-import type { ConstraintSchema } from '../../constraints/types';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { getCellIndexById } from '../../utils/gridUtils';
-import { resolveCell, resolveTarget, type ResolveOptions } from '../../utils/pointResolver';
+import { resolveBoardPoint } from '../../utils/lineReferences';
+import { resolveCell, resolveTarget, resolveVertexClue, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
 import { findNumberEntry } from '../../utils/numberEntries';
 
 // ============================================================================
@@ -111,31 +113,27 @@ export function resolveAutoMode(
 
 export type TargetType = 'cell' | 'vertex' | 'edge';
 
-export interface TargetResult {
-  id: string;
-  type: TargetType;
-  distance: number;
-  position: Point;
-}
-
-/**
- * Find the nearest target (cell, vertex, or edge) from a point
- * Supports both standard grid and topology mode
- */
-export function findNearestTarget(
+/** Use the same board, point kind and symbol slot to start and apply a gesture. */
+export function resolveSymbolTarget(
   point: Point,
   targetTypes: TargetType[],
-  grid: GridConfig,
-  useTopology: boolean,
-  topology: GridTopology | null,
-  options: ResolveOptions = {}
-): TargetResult | null {
-  return resolveTarget(
-    point,
-    { grid, useTopology, topology },
-    targetTypes,
-    options
+  symbolType: string,
+  symbols: Record<string, SymbolElement>,
+  context: ResolveContext,
+  options: ResolveOptions
+) {
+  const target = targetTypes.length === 1 && targetTypes[0] === 'vertex' && readVertexSymbol(symbolType) !== undefined
+    ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes, options);
+  if (!target) return null;
+  const metadata = getSymbolMetadata(symbolType);
+  const objectKey = metadata.objectKey ?? symbolType;
+  const sameTarget = (symbol: SymbolElement) => symbol.cellId === target.id &&
+    resolveBoardPoint(symbol.cellId, symbol.pointType, context)?.type === target.type;
+  const existingSymbol = Object.values(symbols).find(symbol =>
+    symbol.symbolType === symbolType && sameTarget(symbol) &&
+    (!objectKey || !symbol.objectKey || symbol.objectKey === objectKey)
   );
+  return { target, sameTarget, metadata, objectKey, existingSymbol };
 }
 
 /**
@@ -208,7 +206,7 @@ export type IncrementMode = 'normal' | 'reverse';
 
 /**
  * Calculate next value for click increment/decrement
- * Implements pzpr-puzzlink style cycling: 空白 → min → ... → max → 空白
+ * Implements pzpr-puzzlink style cycling: empty → min → ... → max → empty
  */
 export function calculateNextValue(
   currentValue: number | null,
@@ -223,7 +221,7 @@ export function calculateNextValue(
   const shouldIncrement = mode === 'normal' ? !isRightClick : isRightClick;
 
   if (shouldIncrement) {
-    // Increment: 空白 → min → min+1 → ... → max → 空白
+    // Increment: empty → min → min+1 → ... → max → empty
     if (!isValidNum || currentValue === null) {
       return min;
     } else if (currentValue >= max) {
@@ -232,7 +230,7 @@ export function calculateNextValue(
       return currentValue + 1;
     }
   } else {
-    // Decrement: 空白 → max → max-1 → ... → min → 空白
+    // Decrement: empty → max → max-1 → ... → min → empty
     if (!isValidNum || currentValue === null) {
       return max;
     } else if (currentValue <= min) {
@@ -259,7 +257,8 @@ export function areCellsAdjacent(
   grid?: GridConfig
 ): boolean {
   // For topology mode, use the topology's adjacency information
-  if (useTopology && topology) {
+  if (useTopology) {
+    if (!topology?.cells.has(cellId2)) return false;
     const cell1 = topology.cells.get(cellId1);
     if (cell1) {
       return cell1.adjacentCells.includes(cellId2);
@@ -302,32 +301,17 @@ export interface SymbolMetadata {
   };
 }
 
-/** Single-direction arrow symbols that use rotation */
-export const SINGLE_DIRECTION_ARROWS = [
-  'arrow_N',
-  'arrow_B',
-  'arrow_S',
-  'arrow_Short',
-  'arrow_GP',
-  'arrow_double',
-  'triangle',
-  'triangle-filled',
-] as const;
-
-/** Multi-direction arrow symbols that use directions array */
-export const MULTI_DIRECTION_ARROWS = [
-  'arrow_cross',
-  'arrow_eight',
-  'arrow_fourtip',
-  'arrow_fouredge',
-] as const;
+export { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS };
 
 /**
  * Get metadata for a symbol type
  */
 export function getSymbolMetadata(symbolType: string): SymbolMetadata {
+  if (readVertexSymbol(symbolType) !== undefined) return {
+    type: symbolType, category: 'mark', objectKey: vertexClueSlot, singleDirection: false, multiDirection: false,
+  };
   // Check if single direction arrow
-  if ((SINGLE_DIRECTION_ARROWS as readonly string[]).includes(symbolType)) {
+  if (SINGLE_DIRECTION_ARROWS.includes(symbolType)) {
     return {
       type: symbolType,
       category: 'arrow',
@@ -339,7 +323,7 @@ export function getSymbolMetadata(symbolType: string): SymbolMetadata {
   }
 
   // Check if multi direction arrow
-  if ((MULTI_DIRECTION_ARROWS as readonly string[]).includes(symbolType)) {
+  if (MULTI_DIRECTION_ARROWS.includes(symbolType)) {
     return {
       type: symbolType,
       category: 'arrow',

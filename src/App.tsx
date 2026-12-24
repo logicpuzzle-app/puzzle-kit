@@ -1,18 +1,21 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useViewportZoom } from './hooks/useViewportZoom';
+import React, { useEffect } from 'react';
 import './i18n';
-import { PuzzleCanvas, type TextClickInfo } from './components/canvas';
+import { PuzzleCanvas } from './components/canvas';
 import { MenuBar, IconToolbar, Ribbon } from './components/toolbar';
 import { PropertiesPanel, StatusBar } from './components/panels';
-import { TextInputDialog, type TextInputType, StorageErrorDialog } from './components/dialogs';
+import { TextInputDialog, StorageErrorDialog } from './components/dialogs';
 import { CheckAnswerModal, ConfirmModal, AlertModal, ShortcutsModal, UrlImportModal } from './components/modals';
 import { usePuzzleStore } from './store/puzzleStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
 import { useStoragePersistence } from './hooks/useStoragePersistence';
-import { toDataLayer } from './types';
+import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 
 function App() {
-  const { addSymbol, activeLayer, toolSettings, setPlayerMode } = usePuzzleStore();
+  const canvasRef = React.useRef<SVGSVGElement | null>(null);
+  const zoom = useViewportZoom(canvasRef);
+  const { addSymbol, removeSymbol, activeLayer, toolSettings, setPlayerMode, grid, topology, useTopology } = usePuzzleStore();
 
   // Global keyboard shortcuts
   useKeyboardShortcuts();
@@ -27,37 +30,7 @@ function App() {
   // Storage error handling
   const { error: storageError, clearError: clearStorageError, isErrorOpen: isStorageErrorOpen } = useStorageErrorHandler();
 
-  // Text dialog state
-  const [textDialogOpen, setTextDialogOpen] = useState(false);
-  const [textDialogCellId, setTextDialogCellId] = useState('');
-  const [textDialogInitialValue, setTextDialogInitialValue] = useState('');
-  const [textDialogType, setTextDialogType] = useState<TextInputType>('alphabet');
-
-  const handleTextClick = useCallback((info: TextClickInfo) => {
-    setTextDialogCellId(info.cellId);
-    // Extract value from existing text symbol if present
-    const existingValue = info.existingText?.symbolType?.replace('text-', '').split(':')[1] || '';
-    setTextDialogInitialValue(existingValue);
-    setTextDialogType(info.textType as TextInputType);
-    setTextDialogOpen(true);
-  }, []);
-
-  const handleTextSubmit = useCallback(
-    (data: { value: string; textType: TextInputType }) => {
-      if (textDialogCellId && data.value) {
-        // Store text as a symbol with a special symbolType format: text-{type}:{value}
-        addSymbol({
-          cellId: textDialogCellId,
-          symbolType: `text-${data.textType}:${data.value}`,
-          size: toolSettings.symbolSize,
-          rotation: 0,
-          color: toolSettings.color,
-          layer: toDataLayer(activeLayer),
-        });
-      }
-    },
-    [textDialogCellId, addSymbol, toolSettings, activeLayer]
-  );
+  const { handleTextClick, dialogProps } = useTextSymbolDialog({ addSymbol, removeSymbol, activeLayer, toolSettings, grid, topology, useTopology });
 
   return (
     <div className="flex flex-col h-screen bg-office-bg font-segoe">
@@ -65,34 +38,28 @@ function App() {
       <MenuBar />
 
       {/* Icon Toolbar */}
-      <IconToolbar />
+      <IconToolbar zoom={zoom} />
 
       {/* Ribbon */}
       <Ribbon />
 
       {/* Main content area */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Canvas */}
         <PuzzleCanvas
+          canvasRef={canvasRef}
           onTextClick={handleTextClick}
         />
 
         {/* Properties Panel */}
-        <PropertiesPanel />
+        <PropertiesPanel suspended={isStorageErrorOpen || dialogProps.isOpen} />
       </div>
 
       {/* Status Bar */}
       <StatusBar />
 
       {/* Text Input Dialog */}
-      <TextInputDialog
-        isOpen={textDialogOpen}
-        onClose={() => setTextDialogOpen(false)}
-        cellId={textDialogCellId}
-        initialValue={textDialogInitialValue}
-        textType={textDialogType}
-        onSubmit={handleTextSubmit}
-      />
+      <TextInputDialog {...dialogProps} />
 
       {/* Storage Error Dialog */}
       <StorageErrorDialog

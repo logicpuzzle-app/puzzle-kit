@@ -1,3 +1,10 @@
+import { WhiteDigit } from './CircleDigit';
+import { circledCells } from './ringHintLayout';
+import { CellLetter } from './CellLetter';
+import { WallDigit } from './WallDigit';
+import { WallMarker } from './WallMarker';
+import { lineMarker, usesWallDigits, wallCircles, wallColors } from '../../constraints/helpers/wallColors';
+import { resolveSymbolSize } from '../../utils/symbolSize';
 /**
  * SolverLayer - Displays solver results as an overlay
  *
@@ -6,19 +13,13 @@
  */
 
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import { resolveGridIdToPosition, parseEdgeId } from '../../utils/gridIds';
-import {
-  getCellCenter,
-  getCellCorners,
-  getCellIndexById,
-  getEdgeIndexById,
-  getEdgePosition,
-  getVertexIndexById,
-  getVertexPosition,
-} from '../../utils/gridUtils';
-import type { LineElement, SurfaceElement, NumberElement, SymbolElement, Point, GridConfig } from '../../types';
-import type { GridTopology, TopologyVertex } from '../../utils/gridTopology';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { PointMarks } from './PointMarks';
+import { resolveBoardPoint } from '../../utils/lineReferences';
+import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
+import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
+import type { TopologyVertex } from '../../utils/gridTopology';
+import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
 
 // Blue color for complete solution
@@ -26,7 +27,7 @@ const SOLVER_LINE_COLOR = '#3B82F6';  // Tailwind blue-500
 const SOLVER_SURFACE_COLOR = '#3B82F6';
 const SOLVER_SURFACE_OPACITY = 0.3;
 
-// Orange color for partial solution (途中経過)
+// Orange color for partial solution
 const PARTIAL_LINE_COLOR = '#F97316';  // Tailwind orange-500
 const PARTIAL_SURFACE_COLOR = '#F97316';
 const PARTIAL_SURFACE_OPACITY = 0.25;
@@ -44,38 +45,12 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
   }
 };
 
-const getStrokeWidth = (thickness: string): number => {
-  switch (thickness) {
-    case 'thinnest': return 1;
-    case 'thin': return 2;
-    case 'normal': return 3;
-    case 'thick': return 5;
-    case 'thickest': return 8;
-    default: return 3;
-  }
-};
-
-const getStrokeDasharray = (style: string): string | undefined => {
-  switch (style) {
-    case 'dashed': return '8,4';
-    case 'dotted': return '2,4';
-    default: return undefined;
-  }
-};
-
-const getPointPosition = (
-  id: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): Point | null => {
-  return resolveGridIdToPosition(id, grid, topology);
-};
-
 export const SolverLayer: React.FC = () => {
-  const { grid, isSolverMode, solverResult, isPartialResult, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspacePointCells, currentSchemaId, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
 
+  const pointsOnly = currentSchemaId === null && workspacePointCells;
   const activeTopology = useTopology ? topology : null;
-  const { cellSize, outerPadding, rows, cols } = grid;
+  const { cellSize } = grid;
 
   // Choose colors based on whether result is partial
   const lineColor = isPartialResult ? PARTIAL_LINE_COLOR : SOLVER_LINE_COLOR;
@@ -88,28 +63,24 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      // The usual translucent highlight would erase the distinction
+      // between two answer values, or blend them with a previous answer.
+      const wall = workspaceWallColors && (surface.color === wallColors[1] ? 'black' :
+        surface.color === wallColors[2] ? 'gray' : undefined);
+      const paint = wall ? { fill: surface.color, fillOpacity: 1, 'data-wall-color': wall } :
+        { fill: surfaceColor, fillOpacity: surfaceOpacity };
       // In topology mode, use cell center and polygon
       if (activeTopology) {
         const cell = activeTopology.cells.get(surface.cellId);
-        if (cell) {
-          const points = cell.boundaryVertices
-            .map((vid: string) => activeTopology.vertices.get(vid))
-            .filter((v): v is NonNullable<typeof v> => v !== undefined)
-            .map((v) => `${v.position.x},${v.position.y}`)
-            .join(' ');
-
-          elements.push(
-            <polygon
-              key={surface.id}
-              points={points}
-              fill={surfaceColor}
-              fillOpacity={surfaceOpacity}
-              stroke="none"
-            />
-          );
-          return;
-        }
+        if (!cell || cell.boundaryVertices.length < 3 || cell.boundaryVertices.some(id => !activeTopology.vertices.has(id))) return;
+        const points = cell.boundaryVertices.map(id => {
+          const { x, y } = activeTopology.vertices.get(id)!.position;
+          return `${x},${y}`;
+        }).join(' ');
+        elements.push(<polygon key={surface.id} points={points} {...paint} stroke="none" />);
+        return;
       }
 
       // Standard square grid
@@ -126,157 +97,20 @@ export const SolverLayer: React.FC = () => {
           y={y}
           width={cellSize}
           height={cellSize}
-          fill={surfaceColor}
-          fillOpacity={surfaceOpacity}
+          {...paint}
           stroke="none"
         />
       );
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, outerPadding, surfaceColor, surfaceOpacity]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor]);
 
-  // Render lines
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
-
-    const elements: React.ReactElement[] = [];
-
-    Object.values(solverResult.lines || {}).forEach((line: LineElement) => {
-      let fromX: number, fromY: number, toX: number, toY: number;
-
-      if (line.isFree && line.fromX !== undefined && line.fromY !== undefined &&
-          line.toX !== undefined && line.toY !== undefined) {
-        fromX = line.fromX;
-        fromY = line.fromY;
-        toX = line.toX;
-        toY = line.toY;
-      } else {
-        if (!line.from || !line.to) return;
-        const fromPos = getPointPosition(line.from, grid, activeTopology);
-        const toPos = getPointPosition(line.to, grid, activeTopology);
-        if (!fromPos || !toPos) return;
-        fromX = fromPos.x;
-        fromY = fromPos.y;
-        toX = toPos.x;
-        toY = toPos.y;
-      }
-
-      elements.push(
-        <line
-          key={line.id}
-          x1={fromX}
-          y1={fromY}
-          x2={toX}
-          y2={toY}
-          stroke={lineColor}
-          strokeWidth={getStrokeWidth(line.thickness)}
-          strokeDasharray={getStrokeDasharray(line.style)}
-          strokeLinecap="round"
-        />
-      );
-    });
-
-    return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, lineColor]);
-
-  // Render edges
-  const edges = useMemo(() => {
-    if (!isSolverMode || !solverResult) return null;
-
-    const elements: React.ReactElement[] = [];
-
-    Object.values(solverResult.edges || {}).forEach((edge: any) => {
-      const fromPos = getPointPosition(edge.from, grid, activeTopology);
-      const toPos = getPointPosition(edge.to, grid, activeTopology);
-      if (!fromPos || !toPos) return;
-
-      elements.push(
-        <line
-          key={edge.id}
-          x1={fromPos.x}
-          y1={fromPos.y}
-          x2={toPos.x}
-          y2={toPos.y}
-          stroke={lineColor}
-          strokeWidth={getStrokeWidth(edge.thickness || 'normal')}
-          strokeDasharray={getStrokeDasharray(edge.style || 'solid')}
-          strokeLinecap="round"
-        />
-      );
-    });
-
-    return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, lineColor]);
-
-  // Render walls
-  const walls = useMemo(() => {
-    if (!isSolverMode || !solverResult) return null;
-
-    const elements: React.ReactElement[] = [];
-
-    Object.values(solverResult.walls || {}).forEach((wall: any) => {
-      // In topology mode
-      if (activeTopology) {
-        const topoEdge = activeTopology.edges.get(wall.position);
-        if (topoEdge) {
-          const startVertex = activeTopology.vertices.get(topoEdge.startVertex);
-          const endVertex = activeTopology.vertices.get(topoEdge.endVertex);
-          if (startVertex && endVertex) {
-            elements.push(
-              <line
-                key={wall.id}
-                x1={startVertex.position.x}
-                y1={startVertex.position.y}
-                x2={endVertex.position.x}
-                y2={endVertex.position.y}
-                stroke={lineColor}
-                strokeWidth={3}
-                strokeDasharray={getStrokeDasharray(wall.style || 'solid')}
-                strokeLinecap="round"
-              />
-            );
-            return;
-          }
-        }
-      }
-
-      // Standard mode
-      const edgeCoord = parseEdgeId(wall.position);
-      if (!edgeCoord) return;
-
-      const { type, row, col } = edgeCoord;
-      let x1: number, y1: number, x2: number, y2: number;
-
-      if (type === 'h') {
-        x1 = outerPadding + col * cellSize;
-        y1 = outerPadding + row * cellSize;
-        x2 = outerPadding + (col + 1) * cellSize;
-        y2 = y1;
-      } else {
-        x1 = outerPadding + col * cellSize;
-        y1 = outerPadding + row * cellSize;
-        x2 = x1;
-        y2 = outerPadding + (row + 1) * cellSize;
-      }
-
-      elements.push(
-        <line
-          key={wall.id}
-          x1={x1}
-          y1={y1}
-          x2={x2}
-          y2={y2}
-          stroke={lineColor}
-          strokeWidth={3}
-          strokeDasharray={getStrokeDasharray(wall.style || 'solid')}
-          strokeLinecap="round"
-        />
-      );
-    });
-
-    return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, outerPadding, lineColor]);
+    const context = { grid, useTopology, topology };
+    return <OverlayLines elements={solverResult} context={context} color={lineColor} />;
+  }, [isSolverMode, solverResult, grid, topology, useTopology, lineColor]);
 
   // Render symbols
   const symbols = useMemo(() => {
@@ -285,52 +119,27 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     Object.values(solverResult.symbols || {}).forEach((symbol: SymbolElement) => {
-      let center: { x: number; y: number } | null = null;
-
-      if (activeTopology) {
-        const cell = activeTopology.cells.get(symbol.cellId);
-        if (cell) {
-          center = cell.center;
-        } else {
-          const vertex = activeTopology.vertices.get(symbol.cellId);
-          if (vertex) {
-            center = vertex.position;
-          } else {
-            const edge = activeTopology.edges.get(symbol.cellId);
-            if (edge) {
-              center = edge.midpoint;
-            }
-          }
-        }
-      } else {
-        if (symbol.cellId.startsWith('vertex-')) {
-          const index = getVertexIndexById(symbol.cellId, grid);
-          if (index) center = getVertexPosition(index.row, index.col, grid);
-        } else if (symbol.cellId.startsWith('edge-h-')) {
-          const index = getEdgeIndexById(symbol.cellId, grid);
-          if (index && index.type === 'h') center = getEdgePosition('h', index.row, index.col, grid);
-        } else if (symbol.cellId.startsWith('edge-v-')) {
-          const index = getEdgeIndexById(symbol.cellId, grid);
-          if (index && index.type === 'v') center = getEdgePosition('v', index.row, index.col, grid);
-        } else {
-          const index = getCellIndexById(symbol.cellId, grid);
-          if (index) center = getCellCenter(index.row, index.col, grid);
-        }
-      }
-
+      const center = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.position;
       if (!center) return;
 
-      const sizeMultiplier =
-        symbol.size === 'largest' ? 1.3 : symbol.size === 'large' ? 1 : symbol.size === 'medium' ? 0.7 : 0.5;
+      if (workspaceCount && lineMarker(workspaceCount) && symbol.pointType === 'cell') {
+        elements.push(<WallMarker key={symbol.id} count={workspaceCount}
+          shape={symbol.symbolType} center={center} cellSize={cellSize} />);
+        return;
+      }
+      const sizeMultiplier = resolveSymbolSize(symbol.size);
+      const circle = workspaceRing === 'circle-counts' && symbol.pointType === 'cell'
+        ? symbol.symbolType === wallCircles[1] ? 'black' : symbol.symbolType === wallCircles[2] ? 'white' : undefined
+        : undefined;
 
       elements.push(
-        <g key={symbol.id}>
+        <g key={symbol.id} data-wall-circle={circle}>
           {renderSymbol(symbol.symbolType, {
             x: center.x,
             y: center.y,
             size: cellSize * sizeMultiplier,
-            color: lineColor,
-            fillColor: symbol.fillColor,
+            color: circle ? symbol.color : lineColor,
+            fillColor: circle === 'white' ? '#ffffff' : symbol.fillColor,
             rotation: symbol.rotation,
             directions: symbol.directions,
             directionAngles: symbol.directionAngles,
@@ -340,7 +149,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor]);
+  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing, workspaceCount]);
 
   // Render numbers
   const numbers = useMemo(() => {
@@ -348,6 +157,7 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     Object.values(solverResult.numbers || {}).forEach((num: NumberElement) => {
       let center: Point;
       let corners: Point[];
@@ -372,6 +182,20 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (circles) {
+        elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
+      if (workspaceNumbers?.answer?.letters) {
+        elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
+      if (usesWallDigits(workspaceRing)) {
+        elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
+        return;
+      }
       const fontSize = getFontSize(num.size, cellSize);
       let x = center.x;
       let y = center.y;
@@ -452,16 +276,14 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
 
-  if (!isSolverMode || !solverResult) return null;
+  if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 
   return (
-    <g className="solver-layer" opacity={0.9}>
+    <g className="solver-layer" opacity={workspaceWallColors ? 1 : 0.9}>
       {surfaces}
       {lines}
-      {edges}
-      {walls}
       {symbols}
       {numbers}
     </g>

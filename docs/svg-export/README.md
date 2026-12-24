@@ -79,8 +79,7 @@ PDFは塗りと線を併用するテキスト描画モード、SVGは `text` の
 
 ```sh
 npm run dev
-npm run test:run -- src/test/svgExport.test.ts src/test/penpa*.test.ts
-npx playwright install chromium webkit
+npm run test:run -- src/test/svgExport.test.ts src/test/penpa*.test.ts src/test/i18n.test.ts
 npm run test:e2e -- e2e/svg-export.spec.ts
 npm run build
 ```

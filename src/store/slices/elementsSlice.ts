@@ -1,8 +1,32 @@
+import { pairedSites, relatedNumbers } from './pairedNumbers';
+import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
+import { requiredLetters } from '../../constraints/helpers/cellLetters';
+import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
+import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
+import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
+import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
+import { copySheets, validSheets } from '../../constraints/helpers/clueSheets';
+import { validList } from '../../constraints/helpers/boardLists';
+import { countKeys, validCount, type RuleParameters } from '../../constraints/helpers/boardCounts';
+import { directionTarget } from '../../utils/directionSymbols';
+import { readRingInput, validStoredRing } from '../../constraints/helpers/runValues';
+import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
+import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
+import { readRuns, storedRings } from '../../constraints/helpers/runClues';
+import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
+import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
+import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
+import { applyActionToState } from './historySlice';
+import { findKakuroClue, isKakuroSum } from '../../utils/kakuro';
+import { kakuroCellCorners } from '../../utils/kakuroGeometry';
+import type { PuzzleAction } from '../actions';
 /**
  * Elements Slice - Puzzle element CRUD operations
  */
 
 import {
+  generateId,
   generateSurfaceId,
   generateLineId as generateLineIdCompact,
   generateNumberId,
@@ -14,6 +38,7 @@ import {
 } from '../../utils/idGenerator';
 import type {
   SurfaceElement,
+  VertexSurfaceElement,
   LineElement,
   NumberElement,
   SymbolElement,
@@ -22,6 +47,10 @@ import type {
   BoxLineElement,
   LineGroup,
 } from '../../types';
+import { applyLineEdit, lineGroupEdit, withoutMember } from '../lineGroupHistory';
+import { withLitsRoomHistory } from '../litsRoomSync';
+import { getVertexSurfaceRegion } from '../../utils/vertexSurfaces';
+import { isSymbolSize } from '../../utils/symbolSize';
 import { toDataLayer, type DataLayerType } from '../../types';
 import type { ElementsSlice, SliceCreator } from './types';
 import {
@@ -30,11 +59,14 @@ import {
 } from '../../utils/lineMerge';
 import {
   createAddSurfaceAction,
+  createAddVertexSurfaceAction,
+  createRemoveVertexSurfaceAction,
   createRemoveSurfaceAction,
   createAddLineAction,
   createRemoveLineAction,
   createUpdateLineAction,
   createAddNumberAction,
+  createBatchAction,
   createRemoveNumberAction,
   createUpdateNumberAction,
   createAddSymbolAction,
@@ -43,11 +75,10 @@ import {
   createRemoveCageAction,
   createAddSpecialAction,
   createRemoveSpecialAction,
+  createAddBoxLineAction,
+  createRemoveBoxLineAction,
 } from '../actions';
-import {
-  normalizeSegmentEndpoints,
-  generateLineId,
-} from '../../utils/lineNormalization';
+import { mergeLineOverlaps } from '../../utils/lineOverlap';
 import { canEditDataLayer, getEditableDataLayer } from '../../utils/editPolicy';
 import {
   getDirectionalClueDisplayValue,
@@ -62,20 +93,218 @@ import {
   groupAndNormalizeByCollinearity,
   normalizeLineGroupWithExisting,
   createLineGroupRecords,
-  applyArrowDirections,
   type GeometryContext,
 } from './elements/helpers';
 
+type SymbolEdit =
+  | Pick<SymbolElement, 'size'>
+  | Pick<SymbolElement, 'rotation'>
+  | Pick<SymbolElement, 'color'>
+  | Pick<SymbolElement, 'symbolType' | 'objectKey'>
+  | Pick<SymbolElement, 'directions' | 'directionAngles'>;
+
 export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const canEditLayer = (layer: DataLayerType) => canEditDataLayer(layer, get().isPlayerMode);
+  const editGroups = (layer: DataLayerType, groups: Record<string, LineGroup>,
+    directions?: ReadonlyMap<string, 'forward' | 'backward'>) => {
+    const { puzzle, historyManager } = get();
+    const action = lineGroupEdit(puzzle, layer, groups, directions);
+    if (!action) return;
+    set({ puzzle: applyLineEdit(puzzle, action) });
+    historyManager.addAction(action);
+  };
+  const editingPairs = () => get().currentSchemaId === null && !!get().workspaceNumbers?.answer?.pairSymbols;
+  const removePairMarks = (cells: string[]): PuzzleAction[] => {
+    const removed = new Set(cells);
+    return Object.values(get().puzzle.answer.numbers)
+      .filter(n => removed.has(n.cellId)).map(n => createRemoveNumberAction(n.id, n));
+  };
+  const conflictingClue = (id: string, value: string) => {
+    if (editingPairs() && Object.values(get().puzzle.problem.cages).some(c => c.cells.includes(id))) return true;
+    const state = get();
+    if (usesWhiteDigits(state.workspaceCount) &&
+        neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
+    if (state.workspaceCount === 'lineLetters' &&
+        requiredLetters(value) > (state.puzzle.problem.ruleParameters?.lineLetters ?? 0)) return true;
+    return !acceptsBackground(state.workspaceBackground, value) &&
+      Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
+  };
+  const liveCell = (id: string) => {
+    const state = get();
+    return lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' })?.cells.has(id);
+  };
+  const updateParameters = (values: RuleParameters) => {
+    const before = get().puzzle.problem.ruleParameters;
+    const action: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, ...values } } };
+    set(current => applyActionToState(current, action));
+    get().historyManager.addAction(action);
+    return true;
+  };
+  const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
+  const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
+  // A white number can still be an endpoint for a measured segment.
+  const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
+  const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
+  const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
+    resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
+  const fixedCell = (id: string, forNumber = false) => {
+    const { currentSchemaId, puzzle } = get();
+    // On a circle the shading is fixed, while the digit is a player entry.
+    // Its domain excludes the black mark even when a number is replaced.
+    const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
+    if (!allowsDigit && exclusiveClues() === 'all' &&
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
+    if (exclusiveClues()) {
+      const background = get().workspaceBackground;
+      const marked = Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
+      if (isGridTransfer(background)) {
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        if (!board?.cells.has(id)) return true;
+        for (const source of Object.values(puzzle.problem.surfaces)) {
+          const target = transferCell(board, background, source.cellId);
+          if (!target || target.id === id) return true;
+        }
+      }
+      const fixedSurface = background ? lockedByBackground(background, marked) : marked;
+      const reading = get().workspaceSymbolReading;
+      return fixedSurface || (locksCell(reading) &&
+        Object.values(puzzle.problem.symbols).some(s => atCell(s, id)));
+    }
+    return !!givenShading(currentSchemaId) &&
+      Object.values(puzzle.problem.surfaces).some(s => s.cellId === id && isBlackSurface(s));
+  };
+  // One undo restores the old clue and any answer obscured by a new given.
+  // The shared store still permits stacked annotations on free drawing boards.
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target') => {
+    const { puzzle: { problem, answer } } = get();
+    const changes: PuzzleAction[] = [];
+    if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
+      if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
+    }
+    if (locks && get().workspaceCellAnswers) for (const s of Object.values(answer.symbols)) {
+      if (get().workspaceCellAnswers?.includes(s.symbolType) && atCell(s, cellId))
+        changes.push(createRemoveSymbolAction(s.id, s));
+    }
+    if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
+      // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
+      if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
+      if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
+    }
+    if (locks && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
+      if (line.isFree || line.lineTarget !== 'cell') continue;
+      const ends = resolveLinePoints(line, get());
+      if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
+    }
+    for (const s of Object.values(problem.symbols)) {
+      const previousTarget = slot === 'target' && s.pointType === 'cell' && s.symbolType === goalMark.symbolType;
+      if (atCell(s, cellId) || previousTarget) changes.push(createRemoveSymbolAction(s.id, s));
+    }
+    for (const layer of locks ? [problem, answer] : [problem]) {
+      if (slot === 'number' && layer === problem) continue;
+      for (const s of Object.values(layer.surfaces)) {
+        if (s.cellId === cellId) changes.push(createRemoveSurfaceAction(s.id, s));
+      }
+    }
+    return changes.length ? createBatchAction([...changes, addition], 'Replace cell clue') : addition;
+  };
+  const applyClues = (action: PuzzleAction) => {
+    const { historyManager } = get();
+    set(state => applyActionToState(state, action));
+    historyManager.addAction(action);
+  };
+  const placeClue = (...args: Parameters<typeof clueAction>) => applyClues(clueAction(...args));
+  // Appearance edits replace one record in the editable layer, keeping its identity.
+  const editSymbol = (id: string, change: SymbolEdit) => {
+    const state = get();
+    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
+    if (!layer) return;
+    const before = state.puzzle[layer].symbols[id];
+    if (!before || before.id !== id) return;
+    if ('rotation' in change) {
+      if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
+      const target = resolveBoardPoint(before.cellId, before.pointType, state);
+      if (!target || (layer === 'answer' && target.type === 'cell' && fixedCell(target.id))) return;
+    } else if ('size' in change && (!isSymbolSize(change.size) || before.size === change.size)) return;
+    const after = { ...before, ...change };
+    set({ puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer],
+      symbols: { ...state.puzzle[layer].symbols, [id]: after },
+    } } });
+    state.historyManager.addAction(createBatchAction([
+      createRemoveSymbolAction(id, before), createAddSymbolAction(after),
+    ], 'rotation' in change ? 'Rotate symbol' : 'size' in change ? 'Resize symbol' : 'Edit arrow'));
+  };
+  const fixedNumber = (id: string) => {
+    const { currentSchemaId, puzzle } = get();
+    return fixedCell(id, true) || (locksGivens(currentSchemaId) &&
+      Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center'));
+  };
 
   return {
     puzzle: createEmptyState(),
 
+  addVertexSurface: (element) => {
+    if (!canEditLayer(element.layer)) return '';
+    const state = get();
+    const topology = state.topology;
+    if (!topology || !getVertexSurfaceRegion(topology, element.vertexId)) return '';
+    const fullElement: VertexSurfaceElement = { ...element, id: generateSurfaceId() };
+    set(state => ({ puzzle: { ...state.puzzle, [element.layer]: {
+      ...state.puzzle[element.layer],
+      vertexSurfaces: { ...state.puzzle[element.layer].vertexSurfaces, [fullElement.id]: fullElement },
+    } } }));
+    get().historyManager.addAction(createAddVertexSurfaceAction(fullElement));
+    return fullElement.id;
+  },
+
+  removeVertexSurface: (id) => {
+    const state = get();
+    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
+    if (!layer) return;
+    const element = state.puzzle[layer].vertexSurfaces?.[id];
+    if (!element) return;
+    set(state => {
+      const vertexSurfaces = { ...state.puzzle[layer].vertexSurfaces };
+      delete vertexSurfaces[id];
+      return { puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], vertexSurfaces } } };
+    });
+    get().historyManager.addAction(createRemoveVertexSurfaceAction(id, element));
+  },
+
   // Surface operations
   addSurface: (element) => {
+    // A stale target can otherwise leave an invisible mark that prevents checking.
+    if (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get())) return '';
+    if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
+    if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
+      const mode = get().workspaceBackground;
+      if (mode) {
+        if (element.color.toLowerCase() !== grayClueColor || element.displayMode === 'dot') return '';
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        if (!board?.cells.has(element.cellId)) return '';
+        if (isGridTransfer(mode)) {
+          const target = transferCell(board, mode, element.cellId);
+          if (!target) return '';
+          const covered = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === target.id);
+          const source = clueAction(element.cellId, createAddSurfaceAction(fullElement), true, 'background');
+          applyClues(covered.length ? createBatchAction([
+            ...covered.map(s => createRemoveSurfaceAction(s.id, s)), source,
+          ], 'Place matching run clue') : source);
+          return id;
+        }
+        if (needsNumber(mode)) {
+          const numbers = Object.values(state.puzzle.problem.numbers).filter(n =>
+            n.cellId === element.cellId && n.position === 'center');
+          if (numbers.length !== 1 || !acceptsBackground(mode, numbers[0].value)) return '';
+        }
+      }
+      placeClue(element.cellId, createAddSurfaceAction(fullElement), !mode || fixesWhiteCell(mode), mode && 'background');
+      return id;
+    }
     if (!canEditLayer(fullElement.layer)) {
       return '';
     }
@@ -107,6 +336,27 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].surfaces[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'allowed') {
+      if (!liveCell(element.cellId) || element.id !== id) return;
+      const covered = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === element.cellId);
+      if (covered.length) {
+        applyClues(createBatchAction([...covered.map(s => createRemoveSurfaceAction(s.id, s)),
+          createRemoveSurfaceAction(id, element)], 'Remove allowed cell and answer'));
+        return;
+      }
+    }
+    if (element && layer === 'problem' && activeRing() && state.workspaceBackground === 'reserved') {
+      if (!liveCell(element.cellId) || element.id !== id) return;
+      const linked = Object.values(state.puzzle.problem.numbers).filter(n =>
+        n.cellId === element.cellId && n.position === 'center');
+      if (linked.length > 1) return;
+      if (linked.length === 1) {
+        const number = linked[0];
+        applyClues(createBatchAction([createRemoveNumberAction(number.id, number),
+          createRemoveSurfaceAction(id, element)], 'Release reserved cell'));
+        return;
+      }
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -132,56 +382,37 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) {
       return '';
     }
-    let id: string;
-    let normalizedElement: LineElement;
-
-    if (element.isFree) {
-      // Freehand lines: use compact ID
-      id = generateLineIdCompact();
-      normalizedElement = { ...element, id };
-    } else if (element.edgeId && element.lineTarget) {
-      // Edge-based lines (unified representation): use edgeId + lineTarget for ID
-      id = `${element.lineTarget}-${element.edgeId}`;
-      normalizedElement = { ...element, id };
-
-      // Check if line with this ID already exists in this layer
-      const state = get();
-      if (state.puzzle[element.layer].lines[id]) {
-        return id;
-      }
-    } else if (element.from && element.to) {
-      // Legacy grid-snapped lines: normalize endpoints and generate deterministic ID
-      const [normFrom, normTo] = normalizeSegmentEndpoints(element.from, element.to);
-      id = generateLineId(normFrom, normTo);
-      normalizedElement = { ...element, id, from: normFrom, to: normTo };
-
-      // Check if line with this ID already exists in this layer
-      const state = get();
-      if (state.puzzle[element.layer].lines[id]) {
-        return id;
-      }
-    } else {
-      // Invalid line element - skip
-      console.warn('addLine: Invalid line element (missing edgeId/lineTarget or from/to)');
-      return '';
+    const state = get();
+    const lines = state.puzzle[element.layer].lines;
+    if (!element.isFree) {
+      const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
+      const points = resolveLinePoints({ ...element, id: '' }, context);
+      if (!points) return '';
+      if (element.layer === 'answer' && !linesFromNumbers() &&
+          points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+      const candidate = { ...element, lineTarget: element.lineTarget ??
+        (points.every(p => p.type === 'vertex') ? 'edge' as const : 'cell' as const) };
+      const existing = findLineByReferences(lines, candidate, context);
+      if (existing) return existing.id;
     }
-
+    let id: string;
+    do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+    let normalizedElement: LineElement = { ...element, id };
+    const merged = mergeLineOverlaps(normalizedElement, state.puzzle[element.layer].lines, state.grid, state.topology, state.puzzle[element.layer].lineGroups, state.useTopology);
+    if (merged.removed.length === 1 && merged.line === merged.removed[0]) return merged.line.id;
+    normalizedElement = merged.line;
+    id = normalizedElement.id;
     set((state) => {
       const layer = normalizedElement.layer;
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: {
-              ...state.puzzle[layer].lines,
-              [id]: normalizedElement,
-            },
-          },
-        },
-      };
+      const lines = { ...state.puzzle[layer].lines };
+      merged.removed.forEach(line => delete lines[line.id]);
+      lines[id] = normalizedElement;
+      return { puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], lines } } };
     });
-    get().historyManager.addAction(createAddLineAction(normalizedElement));
+    const addition = createAddLineAction(normalizedElement);
+    get().historyManager.addAction(withLitsRoomHistory(merged.removed.length ? createBatchAction([
+      ...merged.removed.map(line => createRemoveLineAction(line.id, line)), addition,
+    ], 'Merge overlapping lines') : addition, state.puzzle, get().puzzle));
     return id;
   },
 
@@ -193,23 +424,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const lineElement = state.puzzle[layer].lines[id];
 
-    if (lineElement) {
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        const newLines = { ...state.puzzle[dataLayer].lines };
-        delete newLines[id];
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lines: newLines,
-            },
-          },
-        };
-      });
-      get().historyManager.addAction(createRemoveLineAction(id, lineElement));
-    }
+    if (lineElement?.id !== id || lineElement.layer !== layer) return;
+    const { lineGroups, lines } = state.puzzle[layer];
+    const remaining = { ...lines };
+    delete remaining[id];
+    const removal = createRemoveLineAction(id, lineElement);
+    const groupEdit = lineGroups && lineGroupEdit(state.puzzle, layer, withoutMember(lineGroups, id));
+    const next = groupEdit ? applyLineEdit(state.puzzle, groupEdit) : state.puzzle;
+    const action = groupEdit ? createBatchAction([groupEdit, removal], 'Remove grouped line') : removal;
+    set({ puzzle: { ...next, [layer]: { ...next[layer], lines: remaining } } });
+    state.historyManager.addAction(withLitsRoomHistory(action, state.puzzle, get().puzzle));
   },
 
   updateLine: (id, updates) => {
@@ -219,8 +443,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].lines[id];
-    if (element) {
-      const newElement: LineElement = { ...element, ...updates };
+    if (element?.id === id && element.layer === layer) {
+      const newElement: LineElement = { ...element, ...updates, id, layer };
+      if ((Object.keys(updates) as (keyof LineElement)[]).every(key => newElement[key] === element[key])) return;
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
         return {
@@ -236,7 +461,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           },
         };
       });
-      get().historyManager.addAction(createUpdateLineAction(id, element, newElement, layer));
+      get().historyManager.addAction(withLitsRoomHistory(createUpdateLineAction(id, element, newElement, layer), state.puzzle, get().puzzle));
     }
   },
 
@@ -264,39 +489,235 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     get().removeLine(id);
   },
 
+  setClusterSize: size => get().setRuleCount('clusterSize', size),
+
+  setRuleSheets: sheets => {
+    const state = get();
+    if (!state.workspaceSheets || state.currentSchemaId !== null || state.isSolverMode || state.isSolving ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !validSheets(state.workspaceSheets, sheets, state.grid.rows)) return false;
+    if (JSON.stringify(sheets) === JSON.stringify(state.puzzle.problem.ruleParameters?.sheets)) return true;
+    return updateParameters({ sheets: copySheets(sheets) });
+  },
+
+  setRuleList: entries => {
+    const state = get();
+    if (!state.workspaceList || state.currentSchemaId !== null ||
+        !validList(state.workspaceList, entries, state.grid.rows * state.grid.cols) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const before = state.puzzle.problem.ruleParameters;
+    if (before?.list?.length === entries.length && entries.every((e, i) => e === before.list?.[i])) return true;
+    return updateParameters({ list: [...entries] });
+  },
+
+  setRuleCount: (key, size) => {
+    const state = get();
+    const count = state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined);
+    if (!countKeys(count).includes(key) || state.currentSchemaId !== null ||
+        !validCount(key, size, state.grid.rows * state.grid.cols) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const before = state.puzzle.problem.ruleParameters;
+    if (before?.[key] === size) return true;
+    const parameter: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
+      after: { ruleParameters: { ...before, [key]: size } } };
+    // A smaller range cannot silently erase a clue. Preserve the cell color
+    // when a symbol falls outside the range and restore both on undo.
+    if (key === 'lineLetters' && Object.values(state.puzzle.problem.numbers)
+      .some(n => requiredLetters(n.value) > size)) return false;
+    const changes: PuzzleAction[] = [];
+    if (usesWhiteDigits(key) && Object.values(state.puzzle.problem.numbers)
+      .some(n => neededDigit(n.value) > size)) return false;
+    if (key === 'lineDigits' || key === 'lineLetters' || usesWhiteDigits(key)) {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const seen = new Set<string>();
+      for (const [id, n] of Object.entries(state.puzzle.answer.numbers)) {
+        const domain = inputDomain(state, 'answer', n.cellId);
+        if (!domain || !inDomain(domain, n.value) || n.id !== id || n.layer !== 'answer' || n.position !== 'center' ||
+            !board?.cells.has(n.cellId) || seen.has(n.cellId)) return false;
+        seen.add(n.cellId);
+        const value = key === 'lineLetters' ? requiredLetters(n.value) : Number(n.value);
+        if (value > size) changes.push(createUpdateNumberAction(id, n.value, '?', 'answer'));
+      }
+    }
+    const action = changes.length ? createBatchAction([parameter, ...changes], 'Change digit range') : parameter;
+    set(current => applyActionToState(current, action));
+    state.historyManager.addAction(action);
+    return true;
+  },
+
+  setRingClue: (cellId, text) => {
+    const state = get();
+    if ((!activeRing() && !usesRingClues(state.currentSchemaId)) ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+    if (!board?.cells.has(cellId)) return false;
+    const { problem } = state.puzzle;
+    const stored = storedRings(problem).get(cellId);
+    if (stored === null) return false;
+    if (stored) {
+      if (activeRing()) return false;
+      const values = readRuns(text, 'ring-runs', 8);
+      if (!values && text.trim()) return false;
+      const { key, clue } = stored;
+      if (values && stored.values?.join(',') === values.join(',')) return true;
+      const next = { ...problem.tapaClues };
+      if (!values) delete next[key];
+      else if (clue.values === undefined) next[key] = { ...clue, value: values.join(',') };
+      else next[key] = { ...clue, values };
+      const action: PuzzleAction = { type: 'SET_RING_CLUES',
+        before: { tapaClues: problem.tapaClues }, after: { tapaClues: next } };
+      set(current => applyActionToState(current, action));
+      state.historyManager.addAction(action);
+      return true;
+    }
+
+    const values = readRingInput(text, activeRing());
+    if (!values && text.trim()) return false;
+    const existing = Object.values(problem.numbers).filter(n => n.cellId === cellId && n.position === 'center');
+    if (existing.length > 1) return false;
+    const [number] = existing;
+    if (!values) { if (number) state.removeNumber(number.id); return true; }
+    const value = values.join(',');
+    if (activeRing() && conflictingClue(cellId, value)) return false;
+    if (!number) return !!state.addNumber({ cellId, value, position: 'center', size: 'medium', layer: 'problem', color: '#000000' });
+    if (number.value !== value) state.updateNumber(number.id, value);
+    return true;
+  },
+
+  setOutsideClue: (axis, index, text, side = leadingSide(axis)) => {
+    const state = get();
+    const kind = outsideKind(state.currentSchemaId) ?? (state.currentSchemaId === null ? state.workspaceOutside : undefined);
+    const { rows, cols, gridType } = state.grid;
+    if (!kind || !allowedSides(kind).includes(side) || sideAxis(side) !== axis ||
+        gridType !== 'square' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !Number.isInteger(index) || index < 0 || index >= outsidePositions(kind, axis === 'row' ? rows : cols)) return false;
+    const length = axis === 'row' ? cols : rows;
+    const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length, side) : null;
+    const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, outsideLimit(kind, length, axis === 'row' ? rows : cols));
+    if (!values && text.trim()) return false;
+    const field = axis === 'row' ? 'rowClues' : 'colClues';
+    const old = state.puzzle.problem[field];
+    // A single pivot can move to another column in one undoable edit.
+    const move = kind === 'balanced-counts' && !!symbol;
+    const entries = Object.entries(old ?? {}).filter(([, clue]) => (move || clue?.[axis] === index) &&
+      (clue.side === undefined ? leadingSide(axis) : clue.side) === side);
+    if (entries.length > 1) return false;
+    if (!values && !entries.length) return true;
+    const updated = { ...old };
+    let key = entries[0]?.[0];
+    if (key === undefined) {
+      do { key = generateId(); } while (Object.hasOwn(updated, key));
+    }
+    if (values) updated[key] = { [axis]: index, values, ...(symbol && { text: symbol }),
+      ...(side !== leadingSide(axis) && { side }) };
+    else delete updated[key];
+    const action: PuzzleAction = { type: 'SET_OUTSIDE_CLUES', before: { [field]: old }, after: { [field]: updated } };
+    set(current => applyActionToState(current, action));
+    get().historyManager.addAction(action);
+    return true;
+  },
+
+  setKakuroClue: (cellId, values) => {
+    const state = get();
+    if (getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
+        !kakuroCellCorners(state, cellId)) return;
+    if (values && (!isKakuroSum(values.horizontal) || !isKakuroSum(values.vertical))) return;
+    const before = state.puzzle.problem.clueCells;
+    const existing = findKakuroClue(before, cellId);
+    if ((!values && !existing) || (values && existing &&
+        existing.horizontal === values.horizontal && existing.vertical === values.vertical)) return;
+    const after = { ...before };
+    for (const [id, clue] of Object.entries(after)) if (clue.cellId === cellId) delete after[id];
+    if (values) {
+      let id = existing?.id;
+      if (id === undefined) {
+        do { id = generateId(); } while (Object.hasOwn(after, id));
+      }
+      after[id] = { id, cellId, ...values };
+    }
+    const actions: PuzzleAction[] = [];
+    // A clue cell is a wall, so remove any old answer/problem digits atomically.
+    if (values) for (const layer of ['problem', 'answer'] as const) {
+      for (const number of Object.values(state.puzzle[layer].numbers)) {
+        if (number.cellId === cellId) actions.push(createRemoveNumberAction(number.id, number));
+      }
+    }
+    actions.push({ type: 'SET_KAKURO_CLUES', before, after });
+    const action = createBatchAction(actions, 'Edit Kakuro clue');
+    set(current => applyActionToState(current, action));
+    get().historyManager.addAction(action);
+  },
+
   // Number operations
   addNumber: (element) => {
+    const domain = inputDomain(get(), element.layer, element.cellId);
+    if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
+    if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
+    const ring = activeRing();
+    if (ring && (element.layer === 'answer' ? !domain || !liveCell(element.cellId) :
+        element.position !== 'center' || !validStoredRing(element.value, ring) ||
+        conflictingClue(element.cellId, element.value))) return '';
+    if (element.layer === 'problem' && element.position === 'center' && (activeRing() || usesRingClues(get().currentSchemaId)) &&
+        storedRings(get().puzzle.problem).has(element.cellId)) return '';
+    if (element.layer === 'answer' &&
+      (fixedNumber(element.cellId) || !validAnswerNumber(get().currentSchemaId, element.value))) return '';
     const id = generateNumberId();
     const fullElement: NumberElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
       return '';
     }
-    set((state) => {
-      const layer = fullElement.layer;
-      const isDirectional = isDirectionalNumber(fullElement);
-      const newNumbers = { ...state.puzzle[layer].numbers, [id]: fullElement };
-
-      if (fullElement.position === 'center') {
-        for (const [existingId, num] of Object.entries(newNumbers)) {
-          if (existingId === id) continue;
-          if (num.cellId !== fullElement.cellId || num.position !== 'center') continue;
-          if (isDirectional || isDirectionalNumber(num)) {
-            delete newNumbers[existingId];
-          }
-        }
+    const layer = fullElement.layer;
+    if (layer === 'problem' && ring && get().workspaceCluePair) {
+      const sites = pairedSites(get(), element.cellId);
+      if (!sites) return '';
+      const actions = sites.map(cellId => {
+        const next = cellId === element.cellId ? fullElement : { ...element, cellId, id: generateNumberId() };
+        return clueAction(cellId, createAddNumberAction(next), true);
+      });
+      applyClues(createBatchAction(actions, 'Place paired clue'));
+      return id;
+    }
+    if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
+      // A number reserves its cell. Removing the number alone must
+      // leave that reservation in place. Undo covers the entire edit.
+      if (ring && get().workspaceBackground === 'reserved') {
+        if (!liveCell(element.cellId)) return '';
+        const marks = Object.values(get().puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
+        if (marks.length > 1 || marks.some(s => s.color.toLowerCase() !== grayClueColor || s.displayMode === 'dot')) return '';
+        const number = clueAction(element.cellId, createAddNumberAction(fullElement), true, 'number');
+        applyClues(marks.length ? number : createBatchAction([
+          createAddSurfaceAction({ id: generateSurfaceId(), cellId: element.cellId, color: grayClueColor,
+            layer: 'problem', displayMode: 'fill' }),
+          number,
+        ], 'Reserve numbered cell'));
+        return id;
       }
-
+      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
+        get().workspaceBackground && 'number');
+      return id;
+    }
+    const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>
+      fullElement.position === 'center' && num.position === 'center' &&
+      num.cellId === fullElement.cellId &&
+      (domain !== undefined || isDirectionalNumber(fullElement) || isDirectionalNumber(num)),
+    );
+    set((state) => {
+      const newNumbers = { ...state.puzzle[layer].numbers, [id]: fullElement };
+      for (const previous of replaced) delete newNumbers[previous.id];
       return {
         puzzle: {
           ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            numbers: newNumbers,
-          },
+          [layer]: { ...state.puzzle[layer], numbers: newNumbers },
         },
       };
     });
-    get().historyManager.addAction(createAddNumberAction(fullElement));
+    const addition = createAddNumberAction(fullElement);
+    // A replacement must restore the previous center entry in the same undo step,
+    // without starting/ending a group owned by the surrounding pointer gesture.
+    get().historyManager.addAction(replaced.length ? createBatchAction([
+      ...replaced.map(previous => createRemoveNumberAction(previous.id, previous)),
+      addition,
+    ], 'Replace number') : addition);
     return id;
   },
 
@@ -307,6 +728,23 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    if (element && layer === 'problem' && activeRing() && state.workspaceCluePair) {
+      const group = relatedNumbers(state, element);
+      if (group) applyClues(createBatchAction(group.map(n => createRemoveNumberAction(n.id, n)), 'Remove paired clue'));
+      return;
+    }
+    if (element && layer === 'problem' && activeRing() && needsNumber(state.workspaceBackground) &&
+        element.position === 'center') {
+      const linked = Object.values(state.puzzle.problem.surfaces).filter(s => s.cellId === element.cellId);
+      if (linked.length > 1) return;
+      if (linked.length) {
+        const action = createBatchAction([createRemoveNumberAction(id, element),
+          createRemoveSurfaceAction(linked[0].id, linked[0])], 'Remove colored clue');
+        set(current => applyActionToState(current, action));
+        state.historyManager.addAction(action);
+        return;
+      }
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -326,58 +764,161 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
   },
 
-  updateNumber: (id, value) => {
+  updateNumber: (id, value, appearance) => {
     const state = get();
+    if (state.activeLayer === 'answer' && !validAnswerNumber(state.currentSchemaId, value)) return;
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
+    const domain = inputDomain(state, layer, element?.cellId);
+    if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
+    const ring = activeRing();
+    if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
+        !validStoredRing(value, ring) || (element && conflictingClue(element.cellId, value)))) return;
+    if (element && layer === 'answer' && fixedNumber(element.cellId)) return;
     if (element) {
+      const updatedElement = {
+        ...element,
+        value,
+        color: appearance?.color ?? element.color,
+        size: appearance?.size ?? element.size,
+      };
+      const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
+      if (element.value === value && !appearanceChanged) return;
+      if (layer === 'problem' && ring && state.workspaceCluePair) {
+        const group = relatedNumbers(state, element);
+        if (!group) return;
+        const actions = group.flatMap(n => [
+          createRemoveNumberAction(n.id, n),
+          createAddNumberAction({ ...n, value, color: updatedElement.color, size: updatedElement.size }),
+        ]);
+        applyClues(createBatchAction(actions, 'Update paired clue'));
+        return;
+      }
       set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        const updatedElement = { ...element, value };
         return {
           puzzle: {
             ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
+            [layer]: {
+              ...state.puzzle[layer],
               numbers: {
-                ...state.puzzle[dataLayer].numbers,
+                ...state.puzzle[layer].numbers,
                 [id]: updatedElement,
               },
             },
           },
         };
       });
-      get().historyManager.addAction(createUpdateNumberAction(id, element.value, value, layer));
+      // Paint may apply its selected brush along with the value. Restore both
+      // in one undo step without ending a surrounding pointer history group.
+      get().historyManager.addAction(appearanceChanged ? createBatchAction([
+        createRemoveNumberAction(id, element),
+        createAddNumberAction(updatedElement),
+      ], 'Edit number') : createUpdateNumberAction(id, element.value, value, layer));
     }
   },
 
   // Symbol operations
   addSymbol: (element) => {
-    const id = generateSymbolId();
-    const fullElement: SymbolElement = { ...element, id };
-    if (!canEditLayer(fullElement.layer)) {
-      return '';
+    if (!canEditLayer(element.layer)) return '';
+    const target = resolveBoardPoint(element.cellId, element.pointType, get());
+    if (ruleWorkspace() && !target) return '';
+    const pointType = element.pointType ?? target?.type;
+    if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
+    const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
+    const clue = reading && element.layer === 'problem' ? placedCellHint(element, reading) : undefined;
+    if (reading && element.layer === 'problem') {
+      if (element.pointType !== 'cell' || !clue || !resolveBoardPoint(element.cellId, 'cell', get())) return '';
+      if (reading === 'toward-star') {
+        const state = get();
+        const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+        const at = board?.cells.get(element.cellId);
+        if (clue === goalMark && Object.values(state.puzzle.problem.symbols).some(s =>
+          s.symbolType === goalMark.symbolType && (s.pointType !== 'cell' || !board?.cells.has(s.cellId)))) return '';
+        if (!board || !at || cardinalSteps.some(({ dr, dc }, i) =>
+          clue.directions?.[i] && !board.at(at.row + dr, at.col + dc))) return '';
+      }
     }
+    if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
+      const id = generateSymbolId();
+      placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }),
+        locksCell(reading), clue === goalMark ? 'target' : undefined);
+      return id;
+    }
+    // Scoped answer symbols share one slot on a cell. Keep unrelated text,
+    // other point kinds, and free drawing symbols independent.
+    const state = get();
+    const choices = element.layer === 'answer' && pointType === 'cell' && state.currentSchemaId === null
+      ? state.workspaceCellAnswers : undefined;
+    const exclusive = choices?.includes(element.symbolType);
+    const previous = exclusive || element.symbolType.startsWith('text-')
+      ? Object.values(state.puzzle[element.layer].symbols).filter(s => s.cellId === element.cellId &&
+        pointType !== undefined && resolveBoardPoint(s.cellId, s.pointType, state)?.type === pointType &&
+        (exclusive ? choices?.includes(s.symbolType) : s.symbolType.startsWith('text-')))
+      : [];
+    const id = previous[0]?.id ?? generateSymbolId();
+    const fullElement: SymbolElement = { ...element, ...(pointType && { pointType }), id };
+    if (previous.length === 1 && JSON.stringify(previous[0]) === JSON.stringify(fullElement)) return id;
     set((state) => {
-      const layer = fullElement.layer;
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            symbols: {
-              ...state.puzzle[layer].symbols,
-              [id]: fullElement,
-            },
-          },
-        },
-      };
+      const symbols = { ...state.puzzle[element.layer].symbols };
+      previous.forEach(s => delete symbols[s.id]);
+      symbols[id] = fullElement;
+      return { puzzle: { ...state.puzzle, [element.layer]: { ...state.puzzle[element.layer], symbols } } };
     });
-    get().historyManager.addAction(createAddSymbolAction(fullElement));
+    const addition = createAddSymbolAction(fullElement);
+    get().historyManager.addAction(previous.length ? createBatchAction([
+      ...previous.map(s => createRemoveSymbolAction(s.id, s)), addition,
+    ], exclusive ? 'Replace answer symbol' : 'Edit text') : addition);
     return id;
+  },
+
+  resizeSymbol: (id, size) => editSymbol(id, { size }),
+  rotateSymbol: (id, rotation) => editSymbol(id, { rotation }),
+
+  editDirectionSymbol: change => {
+    const state = get();
+    const target = directionTarget(state);
+    if (!target) return;
+    const { cellId, layer, symbol, mode, symbolType } = target;
+    if (layer === 'answer' && fixedCell(cellId)) return;
+
+    // A tool or palette change is only an edit if an arrow already exists.
+    if (change.type === 'color') {
+      if (symbol && symbol.color !== change.color) editSymbol(symbol.id, { color: change.color });
+      return;
+    }
+    if (change.type === 'shape') {
+      if (symbol && symbol.symbolType !== symbolType) {
+        // A derived slot follows the shape. Preserve explicit slots from imports.
+        const slot = symbol.objectKey === symbol.symbolType ? { objectKey: symbolType } : {};
+        editSymbol(symbol.id, { symbolType, ...slot });
+      }
+      return;
+    }
+    const { color, symbolSize: size } = state.toolSettings;
+    const placement = { layer, cellId, pointType: 'cell' as const, symbolType, objectKey: symbolType, color, size };
+    if (change.type === 'angle') {
+      if (mode !== 'single' || !Number.isFinite(change.rotation)) return;
+      if (symbol) state.rotateSymbol(symbol.id, change.rotation);
+      else state.addSymbol({ ...placement, rotation: change.rotation });
+      return;
+    }
+
+    const { directions, directionAngles } = change;
+    if (mode !== 'multi' || directions.length !== directionAngles.length || !directionAngles.every(Number.isFinite)) return;
+    if (!directions.some(Boolean)) {
+      if (symbol) state.removeSymbol(symbol.id);
+      return;
+    }
+    const next = { directions: [...directions], directionAngles: [...directionAngles] };
+    if (!symbol) {
+      state.addSymbol({ ...placement, rotation: 0, ...next });
+    } else if (directions.length !== symbol.directions?.length || directionAngles.length !== symbol.directionAngles?.length ||
+        directions.some((value, i) => value !== symbol.directions?.[i] || directionAngles[i] !== symbol.directionAngles?.[i])) {
+      editSymbol(symbol.id, next);
+    }
   },
 
   removeSymbol: (id) => {
@@ -408,6 +949,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Cage operations
   addCage: (element) => {
+    if (editingPairs()) {
+      const state = get();
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const cells = element.cells;
+      const problem = state.puzzle.problem;
+      if (element.layer !== 'problem' || element.style !== 'solid' || element.color !== '#000000' ||
+          element.label !== undefined || cells.length !== 2 || !board?.cells.get(cells[0])?.neighbors.includes(cells[1]) ||
+          Object.values(problem.cages).some(c => c.cells.some(id => cells.includes(id))) ||
+          Object.values(problem.numbers).some(n => cells.includes(n.cellId))) return '';
+    }
     const id = generateCageId();
     const fullElement: CageElement = { ...element, id };
     if (!canEditLayer(fullElement.layer)) {
@@ -439,6 +990,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].cages[id];
+    if (element && editingPairs()) {
+      if (layer !== 'problem' || element.id !== id || element.layer !== layer) return;
+      // Both marks belong to the pair. Removing it also restores the
+      // underlying white cells, and undo brings back both marks together.
+      const actions = removePairMarks(element.cells);
+      actions.push(createRemoveCageAction(id, element));
+      const action = createBatchAction(actions, 'Remove pair');
+      set(current => applyActionToState(current, action));
+      state.historyManager.addAction(action);
+      return;
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -482,6 +1044,23 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     });
     get().historyManager.addAction(createAddSpecialAction(fullElement));
     return id;
+  },
+
+  shortenSpecial: (id) => {
+    const state = get();
+    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
+    if (!layer) return;
+    const element = state.puzzle[layer].specials[id];
+    if (!element || !['arrow', 'thermo'].includes(element.type) || element.points.length <= 2) return;
+    const shortened = { ...element, points: element.points.slice(0, -1) };
+    set(state => ({
+      puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], specials: {
+        ...state.puzzle[layer].specials, [id]: shortened,
+      } } },
+    }));
+    get().historyManager.addAction(createBatchAction([
+      createRemoveSpecialAction(id, element), createAddSpecialAction(shortened),
+    ], 'Shorten special tip'));
   },
 
   removeSpecial: (id) => {
@@ -532,6 +1111,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         },
       };
     });
+    get().historyManager.addAction(createAddBoxLineAction(fullElement));
     return id;
   },
 
@@ -557,6 +1137,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           },
         };
       });
+      get().historyManager.addAction(createRemoveBoxLineAction(id, boxLines[id]));
     }
   },
 
@@ -569,6 +1150,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const boxLines = state.puzzle[layer].boxLines || {};
     const element = boxLines[id];
     if (element) {
+      if (element.cells.length === cells.length && element.cells.every((cell, index) => cell === cells[index])) return;
+      const updated = { ...element, cells: [...cells] };
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
         return {
@@ -578,85 +1161,32 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
               ...state.puzzle[dataLayer],
               boxLines: {
                 ...state.puzzle[dataLayer].boxLines,
-                [id]: { ...element, cells },
+                [id]: updated,
               },
             },
           },
         };
       });
+      get().historyManager.addAction(createBatchAction([
+        createRemoveBoxLineAction(id, element), createAddBoxLineAction(updated),
+      ], 'Edit boxline'));
     }
   },
 
   // DirectionalClue operations
-  addDirectionalClue: (element) => {
-    const id = generateNumberId();
-    const fullElement = { ...element, id };
-    if (!canEditLayer(fullElement.layer)) {
-      return '';
-    }
-    set((state) => {
-      const layer = fullElement.layer;
-      const displayValue = getDirectionalClueDisplayValue(fullElement) ?? '';
-      let newNumbers: Record<string, NumberElement> = {
-        ...state.puzzle[layer].numbers,
-        [id]: {
-          id,
-          cellId: fullElement.cellId,
-          value: displayValue,
-          size: 'large',
-          position: 'center',
-          direction: fullElement.direction,
-          angle: fullElement.angle ?? null,
-          color: fullElement.color || '#000',
-          layer: fullElement.layer,
-          objectKey: fullElement.objectKey,
-        },
-      };
+  addDirectionalClue: (element) => get().addNumber({
+    cellId: element.cellId,
+    value: getDirectionalClueDisplayValue(element) ?? '',
+    size: 'large',
+    position: 'center',
+    direction: element.direction,
+    angle: element.angle ?? null,
+    color: element.color || '#000',
+    layer: element.layer,
+    objectKey: element.objectKey,
+  }),
 
-      // Remove any center number at the same cell (mutual exclusivity)
-      for (const [existingId, num] of Object.entries(newNumbers)) {
-        if (existingId === id) continue;
-        if (num.cellId === fullElement.cellId && num.position === 'center') {
-          delete newNumbers[existingId];
-        }
-      }
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            numbers: newNumbers,
-          },
-        },
-      };
-    });
-    return id;
-  },
-
-  removeDirectionalClue: (id) => {
-    const state = get();
-    const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer) {
-      return;
-    }
-    const element = state.puzzle[layer].numbers[id];
-    if (!element) return;
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newNumbers = { ...state.puzzle[dataLayer].numbers };
-      delete newNumbers[id];
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            numbers: newNumbers,
-          },
-        },
-      };
-    });
-  },
+  removeDirectionalClue: (id) => get().removeNumber(id),
 
   // Line group operations (for arrow chains, etc.)
   addLineGroup: (lineIds, groupType) => {
@@ -666,33 +1196,19 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return '';
     }
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
+    if (lineIds.length < 2 || new Set(lineIds).size !== lineIds.length) return '';
     const groupLines = buildLinesWithPosition(lineIds, lines, context);
+    if (groupLines.length !== lineIds.length) return '';
 
     // Normalize and get arrow directions using helper
     const { id, lineIds: normalizedIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines);
-    const newGroup = { id, lineIds: normalizedIds, groupType, layer };
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: {
-              ...(state.puzzle[dataLayer].lineGroups || {}),
-              [id]: newGroup,
-            },
-          },
-        },
-      };
-    });
+    editGroups(layer, {
+      ...state.puzzle[layer].lineGroups,
+      [id]: { id, lineIds: normalizedIds, groupType, layer },
+    }, arrowDirections);
     return id;
   },
 
@@ -707,102 +1223,42 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!group) return;
 
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array and normalize to get correct arrow directions
     const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
     const { arrowDirections } = normalizeLineGroupWithExisting(groupLines);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-      delete newGroups[groupId];
-
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: newGroups,
-          },
-        },
-      };
-    });
+    const remaining = { ...groups };
+    delete remaining[groupId];
+    editGroups(layer, remaining, arrowDirections);
   },
 
   addLinesToGroup: (groupId, lineIds) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer) {
-      return;
-    }
-    const groups = state.puzzle[layer].lineGroups || {};
-    const group = groups[groupId];
-    if (group) {
-      const newLineIds = [...new Set([...group.lineIds, ...lineIds])];
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lineGroups: {
-                ...(state.puzzle[dataLayer].lineGroups || {}),
-                [groupId]: { ...group, lineIds: newLineIds },
-              },
-            },
-          },
-        };
-      });
-    }
+    if (!layer) return;
+    const { lineGroups: groups, lines } = state.puzzle[layer];
+    const group = groups?.[groupId];
+    if (group?.id !== groupId || group.layer !== layer) return;
+    const members = [...new Set([...group.lineIds, ...lineIds])];
+    if (members.length === group.lineIds.length ||
+        buildLinesWithPosition(members, lines, state).length !== members.length) return;
+    editGroups(layer, { ...groups, [groupId]: { ...group, lineIds: members } });
   },
 
   removeLinesFromGroup: (groupId, lineIds) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
-    if (!layer) {
-      return;
-    }
-    const groups = state.puzzle[layer].lineGroups || {};
-    const group = groups[groupId];
-    if (group) {
-      const lineIdSet = new Set(lineIds);
-      const newLineIds = group.lineIds.filter(id => !lineIdSet.has(id));
-
-      set((state) => {
-        const dataLayer = toDataLayer(state.activeLayer);
-        // If group becomes empty or has only 1 line, remove it entirely
-        if (newLineIds.length <= 1) {
-          const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-          delete newGroups[groupId];
-          return {
-            puzzle: {
-              ...state.puzzle,
-              [dataLayer]: {
-                ...state.puzzle[dataLayer],
-                lineGroups: newGroups,
-              },
-            },
-          };
-        }
-        return {
-          puzzle: {
-            ...state.puzzle,
-            [dataLayer]: {
-              ...state.puzzle[dataLayer],
-              lineGroups: {
-                ...(state.puzzle[dataLayer].lineGroups || {}),
-                [groupId]: { ...group, lineIds: newLineIds },
-              },
-            },
-          },
-        };
-      });
-    }
+    if (!layer) return;
+    const groups = state.puzzle[layer].lineGroups;
+    const group = groups?.[groupId];
+    if (group?.id !== groupId || group.layer !== layer) return;
+    const removed = new Set(lineIds);
+    const remaining = group.lineIds.filter(id => !removed.has(id));
+    const updated = { ...groups };
+    if (remaining.length < 2) delete updated[groupId];
+    else updated[groupId] = { ...group, lineIds: remaining };
+    editGroups(layer, updated);
   },
 
   getLineGroup: (lineId) => {
@@ -821,19 +1277,19 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const groups = state.puzzle[layer].lineGroups || {};
     const group = groups[groupId];
 
-    if (!group) {
+    if (group?.id !== groupId || group.layer !== layer || !group.lineIds.includes(splitAtLineId)) {
       return { group1: null, group2: null };
     }
 
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
     const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
 
     // Normalize the chain first
     const normalizedChain = normalizeChain(groupLines);
-    if (!normalizedChain) {
+    if (!normalizedChain || groupLines.length !== group.lineIds.length) {
       return { group1: null, group2: null };
     }
 
@@ -842,48 +1298,35 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     let newGroup1: LineGroup | null = null;
     let newGroup2: LineGroup | null = null;
+    const newGroups = { ...groups };
 
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
+    // Remove the original group
+    delete newGroups[groupId];
 
-      // Remove the original group
-      delete newGroups[groupId];
-
-      // Create new groups if they have 2+ lines
-      if (splitResult.before && splitResult.before.lineIds.length >= 2) {
-        const id1 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        newGroup1 = {
-          id: id1,
-          lineIds: splitResult.before.lineIds,
-          groupType: group.groupType,
-          layer: group.layer,
-        };
-        newGroups[id1] = newGroup1;
-      }
-
-      if (splitResult.after && splitResult.after.lineIds.length >= 2) {
-        const id2 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-2`;
-        newGroup2 = {
-          id: id2,
-          lineIds: splitResult.after.lineIds,
-          groupType: group.groupType,
-          layer: group.layer,
-        };
-        newGroups[id2] = newGroup2;
-      }
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lineGroups: newGroups,
-          },
-        },
+    // Create new groups if they have 2+ lines
+    if (splitResult.before && splitResult.before.lineIds.length >= 2) {
+      const id1 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      newGroup1 = {
+        id: id1,
+        lineIds: splitResult.before.lineIds,
+        groupType: group.groupType,
+        layer: group.layer,
       };
-    });
+      newGroups[id1] = newGroup1;
+    }
 
+    if (splitResult.after && splitResult.after.lineIds.length >= 2) {
+      const id2 = `lg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}-2`;
+      newGroup2 = {
+        id: id2,
+        lineIds: splitResult.after.lineIds,
+        groupType: group.groupType,
+        layer: group.layer,
+      };
+      newGroups[id2] = newGroup2;
+    }
+
+    editGroups(layer, newGroups);
     return { group1: newGroup1, group2: newGroup2 };
   },
 
@@ -899,34 +1342,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!group) return;
 
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array and normalize using helpers
     const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
-    const { lineIds: normalizedIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines, groupId);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, arrowDirections);
-      const currentGroups = { ...(state.puzzle[dataLayer].lineGroups || {}) };
-
-      // Update group lineIds order
-      currentGroups[groupId] = {
-        ...group,
-        lineIds: normalizedIds,
-      };
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: currentGroups,
-          },
-        },
-      };
-    });
+    if (groupLines.length !== group.lineIds.length) return;
+    const { lineIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines, groupId);
+    editGroups(layer, { ...groups, [groupId]: { ...group, lineIds } }, arrowDirections);
   },
 
   groupSelectedLinesByConnectivity: (lineIds) => {
@@ -936,11 +1358,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return [];
     }
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
     const selectedLines = buildLinesWithPosition(lineIds, lines, context);
-    if (selectedLines.length === 0) return [];
+    if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group and normalize using helper
     const { groups, allArrowDirections } = groupAndNormalizeByConnectivity(selectedLines);
@@ -952,24 +1374,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Create LineGroup records
     const lineGroupRecords = createLineGroupRecords(groups, layer);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const existingGroups = state.puzzle[dataLayer].lineGroups || {};
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, allArrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: { ...existingGroups, ...lineGroupRecords },
-          },
-        },
-      };
-    });
-
+    editGroups(layer, { ...state.puzzle[layer].lineGroups, ...lineGroupRecords }, allArrowDirections);
     return createdGroupIds;
   },
 
@@ -980,11 +1385,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return [];
     }
     const lines = state.puzzle[layer].lines || {};
-    const context: GeometryContext = { grid: state.grid, topology: state.topology };
+    const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
     const selectedLines = buildLinesWithPosition(lineIds, lines, context);
-    if (selectedLines.length === 0) return [];
+    if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group by collinearity and normalize using helper
     const { groups, allArrowDirections } = groupAndNormalizeByCollinearity(selectedLines);
@@ -996,24 +1401,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Create LineGroup records
     const lineGroupRecords = createLineGroupRecords(groups, layer);
-
-    set((state) => {
-      const dataLayer = toDataLayer(state.activeLayer);
-      const existingGroups = state.puzzle[dataLayer].lineGroups || {};
-      const newLines = applyArrowDirections(state.puzzle[dataLayer].lines, allArrowDirections);
-
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [dataLayer]: {
-            ...state.puzzle[dataLayer],
-            lines: newLines,
-            lineGroups: { ...existingGroups, ...lineGroupRecords },
-          },
-        },
-      };
-    });
-
+    editGroups(layer, { ...state.puzzle[layer].lineGroups, ...lineGroupRecords }, allArrowDirections);
     return createdGroupIds;
   },
 
@@ -1038,11 +1426,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     set((state) => {
-      const { roomMap, ...rest } = state.puzzle.problem;
+      const problem = { ...state.puzzle.problem };
+      delete problem.roomMap;
       return {
         puzzle: {
           ...state.puzzle,
-          problem: rest as typeof state.puzzle.problem,
+          problem,
         },
       };
     });
@@ -1053,12 +1442,22 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(layer)) {
       return;
     }
+    const previousState = get().puzzle[layer];
+    if (layer === 'problem' && editingPairs()) {
+      const actions = removePairMarks(Object.values(previousState.cages).flatMap(pair => pair.cells));
+      actions.push({ type: 'CLEAR_LAYER', layer, previousState });
+      const action = createBatchAction(actions, 'Clear pairs');
+      set(current => applyActionToState(current, action));
+      get().historyManager.addAction(action);
+      return;
+    }
     set((state) => ({
       puzzle: {
         ...state.puzzle,
         [layer]: createEmptyElements(),
       },
     }));
+    get().historyManager.addAction({ type: 'CLEAR_LAYER', layer, previousState });
   },
 
     clearAll: () => {

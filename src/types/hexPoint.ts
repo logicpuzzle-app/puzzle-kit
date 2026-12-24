@@ -123,61 +123,57 @@ export function generateHexGridPoints(
 
   const cellCount = nx0 * ny0;
 
-  // Generate vertex points (6 vertices per hex, but shared)
-  // For simplicity, we generate a vertex grid
-  const vertexOffset = cellCount;
-  const vertexNx = nx0 + 1;
-  const vertexNy = ny0 * 2 + 1;
+  // Penpa's compatibility array has a fixed edge block. The old rectangular
+  // vertex block is short by nx0 - 1 corners. Keep the old center/edge slots
+  // and put overflow vertices at the end. These offsets are local to this array.
+  const edgeOffset = cellCount + (nx0 + 1) * (2 * ny0 + 1);
+  const afterEdges = edgeOffset + 3 * cellCount;
+  const vertexRows = new Map<number, Map<number, number>>();
+  let nextVertex = cellCount;
 
-  for (let vRow = 0; vRow < vertexNy; vRow++) {
-    for (let vCol = 0; vCol < vertexNx; vCol++) {
-      const hexRow = Math.floor(vRow / 2);
-      const isTopVertex = vRow % 2 === 0;
-      const isOddHexRow = hexRow % 2 === 1;
-
-      let x: number;
-      let y: number;
-
-      if (isTopVertex) {
-        // Top/bottom vertices of hexagons
-        const xOffset = isOddHexRow ? hexWidth / 2 : 0;
-        x = vCol * hexWidth + xOffset;
-        y = hexRow * rowHeight + (isTopVertex ? 0 : hexHeight);
-      } else {
-        // Side vertices
-        const xOffset = isOddHexRow ? hexWidth / 2 : 0;
-        x = vCol * hexWidth + xOffset + hexWidth / 2;
-        y = hexRow * rowHeight + hexHeight / 4;
-      }
-
-      const vertexIdx = vertexOffset + vRow * vertexNx + vCol;
-
-      const isInside =
-        vCol >= border &&
-        vCol <= nx0 - border &&
-        hexRow >= border &&
-        hexRow <= ny0 - border;
-
-      points[vertexIdx] = createPoint({
-        x,
-        y,
-        type: PointType.VERTEX,
-        use: isInside ? PointUse.INSIDE : PointUse.OUTSIDE,
-        degree: 3, // Each hex vertex connects 3 hexes
+  // Count half-widths and half-radii. An integer lattice lets incident cells
+  // find one shared vertex even with a fractional radius. Start at the top.
+  const offsets = [[0, -2], [1, -1], [1, 1], [0, 2], [-1, 1], [-1, -1]] as const;
+  for (let row = 0; row < ny0; row++) {
+    for (let col = 0; col < nx0; col++) {
+      const cell = points[row * nx0 + col];
+      const centerX = 2 * col + 1 + row % 2;
+      const centerY = 3 * row + 2;
+      cell.surround = offsets.map(([dx, dy]) => {
+        const x = centerX + dx;
+        const y = centerY + dy;
+        let columns = vertexRows.get(y);
+        if (!columns) {
+          columns = new Map<number, number>();
+          vertexRows.set(y, columns);
+        }
+        const shared = columns.get(x);
+        if (shared !== undefined) {
+          if (cell.use === PointUse.INSIDE) points[shared].use = PointUse.INSIDE;
+          return shared;
+        }
+        if (nextVertex === edgeOffset) nextVertex = afterEdges;
+        const slot = nextVertex++;
+        points[slot] = createPoint({
+          x: x * hexWidth / 2,
+          y: y * size / 2,
+          type: PointType.VERTEX,
+          use: cell.use,
+          degree: 3,
+        });
+        columns.set(x, slot);
+        return slot;
       });
     }
   }
 
   // Generate edge points (6 edges per hex, but shared)
-  const edgeOffset = vertexOffset + vertexNx * vertexNy;
   let edgeCount = 0;
 
   for (let row = 0; row < ny0; row++) {
     for (let col = 0; col < nx0; col++) {
       const cellIdx = row * nx0 + col;
       const cell = points[cellIdx];
-      const isOddRow = row % 2 === 1;
-      const xOffset = isOddRow ? hexWidth / 2 : 0;
 
       // 6 edge directions from center
       const edgeAngles = [
@@ -213,27 +209,6 @@ export function generateHexGridPoints(
         });
         edgeCount++;
       }
-    }
-  }
-
-  // Set surround vertices for each cell
-  for (let row = 0; row < ny0; row++) {
-    for (let col = 0; col < nx0; col++) {
-      const cellIdx = row * nx0 + col;
-      const cell = points[cellIdx];
-      const isOddRow = row % 2 === 1;
-
-      // Calculate 6 vertex positions around the hex
-      const surround: number[] = [];
-      for (let v = 0; v < 6; v++) {
-        const angle = (Math.PI / 3) * v - Math.PI / 2;
-        const vx = cell.x + Math.cos(angle) * size;
-        const vy = cell.y + Math.sin(angle) * size;
-
-        // Find nearest vertex (simplified - would need proper index mapping)
-        // For now, store positions for rendering
-      }
-      cell.surround = surround;
     }
   }
 

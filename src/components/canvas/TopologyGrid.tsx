@@ -1,9 +1,30 @@
+import { topologyBlockEdges } from './grid/blockLines';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import type { GridTopology, TopologyCell, TopologyVertex, TopologyEdge } from '../../utils/gridTopology';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import type { GridTopology, TopologyVertex, TopologyEdge } from '../../utils/gridTopology';
 import type { GridConfig } from '../../types';
 
+// Helper to check if an edge is between outboard cells only
+const isOutboardOnlyEdge = (topology: GridTopology, edge: TopologyEdge): boolean => {
+  const adjacentCells = edge.adjacentCells;
+  if (adjacentCells.length === 0) return true;
+  return adjacentCells.every(cellId => {
+    const cell = topology.cells.get(cellId);
+    return cell?.outboard === true;
+  });
+};
+
+// Helper to check if an edge is a boundary between outboard and normal cells
+const isOutboardBoundaryEdge = (topology: GridTopology, edge: TopologyEdge): boolean => {
+  const adjacentCells = edge.adjacentCells;
+  if (adjacentCells.length !== 2) return false;
+  const [cell1, cell2] = adjacentCells.map(id => topology.cells.get(id));
+  if (!cell1 || !cell2) return false;
+  return (cell1.outboard === true) !== (cell2.outboard === true);
+};
+
 interface TopologyGridProps {
+  children?: React.ReactNode;
   topology?: GridTopology | null;
   grid?: GridConfig;
 }
@@ -12,7 +33,7 @@ interface TopologyGridProps {
  * TopologyGrid - Renders grid based on topology data (deformed grids)
  */
 export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
-  const store = usePuzzleStore();
+  const store = useCanvasRenderState();
   const topology = props.topology ?? store.topology;
   const grid = props.grid ?? store.grid;
   const {
@@ -85,33 +106,13 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     return polygons;
   }, [topology, backgroundColor, outboardBackgroundColor]);
 
-  // Helper to check if an edge is between outboard cells only
-  const isOutboardOnlyEdge = (edge: TopologyEdge): boolean => {
-    if (!topology) return false;
-    const adjacentCells = edge.adjacentCells;
-    if (adjacentCells.length === 0) return true;
-    return adjacentCells.every(cellId => {
-      const cell = topology.cells.get(cellId);
-      return cell?.outboard === true;
-    });
-  };
-
-  // Helper to check if an edge is a boundary between outboard and normal cells
-  const isOutboardBoundaryEdge = (edge: TopologyEdge): boolean => {
-    if (!topology) return false;
-    const adjacentCells = edge.adjacentCells;
-    if (adjacentCells.length !== 2) return false;
-    const [cell1, cell2] = adjacentCells.map(id => topology.cells.get(id));
-    if (!cell1 || !cell2) return false;
-    return (cell1.outboard === true) !== (cell2.outboard === true);
-  };
-
   // Render grid lines (edges)
   const gridLines = useMemo(() => {
     if (!topology || !showGrid) return null;
 
     const lines: React.ReactElement[] = [];
     const strokeWidth = gridStyle === 'thick' ? 2 : 1;
+    const blocks = topologyBlockEdges(grid, topology);
     const isDashed = gridStyle === 'dashed';
     const dashArray = isDashed ? '4,4' : undefined;
 
@@ -142,10 +143,10 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
         if (hiddenEdges.has(edgeId)) continue;
 
         // Skip edges that are only between outboard cells
-        if (isOutboardOnlyEdge(edge)) continue;
+        if (isOutboardOnlyEdge(topology, edge)) continue;
 
         // Skip outboard boundary edges (they will be drawn as frame)
-        if (isOutboardBoundaryEdge(edge)) continue;
+        if (isOutboardBoundaryEdge(topology, edge)) continue;
 
         const startVertex = topology.vertices.get(edge.startVertex);
         const endVertex = topology.vertices.get(edge.endVertex);
@@ -161,7 +162,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
                 x2={endVertex.position.x}
                 y2={endVertex.position.y}
                 stroke={gridColor}
-                strokeWidth={strokeWidth}
+                strokeWidth={blocks?.has(edgeId) ? 3 : strokeWidth}
                 strokeDasharray={dashArray}
               />
             );
@@ -171,7 +172,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     }
 
     return lines;
-  }, [topology, showGrid, gridStyle, gridColor, hiddenEdges]);
+  }, [grid, topology, showGrid, gridStyle, gridColor, hiddenEdges]);
 
   // Render outer frame (boundary edges + outboard boundary edges)
   const outerFrame = useMemo(() => {
@@ -184,8 +185,8 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
       // Draw frame for:
       // 1. True boundary edges (edge of the entire grid) that don't touch only outboard cells
       // 2. Edges between outboard and normal cells (logical boundary)
-      const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(edge);
-      const isLogicalBoundary = isOutboardBoundaryEdge(edge);
+      const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(topology, edge);
+      const isLogicalBoundary = isOutboardBoundaryEdge(topology, edge);
 
       if (isTrueBoundary || isLogicalBoundary) {
         const startVertex = topology.vertices.get(edge.startVertex);
@@ -213,8 +214,8 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
       const offset = 3;
 
       for (const [edgeId, edge] of topology.edges) {
-        const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(edge);
-        const isLogicalBoundary = isOutboardBoundaryEdge(edge);
+        const isTrueBoundary = edge.isBoundary && !isOutboardOnlyEdge(topology, edge);
+        const isLogicalBoundary = isOutboardBoundaryEdge(topology, edge);
 
         if (isTrueBoundary || isLogicalBoundary) {
           const startVertex = topology.vertices.get(edge.startVertex);
@@ -283,6 +284,7 @@ export const TopologyGrid: React.FC<TopologyGridProps> = (props) => {
     <g className="topology-grid-layer">
       {/* Cell backgrounds */}
       {cellPolygons}
+      {props.children}
       {/* Grid lines */}
       {gridLines}
       {/* Outer frame */}
@@ -300,7 +302,7 @@ interface TopologyGridBackgroundProps {
  * TopologyGridBackground - Renders only the cell backgrounds
  */
 export const TopologyGridBackground: React.FC<TopologyGridBackgroundProps> = ({ children, topology: topologyProp }) => {
-  const store = usePuzzleStore();
+  const store = useCanvasRenderState();
   const topology = topologyProp ?? store.topology;
   const { backgroundColor } = store.grid;
 
@@ -352,7 +354,7 @@ interface TopologyGridLinesProps {
  * TopologyGridLines - Renders only the grid lines and frame
  */
 export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
-  const store = usePuzzleStore();
+  const store = useCanvasRenderState();
   const topology = props.topology ?? store.topology;
   const grid = props.grid ?? store.grid;
   const {
@@ -368,6 +370,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
 
     const lines: React.ReactElement[] = [];
     const strokeWidth = gridStyle === 'thick' ? 2 : 1;
+    const blocks = topologyBlockEdges(grid, topology);
     const isDashed = gridStyle === 'dashed';
     const dashArray = isDashed ? '4,4' : undefined;
 
@@ -398,7 +401,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
                 x2={endVertex.position.x}
                 y2={endVertex.position.y}
                 stroke={gridColor}
-                strokeWidth={strokeWidth}
+                strokeWidth={blocks?.has(edgeId) ? 3 : strokeWidth}
                 strokeDasharray={dashArray}
               />
             );
@@ -408,7 +411,7 @@ export const TopologyGridLines: React.FC<TopologyGridLinesProps> = (props) => {
     }
 
     return lines;
-  }, [topology, showGrid, gridStyle, gridColor]);
+  }, [grid, topology, showGrid, gridStyle, gridColor]);
 
   const outerFrame = useMemo(() => {
     if (!topology || frameStyle === 'none') return null;

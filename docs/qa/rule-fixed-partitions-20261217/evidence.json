@@ -1,0 +1,428 @@
+{
+  "issue": 341,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "bdf1df6bcae4e6f24562599f089c19d8746dc56f",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-progressive",
+    "sha256": "a7dec6a49465ae2cebb74edde30f85425ba06621f481244b472d055856bbe00f"
+  },
+  "after": {
+    "commit": "9aa18f1b476e14ce23f12bf222567c303a46a1c0",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-progressive",
+    "sha256": "34852f687bf518d3242b4df56c49fa161217ed5de2031d2bce8638e804edbc1d"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "fixedBands": {
+    "areas": 5242,
+    "summary": [
+      {
+        "id": "tapa-progressive",
+        "key": "progressive",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 400,
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-makeroom",
+        "key": "makeroom",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 715,
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-shape",
+        "key": "shape",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 1058,
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "key": "doubleback",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 587,
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-regional",
+        "key": "regional",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 1436,
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "key": "complementarypairs",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "areas": 1046,
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "cb5657059249a995687cdf2aaff45e3fb951c354e6a88aa0ba121653fadec55b",
+        "sha256": "a7dec6a49465ae2cebb74edde30f85425ba06621f481244b472d055856bbe00f"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "bc06d9e5341b969d0c9ca2e63570fae4bc07ab750dc73d45b186e2c2e950d311",
+        "sha256": "34852f687bf518d3242b4df56c49fa161217ed5de2031d2bce8638e804edbc1d",
+        "dividers": 12,
+        "problem": "69bd544c79b84006533aaa0c7f1e0b01ec938fdff1f7f31cf755693de0146ba0",
+        "solved": "7c35abe1ab5bf8e51676ca03d420abc26986b0df0aae69d7d7751ac3df256cdb"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "9ac904b50821fe442ed8600b8e4a91593fe67add368b07b9a46a960a0a051e3a",
+        "sha256": "e5a89e9540a13f1798128f513d2b2164c54eeac0f99128c3eaec46063b2f82e4",
+        "dividers": 16,
+        "problem": "ac41b5e1c797dbc6e7061dca9d64290a301c77829ff52534fd25ed638a719786",
+        "solved": "651f28a6cf35974b60a9a10b6c1868b8a30bec95614bedd74df8eb4475d7175b"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "num": 29,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "e9b88e8ddd582a2a7216fc2a3ea5bbc53f9cb54b36e6141c1ddfb9b834172b51",
+        "sha256": "9e5eaf626eafd8b6bcbbef087cffdcd3aa3726e010a637c2362887a475255f97",
+        "dividers": 20,
+        "problem": "c7dffce33a5599a54ff18cf57336fee8c6fcec9202fbcb2272cecbe76066f9d7",
+        "solved": "108a285f229f57aa976d91eaa058d3e62f3b60993cf51a2fd30f0d617a9a0061"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "0b536c6872a7f102add78aa407686ffbb35cdb08c6d9123c3ba27130f7930bcf",
+        "sha256": "f807531661cddd5707c3f49ddc11fd539e286e216aaf7a9d97dee1ee69c30581",
+        "dividers": 12,
+        "problem": "28b78664ca1bae50422349e176df709909328191f713e8f468fea069b280d6eb",
+        "solved": "9d5054d59efa8d7156f48a10f35b119b1bd0306de5fa427667b538ca220c2743"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "0c28f98733271e480351defbc03200e11286d62f24e6920522361e02f42b8e26",
+        "sha256": "3879b634086e7ebaf12df4da0079770f0ec1996a4b5894a6d1f0f45accf3bbc1",
+        "dividers": 16,
+        "problem": "10cd4a913e262caa0d8296bd3b5360a9c89a4c73472cbc8fad6810808db7e684",
+        "solved": "66deff2ca21b329bb75260d1b79cb54e9587e5758010c4544ec1680ebe2929da"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "num": 29,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "b34282b3cd78952c8c3afa505530c9490a69b872de55e41854918b85c617c012",
+        "sha256": "3f0e894a9dcdcd6a56f6926c4b1b3e2de8002faa643302710e95d8365d262e2f",
+        "dividers": 20,
+        "problem": "1b70d6832d0c06c0304bcd60a83d7466d72b21efbf516cec4a421ae335e4ebd6",
+        "solved": "37c625b7b3a97d52bb15045b9d888aecddd11ac843777a2fb81cff12fc889825"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "b1ab8c44a15669126fe1225c01e70bf57478ba6819cb9fd95b995df2910c4ce1",
+        "sha256": "daff95d7731f17bf5b4ea6919d808f2dd7ef39dee6ba1d007c6a6b2509bb81fc"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "7b5394b75397b9c1e865185fa1055a37d7d02c3661a09789d7f1fa30b99fbf37",
+        "sha256": "f35adaab6622f29b53bab09e6a94da2a29486cfdde0547640f991c7bd4ed17e5",
+        "dividers": 12,
+        "problem": "e7b8f000e1e02910b0aa6f761868afd2635e1102c2369dff3cdde9aa679cca79",
+        "solved": "aaead683d5e26ccced8d20fbddca2484f328bd7001ef49f84d1e481889f77652"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "7570f64fc06d781777fb30f234aa5e7cd3d96561ee356863802003481d2ff39e",
+        "sha256": "9125ff808cad6364b4e050709d192c3a197fa5caa1493695d853cf1e8752122a",
+        "dividers": 16,
+        "problem": "5b18b9d90fd85b7b0bd22a4fca59f19b0d7f0c43bfdfbeb36bfe51bcfdf2405d",
+        "solved": "df1e77d964489512c863f092fbec8598042d8d8601c141c58ea8b9b89713d809"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "num": 29,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "31cc3692e888c9a8bf2eeadf1d34a9b7bea0b3a88529aeb1c8917d68d88b04e8",
+        "sha256": "6024ded39a4e42da79603e4fcb841fe86cd198815e841f2b1a566157dbc1bfd5",
+        "dividers": 20,
+        "problem": "80c4e6b161a2d502c76f4d3c1b0b7ef6d791d45350c20d8bfc12ca096d9bb14b",
+        "solved": "4e4748038ca718cebdcb71802437e9b5e9c16bf20f6084b6e80d7743f80aebfa"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "9a1d4edf0f702f9bbdd85f8fa2e4d432e397e6adca3c57594242505dc6480d1c",
+        "sha256": "055c9dd1030c307ab9b7ed29808f45c67275dbf2f3fb57c00afe054a748b5714",
+        "dividers": 12,
+        "problem": "3c1e67dfe07b859ef5eb2b4e19c1488b6fd46571c2223c719a0dd36cbecb4d84",
+        "solved": "f6a9ee082ad2212e7f9187c795df413e418fe554771b75fed5efa9133c5ae71b"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "num": 15,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "2ca76ce4323933960cf58b5daa3f7bb5958d2d1626bd090fed0ef9d3fb5c81cb",
+        "sha256": "7ac6a20724c55e6fed71cad5ff49d145d6d5b73ec6e80ca6c9e085e302eb6f1c",
+        "dividers": 16,
+        "problem": "9d7bb2397f8d877b5f340654bbf5e73bd45504a76dd10fbe83aa1204d3d4dec3",
+        "solved": "b3f0c0fd39fdf313259b5d26f1a904261a883e35c309c8d9073d81c38ae13977"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "num": 29,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "fixed",
+          "solved"
+        ],
+        "selection": "70cadc693c95a6595664cb191b8a5b833aea718b58d86540669cd1135840c073",
+        "sha256": "a305b7935e44a61335e7810d39aff654112ccb36bee20df7795eeb824a114479",
+        "dividers": 20,
+        "problem": "130e90e3265da97aab0c58075b3ec1b658cc63824d6a3344c1515fbbb150b9f8",
+        "solved": "da842f954fa7fa5b077976cd71eded5639075a7a20b5cc8abbec91e8e4520ce2"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の例題1（スマートフォン）",
+      "sha256": "daff95d7731f17bf5b4ea6919d808f2dd7ef39dee6ba1d007c6a6b2509bb81fc",
+      "commit": "bdf1df6bcae4e6f24562599f089c19d8746dc56f",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の例題1（スマートフォン）",
+      "sha256": "f35adaab6622f29b53bab09e6a94da2a29486cfdde0547640f991c7bd4ed17e5",
+      "commit": "9aa18f1b476e14ce23f12bf222567c303a46a1c0",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "editor.png",
+      "title": "例題1を作問で開いた状態",
+      "sha256": "69bd544c79b84006533aaa0c7f1e0b01ec938fdff1f7f31cf755693de0146ba0",
+      "commit": "9aa18f1b476e14ce23f12bf222567c303a46a1c0",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "solved.png",
+      "title": "例題29の解答と中央の区切り",
+      "sha256": "108a285f229f57aa976d91eaa058d3e62f3b60993cf51a2fd30f0d617a9a0061",
+      "commit": "9aa18f1b476e14ce23f12bf222567c303a46a1c0",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

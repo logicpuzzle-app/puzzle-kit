@@ -30,6 +30,7 @@ export const akichiSchema: ConstraintSchema = {
   problem: [
     {
       id: 'akichi.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.akichi.rooms.title',
       description: 'constraint.akichi.rooms.description',

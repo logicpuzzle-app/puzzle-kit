@@ -1,0 +1,235 @@
+{
+  "issue": 196,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/canvas/symbols/TextSymbolComponents.tsx",
+    "src/components/canvas/symbols/TextSymbols.ts",
+    "src/components/canvas/symbols/TextSymbols.tsx",
+    "src/components/icons/AnimalIconComponents.tsx",
+    "src/components/icons/AnimalIcons.ts",
+    "src/components/icons/AnimalIcons.tsx",
+    "src/components/toolbar/IconToolbar.tsx",
+    "src/components/toolbar/MenuBar.tsx",
+    "src/components/toolbar/Ribbon.tsx",
+    "src/components/toolbar/RibbonIconComponents.tsx",
+    "src/components/toolbar/RibbonIcons.ts",
+    "src/components/toolbar/RibbonIcons.tsx",
+    "src/components/toolbar/menu/menuDefinitions.ts",
+    "src/test/toolbarMaps.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/canvas/symbols/TextSymbols.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 49,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      },
+      {
+        "file": "src/components/icons/AnimalIcons.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 956,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      },
+      {
+        "file": "src/components/toolbar/IconToolbar.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 150,
+            "column": 5,
+            "severity": 2,
+            "message": "'clearLayer' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 152,
+            "column": 5,
+            "severity": 2,
+            "message": "'newPuzzle' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/toolbar/MenuBar.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/immutability",
+            "line": 126,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: This value cannot be modified"
+          }
+        ]
+      },
+      {
+        "file": "src/components/toolbar/Ribbon.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 15,
+            "column": 10,
+            "severity": 2,
+            "message": "'ToolCategory' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 15,
+            "column": 24,
+            "severity": 2,
+            "message": "'toDataLayer' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 18,
+            "column": 15,
+            "severity": 2,
+            "message": "'ConstraintSchema' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 66,
+            "column": 5,
+            "severity": 2,
+            "message": "'setCurrentSchemaId' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 71,
+            "column": 5,
+            "severity": 2,
+            "message": "'savedInputModes' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 79,
+            "column": 5,
+            "severity": 2,
+            "message": "'isInTrial' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 87,
+            "column": 5,
+            "severity": 2,
+            "message": "'isSolverMode' is assigned a value but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/components/toolbar/RibbonIcons.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 149,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 157,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 213,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          },
+          {
+            "ruleId": "react-refresh/only-export-components",
+            "line": 415,
+            "column": 14,
+            "severity": 2,
+            "message": "Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components."
+          }
+        ]
+      },
+      {
+        "file": "src/components/toolbar/menu/menuDefinitions.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 4,
+            "column": 15,
+            "severity": 2,
+            "message": "'GridConfig' is defined but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 17,
+    "warnings": 0,
+    "sha256": "a930b04d88be89be04345aeff6d2869daa1d4177be37ca471edd1f0176038a02"
+  },
+  "after": {
+    "commit": "363743aa4c12d33fa0a3b27d946c4555e17792f2",
+    "entries": [
+      {
+        "file": "src/components/canvas/symbols/TextSymbolComponents.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/canvas/symbols/TextSymbols.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/icons/AnimalIconComponents.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/icons/AnimalIcons.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/IconToolbar.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/MenuBar.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/Ribbon.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/RibbonIconComponents.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/RibbonIcons.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/toolbar/menu/menuDefinitions.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/toolbarMaps.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "494cf2c9c565756228bdd146c1555d5ed310f3ad2296d5dc720a74401e7546f1"
+  },
+  "browser": "159.0.8154.59"
+}

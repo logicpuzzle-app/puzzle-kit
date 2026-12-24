@@ -1,0 +1,19 @@
+{
+  "issue": 211,
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "54f90275f8deb249862262630ca91e3ff9d51253",
+    "route": "/qa-geometry (check.mjs)",
+    "sha256": "81ec9bc2156b9da0e8a4dfe465689a475312419c03ef8dd0edef68da0c833231"
+  },
+  "after": {
+    "commit": "54edb2f76a164af39e82f2c3415687df2b2dd794",
+    "route": "/qa-geometry (check.mjs)",
+    "sha256": "e14998140dbe40e86b704ee576aa2e880c829263855d2ae8d4fd777dfef099f7"
+  }
+}

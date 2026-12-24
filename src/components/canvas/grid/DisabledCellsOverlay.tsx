@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../../hooks/useCanvasRenderState';
 import type { TopologyVertex } from '../../../utils/gridTopology';
-import { getCellCorners, getCellId, getCellIndexById } from '../../../utils/gridUtils';
+import { gridCellAt } from '../../../utils/gridReferences';
+import { getCellCorners, getCellIndexById } from '../../../utils/gridUtils';
 
 /**
  * DisabledCellsOverlay - Renders disabled cells overlay and border lines
@@ -9,16 +10,10 @@ import { getCellCorners, getCellId, getCellIndexById } from '../../../utils/grid
  * In other modes: shows only border lines between enabled and disabled cells
  */
 export const DisabledCellsOverlay: React.FC = () => {
-  const { grid, activeLayer, useTopology, topology } = usePuzzleStore();
-
-  // Derived state: grid mode is when activeLayer is 'grid'
-  const isGridMode = activeLayer === 'grid';
+  const { grid, useTopology, topology } = useCanvasRenderState();
   const {
     cellSize,
-    outerPadding,
     gridType = 'square',
-    marginTop = 0,
-    marginLeft = 0,
     // Support both legacy disabledCells and new voidCells/outboardCells
     disabledCells,
     voidCells,
@@ -28,7 +23,6 @@ export const DisabledCellsOverlay: React.FC = () => {
     frameColor,
     frameStyle,
     disabledCellColor,
-    backgroundColor,
   } = grid;
 
   // useMemo must be called unconditionally (React Hooks rules)
@@ -46,7 +40,7 @@ export const DisabledCellsOverlay: React.FC = () => {
     }
 
     // For non-square grids without topology, return empty
-    if (gridType !== 'square' && !useTopology) {
+    if ((useTopology && !topology) || (gridType !== 'square' && !useTopology)) {
       return { rects: [], borderLines: [] };
     }
     const rectElements: React.ReactElement[] = [];
@@ -63,7 +57,10 @@ export const DisabledCellsOverlay: React.FC = () => {
     const isInBounds = (r: number, c: number) => r >= 0 && r < rows && c >= 0 && c < cols;
 
     // Helper to check if a cell is disabled (by ID)
-    const isDisabledByIndex = (r: number, c: number) => disabledSet.has(getCellId(r, c, gridType));
+    const isDisabledByIndex = (r: number, c: number) => {
+      const id = gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     // Helper to check if adjacent cell is enabled (in bounds and not disabled)
     const isAdjacentEnabled = (r: number, c: number) => isInBounds(r, c) && !isDisabledByIndex(r, c);
@@ -224,7 +221,7 @@ export const DisabledCellsOverlay: React.FC = () => {
     });
 
     return { rects: rectElements, borderLines: lineElements };
-  }, [isGridMode, gridType, disabledCells, voidCells, outboardCells, cellSize, outerPadding, marginTop, marginLeft, rows, cols, frameColor, frameStyle, disabledCellColor, backgroundColor, useTopology, topology]);
+  }, [grid, gridType, disabledCells, voidCells, outboardCells, cellSize, rows, cols, frameColor, frameStyle, disabledCellColor, useTopology, topology]);
 
   // Return null if no content to render
   if (rects.length === 0 && borderLines.length === 0) return null;

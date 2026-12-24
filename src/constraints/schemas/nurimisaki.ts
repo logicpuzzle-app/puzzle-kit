@@ -31,7 +31,7 @@ export const nurimisakiSchema: ConstraintSchema = {
       title: 'constraint.nurimisaki.clueNumbers.title',
       description: 'constraint.nurimisaki.clueNumbers.description',
       targets: ['cell'],
-      states: ['number', 'none'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'nurimisaki' },
     },
@@ -60,7 +60,7 @@ export const nurimisakiSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'nurimisaki',
-        checklist: ['checkShadeCellExist'],
+        checklist: ['checkNurimisakiShadeCellExist'],
         failcodes: ['brNoShade'],
       },
     },
@@ -73,7 +73,7 @@ export const nurimisakiSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'nurimisaki',
-        checklist: ['check2x2ShadeCell'],
+        checklist: ['checkNurimisaki2x2ShadeCell'],
         failcodes: ['cs2x2'],
       },
     },

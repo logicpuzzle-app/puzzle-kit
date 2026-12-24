@@ -36,7 +36,7 @@ export interface ToolMapping {
   settings?: Partial<{
     color: string;
     secondaryColor: string;
-    lineStyle: 'solid' | 'dashed' | 'dotted';
+    lineStyle: 'solid' | 'dashed' | 'dotted' | 'double';
     lineThickness: 'thinnest' | 'thin' | 'normal' | 'thick' | 'thickest';
     symbolSize: 'largest' | 'large' | 'medium' | 'small';
     symbolGridPoints: ('cell' | 'vertex' | 'edge')[];
@@ -115,7 +115,12 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     },
   },
 
-  // X mark on edges (peke = バツ) (pzprjs: rgb(0, 127, 0))
+  'double-line': {
+    tool: 'line-normal', category: 'line', target: 'cell',
+    settings: { color: '#00A000', lineStyle: 'double', lineThickness: 'normal', lineGridPoints: ['cell'] },
+  },
+
+  // X mark on edges (peke = X) (pzprjs: rgb(0, 127, 0))
   'peke': {
     tool: 'symbol-cross',
     category: 'symbol',
@@ -229,7 +234,7 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     symbolType: 'circle', // Outlined circle (white pearl)
     settings: {
       color: '#000000',
-      symbolSize: 'large',
+      symbolSize: 'medium',
     },
   },
   'circle-shade': {
@@ -239,7 +244,7 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     symbolType: 'circle-filled', // Filled circle (black pearl)
     settings: {
       color: '#000000',
-      symbolSize: 'large',
+      symbolSize: 'medium',
     },
   },
 
@@ -248,6 +253,9 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     tool: 'symbol-arrow',
     category: 'symbol',
     target: 'cell',
+    settings: {
+      symbolGridPoints: ['cell'],
+    },
   },
   'direc': {
     tool: 'number-directional',

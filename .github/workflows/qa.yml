@@ -1,0 +1,109 @@
+name: QA
+on:
+  pull_request:
+  push:
+    branches: [develop, puzzle-kit-refactor]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 30
+      - run: node --test scripts/qa-check.test.mjs scripts/qa-prune.test.mjs
+      - run: npm run qa:doctor
+      - run: npm run qa:check -- --ci-desktop
+        timeout-minutes: 30
+      - name: Library build
+        if: ${{ !cancelled() }}
+        run: npm run build:lib
+      - name: Check published rule module and declarations
+        run: npm run check:rule-kit
+      - name: Check Hosting catalog and release guard
+        run: node --test scripts/hosting.test.mjs
+      - name: Verify library package contents
+        run: npm run check:package
+      - name: Preserve QA recordings and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/check/
+          retention-days: 30
+          if-no-files-found: warn
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 30
+      - run: npm run qa:check -- --ci-mobile
+        timeout-minutes: 30
+      - name: Preserve QA recordings and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-mobile-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/check/
+          retention-days: 30
+          if-no-files-found: warn
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Production build
+        id: build
+        run: npm run build
+      - name: Production Chromium smoke
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: npm run qa:production
+      - name: Preserve QA recordings and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: qa-production-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/check/
+          retention-days: 30
+          if-no-files-found: warn

@@ -1,5 +1,6 @@
+import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { LayerType, PuzzleElements } from '../../types';
 import { useHighlightOutput } from '../../hooks/useHighlightOutput';
@@ -137,10 +138,11 @@ type DirectionalClueLayerProps = {
 
 export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
   layer,
-  arrowStyle = 'polygon'
 }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology } = useCanvasRenderState();
   const highlightOutput = useHighlightOutput();
+  const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
+
   const isVisible = (layer === 'problem' && showProblemLayer) || (layer === 'answer' && showAnswerLayer);
 
   const textStyleMap = useMemo(() => {
@@ -185,17 +187,11 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
     entries.forEach((clue) => {
       const cellId = clue.cellId;
 
-      // Get cell center position - use topology if available
       let center: { x: number; y: number };
-      if (useTopology && topology) {
-        const topoCell = topology.cells.get(cellId);
-        if (topoCell) {
-          center = { x: topoCell.center.x, y: topoCell.center.y };
-        } else {
-          const index = getCellIndexById(cellId, grid);
-          if (!index) return;
-          center = getCellCenter(index.row, index.col, grid);
-        }
+      if (useTopology) {
+        const cell = topology?.cells.get(cellId);
+        if (!cell) return;
+        center = cell.center;
       } else {
         const index = getCellIndexById(cellId, grid);
         if (!index) return;
@@ -208,7 +204,7 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
       const hasArbitraryAngle = clue.angle !== null && clue.angle !== undefined;
       const highlightStyle = textStyleMap.get(cellId);
       // Use highlight override if present, then clue color, otherwise default to black
-      const clueColor = highlightStyle?.color || clue.color || '#000';
+      const clueColor = highlightStyle?.color || textColor(cellId, clue.color || '#000');
       const numberFontWeight = highlightStyle?.fontWeight || baseFontWeight;
 
       if (hasArbitraryAngle || hasDirection) {
@@ -262,7 +258,7 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
       }
     });
     return nodes;
-  }, [isVisible, puzzle, layer, grid, arrowStyle, useTopology, topology, textStyleMap]);
+  }, [isVisible, puzzle, layer, grid, useTopology, topology, textStyleMap, textColor]);
 
   if (!elements) return null;
   return <g className={`directional-clue-layer ${layer}`}>{elements}</g>;

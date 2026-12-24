@@ -13,13 +13,15 @@ A web-based puzzle editor for creating and solving logic puzzles. Built with Rea
 - Problem/Answer layer separation
 - Export/Import puzzles as JSON
 - PNG export
+- [Print-ready board materials from Penpa+](docs/svg-export/README.md) at `/svg-export` (CMYK PDF and SVG)
 - Undo/Redo support
+- [Rule database and constraint sets](docs/rule-kit.md) for editing, playing and checking named sets and variants
 
 ## Getting Started
 
 ```bash
-# Install dependencies
-npm install
+# Install locked dependencies
+npm ci
 
 # Copy environment file and configure Firebase (optional)
 cp .env.example .env.local
@@ -27,20 +29,70 @@ cp .env.example .env.local
 # Start development server
 npm run dev
 
-# Build for production
+# Build the standalone app
 npm run build
 
-# Build library artifacts
+# Build library artifacts independently of the app in dist/
 npm run build:lib
+npm run check:rule-kit
+npm run check:package
 ```
+
+See [Publishing the catalog on Firebase Hosting](docs/rule-kit.md#publishing-the-catalog-on-firebase-hosting) for the site build with approved rules, Engine and the Tapa collection.
+
+## Development and QA
+
+Board and reference changes follow the [board ID contract](docs/board-id-contract.md)
+and its [migration inventory](docs/board-id-migration.md).
+
+See [Testing and development harness](docs/testing.md) for unit/E2E commands,
+local scenario debugging, and before/after video capture. The latest verification is in [touch and WebKit QA results](docs/qa/2026-09-06-touch-webkit.md),
+with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md).
+
+## Solver Backend
+
+Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
+steps are required for solver functionality.
+
+## NPGenerator WebAssembly
+
+Choose **New → NPGenerator…** to open the Number Place generator. The dialog
+exposes solve/evaluate, pattern generation, symmetric random generation,
+benchmarking, all solver-method and uniqueness switches, difficulty bounds,
+forbidden numbers, sizes 2–25, rectangular/random/custom blocks, diagonal
+constraints, deterministic seeds, and NPGenerator XML import/export.
+
+The checked-in Wasm artifact is rebuilt from the verified Rust port with:
+
+```bash
+npm run build:npgen-wasm
+```
+
+Generation runs in a Web Worker so the editor UI remains responsive.
+
+### Browser test
+
+Install the Playwright-managed browsers once, then run the development and built-app
+end-to-end tests:
+
+```bash
+npx playwright install chromium webkit
+npm run test:e2e
+npm run build
+npm run qa:production
+```
+
+The built-app Chromium cases use `@production` and run once against the build.
+`npm run qa:check` and `npm run qa:production` keep the newest 5 timestamped runs of each kind in
+`artifacts/check/` and delete older ones before starting. Set `QA_KEEP_RUNS` to another number,
+or to `all` to keep everything. Named folders there are never deleted.
+See [testing and before/after capture](docs/testing.md) for development debugging and optional UI recordings.
 
 ## Library Usage
 
-Headless and embedded-UI usage entrypoints are documented here:
-- `puzzle-kit/docs/library-usage.md`
-
-Embedded example page:
-- `puzzle-kit/docs/embedded-example.md`
+Use the [library entry points](docs/library-usage.md) or the [embedded example](docs/embedded-example.md).
+The library builds into `dist-lib/`. Use the package names such as `puzzle-kit/rule-kit` to import it.
+The web application, including any locally installed puzzle packs, builds into `dist/`.
 
 ## Environment Variables
 
@@ -72,4 +124,7 @@ This project is inspired by these wonderful tools:
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) for details.
+The pre-existing Puzzle Kit source is MIT-licensed; see [LICENSE](LICENSE).
+The bundled NPGenerator Wasm component is GPL-3.0-or-later. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before distributing the
+combined application.

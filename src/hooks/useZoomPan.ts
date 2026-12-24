@@ -1,17 +1,19 @@
+import { useViewportZoom } from './useViewportZoom';
+import { isTextInputTarget } from '../utils/textInputTarget';
 /**
  * useZoomPan - Hook for handling zoom and pan interactions
  */
 
 import { useCallback, useEffect } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
-import type { Point } from '../types';
 
 interface UseZoomPanOptions {
   svgRef: React.RefObject<SVGSVGElement | null>;
 }
 
 export function useZoomPan({ svgRef }: UseZoomPanOptions) {
-  const { canvas, setZoom, setPan } = usePuzzleStore();
+  const { canvas, setPan } = usePuzzleStore();
+  const zoom = useViewportZoom(svgRef);
 
   // Wheel handler (zoom/pan)
   const handleWheel = useCallback(
@@ -19,62 +21,27 @@ export function useZoomPan({ svgRef }: UseZoomPanOptions) {
       e.preventDefault();
 
       if (e.ctrlKey || e.metaKey) {
-        // Zoom
-        const delta = e.deltaY > 0 ? 0.9 : 1.1;
-        const newZoom = Math.max(0.1, Math.min(5, canvas.zoom * delta));
-
-        // Zoom toward mouse position
-        const rect = svgRef.current?.getBoundingClientRect();
-        if (rect) {
-          const mouseX = e.clientX - rect.left;
-          const mouseY = e.clientY - rect.top;
-
-          const newPanX = mouseX - (mouseX - canvas.panX) * (newZoom / canvas.zoom);
-          const newPanY = mouseY - (mouseY - canvas.panY) * (newZoom / canvas.zoom);
-
-          setZoom(newZoom);
-          setPan(newPanX, newPanY);
-        }
+        zoom(e.deltaY > 0 ? 0.9 : 1.1, e);
       } else {
         // Pan
         setPan(canvas.panX - e.deltaX, canvas.panY - e.deltaY);
       }
     },
-    [canvas.zoom, canvas.panX, canvas.panY, setZoom, setPan, svgRef]
+    [canvas.panX, canvas.panY, setPan, zoom]
   );
 
-  // Keyboard shortcuts for zoom
+  // Only the mounted canvas knows its viewport. Keep the shortcuts here
+  // so the application shell cannot also apply the same keystroke.
   useEffect(() => {
-    const shortcuts = [
-      { keys: ['='], ctrl: true, run: () => setZoom(canvas.zoom * 1.2) },
-      { keys: ['-'], ctrl: true, run: () => setZoom(canvas.zoom / 1.2) },
-      { keys: ['0'], ctrl: true, run: () => { setZoom(1); setPan(0, 0); } },
-    ];
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase();
-      const ctrl = e.ctrlKey || e.metaKey;
-      for (const sc of shortcuts) {
-        const matchesKey = sc.keys.includes(key);
-        const matchesCtrl = sc.ctrl ? ctrl : true;
-        if (matchesKey && matchesCtrl) {
-          e.preventDefault();
-          sc.run();
-          break;
-        }
-      }
+      if (e.defaultPrevented || e.isComposing || isTextInputTarget(e.target) || !(e.ctrlKey || e.metaKey)) return;
+      if (!['=', '+', '-', '0'].includes(e.key)) return;
+      e.preventDefault();
+      zoom(e.key === '0' ? undefined : e.key === '-' ? 1 / 1.2 : 1.2);
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canvas.zoom, setZoom, setPan]);
+  }, [zoom]);
 
-  return {
-    handleWheel,
-    zoom: canvas.zoom,
-    panX: canvas.panX,
-    panY: canvas.panY,
-    setZoom,
-    setPan,
-  };
+  return { handleWheel };
 }

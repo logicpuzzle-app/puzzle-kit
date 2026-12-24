@@ -1,3 +1,10 @@
+import { readCount } from '../../../constraints/helpers/boardCounts';
+import { letterSet } from '../../../constraints/helpers/cellLetters';
+import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
+import { RunCluePanel } from './RunCluePanel';
+import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { KakuroCluePanel } from './KakuroCluePanel';
+import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
  * NumberInputPanel - Numeric/Alphabet keypad for entering numbers or letters in cells
  *
@@ -17,7 +24,8 @@
  *   - cells >= 3000: 4 digits
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import { Circle, Delete, Eraser, Square } from 'lucide-react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 import { constraintCatalog } from '../../../constraints/ConstraintCatalog';
@@ -25,8 +33,10 @@ import { getAutoModeConfig } from '../../../constraints/inputModeMapping';
 import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
+import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
 import { useCellFinder } from '../../../hooks/useCellFinder';
+import { SegmentedToggle } from '../../common';
 import {
   findDirectionalNumberByCellId,
   findNumberEntry,
@@ -38,15 +48,21 @@ import {
 type InputPanelMode = 'number' | 'alphabet' | 'hiragana' | 'custom';
 
 type NumberInputPanelProps = {
+  inline?: boolean;
   onLayoutChange?: (height: number) => void;
 };
 
-export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange }) => {
+export const NumberInputPanel: React.FC<NumberInputPanelProps> = props => {
+  const { toolSettings, activeLayer, isPlayerMode, currentSchemaId, showConstraintLayer } = usePuzzleStore();
+  if (showConstraintLayer && getEditableDataLayer(activeLayer, isPlayerMode) === 'problem' &&
+      (usesRingClues(currentSchemaId) || outsideKind(currentSchemaId) === 'outside-runs')) return <RunCluePanel {...props} />;
+  return isKakuroClueInput(toolSettings.currentTool, getEditableDataLayer(activeLayer, isPlayerMode), currentSchemaId, showConstraintLayer)
+    ? <KakuroCluePanel {...props} /> : <NumericInputPanel {...props} />;
+};
+
+const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, inline }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
-  const [panelMode, setPanelMode] = useState<InputPanelMode>('number');
-  const [isUpperCase, setIsUpperCase] = useState(true);
-  const [isKatakana, setIsKatakana] = useState(false);
   const [customInput, setCustomInput] = useState('');
   const {
     numberSelection,
@@ -54,17 +70,25 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     activeLayer,
     isPlayerMode,
     addNumber,
+    updateNumber,
     removeNumber,
     addDirectionalClue,
     toolSettings,
+    setToolSettings,
+    setNumberSelection,
     grid,
     currentSchemaId,
+    workspaceNumbers,
+    workspaceRing,
+    topology,
+    useTopology,
     currentInputMode,
     showConstraintLayer,
   } = usePuzzleStore();
-  const { findCellIdByRowCol } = useCellFinder();
+  const { resolveSelection, moveSelection } = useCellFinder();
 
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
+  const isPaintSchema = freeDrawing(currentSchemaId);
   const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null;
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
   const effectiveLayer = editableLayer ?? activeLayer;
@@ -72,7 +96,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
   const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
   const isAutoNumberMode = currentInputMode === 'auto' &&
     (autoConfig.type === 'number' || autoConfig.type === 'direc' || autoConfig.type === 'border-number');
-  const isConstraintNumberInput = Boolean(editableLayer) && isConstraintEnabled && (
+  const isConstraintNumberInput = !isPaintSchema && Boolean(editableLayer) && isConstraintEnabled && (
     currentInputMode === 'direc' ||
     currentInputMode === 'number' ||
     currentInputMode === 'number-' ||
@@ -81,36 +105,25 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
 
   // Directional clue rendering for constraint number input (align with keyboard input)
   const isDirectionalMode = toolSettings.currentTool === 'number-directional' || isConstraintNumberInput;
-
-  // Check if we're in regular number mode (for non-constraint number input)
-  const isRegularNumberMode = toolSettings.currentTool.startsWith('number') &&
-    toolSettings.currentTool !== 'number-directional' &&
-    !isDirectionalMode;
+  const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
+    currentSchema?.problem.some(rule => rule.states?.includes('?')));
 
   const dataLayer = editableLayer ?? toDataLayer(effectiveLayer);
 
   const isDirecType = currentInputMode === 'direc' ||
     (currentInputMode === 'auto' && autoConfig.type === 'direc');
-  const maxDigits = getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
+  const maxDigits = (editableLayer === 'answer' ? answerDigits(currentSchemaId) : undefined) ??
+    getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
 
   // Get the effective cell ID (considering merged cells)
   // Uses the same logic as InputHandlerLayer keyboard handler
   const getEffectiveCellId = (): string | null => {
     if (!numberSelection) return null;
 
-    return findCellIdByRowCol(numberSelection.row, numberSelection.col)
-      ?? `cell-${numberSelection.row}-${numberSelection.col}`;
+    return resolveSelection(numberSelection);
   };
 
   const effectiveCellId = getEffectiveCellId();
-
-  // Get cell index for directional numbers
-  const getCellIndex = (): number | null => {
-    if (!numberSelection) return null;
-    return numberSelection.row * grid.cols + numberSelection.col;
-  };
-
-  const cellIndex = getCellIndex();
 
   // Get current number value in selected cell (or merged cell group)
   const getCurrentValue = (): string | null => {
@@ -134,39 +147,43 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
   };
 
   const currentValue = getCurrentValue();
+  const domain = inputDomain({ currentSchemaId, workspaceNumbers, grid, topology, useTopology, puzzle }, editableLayer, effectiveCellId);
+  const digitValue = (digit: number) => domain
+    ? nextDigit(domain, currentValue, String(digit))
+    : appendDigit(currentValue === '?' ? null : currentValue, String(digit), maxDigits);
 
   // Update number value in cell (or merged cell group)
   const updateNumberValue = (newValue: string) => {
     if (!editableLayer) return;
-    // For directional mode, use directional number only if value is numeric
-    // Alphabets and special characters are not supported in directional numbers
-    const useDirectionalClue = isDirectionalMode && (newValue === '' || isNumericString(newValue));
+    const unknown = newValue === '?' && allowUnknown;
+    const useDirectionalClue = isDirectionalMode && (unknown || newValue === '' || isNumericString(newValue));
 
     if (useDirectionalClue) {
       // For directional mode, use directionalClue
-      if (cellIndex === null) return;
+      if (!effectiveCellId) return;
 
-      // Remove existing directional number
+      // Update the existing clue so its ID, direction and styling survive.
       const existingNumberEntry = effectiveCellId
         ? findDirectionalNumberByCellId(puzzle[dataLayer].numbers, effectiveCellId)
         : null;
-      if (existingNumberEntry?.id) {
-        removeNumber(existingNumberEntry.id);
+      if (existingNumberEntry) {
+        if (!newValue) removeNumber(existingNumberEntry.id);
+        else updateNumber(existingNumberEntry.id, unknown ? '?' : String(parseInt(newValue, 10)),
+          isPaintSchema ? { color: toolSettings.color, size: 'large' } : undefined);
+        return;
       }
 
       // Add new directional number if value is not empty
       if (newValue) {
         // Use 0 for no direction (will display as centered number without arrow)
-        const direction = existingNumberEntry?.number.direction ??
-          toPenpaDirection(toolSettings.arrowDirection);
+        const direction = toPenpaDirection(toolSettings.arrowDirection);
         addDirectionalClue({
-          cellId: effectiveCellId || `cell-${numberSelection!.row}-${numberSelection!.col}`,
-          cell: cellIndex,
+          cellId: effectiveCellId,
           direction: direction as 0 | 1 | 2 | 3 | 4,
-          value: parseInt(newValue, 10),
+          value: unknown ? -2 : parseInt(newValue, 10),
           layer: dataLayer,
-          angle: existingNumberEntry?.number.angle ?? null,
-          color: existingNumberEntry?.number.color ?? toolSettings.color,
+          angle: null,
+          color: toolSettings.color,
         });
       }
       return;
@@ -178,14 +195,17 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     const cornerIndex = toolSettings.cornerIndex ?? 0;
     const sideIndex = toolSettings.sideIndex ?? 0;
 
-    // Remove existing number at current position
+    // Other positions and entries in this cell are independent editing targets.
     const existingEntry = findNumberEntry(puzzle[dataLayer].numbers, effectiveCellId, position, {
       cornerIndex,
       sideIndex,
     });
 
     if (existingEntry) {
-      removeNumber(existingEntry.id);
+      if (!newValue) removeNumber(existingEntry.id);
+      else updateNumber(existingEntry.id, newValue,
+        isPaintSchema ? { color: toolSettings.color, size: toolSettings.numberSize || 'large' } : undefined);
+      return;
     }
 
     // Add new number if value is not empty
@@ -207,17 +227,13 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
   const handleNumberClick = (num: number) => {
     if (!numberSelection) return;
 
-    // If current value is '?' or null, replace with the new digit
-    const normalized = currentValue === '?' ? null : currentValue;
-    const nextValue = appendDigit(normalized, String(num), maxDigits);
-    updateNumberValue(nextValue);
+    const nextValue = digitValue(num);
+    if (nextValue !== undefined) updateNumberValue(nextValue);
   };
 
   // Handle special button click (? replaces entire value)
   const handleSpecialClick = (value: string) => {
-    if (!numberSelection) return;
-    // Non-numeric input is disabled for constraint/directional number inputs
-    if (isDirectionalMode) return;
+    if (!numberSelection || !allowUnknown) return;
     updateNumberValue(value);
   };
 
@@ -229,6 +245,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     // Apply case transformation
     const finalLetter = isUpperCase ? letter.toUpperCase() : letter.toLowerCase();
     updateNumberValue(finalLetter);
+    advanceWordSelection();
   };
 
   // Convert hiragana to katakana
@@ -244,6 +261,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     if (isDirectionalMode) return;
     const finalChar = isKatakana ? toKatakana(char) : char;
     updateNumberValue(finalChar);
+    advanceWordSelection();
   };
 
   // Handle custom input submission
@@ -259,7 +277,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
   const handleBackspace = () => {
     if (!numberSelection || !currentValue) return;
 
-    if (currentValue.length <= 1) {
+    if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
       // Remove entirely if only one character
       updateNumberValue('');
     } else {
@@ -274,7 +292,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     updateNumberValue('');
   };
 
-  const isDisabled = !numberSelection || !editableLayer;
+  const isDisabled = !effectiveCellId || !editableLayer;
 
   // Alphabet rows for the keyboard layout
   const alphabetRows = [
@@ -284,7 +302,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     ['V', 'W', 'X', 'Y', 'Z'],
   ];
 
-  // Hiragana rows (あ行〜わ行)
+  // Hiragana rows (a to wa)
   const hiraganaRows = [
     ['あ', 'い', 'う', 'え', 'お'],
     ['か', 'き', 'く', 'け', 'こ'],
@@ -300,6 +318,29 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
 
   // Check if non-numeric modes are disabled (for constraint/directional inputs)
   const isNonNumericDisabled = isDirectionalMode;
+  const panelMode = toolSettings.numberInputMode ?? 'number';
+  const isUpperCase = toolSettings.numberInputCase !== 'lower';
+  const isKatakana = toolSettings.numberInputKana === 'katakana';
+  const wordDirection = toolSettings.numberWordDirection ?? 'horizontal';
+
+  const setPanelMode = useCallback(
+    (mode: InputPanelMode) => {
+      setToolSettings({ numberInputMode: mode });
+    },
+    [setToolSettings]
+  );
+
+  const advanceWordSelection = useCallback(() => {
+    if (!numberSelection) return;
+    if (panelMode === 'number' || isNonNumericDisabled) return;
+    const delta =
+      wordDirection === 'vertical'
+        ? { dr: 1, dc: 0 }
+        : { dr: 0, dc: 1 };
+    const next = moveSelection(numberSelection, delta);
+    if (!next || next.cellId === numberSelection.cellId) return;
+    setNumberSelection(next);
+  }, [isNonNumericDisabled, numberSelection, panelMode, setNumberSelection, wordDirection, moveSelection]);
 
   useEffect(() => {
     if (!onLayoutChange) return;
@@ -310,57 +351,112 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
     return () => cancelAnimationFrame(frame);
   }, [onLayoutChange, panelMode, isKatakana, isUpperCase, customInput]);
 
+  useEffect(() => {
+    if (!isNonNumericDisabled) return;
+    if (panelMode !== 'number') {
+      setToolSettings({ numberInputMode: 'number' });
+    }
+  }, [isNonNumericDisabled, panelMode, setToolSettings]);
+
+  // The two layouts share selection resolution, editing and history. A rule
+  // board supplies its own special keys, such as ? and 1+, next to the pad.
+  const letters = domain?.letters;
+  const params = puzzle.problem.ruleParameters;
+  const pairs = domain?.pairSymbols;
+  const keys = pairs ? [...pairs] : !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+    Array.from(new Set(params?.list?.join(''))).sort();
+  const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
+  const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
+  const max = white ? domain?.max ?? 0 : wall && workspaceRing === 'line-digits'
+    ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
+    : wallDigitMax(workspaceRing);
+  const digits = Array.from({ length: max }, (_, i) => i + 1);
+  if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
+    role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
+    {keys.map(value =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
+        disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
+    {(letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+      ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
+        title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
+        onClick={() => updateNumberValue(value)}>
+        {value === '?' ? '?' : white || letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
+      </button>)}
+    {!letters && (wall || white ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
+      <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
+        disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
+    {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>
+      <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8" title={t(label)}
+        aria-label={t(label)} disabled={isDisabled || !domain?.marks.includes(value)}
+        onClick={() => updateNumberValue(value)}>
+        {value === '?' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
+      </button>)}
+    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
+      aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
+    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
+      aria-label={t('action.clear')} title={t('action.clear')} onClick={handleClear}><Eraser size={15} /></button>
+  </div>;
+
   return (
     <div className="space-y-1" ref={panelRef}>
-      {/* Mode toggle tabs - 2 rows */}
-      <div className="flex gap-0.5">
-        <button
-          className={`flex-1 h-6 text-xs font-medium border rounded-sm transition-colors ${
-            panelMode === 'number'
-              ? 'bg-office-accent text-white border-office-accent'
-              : 'bg-white border-office-border hover:bg-office-ribbon-hover'
-          }`}
-          onClick={() => setPanelMode('number')}
-        >
-          123
-        </button>
-        <button
-          className={`flex-1 h-6 text-xs font-medium border rounded-sm transition-colors ${
-            isNonNumericDisabled
-              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-              : panelMode === 'alphabet'
-                ? 'bg-office-accent text-white border-office-accent'
-                : 'bg-white border-office-border hover:bg-office-ribbon-hover'
-          }`}
-          onClick={() => !isNonNumericDisabled && setPanelMode('alphabet')}
-          disabled={isNonNumericDisabled}
-        >
-          ABC
-        </button>
-        <button
-          className={`flex-1 h-6 text-xs font-medium border rounded-sm transition-colors ${
-            isNonNumericDisabled
-              ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
-              : panelMode === 'hiragana'
-                ? 'bg-office-accent text-white border-office-accent'
-                : 'bg-white border-office-border hover:bg-office-ribbon-hover'
-          }`}
-          onClick={() => !isNonNumericDisabled && setPanelMode('hiragana')}
-          disabled={isNonNumericDisabled}
-        >
-          あ
-        </button>
-        <button
-          className={`flex-1 h-6 text-xs font-medium border rounded-sm transition-colors ${
-            panelMode === 'custom'
-              ? 'bg-office-accent text-white border-office-accent'
-              : 'bg-white border-office-border hover:bg-office-ribbon-hover'
-          }`}
-          onClick={() => setPanelMode('custom')}
-        >
-          ...
-        </button>
-      </div>
+      {panelMode !== 'number' && (
+        <>
+          <div className="flex items-center gap-1">
+            <div className="flex gap-0.5">
+              <button
+                className={`flex-1 h-6 px-2 text-xs font-medium border rounded-sm transition-colors ${
+                  panelMode === 'alphabet'
+                    ? 'bg-office-accent text-white border-office-accent'
+                    : 'bg-white border-office-border hover:bg-office-ribbon-hover'
+                }`}
+                onClick={() => setPanelMode('alphabet')}
+              >
+                ABC
+              </button>
+              <button
+                className={`flex-1 h-6 px-2 text-xs font-medium border rounded-sm transition-colors ${
+                  panelMode === 'hiragana'
+                    ? 'bg-office-accent text-white border-office-accent'
+                    : 'bg-white border-office-border hover:bg-office-ribbon-hover'
+                }`}
+                onClick={() => setPanelMode('hiragana')}
+              >
+                あ
+              </button>
+              <button
+                className={`flex-1 h-6 px-2 text-xs font-medium border rounded-sm transition-colors ${
+                  panelMode === 'custom'
+                    ? 'bg-office-accent text-white border-office-accent'
+                    : 'bg-white border-office-border hover:bg-office-ribbon-hover'
+                }`}
+                onClick={() => setPanelMode('custom')}
+              >
+                ...
+              </button>
+            </div>
+            {!isNonNumericDisabled && !isPaintSchema && (
+              <div className="ml-auto">
+                <SegmentedToggle
+                  value={wordDirection}
+                  options={[
+                    {
+                      value: 'horizontal',
+                      label: t('panel.wordDirection.horizontal', 'Across'),
+                    },
+                    {
+                      value: 'vertical',
+                      label: t('panel.wordDirection.vertical', 'Down'),
+                    },
+                  ]}
+                  onChange={(direction) => setToolSettings({ numberWordDirection: direction })}
+                  buttonClassName="h-6 px-2 text-xs"
+                />
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       {panelMode === 'number' ? (
         <>
@@ -385,11 +481,11 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
           {/* Bottom row: ?, 0, Backspace */}
           <div className="grid grid-cols-3 gap-0.5">
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -458,7 +554,9 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
                   ? 'bg-office-accent text-white border-office-accent'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
-              onClick={() => setIsUpperCase(!isUpperCase)}
+              onClick={() =>
+                setToolSettings({ numberInputCase: isUpperCase ? 'lower' : 'upper' })
+              }
               title={isUpperCase ? 'Uppercase' : 'Lowercase'}
             >
               ⇧
@@ -476,11 +574,11 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -532,7 +630,9 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
                   ? 'bg-office-accent text-white border-office-accent'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
-              onClick={() => setIsKatakana(!isKatakana)}
+              onClick={() =>
+                setToolSettings({ numberInputKana: isKatakana ? 'hiragana' : 'katakana' })
+              }
               title={isKatakana ? 'Katakana' : 'Hiragana'}
             >
               {isKatakana ? 'ア' : 'あ'}
@@ -550,11 +650,11 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}
@@ -610,11 +710,11 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChan
               ←
             </button>
             <button
-              disabled={isDisabled}
+              disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
                 currentValue === '?'
                   ? 'bg-office-accent text-white border-office-accent'
-                  : isDisabled
+                  : isDisabled || !allowUnknown
                   ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
                   : 'bg-white border-office-border hover:bg-office-ribbon-hover'
               }`}

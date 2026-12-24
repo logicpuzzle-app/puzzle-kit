@@ -13,6 +13,9 @@ This is exposed as **entrypoints** under `src/lib` (logical split, no package pu
   - Pure logic/types: `types`, `constraints`, `solver`, and key utilities.
   - Topology helpers are under the `topology` namespace.
   - Grid adjacency is exposed as `getAdjacentCellsFromGrid` (to avoid topology name collisions).
+- `src/lib/rule-kit.ts`
+  - Run `npm run check:rule-kit` after the library build to verify the `puzzle-kit/rule-kit` package export in Node.js and TypeScript (NodeNext).
+  - [Rule database and constraint sets](rule-kit.md) for name-independent lookup, composition, variants and access to compatible solvers.
 - `src/lib/compat.ts`
   - Import/export formats and legacy conversions:
     - Penpa, puzz.link, pzprv3, legacy directionalClues merge.
@@ -77,5 +80,7 @@ See:
 - For topology queries, use `topology.getAdjacentCells(...)` etc.
 - UI components use the store from `PuzzleStoreProvider` when supplied.
 - Modal state can be isolated per embed with `ModalStoreProvider`.
-- Build library artifacts with `npm run build:lib` (outputs to `puzzle-kit/dist`).
+- Build the library with `npm run build:lib`. Its output is now `dist-lib/`. The application uses `dist/` and can be built independently.
+- Import through the package exports, for example `puzzle-kit/rule-kit`. If a local script reads generated files by path, change its library root from `dist/` to `dist-lib/`.
+- Run `npm run check:package` after the library build. It uses an offline dry run to check the package contents, including both JavaScript and declarations. No archive is uploaded. Local Engine and Tapa packs belong to the application.
 - A future step can split these entrypoints into separate npm packages.

@@ -18,10 +18,14 @@ const CHARACTER_SETS: Record<string, string[]> = {
   katakana: 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン'.split(''),
 };
 
-export const TextInputDialog: React.FC<TextInputDialogProps> = ({
-  isOpen,
+export const TextInputDialog: React.FC<TextInputDialogProps> = (props) => {
+  if (!props.isOpen) return null;
+  const key = JSON.stringify([props.cellId, props.initialValue ?? '', props.textType]);
+  return <TextForm key={key} {...props} />;
+};
+
+const TextForm: React.FC<TextInputDialogProps> = ({
   onClose,
-  cellId,
   initialValue = '',
   textType,
   onSubmit,
@@ -29,26 +33,28 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
   const { t } = useTranslation();
   const [value, setValue] = useState(initialValue);
   const inputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const composingRef = useRef(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setValue(initialValue);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen, initialValue]);
+    const timer = setTimeout(() => (textareaRef.current ?? inputRef.current)?.focus(), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (value.trim()) {
-      onSubmit({
-        value: value.trim(),
-        textType: normalizedType as TextInputType,
-      });
-    }
+    if (composingRef.current) return;
+    onSubmit({ value, textType: normalizedType as TextInputType });
     onClose();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    // Enter/Escape belong to the IME while it is confirming/cancelling text.
+    // Some browsers report keyCode 229 after compositionend instead.
+    if (composingRef.current || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
+      if (e.key === 'Enter') e.preventDefault();
+      return;
+    }
     if (e.key === 'Escape') {
       onClose();
     }
@@ -57,8 +63,6 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
   const handleCharacterClick = (char: string) => {
     setValue(char);
   };
-
-  if (!isOpen) return null;
 
   const normalizedType = textType.startsWith('text-') ? textType.slice(5) : textType;
   const isFreeText = normalizedType === 'free';
@@ -83,6 +87,8 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
         }`}
         style={isKana ? { width: 'min(640px, 96vw)', maxHeight: 'none', overflow: 'visible' } : undefined}
         onKeyDown={handleKeyDown}
+        onCompositionStart={() => { composingRef.current = true; }}
+        onCompositionEnd={() => { composingRef.current = false; }}
       >
         <form onSubmit={handleSubmit}>
           {/* Dialog title */}
@@ -92,18 +98,31 @@ export const TextInputDialog: React.FC<TextInputDialogProps> = ({
 
           {/* Value input */}
           <div className="mb-3">
-            <label className="block text-sm text-office-text mb-1">
+            <label htmlFor="text-symbol-value" className="block text-sm text-office-text mb-1">
               {t('tool.text.inputPlaceholder')}
             </label>
-            <input
-              ref={inputRef}
-              type="text"
-              className="input-office w-full text-lg"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder={isFreeText ? t('tool.text.inputPlaceholder') : ''}
-              maxLength={isFreeText ? 20 : 2}
-            />
+            {isFreeText ? (
+              <textarea
+                id="text-symbol-value"
+                ref={textareaRef}
+                className="input-office w-full text-lg resize-y"
+                rows={4}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder={t('tool.text.inputPlaceholder')}
+                maxLength={200}
+              />
+            ) : (
+              <input
+                id="text-symbol-value"
+                ref={inputRef}
+                type="text"
+                className="input-office w-full text-lg"
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                maxLength={2}
+              />
+            )}
           </div>
 
           {/* Character picker for non-free text */}

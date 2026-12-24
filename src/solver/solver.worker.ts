@@ -1,3 +1,4 @@
+import { solverSlots, solverCell, solverEdge } from './gridSlots';
 /**
  * Solver WebWorker
  *
@@ -19,16 +20,17 @@ import {
   CellState,
   HeyawakeField,
   HeyawakeSolver,
-  HeyawakeRoom,
   NurikabeField,
   NurikabeSolver,
   NurimisakiField,
   NurimisakiSolver,
-} from '@logicpuzzle-app/solver-kit';
+  solverKitAvailable,
+  type HeyawakeRoom,
+} from './solverKit';
 import type { PuzzleState, GridConfig } from '../types';
 import type { SolveResult } from './types';
-import { getCellIndexById, getEdgeIndexById } from '../utils/gridUtils';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from '../utils/numberEntries';
+import { unsupportedNurikabeClue } from './nurikabeClues';
 
 // Message types
 export interface SolverWorkerRequest {
@@ -57,17 +59,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     // Extract number clues from directional numbers (used by constraint mode)
     if (directionalNumbers.length > 0) {
       for (const clue of directionalNumbers) {
-        // Use cell index if available, otherwise parse from cellId
-        let row: number, col: number;
-        if (clue.cell !== undefined) {
-          row = Math.floor(clue.cell / grid.cols);
-          col = clue.cell % grid.cols;
-        } else {
-          const index = getCellIndexById(clue.cellId, grid);
-          if (!index) continue;
-          row = index.row;
-          col = index.col;
-        }
+        const { row, col } = solverCell(clue.cellId, grid);
         if (clue.value >= 0 && clue.value <= 3) {
           field.setNumber(row, col, clue.value);
         }
@@ -78,8 +70,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     if (problem.numbers) {
       for (const num of Object.values(problem.numbers)) {
         if (isDirectionalNumber(num)) continue;
-        const index = getCellIndexById(num.cellId, grid);
-        if (!index) continue;
+        const index = solverCell(num.cellId, grid);
         const value = parseInt(num.value, 10);
         if (value >= 0 && value <= 3) {
           field.setNumber(index.row, index.col, value);
@@ -101,9 +92,9 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
         solutionCount: 1,
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
-      // Return partial progress showing confirmed parts (確定部分を表示)
+      // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -112,9 +103,9 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
         time: performance.now() - startTime,
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
-      // Return partial progress when timed out (途中経過を返す)
+      // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -125,7 +116,7 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertSlitherSolutionToAnswer(grid, result.state, true)
+        ? convertSlitherSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -146,13 +137,13 @@ function solveSlitherlink(grid: GridConfig, problem: PuzzleState['problem']): So
 
 /**
  * Convert solver solution to puzzle-kit answer format
- * @param isPartial If true, include UNKNOWN edges as dashed lines for partial solutions
+ * Return only confirmed states for both complete and partial results.
  */
 function convertSlitherSolutionToAnswer(
   grid: GridConfig,
-  state: SlitherField,
-  isPartial: boolean = false
+  state: SlitherField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -170,14 +161,14 @@ function convertSlitherSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const edge = state.getHorizontalEdge(row, col);
       if (edge === EdgeState.LINE) {
-        const fromVertex = `vertex-${row}-${col}`;
-        const toVertex = `vertex-${row}-${col + 1}`;
-        const edgeId = `edge-h-${row}-${col}`;
+        const fromVertex = slots.vertex(row, col);
+        const toVertex = slots.vertex(row, col + 1);
+        const edgeId = slots.edge('h', row, col);
         const lineId = `edge-${edgeId}`;
         answer.lines[lineId] = {
           id: lineId,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           from: fromVertex,
           to: toVertex,
           color: '#22C55E',
@@ -194,14 +185,14 @@ function convertSlitherSolutionToAnswer(
     for (let col = 0; col <= grid.cols; col++) {
       const edge = state.getVerticalEdge(row, col);
       if (edge === EdgeState.LINE) {
-        const fromVertex = `vertex-${row}-${col}`;
-        const toVertex = `vertex-${row + 1}-${col}`;
-        const edgeId = `edge-v-${row}-${col}`;
+        const fromVertex = slots.vertex(row, col);
+        const toVertex = slots.vertex(row + 1, col);
+        const edgeId = slots.edge('v', row, col);
         const lineId = `edge-${edgeId}`;
         answer.lines[lineId] = {
           id: lineId,
           edgeId,
-          lineTarget: 'edge',
+          lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
           from: fromVertex,
           to: toVertex,
           color: '#22C55E',
@@ -229,8 +220,7 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
     // Extract pearl clues from symbols (circle-shade = black, circle-unshade = white)
     if (problem.symbols) {
       for (const symbol of Object.values(problem.symbols)) {
-        const index = getCellIndexById(symbol.cellId, grid);
-        if (!index) continue;
+        const index = solverCell(symbol.cellId, grid);
         // Support both naming conventions:
         // - circle-shade / circle-unshade (puzzle-kit native)
         // - circle-filled / circle-empty (puzz.link import)
@@ -256,9 +246,9 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
         solutionCount: 1,
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
-      // Return partial progress showing confirmed parts (確定部分を表示)
+      // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -267,9 +257,9 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
         time: performance.now() - startTime,
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
-      // Return partial progress when timed out (途中経過を返す)
+      // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -280,7 +270,7 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertMasyuSolutionToAnswer(grid, result.state, true)
+        ? convertMasyuSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -302,13 +292,13 @@ function solveMasyu(grid: GridConfig, problem: PuzzleState['problem']): SolveRes
 /**
  * Convert Masyu solver solution to puzzle-kit answer format
  * Masyu lines connect cell centers, so we need to draw lines between cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertMasyuSolutionToAnswer(
   grid: GridConfig,
-  state: MasyuField,
-  isPartial: boolean = false
+  state: MasyuField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -331,10 +321,11 @@ function convertMasyuSolutionToAnswer(
       if (col < grid.cols - 1) {
         const rightEdge = state.getEdge(row, col, Direction.RIGHT);
         if (rightEdge === EdgeState.LINE) {
-          const fromCell = `cell-${row}-${col}`;
-          const toCell = `cell-${row}-${col + 1}`;
+          const fromCell = slots.cell(row, col);
+          const toCell = slots.cell(row, col + 1);
           answer.lines[`line-${lineId++}`] = {
             id: `line-${lineId - 1}`,
+            lineTarget: 'cell', fromType: 'cell', toType: 'cell',
             from: fromCell,
             to: toCell,
             color: '#22C55E',
@@ -349,10 +340,11 @@ function convertMasyuSolutionToAnswer(
       if (row < grid.rows - 1) {
         const downEdge = state.getEdge(row, col, Direction.DOWN);
         if (downEdge === EdgeState.LINE) {
-          const fromCell = `cell-${row}-${col}`;
-          const toCell = `cell-${row + 1}-${col}`;
+          const fromCell = slots.cell(row, col);
+          const toCell = slots.cell(row + 1, col);
           answer.lines[`line-${lineId++}`] = {
             id: `line-${lineId - 1}`,
+            lineTarget: 'cell', fromType: 'cell', toType: 'cell',
             from: fromCell,
             to: toCell,
             color: '#22C55E',
@@ -383,17 +375,7 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
     // PenpaDirectionalClue direction: 0=None, 1=Up, 2=Down, 3=Left, 4=Right
     if (directionalNumbers.length > 0) {
       for (const clue of directionalNumbers) {
-        // Use cell index if available, otherwise parse from cellId
-        let row: number, col: number;
-        if (clue.cell !== undefined) {
-          row = Math.floor(clue.cell / grid.cols);
-          col = clue.cell % grid.cols;
-        } else {
-          const index = getCellIndexById(clue.cellId, grid);
-          if (!index) continue;
-          row = index.row;
-          col = index.col;
-        }
+        const { row, col } = solverCell(clue.cellId, grid);
 
         // Map Penpa direction number to Direction enum
         let direction: Direction;
@@ -433,9 +415,9 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
         solutionCount: 1,
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
-      // Return partial progress showing confirmed parts (確定部分を表示)
+      // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -444,9 +426,9 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
         time: performance.now() - startTime,
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
-      // Return partial progress when timed out (途中経過を返す)
+      // Return partial progress when timed out
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -457,7 +439,7 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
     } else {
       // UNSOLVABLE - still return partial progress if available
       const partialAnswer = result.state
-        ? convertYajilinSolutionToAnswer(grid, result.state, true)
+        ? convertYajilinSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -479,13 +461,13 @@ function solveYajilin(grid: GridConfig, problem: PuzzleState['problem']): SolveR
 /**
  * Convert Yajilin solver solution to puzzle-kit answer format
  * Yajilin has: loop lines connecting cell centers + shaded cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertYajilinSolutionToAnswer(
   grid: GridConfig,
-  state: YajilinField,
-  isPartial: boolean = false
+  state: YajilinField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -506,10 +488,11 @@ function convertYajilinSolutionToAnswer(
     for (let col = 0; col < grid.cols - 1; col++) {
       const edge = state.getYokoEdge(row, col);
       if (edge === LoopEdgeState.LINE) {
-        const fromCell = `cell-${row}-${col}`;
-        const toCell = `cell-${row}-${col + 1}`;
+        const fromCell = slots.cell(row, col);
+        const toCell = slots.cell(row, col + 1);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromCell,
           to: toCell,
           color: '#22C55E',
@@ -526,10 +509,11 @@ function convertYajilinSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const edge = state.getTateEdge(row, col);
       if (edge === LoopEdgeState.LINE) {
-        const fromCell = `cell-${row}-${col}`;
-        const toCell = `cell-${row + 1}-${col}`;
+        const fromCell = slots.cell(row, col);
+        const toCell = slots.cell(row + 1, col);
         answer.lines[`line-${lineId++}`] = {
           id: `line-${lineId - 1}`,
+          lineTarget: 'cell', fromType: 'cell', toType: 'cell',
           from: fromCell,
           to: toCell,
           color: '#22C55E',
@@ -546,7 +530,7 @@ function convertYajilinSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const cell = state.getCell(row, col);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
@@ -586,14 +570,16 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
     }
     // Add extra row for vertical walls between last row and beyond (not needed, but for consistency)
 
-    // Parse walls from problem.walls
-    // wall format: { id, edgeId: "edge-v-row-col" or "edge-h-row-col", ... }
-    if (problem.walls) {
-      for (const wall of Object.values(problem.walls)) {
+    // Accept canonical wall lines and legacy walls during the data-format migration.
+    {
+      const walls = [
+        ...Object.values(problem.lines || {}).filter(line => line.lineTarget === 'wall'),
+        ...Object.values(problem.walls || {}),
+      ];
+      for (const wall of walls) {
         if (!wall.edgeId) continue;
 
-        const idx = getEdgeIndexById(wall.edgeId, grid);
-        if (!idx) continue;
+        const idx = solverEdge(wall.edgeId, grid);
 
         if (idx.type === 'v') {
           // Vertical wall at col divides cell(row, col-1) from cell(row, col)
@@ -665,8 +651,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
     if (problem.numbers) {
       for (const num of Object.values(problem.numbers)) {
         if (isDirectionalNumber(num)) continue;
-        const index = getCellIndexById(num.cellId, grid);
-        if (!index) continue;
+        const index = solverCell(num.cellId, grid);
         const value = parseInt(num.value, 10);
 
         // Find which room this cell belongs to
@@ -707,9 +692,9 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
         solutionCount: 1,
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
-      // Return partial progress showing confirmed parts (確定部分を表示)
+      // Return partial progress showing confirmed parts
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -719,7 +704,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -729,7 +714,7 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else {
       const partialAnswer = result.state
-        ? convertHeyawakeSolutionToAnswer(grid, result.state, true)
+        ? convertHeyawakeSolutionToAnswer(grid, result.state)
         : undefined;
       return {
         success: false,
@@ -751,13 +736,13 @@ function solveHeyawake(grid: GridConfig, problem: PuzzleState['problem']): Solve
 /**
  * Convert Heyawake solver solution to puzzle-kit answer format
  * Heyawake has: black (shaded) cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertHeyawakeSolutionToAnswer(
   grid: GridConfig,
-  state: HeyawakeField,
-  isPartial: boolean = false
+  state: HeyawakeField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -777,7 +762,7 @@ function convertHeyawakeSolutionToAnswer(
     for (let col = 0; col < grid.cols; col++) {
       const cell = state.getCell(row, col);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
@@ -795,6 +780,8 @@ function convertHeyawakeSolutionToAnswer(
  * Solve Nurikabe puzzle
  */
 function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): SolveResult {
+  const unsupported = unsupportedNurikabeClue(problem);
+  if (unsupported) return unsupported;
   const startTime = performance.now();
 
   // Parse numeric clue value (supports hex/letters for 10+)
@@ -816,17 +803,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
   const directionalNumbers = getDirectionalCluesFromElements(problem);
   if (directionalNumbers.length > 0) {
     for (const clue of directionalNumbers) {
-      // Use cell index if available, otherwise parse from cellId
-      let row: number, col: number;
-      if (clue.cell !== undefined) {
-        row = Math.floor(clue.cell / grid.cols);
-        col = clue.cell % grid.cols;
-      } else {
-        const index = getCellIndexById(clue.cellId, grid);
-        if (!index) continue;
-        row = index.row;
-        col = index.col;
-      }
+      const { row, col } = solverCell(clue.cellId, grid);
       const v = parseClueValue(clue.value);
       if (v && v > 0) clues.push({ row, col, value: v });
     }
@@ -834,16 +811,14 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
   if (problem.numbers) {
     for (const num of Object.values(problem.numbers)) {
       if (isDirectionalNumber(num)) continue;
-      const index = getCellIndexById(num.cellId, grid);
-      if (!index) continue;
+      const index = solverCell(num.cellId, grid);
       const v = parseClueValue(num.value);
       if (v && v > 0) clues.push({ row: index.row, col: index.col, value: v });
     }
   }
   if (problem.symbols) {
     for (const sym of Object.values(problem.symbols)) {
-      const index = getCellIndexById(sym.cellId, grid);
-      if (!index) continue;
+      const index = solverCell(sym.cellId, grid);
       const v = parseClueValue(sym.symbolType);
       if (v && v > 0) clues.push({ row: index.row, col: index.col, value: v });
     }
@@ -888,7 +863,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
     const { result, field, transposeResult } = attempt;
 
     if (result.status === SolveStatus.SOLVED && field) {
-      const answer = convertNurikabeSolutionToAnswer(grid, field, false, transposeResult);
+      const answer = convertNurikabeSolutionToAnswer(grid, field, transposeResult);
       return {
         success: true,
         status: 'solved',
@@ -898,7 +873,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.MULTIPLE) {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -908,7 +883,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else if (result.status === SolveStatus.TIMEOUT) {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -918,7 +893,7 @@ function solveNurikabe(grid: GridConfig, problem: PuzzleState['problem']): Solve
       };
     } else {
       const partialAnswer = result.state
-        ? convertNurikabeSolutionToAnswer(grid, result.state, true, transposeResult)
+        ? convertNurikabeSolutionToAnswer(grid, result.state, transposeResult)
         : undefined;
       return {
         success: false,
@@ -964,8 +939,7 @@ function solveNurimisaki(grid: GridConfig, problem: PuzzleState['problem']): Sol
     if (problem.numbers) {
       for (const num of Object.values(problem.numbers)) {
         if (isDirectionalNumber(num)) continue;
-        const index = getCellIndexById(num.cellId, grid);
-        if (!index) continue;
+        const index = solverCell(num.cellId, grid);
         capeMap.set(num.cellId, {
           row: index.row,
           col: index.col,
@@ -977,8 +951,7 @@ function solveNurimisaki(grid: GridConfig, problem: PuzzleState['problem']): Sol
     if (problem.symbols) {
       for (const sym of Object.values(problem.symbols)) {
         if (sym.symbolType !== 'circle' && sym.symbolType !== 'circle-large') continue;
-        const index = getCellIndexById(sym.cellId, grid);
-        if (!index) continue;
+        const index = solverCell(sym.cellId, grid);
         if (!capeMap.has(sym.cellId)) {
           capeMap.set(sym.cellId, {
             row: index.row,
@@ -1059,6 +1032,7 @@ function convertNurimisakiSolutionToAnswer(
   grid: GridConfig,
   state: NurimisakiField
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -1076,7 +1050,7 @@ function convertNurimisakiSolutionToAnswer(
   for (let row = 0; row < grid.rows; row++) {
     for (let col = 0; col < grid.cols; col++) {
       if (state.getCell(row, col) === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
@@ -1093,14 +1067,14 @@ function convertNurimisakiSolutionToAnswer(
 /**
  * Convert Nurikabe solver solution to puzzle-kit answer format
  * Nurikabe has: black (shaded) cells
- * @param isPartial If true, this is a partial solution (for timeout/unsolvable)
+ * Return only confirmed states for both complete and partial results.
  */
 function convertNurikabeSolutionToAnswer(
   grid: GridConfig,
   state: NurikabeField,
-  isPartial: boolean = false,
   transposed: boolean = false
 ): PuzzleState['answer'] {
+  const slots = solverSlots(grid);
   const answer: PuzzleState['answer'] = {
     surfaces: {},
     lines: {},
@@ -1122,7 +1096,7 @@ function convertNurikabeSolutionToAnswer(
       const sc = transposed ? row : col;
       const cell = state.getCell(sr, sc);
       if (cell === CellState.BLACK) {
-        const cellId = `cell-${row}-${col}`;
+        const cellId = slots.cell(row, col);
         answer.surfaces[`surface-${surfaceId++}`] = {
           id: `surface-${surfaceId - 1}`,
           cellId,
@@ -1140,6 +1114,15 @@ function convertNurikabeSolutionToAnswer(
  * Main solver dispatch
  */
 function solve(pid: string, grid: GridConfig, problem: PuzzleState['problem']): SolveResult {
+  if (!solverKitAvailable) {
+    return {
+      success: false,
+      status: 'error',
+      error: 'solver-kit is not available',
+      time: 0,
+    };
+  }
+
   switch (pid) {
     case 'slither':
       return solveSlitherlink(grid, problem);

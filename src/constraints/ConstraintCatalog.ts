@@ -2,6 +2,7 @@
  * ConstraintCatalog - Registry of all puzzle constraint schemas
  */
 
+import { ConstraintLibrary, schemaSet, type SchemaName, type SchemaSet } from './ConstraintLibrary';
 import type { ConstraintSchema, ConstraintCatalog as IConstraintCatalog } from './types';
 import {
   slitherlinkSchema,
@@ -20,39 +21,52 @@ import {
   simpleloopSchema,
   simplegakoSchema,
   nanroSchema,
+  paintSchema,
+  sudokuSchema,
+  kakuroSchema,
+  hitoriSchema, hashikakeSchema, shikakuSchema, fillominoSchema, tapaSchema, nonogramSchema,
 } from './schemas';
 
 /**
  * Implementation of the constraint catalog
  */
-class ConstraintCatalogImpl implements IConstraintCatalog {
-  schemas: Record<string, ConstraintSchema> = {};
+export class ConstraintCatalogImpl implements IConstraintCatalog {
+  private readonly library = new ConstraintLibrary();
+  private readonly providers = new Map<string, string>();
+  // Schema names are exact registry keys, including names such as toString.
+  schemas: Record<string, ConstraintSchema> = Object.create(null);
 
   constructor() {
-    // Register built-in schemas
-    this.registerSchema(slitherlinkSchema);
-    this.registerSchema(mashuSchema);
-    this.registerSchema(akariSchema);
-    this.registerSchema(litsSchema);
-    this.registerSchema(cbananaSchema);
-    this.registerSchema(norinoriSchema);
-    this.registerSchema(nurimisakiSchema);
-    this.registerSchema(yajilinSchema);
-    this.registerSchema(nurikabeSchema);
-    this.registerSchema(heyawakeSchema);
-    this.registerSchema(ayeheyaSchema);
-    this.registerSchema(akichiSchema);
-    this.registerSchema(numlinSchema);
-    this.registerSchema(simpleloopSchema);
-    this.registerSchema(simplegakoSchema);
-    this.registerSchema(nanroSchema);
+    const builtins = [
+      slitherlinkSchema, mashuSchema, akariSchema, litsSchema, cbananaSchema, norinoriSchema,
+      nurimisakiSchema, yajilinSchema, nurikabeSchema, heyawakeSchema, ayeheyaSchema, akichiSchema,
+      numlinSchema, simpleloopSchema, simplegakoSchema, nanroSchema, paintSchema, sudokuSchema, kakuroSchema,
+      hitoriSchema, hashikakeSchema, shikakuSchema, fillominoSchema, tapaSchema, nonogramSchema,
+    ];
+    for (const schema of builtins) this.registerSchema(schema, schema.pid);
   }
 
-  /**
-   * Register a new schema
-   */
-  registerSchema(schema: ConstraintSchema): void {
-    this.schemas[schema.pid] = schema;
+  registerSchema(schema: ConstraintSchema, provider?: string): void {
+    this.registerSet(schema, this.library.register(schema, provider));
+  }
+
+  registerSet(label: SchemaName, set: SchemaSet): ConstraintSchema {
+    if (this.schemas[label.pid]) throw Error('Duplicate preset: ' + label.pid);
+    const schema = this.library.compile(label, set);
+    const provider = this.library.provider(set);
+    if (provider) this.providers.set(label.pid, provider);
+    this.schemas[label.pid] = schema;
+    return schema;
+  }
+
+  getSet(pid: string): SchemaSet | undefined {
+    const schema = this.getSchema(pid);
+    return schema && schemaSet(schema);
+  }
+
+  /** Only an unchanged set can use its original board adapter. */
+  getProvider(pid: string | null): string | undefined {
+    return pid === null ? undefined : this.providers.get(pid);
   }
 
   /**

@@ -1,33 +1,64 @@
-import React, { useState, useEffect } from 'react';
+import { resizedSheets, sheetModes } from '../../constraints/helpers/clueSheets';
+import { listIssue } from '../../constraints/helpers/boardLists';
+import { stepsFit } from '../../constraints/helpers/resizeSteps';
+import { resizeOutside } from '../../constraints/helpers/resizeOutside';
+import { countFits } from '../../constraints/helpers/boardCounts';
+import { boardSizes, sizeIssue, type BoardSize } from '../../constraints/helpers/boardBounds';
+import { partitionStyle } from '../../constraints/helpers/fixedPartition';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import type { GridConfig } from '../../types';
+
+const sizeValue = ({ rows, cols }: BoardSize) => rows === cols ? String(rows) : rows + 'x' + cols;
 
 interface GridSettingsDialogProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
-  isOpen,
-  onClose,
-}) => {
-  const { t } = useTranslation();
-  const { grid, setGrid, resizeGrid } = usePuzzleStore();
+export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({ isOpen, onClose }) => (
+  isOpen ? <GridSettingsForm onClose={onClose} /> : null
+);
 
-  const [localGrid, setLocalGrid] = useState<GridConfig>(grid);
+const GridSettingsForm: React.FC<Pick<GridSettingsDialogProps, 'onClose'>> = ({ onClose }) => {
+  const { t, i18n } = useTranslation();
+  const messageId = React.useId();
+  const state = usePuzzleStore();
+  const { grid, setGrid, resizeGrid, currentSchemaId, workspacePartition, workspaceBounds } = state;
+  const bounds = currentSchemaId === null ? workspaceBounds : undefined;
+  const partition = currentSchemaId === null ? workspacePartition : undefined;
+  const bands = state.workspaceGrids && partition && 'across' in partition ? partition : undefined;
 
-  useEffect(() => {
-    if (isOpen) {
-      setLocalGrid(grid);
-    }
-  }, [isOpen, grid]);
+  const [draft, setDraft] = useState<{ source: GridConfig; value: GridConfig } | null>(null);
+  if (draft && draft.source !== grid) setDraft(null);
+  const localGrid = draft?.source === grid ? draft.value : grid;
+
+  const sizes = bounds && boardSizes(bounds);
+  const issue = bounds && sizeIssue(bounds, localGrid.rows, localGrid.cols);
+  const tooMany = !!bounds && !countFits(state.workspaceCount, state.puzzle.problem.ruleParameters, localGrid);
+  const losesStep = !!bounds && !issue && !stepsFit(state, localGrid);
+  const losesSheet = bounds && !issue && state.workspaceSheets &&
+    !resizedSheets(state.workspaceSheets, state.puzzle.problem.ruleParameters?.sheets, grid.rows, localGrid.rows);
+  const listError = bounds && !issue && state.workspaceList
+    ? listIssue(state.workspaceList, state.puzzle.problem.ruleParameters?.list, localGrid.rows * localGrid.cols)
+    : undefined;
+  const invalid = !!issue || tooMany || !!listError || !!losesSheet || losesStep || (!!partition && !partitionStyle(partition, localGrid.rows, localGrid.cols));
+
+  const removed = invalid ? 0 : resizeOutside(state, state.puzzle.problem, localGrid).removed;
 
   const handleChange = (key: keyof GridConfig, value: string | number | boolean) => {
-    setLocalGrid((prev) => ({ ...prev, [key]: value }));
+    setDraft(prev => ({
+      source: grid,
+      value: { ...(prev?.source === grid ? prev.value : grid), [key]: value },
+    }));
   };
 
   const handleNumberChange = (key: keyof GridConfig, value: string) => {
+    if (bounds && (key === 'rows' || key === 'cols')) {
+      handleChange(key, value === '' ? NaN : Number(value));
+      return;
+    }
     const num = parseInt(value, 10);
     if (!isNaN(num) && num >= 0) {
       handleChange(key, num);
@@ -35,6 +66,7 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
   };
 
   const handleApply = () => {
+    if (invalid) return;
     // Check if size-related properties changed
     const sizeChanged = localGrid.rows !== grid.rows || localGrid.cols !== grid.cols ||
       localGrid.marginTop !== grid.marginTop || localGrid.marginBottom !== grid.marginBottom ||
@@ -57,12 +89,10 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50">
+    <div className="fixed inset-0 bg-black/20 flex items-center justify-center z-50 px-2">
       <div
-        className="bg-white border border-office-border shadow-lg rounded-sm p-4 min-w-[400px] max-h-[80vh] overflow-y-auto"
+        className="bg-white border border-office-border shadow-lg rounded-sm p-4 min-w-[min(400px,100%)] max-w-full max-h-[80vh] overflow-y-auto"
         onKeyDown={handleKeyDown}
       >
         <h2 className="text-lg font-semibold mb-4 border-b border-office-border pb-2">
@@ -74,7 +104,20 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
           <h3 className="text-sm font-medium text-office-text-secondary mb-2">
             {t('grid.size') || 'Size'}
           </h3>
-          <div className="grid grid-cols-2 gap-3">
+          {sizes ? <select aria-label={t('grid.size')} className="input-office w-full"
+            value={issue ? '' : sizeValue(localGrid)} aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? messageId : undefined} onChange={e => {
+              const size = sizes.find(option => sizeValue(option) === e.target.value);
+              if (size) setDraft({ source: grid, value: { ...localGrid, rows: size.rows, cols: size.cols } });
+            }}>
+            {issue && <option disabled value="">—</option>}
+            {sizes.map(size => <option value={sizeValue(size)} key={sizeValue(size)}>{
+              bands?.across === 2 && bands.down === 1
+                ? t('grid.twoBoards', { side: size.rows })
+                : bands?.across === 2 && bands.down === 2
+                  ? t('grid.fourBoards', { side: size.rows / 2 }) : `${size.rows} × ${size.cols}`
+            }</option>)}
+          </select> : <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs text-office-text-secondary mb-1">
                 {t('grid.rows')}
@@ -82,10 +125,13 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
               <input
                 type="number"
                 className="input-office w-full"
-                value={localGrid.rows}
+                aria-label={t('grid.rows')}
+                value={Number.isNaN(localGrid.rows) ? '' : localGrid.rows}
                 onChange={(e) => handleNumberChange('rows', e.target.value)}
-                min={1}
-                max={50}
+                min={bounds?.minSide ?? 1}
+                max={bounds?.maxSide ?? 50}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? messageId : undefined}
               />
             </div>
             <div>
@@ -95,14 +141,40 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
               <input
                 type="number"
                 className="input-office w-full"
-                value={localGrid.cols}
+                aria-label={t('grid.cols')}
+                value={Number.isNaN(localGrid.cols) ? '' : localGrid.cols}
                 onChange={(e) => handleNumberChange('cols', e.target.value)}
-                min={1}
-                max={50}
+                min={bounds?.minSide ?? 1}
+                max={bounds?.maxSide ?? 50}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? messageId : undefined}
               />
             </div>
-          </div>
+          </div>}
         </div>
+
+        {bounds && issue ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {sizes ? t('grid.chooseSize') : issue === 'area' ? t('grid.areaLimit', {
+            total: (localGrid.rows * localGrid.cols).toLocaleString(i18n.language),
+            max: bounds.maxArea.toLocaleString(i18n.language),
+          }) : t('grid.sideLimit', { min: bounds.minSide ?? 1, max: bounds.maxSide })}
+        </p> : tooMany ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {t('grid.countLimit', { max: localGrid.rows * localGrid.cols })}
+        </p> : losesSheet ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {state.workspaceSheets && t(sheetModes[state.workspaceSheets].resizeError)}
+        </p> : listError ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {t(listError.message, { ...listError })}
+        </p> : losesStep ? <p id={messageId} role="alert" className="text-sm mb-4 text-red-800">
+          {t('grid.stepLimit')}
+        </p> : partition && <p id={messageId} role={invalid ? 'alert' : 'status'} className="text-sm mb-4">
+          {'blockRows' in partition
+            ? t('ruleDb.fixedBlockSize', { rows: partition.blockRows, cols: partition.blockCols })
+            : t(invalid ? 'grid.invalidPartition' : 'grid.fixedPartition', { down: partition.down, across: partition.across })}
+        </p>}
+
+        {removed > 0 && <p role="status" className="text-sm mb-4 text-amber-900">
+          {t('grid.removedClues', { count: removed })}
+        </p>}
 
         {/* Cell Size */}
         <div className="mb-4">
@@ -181,7 +253,7 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
         </div>
 
         {/* Grid Type */}
-        <div className="mb-4">
+        {!bounds && !partition && <div className="mb-4">
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.type') || 'Grid Type'}
           </label>
@@ -201,14 +273,14 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         {/* Grid Style */}
-        <div className="mb-4">
+        {!partition && <div className="mb-4">
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.style')}
           </label>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap">
             {(['normal', 'thick', 'sudoku', 'dots', 'dashed'] as const).map((style) => (
               <button
                 key={style}
@@ -224,14 +296,14 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
               </button>
             ))}
           </div>
-        </div>
+        </div>}
 
         {/* Frame Style */}
         <div className="mb-4">
           <label className="block text-xs text-office-text-secondary mb-1">
             {t('grid.frame')}
           </label>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap">
             {(['normal', 'thick', 'double', 'none'] as const).map((style) => (
               <button
                 key={style}
@@ -296,6 +368,7 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
+              disabled={!!partition}
               checked={localGrid.showGrid}
               onChange={(e) => handleChange('showGrid', e.target.checked)}
               className="w-4 h-4"
@@ -309,7 +382,7 @@ export const GridSettingsDialog: React.FC<GridSettingsDialogProps> = ({
           <button type="button" className="btn-office" onClick={onClose}>
             {t('action.cancel')}
           </button>
-          <button type="button" className="btn-office-primary" onClick={handleApply}>
+          <button type="button" className="btn-office-primary disabled:opacity-50 disabled:cursor-not-allowed" disabled={invalid} onClick={handleApply}>
             {t('action.apply')}
           </button>
         </div>

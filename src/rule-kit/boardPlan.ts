@@ -1,0 +1,290 @@
+import { dotSizes } from '../constraints/helpers/dotPatterns.js';
+import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
+import { transferPairs } from '../constraints/helpers/gridTransfer.js';
+import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
+import type { ValueReading } from './valueReadings.js';
+import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
+import { validSteps } from '../constraints/helpers/stepHints.js';
+import { neededDigit, usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
+import { requiredLetters } from '../constraints/helpers/cellLetters.js';
+import { readCellHint, symbolSet, type SymbolReading } from '../constraints/helpers/cellHints.js';
+import type { CircleReading } from '../constraints/helpers/circleHints.js';
+import { acceptsBackground, grayClueColor, type Background } from '../constraints/helpers/cellBackground.js';
+import { perimeterReading, type PerimeterPlan } from '../constraints/helpers/perimeter.js';
+import { isWritten, writtenReadings } from '../constraints/helpers/writtenClues.js';
+import { rectangularBounds, ringBounds, sizeIssue, type BoardBounds } from '../constraints/helpers/boardBounds.js';
+import { sampleOutlines, type AdjacencyOrder } from './rooms.js';
+import type { GridGroup } from './gridGroups.js';
+import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition.js';
+import { directionFormats, isDirectionFormat, type RingFormat } from '../constraints/helpers/runValues.js';
+import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } from './ringPlan.js';
+import { pathActions } from './answerLayers.js';
+import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
+import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { readAreaArrow } from './areaArrow.js';
+import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
+import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
+import {
+  isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
+} from './cluePlan.js';
+import type { Constraint } from './sets.js';
+import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
+
+const ranges = new Map<string, readonly [number, number?]>([
+  ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
+  ['wall-number', [0, 4]],
+]);
+const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
+
+export type FixedClue = 'white' | 'black' | 'gray' | 'sea' | 'unused';
+export function fixedClue(value: unknown): value is FixedClue {
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused';
+}
+
+export { grayClueColor };
+
+export function fixedAppearance(clue: FixedClue) {
+  if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
+  if (clue === 'white' || clue === 'black') {
+    return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
+  }
+  return { color: clue === 'gray' ? grayClueColor : '#444444' };
+}
+
+export function fixedShade(value: unknown) {
+  if (value === 'black' || value === 'sea') return 1;
+  if (value === 'white' || value === 'gray') return 0;
+}
+
+export interface CellSample extends RuleParameters {
+  h: number;
+  w: number;
+  cells: (string | number | null)[];
+  borders?: number[];
+  outlines?: number[][];
+  guides?: number[][];
+  edgeClues?: (BoundaryClue | null)[];
+  background?: boolean[];
+  vertexClues?: (VertexClue | null)[];
+  outside?: (number | string | null)[];
+}
+
+/** Only installed, decomposed programs can supply a local editor. The host
+ * compiles the input vocabulary; the worker compiles the complete rule set. */
+export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
+  bounds: BoardBounds;
+  count?: BoardCount;
+  sheets?: SheetMode;
+  list?: BoardList;
+  /** Compatibility flag for consumers of the star workspace. */
+  clusterSize: boolean;
+  ring?: RingFormat;
+  ringGrid?: 'torus';
+  fold?: 'horizontal';
+  clueOperator?: string;
+  background?: Background;
+  circles?: CircleReading;
+  symbolReading?: SymbolReading;
+  number?: string;
+  numeric?: NumberSpec;
+  numberClues?: 'white' | 'fixed';
+  region: boolean;
+  outlines?: boolean;
+  guide?: Guide;
+  partition?: FixedPartition;
+  grids?: GridGroup;
+  cluePair?: CluePair;
+  typedEdges: boolean;
+  pairMode?: PairMode;
+  nodeMode?: NodeMode;
+  lineReading?: LineReading;
+  optionalLines?: true;
+  valueReading?: ValueReading;
+  cellOrder?: AdjacencyOrder;
+  pointCells?: true;
+  areaArrow: boolean;
+  fixed: FixedClue[];
+  vertices: readonly VertexClue[];
+  outside: boolean;
+  marks: string[];
+  sample?: CellSample;
+}
+
+export function boardPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
+  const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
+  const numbers = tools.filter(t => ranges.has(t));
+  const typedEdges = tools.some(isBoundaryTool);
+  const region = tools.includes('region') || typedEdges;
+  const fixed = tools.filter(fixedClue);
+  const rules = constraints.flatMap(c => c.type === 'rule' ? [c.rule] : []);
+  const regions = rules.filter(r => r.type === 'region');
+  if (typedEdges !== regions.some(r => r.check === 'oneTile')) return;
+  if (typedEdges && (tools.includes('region') || !boundaryClues.every(c => tools.includes('edge-' + c)) ||
+      regions.some(r => r.check !== 'oneTile' && r.check !== 'uniform'))) return;
+  const solution = answerPlan(constraints, tools, rules);
+  if (!solution) return;
+  const { answer } = solution;
+  const whiteClues = rules.some(r => r.type === 'whiteClues');
+  if (rules.some(r => r.type === 'tapaBoard')) {
+    const ring = ringPlan(tools, rules);
+    if (!ring || answer !== (ring.lineReading ? 'path' : 'shade')) return;
+    if (!!ring.valueReading !== constraints.some(c => c.type === 'action' && c.action === 'cellValue')) return;
+    const written = isWritten(ring.ring) && writtenReadings[ring.ring];
+    const { grids } = ring;
+    const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.sheets ? sheetModes[ring.sheets].sizes :
+      ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
+      isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
+      ring.ring === 'assigned-runs' && ring.list ? Object.freeze([6, 8, 10]) :
+      ring.list === 'pentominoes' && ring.region ? Object.freeze([5, 6, 8]) :
+      ring.list ? boardLists[ring.list].sizes :
+      ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
+      (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
+    const rectangles = ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
+      grids.sides.map(side => ({ rows: grids.partition.down * side, cols: grids.partition.across * side }));
+    const bounds = rectangles ? { ...ringBounds, sizes: rectangles } :
+      ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
+      sizes ? { ...ringBounds, squareSides: sizes } : ringBounds;
+    const vertices: readonly VertexClue[] = ring.nodeMode === 'point-reflections' ? ['center'] :
+      ring.nodeMode === 'vertex-connections' ? segmentMarks : ring.nodeMode ? turnMarks : [];
+    const plan: ProgramBoardPlan = { ...solution, ...ring, bounds,
+      cluePair: grids?.shared ? 'adjacent-grids' : ring.fold,
+      ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
+      ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
+      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
+  const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
+  if (clusterSize && answer !== 'star') return;
+  const areaArrow = tools.includes('clone-arrow');
+  if (areaArrow !== regions.some(r => r.check === 'clonePair')) return;
+  if (areaArrow && (answer !== 'shade' || !tools.includes('region') || numbers.length || fixed.length)) return;
+  const cellPath = answer === 'path' && pathActions[solution.path].point === 'cell';
+  const locksNumbers = areaArrow || answer === 'number' || cellPath;
+  const numberClues = answer === 'shade' && whiteClues ? 'white' : locksNumbers ? 'fixed' : undefined;
+  const vertices = vertexTools(tools, rules);
+  const outside = tools.includes('outside-number-zero');
+  if (!vertices || (outside && !rules.some(r => r.type === 'outsideShadeCount'))) return;
+  if (fixed.some(mark => {
+    if (mark === 'unused') return !cellPath;
+    if (mark === 'gray') return !whiteClues;
+    if (mark === 'sea') return !rules.some(r => r.type === 'islands' && r.target === 'white');
+    return !rules.some(r => r.type === 'givenColors');
+  })) return;
+  if (tools.length !== new Set(tools).size || numbers.length > 1 ||
+      (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
+      !tools.every(t => t === 'region' || t === 'clone-arrow' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
+      (numbers[0] === 'area-total' && !region)) return;
+  const marks = tools.filter(t => tokens.has(t));
+  const range = ranges.get(numbers[0]);
+  const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
+  const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize,
+    count: clusterSize ? 'clusterSize' : undefined, region, typedEdges, areaArrow, fixed, vertices, outside,
+    number: numbers[0], marks, numeric, numberClues };
+  return { ...plan, sample: readSample(plan, sample) };
+}
+
+export function clueText(clue: number | string) {
+  return typeof clue === 'number' ? String(clue) : tokens.get(clue);
+}
+
+export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
+  if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
+  return plan.numberClues === 'white' &&
+    (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
+}
+
+function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
+  if (plan.areaArrow) return !!readAreaArrow(value);
+  if (fixedClue(value)) return plan.fixed.includes(value);
+  if (typeof value === 'string') return plan.marks.includes(value);
+  return typeof value === 'number' && !!plan.numeric && inDomain(numberDomain(plan.numeric, area), String(value));
+}
+
+function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
+  if (!input || typeof input !== 'object') return;
+  const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues } = input as Partial<CellSample>;
+  const fields = new Set(['h', 'w', 'cells']);
+  if (plan.background) fields.add('background');
+  if (plan.guide) fields.add('guides');
+  if (plan.outlines) fields.add('outlines');
+  if (plan.list) fields.add('list');
+  if (plan.sheets) fields.add('sheets');
+  for (const field of countKeys(plan.count)) fields.add(field);
+  if (plan.typedEdges) fields.add('edgeClues');
+  else if (plan.region) fields.add('borders');
+  if (plan.vertices.length) fields.add('vertexClues');
+  if (plan.outside) fields.add('outside');
+  if (!h || !w || sizeIssue(plan.bounds, h, w) ||
+    Object.keys(input).some(k => !fields.has(k)) ||
+    !Array.isArray(cells) || cells.length !== h*w ||
+    !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
+  if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
+  if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
+  const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.cluePair && !pairedHintsMatch(plan.cluePair, h, w, cells)) return;
+  if (plan.sheets) {
+    const { sheets } = input as RuleParameters;
+    if (cells.some(c => c !== null) || !validSheets(plan.sheets, sheets, h)) return;
+    sample.sheets = copySheets(sheets);
+  }
+  if (plan.list) {
+    const { list } = input as RuleParameters;
+    if (!validList(plan.list, list, h * w)) return;
+    sample.list = [...list];
+  }
+  if (plan.background) {
+    const { background } = input as Partial<CellSample>;
+    if (!Array.isArray(background) || background.length !== h*w || !Array.from(background).every(v => typeof v === 'boolean')) return;
+    if (plan.grids?.sheets === 'distribute-hints' && !validDestinations(h, sample.sheets, background)) return;
+    if (plan.grids?.transfer && !transferPairs(plan.grids.transfer, h, w, background)) return;
+    if (plan.ring === 'assigned-runs' && sample.list && background.filter(Boolean).length !== sample.list.length) return;
+    if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
+    if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
+    if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
+    sample.background = [...background];
+  }
+  for (const field of countKeys(plan.count)) {
+    const n = readCount(field, (input as RuleParameters)[field], h * w);
+    if (n === undefined) return;
+    if (field === 'lineLetters' && cells.some(c => typeof c === 'string' && requiredLetters(c) > n)) return;
+    if (usesWhiteDigits(field) && cells.some(c => typeof c === 'string' && neededDigit(c) > n)) return;
+    sample[field] = n;
+  }
+  const shared = h * (w-1) + (h-1) * w;
+  if (plan.guide) {
+    try { sample.guides = guidePaths(plan.guide, h, w, (input as Partial<CellSample>).guides); } catch { return; }
+  }
+  if (plan.outlines) {
+    if (!Array.isArray(outlines)) return;
+    try { sample.outlines = sampleOutlines(h, w, outlines); } catch { return; }
+    if (plan.ring === 'printed-runs' &&
+        sample.outlines.some(group => group.length !== 2 || group.some(slot => cells[slot] !== null))) return;
+  } else if (plan.typedEdges) {
+    if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
+        !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v, plan.pairMode))) return;
+    sample.edgeClues = [...edgeClues];
+  } else if (plan.region) {
+    if (!Array.isArray(borders) || borders.length !== shared ||
+        !Array.from(borders).every(v => v === 0 || v === 1)) return;
+    sample.borders = [...borders];
+  }
+  if (plan.outside) {
+    if (!Array.isArray(outside) || outside.length !== 2 * (w + h) ||
+      !Array.from(outside).every((v, i) => validOutside(h, w, i, v, perimeterReading(plan)))) return;
+    if (plan.outsideSymbol === 'balanced-counts' && outside.filter(v => v !== null).length > 1) return;
+    sample.outside = [...outside];
+  }
+  if (plan.vertices.length) {
+    if (!Array.isArray(vertexClues) || vertexClues.length !== (h + 1) * (w + 1) ||
+      !Array.from(vertexClues).every((v, i) => validVertex(plan.vertices, h, w, i, v))) return;
+    sample.vertexClues = [...vertexClues];
+  }
+  if (plan.answer === 'number') {
+    const limits = digitLimits(plan.digits, sample);
+    if (cells.some((n, i) => typeof n === 'number' && n > limits[i])) return;
+  }
+  return sample;
+}

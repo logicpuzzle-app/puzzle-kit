@@ -1,0 +1,1527 @@
+{
+  "issue": 317,
+  "viewport": {
+    "width": 390,
+    "height": 855
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "d9261e1b9700b7150806d2c2b1c2736d53e79109",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "435013c982f6f28a8ad56d7d462f2da6cdd69d450ef6a9d72f3eb03694daf167"
+  },
+  "after": {
+    "commit": "d17b7f0b60243de8cce4d9812053e5261be69f97",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "6ffe1bd461a495ed32f60972d0e9ea6b72e767a85d75fca321ece94ab3ca3f80"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingActions": {
+        "fixed-circles": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+          "after": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a"
+        },
+        "star-counts": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+          "after": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb"
+        },
+        "room-values": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+          "after": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec"
+        },
+        "shade-and-loop": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "incorrect",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc",
+          "after": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingActions": {
+        "fixed-circles": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+          "after": "911bf06f099d112947ba7b60ef3e703e22f855a1952ce371f5c6bd643b31f181"
+        },
+        "star-counts": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+          "after": "ff7b044b6ddbe6e36066c9ac794e6aa6d7aa94ab059ec0792cf7780e1fd4204f"
+        },
+        "room-values": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+          "after": "545ca1ca231d1ef8ae44f02cea0366a157b46d0e7514e056d5cb4eb363532ef2"
+        },
+        "shade-and-loop": {
+          "checks": [
+            "possible",
+            "incorrect",
+            "possible",
+            "incorrect",
+            "correct",
+            "incorrect",
+            "correct"
+          ],
+          "before": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d",
+          "after": "b53bd4f5c44fe3be0fb5d8e73cd89207e0fa62a76711c93cc7ebed524e21637a"
+        }
+      }
+    }
+  ],
+  "layout": {
+    "total": 70,
+    "initial": 28,
+    "final": 0,
+    "tests": [
+      {
+        "width": 390,
+        "height": 855,
+        "lang": "ja",
+        "before": {
+          "sample": "435013c982f6f28a8ad56d7d462f2da6cdd69d450ef6a9d72f3eb03694daf167",
+          "cases": [
+            {
+              "grid": [
+                75,
+                377,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                581,
+                240,
+                240
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                75,
+                377,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                369,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                369,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                337,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                590,
+                320,
+                320
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                35,
+                337,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                329,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                329,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        },
+        "after": {
+          "sample": "6ffe1bd461a495ed32f60972d0e9ea6b72e767a85d75fca321ece94ab3ca3f80",
+          "cases": [
+            {
+              "grid": [
+                75,
+                393,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                474,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                393,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                388,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                353,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                353,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                85,
+                508,
+                220,
+                220
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                353,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                348,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                313,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 320,
+        "height": 568,
+        "lang": "ja",
+        "before": {
+          "sample": "9e44b42d07ff794f36d5c980c32fb2ce8b96521650511aba85579201ce5ef1bc",
+          "cases": [
+            {
+              "grid": [
+                64,
+                257,
+                192,
+                192
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                64,
+                413,
+                192,
+                192
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                64,
+                257,
+                192,
+                192
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                46,
+                248,
+                228,
+                228
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                46,
+                248,
+                228,
+                228
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                291,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                447,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                291,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                60,
+                282,
+                201,
+                201
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                60,
+                282,
+                201,
+                201
+              ],
+              "issue": true
+            }
+          ]
+        },
+        "after": {
+          "sample": "15cc593ea0874e92708be7b53fd0f021a5e100a115cb8dd2b8a4a2b606f48705",
+          "cases": [
+            {
+              "grid": [
+                53,
+                193,
+                214,
+                214
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                94,
+                282,
+                132,
+                132
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                53,
+                193,
+                214,
+                214
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                42,
+                237,
+                237,
+                237
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                71,
+                232,
+                178,
+                178
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                65,
+                223,
+                190,
+                190
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                108,
+                314,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                65,
+                223,
+                190,
+                190
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                53,
+                266,
+                213,
+                213
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                84,
+                263,
+                153,
+                153
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "lang": "ja",
+        "before": {
+          "sample": "f62829fc25ddd79da47a62b3b06593cdb0d04645be0ad1de9466444208775594",
+          "cases": [
+            {
+              "grid": [
+                370,
+                174,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                370,
+                269,
+                105,
+                105
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                370,
+                174,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                359,
+                204,
+                127,
+                127
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                359,
+                204,
+                127,
+                127
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                368,
+                172,
+                108,
+                108
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                368,
+                267,
+                108,
+                108
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                368,
+                172,
+                108,
+                108
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                356,
+                201,
+                132,
+                132
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                356,
+                201,
+                132,
+                132
+              ],
+              "issue": true
+            }
+          ]
+        },
+        "after": {
+          "sample": "4fff0ee01be1b6aca35fef33180f7dde05d4c5802e524397882766b0e847b952",
+          "cases": [
+            {
+              "grid": [
+                336,
+                157,
+                171,
+                171
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                490,
+                159,
+                152,
+                152
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                336,
+                157,
+                171,
+                171
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                347,
+                194,
+                151,
+                151
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                376,
+                189,
+                93,
+                93
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                333,
+                154,
+                178,
+                178
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                487,
+                156,
+                157,
+                157
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                333,
+                154,
+                178,
+                178
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                344,
+                191,
+                156,
+                156
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                374,
+                187,
+                96,
+                96
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 1280,
+        "height": 920,
+        "lang": "ja",
+        "before": {
+          "sample": "328fa574e8f7794d2c4f0f7285199624beecc135b570568ae17228960550bf44",
+          "cases": [
+            {
+              "grid": [
+                520,
+                371,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                515,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                371,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                412,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                412,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                331,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                515,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                331,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                372,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                372,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        },
+        "after": {
+          "sample": "f6b4fa32ac77a665c08a2d9a4de1660c7b11398805008ee6767d97286fce9006",
+          "cases": [
+            {
+              "grid": [
+                520,
+                398,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                470,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                398,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                420,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                520,
+                385,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                358,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                450,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                358,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                380,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                480,
+                345,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 390,
+        "height": 855,
+        "lang": "en",
+        "before": {
+          "sample": "d7676fd147042bfc03d319127c6626c786e760d55870829d92372abad18919e1",
+          "cases": [
+            {
+              "grid": [
+                75,
+                377,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                601,
+                240,
+                240
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                75,
+                377,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                350,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                350,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                357,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                610,
+                320,
+                320
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                35,
+                357,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                330,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                330,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        },
+        "after": {
+          "sample": "3beacdb3c0a8294b69642316ef1f7cb957759bd1f8eb878f672f70e1d8b72f08",
+          "cases": [
+            {
+              "grid": [
+                75,
+                374,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                93,
+                482,
+                205,
+                205
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                374,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                388,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                75,
+                353,
+                240,
+                240
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                354,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                120,
+                544,
+                151,
+                151
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                354,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                368,
+                320,
+                320
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                35,
+                333,
+                320,
+                320
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 320,
+        "height": 568,
+        "lang": "en",
+        "before": {
+          "sample": "a2332510db080647637cf2311396138f8567f904ffb32e949fe430ec6134a3bd",
+          "cases": [
+            {
+              "grid": [
+                81,
+                294,
+                158,
+                158
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                81,
+                450,
+                158,
+                158
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                81,
+                294,
+                158,
+                158
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                63,
+                285,
+                194,
+                194
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                63,
+                285,
+                194,
+                194
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                291,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                447,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                78,
+                291,
+                164,
+                164
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                60,
+                282,
+                201,
+                201
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                60,
+                282,
+                201,
+                201
+              ],
+              "issue": true
+            }
+          ]
+        },
+        "after": {
+          "sample": "010141c0a491ec1ee7bb7fcebd088c0cb6b314164aebe694df5a1ace14b98913",
+          "cases": [
+            {
+              "grid": [
+                68,
+                226,
+                183,
+                183
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                109,
+                315,
+                101,
+                101
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                68,
+                226,
+                183,
+                183
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                57,
+                270,
+                206,
+                206
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                86,
+                265,
+                147,
+                147
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                65,
+                223,
+                190,
+                190
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                108,
+                314,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                65,
+                223,
+                190,
+                190
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                53,
+                266,
+                213,
+                213
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                84,
+                263,
+                153,
+                153
+              ],
+              "issue": false
+            }
+          ]
+        }
+      },
+      {
+        "width": 844,
+        "height": 390,
+        "lang": "en",
+        "before": {
+          "sample": "c70135939c8fd88e350d3f1266fb6276d00ebb07b6d01c4acd80dc0e433212c2",
+          "cases": [
+            {
+              "grid": [
+                370,
+                174,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                370,
+                269,
+                105,
+                105
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                370,
+                174,
+                105,
+                105
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                359,
+                204,
+                127,
+                127
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                359,
+                204,
+                127,
+                127
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                368,
+                172,
+                108,
+                108
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                368,
+                267,
+                108,
+                108
+              ],
+              "issue": true
+            },
+            {
+              "grid": [
+                368,
+                172,
+                108,
+                108
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                356,
+                201,
+                132,
+                132
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                356,
+                201,
+                132,
+                132
+              ],
+              "issue": true
+            }
+          ]
+        },
+        "after": {
+          "sample": "8d68854c5ca92be658a4bfb2d647840b3e569ed3bbd08baacd75ee24e3cde4c8",
+          "cases": [
+            {
+              "grid": [
+                336,
+                157,
+                171,
+                171
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                476,
+                129,
+                179,
+                179
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                336,
+                157,
+                171,
+                171
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                347,
+                194,
+                151,
+                151
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                376,
+                189,
+                93,
+                93
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                333,
+                154,
+                178,
+                178
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                473,
+                126,
+                186,
+                186
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                333,
+                154,
+                178,
+                178
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                344,
+                191,
+                156,
+                156
+              ],
+              "issue": false
+            },
+            {
+              "grid": [
+                374,
+                187,
+                96,
+                96
+              ],
+              "issue": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "wide-before.png",
+      "title": "変更前の横向き",
+      "sha256": "f62829fc25ddd79da47a62b3b06593cdb0d04645be0ad1de9466444208775594",
+      "commit": "d9261e1b9700b7150806d2c2b1c2736d53e79109",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      }
+    },
+    {
+      "file": "wide-after.png",
+      "title": "変更後の横向き",
+      "sha256": "4fff0ee01be1b6aca35fef33180f7dde05d4c5802e524397882766b0e847b952",
+      "commit": "d17b7f0b60243de8cce4d9812053e5261be69f97",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      }
+    }
+  ]
+}

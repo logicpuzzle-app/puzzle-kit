@@ -27,6 +27,7 @@ export const litsSchema: ConstraintSchema = {
   problem: [
     {
       id: 'lits.rooms',
+      input: { rooms: 'incidence' },
       scope: 'problem',
       title: 'constraint.lits.rooms.title',
       description: 'constraint.lits.rooms.description',
@@ -60,7 +61,7 @@ export const litsSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'lits',
-        checklist: ['check2x2ShadeCell'],
+        checklist: ['check2x2ShadeCell_lits'],
         failcodes: ['cs2x2'],
       },
     },
@@ -73,7 +74,7 @@ export const litsSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'lits',
-        checklist: ['checkConnectShade'],
+        checklist: ['checkConnectShade_lits'],
         failcodes: ['csDivide'],
       },
     },
@@ -86,7 +87,7 @@ export const litsSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'lits',
-        checklist: ['checkTetrominoInRoom'],
+        checklist: ['checkTetrominoInRoom_lits'],
         failcodes: ['bkNotLits'],
       },
     },
@@ -99,7 +100,7 @@ export const litsSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'lits',
-        checklist: ['checkAdjacentSameTetromino'],
+        checklist: ['checkAdjacentSameTetromino_lits'],
         failcodes: ['bkSameTetro'],
       },
     },

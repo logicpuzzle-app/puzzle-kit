@@ -2,10 +2,11 @@
  * GridDisplayContent - Display settings like cell size, padding, background image
  */
 
-import React, { useCallback, useRef } from 'react';
+import { BoardRotationControl } from './BoardRotationControl';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
-import { usePuzzleStore } from '../../../../store/puzzleStoreContext';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../../../store/puzzleStoreContext';
 import { useModalStore } from '../../../../store/modalStoreContext';
 
 // Background fit mode options
@@ -18,9 +19,18 @@ const fitModes = [
 
 export const GridDisplayContent: React.FC = () => {
   const { t } = useTranslation();
-  const { grid, setGrid } = usePuzzleStore();
+  const store = usePuzzleStoreApi();
+  const { documentToken, grid, setGrid } = usePuzzleStore();
   const { showAlert } = useModalStore();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const pendingReader = useRef<FileReader | null>(null);
+  const cancelRead = useCallback(() => {
+    const reader = pendingReader.current;
+    pendingReader.current = null;
+    reader?.abort();
+  }, []);
+  useEffect(() => cancelRead, [cancelRead, documentToken]);
 
   const handleImageSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -35,21 +45,27 @@ export const GridDisplayContent: React.FC = () => {
       return;
     }
 
+    cancelRead();
     const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      setGrid({
-        backgroundImage: dataUrl,
-        backgroundOpacity: grid.backgroundOpacity ?? 0.5,
-        backgroundFit: grid.backgroundFit ?? 'contain',
-        backgroundScale: grid.backgroundScale ?? 1,
-        backgroundTile: grid.backgroundTile ?? false,
+    pendingReader.current = reader;
+    reader.onload = () => {
+      const current = store.getState();
+      if (pendingReader.current !== reader || current.documentToken !== documentToken) return;
+      pendingReader.current = null;
+      if (typeof reader.result !== 'string') return;
+      current.setGrid({
+        backgroundImage: reader.result,
+        backgroundOpacity: current.grid.backgroundOpacity ?? 0.5,
+        backgroundFit: current.grid.backgroundFit ?? 'contain',
+        backgroundScale: current.grid.backgroundScale ?? 1,
+        backgroundTile: current.grid.backgroundTile ?? false,
       });
     };
     reader.readAsDataURL(file);
-  }, [setGrid, grid.backgroundOpacity, grid.backgroundFit, grid.backgroundScale, grid.backgroundTile, t]);
+  }, [store, documentToken, cancelRead, showAlert, t]);
 
   const handleRemoveImage = useCallback(() => {
+    cancelRead();
     setGrid({
       backgroundImage: undefined,
       backgroundOpacity: undefined,
@@ -62,7 +78,7 @@ export const GridDisplayContent: React.FC = () => {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-  }, [setGrid]);
+  }, [setGrid, cancelRead]);
 
   const handleOffsetChange = useCallback((axis: 'X' | 'Y', value: number) => {
     if (axis === 'X') {
@@ -87,6 +103,7 @@ export const GridDisplayContent: React.FC = () => {
 
   return (
     <>
+      <BoardRotationControl />
       {/* Cell Size (direct change) */}
       <div>
         <label className="block text-xs text-office-text-secondary mb-1">

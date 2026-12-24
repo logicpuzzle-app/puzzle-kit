@@ -1,12 +1,11 @@
 /**
- * Trial Slice - Trial mode (仮置き) state management
+ * Trial Slice - Trial mode state management
  *
  * Based on pzprjs trial mode implementation.
  * Allows speculative input that can be accepted or rejected.
  */
 
 import type { TrialSlice, SliceCreator } from './types';
-import { createEmptyElements } from './types';
 import type { PuzzleElements } from '../../types';
 
 /**
@@ -28,6 +27,7 @@ const DEFAULT_TRIAL_COLORS = [
 function cloneElements(elements: PuzzleElements): PuzzleElements {
   return {
     surfaces: { ...elements.surfaces },
+    ...(elements.vertexSurfaces ? { vertexSurfaces: { ...elements.vertexSurfaces } } : {}),
     lines: { ...elements.lines },
     edges: { ...elements.edges },
     walls: { ...elements.walls },

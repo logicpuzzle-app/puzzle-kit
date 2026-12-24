@@ -7,10 +7,13 @@
  * - Actions can be batched for group undo/redo
  */
 
+import type { GridTopology } from '../utils/gridTopology';
+
 import type {
   LayerType,
   DataLayerType,
   SurfaceElement,
+  VertexSurfaceElement,
   LineElement,
   EdgeElement,
   WallElement,
@@ -18,8 +21,10 @@ import type {
   SymbolElement,
   CageElement,
   SpecialElement,
+  BoxLineElement,
   GridConfig,
   PuzzleState,
+  KakuroClueElement,
 } from '../types';
 
 // ========================================
@@ -29,6 +34,7 @@ import type {
 // Map element names to their types
 type ElementTypeMap = {
   SURFACE: SurfaceElement;
+  VERTEX_SURFACE: VertexSurfaceElement;
   LINE: LineElement;
   EDGE: EdgeElement;
   WALL: WallElement;
@@ -36,6 +42,7 @@ type ElementTypeMap = {
   SYMBOL: SymbolElement;
   CAGE: CageElement;
   SPECIAL: SpecialElement;
+  BOXLINE: BoxLineElement;
 };
 
 type ElementName = keyof ElementTypeMap;
@@ -58,6 +65,8 @@ interface RemoveElementAction<N extends ElementName> {
 }
 
 // Specific element actions (for type inference)
+export type AddVertexSurfaceAction = AddElementAction<'VERTEX_SURFACE'>;
+export type RemoveVertexSurfaceAction = RemoveElementAction<'VERTEX_SURFACE'>;
 export type AddSurfaceAction = AddElementAction<'SURFACE'>;
 export type RemoveSurfaceAction = RemoveElementAction<'SURFACE'>;
 export type AddLineAction = AddElementAction<'LINE'>;
@@ -74,6 +83,8 @@ export type AddCageAction = AddElementAction<'CAGE'>;
 export type RemoveCageAction = RemoveElementAction<'CAGE'>;
 export type AddSpecialAction = AddElementAction<'SPECIAL'>;
 export type RemoveSpecialAction = RemoveElementAction<'SPECIAL'>;
+export type AddBoxLineAction = AddElementAction<'BOXLINE'>;
+export type RemoveBoxLineAction = RemoveElementAction<'BOXLINE'>;
 
 // Special action for number updates
 export interface UpdateNumberAction {
@@ -107,11 +118,35 @@ export interface ClearLayerAction {
   type: 'CLEAR_LAYER';
   layer: 'problem' | 'answer';
   previousState: PuzzleState['problem'] | PuzzleState['answer'];
+  restore?: boolean;
 }
 
 // ========================================
 // Grid Actions
 // ========================================
+
+export interface EditGridGeometryAction {
+  type: 'EDIT_GRID_GEOMETRY';
+  before: GridGeometrySnapshot;
+  after: GridGeometrySnapshot;
+  description: string;
+}
+
+export interface GridGeometrySnapshot {
+  grid: GridConfig;
+  topology: GridTopology | null;
+  useTopology?: boolean;
+  topologyPreset?: import('../utils/gridTopology').TopologyPreset;
+  topologyIntensity?: number;
+  editingState?: Pick<import('./slices/types').PuzzleStore,
+    'puzzle' | 'trialStack' | 'trialStage' | 'selectedElements' | 'hoverCell' | 'cursorCell' | 'numberSelection'>;
+}
+
+export interface SetBoardRotationAction {
+  type: 'SET_BOARD_ROTATION';
+  before: number;
+  after: number;
+}
 
 export interface SetGridAction {
   type: 'SET_GRID';
@@ -129,12 +164,66 @@ export interface BatchAction {
   description?: string;
 }
 
+/** A group edit can reorder members and reverse individual arrow segments. */
+export interface LineGroupSnapshot {
+  groups: PuzzleState['problem']['lineGroups'];
+  lines: Record<string, LineElement>;
+}
+
+export interface EditLineGroupsAction {
+  type: 'EDIT_LINE_GROUPS';
+  layer: DataLayerType;
+  before: LineGroupSnapshot;
+  after: LineGroupSnapshot;
+}
+
+/** Room labels and their visible borders are one reversible edit. */
+export interface EditRoomBordersAction {
+  type: 'EDIT_ROOM_BORDERS';
+  before: Pick<PuzzleState['problem'], 'lines' | 'roomMap'>;
+  after: Pick<PuzzleState['problem'], 'lines' | 'roomMap'>;
+}
+
 // ========================================
 // Union of All Actions
 // ========================================
 
+type OutsideFields = Pick<import('../types').PuzzleElements, 'rowClues' | 'colClues'>;
+
+export interface SetRuleParametersAction {
+  type: 'SET_RULE_PARAMETERS';
+  before: Pick<PuzzleState['problem'], 'ruleParameters'>;
+  after: Pick<PuzzleState['problem'], 'ruleParameters'>;
+}
+
+export interface SetRingCluesAction {
+  type: 'SET_RING_CLUES';
+  before: Pick<PuzzleState['problem'], 'tapaClues'>;
+  after: Pick<PuzzleState['problem'], 'tapaClues'>;
+}
+
+export interface SetOutsideCluesAction {
+  type: 'SET_OUTSIDE_CLUES';
+  before: OutsideFields;
+  after: OutsideFields;
+}
+
+export interface SetKakuroCluesAction {
+  type: 'SET_KAKURO_CLUES';
+  before: Record<string, KakuroClueElement> | undefined;
+  after: Record<string, KakuroClueElement> | undefined;
+}
+
 export type PuzzleAction =
+  | EditLineGroupsAction
+  | EditRoomBordersAction
+  | SetKakuroCluesAction
+  | SetRingCluesAction
+  | SetOutsideCluesAction
+  | SetRuleParametersAction
   // Element operations
+  | AddVertexSurfaceAction
+  | RemoveVertexSurfaceAction
   | AddSurfaceAction
   | RemoveSurfaceAction
   | AddLineAction
@@ -153,11 +242,15 @@ export type PuzzleAction =
   | RemoveCageAction
   | AddSpecialAction
   | RemoveSpecialAction
+  | AddBoxLineAction
+  | RemoveBoxLineAction
   // Layer operations
   | SetActiveLayerAction
   | ClearLayerAction
   // Grid operations
+  | SetBoardRotationAction
   | SetGridAction
+  | EditGridGeometryAction
   // Batch operations
   | BatchAction;
 
@@ -182,6 +275,9 @@ function createRemoveActionCreator<N extends ElementName>(name: N) {
   });
 }
 
+export const createAddVertexSurfaceAction = createAddActionCreator('VERTEX_SURFACE');
+export const createRemoveVertexSurfaceAction = createRemoveActionCreator('VERTEX_SURFACE');
+
 // Element action creators using the factories
 export const createAddSurfaceAction = createAddActionCreator('SURFACE');
 export const createRemoveSurfaceAction = createRemoveActionCreator('SURFACE');
@@ -199,6 +295,8 @@ export const createAddCageAction = createAddActionCreator('CAGE');
 export const createRemoveCageAction = createRemoveActionCreator('CAGE');
 export const createAddSpecialAction = createAddActionCreator('SPECIAL');
 export const createRemoveSpecialAction = createRemoveActionCreator('SPECIAL');
+export const createAddBoxLineAction = createAddActionCreator('BOXLINE');
+export const createRemoveBoxLineAction = createRemoveActionCreator('BOXLINE');
 
 // Special action creators
 export const createUpdateNumberAction = (
@@ -271,6 +369,18 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
 
   // Handle special cases
   switch (action.type) {
+    case 'EDIT_LINE_GROUPS':
+      return { ...action, before: action.after, after: action.before };
+    case 'EDIT_ROOM_BORDERS':
+      return { ...action, before: action.after, after: action.before };
+    case 'SET_RULE_PARAMETERS':
+      return { ...action, before: action.after, after: action.before };
+    case 'SET_RING_CLUES':
+      return { ...action, before: action.after, after: action.before };
+    case 'SET_OUTSIDE_CLUES':
+      return { ...action, before: action.after, after: action.before };
+    case 'SET_KAKURO_CLUES':
+      return { ...action, before: action.after, after: action.before };
     case 'UPDATE_NUMBER':
       return {
         type: 'UPDATE_NUMBER',
@@ -294,8 +404,11 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
         previousLayer: action.layer,
       };
     case 'CLEAR_LAYER':
-      // Clear layer cannot be easily reversed without snapshot
-      return action;
+      return { ...action, restore: !action.restore };
+    case 'SET_BOARD_ROTATION':
+      return { ...action, before: action.after, after: action.before };
+    case 'EDIT_GRID_GEOMETRY':
+      return { ...action, before: action.after, after: action.before };
     case 'SET_GRID':
       return {
         type: 'SET_GRID',
@@ -319,6 +432,10 @@ export function reverseAction(action: PuzzleAction): PuzzleAction {
 
 // Description mapping for element actions
 const ELEMENT_ACTION_DESCRIPTIONS: Record<string, string> = {
+  EDIT_LINE_GROUPS: 'Edit line groups',
+  EDIT_ROOM_BORDERS: 'Edit room borders',
+  ADD_VERTEX_SURFACE: 'Shade vertex',
+  REMOVE_VERTEX_SURFACE: 'Erase vertex shading',
   ADD_SURFACE: 'Add surface',
   REMOVE_SURFACE: 'Remove surface',
   ADD_LINE: 'Add line',
@@ -336,6 +453,8 @@ const ELEMENT_ACTION_DESCRIPTIONS: Record<string, string> = {
   REMOVE_CAGE: 'Remove cage',
   ADD_SPECIAL: 'Add special',
   REMOVE_SPECIAL: 'Remove special',
+  ADD_BOXLINE: 'Add boxline',
+  REMOVE_BOXLINE: 'Remove boxline',
 };
 
 export function getActionDescription(action: PuzzleAction): string {
@@ -347,14 +466,26 @@ export function getActionDescription(action: PuzzleAction): string {
 
   // Handle special cases
   switch (action.type) {
+    case 'SET_RULE_PARAMETERS':
+      return 'Edit rule parameters';
+    case 'SET_RING_CLUES':
+      return 'Edit ring clue';
+    case 'SET_OUTSIDE_CLUES':
+      return 'Edit outside clues';
+    case 'SET_KAKURO_CLUES':
+      return 'Edit Kakuro clue';
     case 'UPDATE_NUMBER':
       return 'Update number';
     case 'SET_ACTIVE_LAYER':
       return `Switch to ${action.layer} layer`;
     case 'CLEAR_LAYER':
       return `Clear ${action.layer} layer`;
+    case 'SET_BOARD_ROTATION':
+      return 'Rotate board';
     case 'SET_GRID':
       return 'Update grid settings';
+    case 'EDIT_GRID_GEOMETRY':
+      return action.description;
     case 'BATCH':
       return action.description || `${action.actions.length} operations`;
     default:

@@ -1,3 +1,7 @@
+import type { Guide } from '../../constraints/helpers/cellGuides';
+import type { DirectionEdit } from '../../utils/directionSymbols';
+import type { CellSelection, CellSelectionRequest } from '../../utils/cellSelection';
+import type { AnnotationSelection, AnnotationRef } from '../../utils/annotationSelection';
 /**
  * Shared types for store slices
  */
@@ -13,6 +17,7 @@ import type {
   CanvasState,
   ToolSettings,
   SurfaceElement,
+  VertexSurfaceElement,
   LineElement,
   LineGroup,
   EdgeElement,
@@ -55,6 +60,8 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   currentCategory: 'surface',
   color: '#000000',
   secondaryColor: '#CFCFCF',
+  cursorCellColor: '#00A000',
+  cursorCellThickness: 3,
   lineStyle: 'solid',
   lineThickness: 'normal',
   symbolSize: 'medium',
@@ -63,6 +70,10 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
   numberPosition: 'center',
   cornerIndex: 0,
   sideIndex: 0,
+  numberInputMode: 'number',
+  numberInputCase: 'upper',
+  numberInputKana: 'hiragana',
+  numberWordDirection: 'horizontal',
   selectedCandidates: [],
   arrowDirection: -1, // -1 = no direction (default), 0=up, 1=left, 2=right, 3=down
   arrowAngle: null as number | null, // Arbitrary angle in degrees (null = use arrowDirection)
@@ -86,12 +97,15 @@ export const DEFAULT_TOOL_SETTINGS: ToolSettings = {
 // ========================================
 
 export interface GridSlice {
+  gridChangeBlocked: boolean;
+  dismissGridWarning: () => void;
   grid: GridConfig;
   setGrid: (grid: Partial<GridConfig>) => void;
+  setBoardRotation: (angle: number) => void;
 
   // Topology mode
   useTopology: boolean;
-  setUseTopology: (useTopology: boolean) => void;
+  setUseTopology: (useTopology: boolean) => import('../../utils/referenceModeMigration').ReferenceModeChangeResult;
   topology: GridTopology | null;
   updateTopology: () => void;
 
@@ -105,6 +119,13 @@ export interface GridSlice {
   // Preview topology
   previewTopology: GridTopology | null;
   previewGrid: GridConfig | null;
+  /** Ephemeral render projection, valid only for the captured source objects. */
+  previewState: {
+    source: Pick<PuzzleStore, 'grid' | 'topology' | 'puzzle' | 'trialStack' | 'useTopology' | 'topologyPreset' | 'topologyIntensity'>;
+    puzzle: PuzzleState;
+    trialStack: PuzzleElements[];
+    useTopology: boolean;
+  } | null;
   setPreviewGrid: (config: {
     gridType: import('../../types').GridType;
     rows: number;
@@ -141,6 +162,8 @@ export interface GridSlice {
 }
 
 export interface ElementsSlice {
+  addVertexSurface: (element: Omit<VertexSurfaceElement, 'id'>) => string;
+  removeVertexSurface: (id: string) => void;
   puzzle: PuzzleState;
 
   // Element operations
@@ -153,15 +176,27 @@ export interface ElementsSlice {
   removeEdge: (id: string) => void;
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
+  setRuleSheets: (sheets: import('../../constraints/helpers/clueSheets').ClueSheet[]) => boolean;
+  setRuleList: (entries: string[]) => boolean;
+  setRuleCount: (key: import('../../constraints/helpers/boardCounts').BoardCount, size: number) => boolean;
+  setClusterSize: (size: number) => boolean;
+  setRingClue: (cellId: string, text: string) => boolean;
+  setOutsideClue: (axis: 'row' | 'col', index: number, text: string,
+    side?: import('../../constraints/helpers/perimeter').PerimeterSide) => boolean;
+  setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
   removeNumber: (id: string) => void;
-  updateNumber: (id: string, value: string) => void;
+  updateNumber: (id: string, value: string, appearance?: Partial<Pick<NumberElement, 'color' | 'size'>>) => void;
   addSymbol: (element: Omit<SymbolElement, 'id'>) => string;
   removeSymbol: (id: string) => void;
+  resizeSymbol: (id: string, size: SymbolElement['size']) => void;
+  rotateSymbol: (id: string, rotation: number) => void;
+  editDirectionSymbol: (change: DirectionEdit) => void;
   addCage: (element: Omit<CageElement, 'id'>) => string;
   removeCage: (id: string) => void;
   addSpecial: (element: Omit<SpecialElement, 'id'>) => string;
   removeSpecial: (id: string) => void;
+  shortenSpecial: (id: string) => void;
   addBoxLine: (element: Omit<BoxLineElement, 'id'>) => string;
   removeBoxLine: (id: string) => void;
   updateBoxLine: (id: string, cells: string[]) => void;
@@ -204,6 +239,10 @@ export interface CanvasSlice {
   selectedElements: string[];
   setSelection: (ids: string[]) => void;
   clearSelection: () => void;
+  annotationSelection: AnnotationSelection | null;
+  setAnnotationSelection: (refs: AnnotationRef[]) => void;
+  clearAnnotationSelection: () => void;
+  removeSelectedAnnotations: () => void;
 
   // Hover cursor
   hoverCell: string | null;
@@ -214,8 +253,8 @@ export interface CanvasSlice {
   setCursorCell: (cellId: string | null) => void;
 
   // Number tool selection
-  numberSelection: { row: number; col: number } | null;
-  setNumberSelection: (cell: { row: number; col: number } | null) => void;
+  numberSelection: CellSelection | null;
+  setNumberSelection: (cell: CellSelectionRequest | null) => void;
 
   // Highlighted lines (for preview in line list)
   highlightedLineIds: string[];
@@ -267,41 +306,11 @@ export interface LayerSlice {
   toggleConstraintLayer: () => void;
 }
 
-// Constraint layer sub-categories: common (共通), edit (編集設定), play (プレイ設定), check (チェック設定), highlight (ハイライト)
+// Constraint layer sub-categories: common, edit, play, check, highlight
 export type ConstraintSubCategory = 'common' | 'edit' | 'play' | 'check' | 'highlight';
 
 // pzprjs-style input modes
-export type InputModeType =
-  | 'auto'
-  | 'number'
-  | 'number-'
-  | 'numexist'
-  | 'numblank'
-  | 'clear'
-  | 'line'
-  | 'peke'
-  | 'shade'
-  | 'unshade'
-  | 'border'
-  | 'subline'
-  | 'bgcolor'
-  | 'bgcolor1'
-  | 'bgcolor2'
-  | 'subcircle'
-  | 'subcross'
-  | 'circle-unshade'
-  | 'circle-shade'
-  | 'arrow'
-  | 'direc'
-  | 'bar'
-  | 'empty'
-  | 'ice'
-  | 'crossdot'
-  | 'objblank'
-  | 'info-line'
-  | 'info-blk'
-  | 'info-ublk'
-  | 'info-room';
+export type InputModeType = import('../../constraints/types').InputMode;
 
 // Validation result type (from validators)
 export interface ValidationResultState {
@@ -316,6 +325,37 @@ export interface ValidationResultState {
 }
 
 export interface ConstraintSlice {
+  // A rule may give the background its own slot under a center number.
+  // Fixed and enclosed white cells also lock the answer without a number.
+  workspaceSymbolReading?: import('../../constraints/helpers/cellHints').SymbolReading;
+  workspaceBackground?: import('../../constraints/helpers/cellBackground').Background;
+  // Otherwise symbols and surfaces lock the answer. 'all' also protects
+  // center numbers. These controls are local to a store, never serialized.
+  workspaceFixedClues?: 'marks' | 'all';
+  workspaceBorders?: Partial<Record<DataLayerType, 'interior' | 'all'>>;
+  workspaceAreaArrows?: boolean;
+  // A set with its own numeric controls should not cover the board with a second pad.
+  workspaceInlineNumbers?: boolean;
+  workspaceOutlines?: boolean;
+  workspaceGuide?: Guide;
+  workspaceBounds?: import('../../constraints/helpers/boardBounds').BoardBounds;
+  workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
+  workspaceLineStarts?: true;
+  workspacePointCells?: true;
+  /** Gray and black are separate values, not interchangeable shading. */
+  workspaceWallColors?: true;
+  workspaceGrids?: boolean;
+  workspaceCluePair?: import('../../constraints/helpers/cluePairs').CluePair;
+  workspaceWrap?: boolean;
+  workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
+  workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
+  workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
+    import('../../constraints/helpers/perimeter').OutsideSymbol;
+  workspaceCellAnswers?: readonly string[];
+  workspaceSheets?: import('../../constraints/helpers/clueSheets').SheetMode;
+  workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
+  workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;
+  workspaceClusterSize?: boolean;
   // Current puzzle schema ID (null = no preset selected)
   currentSchemaId: string | null;
   setCurrentSchemaId: (schemaId: string | null) => void;
@@ -378,7 +418,7 @@ export interface HistorySlice {
 }
 
 /**
- * Trial mode (仮置き) state management
+ * Trial mode state management
  * Based on pzprjs trial mode implementation
  */
 export interface TrialSlice {
@@ -432,6 +472,8 @@ import type { HistoryManager } from '../historyManager';
 import type { PersistenceManager } from '../persistence';
 
 export interface ManagerSlice {
+  /** In-memory identity for this document. Not part of file data or undo history. */
+  documentToken: object;
   actionExecutor: ActionExecutor;
   historyManager: HistoryManager;
   persistenceManager: PersistenceManager;

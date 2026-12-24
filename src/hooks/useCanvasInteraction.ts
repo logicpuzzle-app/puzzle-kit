@@ -18,19 +18,23 @@
  * Architecture:
  * - Mouse interactions are coordinated by a state machine (interactionStateMachine.ts)
  * - Tool handlers are pure-ish functions that receive point + modifiers
- * - Actions from the state machine are executed by useInteractionMachine
+ * - Actions from the state machine are executed inline in this hook
  */
 
-import { useCallback, useState, useEffect, useMemo } from 'react';
-import { usePuzzleStore } from '../store/puzzleStoreContext';
-import { screenToSvg } from '../utils/gridUtils';
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import type { HistoryManager } from '../store/historyManager';
+import { inputScopeChanged } from './inputScope';
+import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import { useCanvasPoint } from './useCanvasPoint';
 import { useToolHandlers } from './useToolHandlers';
 import { useSelectionTool, type SelectionRect } from './useSelectionTool';
 import { useGridPointUtils } from './useGridPointUtils';
 import { useGridEditMode } from './useGridEditMode';
 import { useSculptMode } from './useSculptMode';
 import { useZoomPan } from './useZoomPan';
+import { useDirectionalNumberGesture } from './useDirectionalNumberGesture';
 import { useTouchHandlers } from './useTouchHandlers';
+import { createToolDispatchers } from './toolDispatchers';
 import {
   transition,
   INITIAL_STATE,
@@ -43,22 +47,22 @@ import {
   type GridEditMode as StateMachineGridEditMode,
 } from './interactionStateMachine';
 import type { Point } from '../types';
+import type { TextClickInfo } from '../types/canvasInput';
 import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
 
 interface UseCanvasInteractionOptions {
   svgRef: React.RefObject<SVGSVGElement | null>;
   allowMultiTouchPanZoom?: boolean;
+  onTextClick?: (info: TextClickInfo) => void;
 }
 
-export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanvasInteractionOptions) {
+export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextClick }: UseCanvasInteractionOptions) {
   const {
     grid,
     canvas,
     toolSettings,
     setCanvasState,
     setPan,
-    startHistoryGroup,
-    endHistoryGroup,
     activeLayer,
     gridEditMode,
     topology,
@@ -66,9 +70,22 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
 
   // Derived state: grid mode is when activeLayer is 'grid'
   const isGridMode = activeLayer === 'grid';
+  const exportPaddingLeft = grid.exportPaddingLeft ?? 0;
+  const exportPaddingTop = grid.exportPaddingTop ?? 0;
 
   // State machine state
-  const [machineState, setMachineState] = useState<InteractionState>(INITIAL_STATE);
+  const store = usePuzzleStoreApi();
+  const machineState = useRef<InteractionState>(INITIAL_STATE);
+  const group = useRef<{ manager: HistoryManager; id: string } | null>(null);
+  const startOwnGroup = useCallback(() => {
+    const manager = store.getState().historyManager;
+    if (!manager.isInGroup()) group.current = { manager, id: manager.startGroup() };
+  }, [store]);
+  const endOwnGroup = useCallback(() => {
+    const owned = group.current;
+    group.current = null;
+    if (owned) owned.manager.endGroup(owned.id);
+  }, []);
 
   // Drawing state (still needed for tool handlers)
   const [drawStartPoint, setDrawStartPoint] = useState<string | null>(null);
@@ -76,20 +93,29 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
   const [specialPath, setSpecialPath] = useState<string[]>([]);
   const [lineHoverPoint, setLineHoverPoint] = useState<Point | null>(null);
   const [symbolHoverPoint, setSymbolHoverPoint] = useState<Point | null>(null);
+  const [symbolHoverId, setSymbolHoverId] = useState<string | null>(null);
   const [currentStrokeId, setCurrentStrokeId] = useState<string | null>(null);
 
-  // Derived state from machine
-  const isPanning = machineState.type === 'panning';
-
-  // Clear cursor states when switching to non-editable layers
   useEffect(() => {
-    if (activeLayer === 'constraint' || activeLayer === 'grid') {
+    const cancel = () => {
+      const { type } = machineState.current;
+      machineState.current = INITIAL_STATE;
+      endOwnGroup();
+      if (type === 'drawing' || type === 'gridEditing') store.getState().setCanvasState({ isDrawing: false });
+    };
+    const unsubscribe = store.subscribe((state, previous) => {
+      if (!inputScopeChanged(state, previous, machineState.current.type === 'gridEditing')) return;
+      cancel();
       setLineHoverPoint(null);
       setSymbolHoverPoint(null);
+      setSymbolHoverId(null);
       setDrawStartPoint(null);
       setDrawStartPosition(null);
-    }
-  }, [activeLayer]);
+      setCurrentStrokeId(null);
+      setSpecialPath([]);
+    });
+    return () => { unsubscribe(); cancel(); };
+  }, [store, endOwnGroup]);
 
   // Get tool handlers
   const toolHandlers = useToolHandlers({
@@ -124,12 +150,15 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     finalizeLineSelection,
   } = toolHandlers;
 
+  const directionalGesture = useDirectionalNumberGesture(handleNumberTool);
+
   const { findNearestGridPoint } = useGridPointUtils(grid);
 
   // Grid edit mode handlers (merge, split)
   const {
     mergingCells,
     handleMergeMode,
+    cancelGridEdit,
     splitStartVertex,
     splitHoverVertex,
     handleSplitMode,
@@ -148,18 +177,18 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
   const { handleWheel } = useZoomPan({ svgRef });
 
   // Mouse position helper
+  const getCanvasPoint = useCanvasPoint({
+    svgRef,
+    zoom: canvas.zoom,
+    panX: canvas.panX,
+    panY: canvas.panY,
+    exportPaddingLeft,
+    exportPaddingTop,
+  });
+
   const getMousePosition = useCallback(
-    (e: React.MouseEvent | MouseEvent): Point => {
-      return screenToSvg(
-        e.clientX,
-        e.clientY,
-        canvas.zoom,
-        canvas.panX,
-        canvas.panY,
-        svgRef.current
-      );
-    },
-    [canvas.zoom, canvas.panX, canvas.panY, svgRef]
+    (e: React.MouseEvent | MouseEvent): Point => getCanvasPoint(e.clientX, e.clientY),
+    [getCanvasPoint]
   );
 
   // Selection tool handlers
@@ -167,6 +196,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     isSelecting,
     selectionRect,
     handleSelectTool,
+    handleSelectionPointerDown, handleSelectionPointerMove, handleSelectionPointerUp,
   } = useSelectionTool({ getMousePosition });
 
   // Build context for state machine
@@ -177,37 +207,31 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     currentTool: toolSettings.currentTool,
   }), [canvas.panMode, activeLayer, gridEditMode, toolSettings.currentTool]);
 
-  // Tool dispatch maps (declarative approach instead of switch statements)
-  type ToolDispatcher = (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
-
-  const toolDownDispatchers = useMemo<Partial<Record<import('./interactionStateMachine').ToolCategory, ToolDispatcher>>>(() => ({
-    'surface-cycle': (point, isRightClick) => handleSurfaceCycleTool(point, isRightClick),
-    'surface': (point, isRightClick, isShiftKey) => handleSurfaceTool(point, isRightClick, isShiftKey),
-    'line': (point, isRightClick, isShiftKey) => handleLineTool(point, true, isRightClick, isShiftKey),
-    'edge': (point, isRightClick, isShiftKey) => handleEdgeTool(point, true, isRightClick, isShiftKey),
-    'wall': (point, isRightClick, isShiftKey) => handleWallTool(point, isRightClick, isShiftKey),
-    'symbol': (point, isRightClick, isShiftKey) => handleSymbolTool(point, isRightClick, isShiftKey),
-    'special-thermo': (point, isRightClick) => handleSpecialTool(point, true, false, isRightClick),
-    'special-arrow': (point, isRightClick) => handleSpecialTool(point, true, false, isRightClick),
-    'special-cage': (point, isRightClick) => handleCageTool(point, true, false, isRightClick),
-    'special-boxline': (point, isRightClick) => handleBoxLineTool(point, true, false, isRightClick),
-    'multicolor-surface': (point, isRightClick) => handleMulticolorSurfaceTool(point, isRightClick),
-    'solution-area': (point, isRightClick) => handleSolutionAreaTool(point, isRightClick),
-  }), [handleSurfaceCycleTool, handleSurfaceTool, handleLineTool, handleEdgeTool, handleWallTool, handleSymbolTool, handleSpecialTool, handleCageTool, handleBoxLineTool, handleMulticolorSurfaceTool, handleSolutionAreaTool]);
-
-  const toolMoveDispatchers = useMemo<Partial<Record<import('./interactionStateMachine').ToolCategory, ToolDispatcher>>>(() => ({
-    'surface-cycle': (point, isRightClick) => handleSurfaceCycleTool(point, isRightClick),
-    'surface': (point, isRightClick, isShiftKey) => handleSurfaceTool(point, isRightClick, isShiftKey),
-    'line': (point, isRightClick, isShiftKey) => handleLineTool(point, false, isRightClick, isShiftKey),
-    'edge': (point, isRightClick, isShiftKey) => handleEdgeTool(point, false, isRightClick, isShiftKey),
-    'wall': (point, isRightClick, isShiftKey) => handleWallTool(point, isRightClick, isShiftKey),
-    'special-thermo': (point, isRightClick) => handleSpecialTool(point, false, false, isRightClick),
-    'special-arrow': (point, isRightClick) => handleSpecialTool(point, false, false, isRightClick),
-    'special-cage': (point, isRightClick) => handleCageTool(point, false, false, isRightClick),
-    'special-boxline': (point, isRightClick) => handleBoxLineTool(point, false, false, isRightClick),
-    'multicolor-surface': (point, isRightClick) => handleMulticolorSurfaceTool(point, isRightClick),
-    'solution-area': (point, isRightClick) => handleSolutionAreaTool(point, isRightClick),
-  }), [handleSurfaceCycleTool, handleSurfaceTool, handleLineTool, handleEdgeTool, handleWallTool, handleSpecialTool, handleCageTool, handleBoxLineTool, handleMulticolorSurfaceTool, handleSolutionAreaTool]);
+  const toolDispatchers = useMemo(() => createToolDispatchers({
+    handleSurfaceTool,
+    handleSurfaceCycleTool,
+    handleLineTool,
+    handleEdgeTool,
+    handleWallTool,
+    handleSymbolTool,
+    handleSpecialTool,
+    handleCageTool,
+    handleBoxLineTool,
+    handleMulticolorSurfaceTool,
+    handleSolutionAreaTool,
+  }), [
+    handleSurfaceTool,
+    handleSurfaceCycleTool,
+    handleLineTool,
+    handleEdgeTool,
+    handleWallTool,
+    handleSymbolTool,
+    handleSpecialTool,
+    handleCageTool,
+    handleBoxLineTool,
+    handleMulticolorSurfaceTool,
+    handleSolutionAreaTool,
+  ]);
 
   // Execute tool action using dispatch map
   const executeToolDown = useCallback((
@@ -216,10 +240,8 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     isRightClick: boolean,
     isShiftKey: boolean
   ) => {
-    const category = getToolCategory(tool);
-    const dispatcher = toolDownDispatchers[category];
-    dispatcher?.(point, isRightClick, isShiftKey);
-  }, [toolDownDispatchers]);
+    toolDispatchers.dispatchStart(tool, point, isRightClick, isShiftKey);
+  }, [toolDispatchers]);
 
   const executeToolMove = useCallback((
     tool: string,
@@ -227,10 +249,8 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     isRightClick: boolean,
     isShiftKey: boolean
   ) => {
-    const category = getToolCategory(tool);
-    const dispatcher = toolMoveDispatchers[category];
-    dispatcher?.(point, isRightClick, isShiftKey);
-  }, [toolMoveDispatchers]);
+    toolDispatchers.dispatchMove(tool, point, isRightClick, isShiftKey);
+  }, [toolDispatchers]);
 
   const executeToolUp = useCallback((
     tool: string,
@@ -241,19 +261,20 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     const category = getToolCategory(tool);
     // Tools needing completion on mouse up
     const toolUpHandlers: Partial<Record<import('./interactionStateMachine').ToolCategory, () => void>> = {
+      'special-path': () => handleSpecialTool(point, false, true, false),
       'special-thermo': () => handleSpecialTool(point, false, true, false),
       'special-arrow': () => handleSpecialTool(point, false, true, false),
       'special-cage': () => handleCageTool(point, false, true, false),
       'special-boxline': () => handleBoxLineTool(point, false, true, false),
       'line': () => {
         const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
-        if (allowedDirections.includes('straight') && drawStartPoint) {
+        if (allowedDirections.includes('straight')) {
           handleStraightLineEnd(point, isRightClick, isShiftKey);
         }
       },
     };
     toolUpHandlers[category]?.();
-  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, toolSettings.lineDirections, drawStartPoint]);
+  }, [handleSpecialTool, handleCageTool, handleBoxLineTool, handleStraightLineEnd, toolSettings.lineDirections]);
 
   // Grid dispatch maps
   type GridDownDispatcher = (point: Point, isRightClick: boolean, isShiftKey: boolean) => void;
@@ -264,7 +285,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     'exclude': (point, isRightClick, isShiftKey) => handleGridTool(point, isRightClick, isShiftKey),
     'merge': (point, isRightClick) => handleMergeMode(point, true, false, isRightClick),
     'split': (point, isRightClick) => handleSplitMode(point, true, false, isRightClick),
-    'sculpt': (point, isRightClick) => handleSculptMode(point, isRightClick),
+    'sculpt': point => handleSculptMode(point),
   }), [handleGridTool, handleMergeMode, handleSplitMode, handleSculptMode]);
 
   const gridMoveDispatchers = useMemo<Partial<Record<StateMachineGridEditMode, GridMoveDispatcher>>>(() => ({
@@ -321,10 +342,10 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         // State handled by machineState
         break;
       case 'START_HISTORY_GROUP':
-        startHistoryGroup();
+        startOwnGroup();
         break;
       case 'END_HISTORY_GROUP':
-        endHistoryGroup();
+        endOwnGroup();
         break;
       case 'SET_DRAWING':
         setCanvasState({ isDrawing: action.isDrawing });
@@ -357,7 +378,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         setCurrentStrokeId(null);
         break;
     }
-  }, [canvas.panX, canvas.panY, setPan, startHistoryGroup, endHistoryGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
+  }, [canvas.panX, canvas.panY, setPan, startOwnGroup, endOwnGroup, setCanvasState, resetFillModes, executeToolDown, executeToolMove, executeToolUp, executeGridDown, executeGridMove, executeGridUp, finalizeLineSelection]);
 
   // Execute all actions from a transition
   const executeActions = useCallback((actions: InteractionAction[]) => {
@@ -367,14 +388,28 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
   }, [executeAction]);
 
   // Touch handlers
-  const { handleTouchStart, handleTouchMove, handleTouchEnd } = useTouchHandlers({
+  const { handlePointerDown, handlePointerMove, handlePointerUp } = useTouchHandlers({
     svgRef,
     allowMultiTouchPanZoom,
+    onTextClick,
+    gridHandlers: isGridMode ? {
+      down: (point) => executeGridDown(gridEditMode as StateMachineGridEditMode, point, false, false),
+      move: (point) => executeGridMove(gridEditMode as StateMachineGridEditMode, point, false),
+      up: (point) => executeGridUp(gridEditMode as StateMachineGridEditMode, point, false),
+      cancel: () => {
+        // Exclusion is incremental; refresh it even on interruption. Merge and
+        // split are pending until release and must be discarded instead.
+        if (gridEditMode === 'exclude') finishGridTool();
+        cancelGridEdit();
+      },
+    } : undefined,
     toolHandlers,
+    directionalGesture,
     drawStartPoint,
     setDrawStartPoint,
     setDrawStartPosition,
     setCurrentStrokeId,
+    setSpecialPath,
   });
 
   // Mouse down handler (state machine based)
@@ -390,11 +425,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         modifiers: getModifiers(e),
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Mouse move handler (state machine based)
@@ -408,11 +443,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         clientPoint: { x: e.clientX, y: e.clientY },
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Mouse up handler (state machine based)
@@ -425,11 +460,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         point,
       };
 
-      const result = transition(machineState, event, ctx);
-      setMachineState(result.state);
+      const result = transition(machineState.current, event, ctx);
+      machineState.current = result.state;
       executeActions(result.actions);
     },
-    [machineState, getMousePosition, buildContext, executeActions]
+    [getMousePosition, buildContext, executeActions]
   );
 
   // Context menu handler
@@ -446,6 +481,11 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         return;
       }
 
+      if (tool.startsWith('line') && toolSettings.lineDirections?.includes('freehand')) {
+        setLineHoverPoint(point);
+        return;
+      }
+
       const allowedGridPoints = toolSettings.lineGridPoints || ['cell'];
       const gridPoint = findNearestGridPoint(point, allowedGridPoints);
       if (gridPoint) {
@@ -454,7 +494,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
         setLineHoverPoint(null);
       }
     },
-    [toolSettings.currentTool, toolSettings.lineGridPoints, findNearestGridPoint]
+    [toolSettings.currentTool, toolSettings.lineDirections, toolSettings.lineGridPoints, findNearestGridPoint]
   );
 
   // Update symbol hover point
@@ -463,6 +503,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
       const tool = toolSettings.currentTool;
       if (!tool.startsWith('symbol')) {
         setSymbolHoverPoint(null);
+        setSymbolHoverId(null);
         return;
       }
 
@@ -475,8 +516,10 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
       );
       if (gridPoint) {
         setSymbolHoverPoint(gridPoint.position);
+        setSymbolHoverId(gridPoint.id);
       } else {
         setSymbolHoverPoint(null);
+        setSymbolHoverId(null);
       }
     },
     [toolSettings.currentTool, toolSettings.symbolGridPoints, activeLayer, findNearestGridPoint]
@@ -484,6 +527,8 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
 
   return {
     handleWheel,
+    startOwnGroup,
+    endOwnGroup,
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,
@@ -496,11 +541,13 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     // Symbol handlers (exposed for line auto mode - peke input)
     handleSymbolTool,
     // Touch handlers
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    directionalGesture,
     // Selection handlers
     handleSelectTool,
+    handleSelectionPointerDown, handleSelectionPointerMove, handleSelectionPointerUp,
     isSelecting,
     selectionRect,
     // Special tool preview
@@ -511,6 +558,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom }: UseCanv
     updateLineHoverPoint,
     // Symbol tool hover
     symbolHoverPoint,
+    symbolHoverId,
     updateSymbolHoverPoint,
     // Merge mode state
     mergingCells,

@@ -30,6 +30,7 @@ export const simpleloopSchema: ConstraintSchema = {
   problem: [
     {
       id: 'simpleloop.empty-cells',
+      input: { shading: 'unused' },
       scope: 'problem',
       title: 'constraint.simpleloop.emptyCells.title',
       description: 'constraint.simpleloop.emptyCells.description',

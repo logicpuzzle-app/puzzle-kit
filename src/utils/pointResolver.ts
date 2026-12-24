@@ -1,14 +1,12 @@
+import { gridCellAt, gridVertexAt, gridEdgeAt } from './gridReferences';
+import type { ResolvedBoardPoint } from './lineReferences';
 import type { Point, GridConfig, LineGridPoint } from '../types';
 import type { GridTopology, TopologyCell } from './gridTopology';
 import {
   findNearestCell,
   findNearestVertex,
   findNearestEdge,
-  getCellId,
   getCellCenter,
-  getVertexId,
-  getEdgeHId,
-  getEdgeVId,
   getVertexPosition,
   getEdgePosition,
   isPointInGrid,
@@ -29,6 +27,17 @@ export type ResolveOptions = {
   allowOutboard?: boolean;
   maxDistance?: number;
 };
+
+/**
+ * Fallback snap radius used when a point lies inside the topology bounding box but
+ * outside every cell polygon (outer padding, void holes, ragged tiling borders).
+ *
+ * Without a bound, the nearest-cell lookup would snap such a point to an arbitrarily
+ * distant cell, so clicking the grey area around the board would edit the board.
+ * Points that are genuinely inside a cell are matched by polygon containment and are
+ * unaffected by this radius.
+ */
+const CELL_SNAP_RADIUS_RATIO = 0.5;
 
 export interface ResolvedCell {
   cellId: string;
@@ -58,6 +67,7 @@ function getTopologyRowCol(cell: TopologyCell): { row?: number; col?: number } {
 
 export function isPointInBounds(point: Point, ctx: ResolveContext): boolean {
   const { grid, useTopology, topology } = ctx;
+  if (useTopology && !topology) return false;
   if (useTopology && topology) {
     const { bounds } = topology;
     return (
@@ -79,7 +89,8 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
   }
 
   if (useTopology && topology) {
-    const topoCell = findNearestCellInTopology(topology, point);
+    const snapRadius = options.maxDistance ?? grid.cellSize * CELL_SNAP_RADIUS_RATIO;
+    const topoCell = findNearestCellInTopology(topology, point, snapRadius);
     if (!topoCell) return null;
     if (topoCell.outboard && !allowOutboard) return null;
     const { row, col } = getTopologyRowCol(topoCell);
@@ -92,10 +103,12 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
     };
   }
 
-  const cell = findNearestCell(point, grid);
+  const cell = findNearestCell(point, grid, allowOutboard);
   if (!cell) return null;
+  const cellId = gridCellAt(grid, cell.row, cell.col);
+  if (cellId === undefined) return null;
   return {
-    cellId: getCellId(cell.row, cell.col, grid.gridType),
+    cellId,
     row: cell.row,
     col: cell.col,
     center: getCellCenter(cell.row, cell.col, grid),
@@ -103,18 +116,34 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
 }
 
 export function resolveVertex(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): TargetResult | null {
-  const { grid, useTopology, topology } = ctx;
-  const threshold = options.maxDistance ?? grid.cellSize * 0.6;
+  if (!isPointInBounds(point, ctx)) return null;
+  return nearestVertex(point, ctx, options.maxDistance);
+}
 
-  if (!isPointInBounds(point, ctx)) {
-    return null;
+// Vertex clues straddle the frame, including its outside half. Limit the
+// snap to the mark, even inside the board. Other tools keep their old bounds.
+export function resolveVertexClue(point: Point, ctx: ResolveContext): TargetResult | null {
+  if (ctx.useTopology && !ctx.topology) return null;
+  const radius = ctx.grid.cellSize * 0.35;
+  if (!(radius > 0) || ![point.x, point.y, radius].every(Number.isFinite)) return null;
+  const result = nearestVertex(point, ctx, radius);
+  if (result && ctx.useTopology && ctx.topology) {
+    if (ctx.topology.vertices.get(result.id)?.id !== result.id) return null;
+    for (const [id, v] of ctx.topology.vertices) {
+      if (id !== result.id && distance(point, v.position) <= result.distance) return null;
+    }
   }
+  return result;
+}
 
+function nearestVertex(point: Point, ctx: ResolveContext, maxDistance?: number): TargetResult | null {
+  const { grid, useTopology, topology } = ctx;
+  const threshold = maxDistance ?? grid.cellSize * 0.6;
   if (useTopology && topology) {
     const vertex = findNearestVertexInTopology(topology, point);
     if (!vertex) return null;
     const dist = distance(point, vertex.position);
-    if (options.maxDistance !== undefined && dist > threshold) return null;
+    if (maxDistance !== undefined && dist > threshold) return null;
     return {
       id: vertex.id,
       type: 'vertex',
@@ -127,8 +156,10 @@ export function resolveVertex(point: Point, ctx: ResolveContext, options: Resolv
   if (!vertex) return null;
   const pos = getVertexPosition(vertex.row, vertex.col, grid);
   const dist = distance(point, pos);
+  const id = gridVertexAt(grid, vertex.row, vertex.col);
+  if (id === undefined) return null;
   return {
-    id: getVertexId(vertex.row, vertex.col),
+    id,
     type: 'vertex',
     distance: dist,
     position: pos,
@@ -160,7 +191,8 @@ export function resolveEdge(point: Point, ctx: ResolveContext, options: ResolveO
   if (!edge) return null;
   const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
   const dist = distance(point, pos);
-  const id = edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
+  const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
+  if (id === undefined) return null;
   return {
     id,
     type: 'edge',
@@ -211,7 +243,7 @@ export function resolveGridPoint(
   allowedTypes: LineGridPoint[],
   halfMode: boolean = false,
   options: ResolveOptions = {}
-): { id: string; position: Point } | null {
+): ResolvedBoardPoint | null {
   const { grid, useTopology, topology } = ctx;
   const allowOutboard = options.allowOutboard ?? false;
 
@@ -234,6 +266,7 @@ export function resolveGridPoint(
   }
 
   let bestId: string | null = null;
+  let bestType: LineGridPoint | null = null;
   let bestPosition: Point | null = null;
   let bestDistance = Infinity;
 
@@ -244,6 +277,7 @@ export function resolveGridPoint(
         const dist = distance(point, cell.center);
         if (dist < threshold && dist < bestDistance) {
           bestId = cell.id;
+          bestType = 'cell';
           bestPosition = cell.center;
           bestDistance = dist;
         }
@@ -256,6 +290,7 @@ export function resolveGridPoint(
         const dist = distance(point, vertex.position);
         if (dist < threshold && dist < bestDistance) {
           bestId = vertex.id;
+          bestType = 'vertex';
           bestPosition = vertex.position;
           bestDistance = dist;
         }
@@ -268,22 +303,26 @@ export function resolveGridPoint(
         const dist = distance(point, edge.midpoint);
         if (dist < threshold && dist < bestDistance) {
           bestId = edge.id;
+          bestType = 'edge';
           bestPosition = edge.midpoint;
           bestDistance = dist;
         }
       }
     }
 
-    return bestId && bestPosition ? { id: bestId, position: bestPosition } : null;
+    return bestId !== null && bestPosition && bestType ? { id: bestId, type: bestType, position: bestPosition } : null;
   }
 
   if (allowedTypes.includes('cell')) {
-    const cell = findNearestCell(point, grid);
+    const cell = findNearestCell(point, grid, allowOutboard);
     if (cell) {
       const center = getCellCenter(cell.row, cell.col, grid);
       const dist = distance(point, center);
       if (dist < threshold && dist < bestDistance) {
-        bestId = getCellId(cell.row, cell.col, grid.gridType);
+        const id = gridCellAt(grid, cell.row, cell.col);
+        if (id === undefined) return null;
+        bestId = id;
+        bestType = 'cell';
         bestPosition = center;
         bestDistance = dist;
       }
@@ -296,7 +335,10 @@ export function resolveGridPoint(
       const pos = getVertexPosition(vertex.row, vertex.col, grid);
       const dist = distance(point, pos);
       if (dist < threshold && dist < bestDistance) {
-        bestId = getVertexId(vertex.row, vertex.col);
+        const id = gridVertexAt(grid, vertex.row, vertex.col);
+        if (id === undefined) return null;
+        bestId = id;
+        bestType = 'vertex';
         bestPosition = pos;
         bestDistance = dist;
       }
@@ -309,12 +351,15 @@ export function resolveGridPoint(
       const pos = getEdgePosition(edge.type, edge.row, edge.col, grid);
       const dist = distance(point, pos);
       if (dist < threshold && dist < bestDistance) {
-        bestId = edge.type === 'h' ? getEdgeHId(edge.row, edge.col) : getEdgeVId(edge.row, edge.col);
+        const id = gridEdgeAt(grid, edge.type, edge.row, edge.col);
+        if (id === undefined) return null;
+        bestId = id;
+        bestType = 'edge';
         bestPosition = pos;
         bestDistance = dist;
       }
     }
   }
 
-  return bestId && bestPosition ? { id: bestId, position: bestPosition } : null;
+  return bestId !== null && bestPosition && bestType ? { id: bestId, type: bestType, position: bestPosition } : null;
 }

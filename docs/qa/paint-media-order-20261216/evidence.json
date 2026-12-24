@@ -1,0 +1,19 @@
+{
+  "issue": 227,
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "e45470600b9605dbf9f1b565c04b240e477081c6",
+    "route": "/paint",
+    "sha256": "b887cce4327cde41a52cc7db82f6807a31a183ab5f427d2bd073147e7765fa9c"
+  },
+  "after": {
+    "commit": "6f17d8014bd601273aa67db4c2de259222bdcfde",
+    "route": "/paint",
+    "sha256": "a9d6cbb764974b67e6cbc3587cdec8b2777a46ffe9df0ad0c02fae4a44534319"
+  }
+}

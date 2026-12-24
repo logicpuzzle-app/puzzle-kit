@@ -1,0 +1,144 @@
+{
+  "issue": 199,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/components/common/NumericInput.tsx",
+    "src/components/dialogs/GridSettingsDialog.tsx",
+    "src/components/dialogs/NumberInputDialog.tsx",
+    "src/components/dialogs/TextInputDialog.tsx",
+    "src/components/modals/UrlImportModal.tsx",
+    "src/hooks/useTextSymbolDialog.ts",
+    "src/test/dialogDrafts.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/components/common/NumericInput.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 57,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/dialogs/GridSettingsDialog.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 22,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/dialogs/NumberInputDialog.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 33,
+            "column": 3,
+            "severity": 2,
+            "message": "'cellId' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 75,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/dialogs/TextInputDialog.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 24,
+            "column": 3,
+            "severity": 2,
+            "message": "'cellId' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 38,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/components/modals/UrlImportModal.tsx",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 20,
+            "column": 7,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/useTextSymbolDialog.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 31,
+            "column": 21,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      }
+    ],
+    "errors": 8,
+    "warnings": 0,
+    "sha256": "5837fc0844902698b4584c431e1713e9885745338f6919c3091650eb66b489c5"
+  },
+  "after": {
+    "commit": "ebc9e63b07826abd55e4301c1ecb1268dc75f719",
+    "entries": [
+      {
+        "file": "src/components/common/NumericInput.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/dialogs/GridSettingsDialog.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/dialogs/NumberInputDialog.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/dialogs/TextInputDialog.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/components/modals/UrlImportModal.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/useTextSymbolDialog.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/dialogDrafts.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "85079aa3a4117d8434bbb3d0ae82ede7a9711b09f5ebda8cc0e5d9103f917208"
+  },
+  "browser": "159.0.8154.59"
+}

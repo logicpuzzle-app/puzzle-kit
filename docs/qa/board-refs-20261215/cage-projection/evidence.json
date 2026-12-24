@@ -1,0 +1,18 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "cage-projection",
+  "before": {
+    "commit": "fedf3e37c2de02d4ab6f6db2c404477e4e4ce308",
+    "observed": 0,
+    "sha256": "a5a6ca68778e1b1dd67c6c278a7f3718d4bd8010bece153f8b334913df4d49f3"
+  },
+  "after": {
+    "commit": "922939a463cc2de12e56edcc01d3611bf9fd208b",
+    "observed": 6,
+    "sha256": "9088e84f9fe7e366fd36fd8e888bca8cb5fac1818111340488b0a77a858c3b1b"
+  }
+}

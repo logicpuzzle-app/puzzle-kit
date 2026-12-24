@@ -1,0 +1,91 @@
+{
+  "issue": 424,
+  "viewport": {
+    "width": 1160,
+    "height": 840
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "0d063e10381ce3f4d0993c37bc951fcf5d104415",
+    "route": "/playwright-report/index.html#?q=s:skipped",
+    "sha256": "14ec12a6664eecb66c66ebdf40ca0598a4369031a14c6d4e5f157cd5ebfcc277"
+  },
+  "after": {
+    "commit": "ba628d515ccd5eab8114842221ab33375ad34f96",
+    "route": "/playwright-report/index.html#?q=s:skipped",
+    "sha256": "50ee45b8103ae1daa7a4e7d1fadcb2cf8b15de543fe5b897f90da6c568181802"
+  },
+  "capture": [
+    {
+      "equal": 2,
+      "matchingActions": {
+        "titles": "dc4939cc36808727f0c8beeac258c1ff7e4248a38b4af4174fd36d5d556e8a7a",
+        "skipReasons": "e3395723d641d92eeb3f3b4f7074f51e3ba07e0f0f502cffb70c52af3cf3840e"
+      }
+    }
+  ],
+  "qaCellPack": {
+    "ci": {
+      "files": 9,
+      "profiles": 4,
+      "tests": 76,
+      "skipped": 76,
+      "ms": 276999,
+      "executed": 0,
+      "failed": [],
+      "signature": "dc4939cc36808727f0c8beeac258c1ff7e4248a38b4af4174fd36d5d556e8a7a",
+      "reasons": "e3395723d641d92eeb3f3b4f7074f51e3ba07e0f0f502cffb70c52af3cf3840e"
+    },
+    "before": {
+      "files": 9,
+      "profiles": 4,
+      "tests": 76,
+      "skipped": 76,
+      "duration": 68971.33,
+      "ms": 106409,
+      "pages": 76,
+      "executed": 0,
+      "failed": [],
+      "signature": "dc4939cc36808727f0c8beeac258c1ff7e4248a38b4af4174fd36d5d556e8a7a",
+      "reasons": "e3395723d641d92eeb3f3b4f7074f51e3ba07e0f0f502cffb70c52af3cf3840e"
+    },
+    "after": {
+      "files": 9,
+      "profiles": 4,
+      "tests": 76,
+      "skipped": 76,
+      "duration": 287.69399999999996,
+      "ms": 0,
+      "pages": 0,
+      "executed": 0,
+      "failed": [],
+      "signature": "dc4939cc36808727f0c8beeac258c1ff7e4248a38b4af4174fd36d5d556e8a7a",
+      "reasons": "e3395723d641d92eeb3f3b4f7074f51e3ba07e0f0f502cffb70c52af3cf3840e"
+    },
+    "installed": {
+      "files": 9,
+      "profiles": 4,
+      "tests": 76,
+      "skipped": 0,
+      "duration": 250815.83000000002,
+      "ms": 480407,
+      "pages": 120,
+      "executed": 76,
+      "failed": [],
+      "signature": "dc4939cc36808727f0c8beeac258c1ff7e4248a38b4af4174fd36d5d556e8a7a"
+    }
+  },
+  "examples": [
+    {
+      "file": "installed.png",
+      "title": "例題集がある場合の76件の実行結果",
+      "sha256": "7a3a6d485f19d7ff944549d97278476d2ab863ff55798d1bdeb86035e7e8f1d1",
+      "commit": "ba628d515ccd5eab8114842221ab33375ad34f96",
+      "viewport": {
+        "width": 1160,
+        "height": 840
+      }
+    }
+  ]
+}

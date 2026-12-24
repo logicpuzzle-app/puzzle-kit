@@ -1,0 +1,126 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-rectangle-sides",
+      "recordId": "rule-9910",
+      "name": "長方形の辺",
+      "enName": "Sides of rectangles",
+      "source": "elements",
+      "ja": ["線を引いて、盤面をいくつかの長方形に分けます。", "各長方形には数字か「？」が１つずつ入ります。", "数字は、そのマスの４辺のうち、長方形の周に重なる辺の本数を表します。盤面の外枠と重なる辺も数えます。「？」のマスでは、この本数は自由です。"],
+      "en": ["Divide the grid into rectangles.", "Each rectangle contains one number or question mark.", "A number counts the sides of its cell on the perimeter of its rectangle, including the outer frame. A question mark allows any count."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "線を引いて、盤面をいくつかの長方形に分けます。",
+          "en": "Divide the grid into rectangles."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "各長方形には数字か「？」が１つずつ入ります。",
+          "en": "Each rectangle contains one number or question mark."
+        },
+        {
+          "number": 3,
+          "refs": ["/rules/0"],
+          "ja": "数字は、そのマスの４辺のうち、長方形の周に重なる辺の本数を表します。盤面の外枠と重なる辺も数えます。「？」のマスでは、この本数は自由です。",
+          "en": "A number counts the sides of its cell on the perimeter of its rectangle, including the outer frame. A question mark allows any count."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "rectangles",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "wall-number",
+          "numbers": [2]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "question",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "rectangleClue",
+            "measure": "sides"
+          },
+          "numbers": [2, 3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["rectangles"],
+        "tools": ["wall-number", "question"],
+        "rules": [
+          {
+            "type": "rectangleClue",
+            "measure": "sides"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["wall-number", "question"]
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "example-rectangle-sides",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "border"
+          },
+          {
+            "type": "action",
+            "action": "rectangles"
+          },
+          {
+            "type": "tool",
+            "tool": "wall-number"
+          },
+          {
+            "type": "tool",
+            "tool": "question"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "rectangleClue",
+              "measure": "sides"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/4"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": [3, "question", null, null]
+      }
+    }
+  ]
+}

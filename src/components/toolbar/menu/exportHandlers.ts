@@ -2,7 +2,10 @@
  * Export handlers for MenuBar
  * Handles JSON, SVG, and PNG exports
  */
+import { getBoardLayout } from '../../../utils/boardLayout';
 import type { StoreApi, UseBoundStore } from 'zustand';
+import { captureTopologySettings } from '../../../utils/topologyPersistence';
+import { PUZZLE_EXPORT_VERSION } from '../../../constants/version';
 import {
   downloadAsJson,
   exportToPng,
@@ -10,7 +13,7 @@ import {
 } from '../../../utils/serialization';
 import { optimizePuzzleStateForExport } from '../../../utils/puzzleExport';
 import { getDefaultStorageAdapter } from '../../../modules/storage';
-import type { GridConfig, PuzzleState } from '../../../types';
+import type { GridConfig, PuzzleState, PuzzleConstraintSettings } from '../../../types';
 import type { GridTopology } from '../../../utils/topology/types';
 import type { ModalStore } from '../../../store/modalStore';
 
@@ -72,24 +75,7 @@ export const getExportDimensions = (
   topology: GridTopology | null,
   useTopology: boolean
 ): { width: number; height: number } => {
-  if (useTopology && topology) {
-    const exportPaddingLeft = grid.exportPaddingLeft ?? 0;
-    const exportPaddingRight = grid.exportPaddingRight ?? 0;
-    const exportPaddingTop = grid.exportPaddingTop ?? 0;
-    const exportPaddingBottom = grid.exportPaddingBottom ?? 0;
-    return {
-      width: topology.bounds.width + exportPaddingLeft + exportPaddingRight,
-      height: topology.bounds.height + exportPaddingTop + exportPaddingBottom,
-    };
-  }
-
-  const { outerPadding, cellSize, rows, cols, marginTop = 0, marginBottom = 0, marginLeft = 0, marginRight = 0 } = grid;
-  const totalRows = rows + marginTop + marginBottom;
-  const totalCols = cols + marginLeft + marginRight;
-  return {
-    width: totalCols * cellSize + outerPadding * 2,
-    height: totalRows * cellSize + outerPadding * 2,
-  };
+  return getBoardLayout(grid, topology, useTopology);
 };
 
 /**
@@ -135,6 +121,7 @@ export const prepareSvgForExport = (
 };
 
 interface ExportHandlersOptions {
+  constraintSettings?: PuzzleConstraintSettings;
   modalStore: ModalStoreHook;
   grid: GridConfig;
   puzzle: PuzzleState;
@@ -152,6 +139,7 @@ interface ExportHandlersOptions {
 export const createExportHandlers = (options: ExportHandlersOptions) => {
   const {
     modalStore,
+    constraintSettings,
     grid,
     puzzle,
     topology,
@@ -165,12 +153,10 @@ export const createExportHandlers = (options: ExportHandlersOptions) => {
   const { showAlert } = modalStore.getState();
 
   const handleExportJson = () => {
-    const topologySettings = {
-      useTopology,
-      topologyPreset,
-      topologyIntensity,
-    };
-    downloadAsJson(grid, puzzle, { title: 'Puzzle' }, topologySettings);
+    const topologySettings = captureTopologySettings({
+      topology, useTopology, topologyPreset, topologyIntensity,
+    });
+    downloadAsJson(grid, puzzle, { title: 'Puzzle' }, topologySettings, undefined, constraintSettings);
     setActiveMenu(null);
   };
 
@@ -236,20 +222,19 @@ export const createExportHandlers = (options: ExportHandlersOptions) => {
       return;
     }
 
-    const topologySettings = {
-      useTopology,
-      topologyPreset,
-      topologyIntensity,
-    };
+    const topologySettings = captureTopologySettings({
+      topology, useTopology, topologyPreset, topologyIntensity,
+    });
 
     const puzzleData = {
-      version: '1.1.0',
+      version: PUZZLE_EXPORT_VERSION,
       grid,
       state: optimizePuzzleStateForExport(puzzle),
       metadata: {
         modified: new Date().toISOString(),
       },
       topologySettings,
+      constraintSettings,
     };
 
     try {

@@ -32,6 +32,7 @@ export const heyawakeSchema: ConstraintSchema = {
   problem: [
     {
       id: 'heyawake.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.heyawake.rooms.title',
       description: 'constraint.heyawake.rooms.description',

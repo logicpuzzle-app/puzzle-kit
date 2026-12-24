@@ -1,0 +1,666 @@
+{
+  "issue": 359,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "ab9f17f18f4d60a8299866d31a42cb7826e12f44",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-sameas",
+    "sha256": "c91392c05252be66875f577dfbfc7e91dc372a8d5d706b326e1cde2194201473"
+  },
+  "after": {
+    "commit": "6c4164acafcda86276f21f03a17d71a4f6ce6f12",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-sameas",
+    "sha256": "e0de2e85b7d0ddda79eb861597bb29098ddda5dadc44a040a1c20e996a7e6033"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "neighborClues": {
+    "count": 6300,
+    "native": 34200,
+    "summary": [
+      {
+        "id": "tapa-sameas",
+        "key": "sameas",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "pairs": 275,
+        "numbers": 744,
+        "touching": 47,
+        "equal-dot": 275,
+        "different-wall": 0,
+        "equal-gap": 0,
+        "removed": 100,
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-borders",
+        "key": "borders",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "pairs": 842,
+        "numbers": 1025,
+        "touching": 121,
+        "equal-dot": 0,
+        "different-wall": 433,
+        "equal-gap": 409,
+        "removed": 100,
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "d271aa97afe12b7ad27f4b750ca6a248ee526c3c5d5588c8664d63111e87becb",
+        "sha256": "c91392c05252be66875f577dfbfc7e91dc372a8d5d706b326e1cde2194201473"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "1ff0b28c68082f798f98a1f2decc8a6a3f489033262a35288198a47de760d6df",
+        "sha256": "c34f2361d68c54e2ea1da2520a088557d3c8c2a7adfd51b5f98785cebc496cd6"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "4691d48a17c4771a16f0d930ff1069dc5792856a14392a717c5a6510f17fc3db",
+        "sha256": "e0de2e85b7d0ddda79eb861597bb29098ddda5dadc44a040a1c20e996a7e6033",
+        "labels": 2,
+        "problem": "11e821ed2a16fc122748ae2756a798fb7f20475a0e713fae783fe38debf28951",
+        "solved": "68020cba09520e61634cfa9dbb86d3008cd455d882a3004d32564bf74281b3b5"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "fbba8afca3aaf3e57296d91d63619242b7ac28c4dc6b1b513a4ae54401d223ed",
+        "sha256": "2392ebc86a26e698b848a74e1c3913ea520de4cbd05149deede11a62c13a5eed",
+        "labels": 6,
+        "problem": "3e986e917554143db9d08a45bedb95cd0a89f875fec5a82776e2c53e623882ea",
+        "solved": "15b2d17df61f0747a0e8b54f7ee44944004df158d7e67f99a23cac79d4f7633a"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "26ba279b986f789b28fa562750cfe42780bafbc25daf96a01af19d1298736caf",
+        "sha256": "abff08c45c73ef9b79756ff9d0de62284ec13da8c46047ebdb46e7ad8cac41c0",
+        "labels": 2,
+        "problem": "395ed9bee566a64ef97a5d893de5f87f7016080f531386fec514e85317fdd461",
+        "solved": "f992cc2f12d682833126e166a4220558741036ad9f8f0bb7ecdc1295ee91b896"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "36029455c46664b711bf1813af677141605fb07fff34acd1eabb669a586b97e6",
+        "sha256": "ed6018fd78499c1366fe468928855f0a6cc32d918d7472240699c6441e31a6a3",
+        "labels": 6,
+        "problem": "37c074f12bb1082cddf77d13c988121c7dbd60e8473dffa2741de9c0147cf29a",
+        "solved": "1569eb2ff1732830e815fe914b5676f8073f64bcd39ce74a2547289fbb4e20ad"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "4de0b782a2349a39a9e9954a1b102e9db434ba13c678f23f0bca183a9ed1ba48",
+        "sha256": "ed5cbfd6ff487c7d9830a3898ee7750b4e150aeb4c576f7146836e8413d2e94e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "d87186d0881d47cc772f999ac7127f46a911e50e3e80c2edf48552b1ede18568",
+        "sha256": "916fea1a9a0fff6655fd8eee07caf9a6ebfe30c30fae02064ecb0fea75cfd349"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "5747a26fe820f1173c436b36a8d71bb036beb7454057a06a413c6e4ac4ea8882",
+        "sha256": "639c05ad1bbd02a1faed5ef5e552c68589b9f00763e2ea71e7367b1b1b1ed857",
+        "labels": 2,
+        "problem": "3c27cc5f072c35104fcebf8d4205b545273bb0cc3702cb87d0c97e3b2a2f58ee",
+        "solved": "84fbaf0e8f016c2a0f46838523f01e664ec6753106152325e9a1c4cd27b96bf2"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "a69a8895cb8eb5992a11b3083200505f0c077125d18ab14f79d6e53bc84a8e76",
+        "sha256": "bafe4c4022b19bd796093b15ecbf2e0a54d9b2a1776d52307c2f9b6f87eb7928",
+        "labels": 6,
+        "problem": "6bdac34867c360bbc4ec69d63f15276bb66b6d98ade795108b0b99f377672aea",
+        "solved": "2b4418f3d930a66bb7083ad94d7e6ef1eb8a1479c7509009f0a329cb6c0a9f59"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "sameas",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "8bc3aee3a2cb18721e162012e86cfe343491323c0c614529cd4d18dfa343f823",
+        "sha256": "983221a10da14ab4516f4197b8a329da25d58c082f6b4992869d80a52b31656f",
+        "labels": 2,
+        "problem": "7948ca7181727294ef0e78dd8a3eb85af69ddec649f45bac82e70d6ac141929b",
+        "solved": "4d5455bbcbfd70a3ed089cd2951694b7ac91ecee2c599c6233680c3bfd8465fa"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "borders",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "pairs",
+          "solved"
+        ],
+        "selection": "42d98e7742391445abb35370a878eafe450e261e41cbee024f10191c17a84a8b",
+        "sha256": "cca29c886b5c9dd2dae4cf6c94de4b590c98cc67447b06b088e8a8bbea6860d5",
+        "labels": 6,
+        "problem": "70436c0dd81d6c4e828da3481b0cb9c3813fcf4d027ad0b7bf6bbbf4567c593e",
+        "solved": "ba3b903e860ec1078de74441d4d96aef144c1e477630cb25955d655105cf3bbb"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "phone-before.png",
+      "title": "同色を表す点（変更前）",
+      "sha256": "ed5cbfd6ff487c7d9830a3898ee7750b4e150aeb4c576f7146836e8413d2e94e",
+      "commit": "ab9f17f18f4d60a8299866d31a42cb7826e12f44",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "phone-after.png",
+      "title": "同色を表す点（変更後）",
+      "sha256": "639c05ad1bbd02a1faed5ef5e552c68589b9f00763e2ea71e7367b1b1b1ed857",
+      "commit": "6c4164acafcda86276f21f03a17d71a4f6ce6f12",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "dots.png",
+      "title": "黒マスと白マスに重なる点",
+      "sha256": "84fbaf0e8f016c2a0f46838523f01e664ec6753106152325e9a1c4cd27b96bf2",
+      "commit": "6c4164acafcda86276f21f03a17d71a4f6ce6f12",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "borders-before.png",
+      "title": "太線と切れ目（変更前）",
+      "sha256": "916fea1a9a0fff6655fd8eee07caf9a6ebfe30c30fae02064ecb0fea75cfd349",
+      "commit": "ab9f17f18f4d60a8299866d31a42cb7826e12f44",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "borders.png",
+      "title": "太線と切れ目の作問",
+      "sha256": "6bdac34867c360bbc4ec69d63f15276bb66b6d98ade795108b0b99f377672aea",
+      "commit": "6c4164acafcda86276f21f03a17d71a4f6ce6f12",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "pairs.png",
+      "title": "太線と切れ目の条件を満たす解答",
+      "sha256": "15b2d17df61f0747a0e8b54f7ee44944004df158d7e67f99a23cac79d4f7633a",
+      "commit": "6c4164acafcda86276f21f03a17d71a4f6ce6f12",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

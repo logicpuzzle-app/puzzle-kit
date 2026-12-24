@@ -5,13 +5,13 @@
  * Migrations are applied in order based on version numbers.
  */
 
-import { migrationRegistry } from '../registry';
-import type { Migration } from '../types';
-
 /**
  * Example migration for future major version change
  *
  * When upgrading from 1.x.x to 2.0.0, add a migration like:
+ *
+ * import { migrationRegistry } from '../registry';
+ * import type { Migration } from '../types';
  *
  * const migration1to2: Migration = {
  *   from: '1.0.0',

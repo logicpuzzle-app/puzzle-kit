@@ -9,7 +9,6 @@ import {
   groupLinesByConnectivity,
   groupLinesByCollinearity,
   findChainEndpoints,
-  pointsMatch,
   chooseArrowEndpoint,
   type LineWithPosition,
 } from '../../../../utils/lineMerge';
@@ -47,17 +46,12 @@ export function generateGroupId(): string {
  * Normalize a single line group and compute arrow directions
  */
 export function normalizeLineGroup(
-  groupLines: LineWithPosition[],
-  hasUndefinedArrowDirection: boolean
-): NormalizedLineGroupResult | null {
+  groupLines: LineWithPosition[]
+): NormalizedLineGroupResult {
   const id = generateGroupId();
   const arrowDirections = new Map<string, 'forward' | 'backward'>();
 
-  // Determine arrowEndPoint based on context
-  let arrowEndPoint: { x: number; y: number } | undefined;
-
-  // Normalize the chain
-  const normalizedChain = normalizeChain(groupLines, arrowEndPoint);
+  const normalizedChain = normalizeChain(groupLines);
 
   if (normalizedChain) {
     // Get arrow directions for each line in the chain
@@ -218,17 +212,10 @@ function processLineGroups(
       .map(id => lineWithPosMap.get(id))
       .filter((lwp): lwp is LineWithPosition => lwp !== undefined);
 
-    // Check if any line has undefined arrowDirection
-    const hasUndefinedArrowDirection = groupLinesWithPos.some(
-      lwp => lwp.line.arrowDirection === undefined
-    );
-
-    const result = normalizeLineGroup(groupLinesWithPos, hasUndefinedArrowDirection);
-    if (result) {
-      normalizedGroups.push(result);
-      for (const [lineId, dir] of result.arrowDirections) {
-        allArrowDirections.set(lineId, dir);
-      }
+    const result = normalizeLineGroup(groupLinesWithPos);
+    normalizedGroups.push(result);
+    for (const [lineId, dir] of result.arrowDirections) {
+      allArrowDirections.set(lineId, dir);
     }
   }
 

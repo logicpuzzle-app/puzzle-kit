@@ -1,48 +1,29 @@
-/**
- * Line Normalization Utilities
- *
- * Provides functions to normalize line data so that:
- * 1. Segment endpoints are always in consistent order (from < to lexicographically)
- * 2. Line IDs are deterministic based on endpoints
- * 3. Half-lines and full-lines can be related to each other
- */
-
-/**
- * Normalize segment endpoints so that `from` is always "less than" `to`.
- * This ensures that the same physical segment always has the same representation.
- *
- * @param from Start point ID
- * @param to End point ID
- * @returns Normalized [from, to] tuple
- */
+/** Compatibility helpers for callers using a pair token in one known
+ * point namespace. Store records have independent IDs and ordered endpoints. */
 export function normalizeSegmentEndpoints(from: string, to: string): [string, string] {
   return from <= to ? [from, to] : [to, from];
 }
 
-/**
- * Generate a deterministic line ID from segment endpoints.
- * The ID is the same regardless of which endpoint was "from" or "to".
- *
- * @param from Start point ID
- * @param to End point ID
- * @returns Normalized line ID
- */
+/** Pair tokens are not board references or drawing instructions. */
 export function generateLineId(from: string, to: string): string {
-  const [normFrom, normTo] = normalizeSegmentEndpoints(from, to);
-  return `line-${normFrom}-${normTo}`;
+  return 'line:v2:' + JSON.stringify(normalizeSegmentEndpoints(from, to));
 }
 
-/**
- * Parse a normalized line ID to extract endpoint IDs.
- *
- * @param lineId The normalized line ID
- * @returns [from, to] or null if invalid format
- */
+/** @deprecated Read endpoints from the line record. The old token format
+ * can only be decoded when there is one possible separation. */
 export function parseLineId(lineId: string): [string, string] | null {
-  const match = lineId.match(/^line-(.+)-(.+)$/);
-  if (!match) return null;
-  // Since endpoints in ID are already normalized, just return them
-  return [match[1], match[2]];
+  const prefix = 'line:v2:';
+  if (!lineId.startsWith(prefix)) {
+    const match = /^line-([^-]+)-([^-]+)$/.exec(lineId);
+    return match ? [match[1], match[2]] : null;
+  }
+  try {
+    const ids: unknown = JSON.parse(lineId.slice(prefix.length));
+    return Array.isArray(ids) && ids.length === 2 && ids.every(id => typeof id === 'string')
+      ? [ids[0], ids[1]] : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

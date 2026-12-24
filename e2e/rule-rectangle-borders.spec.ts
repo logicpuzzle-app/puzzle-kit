@@ -1,0 +1,48 @@
+import { expect, requireRulePack, test } from './fixtures';
+import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
+
+test('an answer divides rectangles, preserves the clues and omits the outer frame', async ({ page }, info) => {
+  const { button, cell, mode, verify, stroke } = await openBoardExample(page, info, 'rectangle-sides.json', 'wall-number');
+  const keys = page.locator('.rule-board-tools');
+  const key = (name: string) => keys.getByRole('button', { name, exact: true });
+  const lines = page.locator('#puzzle-canvas .line-layer-answer path:not([stroke-opacity])');
+  const clues = page.locator('#puzzle-canvas text');
+  await expect(key('Borders')).toHaveAttribute('aria-pressed', 'true');
+  await expect(clues).toHaveText(['3', '?']);
+  await verify('possible');
+  await verify('incorrect');
+  await stroke(0, 0, 0, 2);
+  await expect(lines).toHaveCount(0);
+  await stroke(-0.01, 1, 2.01, 1);
+  await expect(lines).toHaveCount(2);
+  await verify('correct');
+  await button('Undo').click();
+  await verify('possible');
+  await verify('incorrect');
+  await button('Redo').click();
+  await verify('correct');
+  await expect(clues).toHaveText(['3', '?']);
+  await stroke(2, 1, 0, 1);
+  await expect(lines).toHaveCount(0);
+  await stroke(1, 0, 1, 2);
+  await verify('conflict');
+  await stroke(1, 2, 1, 0);
+  await stroke(0, 1, 2, 1);
+  await verify('correct');
+  await mode('Editor');
+  await cell(0, 0);
+  await expect(key('4')).toBeEnabled();
+  await expect(key('0')).toBeEnabled();
+  await expect(key('5')).toBeDisabled();
+  await key('4').click();
+  await mode('Player');
+  await verify('conflict');
+  await mode('Editor');
+  await cell(0, 0);
+  await key('3').click();
+  await mode('Player');
+  await verify('correct');
+  await expect(lines).toHaveCount(2);
+});

@@ -1,0 +1,241 @@
+{
+  "issue": 193,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/hooks/useStoragePersistence.ts",
+    "src/migrations/migrations/index.ts",
+    "src/modules/storage/adapters/firebase.ts",
+    "src/modules/storage/types.ts",
+    "src/store/persistence.ts",
+    "src/store/slices/historySlice.ts",
+    "src/store/useStoreIntegration.ts",
+    "src/test/persistenceStatus.test.tsx",
+    "src/utils/storage.ts"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/hooks/useStoragePersistence.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 159,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useEffect has a missing dependency: 'scheduleSave'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 165,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useEffect has a missing dependency: 'scheduleSave'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 171,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useEffect has missing dependencies: 'canvas' and 'scheduleSave'. Either include them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 181,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useEffect has a missing dependency: 'scheduleSave'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 201,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useEffect has a missing dependency: 'scheduleSave'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 204,
+            "column": 20,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          },
+          {
+            "ruleId": "react-hooks/refs",
+            "line": 204,
+            "column": 20,
+            "severity": 2,
+            "message": "Error: Cannot access refs during render"
+          }
+        ]
+      },
+      {
+        "file": "src/migrations/migrations/index.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 10,
+            "severity": 2,
+            "message": "'migrationRegistry' is defined but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 9,
+            "column": 15,
+            "severity": 2,
+            "message": "'Migration' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/modules/storage/adapters/firebase.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 41,
+            "severity": 2,
+            "message": "'getDownloadURL' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/modules/storage/types.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 17,
+            "column": 25,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          }
+        ]
+      },
+      {
+        "file": "src/store/persistence.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 13,
+            "column": 32,
+            "severity": 2,
+            "message": "'isCompressionSupported' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/set-state-in-effect",
+            "line": 417,
+            "column": 5,
+            "severity": 2,
+            "message": "Error: Calling setState synchronously within an effect can trigger cascading renders"
+          }
+        ]
+      },
+      {
+        "file": "src/store/slices/historySlice.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-explicit-any",
+            "line": 17,
+            "column": 41,
+            "severity": 2,
+            "message": "Unexpected any. Specify a different type."
+          }
+        ]
+      },
+      {
+        "file": "src/store/useStoreIntegration.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 45,
+            "column": 9,
+            "severity": 2,
+            "message": "'activeLayer' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 177,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'grid', 'puzzle', and 'toolSettings'. Either exclude them or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 195,
+            "column": 6,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'grid', 'puzzle', and 'toolSettings'. Either exclude them or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/utils/storage.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 103,
+            "column": 11,
+            "severity": 2,
+            "message": "'currentTool' is assigned a value but never used."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 103,
+            "column": 24,
+            "severity": 2,
+            "message": "'currentCategory' is assigned a value but never used."
+          }
+        ]
+      }
+    ],
+    "errors": 12,
+    "warnings": 7,
+    "sha256": "773bff7ce38aab62685dfd742c0f9e775ba9e620d7863fd3724aee035622c832"
+  },
+  "after": {
+    "commit": "61d2e96a33345a6c7ee892b2beb5641dbc01696c",
+    "entries": [
+      {
+        "file": "src/hooks/useStoragePersistence.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/migrations/migrations/index.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/modules/storage/adapters/firebase.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/modules/storage/types.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/persistence.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/slices/historySlice.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/store/useStoreIntegration.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/persistenceStatus.test.tsx",
+        "diagnostics": []
+      },
+      {
+        "file": "src/utils/storage.ts",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "558e3e1812c624fc5ca3f9555015398a4c404ebd7156bb26e6dcc5444797c8b5"
+  },
+  "browser": "159.0.8154.59"
+}

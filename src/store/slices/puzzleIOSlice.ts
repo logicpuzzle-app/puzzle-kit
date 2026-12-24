@@ -1,19 +1,28 @@
+import { emptySheets } from '../../constraints/helpers/clueSheets';
+import { usesOutsideList } from '../../constraints/helpers/perimeter';
+import { boardLists } from '../../constraints/helpers/boardLists.js';
+import { boardCounts, countKeys } from '../../constraints/helpers/boardCounts.js';
+import { fitsBoard } from '../../constraints/helpers/boardBounds.js';
+import { partitionStyle } from '../../constraints/helpers/fixedPartition';
+import { captureConstraintSettings, restoreConstraintSettings } from '../../utils/constraintPersistence';
 /**
  * Puzzle IO Slice - New puzzle, export, and import operations
  */
 
-import type { GridConfig, GridType, IsometricFace, IsometricView } from '../../types';
+import type { GridConfig } from '../../types';
 import type { PuzzleIOSlice, SliceCreator } from './types';
 import { createEmptyState, DEFAULT_TOOL_SETTINGS } from './types';
 import { gridConfigToTopology, applyTopologyPreset } from '../../utils/gridTopology';
-import { remapLineEdgeIdsForTopology } from '../../utils/lineTopology';
 import {
   optimizePuzzleStateForExport,
-  restorePuzzleStateFromExport,
 } from '../../utils/puzzleExport';
 import { PUZZLE_EXPORT_VERSION } from '../../constants/version';
 import { migrationRegistry } from '../../migrations';
-import { mergeDirectionalCluesIntoNumbers } from '../../utils/legacyDirectionalClues';
+import { syncCountersFromPuzzleState } from '../../utils/idGenerator';
+import { freshPuzzleSession } from '../puzzleSession';
+import { restorePuzzle } from '../restorePuzzle';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
+import { normalizeTriangleColumns } from '../../utils/triangleLayout';
 
 export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
   newPuzzle: (options = {}) => {
@@ -28,11 +37,13 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       schemaId,
     } = options;
 
-    const baseGrid: GridConfig = {
+    const state = get();
+    const baseGrid: GridConfig = normalizeTriangleColumns({
       rows,
       cols,
       cellSize,
-      outerPadding: 20,
+      // Multi-character expressions on row ends need more room than counts.
+      outerPadding: !schemaId && (state.workspaceOutside === 'run-arithmetic' || usesOutsideList(state.workspaceOutside)) ? 48 : 20,
       showGrid: true,
       gridStyle: 'normal',
       gridType,
@@ -47,20 +58,37 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       ...(level !== undefined && { level }),
       ...(isometricFaces !== undefined && { isometricFaces }),
       ...(isometricView !== undefined && { isometricView }),
-    };
+    }, state.useTopology);
 
+    if (!schemaId && state.workspaceBounds && !fitsBoard(state.workspaceBounds, baseGrid)) return;
+    if (state.currentSchemaId === null && state.workspacePartition && !schemaId) {
+      const style = partitionStyle(state.workspacePartition, rows, cols);
+      if (!style || gridType !== 'square') return;
+      Object.assign(baseGrid, style);
+    }
     const baseTopology = gridConfigToTopology(baseGrid);
-    const state = get();
     const topology = state.useTopology
       ? applyTopologyPreset(baseTopology, {
           preset: state.topologyPreset,
           intensity: state.topologyIntensity,
         })
-      : null;
+      : applyTopologyPreset(baseTopology, { preset: 'square', intensity: 0.5 });
 
+    const puzzle = createEmptyState();
+    if (!schemaId && state.workspaceSheets) {
+      puzzle.problem.ruleParameters = { sheets: emptySheets(state.workspaceSheets, baseGrid.rows) };
+    }
+    if (!schemaId && state.workspaceList) {
+      puzzle.problem.ruleParameters = { list: [...boardLists[state.workspaceList].initial] };
+    }
+    if (!schemaId && state.workspaceCount) {
+      const key = state.workspaceCount;
+      puzzle.problem.ruleParameters = Object.fromEntries(countKeys(key).map(k => [k, boardCounts[k].initial]));
+    }
     set({
+      ...freshPuzzleSession(state),
       grid: baseGrid,
-      puzzle: createEmptyState(),
+      puzzle,
       canvas: {
         zoom: 1,
         panX: 0,
@@ -70,40 +98,24 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
         selection: [],
         panMode: false,
       },
-      selectedElements: [],
-      hoverCell: null,
-      numberSelection: null,
       toolSettings: { ...DEFAULT_TOOL_SETTINGS },
       activeLayer: 'grid',
       topology,
       // Set constraint schema if provided
-      currentSchemaId: schemaId ?? null,
-      showConstraintLayer: schemaId ? true : false,
-      currentInputMode: 'auto',
-      validationOverrides: {},
+      ...restoreConstraintSettings({ currentSchemaId: schemaId ?? null }),
     });
     get().historyManager.clear();
   },
 
   exportPuzzle: () => {
     const state = get();
-    // Topology is regenerated from grid config on load, not stored
     // Strip 'layer' field from elements - it's implicit from problem/answer structure
     const exportData: Record<string, unknown> = {
       version: PUZZLE_EXPORT_VERSION,
       grid: state.grid,
       state: optimizePuzzleStateForExport(state.puzzle),
-      topologySettings: {
-        useTopology: state.useTopology,
-        topologyPreset: state.topologyPreset,
-        topologyIntensity: state.topologyIntensity,
-      },
-      constraintSettings: {
-        currentSchemaId: state.currentSchemaId,
-        currentInputMode: state.currentInputMode,
-        validationOverrides: state.validationOverrides,
-        highlightOverrides: state.highlightOverrides,
-      },
+      topologySettings: captureTopologySettings(state),
+      constraintSettings: captureConstraintSettings(state),
       metadata: {
         created: new Date().toISOString(),
         modified: new Date().toISOString(),
@@ -129,52 +141,18 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
           }
         }
 
-        // Support both old format (separate fields) and new format (topologySettings)
-        const useTopology = data.topologySettings?.useTopology ?? data.useTopology ?? false;
-        const topologyPreset = data.topologySettings?.topologyPreset ?? data.topologyPreset ?? 'square';
-        const topologyIntensity = data.topologySettings?.topologyIntensity ?? data.topologyIntensity ?? 0.5;
-
-        // Load constraint settings (if present)
-        const currentSchemaId = data.constraintSettings?.currentSchemaId ?? null;
-        const currentInputMode = data.constraintSettings?.currentInputMode ?? 'auto';
-        const validationOverrides = data.constraintSettings?.validationOverrides ?? {};
-        const highlightOverrides = data.constraintSettings?.highlightOverrides ?? {};
-
-        // Regenerate topology from grid config
-        const base = gridConfigToTopology(data.grid);
-        const topology = useTopology
-          ? applyTopologyPreset(base, { preset: topologyPreset, intensity: topologyIntensity })
-          : base;
-
-        // Restore layer field to elements (v1.1.0+ strips layer, older versions include it)
-        const puzzleState = restorePuzzleStateFromExport(data.state);
-        const remappedState = useTopology
-          ? {
-              ...puzzleState,
-              problem: {
-                ...puzzleState.problem,
-                lines: remapLineEdgeIdsForTopology(puzzleState.problem.lines, topology, data.grid),
-              },
-              answer: {
-                ...puzzleState.answer,
-                lines: remapLineEdgeIdsForTopology(puzzleState.answer.lines, topology, data.grid),
-              },
-            }
-          : puzzleState;
-        const normalizedState = mergeDirectionalCluesIntoNumbers(remappedState);
-
+        const bounds = get().workspaceBounds;
+        if (bounds && data.constraintSettings?.currentSchemaId == null && !fitsBoard(bounds, data.grid)) return false;
+        const loaded = restorePuzzle(data);
+        syncCountersFromPuzzleState(loaded.puzzle);
         set({
-          grid: data.grid,
-          puzzle: normalizedState,
-          useTopology,
-          topologyPreset,
-          topologyIntensity,
-          topology,
-          currentSchemaId,
-          currentInputMode,
-          validationOverrides,
-          highlightOverrides,
-        } as any);
+          ...freshPuzzleSession(get()),
+          ...loaded,
+          toolSettings: { ...get().toolSettings, inputConstraint: 'none' },
+        });
+        if (loaded.showConstraintLayer && (get().activeLayer === 'problem' || get().activeLayer === 'answer')) {
+          get().setInputMode(loaded.currentInputMode);
+        }
         get().historyManager.clear();
         return true;
       }

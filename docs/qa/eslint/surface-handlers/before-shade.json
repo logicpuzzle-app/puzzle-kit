@@ -1,0 +1,17 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "lines": 1,
+  "display": [
+    "fill"
+  ],
+  "colors": [
+    "#222222"
+  ],
+  "undo": true,
+  "errors": [],
+  "sha256": "5577f1b93d1ebc0863274bf90365fb437fec30cb06edeb8257d338a3122c60ce"
+}

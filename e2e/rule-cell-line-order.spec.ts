@@ -1,0 +1,64 @@
+import { readFile } from 'node:fs/promises';
+import { expect, requireRulePack, test } from './fixtures';
+import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
+
+test('a white clue can start a segment and both answer layers survive a file round trip', async ({ page }, info) => {
+  const { mark, key, verify, lines, paint } = await playCellBoard(page, 'lines', 4, !!info.project.use.hasTouch);
+  await key('Black');
+  await mark(2);
+  await expect(paint).toHaveCount(0);
+  await mark(0);
+  await mark(1);
+  await expect(paint).toHaveCount(2);
+  await key('Cell lines');
+  for (const [a, b] of [[2, 3], [4, 8], [5, 9], [10, 6], [8, 12], [9, 13]]) await mark(a, b);
+  await expect(lines).toHaveCount(6);
+  await verify('correct');
+  await mark(3, 2);
+  await verify('incorrect');
+  await verify('possible');
+  await key('Undo');
+  await verify('correct');
+  await key('Editor');
+  await mark(2);
+  const clue = page.getByRole('textbox', { name: 'Shaded runs around this cell' });
+  await expect(clue).toHaveValue('1');
+  await clue.fill('2');
+  await page.getByRole('button', { name: /^Apply clue Shaded runs/ }).click();
+  await expect(lines).toHaveCount(6);
+  await key('Player');
+  await verify('conflict');
+  await key('Undo');
+  await verify('correct');
+  const [download] = await Promise.all([page.waitForEvent('download'), key('Save with rules')]);
+  const buffer = await readFile(await download.path());
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({ buffer, name: 'segments.json', mimeType: 'application/json' });
+  await expect(lines).toHaveCount(6);
+  await expect(paint).toHaveCount(2);
+  await verify('correct');
+});
+
+test('a wall tour uses black cells and excludes numbers on either end of a stroke', async ({ page }, info) => {
+  const { mark, key, verify, lines, paint } = await playCellBoard(page, 'loop', 5, !!info.project.use.hasTouch);
+  await key('Cell lines');
+  await mark(4, 3);
+  await mark(11, 10);
+  await expect(lines).toHaveCount(0);
+  const cycle = [1, 2, 3, 8, 13, 12, 11, 6];
+  for (const [i, slot] of cycle.entries()) await mark(slot, cycle[(i + 1) % cycle.length]);
+  await expect(lines).toHaveCount(8);
+  await verify('possible');
+  await verify('incorrect');
+  await key('Black');
+  for (const slot of cycle) await mark(slot);
+  await expect(paint).toHaveCount(8);
+  await verify('correct');
+  await key('Undo');
+  await verify('incorrect');
+  await key('Redo');
+  await verify('correct');
+});

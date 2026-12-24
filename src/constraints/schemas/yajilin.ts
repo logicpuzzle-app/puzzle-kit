@@ -28,19 +28,20 @@ export const yajilinSchema: ConstraintSchema = {
 
   // Input modes from pzprjs/src/variety/yajilin.js
   inputModes: {
-    edit: ['auto', 'number', 'direc', 'clear', 'info-line'],
+    edit: ['auto', 'number', 'direc', 'empty', 'clear', 'info-line'],
     play: ['auto', 'line', 'peke', 'shade', 'unshade', 'info-line'],
   },
 
   problem: [
     {
       id: 'yajilin.arrow-number',
+      input: { shading: 'unused' },
       scope: 'problem',
       title: 'constraint.yajilin.arrowNumber.title',
       description: 'constraint.yajilin.arrowNumber.description',
       targets: ['cell'],
       states: ['up', 'down', 'left', 'right'],
-      toolPalette: ['number', 'direc', 'clear'],
+      toolPalette: ['number', 'direc', 'empty', 'clear'],
       pzpr: { pid: 'yajilin' },
     },
   ],
@@ -117,7 +118,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkAdjacentShadeCell'],
+        checklist: ['checkAdjacentShadeCell_yajilin'],
         failcodes: ['csAdjacent'],
       },
     },
@@ -156,7 +157,7 @@ export const yajilinSchema: ConstraintSchema = {
       defaultOn: true,
       pzpr: {
         pid: 'yajilin',
-        checklist: ['checkLineOneLoop'],
+        checklist: ['checkLineOneLoop_yajilin'],
         failcodes: ['lnPlLoop'],
       },
     },

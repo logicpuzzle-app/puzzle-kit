@@ -1,0 +1,439 @@
+{
+  "issue": 344,
+  "viewport": {
+    "width": 1220,
+    "height": 868
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "6ef70d66b6d346decf42d992bc02979c40db2370",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "a57eb1bfbfda16934dc8b80465bf84600d3d3b1f06cf79e7771e81bd6a1fddd1"
+  },
+  "after": {
+    "commit": "001e185eb1281048b6dbc48576994173e4738660",
+    "route": "/rules/?rule=tapa-tapa",
+    "sha256": "55261ef1f5245ad5800679819377a04ecb2ef0bcfab8b2e4d7b3a7fc783f8cec"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "bounds": {
+    "before": {
+      "info": {
+        "sha": "6ef70d66b6d346decf42d992bc02979c40db2370",
+        "programs": 43,
+        "sizes": [
+          [
+            40,
+            40
+          ],
+          [
+            50,
+            32
+          ],
+          [
+            32,
+            50
+          ],
+          [
+            50,
+            33
+          ],
+          [
+            41,
+            40
+          ],
+          [
+            42,
+            40
+          ],
+          [
+            50,
+            50
+          ]
+        ],
+        "total": 301,
+        "matched": 131,
+        "accepted": 299,
+        "solvableSizes": 129,
+        "sha256": "460f8fdbba20c592f9519afaf7f5f761a5eb1261fa79ca6ba6c6b704ea8ddd1c"
+      },
+      "shots": [
+        {
+          "lang": "ja",
+          "width": 1220,
+          "height": 868,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "a57eb1bfbfda16934dc8b80465bf84600d3d3b1f06cf79e7771e81bd6a1fddd1"
+        },
+        {
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "d8f0ac9e692f0a6f48f6114f64acca12043bb6969075380f6085107a0b9383f5"
+        },
+        {
+          "lang": "ja",
+          "width": 320,
+          "height": 666,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "5f3ae2b736c7c369e1729f9b7d8741bc9a0bd5941e78eec6bf9886f8f75ba3d2"
+        },
+        {
+          "lang": "en",
+          "width": 1220,
+          "height": 868,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "736bde089d1da0049e5d7309e0bbc42074b2cc8c63e609b864f42808c1b63ed4"
+        },
+        {
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "06528024ad0084aa1e42344ef42790f732acf89b04a982349fe5a1c594eb498d"
+        },
+        {
+          "lang": "en",
+          "width": 320,
+          "height": 666,
+          "h": 50,
+          "w": 33,
+          "disabled": false,
+          "hex": 1,
+          "text": [],
+          "hash": "842c739535b401e0fc890f62211731c36e1a50dbb180050de8bf554809028980"
+        }
+      ],
+      "tests": 54,
+      "disabled": 0,
+      "checks": [
+        [
+          40,
+          40,
+          false
+        ],
+        [
+          50,
+          32,
+          false
+        ],
+        [
+          32,
+          50,
+          false
+        ],
+        [
+          50,
+          33,
+          false
+        ],
+        [
+          41,
+          40,
+          false
+        ],
+        [
+          50,
+          50,
+          false
+        ],
+        [
+          51,
+          1,
+          false
+        ],
+        [
+          1,
+          51,
+          false
+        ],
+        [
+          0,
+          20,
+          false
+        ]
+      ]
+    },
+    "after": {
+      "info": {
+        "sha": "001e185eb1281048b6dbc48576994173e4738660",
+        "programs": 43,
+        "sizes": [
+          [
+            40,
+            40
+          ],
+          [
+            50,
+            32
+          ],
+          [
+            32,
+            50
+          ],
+          [
+            50,
+            33
+          ],
+          [
+            41,
+            40
+          ],
+          [
+            42,
+            40
+          ],
+          [
+            50,
+            50
+          ]
+        ],
+        "total": 301,
+        "matched": 301,
+        "accepted": 129,
+        "solvableSizes": 129,
+        "sha256": "460f8fdbba20c592f9519afaf7f5f761a5eb1261fa79ca6ba6c6b704ea8ddd1c"
+      },
+      "shots": [
+        {
+          "lang": "ja",
+          "width": 1220,
+          "height": 868,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "合計1,650マスです。1,600マス以内にしてください。"
+          ],
+          "hash": "55261ef1f5245ad5800679819377a04ecb2ef0bcfab8b2e4d7b3a7fc783f8cec"
+        },
+        {
+          "lang": "ja",
+          "width": 390,
+          "height": 855,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "合計1,650マスです。1,600マス以内にしてください。"
+          ],
+          "hash": "a7ac15a8d7685950fd822f4cf6ca5a8f593eed7e05d5f9818fd0bfe70808de7f"
+        },
+        {
+          "lang": "ja",
+          "width": 320,
+          "height": 666,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "合計1,650マスです。1,600マス以内にしてください。"
+          ],
+          "hash": "e6fadb9cfb818afa26afb04444964f7ede249a547745ba46e471a53d7b26c9fa"
+        },
+        {
+          "lang": "en",
+          "width": 1220,
+          "height": 868,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "This grid has 1,650 cells. Use at most 1,600."
+          ],
+          "hash": "61d6cd3e556c25d4b2a3d4c8df2522d3029b73ee6d1cca103a55c9fabc398ebd"
+        },
+        {
+          "lang": "en",
+          "width": 390,
+          "height": 855,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "This grid has 1,650 cells. Use at most 1,600."
+          ],
+          "hash": "6bc2f06b847f4829991700696fe25da4bd398e231e78221942432c9e2f3f57d9"
+        },
+        {
+          "lang": "en",
+          "width": 320,
+          "height": 666,
+          "h": 50,
+          "w": 33,
+          "disabled": true,
+          "hex": 0,
+          "text": [
+            "This grid has 1,650 cells. Use at most 1,600."
+          ],
+          "hash": "63fc77591ed803d6fa2bf658ad3976d9008e7372b1464aaf56ac8015ff6ee5d2"
+        }
+      ],
+      "tests": 54,
+      "disabled": 36,
+      "checks": [
+        [
+          40,
+          40,
+          false
+        ],
+        [
+          50,
+          32,
+          false
+        ],
+        [
+          32,
+          50,
+          false
+        ],
+        [
+          50,
+          33,
+          true
+        ],
+        [
+          41,
+          40,
+          true
+        ],
+        [
+          50,
+          50,
+          true
+        ],
+        [
+          51,
+          1,
+          true
+        ],
+        [
+          1,
+          51,
+          true
+        ],
+        [
+          0,
+          20,
+          true
+        ]
+      ]
+    },
+    "examples": {
+      "engine": {
+        "before": "750e193110d4b14bab5c5fbcabc6e7e052dabe50",
+        "after": "001e185eb1281048b6dbc48576994173e4738660",
+        "engine": "0c26aa547fbd7dd55374ca72254c5a844eb69b68",
+        "unchanged": 48,
+        "examples": 1827,
+        "paths": 210,
+        "mixed": 44,
+        "counts": {
+          "total": 1827,
+          "plan": 1827,
+          "projected": 1827,
+          "serialized": 1827,
+          "analyzed": 1827,
+          "signed": 1827,
+          "restored": 1827,
+          "roundTrip": 1827,
+          "judged": 1827,
+          "changed": 1827,
+          "variantCount": 90,
+          "variantInputs": 0
+        }
+      },
+      "collection": {
+        "same": 43,
+        "questions": 4300,
+        "responses": 22200,
+        "areas": 5968,
+        "saved": 700
+      }
+    }
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前の幅390px",
+      "sha256": "d8f0ac9e692f0a6f48f6114f64acca12043bb6969075380f6085107a0b9383f5",
+      "commit": "6ef70d66b6d346decf42d992bc02979c40db2370",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後の幅390px",
+      "sha256": "a7ac15a8d7685950fd822f4cf6ca5a8f593eed7e05d5f9818fd0bfe70808de7f",
+      "commit": "001e185eb1281048b6dbc48576994173e4738660",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "english.png",
+      "title": "英語での上限の案内（幅320px）",
+      "sha256": "63fc77591ed803d6fa2bf658ad3976d9008e7372b1464aaf56ac8015ff6ee5d2",
+      "commit": "001e185eb1281048b6dbc48576994173e4738660",
+      "viewport": {
+        "width": 320,
+        "height": 666
+      }
+    }
+  ]
+}

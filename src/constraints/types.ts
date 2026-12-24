@@ -57,6 +57,16 @@ export interface ConstraintRule {
   /** Whether this validation rule is on by default */
   defaultOn?: boolean;
 
+  /** Behavior of this input, independent of the name of the containing set. */
+  input?: {
+    rooms?: 'grid' | 'incidence';
+    clue?: 'split-sums' | 'ring-runs';
+    outside?: 'outside-runs' | 'outside-sum';
+    shading?: 'fixed' | 'unused';
+    lockGivens?: boolean;
+    numbers?: { min: number; max: number };
+  };
+
   /** pzpr-specific metadata */
   pzpr?: {
     /** pzpr puzzle ID */
@@ -100,6 +110,7 @@ export type InputMode =
   | 'numblank'
   | 'clear'
   | 'line'
+  | 'double-line'
   | 'peke'     // X mark on edges
   | 'shade'
   | 'unshade'
@@ -182,6 +193,9 @@ export interface ConstraintSchema {
 
   /** Grid type */
   grid: GridType;
+
+  /** A free drawing profile has no required answer or automatic checks. */
+  freeDrawing?: boolean;
 
   /** Grid style for this puzzle (default: 'normal') */
   gridStyle?: GridStyleType;

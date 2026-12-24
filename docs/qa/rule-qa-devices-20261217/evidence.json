@@ -1,0 +1,125 @@
+{
+  "issue": 428,
+  "viewport": {
+    "width": 1160,
+    "height": 840
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "6fd79d214edf21a0cd502516a91dbd15b5696fe6",
+    "route": "/playwright-report/index.html",
+    "sha256": "5af541da12fb3744879256c4a53e27e609e38790dcbca97896a732baca667cb1"
+  },
+  "after": {
+    "commit": "300df4b1591d211d84331f83f89be938a614f985",
+    "route": "/playwright-report/index.html",
+    "sha256": "d0b03eefc89a0b64e31437e69f57efecbb43e77475f7c72ae1b104dbf91a0bd6"
+  },
+  "capture": [
+    {
+      "equal": 2,
+      "matchingActions": {
+        "devices": "7e96ed4dc23ca462df6acd41e088fee0ac9c03d2b9e4ebb85e58056896ff3188",
+        "production": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4"
+      }
+    }
+  ],
+  "qaDevices": {
+    "list": {
+      "before": {
+        "count": 627,
+        "sha256": "7e96ed4dc23ca462df6acd41e088fee0ac9c03d2b9e4ebb85e58056896ff3188",
+        "jobs": {
+          "chromium": 110,
+          "mobile-chrome": 123,
+          "webkit": 200,
+          "mobile-webkit": 194
+        }
+      },
+      "default": {
+        "count": 627,
+        "sha256": "7e96ed4dc23ca462df6acd41e088fee0ac9c03d2b9e4ebb85e58056896ff3188",
+        "jobs": {
+          "chromium": 110,
+          "mobile-chrome": 123,
+          "webkit": 200,
+          "mobile-webkit": 194
+        }
+      },
+      "desktop": {
+        "count": 310,
+        "sha256": "a63345987bae43a49df843c729ba89b10107c09af9ccffcc16788e94f8bcdd4b",
+        "jobs": {
+          "chromium": 110,
+          "webkit": 200
+        }
+      },
+      "mobile": {
+        "count": 317,
+        "sha256": "6c2e96a1b40ebaafe3ecde2837bd30b1d4eb3cf32d9dc75386b852340401bad9",
+        "jobs": {
+          "mobile-chrome": 123,
+          "mobile-webkit": 194
+        }
+      },
+      "before-production": {
+        "count": 182,
+        "sha256": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4",
+        "jobs": {
+          "chromium": 97,
+          "mobile-chrome": 85
+        }
+      },
+      "production": {
+        "count": 182,
+        "sha256": "496748b950f8cbd8223ec334d59aa74500e6e265a9208888f761708923d18cc4",
+        "jobs": {
+          "chromium": 97,
+          "mobile-chrome": 85
+        }
+      }
+    },
+    "splitHash": "7e96ed4dc23ca462df6acd41e088fee0ac9c03d2b9e4ebb85e58056896ff3188",
+    "smoke": {
+      "before": {
+        "passed": 8,
+        "files": [
+          "rule-element-preset.spec.ts",
+          "rule-native-signature.spec.ts"
+        ],
+        "sha256": "d01ddff64f45c4b3b79d0b23bde8b781394ede90419e51ea21b844321d154148"
+      },
+      "desktop": {
+        "passed": 4,
+        "files": [
+          "rule-element-preset.spec.ts",
+          "rule-native-signature.spec.ts"
+        ],
+        "sha256": "ad9f72b0cf11e7b60fec7d085fee726b96efe54b8d7a6174d01aa8d20a5625a0"
+      },
+      "mobile": {
+        "passed": 4,
+        "files": [
+          "rule-element-preset.spec.ts",
+          "rule-native-signature.spec.ts"
+        ],
+        "sha256": "e00196c01f86acc3d931fc126a98b491a158f4a4964956410f8f925026f52bd3"
+      }
+    },
+    "sameAssets": 90,
+    "assetDigest": "08613a69653889bb62ba8b725c829921b008efd4b6c3b8ccc73c13721e76d68f"
+  },
+  "examples": [
+    {
+      "file": "mobile.png",
+      "title": "分割後のモバイル用Chromium・WebKitの４件",
+      "sha256": "b0d50747798ee95ac400de9aa46833a938d145b1169b1e7ef7cfd645f8cdb3db",
+      "commit": "300df4b1591d211d84331f83f89be938a614f985",
+      "viewport": {
+        "width": 1160,
+        "height": 840
+      }
+    }
+  ]
+}

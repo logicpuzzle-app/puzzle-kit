@@ -1,0 +1,63 @@
+import { expect, requireRulePack, test } from './fixtures';
+import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
+
+test('a number on the frame can be replaced and undone without stacking vertex clues', async ({ page }, info) => {
+  const { button, mode, verify, tap, cell } = await openBoardExample(page, info, 'vertex-counts.json', 'vertex-side-count');
+  const marks = page.locator('.symbol-layer-problem [data-vertex-clue]');
+  await expect(marks).toHaveCount(5);
+  await verify('possible');
+  for (const col of [0, 1, 2]) await cell(0, col);
+  await verify('correct');
+  await mode('Editor');
+  await button('0').click();
+  await tap(0, 0);
+  await expect(page.locator('.symbol-layer-problem [data-vertex-clue="0"]')).toHaveCount(3);
+  await expect(marks).toHaveCount(5);
+  await mode('Player');
+  await verify('incorrect');
+  await button('Undo').click();
+  await expect(marks).toHaveCount(5);
+  await verify('correct');
+  await button('Redo').click();
+  await verify('incorrect');
+  await mode('Editor');
+  await button('1').click();
+  await tap(0, 0);
+  await mode('Player');
+  await verify('correct');
+});
+
+test('only interior points take checkerboards and a count of zero differs from a blank', async ({ page }, info) => {
+  const { button, mode, verify, tap, cell } = await openBoardExample(page, info, 'checker-counts.json', 'vertex-checker');
+  const marks = page.locator('.symbol-layer-problem [data-vertex-clue=checker]');
+  const outside = page.locator('.outside-clue-layer text');
+  await expect(marks).toHaveCount(1);
+  await expect(outside).toHaveCount(6);
+  await verify('possible');
+  await cell(0, 0);
+  await cell(1, 1);
+  await verify('correct');
+  await mode('Editor');
+  await button('Checkerboard mark').click();
+  await tap(0, 1);
+  await expect(marks).toHaveCount(1);
+  await tap(1, 1);
+  await expect(marks).toHaveCount(0);
+  await mode('Player');
+  await verify('incorrect');
+  await button('Undo').click();
+  await verify('correct');
+  await mode('Editor');
+  const count = page.getByLabel('Black cells', { exact: true });
+  await count.selectOption('0');
+  await expect(outside).toHaveCount(6);
+  await mode('Player');
+  await verify('incorrect');
+  await mode('Editor');
+  await count.selectOption('');
+  await expect(outside).toHaveCount(5);
+  await mode('Player');
+  await verify('correct');
+});

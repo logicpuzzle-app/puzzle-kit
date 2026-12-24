@@ -1,0 +1,82 @@
+import { readFile } from 'node:fs/promises';
+import { expect, requireRulePack, test } from './fixtures';
+import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
+
+test('editing the total invalidates a solution without changing the marks or the numbers', async ({ page }, info) => {
+  const { mark, verify, key, paint } = await playCellBoard(page, 'mine', 6, !!info.project.use.hasTouch);
+  const tools = page.locator('.rule-board-tools');
+  const field = tools.getByRole('combobox', { name: 'Dead ends' });
+  await expect(tools).toContainText('Dead ends 3');
+  await expect(field).toHaveCount(0);
+  const shade = [3, 6, 7, 8, 9, 12, 14, 17, 18, 23, 24, 25, 29, 31, 32, 33, 34, 35];
+  await key('Black');
+  for (const slot of shade) await mark(slot);
+  await expect(paint).toHaveCount(shade.length);
+  await verify('correct');
+  await key('Editor');
+  await expect(field).toHaveValue('3');
+  await expect(field.locator('option')).toHaveCount(37);
+  await field.selectOption('4');
+  await key('Player');
+  await expect(tools).toContainText('Dead ends 4');
+  // Unmarked cells can still extend the wall, but submission treats them as white.
+  await verify('possible');
+  await verify('incorrect');
+  await key('Black');
+  await mark(0);
+  await verify('correct');
+  await key('Undo');
+  await key('White');
+  await mark(0);
+  await mark(1);
+  await verify('conflict');
+  await key('Undo');
+  await key('Undo');
+  await key('Undo');
+  await verify('correct');
+  await key('Redo');
+  await verify('incorrect');
+  await key('Undo');
+  const [download] = await Promise.all([page.waitForEvent('download'), key('Save with rules')]);
+  const buffer = await readFile(await download.path());
+  await page.reload();
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({ buffer, name: 'count.json', mimeType: 'application/json' });
+  await expect(tools).toContainText('Dead ends 3');
+  await expect(paint).toHaveCount(shade.length);
+  await expect(page.locator('.ring-hints > [aria-label]')).toHaveCount(6);
+  await verify('correct');
+});
+
+test('zero endpoints is a real clue, and shrinking cannot discard a count', async ({ page }, info) => {
+  const puzzle = { topo: 'square', h: 6, w: 6, size: 6, m: 'shade', params: [], clues: [],
+    items: [{ k: 'label', c: [], v: 0, t: '地雷 0 個' }] };
+  await page.route('**/rule-tapa/data/mine.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  const { key, verify, mark } = await playCellBoard(page, 'mine', 6, !!info.project.use.hasTouch);
+  await key('Black');
+  for (const slot of [0, 1, 2, 6, 8, 12, 13, 14]) await mark(slot);
+  await verify('correct');
+  await key('Undo');
+  await verify('incorrect');
+  await key('Editor');
+  const count = page.getByRole('combobox', { name: 'Dead ends' });
+  await expect(count).toHaveValue('0');
+  await count.selectOption('2');
+  await key('Player');
+  await verify('correct');
+  await key('Editor');
+  const size = page.getByRole('combobox', { name: 'Size', exact: true });
+  await key('Grid Settings');
+  await size.selectOption('8');
+  await key('Apply');
+  await expect(count).toHaveValue('2');
+  await count.selectOption('37');
+  await key('Grid Settings');
+  await size.selectOption('6');
+  await expect(size).toHaveAccessibleDescription(/36 or fewer/);
+  await expect(page.getByRole('button', { name: 'Apply', exact: true })).toBeDisabled();
+  await key('Cancel');
+  await expect(count).toHaveValue('37');
+});

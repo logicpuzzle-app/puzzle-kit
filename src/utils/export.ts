@@ -82,6 +82,7 @@ export async function exportSvgToPng(
 
   // Clone SVG and prepare for export
   const clonedSvg = svgElement.cloneNode(true) as SVGElement;
+  clonedSvg.querySelectorAll('[data-preview]').forEach(element => element.remove());
   clonedSvg.setAttribute('width', String(canvasWidth));
   clonedSvg.setAttribute('height', String(canvasHeight));
 
@@ -197,6 +198,7 @@ export function exportSvgToSvg(
   }
 
   const clonedSvg = svgElement.cloneNode(true) as SVGElement;
+  clonedSvg.querySelectorAll('[data-preview]').forEach(element => element.remove());
 
   // Set viewBox and dimensions
   clonedSvg.setAttribute(
@@ -262,13 +264,17 @@ export function downloadDataUrl(dataUrl: string, filename: string): void {
 export function exportToJson(
   state: PuzzleState,
   grid: GridConfig,
-  metadata?: Record<string, unknown>
+  metadata?: Record<string, unknown>,
+  topologySettings?: import('../types').PuzzleExport['topologySettings'],
+  constraintSettings?: import('../types').PuzzleExport['constraintSettings']
 ): string {
   const exportData = {
     version: PUZZLE_EXPORT_VERSION,
     format: 'puzzle-kit',
+    ...(constraintSettings ? { constraintSettings } : {}),
     grid,
     state,
+    ...(topologySettings ? { topologySettings } : {}),
     metadata: {
       exportedAt: new Date().toISOString(),
       ...metadata,
@@ -285,22 +291,24 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
-  } catch (err) {
+  } catch {
     // Fallback for older browsers
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.style.position = 'fixed';
     textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-
+    const previous = document.activeElement;
     try {
-      document.execCommand('copy');
-      return true;
-    } catch (e) {
+      document.body.appendChild(textarea);
+      textarea.select();
+      return document.execCommand('copy') === true;
+    } catch {
       return false;
     } finally {
-      document.body.removeChild(textarea);
+      textarea.remove();
+      if (previous instanceof HTMLElement && previous.isConnected && document.activeElement !== previous) {
+        previous.focus({ preventScroll: true });
+      }
     }
   }
 }

@@ -8,6 +8,7 @@
 import type { SolveResult } from './types';
 import type { PuzzleState, GridConfig } from '../types';
 import type { SolverWorkerRequest, SolverWorkerResponse } from './solver.worker';
+import { solverKitAvailable } from './solverKit';
 
 // Import worker using Vite's worker import syntax
 import SolverWorker from './solver.worker?worker';
@@ -74,6 +75,8 @@ class SolverWorkerManager {
    * Handle worker error
    */
   private handleError(event: ErrorEvent): void {
+    // The rejection is handled by the caller; do not bubble it as an uncaught page error.
+    event.preventDefault();
     console.error('Solver worker error:', event);
 
     // Reject all pending requests
@@ -95,6 +98,10 @@ class SolverWorkerManager {
     grid: GridConfig,
     problem: PuzzleState['problem']
   ): Promise<SolveResult> {
+    if (!solverKitAvailable) {
+      throw new Error('solver-kit is not available');
+    }
+
     const worker = this.ensureWorker();
     const id = `solve-${++this.requestId}`;
     this.currentRequestId = id;
@@ -122,6 +129,10 @@ class SolverWorkerManager {
    * Check if solver is available for a puzzle type
    */
   hasSolver(pid: string): boolean {
+    if (!solverKitAvailable) {
+      return false;
+    }
+
     // List of supported solvers in the worker
     const supportedSolvers = ['slither', 'mashu', 'yajilin', 'heyawake', 'nurikabe', 'nurimisaki'];
     return supportedSolvers.includes(pid);
@@ -161,7 +172,7 @@ class SolverWorkerManager {
    */
   cancelAll(): void {
     // Reject all pending requests with cancelled error
-    for (const [id, pending] of this.pendingRequests) {
+    for (const pending of this.pendingRequests.values()) {
       pending.reject(new SolverCancelledError());
     }
     this.pendingRequests.clear();

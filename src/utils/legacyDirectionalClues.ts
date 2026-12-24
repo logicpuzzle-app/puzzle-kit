@@ -14,11 +14,8 @@ export type PuzzleStateWithDirectionalClues =
 export function mergeDirectionalCluesIntoNumbersForLayer(
   elements: PuzzleElementsWithDirectionalClues
 ): PuzzleElements {
-  const directionalClues = elements.directionalClues;
-  if (!directionalClues || Object.keys(directionalClues).length === 0) {
-    const { directionalClues: _unused, ...rest } = elements;
-    return rest;
-  }
+  const { directionalClues, ...rest } = elements;
+  if (!directionalClues || Object.keys(directionalClues).length === 0) return rest;
 
   const numbers = elements.numbers || {};
   const directionalNumbers = Object.values(numbers).filter(isDirectionalNumber);
@@ -59,12 +56,7 @@ export function mergeDirectionalCluesIntoNumbersForLayer(
     };
   }
 
-  if (!numbersChanged) {
-    const { directionalClues: _unused, ...rest } = elements;
-    return rest;
-  }
-
-  const { directionalClues: _unused, ...rest } = elements;
+  if (!numbersChanged) return rest;
   return {
     ...rest,
     numbers: newNumbers,

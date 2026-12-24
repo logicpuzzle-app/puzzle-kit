@@ -1,0 +1,671 @@
+{
+  "issue": 456,
+  "viewport": {
+    "width": 1260,
+    "height": 824
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "b6dc755a2ac961268ddb5c99f18269e7ed5412c8",
+    "route": "/master",
+    "sha256": "f6dec04bd7841b528ac487721ef50c76deec8ba424d2f12eee3d29a8a2bf7809"
+  },
+  "after": {
+    "commit": "89e92578a6dfbb45e1f70a473e5550d20a40c499",
+    "route": "/master",
+    "sha256": "613f7f7a79adef2427731f84bb4b2173533e84c2fd061e1c82d6d3d9f2733b25"
+  },
+  "capture": [
+    {
+      "kind": "disconnected",
+      "width": 1220,
+      "height": 920,
+      "lang": "ja",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": false,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "shot": "571fb715ff6271d287cf336ed91d8351116213f6cddd299546faa6c8344e1566"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "55b926170962fbc97f9f67aa09c5800788572102ba5d28c2c2cdff94c10f1311"
+      },
+      "different": 2
+    },
+    {
+      "kind": "disconnected",
+      "width": 1220,
+      "height": 920,
+      "lang": "en",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": false,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "shot": "1ea415f93d1a4dec13a2cb7a00f6366009fd74812eca293cc7ead32fb6f13e8e"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "f0d4dba3db2847d16117d26d864728a09c0acd383a190d8ba7da828f4f97b1c3"
+      },
+      "different": 1
+    },
+    {
+      "kind": "disconnected",
+      "width": 390,
+      "height": 855,
+      "lang": "ja",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": false,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "different": 0
+    },
+    {
+      "kind": "disconnected",
+      "width": 390,
+      "height": 855,
+      "lang": "en",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": false,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": [
+            "Installations: Could not process request. Application offline. (installations/app-offline)."
+          ]
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "different": 0
+    },
+    {
+      "kind": "connected",
+      "width": 1220,
+      "height": 920,
+      "lang": "ja",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "55b926170962fbc97f9f67aa09c5800788572102ba5d28c2c2cdff94c10f1311"
+      },
+      "after": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "5da37d77f80410379e9caea02100744025f72926bed0fefbd7c36b51cab50a2a"
+      },
+      "different": 3
+    },
+    {
+      "kind": "connected",
+      "width": 1220,
+      "height": 920,
+      "lang": "en",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "1ea415f93d1a4dec13a2cb7a00f6366009fd74812eca293cc7ead32fb6f13e8e"
+      },
+      "after": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "f0d4dba3db2847d16117d26d864728a09c0acd383a190d8ba7da828f4f97b1c3"
+      },
+      "different": 1
+    },
+    {
+      "kind": "connected",
+      "width": 390,
+      "height": 855,
+      "lang": "ja",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "after": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "different": 0
+    },
+    {
+      "kind": "connected",
+      "width": 390,
+      "height": 855,
+      "lang": "en",
+      "origin": "https://kit.example.invalid",
+      "before": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "after": {
+        "start": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "restore": {
+          "started": true,
+          "online": true,
+          "shown": true,
+          "attempts": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "errors": []
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "different": 0
+    },
+    {
+      "kind": "loopback",
+      "width": 1220,
+      "height": 920,
+      "lang": "ja",
+      "origin": "http://kit.localhost",
+      "before": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "55b926170962fbc97f9f67aa09c5800788572102ba5d28c2c2cdff94c10f1311"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "571fb715ff6271d287cf336ed91d8351116213f6cddd299546faa6c8344e1566"
+      },
+      "different": 2
+    },
+    {
+      "kind": "loopback",
+      "width": 1220,
+      "height": 920,
+      "lang": "en",
+      "origin": "http://kit.localhost",
+      "before": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "f0d4dba3db2847d16117d26d864728a09c0acd383a190d8ba7da828f4f97b1c3"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "2e7f27fb6940d9e04966de8ae3bcf42f8d45bade73d9c2869ea4b15a841f62f1"
+      },
+      "different": 2
+    },
+    {
+      "kind": "loopback",
+      "width": 390,
+      "height": 855,
+      "lang": "ja",
+      "origin": "http://kit.localhost",
+      "before": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2"
+      },
+      "different": 0
+    },
+    {
+      "kind": "loopback",
+      "width": 390,
+      "height": 855,
+      "lang": "en",
+      "origin": "http://kit.localhost",
+      "before": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "after": {
+        "start": {
+          "started": false,
+          "online": false,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "restore": {
+          "started": false,
+          "online": true,
+          "shown": true,
+          "attempts": [],
+          "errors": []
+        },
+        "shot": "78004e9a59ab207a93cc0b9dd5a5478a3924663131a85c17a32944c914632441"
+      },
+      "different": 0
+    }
+  ],
+  "offlineAnalytics": {
+    "before": "f6dec04bd7841b528ac487721ef50c76deec8ba424d2f12eee3d29a8a2bf7809",
+    "after": "613f7f7a79adef2427731f84bb4b2173533e84c2fd061e1c82d6d3d9f2733b25"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のモバイル画面",
+      "sha256": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2",
+      "commit": "b6dc755a2ac961268ddb5c99f18269e7ed5412c8",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のモバイル画面",
+      "sha256": "f33fe05a37bc7f5b478e7b748420e78f0b6ba67401cedd601acb47ed509b7be2",
+      "commit": "89e92578a6dfbb45e1f70a473e5550d20a40c499",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

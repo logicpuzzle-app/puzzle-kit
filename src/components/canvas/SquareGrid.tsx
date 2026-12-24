@@ -1,12 +1,14 @@
+import { isBlockLine } from './grid/blockLines';
+import { gridCellAt } from '../../utils/gridReferences';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
 
 /**
  * SquareGrid - Renders a standard square grid
  */
 export const SquareGrid: React.FC = () => {
-  const { grid } = usePuzzleStore();
+  const { grid, useTopology } = useCanvasRenderState();
   const {
     rows,
     cols,
@@ -14,6 +16,8 @@ export const SquareGrid: React.FC = () => {
     outerPadding,
     showGrid,
     gridStyle,
+    blockRows = 3,
+    blockCols = 3,
     marginTop = 0,
     marginBottom = 0,
     marginLeft = 0,
@@ -65,9 +69,7 @@ export const SquareGrid: React.FC = () => {
         const isInMainGrid = i >= marginTop && i <= marginTop + rows;
         const isBold =
           gridStyle === 'sudoku' &&
-          isInMainGrid &&
-          (i - marginTop) % 3 === 0 &&
-          rows % 3 === 0;
+          isBlockLine(i, marginTop, rows, blockRows);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -90,9 +92,7 @@ export const SquareGrid: React.FC = () => {
         const isInMainGrid = j >= marginLeft && j <= marginLeft + cols;
         const isBold =
           gridStyle === 'sudoku' &&
-          isInMainGrid &&
-          (j - marginLeft) % 3 === 0 &&
-          cols % 3 === 0;
+          isBlockLine(j, marginLeft, cols, blockCols);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -112,7 +112,7 @@ export const SquareGrid: React.FC = () => {
     }
 
     return lines;
-  }, [rows, cols, cellSize, outerPadding, showGrid, gridStyle, gridColor, marginTop, marginLeft, totalRows, totalCols]);
+  }, [rows, cols, cellSize, outerPadding, showGrid, gridStyle, blockRows, blockCols, gridColor, marginTop, marginLeft, totalRows, totalCols]);
 
   const outerFrame = useMemo(() => {
     if (frameStyle === 'none') return null;
@@ -122,7 +122,10 @@ export const SquareGrid: React.FC = () => {
     const disabledArray = Array.isArray(disabledCells) ? disabledCells :
       (disabledCells ? Array.from(disabledCells as unknown as Set<string>) : []);
     const disabledSet = new Set(disabledArray);
-    const isDisabled = (r: number, c: number) => disabledSet.has(`cell-${r}-${c}`);
+    const isDisabled = (r: number, c: number) => {
+      const id = useTopology ? undefined : gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     const lines: React.ReactElement[] = [];
 
@@ -236,7 +239,7 @@ export const SquareGrid: React.FC = () => {
     }
 
     return <>{lines}</>;
-  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells]);
+  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells, useTopology, grid]);
 
   const gridWidth = totalCols * cellSize;
   const gridHeight = totalRows * cellSize;
@@ -269,7 +272,7 @@ export const SquareGrid: React.FC = () => {
  * SquareGridBackground - Renders only the background
  */
 export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
-  const { grid } = usePuzzleStore();
+  const { grid } = useCanvasRenderState();
   const {
     rows,
     cols,
@@ -280,7 +283,6 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
     marginLeft = 0,
     marginRight = 0,
     backgroundColor,
-    backgroundImage,
   } = grid;
 
   const totalRows = rows + marginTop + marginBottom;
@@ -297,15 +299,6 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
         height={gridHeight}
         fill={backgroundColor}
       />
-      {backgroundImage && (
-        <BackgroundImageLayer
-          gridConfig={grid}
-          gridX={outerPadding}
-          gridY={outerPadding}
-          gridWidth={gridWidth}
-          gridHeight={gridHeight}
-        />
-      )}
       {children}
     </g>
   );
@@ -315,7 +308,7 @@ export const SquareGridBackground: React.FC<{ children?: React.ReactNode }> = ({
  * SquareGridLines - Renders only the grid lines and frame
  */
 export const SquareGridLines: React.FC = () => {
-  const { grid } = usePuzzleStore();
+  const { grid, useTopology } = useCanvasRenderState();
   const {
     rows,
     cols,
@@ -323,6 +316,8 @@ export const SquareGridLines: React.FC = () => {
     outerPadding,
     showGrid,
     gridStyle,
+    blockRows = 3,
+    blockCols = 3,
     marginTop = 0,
     marginBottom = 0,
     marginLeft = 0,
@@ -372,9 +367,7 @@ export const SquareGridLines: React.FC = () => {
         const isInMainGrid = i >= marginTop && i <= marginTop + rows;
         const isBold =
           gridStyle === 'sudoku' &&
-          isInMainGrid &&
-          (i - marginTop) % 3 === 0 &&
-          rows % 3 === 0;
+          isBlockLine(i, marginTop, rows, blockRows);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -397,9 +390,7 @@ export const SquareGridLines: React.FC = () => {
         const isInMainGrid = j >= marginLeft && j <= marginLeft + cols;
         const isBold =
           gridStyle === 'sudoku' &&
-          isInMainGrid &&
-          (j - marginLeft) % 3 === 0 &&
-          cols % 3 === 0;
+          isBlockLine(j, marginLeft, cols, blockCols);
         const opacity = isInMainGrid ? 1 : 0.3;
 
         lines.push(
@@ -419,7 +410,7 @@ export const SquareGridLines: React.FC = () => {
     }
 
     return lines;
-  }, [rows, cols, cellSize, outerPadding, showGrid, gridStyle, gridColor, marginTop, marginLeft, totalRows, totalCols]);
+  }, [rows, cols, cellSize, outerPadding, showGrid, gridStyle, blockRows, blockCols, gridColor, marginTop, marginLeft, totalRows, totalCols]);
 
   const outerFrame = useMemo(() => {
     if (frameStyle === 'none') return null;
@@ -429,7 +420,10 @@ export const SquareGridLines: React.FC = () => {
     const disabledArray = Array.isArray(disabledCells) ? disabledCells :
       (disabledCells ? Array.from(disabledCells as unknown as Set<string>) : []);
     const disabledSet = new Set(disabledArray);
-    const isDisabled = (r: number, c: number) => disabledSet.has(`cell-${r}-${c}`);
+    const isDisabled = (r: number, c: number) => {
+      const id = useTopology ? undefined : gridCellAt(grid, r, c);
+      return id !== undefined && disabledSet.has(id);
+    };
 
     const lines: React.ReactElement[] = [];
 
@@ -484,7 +478,7 @@ export const SquareGridLines: React.FC = () => {
     if (lines.length === 0) return null;
 
     return <>{lines}</>;
-  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells]);
+  }, [mainGridX, mainGridY, mainGridWidth, mainGridHeight, frameStyle, frameColor, rows, cols, cellSize, disabledCells, useTopology, grid]);
 
   return (
     <g className="square-grid-lines">

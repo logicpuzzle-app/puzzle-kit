@@ -1,10 +1,7 @@
+import { isPairClue } from '../../types/boundaryClue.js';
+import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import {
-  resolveGridIdToPosition,
-  parseEdgeId,
-} from '../../utils/gridIds';
-import { getEdgeLineDrawInfo } from '../../utils/gridTopology';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import {
   mergeDirectedLines,
   type LineWithPosition,
@@ -16,69 +13,12 @@ import {
   buildPathFromPoints,
   shortenPathEnds,
 } from '../../utils/lineRender';
-import type { DataLayerType, GridConfig, LineElement, Point } from '../../types';
+import type { DataLayerType, LineElement, Point } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 
 interface LineLayerProps {
   layer: DataLayerType;
 }
-
-/**
- * Parse any grid point ID (cell, vertex, or edge) and return its position
- * Uses topology if available, with fallback to grid-based calculations.
- */
-const getPointPosition = (
-  id: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): Point | null => {
-  // Use the unified resolver which handles both topology and grid modes
-  // and properly falls back to grid calculation for grid-mode IDs
-  return resolveGridIdToPosition(id, grid, topology);
-};
-
-const resolveGridEdgeIdToVertices = (
-  edgeId: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): { from: Point; to: Point } | null => {
-  const coord = parseEdgeId(edgeId);
-  if (!coord) return null;
-
-  const fromVertexId = `vertex-${coord.row}-${coord.col}`;
-  const toVertexId =
-    coord.type === 'h'
-      ? `vertex-${coord.row}-${coord.col + 1}`
-      : `vertex-${coord.row + 1}-${coord.col}`;
-
-  const from = getPointPosition(fromVertexId, grid, topology);
-  const to = getPointPosition(toVertexId, grid, topology);
-  if (!from || !to) return null;
-  return { from, to };
-};
-
-const resolveGridEdgeIdToCellCenters = (
-  edgeId: string,
-  grid: GridConfig,
-  topology?: GridTopology | null
-): { from: Point; to: Point } | null => {
-  const coord = parseEdgeId(edgeId);
-  if (!coord) return null;
-
-  const fromCellId =
-    coord.type === 'h'
-      ? `cell-${coord.row - 1}-${coord.col}`
-      : `cell-${coord.row}-${coord.col - 1}`;
-  const toCellId =
-    coord.type === 'h'
-      ? `cell-${coord.row}-${coord.col}`
-      : `cell-${coord.row}-${coord.col}`;
-
-  const from = getPointPosition(fromCellId, grid, topology);
-  const to = getPointPosition(toCellId, grid, topology);
-  if (!from || !to) return null;
-  return { from, to };
-};
 
 /**
  * Find the shared edge midpoint between two cells in topology
@@ -103,7 +43,7 @@ const findSharedEdgeMidpoint = (
 };
 
 export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = useCanvasRenderState();
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -161,69 +101,38 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
         fromY = line.fromY;
         toX = line.toX;
         toY = line.toY;
-      } else if (line.edgeId) {
-        const lineTarget = line.lineTarget || 'cell'; // default to cell for backward compat
-
-        if (activeTopology) {
-          // Edge-based line - use edgeId to get drawing coordinates
-          const drawInfo = getEdgeLineDrawInfo(activeTopology, line.edgeId);
-          if (!drawInfo) return;
-
-          if (lineTarget === 'edge' || lineTarget === 'wall') {
-            // Draw between vertices (Slitherlink/Wall style)
-            fromX = drawInfo.startVertex.x;
-            fromY = drawInfo.startVertex.y;
-            toX = drawInfo.endVertex.x;
-            toY = drawInfo.endVertex.y;
-          } else {
-            // Draw between cell centers (Mashu style)
-            if (drawInfo.adjacentCellCenters.length < 2) {
-              // Boundary edge - can't draw cell-to-cell line
-              return;
-            }
-            fromX = drawInfo.adjacentCellCenters[0].x;
-            fromY = drawInfo.adjacentCellCenters[0].y;
-            toX = drawInfo.adjacentCellCenters[1].x;
-            toY = drawInfo.adjacentCellCenters[1].y;
-            // Go through edge midpoint for isometric grids
-            if (isIsometric) {
-              midpoint = drawInfo.midpoint;
-            }
-          }
-        } else if (lineTarget === 'edge' || lineTarget === 'wall') {
-          const vertices = resolveGridEdgeIdToVertices(line.edgeId, grid);
-          if (!vertices) return;
-          fromX = vertices.from.x;
-          fromY = vertices.from.y;
-          toX = vertices.to.x;
-          toY = vertices.to.y;
-        } else {
-          const cells = resolveGridEdgeIdToCellCenters(line.edgeId, grid);
-          if (!cells) return;
-          fromX = cells.from.x;
-          fromY = cells.from.y;
-          toX = cells.to.x;
-          toY = cells.to.y;
-        }
-      } else if (line.from && line.to) {
-        // Legacy: Grid-snapped line - calculate positions from IDs (using topology if available)
-        const fromPos = getPointPosition(line.from, grid, activeTopology);
-        const toPos = getPointPosition(line.to, grid, activeTopology);
-        if (!fromPos || !toPos) return;
-        fromX = fromPos.x;
-        fromY = fromPos.y;
-        toX = toPos.x;
-        toY = toPos.y;
-
-        // For isometric grids, if both endpoints are cells, go through shared edge midpoint
-        if (isIsometric && activeTopology && line.from.startsWith('cell-') && line.to.startsWith('cell-')) {
-          midpoint = findSharedEdgeMidpoint(line.from, line.to, activeTopology);
-        }
       } else {
-        // Invalid line - skip
-        return;
+        const points = resolveLinePoints(line, { grid, topology, useTopology });
+        if (!points) return;
+        const [a, b] = points;
+        fromX = a.position.x; fromY = a.position.y;
+        toX = b.position.x; toY = b.position.y;
+        if (isIsometric && activeTopology && a.type === 'cell' && b.type === 'cell') {
+          midpoint = findSharedEdgeMidpoint(a.id, b.id, activeTopology);
+        }
       }
 
+      if (layer === 'problem' && isPairClue(line.boundaryClue)) {
+        const pos = { x1: fromX, y1: fromY, x2: toX, y2: toY };
+        const length = Math.hypot(toX - fromX, toY - fromY);
+        if (!length) return;
+        // Leave a white halo around the marker so it remains visible
+        // when both neighbouring cells are black.
+        elements.push(<g key={line.id} data-pair-clue={line.boundaryClue}>
+          {line.boundaryClue === 'equal-dot' ?
+            <circle cx={(fromX + toX) / 2} cy={(fromY + toY) / 2} r={length * .12}
+              fill="black" stroke="white" strokeWidth={length * .035} /> :
+            <>
+              <line {...pos} stroke="white" strokeWidth={length * .16} />
+              <line {...pos} stroke="black"
+                strokeWidth={length * (line.boundaryClue === 'different-wall' ? .105 : .045)}
+                strokeDasharray={line.boundaryClue === 'equal-gap' ? `${length * .065} ${length * .09}` : undefined} />
+            </>}
+          {highlightedLineIds.includes(line.id) &&
+            <line {...pos} stroke="#ff9800" strokeWidth={length * .25} strokeOpacity={.4} />}
+        </g>);
+        return;
+      }
       linesWithPos.push({ line, fromX, fromY, toX, toY, midpoint });
     });
 
@@ -243,7 +152,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
       // doubleGap = strokeWidth * 2.5, total = strokeWidth * 3.5
       const totalLineWidth = isDoubleStyle ? strokeWidth * 3.5 : strokeWidth;
       const arrowSize = isDoubleStyle ? totalLineWidth * 3 : strokeWidth * 3;
-      const chainKey = chain.lines.map(l => l.line.id).join('-');
+      const chainKey = JSON.stringify(chain.lines.map(l => l.line.id));
 
       // Calculate arrow position(s) for directed lines
       const arrows: { points: string; cx: number; cy: number }[] = [];
@@ -407,7 +316,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
     }
 
     return elements;
-  }, [puzzle, layer, grid, isVisible, activeTopology, isIsometric, highlightedLineIds, lineGroups]);
+  }, [puzzle, layer, grid, topology, useTopology, isVisible, activeTopology, isIsometric, highlightedLineIds, lineGroups]);
 
   if (!isVisible) return null;
 

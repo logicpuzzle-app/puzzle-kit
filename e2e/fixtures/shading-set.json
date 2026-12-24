@@ -1,0 +1,142 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "shade-example",
+      "recordId": "rule-9901",
+      "name": "周囲の黒マス数",
+      "enName": "Count nearby cells",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "数字と「？」のマスは白マスです。", "数字は、まわりの８マスのうち黒マスの個数を表します。「？」には、どの数字が入ってもかまいません。"],
+      "en": ["Shade some cells black.", "Leave each clue cell white.", "A number counts black cells among its eight neighbors. A question mark can stand for any count."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells black."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "数字と「？」のマスは白マスです。",
+          "en": "Leave each clue cell white."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/tools/1", "/rules/1"],
+          "ja": "数字は、まわりの８マスのうち黒マスの個数を表します。「？」には、どの数字が入ってもかまいません。",
+          "en": "A number counts black cells among its eight neighbors. A question mark can stand for any count."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "neighbor-count",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "question",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "whiteClues"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "neighborCount",
+            "neighbors": "eight"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["neighbor-count", "question"],
+        "rules": [
+          {
+            "type": "whiteClues"
+          },
+          {
+            "type": "neighborCount",
+            "neighbors": "eight"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["neighbor-count", "question"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "shade-example",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "neighbor-count"
+          },
+          {
+            "type": "tool",
+            "tool": "question"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "whiteClues"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "neighborCount",
+              "neighbors": "eight"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/3", "/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/3", "/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, 8, null, null, null, null]
+      }
+    }
+  ]
+}

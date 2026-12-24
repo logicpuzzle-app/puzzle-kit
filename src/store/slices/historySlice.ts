@@ -1,9 +1,11 @@
+import { applyLineEdit } from '../lineGroupHistory';
 /**
  * History Slice - Undo/Redo functionality
  */
 
 import type { HistorySlice, SliceCreator, PuzzleStore } from './types';
 import type { PuzzleAction } from '../actions';
+import { applyLegacyLine } from '../legacyLineHistory';
 import { createEmptyElements } from './types';
 
 /**
@@ -14,19 +16,30 @@ export const applyActionToState = (
   state: PuzzleStore,
   action: PuzzleAction
 ): Partial<PuzzleStore> => {
-  const normalizeLegacyLine = (element: any, fallbackTarget: 'edge' | 'wall') => {
-    const lineTarget = element.lineTarget ?? fallbackTarget;
-    const normalizedId = element.edgeId
-      ? `${lineTarget}-${element.edgeId}`
-      : element.id;
-    return {
-      lineTarget,
-      id: normalizedId,
-      element: normalizedId !== element.id ? { ...element, id: normalizedId, lineTarget } : { ...element, lineTarget },
-    };
-  };
-
   switch (action.type) {
+    case 'SET_RULE_PARAMETERS':
+    case 'SET_RING_CLUES':
+    case 'SET_OUTSIDE_CLUES':
+    case 'EDIT_ROOM_BORDERS':
+      return { puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, ...action.after } } };
+    case 'SET_KAKURO_CLUES':
+      return { puzzle: { ...state.puzzle, problem: { ...state.puzzle.problem, clueCells: action.after } } };
+    case 'ADD_BOXLINE':
+    case 'REMOVE_BOXLINE': {
+      const layer = action.element.layer;
+      const boxLines = { ...state.puzzle[layer].boxLines };
+      if (action.type === 'ADD_BOXLINE') boxLines[action.element.id] = action.element;
+      else delete boxLines[action.id];
+      return { puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], boxLines } } };
+    }
+    case 'ADD_VERTEX_SURFACE':
+    case 'REMOVE_VERTEX_SURFACE': {
+      const layer = action.element.layer;
+      const vertexSurfaces = { ...state.puzzle[layer].vertexSurfaces };
+      if (action.type === 'ADD_VERTEX_SURFACE') vertexSurfaces[action.element.id] = action.element;
+      else delete vertexSurfaces[action.id];
+      return { puzzle: { ...state.puzzle, [layer]: { ...state.puzzle[layer], vertexSurfaces } } };
+    }
     case 'ADD_SURFACE': {
       const layer = action.element.layer;
       return {
@@ -56,6 +69,9 @@ export const applyActionToState = (
         },
       };
     }
+    case 'EDIT_LINE_GROUPS':
+    case 'UPDATE_LINE':
+      return { puzzle: applyLineEdit(state.puzzle, action) };
     case 'ADD_LINE': {
       const layer = action.element.layer;
       return {
@@ -85,74 +101,11 @@ export const applyActionToState = (
         },
       };
     }
-    case 'ADD_EDGE': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'edge');
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: {
-              ...state.puzzle[layer].lines,
-              [normalized.id]: normalized.element,
-            },
-          },
-        },
-      };
-    }
-    case 'REMOVE_EDGE': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'edge');
-      const newLines = { ...state.puzzle[layer].lines };
-      delete newLines[normalized.id];
-      if (action.id !== normalized.id) {
-        delete newLines[action.id];
-      }
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: newLines,
-          },
-        },
-      };
-    }
-    case 'ADD_WALL': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'wall');
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: {
-              ...state.puzzle[layer].lines,
-              [normalized.id]: normalized.element,
-            },
-          },
-        },
-      };
-    }
-    case 'REMOVE_WALL': {
-      const layer = action.element.layer;
-      const normalized = normalizeLegacyLine(action.element, 'wall');
-      const newLines = { ...state.puzzle[layer].lines };
-      delete newLines[normalized.id];
-      if (action.id !== normalized.id) {
-        delete newLines[action.id];
-      }
-      return {
-        puzzle: {
-          ...state.puzzle,
-          [layer]: {
-            ...state.puzzle[layer],
-            lines: newLines,
-          },
-        },
-      };
-    }
+    case 'ADD_EDGE':
+    case 'REMOVE_EDGE':
+    case 'ADD_WALL':
+    case 'REMOVE_WALL':
+      return { puzzle: applyLegacyLine(state.puzzle, action) };
     case 'ADD_NUMBER': {
       const layer = action.element.layer;
       return {
@@ -292,9 +245,19 @@ export const applyActionToState = (
       return {
         puzzle: {
           ...state.puzzle,
-          [action.layer]: createEmptyElements(),
+          [action.layer]: action.restore ? action.previousState : createEmptyElements(),
         },
       };
+    case 'EDIT_GRID_GEOMETRY':
+      // Restore exact snapshots, including removal of optional geometry fields.
+      return { grid: action.after.grid, topology: action.after.topology,
+        ...(action.after.topology?.appliedPreset && { topologyPreset: action.after.topology.appliedPreset.preset, topologyIntensity: action.after.topology.appliedPreset.intensity }),
+        ...(action.after.useTopology !== undefined && { useTopology: action.after.useTopology }),
+        ...(action.after.topologyPreset !== undefined && { topologyPreset: action.after.topologyPreset }),
+        ...(action.after.topologyIntensity !== undefined && { topologyIntensity: action.after.topologyIntensity }),
+        ...action.after.editingState };
+    case 'SET_BOARD_ROTATION':
+      return { grid: { ...state.grid, boardRotation: action.after } };
     case 'SET_GRID':
       return {
         grid: { ...state.grid, ...action.grid },

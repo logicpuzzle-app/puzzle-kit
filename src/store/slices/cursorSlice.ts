@@ -8,7 +8,7 @@
  */
 
 import type { SliceCreator } from './types';
-import type { ToolType, LayerType } from '../../types';
+import type { ToolType } from '../../types';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 
@@ -116,6 +116,9 @@ const TOOL_CURSOR_MAP: Record<string, Partial<CursorConfig>> = {
   },
 
   // Special tools - special preview + cell cursor
+  'special-path': {
+    overlay: { showCellCursor: true, showSpecialPreview: true },
+  },
   'special-thermo': {
     overlay: { showCellCursor: true, showSpecialPreview: true },
   },
@@ -370,8 +373,8 @@ export const createCursorSlice: SliceCreator<CursorSlice> = (_set, get) => ({
           overlay: {
             showCellCursor: false,
             showCursorCellHighlight: false,
-            showLineCursor: true,
-            showSymbolCursor: false,
+            showLineCursor: false,
+            showSymbolCursor: true,
             showNumberCursor: false,
             showSelectionRect: false,
             showMergePreview: false,

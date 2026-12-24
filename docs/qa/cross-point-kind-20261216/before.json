@@ -1,0 +1,54 @@
+{
+  "stage": "before",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "path": [
+    {
+      "id": "room/a",
+      "x": 155.9999942779541,
+      "y": 251.99999618530273
+    },
+    {
+      "id": "border@7",
+      "x": 155.9999942779541,
+      "y": 355.99999237060547
+    },
+    {
+      "id": "border@2",
+      "x": 103.99999618530273,
+      "y": 303.9999942779541
+    }
+  ],
+  "initial": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    }
+  ],
+  "result": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    }
+  ],
+  "lineCount": 2,
+  "repeated": [
+    {
+      "id": "y0",
+      "kind": "cell",
+      "target": "room/a",
+      "type": "cross",
+      "color": "#C3352E"
+    }
+  ],
+  "errors": [],
+  "sha256": "27711507a0e266fb4aa3e90634d4044b53085d058dcc711ae2f37335a2eaefe0"
+}

@@ -94,6 +94,8 @@ class CspuzWorkerManager {
    * Handle worker error
    */
   private handleError(event: ErrorEvent): void {
+    // The rejection is handled by the caller; do not bubble it as an uncaught page error.
+    event.preventDefault();
     console.error('Cspuz solver worker error:', event);
 
     // Reject all pending requests
@@ -186,7 +188,7 @@ class CspuzWorkerManager {
    */
   cancelAll(): void {
     // Reject all pending requests with cancelled error
-    for (const [id, pending] of this.pendingRequests) {
+    for (const pending of this.pendingRequests.values()) {
       pending.reject(new CspuzSolverCancelledError());
     }
     this.pendingRequests.clear();

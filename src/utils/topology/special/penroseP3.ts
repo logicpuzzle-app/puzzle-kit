@@ -142,7 +142,7 @@ function createPenrosePoints(config: PenroseP3Config): PenpaPoint[] {
    * Find initial gridpoint nearest the origin
    */
   const initialGridpoint = (i: number, dir: number): TileSpec => {
-    let yco = 0;
+    const yco = 0;
     let nextyco = yco + dir * 1000;
     let bestp: number | null = null;
     let besty: number | null = null;
@@ -403,6 +403,13 @@ function createPenrosePoints(config: PenroseP3Config): PenpaPoint[] {
  * Generate Penrose P3 topology from Penpa-compatible parameters
  */
 export function penroseP3GridToTopology(config: GridConfig): GridTopology {
+  return buildPenroseBoard(config).topology;
+}
+
+/** Keep the original point indices paired with the exact graph being built. */
+function buildPenroseBoard(config: GridConfig) {
+  const cellIds = new Map<number, string>();
+  const vertexIds = new Map<number, string>();
   const {
     rows = 5,
     cols = 5,
@@ -439,7 +446,7 @@ export function penroseP3GridToTopology(config: GridConfig): GridTopology {
   }
 
   if (centerlist.length === 0) {
-    return buildTopologyFromCells([], config);
+    return { topology: buildTopologyFromCells([], config), centerlist, points, cellIds, vertexIds };
   }
 
   // Find bounds for centering
@@ -491,6 +498,7 @@ export function penroseP3GridToTopology(config: GridConfig): GridTopology {
 
     if (disabledSet.has(id)) return;
 
+    cellIds.set(cellIdx, id);
     cellDefs.push({
       id,
       vertices,
@@ -499,7 +507,18 @@ export function penroseP3GridToTopology(config: GridConfig): GridTopology {
     });
   });
 
-  return buildTopologyFromCells(cellDefs, config);
+  const topology = buildTopologyFromCells(cellDefs, config);
+  for (const [source, cellId] of cellIds) {
+    const vertices = topology.cells.get(cellId)!.boundaryVertices;
+    points[source].surround.forEach((point, index) => {
+      const id = vertices[index];
+      if (id === undefined || (vertexIds.has(point) && vertexIds.get(point) !== id)) {
+        throw new Error('Ambiguous Penrose point');
+      }
+      vertexIds.set(point, id);
+    });
+  }
+  return { topology, centerlist, points, cellIds, vertexIds };
 }
 
 /**
@@ -518,25 +537,7 @@ export function penroseP3FromPenpa(
     rotational?: number;
     variation?: number;
   }
-): { topology: GridTopology; centerlist: number[]; points: PenpaPoint[] } {
-  const penroseConfig: PenroseP3Config = {
-    side: nx,
-    order: ny,
-    size,
-    rotational: options?.rotational ?? 0,
-    variation: options?.variation ?? 0.001,
-  };
-
-  const points = createPenrosePoints(penroseConfig);
-
-  // Extract centerlist
-  const centerlist: number[] = [];
-  for (let i = 0; i < points.length; i++) {
-    if (points[i] && points[i].use === 1 && points[i].type === 0) {
-      centerlist.push(i);
-    }
-  }
-
+): ReturnType<typeof buildPenroseBoard> {
   const gridConfig: GridConfig = {
     rows: nx,
     cols: nx,
@@ -562,9 +563,7 @@ export function penroseP3FromPenpa(
     penroseVariation?: number;
   };
 
-  const topology = penroseP3GridToTopology(gridConfig);
-
-  return { topology, centerlist, points };
+  return buildPenroseBoard(gridConfig);
 }
 
 /**
@@ -582,13 +581,7 @@ export function penpaIndexToCellIndex(
  */
 export function penpaIndexToCellId(
   penpaIndex: number,
-  centerlist: number[],
-  cols: number
+  board: Pick<ReturnType<typeof penroseP3FromPenpa>, 'cellIds'>
 ): string | null {
-  const cellIndex = centerlist.indexOf(penpaIndex);
-  if (cellIndex === -1) return null;
-
-  const row = Math.floor(cellIndex / cols);
-  const col = cellIndex % cols;
-  return `cell-${row}-${col}`;
+  return board.cellIds.get(penpaIndex) ?? null;
 }

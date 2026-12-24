@@ -1,0 +1,49 @@
+import { usesWhiteDigits } from './whiteDigits.js';
+import { letterSet } from './cellLetters.js';
+import { readCount } from './boardCounts.js';
+import type { DataLayerType } from '../../types';
+import type { LitsContext } from './litsBorders';
+import { partitionRooms } from './rooms';
+import { numberDomain, type NumberSpec } from './numberSpec.js';
+
+export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
+
+type Board = LitsContext & {
+  currentSchemaId: string | null;
+  workspaceNumbers?: Partial<Record<DataLayerType, NumberSpec>>;
+};
+
+export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null) {
+  if (!layer || board.currentSchemaId !== null) return;
+  const spec = board.workspaceNumbers?.[layer];
+  if (!spec) return;
+  const { rows, cols } = board.grid;
+  const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
+    .some(n => n.position === 'center' && n.cellId === cellId);
+  if (usesWhiteDigits(spec.limit)) {
+    const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.[spec.limit], rows * cols);
+    return { ...spec, marks: !max ? [] : given ? ['?'] : spec.marks, max: max ?? 0 };
+  }
+  if (given || (spec.pairSymbols && (cellId == null || !Object.values(board.puzzle.problem.cages)
+    .some(pair => pair.cells.length === 2 && pair.cells.includes(cellId))))) return { ...spec, marks: [], max: 0 };
+  if (spec.letters && cellId != null && (
+    Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
+    Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
+  )) return { ...spec, marks: [], max: 0 };
+  if (spec.limit === 'lineLetters') {
+    const count = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineLetters, rows * cols);
+    return { ...spec, marks: count ? ['0', '?', ...letterSet(count)] : [], max: 0 };
+  }
+  if (spec.limit === 'lineDigits') {
+    const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
+    return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
+  }
+  if (spec.limit === 'roomSize') {
+    // A boundary edit, an import or undo may change membership without
+    // changing the selected cell. Resolve it afresh for every input.
+    const part = cellId == null ? null : partitionRooms(board);
+    const room = cellId == null ? undefined : part?.roomOf.get(cellId);
+    return { ...spec, max: room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0 };
+  }
+  return numberDomain(spec, spec.limit === 'longSide' ? Math.max(rows, cols) : rows * cols);
+}

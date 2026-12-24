@@ -1,0 +1,3676 @@
+{
+  "issue": 446,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "645a1c8c7c17ad3845252d31cd1e148a8c400d33",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-place",
+    "sha256": "81820722dbfb57b43464a5039c4f2efc307e4c3d265046aad30dc48928b22bc2"
+  },
+  "after": {
+    "commit": "ce4aa44bdcfc5c2df51fcd8ac0e0b4447e420f6e",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-place",
+    "sha256": "447f724e233bbc204e9525b5a15dd416998adfb23287e4e68b838284dfbcad1a"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "assignedClues": {
+    "count": 11600,
+    "native": 76000,
+    "summary": [
+      {
+        "id": "tapa-place",
+        "key": "place",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "blocked": 2489,
+        "revisions": 200,
+        "connected": 100,
+        "black": 2630,
+        "size6": 40,
+        "gray": 2489,
+        "multiple": 495,
+        "zeros": 386,
+        "reused": 100,
+        "playSaved": 100,
+        "examined": 100,
+        "copies": 191,
+        "size8": 40,
+        "size10": 20,
+        "native": 1000,
+        "sha256": "7576c4eee7aaa3d5a356b03c6a7476490c054ded8ea91c6c85071ee5cd9698cd"
+      },
+      {
+        "id": "tapa-combination",
+        "key": "combination",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "blocked": 1012,
+        "revisions": 200,
+        "connected": 100,
+        "black": 2942,
+        "size6": 40,
+        "gray": 1012,
+        "multiple": 544,
+        "copies": 214,
+        "edge0": 276,
+        "outside": 1089,
+        "offset": 631,
+        "edge2": 263,
+        "edge3": 272,
+        "edge1": 278,
+        "playSaved": 100,
+        "examined": 100,
+        "full": 19,
+        "size8": 40,
+        "size10": 20,
+        "native": 1000,
+        "sha256": "5af8c6d1f220eaf6214dd8afc3d39a0c5c30a3b3dfaa818ed77380ff33e7e9f3"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-pentopool",
+        "native": 1000,
+        "sha256": "752c7bd5f5db246431a38aa07681b7408dfc689cad725f85d73c6204527a5f14"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-mirror",
+        "native": 600,
+        "sha256": "93d17420492f57c7000572d10333a055b00c1bef72c6475f68738d239d0a9fc2"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-mastermind",
+        "native": 900,
+        "sha256": "459b0bfb1896e2ad7a9013064424ba61365bb6b9159954e4aa1d6009e3a96809"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-pentapa",
+        "native": 600,
+        "sha256": "f8c27ad1f59899485d4a7c6f61beaec3128353c745fc502fad7a5f3702168ff6"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-battle",
+        "native": 600,
+        "sha256": "3e75926fe17acd08dc8d64a7d8664fc4dd12f065b64ffd83d62f9720c2c41745"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-tapaandpata",
+        "native": 800,
+        "sha256": "5234c5941af3680e89758119264893ffda6008ef81613381a83c7149b3ca6617"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-toroidal",
+        "native": 600,
+        "sha256": "20d624f62b149b83847bdf97cff3e56c254e1753430df541c25d0d26762fc3d5"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-anglers",
+        "native": 1200,
+        "sha256": "76dd67ed62994f63ac2f9ebcdea9cc7902f3690778b44865b61162544f746e27"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-visionary",
+        "native": 600,
+        "sha256": "cea1e109c252d362a118740c4d4441cee7aea0caba9258d4c32e613743d6fd4e"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-wired",
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-erasing",
+        "native": 600,
+        "sha256": "413e0159c34889037ecee48868c9e4eff3b7d20315107937687a88ed72cef2fa"
+      },
+      {
+        "id": "tapa-makeroomforpentapa",
+        "native": 600,
+        "sha256": "c88f7ffb016b39a51b273afd2df0610f6d648b5770c290625a4ed7e774d841c2"
+      },
+      {
+        "id": "tapa-twopa",
+        "native": 800,
+        "sha256": "100ef64f55e1dd0c1db13f93d784086855b8c309dcc21e7c678b2f2a56bce02d"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-cyclic",
+        "native": 1000,
+        "sha256": "c9c3c15ff29567bedd3f8a320b2b4c5396ec08afcab1a7baf90f5e1b8d007573"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-chain",
+        "native": 1000,
+        "sha256": "ca2a24f6f745f11bc41f55350c517aa854ca330addce6172b484a01a4d4eea9e"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-4x4",
+        "native": 600,
+        "sha256": "1b97c59800e49be791d499a05ac073e8f4b40e7d53399b626f58ded2d4caacfa"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "321d89f1883fa9364111e3802dea11242256a8d199315ee3317b62378383cea5",
+        "sha256": "81820722dbfb57b43464a5039c4f2efc307e4c3d265046aad30dc48928b22bc2"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a73b946403d1a4b62213fa2a39699b938367799c4363f568bd02d785e3da3b3a",
+        "sha256": "c4498015577f8aba33c0e42cb6c2eb2f36dddbdd8de8a23ff5736e1bb791c20a"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "f778385d3443c4e2ed175abd5aa202b1f7945bbc4fe9483b19bb8369a59fbe00",
+        "sha256": "447f724e233bbc204e9525b5a15dd416998adfb23287e4e68b838284dfbcad1a",
+        "problem": "09ba6369d098e753c0caaf0aacdacd7ede3e703542e53e00fda94d1732afbb4f",
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          12,
+          13,
+          14,
+          18,
+          24,
+          25,
+          26,
+          27,
+          31
+        ],
+        "grey": [
+          0,
+          5,
+          8,
+          10,
+          15,
+          19,
+          20,
+          21,
+          22,
+          23,
+          28,
+          29,
+          30,
+          32,
+          34,
+          35
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "12",
+          "2",
+          "2",
+          "23",
+          "3",
+          "4",
+          "6",
+          "7"
+        ],
+        "solved": "83d5f590653c6818c422b2dff527d2cfd1a4347c74fb6adb20060ef489739690"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place-35",
+        "num": 35,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "2da3ab6af452a967ee3b99a55a4e09500a7f9bb9900f315a57f58ab5a7dc669f",
+        "sha256": "41dfac66844664e4ecac194f4267d9444f8d429261a89b7c6654ec3ca88de3e8",
+        "problem": "c28765a4ce360520d1430a92cfee83a7863beaf186ae02610ce0f155bfbc32a6",
+        "shade": [
+          0,
+          5,
+          8,
+          9,
+          12,
+          13,
+          17,
+          18,
+          19,
+          20,
+          24,
+          28,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          43,
+          49,
+          51,
+          52,
+          56,
+          57,
+          58,
+          59
+        ],
+        "grey": [
+          1,
+          3,
+          4,
+          6,
+          7,
+          11,
+          15,
+          16,
+          21,
+          23,
+          25,
+          26,
+          27,
+          29,
+          31,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          54,
+          60,
+          61,
+          62,
+          63
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "13",
+          "13",
+          "13",
+          "14",
+          "15",
+          "2",
+          "2",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "33",
+          "4",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "solved": "dfe4c042496c1d6b05184d12165168f7a49e454c5d6e10c90ba2317be22b9642"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "daec0bc2d62b10d835d6591ad9824eb9a67712f76fc16738ed250288604c63fa",
+        "sha256": "53aa3088959fadded743be282c8bebd47bd4ec037a95d93ad0d4f3debf571798",
+        "problem": "aca9408e4df54d8af562b9da1dfbe2efddfbb2cc8025b2dda348b87f4491846c",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          0,
+          1,
+          2,
+          15,
+          18,
+          22,
+          23,
+          29,
+          30,
+          35,
+          37,
+          40,
+          42,
+          44,
+          49,
+          52,
+          56,
+          58,
+          59,
+          60,
+          63,
+          66,
+          72,
+          74,
+          77,
+          78,
+          80,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          96,
+          97,
+          98,
+          99
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "11",
+          "113",
+          "12",
+          "12",
+          "12",
+          "12",
+          "14",
+          "15",
+          "15",
+          "2",
+          "2",
+          "2",
+          "2",
+          "23",
+          "23",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "4",
+          "4",
+          "5",
+          "5",
+          "6",
+          "6",
+          "7",
+          "7",
+          "7",
+          "7"
+        ],
+        "solved": "fa1aa43f08c9b30e27c8122d2976e96989a2919809616c79a79220532fe4c5af"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "1e78b1f841a6bde9ca6c80302bf2049c5f6fadab30a88cb8cf53621902668473",
+        "sha256": "0681af46f85b396a02d7691fb6e83b5cc7e538966c4939efccc14ccb0d11fd08",
+        "problem": "25d34a2a3d0a9e2c8e092d8f3a80bbf0ec89bd6b44068002a57d77033d0bee00",
+        "shade": [
+          3,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          19,
+          21,
+          22,
+          24,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "grey": [
+          0,
+          4,
+          6,
+          20,
+          23,
+          25,
+          30
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            1,
+            1,
+            5
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            3
+          ],
+          [
+            3,
+            3,
+            2
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "25a3d55a6761b73892e3ba1e54006e73d1d4458f93eeb81188a50d3f38f7fc11"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination-21",
+        "num": 21,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "7ee8a9ddc468d1e10049b09a3c01520fad41a63f335e944843adf0224eedb306",
+        "sha256": "17585d0c1b2ab5fafb614e2230731e976e9607264e2979182fdd8bdbe0b2466b",
+        "problem": "6f32e6471bdfe5ce80406ed80d41fa2405d2ad2a00f4a5e02885aeac446ec258",
+        "shade": [
+          2,
+          5,
+          6,
+          8,
+          9,
+          10,
+          14,
+          18,
+          19,
+          21,
+          22,
+          24,
+          25,
+          27,
+          29,
+          32,
+          34,
+          35,
+          36,
+          37,
+          40,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          53,
+          57,
+          58,
+          60,
+          61,
+          62,
+          63
+        ],
+        "grey": [
+          12,
+          13,
+          15,
+          16,
+          17,
+          23,
+          26,
+          38,
+          39,
+          51,
+          55,
+          56
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            5,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            3
+          ]
+        ],
+        "entries": [],
+        "solved": "9d44e67801ea2a222da4a1950fbc2f91fb07dbd4614b0738ba52deabbf2ad367"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "f6f1393b25333b5d2de592af08e61fa6610f122f046ab25fa35668bb78f3d9c1",
+        "sha256": "327fe0f9625c99284c7142ad22cac6a00720d9485438d3aeecd4e36a2990013c",
+        "problem": "2aaf36e878ed2ee4abe4913cf39fbac48a5b934dc0c74b5f19640f6a62c3ed8d",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          1,
+          2,
+          15,
+          22,
+          40,
+          41,
+          42,
+          45,
+          55,
+          56,
+          63,
+          66,
+          78,
+          89,
+          93
+        ],
+        "outside": [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            3
+          ],
+          [
+            1,
+            6,
+            3
+          ],
+          [
+            2,
+            1,
+            4
+          ],
+          [
+            2,
+            5,
+            3
+          ],
+          [
+            2,
+            7,
+            3
+          ],
+          [
+            2,
+            9,
+            2
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            3,
+            5,
+            2
+          ],
+          [
+            3,
+            7,
+            1
+          ],
+          [
+            3,
+            8,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "b0126b827fe2be46829419b5b4344b962c1ed6f66dfed5455b37e5a981586ef1"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "6fa98f8a24e1fa89eed87bce1b32e74a9c258191c9cbb7479fc98d531207be02",
+        "sha256": "b3aae79b020dca68ce3f7ec6fd81591f19adc63479ca4197726ba0ab86b190a5",
+        "problem": "36d36d77b1b7ecbc76f2d7d93a6d5d389f7322330ff16e9b1f3bcb763a003e9d",
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          12,
+          13,
+          14,
+          18,
+          24,
+          25,
+          26,
+          27,
+          31
+        ],
+        "grey": [
+          0,
+          5,
+          8,
+          10,
+          15,
+          19,
+          20,
+          21,
+          22,
+          23,
+          28,
+          29,
+          30,
+          32,
+          34,
+          35
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "12",
+          "2",
+          "2",
+          "23",
+          "3",
+          "4",
+          "6",
+          "7"
+        ],
+        "solved": "52573ee072f828f64546542f4f1a1954b7d26842994ec6b1d2a39447766df79e"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place-35",
+        "num": 35,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "67f97b00d3090627bca1b8d5d94609d4a968e695c76f93a5e92d7b8d361e55d6",
+        "sha256": "ddc867892a71499800ec9edebbff21c0dcc11e75f538549f55daf9ae9fe3d188",
+        "problem": "d5f8274be5fd28d4fb1dedec8a1f7b94200ceb578dcb8e312839dc53bbd560b9",
+        "shade": [
+          0,
+          5,
+          8,
+          9,
+          12,
+          13,
+          17,
+          18,
+          19,
+          20,
+          24,
+          28,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          43,
+          49,
+          51,
+          52,
+          56,
+          57,
+          58,
+          59
+        ],
+        "grey": [
+          1,
+          3,
+          4,
+          6,
+          7,
+          11,
+          15,
+          16,
+          21,
+          23,
+          25,
+          26,
+          27,
+          29,
+          31,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          54,
+          60,
+          61,
+          62,
+          63
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "13",
+          "13",
+          "13",
+          "14",
+          "15",
+          "2",
+          "2",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "33",
+          "4",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "solved": "77f7cf0c3d917824a35bb4c1b4b2db1930bdcd3e1ba0f9be1ffbfca3ac10af58"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "8ae8ccd88a4160f95e09fa9d2946970fe7b80d16f259dd23839aafbb1f25bbef",
+        "sha256": "fff01aa19b08bc4988c8279fc92b957e60f81e96d5411ad790419de1d68a77a7",
+        "problem": "33ba6db10cea17c06c4a039b101c64405fb2d413e261fb86b858ada947f454b8",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          0,
+          1,
+          2,
+          15,
+          18,
+          22,
+          23,
+          29,
+          30,
+          35,
+          37,
+          40,
+          42,
+          44,
+          49,
+          52,
+          56,
+          58,
+          59,
+          60,
+          63,
+          66,
+          72,
+          74,
+          77,
+          78,
+          80,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          96,
+          97,
+          98,
+          99
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "11",
+          "113",
+          "12",
+          "12",
+          "12",
+          "12",
+          "14",
+          "15",
+          "15",
+          "2",
+          "2",
+          "2",
+          "2",
+          "23",
+          "23",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "4",
+          "4",
+          "5",
+          "5",
+          "6",
+          "6",
+          "7",
+          "7",
+          "7",
+          "7"
+        ],
+        "solved": "73ab2d8e500a00effc7cfc9feb7ba11da0ef6aec863bbc2738bfd78eaf16fe19"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "cf5250a56bc239ecc2bb5c26dbeb337335fc1c602accd980b975e8ce1885830d",
+        "sha256": "627e95176f964e18c473fe718bb6a52517591d47ffe85e97871ea427ec515512",
+        "problem": "99116e3ac8f642167e8b79e24ebcf9bb14d01b404946bee679dcb0189c5cec8c",
+        "shade": [
+          3,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          19,
+          21,
+          22,
+          24,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "grey": [
+          0,
+          4,
+          6,
+          20,
+          23,
+          25,
+          30
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            1,
+            1,
+            5
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            3
+          ],
+          [
+            3,
+            3,
+            2
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "f4380d7d595ad6c1de414790033e75d0fa609759c4e0ffdd8831a117b8d2a0e6"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination-21",
+        "num": 21,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "a1cb79c7656173fe52fd31d137452da508b9c27922d8d9e1b0699db4f3362d63",
+        "sha256": "2dd9a8e53ce6812c3bada97cf0b1bbeb654cbaae8897422593cb6ae4f4543260",
+        "problem": "e5d03645329e4e4decefc914dcb6fbcf5c211e2f25773fcdcc78ec785cb358b4",
+        "shade": [
+          2,
+          5,
+          6,
+          8,
+          9,
+          10,
+          14,
+          18,
+          19,
+          21,
+          22,
+          24,
+          25,
+          27,
+          29,
+          32,
+          34,
+          35,
+          36,
+          37,
+          40,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          53,
+          57,
+          58,
+          60,
+          61,
+          62,
+          63
+        ],
+        "grey": [
+          12,
+          13,
+          15,
+          16,
+          17,
+          23,
+          26,
+          38,
+          39,
+          51,
+          55,
+          56
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            5,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            3
+          ]
+        ],
+        "entries": [],
+        "solved": "47714853a8aabd3f89ec9c2f9b0a0cb19a221a12e4ba3abb19a24cfb422d32b5"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "914138b9514bcf0a259492846a831cc9699248a11a280ea2b2c51ef75f9d5413",
+        "sha256": "a553b9a196fe44419fde781517013afd6432d5c15f9cf4657c444a14688bc5f1",
+        "problem": "4d0595b55733897d69ec5f58ea0eb13340bebb43dac11753446bd3a47ae59ae4",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          1,
+          2,
+          15,
+          22,
+          40,
+          41,
+          42,
+          45,
+          55,
+          56,
+          63,
+          66,
+          78,
+          89,
+          93
+        ],
+        "outside": [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            3
+          ],
+          [
+            1,
+            6,
+            3
+          ],
+          [
+            2,
+            1,
+            4
+          ],
+          [
+            2,
+            5,
+            3
+          ],
+          [
+            2,
+            7,
+            3
+          ],
+          [
+            2,
+            9,
+            2
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            3,
+            5,
+            2
+          ],
+          [
+            3,
+            7,
+            1
+          ],
+          [
+            3,
+            8,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "11f887ae3c8c671874f26d0922177664dc606dcdc359b8e9a650ae38a24e8c3e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "b19ce9c3b7a2dd2985967a3c47db2cd7824391e19ab79711bb21686d763417e3",
+        "sha256": "022e58487b615bd6876b9f6dc61bf49fc5b6ad1d061663aeec082fd8438fa9a5"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "cc910a6eee57a72a8e3816ea7f9dee41f45a26f9a6a8cb74a14d21477514423f",
+        "sha256": "db2aa77c5d6b0258f52b94d85e9469cceec3e9ce89843c677d646e1dbd30e86d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "67a0438dd0942eb2e2c48c82e44445fa7273528841d68bca7057f83cdc3ffc75",
+        "sha256": "6773f63f1b22dd71770b4e5a1f27706b4417e30839f0720ac18cc9102bde388b",
+        "problem": "374ccfad7ba70ec18d954c7820134913407dce3784ac15b61499bc39df2358d4",
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          12,
+          13,
+          14,
+          18,
+          24,
+          25,
+          26,
+          27,
+          31
+        ],
+        "grey": [
+          0,
+          5,
+          8,
+          10,
+          15,
+          19,
+          20,
+          21,
+          22,
+          23,
+          28,
+          29,
+          30,
+          32,
+          34,
+          35
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "12",
+          "2",
+          "2",
+          "23",
+          "3",
+          "4",
+          "6",
+          "7"
+        ],
+        "solved": "6f73c68df539011bd1fd698e397b4ef4ed893963d39e618fdfb4be754989c661"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place-35",
+        "num": 35,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "a300f1c67c222a4cba24ae629948d77de4811b4f1436cbd96a82cf84105bb816",
+        "sha256": "97cace5a20b680a138b0d7a92b415bedbb7ef789d5fe1ca22abcb8bb3cefb6ce",
+        "problem": "79b074f55ab24ec9214357cab9cb1d0877c665dd93047e45285a3e0f6a89c281",
+        "shade": [
+          0,
+          5,
+          8,
+          9,
+          12,
+          13,
+          17,
+          18,
+          19,
+          20,
+          24,
+          28,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          43,
+          49,
+          51,
+          52,
+          56,
+          57,
+          58,
+          59
+        ],
+        "grey": [
+          1,
+          3,
+          4,
+          6,
+          7,
+          11,
+          15,
+          16,
+          21,
+          23,
+          25,
+          26,
+          27,
+          29,
+          31,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          54,
+          60,
+          61,
+          62,
+          63
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "13",
+          "13",
+          "13",
+          "14",
+          "15",
+          "2",
+          "2",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "33",
+          "4",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "solved": "fe842abddaaf4505ceb102d8bf2a231511df078359e7191846c8932a0e2a0469"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "place-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "d5358758bb5dfd40e9c7e21e0e315695889179e694c8f1e032853007ac8089c9",
+        "sha256": "76f151445e6d73e31f5e6d79e8557cfafd28454ae013943c0452ce90ad77a5c7",
+        "problem": "bcaf6d1f0b8081616ff4c2e0197a651f8653de456c35a4ad9f456bab3cf54207",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          0,
+          1,
+          2,
+          15,
+          18,
+          22,
+          23,
+          29,
+          30,
+          35,
+          37,
+          40,
+          42,
+          44,
+          49,
+          52,
+          56,
+          58,
+          59,
+          60,
+          63,
+          66,
+          72,
+          74,
+          77,
+          78,
+          80,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          96,
+          97,
+          98,
+          99
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "11",
+          "113",
+          "12",
+          "12",
+          "12",
+          "12",
+          "14",
+          "15",
+          "15",
+          "2",
+          "2",
+          "2",
+          "2",
+          "23",
+          "23",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "4",
+          "4",
+          "5",
+          "5",
+          "6",
+          "6",
+          "7",
+          "7",
+          "7",
+          "7"
+        ],
+        "solved": "b65f5eb07d85e5368416ec8abf9b9b5fcba5bb5f8dec9256771cc52d07ff235d"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "3da7fdfd0f86eba37e5957bd305defe2510201be91b02d5d22d7d77c7c522f2d",
+        "sha256": "fa9d088f896425dd8ac051fdfdf9fd2d28248762cb7f6d48b7aedb4280de8301",
+        "problem": "f46e7abbcddace2a3ebae02db9fea8372352a982360d3c0c4b675db5802032ec",
+        "shade": [
+          3,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          19,
+          21,
+          22,
+          24,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "grey": [
+          0,
+          4,
+          6,
+          20,
+          23,
+          25,
+          30
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            1,
+            1,
+            5
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            3
+          ],
+          [
+            3,
+            3,
+            2
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "84eaa2f4abb2973ebb3b51c128173b74830587962e63e91bf40ae9ad053c7d3e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination-21",
+        "num": 21,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "ab5265f51489da003bbdd0accfe6a698ef5fb294ff9426ed0a9dfe7830d5d07c",
+        "sha256": "bda12a9eb1441da34112536c035cf8a88f4e50c425a6b4b3974ac67256bd4f71",
+        "problem": "aa745b6762220dcb23d5c673defb1b2a4da94ecdd65d088df264b77cc8104d4f",
+        "shade": [
+          2,
+          5,
+          6,
+          8,
+          9,
+          10,
+          14,
+          18,
+          19,
+          21,
+          22,
+          24,
+          25,
+          27,
+          29,
+          32,
+          34,
+          35,
+          36,
+          37,
+          40,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          53,
+          57,
+          58,
+          60,
+          61,
+          62,
+          63
+        ],
+        "grey": [
+          12,
+          13,
+          15,
+          16,
+          17,
+          23,
+          26,
+          38,
+          39,
+          51,
+          55,
+          56
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            5,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            3
+          ]
+        ],
+        "entries": [],
+        "solved": "6d52eb9d8e33731a268a98b22fbb519d8b04e7f01252a0bda21636c8a2fde4c3"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "combination-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "6818a9c077eade01963149e7e05703f812b223a05c0c3a3fb566a6894f424036",
+        "sha256": "a9135fc5924621db41577aafd0f35e2498e702068d2d5ea65a046bc465f01de4",
+        "problem": "336cf966c9b7d0a8007083755517d670dc6e4e90a21aeb73b9ab0261e8a00cd2",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          1,
+          2,
+          15,
+          22,
+          40,
+          41,
+          42,
+          45,
+          55,
+          56,
+          63,
+          66,
+          78,
+          89,
+          93
+        ],
+        "outside": [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            3
+          ],
+          [
+            1,
+            6,
+            3
+          ],
+          [
+            2,
+            1,
+            4
+          ],
+          [
+            2,
+            5,
+            3
+          ],
+          [
+            2,
+            7,
+            3
+          ],
+          [
+            2,
+            9,
+            2
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            3,
+            5,
+            2
+          ],
+          [
+            3,
+            7,
+            1
+          ],
+          [
+            3,
+            8,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "12ce3ec2de3df47e357c80b7e2c1d10b767f3b7bdaefcedd9e18fefc4e439595"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "bc52b69b29c5ca2df69cc2cefb7f50c2fc70e50241949d44c563505a23ffa7d5",
+        "sha256": "e83cd2e62cfe443db79f5c97de2c2ec312944fd2592b854852e862d919d22101",
+        "problem": "e050b97f70219e6a150075bda13a99da3a6630ce09fa6727d9f2a0d8846693c2",
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          12,
+          13,
+          14,
+          18,
+          24,
+          25,
+          26,
+          27,
+          31
+        ],
+        "grey": [
+          0,
+          5,
+          8,
+          10,
+          15,
+          19,
+          20,
+          21,
+          22,
+          23,
+          28,
+          29,
+          30,
+          32,
+          34,
+          35
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "12",
+          "2",
+          "2",
+          "23",
+          "3",
+          "4",
+          "6",
+          "7"
+        ],
+        "solved": "2364260578e80c1c4c528bee5525ee0bb853a923ff8875160a679c98930b2803"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place-35",
+        "num": 35,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "66468d36af997fc904470d48c2e2f78c1908252ac5e6a1780feaed1bfaa52de0",
+        "sha256": "3d8e8f33e4f9def1833aa9de62b1973b5dcf0c0ebcc524b7a74d757f65867d5c",
+        "problem": "906abe43315f69f43ae305d2a105681f07462134fa8c6057baee35535118dccb",
+        "shade": [
+          0,
+          5,
+          8,
+          9,
+          12,
+          13,
+          17,
+          18,
+          19,
+          20,
+          24,
+          28,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          43,
+          49,
+          51,
+          52,
+          56,
+          57,
+          58,
+          59
+        ],
+        "grey": [
+          1,
+          3,
+          4,
+          6,
+          7,
+          11,
+          15,
+          16,
+          21,
+          23,
+          25,
+          26,
+          27,
+          29,
+          31,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          54,
+          60,
+          61,
+          62,
+          63
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "13",
+          "13",
+          "13",
+          "14",
+          "15",
+          "2",
+          "2",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "33",
+          "4",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        "solved": "1cc26bcab10971aed45817e2388a9bfe0d61c01b206f428846e7e70e08055c5f"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "place-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "groups",
+          "shade",
+          "solved"
+        ],
+        "selection": "253cd955ac0c5a311080516c939c081d64462edce1aa07a58aaff41c246d00be",
+        "sha256": "d8e8d354e1c6a2e3d898c5910c708769c89d7b1f0c8126684643fae58753d6aa",
+        "problem": "3fe103b30e12f066ab47b6b5126b75283d042a3b1e66eff70d04435f5a4d3108",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          0,
+          1,
+          2,
+          15,
+          18,
+          22,
+          23,
+          29,
+          30,
+          35,
+          37,
+          40,
+          42,
+          44,
+          49,
+          52,
+          56,
+          58,
+          59,
+          60,
+          63,
+          66,
+          72,
+          74,
+          77,
+          78,
+          80,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          96,
+          97,
+          98,
+          99
+        ],
+        "outside": [],
+        "entries": [
+          "0",
+          "0",
+          "0",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1",
+          "11",
+          "113",
+          "12",
+          "12",
+          "12",
+          "12",
+          "14",
+          "15",
+          "15",
+          "2",
+          "2",
+          "2",
+          "2",
+          "23",
+          "23",
+          "24",
+          "3",
+          "3",
+          "3",
+          "3",
+          "4",
+          "4",
+          "5",
+          "5",
+          "6",
+          "6",
+          "7",
+          "7",
+          "7",
+          "7"
+        ],
+        "solved": "10629868a95ad147becbe7db82fdba894e4d2f18a6d4dce72ca81a3490d77618"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "fb45820543fec15f38d4d33593cb8ae012c25f29d07b3f37a5672134c5c51980",
+        "sha256": "a21b0b5a74f22ce10c143b88594cf82edebb01ba125116e4407e1f526b01d4ee",
+        "problem": "2be9e28dc7e61ce7bda4dbb77e0df9a69f2ba43468f1cb15d59c386268d35b8f",
+        "shade": [
+          3,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          15,
+          17,
+          18,
+          19,
+          21,
+          22,
+          24,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35
+        ],
+        "grey": [
+          0,
+          4,
+          6,
+          20,
+          23,
+          25,
+          30
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            3
+          ],
+          [
+            0,
+            3,
+            4
+          ],
+          [
+            0,
+            5,
+            2
+          ],
+          [
+            1,
+            1,
+            5
+          ],
+          [
+            2,
+            0,
+            2
+          ],
+          [
+            2,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            3
+          ],
+          [
+            3,
+            3,
+            2
+          ],
+          [
+            3,
+            5,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "cae7efaeca8871a89fbc1dbb9e73d43b59b5abfd1d7ba0093eca9358d292b71a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination-21",
+        "num": 21,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "42faa03c891883571306f21fa30d01ddc398143ff8deb39d221d6a1049674a12",
+        "sha256": "cc39f201c706f0174e457293ded5b072f6319e7bd369336e5225ba8035afa3a7",
+        "problem": "b86e809251f1b3c524bf0b77222b3017c7f76b52d7f2cc613606035e93915733",
+        "shade": [
+          2,
+          5,
+          6,
+          8,
+          9,
+          10,
+          14,
+          18,
+          19,
+          21,
+          22,
+          24,
+          25,
+          27,
+          29,
+          32,
+          34,
+          35,
+          36,
+          37,
+          40,
+          41,
+          42,
+          45,
+          46,
+          48,
+          50,
+          53,
+          57,
+          58,
+          60,
+          61,
+          62,
+          63
+        ],
+        "grey": [
+          12,
+          13,
+          15,
+          16,
+          17,
+          23,
+          26,
+          38,
+          39,
+          51,
+          55,
+          56
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            3
+          ],
+          [
+            0,
+            3,
+            3
+          ],
+          [
+            0,
+            5,
+            1
+          ],
+          [
+            1,
+            2,
+            2
+          ],
+          [
+            1,
+            4,
+            4
+          ],
+          [
+            1,
+            7,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            4,
+            1
+          ],
+          [
+            3,
+            5,
+            3
+          ]
+        ],
+        "entries": [],
+        "solved": "792416a2071dd8bf34b3959a2267ca0cef55ebe3de9a3831e5766e41dc41fe9a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "combination-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "sites",
+          "outside",
+          "shade",
+          "solved"
+        ],
+        "selection": "dfa78026af540158d7d37a15ecf14a0615c244336057e509ae1784537bd5dd5f",
+        "sha256": "60b9086e0c0e4b8af4b8ad3fdc23c9c509cca4c8344be665d64b287efd6858c5",
+        "problem": "84c3501da609b469cb92ea3720d7d82e71ac039bcf2d959378ab3c4bcc6eee29",
+        "shade": [
+          7,
+          8,
+          9,
+          10,
+          12,
+          13,
+          14,
+          16,
+          17,
+          19,
+          20,
+          21,
+          24,
+          25,
+          26,
+          28,
+          31,
+          32,
+          33,
+          34,
+          36,
+          38,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          53,
+          54,
+          57,
+          61,
+          62,
+          64,
+          65,
+          67,
+          68,
+          69,
+          71,
+          73,
+          75,
+          76,
+          79,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "grey": [
+          1,
+          2,
+          15,
+          22,
+          40,
+          41,
+          42,
+          45,
+          55,
+          56,
+          63,
+          66,
+          78,
+          89,
+          93
+        ],
+        "outside": [
+          [
+            0,
+            3,
+            1
+          ],
+          [
+            0,
+            9,
+            2
+          ],
+          [
+            1,
+            2,
+            1
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            1,
+            4,
+            3
+          ],
+          [
+            1,
+            6,
+            3
+          ],
+          [
+            2,
+            1,
+            4
+          ],
+          [
+            2,
+            5,
+            3
+          ],
+          [
+            2,
+            7,
+            3
+          ],
+          [
+            2,
+            9,
+            2
+          ],
+          [
+            3,
+            0,
+            3
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            3,
+            5,
+            2
+          ],
+          [
+            3,
+            7,
+            1
+          ],
+          [
+            3,
+            8,
+            5
+          ]
+        ],
+        "entries": [],
+        "solved": "626ed1f061a3e453194444df92de400792447a1c3d518163109c343d1a9e547e"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のTapa Place",
+      "sha256": "022e58487b615bd6876b9f6dc61bf49fc5b6ad1d061663aeec082fd8438fa9a5",
+      "commit": "645a1c8c7c17ad3845252d31cd1e148a8c400d33",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "groups.png",
+      "title": "０を含むヒントと個数",
+      "sha256": "374ccfad7ba70ec18d954c7820134913407dce3784ac15b61499bc39df2358d4",
+      "commit": "ce4aa44bdcfc5c2df51fcd8ac0e0b4447e420f6e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "large.png",
+      "title": "例題100のヒントと解析結果",
+      "sha256": "fa1aa43f08c9b30e27c8122d2976e96989a2919809616c79a79220532fe4c5af",
+      "commit": "ce4aa44bdcfc5c2df51fcd8ac0e0b4447e420f6e",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "sides.png",
+      "title": "４方向の数字を入力する",
+      "sha256": "f46e7abbcddace2a3ebae02db9fea8372352a982360d3c0c4b675db5802032ec",
+      "commit": "ce4aa44bdcfc5c2df51fcd8ac0e0b4447e420f6e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "english.png",
+      "title": "８×８の例題21を英語で確認",
+      "sha256": "792416a2071dd8bf34b3959a2267ca0cef55ebe3de9a3831e5766e41dc41fe9a",
+      "commit": "ce4aa44bdcfc5c2df51fcd8ac0e0b4447e420f6e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

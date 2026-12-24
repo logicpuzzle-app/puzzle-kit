@@ -1,0 +1,146 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [
+    {
+      "id": "example-tile-edges",
+      "recordId": "rule-9907",
+      "name": "部屋とタイル",
+      "enName": "Rooms and tiles",
+      "source": "elements",
+      "ja": ["いくつかのマスを黒くぬります。", "太線と破線で区切られた部分をタイルと呼びます。１つのタイルはすべて黒くぬるか、すべて白く残します。", "太線で区切られた部屋ごとに、ちょうど１つのタイルを黒くぬります。"],
+      "en": ["Shade some cells.", "Thick and dashed lines divide the grid into tiles. Shade each tile completely or leave it white.", "Shade exactly one tile in each room bounded by thick lines."],
+      "items": [
+        {
+          "number": 1,
+          "refs": ["/actions/0"],
+          "ja": "いくつかのマスを黒くぬります。",
+          "en": "Shade some cells."
+        },
+        {
+          "number": 2,
+          "refs": ["/tools/0", "/tools/1", "/rules/0"],
+          "ja": "太線と破線で区切られた部分をタイルと呼びます。１つのタイルはすべて黒くぬるか、すべて白く残します。",
+          "en": "Thick and dashed lines divide the grid into tiles. Shade each tile completely or leave it white."
+        },
+        {
+          "number": 3,
+          "refs": ["/tools/0", "/rules/1"],
+          "ja": "太線で区切られた部屋ごとに、ちょうど１つのタイルを黒くぬります。",
+          "en": "Shade exactly one tile in each room bounded by thick lines."
+        }
+      ],
+      "elements": [
+        {
+          "ref": "/actions/0",
+          "value": "shade",
+          "numbers": [1]
+        },
+        {
+          "ref": "/tools/0",
+          "value": "edge-room-wall",
+          "numbers": [2, 3]
+        },
+        {
+          "ref": "/tools/1",
+          "value": "edge-tile-seam",
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/0",
+          "value": {
+            "type": "region",
+            "check": "uniform"
+          },
+          "numbers": [2]
+        },
+        {
+          "ref": "/rules/1",
+          "value": {
+            "type": "region",
+            "check": "oneTile"
+          },
+          "numbers": [3]
+        }
+      ],
+      "ruleSet": {
+        "actions": ["shade"],
+        "tools": ["edge-room-wall", "edge-tile-seam"],
+        "rules": [
+          {
+            "type": "region",
+            "check": "uniform"
+          },
+          {
+            "type": "region",
+            "check": "oneTile"
+          }
+        ]
+      },
+      "editor": {
+        "tools": ["edge-room-wall", "edge-tile-seam"]
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "example-tile-edges",
+        "constraints": [
+          {
+            "type": "output",
+            "layer": "shade"
+          },
+          {
+            "type": "action",
+            "action": "shade"
+          },
+          {
+            "type": "tool",
+            "tool": "edge-room-wall"
+          },
+          {
+            "type": "tool",
+            "tool": "edge-tile-seam"
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "region",
+              "check": "uniform"
+            }
+          },
+          {
+            "type": "rule",
+            "rule": {
+              "type": "region",
+              "check": "oneTile"
+            }
+          }
+        ]
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0", "/constraints/1"],
+          ["/constraints/2", "/constraints/3", "/constraints/4"],
+          ["/constraints/2", "/constraints/5"]
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "boardSample": {
+        "h": 3,
+        "w": 3,
+        "cells": [null, null, null, null, null, null, null, null, null],
+        "edgeClues": ["tile-seam", null, "tile-seam", null, "tile-seam", null, null, null, null, null, null, null]
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "shading-scope",
+  "before": {
+    "commit": "3302342d9bd85563722983bba0f0d479de69f866",
+    "observed": [],
+    "sha256": "322e82817db47dd1ab109a73699b03a4e86a78b87871a7052b9475f3f181078f"
+  },
+  "after": {
+    "commit": "499b89ddbade2ed52db51d81ec83ca91aacd19b4",
+    "observed": [
+      "a|b"
+    ],
+    "sha256": "6b4ed9f5b1822a9372a77e6e58798e9001041e416bcccfb7ecac936a9c727ce7"
+  }
+}

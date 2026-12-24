@@ -1,13 +1,16 @@
+import { usesSplitSums } from '../../constraints/inputProfile';
 /**
  * Properties panel - main container for property editors
  */
 
+import { SurfaceTargetControl } from './properties/SurfaceTargetControl';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { SymbolPanel } from './SymbolPanel';
 import { DirectionPanel } from './DirectionPanel';
 import { constraintCatalog } from '../../constraints';
+import { PropertiesPanelFrame } from './PropertiesPanelFrame';
 import {
   SolverPanel,
   ConstraintPropertiesPanel,
@@ -19,17 +22,14 @@ import {
   MulticolorSettings,
 } from './properties';
 
-export const PropertiesPanel: React.FC = () => {
+export const PropertiesPanel: React.FC<{ suspended?: boolean }> = ({ suspended }) => {
   const { t } = useTranslation();
   const {
     toolSettings,
     activeLayer,
-    isPropertiesPanelOpen,
-    togglePropertiesPanel,
     currentSchemaId,
     showConstraintLayer,
     currentInputMode,
-    setInputMode,
     isSolverMode,
     isSolving,
     solverStatus,
@@ -39,56 +39,21 @@ export const PropertiesPanel: React.FC = () => {
   const isGridMode = activeLayer === 'grid';
   const isSpecificMode = activeLayer === 'constraint';
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-  const isConstraintEnabled = showConstraintLayer && currentSchema !== null;
+  const isConstraintEnabled = showConstraintLayer && Boolean(currentSchema);
 
-  // Track if this is the first render to avoid re-applying input mode on mount
-  const isFirstRender = useRef(true);
-
-  // Re-apply input mode when surfaceButtonMode changes (to update the tool for auto mode)
+  const store = usePuzzleStoreApi();
+  const previousButtonMode = useRef(toolSettings.surfaceButtonMode);
+  // Reapply only for a real button-mode change. A mount/effect replay must not
+  // overwrite an input mode just restored by a sibling's document loader.
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    if (currentInputMode === 'auto') {
-      setInputMode('auto');
-    }
-  }, [toolSettings.surfaceButtonMode, currentInputMode, setInputMode]);
-
-  // Collapsed state - show only toggle button
-  if (!isPropertiesPanelOpen) {
-    return (
-      <div className="bg-white border-l border-office-border flex flex-col h-full">
-        <button
-          onClick={togglePropertiesPanel}
-          className="p-2 hover:bg-office-ribbon-hover transition-colors"
-          title={t('panel.properties')}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-      </div>
-    );
-  }
+    if (previousButtonMode.current === toolSettings.surfaceButtonMode) return;
+    previousButtonMode.current = toolSettings.surfaceButtonMode;
+    const current = store.getState();
+    if (current.currentInputMode === 'auto') current.setInputMode('auto');
+  }, [toolSettings.surfaceButtonMode, store]);
 
   return (
-    <div className="w-56 bg-white border-l border-office-border flex flex-col h-full">
-      {/* Properties header with close button */}
-      <div className="panel-header flex-shrink-0 flex items-center justify-between">
-        <span>{t('panel.properties')}</span>
-        <button
-          onClick={togglePropertiesPanel}
-          className="p-1 hover:bg-office-ribbon-hover rounded transition-colors"
-          title={t('action.close')}
-        >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
-
-      <div className="p-3 flex flex-col gap-4 flex-1 overflow-y-auto min-h-0">
+    <PropertiesPanelFrame suspended={suspended}>
         {/* Solver mode panel */}
         {(isSolving || isSolverMode || solverStatus) && (
           <SolverPanel />
@@ -121,7 +86,7 @@ export const PropertiesPanel: React.FC = () => {
         )}
 
         {/* Arrow direction panel - for direc/number modes in constraint-enabled state */}
-        {!isSolving && !isSolverMode && !isSpecificMode && isConstraintEnabled &&
+        {!usesSplitSums(currentSchemaId) && !isSolving && !isSolverMode && !isSpecificMode && isConstraintEnabled &&
          (currentInputMode === 'direc' || currentInputMode === 'number' || currentInputMode === 'number-') && (
           <div className="p-2 bg-gray-50 rounded-sm border border-gray-200">
             <div className="font-medium text-xs text-gray-700 mb-2">
@@ -130,6 +95,8 @@ export const PropertiesPanel: React.FC = () => {
             <ArrowDirectionSettings />
           </div>
         )}
+
+        {!isSolving && !isSolverMode && !isGridMode && !isSpecificMode && <SurfaceTargetControl />}
 
         {/* Tool properties - standard tool settings */}
         {!isSolving && !isSolverMode && !isGridMode && !isSpecificMode && !isConstraintEnabled && (
@@ -148,7 +115,6 @@ export const PropertiesPanel: React.FC = () => {
             <SymbolPanel />
           )
         )}
-      </div>
-    </div>
+    </PropertiesPanelFrame>
   );
 };

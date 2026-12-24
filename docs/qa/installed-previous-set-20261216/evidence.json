@@ -1,0 +1,19 @@
+{
+  "issue": 282,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "7d6617fa5304004ae43493f926d19e75eaa23d7a",
+    "route": "/rules?rule=rule-9901 → JSON を開く → saved.json",
+    "sha256": "320c6ff4c98983af8c851e8e8caa048a87345d66289ac1f11c2a0c03ae82bbd5"
+  },
+  "after": {
+    "commit": "98132beadfdb85598206bb4015b3c24cc26cdbae",
+    "route": "/rules?rule=rule-9901 → JSON を開く → saved.json",
+    "sha256": "96f6759f5abdb61899f7671ffe5946149dd1b6e045b12846c317f9ae18be6964"
+  }
+}

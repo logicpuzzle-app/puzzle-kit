@@ -1,3 +1,5 @@
+import { freeDrawing, locksGivens } from '../constraints/inputProfile';
+import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
  *
@@ -10,12 +12,11 @@
  * - Candidates mode (pencil marks)
  */
 
-import { useEffect, useCallback, useMemo } from 'react';
-import { usePuzzleStore } from '../store/puzzleStoreContext';
+import { useEffect, useCallback, useMemo, useRef } from 'react';
+import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCellFinder } from './useCellFinder';
-import { constraintCatalog } from '../constraints';
-import { getAutoModeConfig } from '../constraints/inputModeMapping';
 import { getEditableDataLayer } from '../utils/editPolicy';
+import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { toPenpaDirection } from '../utils/directionalClue';
 import {
   findDirectionalNumberByCellId,
@@ -25,18 +26,23 @@ import {
 } from '../utils/numberEntries';
 import {
   shouldIgnoreKeyEvent,
-  isArrowKey,
   getArrowDirection,
-  calculateNextPosition,
-  isDigit,
-  isSingleChar,
-  isDeleteKey,
-  getMaxDigitsForGrid,
   appendDigit,
   removeLastChar,
+  MARKER_KEYS,
   type KeyboardShortcut,
   executeMatchingShortcut,
 } from './keyboardUtils';
+import { getNumberInputFlags, getNumberMaxDigits } from './numberKeyboardContext';
+import {
+  ROMAJI_N_CONFIRM_DELAY,
+  handleRomajiInput,
+  handleRomajiDelete,
+  isHiraganaChar,
+  isKatakanaChar,
+  normalizeKanaFromKatakana,
+  normalizeKanaInput,
+} from '../utils/romaji';
 
 // ============================================================================
 // Types
@@ -46,13 +52,17 @@ interface NumberKeyboardContext {
   isNumberTool: boolean;
   isConstraintNumberInput: boolean;
   allowNonNumeric: boolean;
-  target: { row: number; col: number } | null;
+  target: CellSelection | null;
   gridRows: number;
   gridCols: number;
+  panelMode: 'number' | 'alphabet' | 'hiragana' | 'custom';
+  isUpperCase: boolean;
+  kanaMode: 'hiragana' | 'katakana';
+  wordDirection: 'horizontal' | 'vertical';
 }
 
 type NumberInputHandler = (
-  target: { row: number; col: number },
+  target: CellSelection,
   key: string,
   isDelete: boolean,
   isSingleCharInput: boolean
@@ -79,14 +89,29 @@ export function useNumberKeyboard() {
     currentInputMode,
     currentSchemaId,
     showConstraintLayer,
+    workspaceRing,
+    workspaceNumbers,
+    workspaceAreaArrows,
   } = usePuzzleStore();
+  const isPaintSchema = freeDrawing(currentSchemaId);
+  const panelMode = toolSettings.numberInputMode ?? 'number';
+  const isUpperCase = toolSettings.numberInputCase !== 'lower';
+  const kanaMode = toolSettings.numberInputKana === 'katakana' ? 'katakana' : 'hiragana';
+  const wordDirection = toolSettings.numberWordDirection ?? 'horizontal';
 
-  const { findCellIdByRowCol } = useCellFinder();
+  const { resolveSelection, moveSelection } = useCellFinder();
+  const store = usePuzzleStoreApi();
 
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
+  const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
+  const cellLetters = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters;
+  const romajiBufferRef = useRef('');
+  const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const romajiTargetRef = useRef<CellSelection | null>(null);
+  const romajiContextRef = useRef<NumberKeyboardContext | null>(null);
+
   // Check if constraint mode number input is active
-  const isConstraintEnabled = showConstraintLayer && currentSchemaId !== null;
 
   // ============================================================================
   // Input Mode Detection
@@ -97,42 +122,29 @@ export function useNumberKeyboard() {
     isConstraintNumberInput: boolean;
     allowNonNumeric: boolean;
   } => {
-    if (!editableLayer) {
-      return { isNumberTool: false, isConstraintNumberInput: false, allowNonNumeric: false };
-    }
-
-    const tool = toolSettings.currentTool;
-    const isNumberTool = tool.startsWith('number');
-
-    let isConstraintNumberInput = false;
-    if (isConstraintEnabled) {
-      const isNumberInputMode = currentInputMode === 'number' || currentInputMode === 'number-';
-      const isDirecInputMode = currentInputMode === 'direc';
-      const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-      const isEditMode = editableLayer === 'problem';
-      const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
-      const isAutoNumberMode = currentInputMode === 'auto' && autoConfig.type === 'number';
-      const isAutoDirecMode = currentInputMode === 'auto' && autoConfig.type === 'direc';
-      const isAutoBorderNumberMode = currentInputMode === 'auto' && autoConfig.type === 'border-number';
-      isConstraintNumberInput =
-        isNumberInputMode || isDirecInputMode || isAutoNumberMode || isAutoDirecMode || isAutoBorderNumberMode;
-    }
-    const allowNonNumeric = !isConstraintNumberInput && toolSettings.currentTool !== 'number-directional';
-    return { isNumberTool, isConstraintNumberInput, allowNonNumeric };
-  }, [currentInputMode, currentSchemaId, editableLayer, isConstraintEnabled, toolSettings.currentTool]);
+    return getNumberInputFlags({
+      editableLayer,
+      currentInputMode,
+      currentSchemaId,
+      showConstraintLayer,
+      ring: !!workspaceRing,
+      tool: toolSettings.currentTool,
+      isPaintSchema,
+    });
+  }, [currentInputMode, currentSchemaId, editableLayer, showConstraintLayer, toolSettings.currentTool, isPaintSchema, workspaceRing]);
 
   // ============================================================================
   // Max Digits Calculation
   // ============================================================================
 
   const getMaxDigits = useCallback((): number => {
-    const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
-    const isEditMode = editableLayer === 'problem';
-    const autoConfig = getAutoModeConfig(currentSchema, isEditMode);
-    const isDirecType = currentInputMode === 'direc' ||
-      (currentInputMode === 'auto' && autoConfig.type === 'direc');
-
-    return getMaxDigitsForGrid(grid.rows, grid.cols, isDirecType);
+    return getNumberMaxDigits({
+      gridRows: grid.rows,
+      gridCols: grid.cols,
+      editableLayer,
+      currentInputMode,
+      currentSchemaId,
+    });
   }, [currentInputMode, currentSchemaId, editableLayer, grid.rows, grid.cols]);
 
   // ============================================================================
@@ -148,11 +160,11 @@ export function useNumberKeyboard() {
     if (!editableLayer) {
       return;
     }
-    const cellId = findCellIdByRowCol(target.row, target.col) ?? `cell-${target.row}-${target.col}`;
-    const cellIndex = target.row * grid.cols + target.col;
+    const cellId = resolveSelection(target);
+    if (!cellId) return;
     const dataLayer = editableLayer;
 
-    if (currentSchemaId === 'simplegako' && dataLayer === 'answer') {
+    if (locksGivens(currentSchemaId) && dataLayer === 'answer') {
       const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
         Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
       if (hasProblemNumber) {
@@ -192,11 +204,10 @@ export function useNumberKeyboard() {
         const direction = existingNumber?.direction ?? 0;
         addDirectionalClue({
           cellId,
-          cell: cellIndex,
           direction: direction as 0 | 1 | 2 | 3 | 4,
           value: newValue ? parseInt(newValue, 10) : 0,
           layer: dataLayer,
-          color: existingNumber?.color,
+          color: isPaintSchema ? toolSettings.color : existingNumber?.color || toolSettings.color,
         });
       }
       return;
@@ -211,13 +222,12 @@ export function useNumberKeyboard() {
 
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction: direction as 0 | 1 | 2 | 3 | 4,
         value: numericValue,
         char: keyValue,
         layer: dataLayer,
         angle: existingNumber?.angle,
-        color: existingNumber?.color || toolSettings.color,
+        color: isPaintSchema ? toolSettings.color : existingNumber?.color || toolSettings.color,
       });
       return;
     }
@@ -233,24 +243,22 @@ export function useNumberKeyboard() {
 
     addDirectionalClue({
       cellId,
-      cell: cellIndex,
       direction: direction as 0 | 1 | 2 | 3 | 4,
       value: parseInt(newValue, 10),
       layer: dataLayer,
       angle: existingNumber?.angle,
-      color: existingNumber?.color || toolSettings.color,
+      color: isPaintSchema ? toolSettings.color : existingNumber?.color || toolSettings.color,
     });
   }, [
-    findCellIdByRowCol,
-    grid.cols,
+    resolveSelection,
     editableLayer,
     puzzle,
     currentSchemaId,
     addDirectionalClue,
-    removeDirectionalClue,
     removeNumber,
     toolSettings.arrowDirection,
     toolSettings.color,
+    isPaintSchema,
     getMaxDigits,
   ]);
 
@@ -263,8 +271,8 @@ export function useNumberKeyboard() {
     if (!editableLayer) {
       return;
     }
-    const cellId = findCellIdByRowCol(target.row, target.col) ?? `cell-${target.row}-${target.col}`;
-    const cellIndex = target.row * grid.cols + target.col;
+    const cellId = resolveSelection(target);
+    if (!cellId) return;
     const dataLayer = editableLayer;
 
     const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellId);
@@ -278,51 +286,52 @@ export function useNumberKeyboard() {
       return;
     }
 
-    // Convert arrowDirection to Penpa direction
-    const direction = toPenpaDirection(toolSettings.arrowDirection);
+    // Preserve the selected hint's direction when typing a new area.
+    const areaArrow = workspaceAreaArrows && currentSchemaId === null && dataLayer === 'problem';
+    const direction = (areaArrow && existingNumber?.direction !== undefined)
+      ? existingNumber.direction : toPenpaDirection(toolSettings.arrowDirection);
 
     if (isSingleCharInput) {
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction,
         value: 0,
         char: keyValue,
         layer: dataLayer,
-        color: existingNumber?.color || toolSettings.color,
+        color: isPaintSchema ? toolSettings.color : existingNumber?.color || toolSettings.color,
       });
     } else {
       addDirectionalClue({
         cellId,
-        cell: cellIndex,
         direction,
         value: parseInt(keyValue, 10),
         layer: dataLayer,
-        color: existingNumber?.color || toolSettings.color,
+        color: isPaintSchema ? toolSettings.color : existingNumber?.color || toolSettings.color,
       });
     }
   }, [
-    findCellIdByRowCol,
-    grid.cols,
+    resolveSelection,
     editableLayer,
     puzzle,
     addDirectionalClue,
     removeDirectionalClue,
-    removeNumber,
+    currentSchemaId,
+    workspaceAreaArrows,
     toolSettings.arrowDirection,
     toolSettings.color,
+    isPaintSchema,
   ]);
 
   const handleNormalNumber: NumberInputHandler = useCallback((
     target,
     value,
-    isDelete,
-    _isSingleCharInput
+    isDelete
   ) => {
     if (!editableLayer) {
       return;
     }
-    const cellId = findCellIdByRowCol(target.row, target.col) ?? `cell-${target.row}-${target.col}`;
+    const cellId = resolveSelection(target);
+    if (!cellId) return;
     const dataLayerForNumbers = editableLayer;
     const numbers = puzzle[dataLayerForNumbers].numbers;
     const position = toolSettings.numberPosition;
@@ -365,6 +374,13 @@ export function useNumberKeyboard() {
       return;
     }
 
+    const domain = inputDomain(store.getState(), dataLayerForNumbers, cellId);
+    if (domain && /^[0-9]$/.test(value)) {
+      const next = nextDigit(domain, existingEntry?.number.value, value);
+      if (next === undefined) return;
+      value = next;
+    }
+
     // Add or update number for center/corner/side
     if (existingId && existingEntry) {
       updateNumber(existingId, value);
@@ -381,7 +397,8 @@ export function useNumberKeyboard() {
       });
     }
   }, [
-    findCellIdByRowCol,
+    resolveSelection,
+    store,
     editableLayer,
     puzzle,
     toolSettings.numberPosition,
@@ -393,6 +410,192 @@ export function useNumberKeyboard() {
     addNumber,
     updateNumber,
   ]);
+
+  const applyNumberInput = useCallback((
+    target: CellSelection,
+    value: string,
+    options: { isDelete: boolean; isSingleCharInput: boolean },
+    context: NumberKeyboardContext
+  ) => {
+    if (context.isConstraintNumberInput) {
+      handleConstraintNumber(target, value, options.isDelete, options.isSingleCharInput);
+    } else if (toolSettings.currentTool === 'number-directional') {
+      handleDirectionalNumber(target, value, options.isDelete, options.isSingleCharInput);
+    } else if (context.isNumberTool) {
+      handleNormalNumber(target, value, options.isDelete, options.isSingleCharInput);
+    }
+  }, [handleConstraintNumber, handleDirectionalNumber, handleNormalNumber, toolSettings.currentTool]);
+
+  const applyTextInput = useCallback((
+    target: CellSelection,
+    value: string,
+    context: NumberKeyboardContext
+  ) => {
+    applyNumberInput(target, value, { isDelete: false, isSingleCharInput: true }, context);
+  }, [applyNumberInput]);
+
+  const clearRomajiTimer = useCallback(() => {
+    if (romajiTimerRef.current) {
+      clearTimeout(romajiTimerRef.current);
+      romajiTimerRef.current = null;
+    }
+  }, []);
+
+  const flushRomajiBuffer = useCallback((
+    target: CellSelection | null,
+    context: NumberKeyboardContext,
+    commitN: boolean
+  ) => {
+    clearRomajiTimer();
+    if (!target) {
+      romajiBufferRef.current = '';
+      return;
+    }
+    if (commitN && romajiBufferRef.current === 'n') {
+      const output = normalizeKanaFromKatakana('ン', context.kanaMode);
+      applyTextInput(target, output, context);
+    }
+    romajiBufferRef.current = '';
+  }, [applyTextInput, clearRomajiTimer]);
+
+  const moveWordCursor = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext,
+    step: 1 | -1
+  ) => {
+    if (context.panelMode === 'number') return;
+    const delta = context.wordDirection === 'vertical' ? { dr: step, dc: 0 } : { dr: 0, dc: step };
+    const next = moveSelection(target, delta);
+    if (next && next.cellId !== target.cellId) {
+      setNumberSelection(next);
+    }
+  }, [setNumberSelection, moveSelection]);
+
+  const advanceWordCursor = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext
+  ) => {
+    moveWordCursor(target, context, 1);
+  }, [moveWordCursor]);
+
+  const retreatWordCursor = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext
+  ) => {
+    moveWordCursor(target, context, -1);
+  }, [moveWordCursor]);
+
+  const startRomajiConfirmTimer = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext
+  ) => {
+    clearRomajiTimer();
+    romajiTargetRef.current = target;
+    romajiContextRef.current = context;
+    romajiTimerRef.current = setTimeout(() => {
+      const currentTarget = romajiTargetRef.current;
+      const currentContext = romajiContextRef.current;
+      const currentState = store.getState();
+      if (!currentTarget || !currentContext || currentState.numberSelection !== currentTarget ||
+          currentState.activeLayer !== activeLayer || currentState.isPlayerMode !== isPlayerMode || !resolveSelection(currentTarget)) return;
+      const output = normalizeKanaFromKatakana('ン', currentContext.kanaMode);
+      applyTextInput(currentTarget, output, currentContext);
+      advanceWordCursor(currentTarget, currentContext);
+      romajiBufferRef.current = '';
+      romajiTimerRef.current = null;
+    }, ROMAJI_N_CONFIRM_DELAY);
+  }, [advanceWordCursor, applyTextInput, clearRomajiTimer, store, resolveSelection, activeLayer, isPlayerMode]);
+
+  const handleRomajiKeyInput = useCallback((
+    target: CellSelection,
+    keyValue: string,
+    context: NumberKeyboardContext
+  ) => {
+    clearRomajiTimer();
+    const result = handleRomajiInput(romajiBufferRef.current, keyValue);
+    romajiBufferRef.current = result.buffer;
+    if (result.output) {
+      const normalized = normalizeKanaFromKatakana(result.output, context.kanaMode);
+      applyTextInput(target, normalized, context);
+      advanceWordCursor(target, context);
+    }
+    if (result.startNConfirm) {
+      startRomajiConfirmTimer(target, context);
+    }
+  }, [advanceWordCursor, applyTextInput, clearRomajiTimer, startRomajiConfirmTimer]);
+
+  const handleRomajiDeleteInput = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext
+  ): boolean => {
+    clearRomajiTimer();
+    const result = handleRomajiDelete(romajiBufferRef.current);
+    if (!result.handled) return false;
+    romajiBufferRef.current = result.buffer;
+    if (result.startNConfirm) {
+      startRomajiConfirmTimer(target, context);
+    }
+    return true;
+  }, [clearRomajiTimer, startRomajiConfirmTimer]);
+
+  const handleDirectKanaInput = useCallback((
+    target: CellSelection,
+    keyValue: string,
+    context: NumberKeyboardContext
+  ) => {
+    clearRomajiTimer();
+    romajiBufferRef.current = '';
+    const normalized = normalizeKanaInput(keyValue, context.kanaMode);
+    applyTextInput(target, normalized, context);
+    advanceWordCursor(target, context);
+  }, [advanceWordCursor, applyTextInput, clearRomajiTimer]);
+
+  const handleDeleteInput = useCallback((
+    target: CellSelection,
+    context: NumberKeyboardContext
+  ) => {
+    if (context.panelMode === 'hiragana' && handleRomajiDeleteInput(target, context)) {
+      return;
+    }
+    applyNumberInput(target, '', { isDelete: true, isSingleCharInput: false }, context);
+    retreatWordCursor(target, context);
+  }, [applyNumberInput, handleRomajiDeleteInput, retreatWordCursor]);
+
+  const clearRomajiState = useCallback(() => {
+    clearRomajiTimer();
+    romajiBufferRef.current = '';
+  }, [clearRomajiTimer]);
+
+  useEffect(() => {
+    if (panelMode !== 'hiragana') {
+      clearRomajiState();
+    }
+  }, [panelMode, clearRomajiState]);
+
+  useEffect(() => {
+    if (panelMode === 'number') return;
+    if (numberSelection) return;
+    if (grid.rows < 1 || grid.cols < 1) return;
+    setNumberSelection({ row: 0, col: 0 });
+  }, [grid.cols, grid.rows, numberSelection, panelMode, setNumberSelection]);
+
+  useEffect(() => {
+    if (!numberSelection) {
+      clearRomajiState();
+      return;
+    }
+    if (romajiBufferRef.current) {
+      clearRomajiState();
+    }
+  }, [numberSelection, clearRomajiState]);
+
+  useEffect(() => {
+    clearRomajiState();
+  }, [kanaMode, activeLayer, isPlayerMode, clearRomajiState]);
+
+  useEffect(() => {
+    return () => clearRomajiTimer();
+  }, [clearRomajiTimer]);
 
   // ============================================================================
   // Shortcut Definitions
@@ -408,36 +611,35 @@ export function useNumberKeyboard() {
         const direction = getArrowDirection(key);
         if (!direction) return;
 
+        if (ctx.panelMode === 'hiragana' && ctx.target) {
+          flushRomajiBuffer(ctx.target, ctx, true);
+        }
+
         const current = numberSelection || { row: 0, col: 0 };
-        const next = calculateNextPosition(current, direction, ctx.gridRows, ctx.gridCols);
-        if (next.row !== current.row || next.col !== current.col) {
+        const next = moveSelection(current, direction);
+        if (next && next.cellId !== numberSelection?.cellId) {
           setNumberSelection(next);
         }
       },
     },
-    // Delete/Backspace
+    // Delete/Backspace: non-numeric character restrictions must not prevent deletion.
     {
       keys: ['Backspace', 'Delete'],
       preventDefault: true,
-      when: (ctx) => (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.allowNonNumeric && ctx.target !== null,
-      run: (ctx, key) => {
+      when: (ctx) => (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
+      run: (ctx) => {
         if (!ctx.target) return;
-        const { isConstraintNumberInput, isNumberTool } = ctx;
-
-        if (isConstraintNumberInput) {
-          handleConstraintNumber(ctx.target, key, true, false);
-        } else if (toolSettings.currentTool === 'number-directional') {
-          handleDirectionalNumber(ctx.target, key, true, false);
-        } else if (isNumberTool) {
-          handleNormalNumber(ctx.target, key, true, false);
-        }
+        handleDeleteInput(ctx.target, ctx);
       },
     },
     // Digit input (0-9)
     {
       keys: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
       preventDefault: true,
-      when: (ctx) => (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
+      when: (ctx) =>
+        (ctx.isNumberTool || ctx.isConstraintNumberInput) &&
+        ctx.panelMode === 'number' &&
+        ctx.target !== null,
       run: (ctx, key) => {
         if (!ctx.target) return;
         const { isConstraintNumberInput, isNumberTool } = ctx;
@@ -451,31 +653,90 @@ export function useNumberKeyboard() {
         }
       },
     },
-    // Single character input (non-digit)
+    // ASCII minus and the mathematical minus produce the same stored pole.
     {
-      keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+      keys: ['+', '-', '−'],
+      preventDefault: true,
+      when: ctx => !!pairSymbols && ctx.isNumberTool && ctx.target !== null,
+      run: (ctx, key) => {
+        if (ctx.target) handleNormalNumber(ctx.target, key === '-' ? '−' : key, false, true);
+      },
+    },
+    // Marker entry also works in the numeric panel; keep word/kana input unchanged.
+    {
+      keys: [...MARKER_KEYS],
       preventDefault: true,
       when: (ctx) => (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
       run: (ctx, key) => {
         if (!ctx.target) return;
-        const { isConstraintNumberInput, isNumberTool } = ctx;
-
-        if (isConstraintNumberInput) {
+        if (ctx.isConstraintNumberInput) {
           handleConstraintNumber(ctx.target, key, false, true);
         } else if (toolSettings.currentTool === 'number-directional') {
           handleDirectionalNumber(ctx.target, key, false, true);
-        } else if (isNumberTool) {
+        } else {
           handleNormalNumber(ctx.target, key, false, true);
         }
+      },
+    },
+    // One key replaces the cell's answer, without advancing into a clue.
+    {
+      keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+      preventDefault: true,
+      when: ctx => !!cellLetters && ctx.isNumberTool && ctx.target !== null,
+      run: (ctx, key) => {
+        if (ctx.target) handleNormalNumber(ctx.target, key.toUpperCase(), false, true);
+      },
+    },
+    // Single character input (non-digit)
+    {
+      keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+      preventDefault: true,
+      when: (ctx) =>
+        ctx.allowNonNumeric &&
+        (ctx.isNumberTool || ctx.isConstraintNumberInput) &&
+        ctx.target !== null &&
+        (ctx.panelMode === 'alphabet' || ctx.panelMode === 'hiragana'),
+      run: (ctx, key) => {
+        if (!ctx.target) return;
+        if (ctx.panelMode === 'hiragana') {
+          handleRomajiKeyInput(ctx.target, key, ctx);
+          return;
+        }
+
+        const letter = ctx.isUpperCase ? key.toUpperCase() : key.toLowerCase();
+        applyTextInput(ctx.target, letter, ctx);
+        advanceWordCursor(ctx.target, ctx);
+      },
+    },
+    // Romaji special input for long vowel (ー)
+    {
+      keys: ['-'],
+      preventDefault: true,
+      when: (ctx) =>
+        ctx.allowNonNumeric &&
+        (ctx.isNumberTool || ctx.isConstraintNumberInput) &&
+        ctx.panelMode === 'hiragana' &&
+        ctx.target !== null,
+      run: (ctx, key) => {
+        if (!ctx.target) return;
+        handleRomajiKeyInput(ctx.target, key, ctx);
       },
     },
   ], [
     numberSelection,
     setNumberSelection,
+    moveSelection,
     toolSettings.currentTool,
     handleConstraintNumber,
     handleDirectionalNumber,
     handleNormalNumber,
+    handleDeleteInput,
+    cellLetters,
+    pairSymbols,
+    handleRomajiKeyInput,
+    applyTextInput,
+    flushRomajiBuffer,
+    advanceWordCursor,
   ]);
 
   // ============================================================================
@@ -497,12 +758,27 @@ export function useNumberKeyboard() {
         target: numberSelection,
         gridRows: grid.rows,
         gridCols: grid.cols,
+        panelMode,
+        isUpperCase,
+        kanaMode,
+        wordDirection,
       };
+
+      if (
+        context.allowNonNumeric &&
+        context.panelMode === 'hiragana' &&
+        context.target &&
+        (isHiraganaChar(e.key) || isKatakanaChar(e.key))
+      ) {
+        e.preventDefault();
+        handleDirectKanaInput(context.target, e.key, context);
+        return;
+      }
 
       executeMatchingShortcut(shortcuts, e, context);
     };
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [shortcuts, shouldHandleInput, numberSelection, grid.rows, grid.cols]);
+  }, [shortcuts, shouldHandleInput, numberSelection, grid.rows, grid.cols, panelMode, isUpperCase, kanaMode, wordDirection, handleDirectKanaInput]);
 }

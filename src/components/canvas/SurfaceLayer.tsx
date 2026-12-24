@@ -1,5 +1,10 @@
+import { readRingInput } from '../../constraints/helpers/runValues';
+import { hintDotOffset } from './ringHintLayout';
+import { symbolSet } from '../../constraints/helpers/cellHints';
+import { PointMarks } from './PointMarks';
+import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, DataLayerType } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
@@ -14,8 +19,10 @@ const DOT_COLOR = 'gray';
 const DOT_SIZE_RATIO = 0.06;
 
 export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology,
+    currentSchemaId, workspacePointCells, workspaceRing, workspaceFixedClues, workspaceSymbolReading } = useCanvasRenderState();
 
+  const pointsOnly = currentSchemaId === null && workspacePointCells;
   const surfacesData = puzzle[layer].surfaces;
   const { cellSize } = grid;
 
@@ -23,20 +30,43 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
     (layer === 'problem' && showProblemLayer) ||
     (layer === 'answer' && showAnswerLayer);
 
+  // The player can paint many cells without changing the problem.
+  // Only lay out the clue marks again when their layer changes.
+  const offsets = useMemo(() => {
+    const result = new Map<string, [number, number]>();
+    if (layer === 'answer' && currentSchemaId === null && showProblemLayer) {
+      if (workspaceSymbolReading && !symbolSet(workspaceSymbolReading).white) {
+        for (const symbol of Object.values(puzzle.problem.symbols))
+          if (symbol.pointType === 'cell') result.set(symbol.cellId, hintDotOffset(1));
+      }
+      if (workspaceRing && workspaceFixedClues !== 'all') {
+        for (const clue of Object.values(puzzle.problem.numbers)) {
+          if (clue.position !== 'center') continue;
+          const count = readRingInput(clue.value, workspaceRing)?.length ?? 1;
+          result.set(clue.cellId, hintDotOffset(count));
+        }
+      }
+    }
+    return result;
+  }, [layer, currentSchemaId, workspaceRing, workspaceFixedClues, workspaceSymbolReading,
+    showProblemLayer, puzzle.problem.symbols, puzzle.problem.numbers]);
+
   const surfaces = useMemo(() => {
     if (!isVisible) return null;
-
+    if (pointsOnly) return <PointMarks marks={layer === 'answer' ? surfacesData : undefined} />;
     return Object.values(surfacesData).map((surface: SurfaceElement) => {
       // Check if this surface should be displayed as a dot
       const isDot = surface.displayMode === 'dot';
       const dotRadius = cellSize * DOT_SIZE_RATIO;
+      const offset = isDot ? offsets.get(surface.cellId) : undefined;
+      const dx = (offset?.[0] ?? 0) * cellSize, dy = (offset?.[1] ?? 0) * cellSize;
 
       // In topology mode, render as polygon or dot using vertex positions
       if (useTopology && topology) {
         const cell = topology.cells.get(surface.cellId);
         if (!cell) return null;
 
-        // For dot, render a small circle at cell center
+        // Keep the answer dot in its own cell.
         if (isDot) {
           // Calculate centroid of the cell
           const vertices = cell.boundaryVertices
@@ -55,8 +85,8 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
           return (
             <circle
               key={surface.id}
-              cx={centroid.x}
-              cy={centroid.y}
+              cx={centroid.x + dx}
+              cy={centroid.y + dy}
               r={dotRadius}
               fill={DOT_COLOR}
             />
@@ -87,13 +117,13 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
 
       const center = getCellCenter(index.row, index.col, grid);
 
-      // For dot, render a small circle at cell center
+      // Keep the answer dot in its own cell.
       if (isDot) {
         return (
           <circle
             key={surface.id}
-            cx={center.x}
-            cy={center.y}
+            cx={center.x + dx}
+            cy={center.y + dy}
             r={dotRadius}
             fill={DOT_COLOR}
           />
@@ -112,9 +142,9 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
         />
       );
     });
-  }, [surfacesData, isVisible, grid, cellSize, useTopology, topology]);
+  }, [pointsOnly, layer, surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
 
   if (!isVisible) return null;
 
-  return <g className={`surface-layer-${layer}`}>{surfaces}</g>;
+  return <><g className={`surface-layer-${layer}`}>{surfaces}</g><VertexSurfaceLayer layer={layer} /></>;
 };

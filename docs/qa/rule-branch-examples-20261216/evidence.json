@@ -1,0 +1,349 @@
+{
+  "issue": 310,
+  "viewport": {
+    "width": 1500,
+    "height": 944
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "8fbffa02b0a2b695c4c889710f61bfa87fde1b94",
+    "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-knight",
+    "sha256": "2595bf3a066614bbe43bc581cd04bc860fb57d601df4e348effd385267436d7a"
+  },
+  "after": {
+    "commit": "8c794cb8570af741672eea9754887b4b363defca",
+    "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-knight",
+    "sha256": "e25c0fc988a192106736bd36a8ab61308561884a00c159284d4a473c333e168f"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+        "star-counts": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+        "room-values": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ],
+  "variants": {
+    "tested": 40,
+    "posts": 120,
+    "reports": [
+      {
+        "width": 1280,
+        "height": 920,
+        "entries": [
+          {
+            "example": 61,
+            "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-knight",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "61500894ef700fb42b49b1abecafc9a7a84d563ceafb42a0954f5c558ffe3903",
+              "board": "7584fa8952cfb5f0ecf356e08ddf07593e73a9cd7bc70c31425ecc0294c50d5e"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "2a93ccdfeea68cb793b689e5a644e7bae2e6b4bc9a79acc0a81249523eabd800",
+              "board": "e4071f022d123124095f9a896baec8d80a602a4b749530b20d7466e344f361be",
+              "solved": "b53c134b93ab2b8c6caba233ce2f422041a4c36ffc3bbf2230da1ceda29199fe"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "731a775b4f5948112c3aa8e0432ff63699862396e24d7d326a9cd5f1b5c2967f",
+              "board": "b7cae7674cd659cdccdd175e6aa637ac7399dd478498758a48182a02279804a1",
+              "solved": "f53fdf79699e12d61b3ac3ea9d2fa3501edc977cebf04545606be87d8be3ae43"
+            }
+          },
+          {
+            "example": 71,
+            "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-ortho",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "b28a2757851aa2196dd86951d5aeaf203f97a2dc40f11a8cbadc5fd2e3f7957f",
+              "board": "2590e1f0925e49c6b1062c2b04a9d9adc3964230b1cb9acfe53c37e69fbbf204"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "214efb354272d58a16438a15a08672c273829256c1c46bd6754d63c0dbb671ae",
+              "board": "79bc977568d0d81ff8caa1ca84b80b3136706afd1a2018edffd321191c482bc7",
+              "solved": "f9893e108aaec59f1044ae2c5938f89fc1ad0bf9f3838c3b477c6cb4d23076d9"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "41308e5630403d8ccf5f6ec56dc7bcdba216cff463fec8b145a3b50e22f6eb43",
+              "board": "fc8cd98fa02a68b22811b442bf2cc5c38620a96767e508af2875a0bf7b776d17",
+              "solved": "9146ddff988c4390ea2652eac910ba0e625fc5af8000894d979fd84381ca5687"
+            }
+          },
+          {
+            "example": 51,
+            "route": "/rules/?rule=rule-0609&branch=rv-corner-loop-full",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "0198e2341d78826379e0ad5f75e75cbdc47c3871dff6ba7c991e8d5ef85fe08c",
+              "board": "be3e9a2cc18a4dddd008b66cfdea86bc55f5bde00c53ae3c9561ed447dc545b3"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "9d4d068cdb3345e4d5338dc5835bd6490c5497fbd3f6bcb01da1dfdaa6359260",
+              "board": "fdc1d4163e786d8f2b2adf0d4c9b2e2e4e257b475baf615f1df538d5bc696ff4",
+              "solved": "69c0e6b9f59dffc7ead3a675e1465ebc5a6de6390f58bc68439848997df35f5e"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "9a63d01d24d0fa880b851001d60e92a8db3cfaae94ba7f1e4bc954a2aa44ea7f",
+              "board": "fb7fdb4b5766b874e53e78ec7b0171602e33c981f9eeeb781627862f0a612744",
+              "solved": "c72fc970204017c65171fc8f698be423a7043fddccdb5d88fb3d62770121120f"
+            }
+          },
+          {
+            "example": 61,
+            "route": "/rules/?rule=rule-0609&branch=rv-corner-loop-unequal-lengths",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "46935d94396f18c52165f3e93bc7e5623d9d3a8a380b0146aa7627ae76ae72a1",
+              "board": "0ad0549fff68f0ce119df14abe4a5f7b973e256186de229d585bb72f4133560b"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "e085c8d6c05d2a0717e5b786dc158eac889e78fe3242275c16390bf257d9fb2d",
+              "board": "7e54b38b013d1cb2222ec23aa8d21a2de896bad238f80a552d10c316eb728b2e",
+              "solved": "fc3cb71ff4d200977016ac19036b517f8c5fdb08c6721b4cf63d468c4b449a32"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "0aba39d11a56f3d066e5ddf00c14d27c9e53ee2e9c644d331a2e0d5cca7ca537",
+              "board": "a2c40c75e8b144c84540a82a0cbe17d2f11ba70a267c247f2815573f8b20d897",
+              "solved": "80f66b3b22aebd7f8dafc0d09c714505f4292e08bd761e3d1ff81f3ea765c3ff"
+            }
+          }
+        ]
+      },
+      {
+        "width": 390,
+        "height": 855,
+        "entries": [
+          {
+            "example": 61,
+            "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-knight",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "c9e48285eee3cf59b6e5c33a7e32b019b47c335fe5410a9bf08c96f03c70b471",
+              "board": "9e6ce422b9f61cb9867e5669c9f63db163bb7a5c5bfc5a749f1eb73bbc45ce3c"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "2626d5ac31f424afff1e4be55a7b22addb6b3d2e231fde80248dae50d3a6e200",
+              "board": "fae6866d3dc564315de2ef9ae57b55b3907701754dbc55005f0cedda6f0e65a4",
+              "solved": "00a65dee5b2b7b6bc4bab258d060f9697d384f44680357db38123706ec8b2f27"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "ad02a77088b958731115d793210fa3b90921947c4e32d3f1aa2c5905180a938b",
+              "board": "9c3e214e8999de08d9d6fb462946dd122a8b36b4bba1ccce82f0d05d18f3a932",
+              "solved": "b5397f0b1f9e2f661b4212284e4f44b98f57a00506fc0ab3c358eafe014aa887"
+            }
+          },
+          {
+            "example": 71,
+            "route": "/rules/?rule=rule-0482&branch=rv-suguru-adjacent-ortho",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "811f01e72699ff0c7c0ee647a09e5f5e63726b257316180a16445cf7c5c277ad",
+              "board": "9c0051a50a587eecdebf9b2b111c7570ec2527254ff4fab703f97e4b123f1efc"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "fc607967b5273bd54c7cda4498ddf14a6eb0d621f01a26d0f43fdb421a00e4c5",
+              "board": "d74fd4049cf2912b92eae35ed493ad2374722ead31552fa13630836148be6cb8",
+              "solved": "71aceeae040093994eb7428cc280e73cb2531e4f1eabe54efcad8503021ac75c"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "295aa64bf2efee04b0d0362622c6144a1bb08d604298215581a7b9d2aabcb9ff",
+              "board": "c352ccab6a3fa7e792ed0797a41f573aa1e6dafab1c8ef1256ea1dc85b3463c5",
+              "solved": "d431806f5adaa026553f1376143d5898f22d1834a4ebb74ff3cb481de8ea7566"
+            }
+          },
+          {
+            "example": 51,
+            "route": "/rules/?rule=rule-0609&branch=rv-corner-loop-full",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "3156f8c22024bf0abcf43d28e9b936fb3fa43b6b768235b7e4b04c15b23efcdc",
+              "board": "df351764b6c7b81ced82955782ffd00bf5d90d5ef46cccc8d2cfb4e32c8a38c5"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "ab643068168c90e215dfbf3b44d43c327c220be4a95e090b504d421c8ce58b26",
+              "board": "ea58db67b4b32ef399d4b03a272d63addeb42fa48d8b0ad9fb62c549c8a63bdb",
+              "solved": "30497b68a3e01ce32ecdb1c40623833b5574096448bfb6a035c5c50849700656"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "1e6c1b68b6a21b831f0fe6fe582b6948cabe47b34bfe3cd0181cad60ce87b3cd",
+              "board": "f286be8596a79ce541f8386ae0dbc4ad8f7bfac0a76995582cc38f0f33e4d0aa",
+              "solved": "81a64d71149fef627a3a75f5e5c15a1742c8dfc13c742ae794d8b130f89d70f7"
+            }
+          },
+          {
+            "example": 61,
+            "route": "/rules/?rule=rule-0609&branch=rv-corner-loop-unequal-lengths",
+            "before": {
+              "checks": [
+                "embedded"
+              ],
+              "selection": "0b6abd88a86a6a884e01ba4b40f8f76df1e3f6647039697ac520a9dee3e686ca",
+              "board": "a6fe222ee8f9995795db2a1794956a42e9e7a280922d15ba45117007afa95381"
+            },
+            "after": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "42e3d3bc46b3af3dadea9907bf6b7f1dc189c2b448622c8e424981aba3491cfe",
+              "board": "9027aa1d1274b658e950f045dd281fe7c839388a2fb1095edff3f39b5893073d",
+              "solved": "55c6c3209d5402aada966b61924df1d75c3078bd79be338b7fdcd99122e54536"
+            },
+            "english": {
+              "checks": [
+                "direct",
+                "possible",
+                "incorrect",
+                "solved"
+              ],
+              "selection": "7a159c0b047ccd996c3dd3e37c82474214de9aa6ce109d731d67fe8e640999dd",
+              "board": "02fd74f2a6ade17af384e411a30b010472fab285e0e0ee81909f3e1eef750296",
+              "solved": "954eed9c8381ee9ac41f1f2de1f304867f81d25deb7e6f05ea96a559365d7066"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のスマホ幅",
+      "sha256": "c9e48285eee3cf59b6e5c33a7e32b019b47c335fe5410a9bf08c96f03c70b471",
+      "commit": "8fbffa02b0a2b695c4c889710f61bfa87fde1b94",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のスマホ幅",
+      "sha256": "2626d5ac31f424afff1e4be55a7b22addb6b3d2e231fde80248dae50d3a6e200",
+      "commit": "8c794cb8570af741672eea9754887b4b363defca",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

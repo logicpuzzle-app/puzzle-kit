@@ -10,7 +10,7 @@
  * - Optional nullable mode for optional values
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 
 interface NumericInputProps {
   /** Current value (null for empty/unset) */
@@ -50,38 +50,24 @@ export const NumericInput: React.FC<NumericInputProps> = ({
   allowNull = false,
   title,
 }) => {
-  const [inputValue, setInputValue] = useState<string>(value !== null ? String(value) : '');
+  const [draft, setDraft] = useState<{ source: number | null; text: string } | null>(null);
+  const cancelling = useRef(false);
+  if (draft && !Object.is(draft.source, value)) setDraft(null);
+  const inputValue = draft?.text ?? String(value ?? '');
 
-  // Sync input with external changes
-  useEffect(() => {
-    setInputValue(value !== null ? String(value) : '');
-  }, [value]);
-
-  // Commit the input value
   const commit = () => {
+    setDraft(null);
+    if (cancelling.current) return;
     const trimmed = inputValue.trim();
 
     // Handle empty input
     if (trimmed === '') {
-      if (allowNull) {
-        if (value !== null) {
-          onChange(null);
-        }
-        return;
-      } else {
-        // Revert to current value if empty not allowed
-        setInputValue(value !== null ? String(value) : '');
-        return;
-      }
-    }
-
-    const parsed = parseFloat(trimmed);
-
-    if (isNaN(parsed)) {
-      // Revert to current value if invalid
-      setInputValue(value !== null ? String(value) : '');
+      if (allowNull && value !== null) onChange(null);
       return;
     }
+
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) return;
 
     let finalValue = parsed;
 
@@ -102,17 +88,16 @@ export const NumericInput: React.FC<NumericInputProps> = ({
     if (finalValue !== value) {
       onChange(finalValue);
     }
-    setInputValue(String(finalValue));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      commit();
-      (e.target as HTMLInputElement).blur();
-    } else if (e.key === 'Escape') {
-      // Revert on escape
-      setInputValue(value !== null ? String(value) : '');
-      (e.target as HTMLInputElement).blur();
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault();
+      cancelling.current = e.key === 'Escape';
+      // Blur owns the commit. React state still holds the draft during this event.
+      e.currentTarget.blur();
+      cancelling.current = false;
     }
   };
 
@@ -125,7 +110,7 @@ export const NumericInput: React.FC<NumericInputProps> = ({
           disabled ? 'bg-gray-100 text-gray-400' : ''
         } ${className}`}
         value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
+        onChange={(e) => setDraft({ source: value, text: e.target.value })}
         onBlur={commit}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}

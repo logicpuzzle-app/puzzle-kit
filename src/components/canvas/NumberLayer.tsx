@@ -1,9 +1,22 @@
+import { ConcentricHint } from './ConcentricHint';
+import { CircleClue, WhiteDigit } from './CircleDigit';
+import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { CellLetter } from './CellLetter';
+import { WallDigit } from './WallDigit';
+import { circledCells, hintPosition } from './ringHintLayout';
+import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
+import { usesRingClues } from '../../constraints/inputProfile';
+import { lattice } from '../../constraints/helpers/lattice';
+import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
+import { DirectionHint } from './DirectionHint';
+import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
+import { storedRings } from '../../constraints/helpers/runClues';
 
 interface NumberLayerProps {
   layer: LayerType;
@@ -24,9 +37,56 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
+function wallHint(text: string, center: Point, cellSize: number) {
+  const { center: digits, caption } = wallHintParts(text);
+  // The caption belongs to the upper left. Draw the circles as geometry
+  // so fonts without enclosed numerals cannot change the clue meaning.
+  const side = digits.length === 1 ? 0.48 : digits.length === 2 ? 0.38 : 0.28;
+  return <>
+    <g data-wall-caption={caption.join('')}>
+      {caption.map((value, i) => {
+        const x = center.x + (-0.317 + 0.30 * i) * cellSize;
+        const y = center.y - 0.307 * cellSize;
+        return <g key={i}>
+          <circle cx={x} cy={y} r={cellSize * 0.138} fill="none" stroke="currentColor" strokeWidth={cellSize * 0.025} />
+          <text dominantBaseline="central" x={x} y={y} fontSize={cellSize * 0.24}>{wallCaptionKeys.indexOf(value) + 1}</text>
+        </g>;
+      })}
+    </g>
+    {digits.map((digit, i) => <text key={i} dominantBaseline="central" fontSize={side * cellSize}
+      x={center.x + (i - (digits.length - 1) / 2) * 0.31 * cellSize} y={center.y + 0.127 * cellSize}>{digit}</text>)}
+  </>;
+}
+
+function writtenHint(text: string, format: WrittenReading, center: Point, cellSize: number) {
+  if (format === 'latin-letters') {
+    const runs = text.split('·');
+    const longest = Math.max(...runs.map(s => s.length));
+    // Keep one line per run. Wrapping a long word would turn it into
+    // two clues, so fit its width separately from the letter height.
+    const size = Math.min(0.55, 0.70 / runs.length, 1.78 / longest) * cellSize;
+    return <>
+      <rect x={center.x - cellSize * 0.47} y={center.y - cellSize * 0.47} width={cellSize * 0.94}
+        height={cellSize * 0.94} fill="#e7e4dd" />
+      {runs.map((s, i) => <text key={i} data-letter-run={s} dominantBaseline="central" fontWeight={600}
+        textLength={Math.min(0.88 * cellSize, 0.78 * size * s.length)} lengthAdjust="spacingAndGlyphs"
+        fontSize={size} x={center.x} y={center.y + (i - (runs.length - 1) / 2) * size * 1.32}>{s}</text>)}
+    </>;
+  }
+  const pairs = format === 'ordered-colors' ? text.split('·') : [];
+  const lines = pairs.length > 2 ? [pairs.slice(0, 2).join('·'), pairs.slice(2).join('·')] : [text];
+  // Keep each pair and each arithmetic expression on the same line.
+  const width = format === 'hint-parity' ? 0.84 : format === 'substitute-letters' ? 1.05 : 1.3;
+  const size = Math.min(0.56, width / Math.max(...lines.map(line => line.length)));
+  return lines.map((line, i) => <text key={i} dominantBaseline="central" fontSize={cellSize * size}
+    x={center.x} y={center.y + (i - (lines.length - 1) / 2) * cellSize * 0.36}>{line}</text>);
+}
+
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, currentSchemaId } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers } = useCanvasRenderState();
   const { cellSize } = grid;
+
+  const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -38,9 +98,29 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
+    const circles = layer === 'answer' && currentSchemaId === null && workspaceRing === 'circle-lengths'
+      ? circledCells(puzzle.problem) : undefined;
+    const collection = layer === 'problem' && currentSchemaId === null && workspaceRing;
+    const ring = collection || layer === 'problem' && usesRingClues(currentSchemaId);
+    const stored = ring && layerData.tapaClues ? storedRings(layerData) : null;
+    const hints: React.ReactElement[] = [];
+    if (stored?.size) {
+      const board = lattice({ grid, topology, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      for (const [id, entry] of stored) {
+        const cell = board?.cells.get(id);
+        if (!cell) continue;
+        const center = useTopology ? topology?.cells.get(id)?.center : getCellCenter(cell.row, cell.col, grid);
+        if (!center) continue;
+        const text = entry?.values?.join(',') ?? '!';
+        const size = cellSize * Math.min(0.5, 1.45 / text.length);
+        hints.push(<text key={id} dominantBaseline="central" x={center.x} y={center.y} fontSize={size}
+          fill={textColor(id, '#000000')}>{text}</text>);
+      }
+    }
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
+      if (num.position === 'center' && stored?.has(num.cellId)) return;
       if (isDirectionalNumber(num)) {
         return;
       }
@@ -48,9 +128,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       let corners: Point[];
 
       // In topology mode, use topology positions
-      if (useTopology && topology) {
-        const cell = topology.cells.get(num.cellId);
-        if (!cell) return;
+      if (useTopology) {
+        const cell = topology?.cells.get(num.cellId);
+        if (!topology || !cell || cell.id !== num.cellId) return;
 
         center = cell.center;
 
@@ -72,6 +152,47 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (circles && num.position === 'center') {
+        elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
+      if (layer === 'answer' && currentSchemaId === null && num.position === 'center' && workspaceNumbers?.answer?.letters) {
+        elements.push(<CellLetter key={num.id} value={num.value} side={workspaceNumbers.answer.letters}
+          center={center} cellSize={cellSize} />);
+        return;
+      }
+      if (layer === 'answer' && currentSchemaId === null && usesWallDigits(workspaceRing) && num.position === 'center') {
+        elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
+        return;
+      }
+      if (collection && num.position === 'center') {
+        const pair = collection === 'concentric-runs' && concentricClue(num.value);
+        if (pair) {
+          hints.push(<ConcentricHint key={num.id} center={center} cellSize={cellSize}
+            inner={pair.inner} outer={pair.outer} ink={textColor(num.cellId, num.color)} />);
+          return;
+        }
+        const hint = readRingInput(num.value, collection) ?? ['!'];
+        const paired = collection === 'paired-walls';
+        const values = paired ? String(hint[0]).split(',') : hint;
+        const digits = Math.max(...values.map(v => String(v).length));
+        const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
+          values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);
+        const ink = textColor(num.cellId, num.color);
+        hints.push(<g key={num.id} aria-label={values.join(',')} fill={ink} color={ink}
+          fontSize={cellSize * size}>
+          {collection === 'circle-lengths' ? <CircleClue text={String(hint[0])} center={center} cellSize={cellSize} /> :
+            paired && hasWallCaption(String(hint[0])) ? wallHint(String(hint[0]), center, cellSize) :
+            isDirectionFormat(collection) && digits > 1 ?
+            <DirectionHint text={String(values[0])} format={collection} center={center} cellSize={cellSize} /> :
+            isWritten(collection) ? writtenHint(String(values[0]), collection, center, cellSize) : values.map((value, i) => {
+              const [dx, dy] = hintPosition(values.length, i);
+              return <text key={i} dominantBaseline="central" x={center.x + dx * cellSize} y={center.y + dy * cellSize}>{value}</text>;
+            })}
+        </g>);
+        return;
       }
       const fontSize = getFontSize(num.size, cellSize);
 
@@ -100,7 +221,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
                 key={`${num.id}-${candidate}`}
                 x={candX}
                 y={candY}
-                fill={num.color}
+                fill={textColor(num.cellId, num.color)}
                 fontSize={candidateFontSize}
                 fontFamily="Helvetica, Verdana, Arial, sans-serif"
                 fontWeight="normal"
@@ -132,7 +253,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
               key={num.id}
               x={candX}
               y={candY}
-              fill={num.color}
+              fill={textColor(num.cellId, num.color)}
               fontSize={candidateFontSize}
               fontFamily="Helvetica, Verdana, Arial, sans-serif"
               fontWeight="normal"
@@ -176,7 +297,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
             key={num.id}
             x={x}
             y={y}
-            fill={num.color}
+            fill={textColor(num.cellId, num.color)}
             fontSize={fontSize}
             fontFamily="Helvetica, Verdana, Arial, sans-serif"
             fontWeight={layer === 'problem' ? 'bold' : 'normal'}
@@ -210,7 +331,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
             key={num.id}
             x={x}
             y={y}
-            fill={num.color}
+            fill={textColor(num.cellId, num.color)}
             fontSize={fontSize}
             fontFamily="Helvetica, Verdana, Arial, sans-serif"
             fontWeight={layer === 'problem' ? 'bold' : 'normal'}
@@ -233,7 +354,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
               cy={y}
               r={circleRadius}
               fill="none"
-              stroke={num.color}
+              stroke={textColor(num.cellId, num.color)}
               strokeWidth={strokeWidth}
             />
           );
@@ -243,7 +364,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
             key={num.id}
             x={x}
             y={y + yOffset}
-            fill={num.color}
+            fill={textColor(num.cellId, num.color)}
             fontSize={fontSize}
             fontFamily="Helvetica, Verdana, Arial, sans-serif"
             fontWeight={layer === 'problem' ? 'bold' : 'normal'}
@@ -256,8 +377,12 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
     });
 
-    return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId]);
+    return <>
+      {elements}
+      {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
+        fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
+    </>;
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers, textColor]);
 
   if (!isVisible) return null;
 

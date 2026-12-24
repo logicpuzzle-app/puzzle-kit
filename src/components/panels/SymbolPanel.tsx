@@ -1,8 +1,14 @@
+import { directionMode } from '../../utils/directionSymbols';
+import { resolveSymbolSize } from '../../utils/symbolSize';
 import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import { ToolType } from '../../types';
 import { ANIMAL_ICON_MAP, GhostBlackIcon, FryingPanIcon } from '../icons/AnimalIcons';
+import { BattleshipSymbol } from '../canvas/symbols/BattleshipSymbols';
+import { isBattleshipSymbol } from '../../utils/battleshipSymbols';
+import { CornerSymbol } from '../canvas/symbols/CornerSymbols';
+import { isCornerSymbol } from '../../utils/cornerSymbols';
 
 // SVG icon components for special symbols
 const MineIcon: React.FC<{ size: number; color: string }> = ({ size, color }) => {
@@ -449,6 +455,34 @@ const SYMBOL_CATEGORIES: { id: string; labelKey: string; symbols: SymbolDef[] }[
     ],
   },
   {
+    id: 'battleships',
+    labelKey: 'symbols.battleships',
+    symbols: [
+      { id: 'ship_single', icon: '●', filled: true, tagsJa: ['船', '単艦', '潜水艦'], tagsEn: ['ship', 'single', 'submarine'] },
+      { id: 'ship_middle_h', icon: '■', filled: true, tagsJa: ['船', '中間'], tagsEn: ['ship', 'middle'] },
+      { id: 'ship_left', icon: '', filled: true, tagsJa: ['船', '左端'], tagsEn: ['ship', 'left', 'end'] },
+      { id: 'ship_top', icon: '', filled: true, tagsJa: ['船', '上端'], tagsEn: ['ship', 'top', 'end'] },
+      { id: 'ship_right', icon: '', filled: true, tagsJa: ['船', '右端'], tagsEn: ['ship', 'right', 'end'] },
+      { id: 'ship_bottom', icon: '', filled: true, tagsJa: ['船', '下端'], tagsEn: ['ship', 'bottom', 'end'] },
+      { id: 'water', icon: '≈', filled: false, tagsJa: ['船', '海', '水面'], tagsEn: ['ship', 'water', 'sea'] },
+      { id: 'ship_dot', icon: '·', filled: true, tagsJa: ['船', '点'], tagsEn: ['ship', 'dot'] },
+    ],
+  },
+  {
+    id: 'curves',
+    labelKey: 'symbols.curves',
+    symbols: [
+      { id: 'quarter-top-left', icon: '', filled: true, tagsJa: ['四分円', '左上'], tagsEn: ['quarter', 'circle', 'sector', 'moonlight', 'top', 'left'] },
+      { id: 'quarter-top-right', icon: '', filled: true, tagsJa: ['四分円', '右上'], tagsEn: ['quarter', 'circle', 'sector', 'moonlight', 'top', 'right'] },
+      { id: 'quarter-bottom-right', icon: '', filled: true, tagsJa: ['四分円', '右下'], tagsEn: ['quarter', 'circle', 'sector', 'moonlight', 'bottom', 'right'] },
+      { id: 'quarter-bottom-left', icon: '', filled: true, tagsJa: ['四分円', '左下'], tagsEn: ['quarter', 'circle', 'sector', 'moonlight', 'bottom', 'left'] },
+      { id: 'arc-top-left', icon: '', filled: false, tagsJa: ['円弧', '左上'], tagsEn: ['arc', 'curve', 'top', 'left'] },
+      { id: 'arc-top-right', icon: '', filled: false, tagsJa: ['円弧', '右上'], tagsEn: ['arc', 'curve', 'top', 'right'] },
+      { id: 'arc-bottom-right', icon: '', filled: false, tagsJa: ['円弧', '右下'], tagsEn: ['arc', 'curve', 'bottom', 'right'] },
+      { id: 'arc-bottom-left', icon: '', filled: false, tagsJa: ['円弧', '左下'], tagsEn: ['arc', 'curve', 'bottom', 'left'] },
+    ],
+  },
+  {
     id: 'marks',
     labelKey: 'symbols.marks',
     symbols: [
@@ -568,18 +602,16 @@ interface SymbolPanelProps {
   filterArrowMode?: 'single' | 'multi';
 }
 
-// Define which arrow symbols are single-direction vs multi-direction
-const SINGLE_DIRECTION_ARROWS = ['arrow_N', 'arrow_B', 'arrow_S', 'arrow_Short', 'arrow_GP', 'arrow_double', 'triangle', 'triangle-filled'];
-const MULTI_DIRECTION_ARROWS = ['arrow_cross', 'arrow_eight', 'arrow_fourtip', 'arrow_fouredge'];
-
 export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filterArrowMode }) => {
   const { t, i18n } = useTranslation();
-  const { toolSettings, setTool } = usePuzzleStore();
+  const { toolSettings, setTool, setToolSettings } = usePuzzleStore();
   const [searchQuery, setSearchQuery] = useState('');
   const rotation = toolSettings.symbolRotation;
 
   const handleSymbolClick = (symbolId: string) => {
     setTool(`symbol-${symbolId}` as ToolType, 'symbol');
+    // Triangles also appear in the ordinary icon palette. Keep the source picker active.
+    if (filterArrowMode) setToolSettings({ symbolSubMode: 'direction' });
   };
 
   const currentSymbol = toolSettings.currentTool.startsWith('symbol-')
@@ -589,6 +621,7 @@ export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filter
   // Get font size in pixels based on current symbol size setting
   // Button is 32px, so we use similar ratios as canvas (largest=1.3, large=1, medium=0.7, small=0.5)
   const getFontSize = () => {
+    if (typeof toolSettings.symbolSize === 'number') return Math.min(32, 28 * resolveSymbolSize(toolSettings.symbolSize));
     switch (toolSettings.symbolSize) {
       case 'largest': return 32; // Full button size (fills cell)
       case 'large': return 28;   // ~87% of button size
@@ -611,10 +644,9 @@ export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filter
 
     // Apply arrow mode filtering for arrows category
     if (filterArrowMode && filterCategory === 'arrows') {
-      const allowedSymbols = filterArrowMode === 'single' ? SINGLE_DIRECTION_ARROWS : MULTI_DIRECTION_ARROWS;
       categories = categories.map(category => ({
         ...category,
-        symbols: category.symbols.filter(symbol => allowedSymbols.includes(symbol.id))
+        symbols: category.symbols.filter(symbol => directionMode(symbol.id) === filterArrowMode)
       }));
     }
 
@@ -675,6 +707,18 @@ export const SymbolPanel: React.FC<SymbolPanelProps> = ({ filterCategory, filter
                   const isSelected = currentSymbol === symbol.id;
                   // Render SVG icons for mine, bulb, arrows, and animals
                   const renderIcon = () => {
+                    if (isCornerSymbol(symbol.id)) {
+                      return <svg width={fontSize} height={fontSize} viewBox={`-2 -2 ${fontSize + 4} ${fontSize + 4}`} aria-hidden="true">
+                        <CornerSymbol type={symbol.id} x={fontSize / 2} y={fontSize / 2}
+                          size={fontSize} color={currentColor} rotation={0} />
+                      </svg>;
+                    }
+                    if (isBattleshipSymbol(symbol.id)) {
+                      return <svg width={fontSize} height={fontSize} viewBox={`0 0 ${fontSize} ${fontSize}`} aria-hidden="true">
+                        <BattleshipSymbol type={symbol.id} x={fontSize / 2} y={fontSize / 2}
+                          size={fontSize} color={currentColor} rotation={0} />
+                      </svg>;
+                    }
                     // Special symbols
                     if (symbol.id === 'mine') {
                       return <MineIcon size={fontSize} color={currentColor} />;

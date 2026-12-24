@@ -1,0 +1,233 @@
+{
+  "issue": 336,
+  "viewport": {
+    "width": 1240,
+    "height": 812
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "9640f2aefe5c221b353d6e96085cab915b1f7b35",
+    "route": "/master",
+    "sha256": "e9bfd7d7f8fa2ab2cc5961b3bcc5532349813db92690bc85b16d512544182551"
+  },
+  "after": {
+    "commit": "349c2f22b53a967f06842ff2ecf1299c4151a9f0",
+    "route": "/master",
+    "sha256": "ee60d3f50cac9d94ed289945ac95f4340df90f007320d01b30617fb15b267c2a"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "analytics": {
+    "before": {
+      "commit": "9640f2aefe5c221b353d6e96085cab915b1f7b35",
+      "sha256": "e9bfd7d7f8fa2ab2cc5961b3bcc5532349813db92690bc85b16d512544182551",
+      "previewTagged": 6,
+      "results": [
+        {
+          "origin": "http://localhost:4173",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "http://127.0.0.1:5120",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "http://127.1.2.3:4000",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "http://[::1]:5111",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "http://kit.localhost:4173",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "http://0.0.0.0:4173",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        },
+        {
+          "origin": "https://puzzle-kit.logicpuzzle.app",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        }
+      ]
+    },
+    "after": {
+      "commit": "349c2f22b53a967f06842ff2ecf1299c4151a9f0",
+      "sha256": "ee60d3f50cac9d94ed289945ac95f4340df90f007320d01b30617fb15b267c2a",
+      "previewTagged": 0,
+      "results": [
+        {
+          "origin": "http://localhost:4173",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "http://127.0.0.1:5120",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "http://127.1.2.3:4000",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "http://[::1]:5111",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "http://kit.localhost:4173",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "http://0.0.0.0:4173",
+          "blocked": [],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": false,
+          "tag": "undefined",
+          "resources": 24
+        },
+        {
+          "origin": "https://puzzle-kit.logicpuzzle.app",
+          "blocked": [
+            "firebase.googleapis.com",
+            "firebaseinstallations.googleapis.com",
+            "www.googletagmanager.com"
+          ],
+          "sent": [],
+          "errors": [],
+          "shown": true,
+          "initialized": true,
+          "tag": "function",
+          "resources": 24
+        }
+      ]
+    }
+  }
+}

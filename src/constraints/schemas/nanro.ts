@@ -27,6 +27,7 @@ export const nanroSchema: ConstraintSchema = {
   problem: [
     {
       id: 'nanro.rooms',
+      input: { rooms: 'grid' },
       scope: 'problem',
       title: 'constraint.nanro.rooms.title',
       description: 'constraint.nanro.rooms.description',
@@ -41,7 +42,7 @@ export const nanroSchema: ConstraintSchema = {
       title: 'constraint.nanro.givenNumbers.title',
       description: 'constraint.nanro.givenNumbers.description',
       targets: ['cell'],
-      states: ['number', 'none'],
+      states: ['number', '?', 'none'],
       toolPalette: ['number', 'clear'],
       pzpr: { pid: 'nanro' },
     },

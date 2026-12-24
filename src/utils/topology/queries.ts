@@ -39,11 +39,15 @@ export function getAdjacentCells(topology: GridTopology, cellId: string): Topolo
  */
 export function getCellVertices(topology: GridTopology, cellId: string): TopologyVertex[] {
   const cell = topology.cells.get(cellId);
-  if (!cell) return [];
-
-  return cell.boundaryVertices
-    .map(id => topology.vertices.get(id))
-    .filter((v): v is TopologyVertex => v !== undefined);
+  if (!cell || cell.id !== cellId || !Array.isArray(cell.boundaryVertices)) return [];
+  // Omitting a missing corner would connect two non-neighbouring vertices.
+  const vertices: TopologyVertex[] = [];
+  for (const id of cell.boundaryVertices) {
+    const vertex = topology.vertices.get(id);
+    if (!vertex || vertex.id !== id) return [];
+    vertices.push(vertex);
+  }
+  return vertices;
 }
 
 /**
@@ -77,16 +81,11 @@ export function getSharedEdge(
 ): TopologyEdge | null {
   const cell1 = topology.cells.get(cellId1);
   const cell2 = topology.cells.get(cellId2);
-  if (!cell1 || !cell2) return null;
-
-  const edges1 = new Set(cell1.boundaryEdges);
-  for (const edgeId of cell2.boundaryEdges) {
-    if (edges1.has(edgeId)) {
-      return topology.edges.get(edgeId) || null;
-    }
-  }
-
-  return null;
+  if (!cell1 || !cell2 || cell1 === cell2) return null;
+  const common = cell1.boundaryEdges.filter(id => cell2.boundaryEdges.includes(id));
+  if (common.length !== 1) return null;
+  const edge = topology.edges.get(common[0]);
+  return edge?.adjacentCells.includes(cellId1) && edge.adjacentCells.includes(cellId2) ? edge : null;
 }
 
 /**
@@ -444,12 +443,9 @@ export function getCellPolygon(
   topology: GridTopology,
   cellId: string
 ): Point[] {
-  const cell = topology.cells.get(cellId);
-  if (!cell) return [];
-
-  return cell.boundaryVertices
-    .map(vId => topology.vertices.get(vId)?.position)
-    .filter((p): p is Point => p !== undefined);
+  const vertices = getCellVertices(topology, cellId);
+  if (vertices.length < 3 || vertices.some(v => !Number.isFinite(v.position?.x) || !Number.isFinite(v.position?.y))) return [];
+  return vertices.map(v => v.position);
 }
 
 // ========================================
@@ -522,7 +518,7 @@ export function isValidIndex(index: Index): index is [number, number] {
 
 /**
  * Find a cell by its index [row, col].
- * Returns the first cell with matching index, or null if not found.
+ * Returns the unique cell with this index, or null if missing or ambiguous.
  *
  * @param topology The topology
  * @param row Row
@@ -534,18 +530,20 @@ export function findCellByIndex(
   row: number,
   col: number
 ): TopologyCell | null {
+  let result = null;
   for (const cell of topology.cells.values()) {
     const idx = cell.index;
     if (idx && idx[0] === row && idx[1] === col) {
-      return cell;
+      if (result) return null;
+      result = cell;
     }
   }
-  return null;
+  return result;
 }
 
 /**
  * Find a vertex by its index [row, col].
- * Returns the first vertex with matching index, or null if not found.
+ * Returns the unique vertex with this index, or null if missing or ambiguous.
  *
  * @param topology The topology
  * @param row Row
@@ -557,13 +555,15 @@ export function findVertexByIndex(
   row: number,
   col: number
 ): TopologyVertex | null {
+  let result = null;
   for (const vertex of topology.vertices.values()) {
     const idx = vertex.index;
     if (idx && idx[0] === row && idx[1] === col) {
-      return vertex;
+      if (result) return null;
+      result = vertex;
     }
   }
-  return null;
+  return result;
 }
 
 // ========================================
@@ -637,20 +637,14 @@ export function getEdgeBetweenVertices(
   vertexId1: string,
   vertexId2: string
 ): string | null {
-  const vertex1 = topology.vertices.get(vertexId1);
-  if (!vertex1) return null;
-
-  for (const edgeId of vertex1.adjacentEdges) {
-    const edge = topology.edges.get(edgeId);
-    if (!edge) continue;
-    if (
-      (edge.startVertex === vertexId1 && edge.endVertex === vertexId2) ||
-      (edge.startVertex === vertexId2 && edge.endVertex === vertexId1)
-    ) {
-      return edgeId;
-    }
-  }
-  return null;
+  const a = topology.vertices.get(vertexId1), b = topology.vertices.get(vertexId2);
+  if (!a || !b || a === b) return null;
+  const common = a.adjacentEdges.filter(id => b.adjacentEdges.includes(id));
+  if (common.length !== 1) return null;
+  const edge = topology.edges.get(common[0]);
+  if (!edge) return null;
+  return ((edge.startVertex === a.id && edge.endVertex === b.id) ||
+    (edge.startVertex === b.id && edge.endVertex === a.id)) ? edge.id : null;
 }
 
 /**

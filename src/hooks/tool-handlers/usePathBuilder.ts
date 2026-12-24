@@ -8,6 +8,8 @@ import { areCellsAdjacent } from './toolHandlerUtils';
 import type { GridTopology } from '../../utils/gridTopology';
 import type { GridConfig } from '../../types';
 
+const EMPTY_PATH: string[] = [];
+
 export interface PathBuilderOptions {
   /** Allow revisiting cells in the path (for cages/specials) */
   allowReuse?: boolean;
@@ -53,76 +55,33 @@ export function usePathBuilder(
     minCells = 1,
   } = options;
 
-  const [path, setPath] = useState<string[]>([]);
-  const [isBuilding, setIsBuilding] = useState(false);
+  const [draft, setDraft] = useState<{
+    grid: typeof grid; useTopology: boolean; topology: typeof topology; path: string[];
+  } | null>(null);
+  const changed = draft && (draft.grid !== grid || draft.useTopology !== useTopology || draft.topology !== topology);
+  if (changed) setDraft(null);
+  const path = draft && !changed ? draft.path : EMPTY_PATH;
+  const isBuilding = draft !== null && !changed;
 
   const startPath = useCallback((cellId: string) => {
-    setPath([cellId]);
-    setIsBuilding(true);
-  }, []);
+    if (useTopology && !topology?.cells.has(cellId)) return;
+    setDraft({ path: [cellId], grid, useTopology, topology });
+  }, [grid, useTopology, topology]);
 
   const continuePath = useCallback((cellId: string) => {
-    setPath((prev) => {
-      if (prev.length === 0) return [cellId];
-
-      // Backtracking: if returning to second-to-last cell, remove the last cell
-      if (prev.length >= 2 && prev[prev.length - 2] === cellId) {
-        return prev.slice(0, -1);
-      }
-
-      // Check if already at the last cell
-      if (prev[prev.length - 1] === cellId) {
-        return prev;
-      }
-
-      // Check if cell is already in path (for allowReuse = false)
-      if (!allowReuse && prev.includes(cellId)) {
-        return prev;
-      }
-
-      // Check adjacency if required
-      if (enforceAdjacency) {
-        const lastCellId = prev[prev.length - 1];
-        if (!areCellsAdjacent(lastCellId, cellId, useTopology, topology, grid)) {
-          return prev;
-        }
-      }
-
-      // Add cell to path
-      return [...prev, cellId];
+    setDraft(prev => {
+      if (!prev || prev.grid !== grid || prev.useTopology !== useTopology || prev.topology !== topology) return prev;
+      const next = handlePathContinuation(prev.path, cellId, { allowReuse, enforceAdjacency, useTopology, topology, grid });
+      return next === prev.path ? prev : { ...prev, path: next };
     });
-  }, [allowReuse, enforceAdjacency, useTopology, topology]);
+  }, [allowReuse, enforceAdjacency, useTopology, topology, grid]);
 
   const finalizePath = useCallback((endCellId?: string): string[] => {
-    const finalPath = [...path];
+    setDraft(null);
+    return finalizeCellPath(path, endCellId ?? null, { allowReuse, enforceAdjacency, minCells, useTopology, topology, grid });
+  }, [path, allowReuse, enforceAdjacency, minCells, useTopology, topology, grid]);
 
-    // Optionally add end cell if different from last and valid
-    if (endCellId && finalPath.length > 0) {
-      const lastCellId = finalPath[finalPath.length - 1];
-      if (lastCellId !== endCellId) {
-        // Check if can add (reuse check)
-        const canAdd = allowReuse || !finalPath.includes(endCellId);
-        // Check adjacency if required
-        const adjacencyOk = !enforceAdjacency || areCellsAdjacent(lastCellId, endCellId, useTopology, topology, grid);
-
-        if (canAdd && adjacencyOk) {
-          finalPath.push(endCellId);
-        }
-      }
-    }
-
-    // Clear state
-    setPath([]);
-    setIsBuilding(false);
-
-    // Return path only if meets minimum requirement
-    return finalPath.length >= minCells ? finalPath : [];
-  }, [path, allowReuse, enforceAdjacency, minCells, useTopology, topology]);
-
-  const cancelPath = useCallback(() => {
-    setPath([]);
-    setIsBuilding(false);
-  }, []);
+  const cancelPath = useCallback(() => setDraft(null), []);
 
   const getPath = useCallback(() => path, [path]);
 

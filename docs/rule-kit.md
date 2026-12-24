@@ -1,0 +1,221 @@
+# Rule database and constraint sets
+
+Open `/rules` in the app. Pick a preset or search for a name, record ID, clue tool or condition. `/rules?rule=rule-0026` opens the Tapa preset. An unknown ID leaves the selection empty. Use **Kit gaps** (`/rules?view=changes`) to find tools missing from the Kit palette and to distinguish embedded programs from records that need manual review.
+
+## What works in each installation
+
+| Installation | Editor, player and validation | Solver |
+| --- | --- | --- |
+| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
+| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed Engine can solve all 24 presets. Each additional board sends its constraint set to its installed solver. The embedded workspace handles analysis for the remaining programs. |
+| Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
+
+Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a numbered example. During editing, select a cell, enter runs such as `1,2` and apply the clue. A white clue cannot be shaded. The original embedded editor and player are also available.
+
+On square boards with a single `ring-runs` input and a shade output, Kit can handle `whiteClues` with either `ringRuns` or one `readClue` operator directly. The ordinary run editor accepts `11` as two runs. The custom reading editor keeps `11` as a single number. Enter `1,1` to supply two entries, and use `?` or `+` when the rule calls for a symbol. The custom input checks the collection format (one to eight entries from 0 to 127 or either symbol). The installed solver checks each reading's meaning.
+
+A `readClue` set without `whiteClues` allows the player to shade a clue. Try **Twilight Tapa**. A shaded clue counts white groups and an unshaded clue counts black groups. Editing the clue preserves the player's mark. Kit verifies the collection's shading flag against the constraints before showing the example.
+
+Kit verifies the collection before opening an example. It asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. A branch with additional tools or another geometry keeps the embedded controls.
+
+The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
+
+## Opening a saved constraint set
+
+Kit also builds a local index of the presets described by separate elements.
+The same action-to-layer mapping checks imported programs and constructs the
+preset index. A copy keeps its board and checker after the title, catalog keys
+and member order change. Clauses refer to the copy's own sentences. A file
+with the complete elements but no separate program can use the same index.
+
+For example, the standard Tapa and Ayeheya records both use the genre
+`custom`. Their predicates identify distinct presets even when the Engine
+pack is absent. The preset supplies only the tools and solvers available
+locally. The optional Tapa collection still provides its own variants.
+
+For a saved native program, Kit compares every tool, output layer and
+relation operator with the reviewed preset definitions, even without the
+Engine pack. Labels and member order can change. A missing tool, another
+operator or an added condition prevents the preset from supplying an
+example or checking the answer. Without a matching installed program, the
+file still opens for manual review. Older native files that omit the whole
+constraint program retain their reviewed record, genre and interface check.
+
+When the Engine replaces a single operator with a set of rules, its installed
+manifest can retain the old operator as `legacyOperator` on the new record.
+The old form consists of that single relation and exactly the current tools
+and output layers. The operator must have a single owner. Reordering the set
+or changing a title preserves the match. Extra predicates, missing tools or
+a different output layer prevent it.
+
+Opening an older JSON file then keeps its rule text, links and original
+constraint editor. Examples come from the installed program. The catalog
+lists the new definition once. Importing a file cannot register an operator,
+select a solver by puzzle name or install executable code.
+
+## Using a constraint set on the Kit board
+
+Open a rule and look for **Open in Puzzle Kit**. Use **Editor** to select a cell and enter a number or an allowed mark. For a partition, choose **Region borders** and drag from one grid vertex to the next. Drag again to remove the segment. The same border edits are used by the player and solver, including after Undo and Redo. **Play example** opens a separate board when the installed pack contains a compatible example. **Check progress** asks if the marks still admit a solution. Mark white cells explicitly with **White** to include them in this check. **Submit answer** counts untouched shading cells as white. An edit clears the previous check. To inspect a solution without replacing your marks, switch to the editor and choose **Solve**.
+
+With `whiteClues` in a shading set, number cells (including 0, `?` and `1+` when available) must remain white. **Black** and **White** skip them. Placing a clue on a marked cell in **Editor** removes the answer mark in the same edit. Undoing the placement restores the mark. Entering a new value on the keypad is a separate edit. Other shading rules can allow players to shade a number.
+
+The local board uses the complete installed set. The shading palette supports a `shade` layer with a `shade` or `star` action, a numeric tool (`number`, `number-zero`, `neighbor-count` or `side-count`), and optional `question` and `one-plus` clues on a rectangular board. A `region` tool allows an additional `area-total` option for the numeric tool. A region can also stand alone as the only problem input. The same constraints supply the worker with rules for solving, checking and submission. The entry needs no global preset or per-puzzle switch. Renaming or reordering a set preserves its behavior. An unsupported tool or extra layer keeps the embedded workspace available.
+
+Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black` circle sets that color. With `whiteClues`, a `gray` cell is fixed white. With white `islands`, a `sea` cell is fixed black. In the editor choose the clue and tap a cell to place or remove it. Replacing a number, circle or fixed color on these boards counts as one edit. Undo restores the earlier clue and any player shading it covered. The player cannot recolor a given. Partial checks and final submissions include the given colors, and a solution overlay leaves the original symbols visible.
+
+**Number keys.** In the set editor, select the number tool and a cell. The keys under the board share the floating pad's selection and editing logic. Enter digits, remove one digit with Backspace, or clear the whole entry. The set supplies its other buttons, such as `?` and `1+`. These marks are replaced as a whole. The keys disappear when leaving numeric input or switching to the player.
+
+**Numeric bounds.** The set defines the minimum and any fixed maximum. A regular number has a minimum of one. A zero-based number or a region total has a minimum of zero. Their upper bound follows the current board size. Side counts stop at four and counts of the eight neighbors stop at eight. An additional tap at the maximum clears the cell. A digit extends the current number when the result is in range, otherwise a valid single digit starts a replacement. The on-screen keys and keyboard share these rules. Only special marks present in the set can replace a number.
+
+**Arrows and group size.** A region with `clonePair` and the `clone-arrow` tool uses a directional number in a white clue cell. Select the cell and choose the arrow and area, or drag from its center. An arrow with `?` still points to a black cell. Use the no-arrow button for a white cell alone. A hint replaces any shading in that cell in one undoable edit. The worker accepts direction names and a question mark or a decimal from 0 to 4095. Its rules determine whether that area is possible. On a small screen these controls replace the floating number pad.
+
+**Rooms and tiles.** The tools `edge-room-wall` and `edge-tile-seam` with `region / oneTile` provide two distinct clues. Drag between vertices inside the grid. A solid wall separates both rooms and tiles. A dashed seam separates tiles within a room. Draw again with the other tool to replace a boundary, or with the same tool to remove it. The `boundaryClue` field carries the meaning through Undo, Redo, save and load. Styling alone never sets it. A typed clue must occupy one shared edge. The worker receives `edgeClues` in its horizontal-then-vertical order of adjacent cell pairs. The editor resolves those pairs against the current board on every request. Ordinary region sets continue to use binary `borders`.
+
+**Room dividers.** Start a drag on a grid intersection, including either side of the outer frame stroke. A divider needs two playable cells, so dragging along the frame adds no wall. Undo and redo apply to the drag, including all segments of a stroke.
+
+**Number answers.** A `number` action and `value` output use a number pad for the player. The `numberRange` rule can give a fixed maximum, the length of the longer side (`longSide`) or the size of the current room (`roomSize`). On each edit the room is resolved from the selected cell and current partitions. A new given replaces the answer in that cell. Undo restores the original entry. The player cannot change a given. Progress checks leave empty cells open. Submission requires a number in every cell. The solver receives the given values too, and only fills the open cells in the preview.
+
+**Stars.** A `star` action uses stars and crosses for the two values of the shading layer. Placing one replaces the other in one edit. A cross counts as an explicit exclusion. A blank stays undecided during a progress check and counts as empty on submission. For a `quota` with a `clusterSize` parameter, the editor reads that number from the installed example or defaults to one. Choose **Stars per group** to change it. The value belongs to the current puzzle, follows Undo and Redo, and is included in native exports. The player and solver use the same groups and quota. A constraint set must specify any additional restrictions on touching stars.
+
+**Vertex clues.** The set can offer counts from 0 to 4 (`vertexCount`), white and black circles (`cornerColors`), or a checkerboard mark (`checkerMarks`). Choose a value and then a vertex. Choosing another value replaces the first, and tapping the same mark again removes it. Counts and circles can sit on the frame. Checkerboards require four surrounding cells. For `outsideShadeCount`, select a side, a row or column number, and a count. Use **Blank** to remove the clue. A count of zero requires every cell in that line to be white.
+
+**Player input.** The palette and the checker use the same fields from `answerInputs`. A star and a cross occupy one symbol slot. A black mark and a white dot use a surface slot. Both pairs produce `shade` values, so check the field and its answer layer before sending any data. A cell loop can also have its own `line` entries alongside the surface marks. **Check progress** sends `null` for each undecided slot. **Submit answer** converts only those open slots to zero. Fixed clues, digits, crosses and white dots retain their values in both modes.
+
+**Actions and layers.** Each element names an action. In a direct editor it must have one matching output in the set. Order is immaterial, and extra or repeated outputs invalidate the plan. A layer alone cannot select the operation. For instance, both `cellLine` and `cellLoop` write to `line`, but the loop controls also require a supported visit or island rule. The `pathActions` definitions provide the tool, endpoint kind and frame policy used by the palette, the checker and the solver preview.
+
+**Reading and restoring lines.** The request's `lineLayout` supplies the order for checking strokes and restoring solver facts. A `line` slot joins two neighboring cells. A `border` slot refers to their shared edge. A `vertexLine` slot joins two grid intersections and includes the outside frame. Each order runs horizontally, then vertically, across the playable rectangle. Resolve the endpoints with the current board's incidence tables. Given dividers stay in the problem layer. With bridge clues a single fact can draw several segments. Rebuild the mapping on the next request, including after edits or a reference-mode change.
+
+**Solver responses.** The worker must return one field for each declared output. Check every field before creating any marks. A unique solution must supply all values. A partial solution may leave an undecided slot as `null`. A puzzle with no solution returns `none` and an empty `facts` object. The Kit rejects contradictory fixed colors, out-of-range digits and incompatible output shapes. An invalid reply leaves the problem and player answer unchanged. Retry with **Solve**. These checks do not repeat the worker's proof of uniqueness.
+
+**Wire format.** Vertex marks use the worker's row-major (height + 1) × (width + 1) array. Rebuild its correspondence from the current board for each request. When a board has margins, start at the first playable intersection. Counts above the grid occupy the first part of the perimeter, followed by empty right and bottom sections and then the counts to the left. Outside clue entries are indexed by the row or column they describe. Their storage keys have no positional meaning.
+
+The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. For region samples, the first block of border flags corresponds to horizontally adjacent cells and the second to vertically adjacent cells, each in row-major order. Resolve the shared edge of the pair on this board. The two endpoints, when present, must match that edge in either order. An unresolved, duplicate or ambiguous placement fails the request.
+
+### Opening a variant example
+
+Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Ordinary board files do not store the variant selection. Reopen the branch to work with its rules.
+
+The local installer can supply `variantSamples` for a branch when the provider confirms its example numbers, condition and description. Each entry has a `nodeId`, public example `number`, one `condition` and a clue-only `sample`. The runtime checks the node, membership, complete constraint set, clue layout and rule references. Public example numbers are independent of record IDs. The display name never selects a solver.
+
+- For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
+- For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
+
+**Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
+
+### Saving and reopening a board with rules
+
+On a direct rule board, choose **Save with rules** to download `rule-board.json`. Kit checks that the file can be reopened with the same puzzle and player marks. Exit the solver preview before saving. The file keeps the board and current mode. Undo history and the preview stay in the current tab. The file size limit is 16 MiB.
+
+Use **Open JSON** in the rule database. A rule board opens a separate workspace with the saved givens, player marks and mode. **Resume imported board** returns to the most recently imported workspace in that tab. Opening a rule catalog still loads a list of rules. Ordinary editor files still open in the editor.
+
+A rule board has exactly six fields. The following table describes version 1.
+
+| Field | Value |
+| --- | --- |
+| `format` | `"puzzle-kit/rule-board"` |
+| `version` | `1` |
+| `mode` | `"edit"` or `"play"` |
+| `constraints` | The complete, duplicate-free constraints in any order. Kit matches an installed program with a direct board. |
+| `branch` | `null` for the base set, or `{ "condition": "adjacent-knight", "number": 61 }` for an installed example with that condition and external number. |
+| `board` | A native Kit puzzle export with both layers, board references, topology settings and a null schema ID. This version supports square grids up to 50 rows and 50 columns. |
+
+The program and translated guide come from the installation. The example number selects the extra condition within its set. Edits to the puzzle are retained. Kit verifies the file in a separate store, checks both layers against the current board and refuses unknown versions or unresolved references. A failed import leaves the previous workspace available.
+
+## Local data
+
+Start with `npm ci` and `npm run dev`. To use an existing export, open the catalog JSON file from the database screen. A malformed file leaves the current catalog intact. This imports data only. The compiler and worker must come from a trusted build.
+
+Optional packs are separate. Prepare the source projects with their sample data, exporters and WebAssembly builds. Run either or both commands in the Kit checkout **before** starting Vite.
+
+```sh
+npm run rules:sync -- /path/to/puzzle-engine
+npm run rules:tapa -- /path/to/logicpuzzle-gym/tapa
+```
+
+The sync script checks the bundle in a staging directory and replaces the matching local pack in `public/rule-engine` or `public/rule-tapa`. Restart Vite when changing the installed packs. The directories are ignored by Git. Static builds copy files under `public`, so use a clean checkout without packs for the standalone distribution.
+
+To read a local catalog, configure both origins. For example, run the first command in the Engine checkout with a local database snapshot and the second in Kit.
+
+```sh
+RULE_KIT_DIR=/path/to/puzzle-kit RULE_KIT_ORIGIN=http://127.0.0.1:5038 node scripts/dev.mjs 5036
+VITE_RULE_ENGINE_ORIGIN=http://127.0.0.1:5036 npm run dev -- --host 127.0.0.1 --port 5038 --strictPort
+```
+
+Use `http://127.0.0.1:5038/rules`. Kit requests `GET /api/rules?view=catalog` from the configured loopback server without credentials. Origin mismatches, unavailable servers and invalid records do not grant solver support. Keep database credentials and the source snapshot outside the app.
+
+For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exact origin of the database UI when starting Kit. Configure that UI to open the Kit origin. A preview accepts a tree only from its opener at the expected origin and with a matching token. Open `/rules?rule=rule-0026&branch=rv-tapa-double` with the collection installed to check a direct branch link. Saving a set in Kit stores it on this device. Updating a shared tree is a separate operation in the database UI.
+
+## Publishing the catalog on Firebase Hosting
+
+The hosted app loads `/rule-catalog.json` on the same origin. The file contains the approved text and its mappings at build time. Use **Reload** to retry a failed request or return from an imported file. If the initial request fails, installed programs still open. Rebuilding updates the snapshot. Editing a puzzle or importing a local file leaves the shared database unchanged.
+
+Use clean checkouts of Kit, Engine and Gym with Node.js 24. Prepare the published inputs outside Kit.
+
+1. In Engine, run `RULES_ROOT=/path/to/rules node scripts/rule-database.mjs`. This reads the published corpus and prepares an ignored local snapshot. Keep the credentials and `data/rules/active.json` in the source environment.
+2. In Gym, prepare `tapa/public/data` following its README. The Tapa exporter takes the public examples and omits the generation pool and solutions. Both providers need their WebAssembly builds.
+3. From Kit, install locked dependencies with `npm ci --ignore-scripts`. Run the following commands with the **root** of each provider repository. These commands refresh the two ignored packs in Kit.
+
+```sh
+npm run build:hosting -- /path/to/puzzle-engine /path/to/logicpuzzle-gym
+node --test scripts/hosting.test.mjs
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+In another terminal, test the built files. The catalog tests simulate a failed request inside the test browser.
+
+```sh
+QA_EXTERNAL_BASE_URL=http://127.0.0.1:4173 RULE_KIT_HOSTING=1 RULE_KIT_REQUIRE_DB=1 RULE_KIT_FULL_QA=1 \
+  npx playwright test e2e/rule-database.spec.ts e2e/rule-board-file.spec.ts
+```
+
+Check `/rules/` and `/rules/?rule=rule-0026&branch=rv-tapa-islands`. Compare `/release.json` with the three Git revisions and `catalog.sha256` with the SHA-256 of `/rule-catalog.json`. The ordinary `npm run build` leaves out the database snapshot. The library stays in `dist-lib/`.
+
+For a live release, record the existing Hosting release ID and version. After the approved release PR merges into `main`, fetch all three repositories and check out their current `origin/main` commits. Provide the Firebase browser settings from `.env.example` in an ignored `.env.local` and authenticate the Firebase CLI. The following command rebuilds the app, checks all three clean checkouts against their tracking and remote branches before and after building, and deploys only Hosting.
+
+```sh
+npm run deploy -- /path/to/puzzle-engine /path/to/logicpuzzle-gym
+```
+
+Verify the public release metadata, asset hashes and direct links on the production domain and the Hosting domain. Check the usual URLs and fresh requests. Keep the preceding Hosting version available for rollback. The configuration in `firebase.hosting.json` covers only the web app.
+
+## Library
+
+Build with `npm run build:lib`. The module and its declarations live in `dist-lib/`. The web application and its optional packs have a separate output in `dist/`. Run `npm run check:rule-kit` to test the generated module and its declarations through the package export. The example below runs directly in Node.js 24 as an ES module. It does not require a DOM, a worker, an installed puzzle pack or a bundler.
+
+Catalog loading uses the declared number ranges, directions and allowed clue slots. Looking up a mark on a live board is a separate step. The application uses the same declarations when it projects a board for a worker.
+
+```js
+import assert from 'node:assert/strict'
+import { ConstraintIndex, addCondition, namedSet } from 'puzzle-kit/rule-kit'
+
+const set = namedSet('One black cell', [
+  { type: 'action', action: 'shade' },
+  { type: 'output', layer: 'shade' },
+  { type: 'count', layer: 'shade', min: 1, max: 1 },
+])
+const index = new ConstraintIndex().register(set.constraints, 'shade with one cell')
+const alias = namedSet('Another label', [...set.constraints].reverse())
+assert.equal(index.resolve(alias.constraints), 'shade with one cell')
+
+const extended = addCondition(set.constraints,
+  { type: 'rule', rule: { type: 'connected', color: 'white', nonempty: true } })
+assert.equal(index.resolve(extended), undefined)
+```
+
+A name is a label. The index compares the entire set of constraints, ignoring member order and object property order. Values inside an ordered parameter keep their order. `namedSet` validates the data format, duplicate members and layer dependencies. `joinCandidates` and `joinSets` compare input tools, output layers, runtime family and board requirements. The runtime compiler checks allowed operations and their compatibility before creating a board. A structurally valid set can still be unsatisfiable.
+
+| Data | Purpose |
+| --- | --- |
+| `tool` | Clues and problem inputs |
+| `output` and `action` | Answer layers and available operations |
+| `rule`, `count`, `distinct` and `shading` | Reusable validation conditions |
+| `relation` | A registered predicate whose internal conditions are still coupled |
+| `schemaSet` and `ConstraintLibrary` | Kit's existing board profiles, constraint IDs and highlights |
+
+`parseRuleCatalog` checks source documents. `resolveRule` uses a record, the host and its registered adapters to select a Kit implementation. The database record ID, catalog entry and Kit preset ID have separate namespaces. Source sentences link to element references in each language. A UI name or translated sentence cannot select an implementation. On the board, IDs identify objects. Resolve geometry through the current board topology before converting to ordered solver inputs.
+
+## Verification
+
+Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts e2e/rule-shading-rooms.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.

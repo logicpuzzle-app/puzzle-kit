@@ -1,8 +1,11 @@
+import { gridCellAt, gridVertexAt, gridEdgeAt } from '../utils/gridReferences';
 import { useCallback } from 'react';
 import { getCellIndexById, getEdgeIndexById, getVertexIndexById } from '../utils/gridUtils';
 import type { Point, LineGridPoint, LineDirection, GridConfig } from '../types';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
 import { resolveGridPoint, type ResolveOptions } from '../utils/pointResolver';
+import { resolveTopologyPointPath } from '../utils/topologyPath';
+import { resolveBoardPoint, type BoardPointRef, type ResolvedBoardPoint } from '../utils/lineReferences';
 
 /**
  * Hook providing grid point utilities for line/edge tools
@@ -11,7 +14,7 @@ export function useGridPointUtils(grid: GridConfig) {
   const { useTopology, topology } = usePuzzleStore();
   /**
    * Find the nearest grid point based on allowed grid point types
-   * Returns { id: string, position: Point } or null
+   * Returns the resolved ID, kind and position, or null
    */
   const findNearestGridPoint = useCallback(
     (
@@ -19,7 +22,7 @@ export function useGridPointUtils(grid: GridConfig) {
       allowedTypes: LineGridPoint[],
       halfMode: boolean = false,
       options: ResolveOptions = {}
-    ): { id: string; position: Point } | null => {
+    ): ResolvedBoardPoint | null => {
       return resolveGridPoint(
         point,
         { grid, useTopology, topology },
@@ -31,44 +34,44 @@ export function useGridPointUtils(grid: GridConfig) {
     [grid, useTopology, topology]
   );
 
-  // Parse ID to get row/col coordinates
-  // For topology mode, returns null (topology IDs don't have row/col)
-  const parsePointId = useCallback((id: string): { row: number; col: number; type: string } | null => {
-    if (id.startsWith('cell-')) {
-      const index = getCellIndexById(id, grid);
-      return index ? { row: index.row, col: index.col, type: 'cell' } : null;
-    }
-    if (id.startsWith('vertex-')) {
-      const index = getVertexIndexById(id, grid);
-      return index ? { row: index.row, col: index.col, type: 'vertex' } : null;
-    }
-    if (id.startsWith('edge-')) {
-      const edge = getEdgeIndexById(id, grid);
-      return edge ? { row: edge.row, col: edge.col, type: edge.type === 'h' ? 'edge-h' : 'edge-v' } : null;
-    }
-    // Topology IDs (e.g., cell-*-*-suffix, vertex-N, edge-N) don't have standard row/col.
-    return null;
-  }, [grid]);
+  // Normalize the Grid format's outer vertex / edge origin to the playable
+  // cell origin for half-segment adjacency. Topology has a separate path API.
+  const lookupPoint = useCallback((id: string) => {
+    if (useTopology) return null;
+    const cell = getCellIndexById(id, grid), vertex = getVertexIndexById(id, grid), edge = getEdgeIndexById(id, grid);
+    if ([cell, vertex, edge].filter(Boolean).length !== 1) return null;
+    if (cell) return { ...cell, type: 'cell' };
+    const point = vertex ?? edge;
+    if (!point) return null;
+    return { row: point.row - (grid.marginTop ?? 0), col: point.col - (grid.marginLeft ?? 0),
+      type: vertex ? 'vertex' : edge?.type === 'h' ? 'edge-h' : 'edge-v' };
+  }, [grid, useTopology]);
 
-  // Build ID from row/col and type
-  const buildPointId = useCallback((row: number, col: number, type: string): string => {
+  const lookupId = useCallback((row: number, col: number, type: string) => {
+    if (useTopology) return undefined;
+    const r = row + (grid.marginTop ?? 0), c = col + (grid.marginLeft ?? 0);
     switch (type) {
-      case 'cell': return `cell-${row}-${col}`;
-      case 'vertex': return `vertex-${row}-${col}`;
-      case 'edge-h': return `edge-h-${row}-${col}`;
-      case 'edge-v': return `edge-v-${row}-${col}`;
-      default: return `cell-${row}-${col}`;
+      case 'cell': return gridCellAt(grid, row, col);
+      case 'vertex': return gridVertexAt(grid, r, c);
+      case 'edge-h': return gridEdgeAt(grid, 'h', r, c);
+      case 'edge-v': return gridEdgeAt(grid, 'v', r, c);
     }
-  }, []);
+  }, [grid, useTopology]);
 
   /**
    * Check if a line between two points is allowed based on direction settings
    */
   const isLineDirectionAllowed = useCallback(
     (fromId: string, toId: string, allowedDirections: LineDirection[]): boolean => {
-      const from = parsePointId(fromId);
-      const to = parsePointId(toId);
-      if (!from || !to) return true; // Can't determine, allow
+      const from = lookupPoint(fromId);
+      const to = lookupPoint(toId);
+      if (useTopology) {
+        if (!topology) return false;
+        const ctx = { grid, topology, useTopology };
+        const a = resolveBoardPoint(fromId, undefined, ctx), b = resolveBoardPoint(toId, undefined, ctx);
+        return !!a && !!b && resolveTopologyPointPath(topology, a, b, allowedDirections, false) !== null;
+      }
+      if (!from || !to) return false;
 
       const dRow = Math.abs(to.row - from.row);
       const dCol = Math.abs(to.col - from.col);
@@ -89,7 +92,7 @@ export function useGridPointUtils(grid: GridConfig) {
 
       return false;
     },
-    [parsePointId]
+    [lookupPoint, grid, topology, useTopology]
   );
 
   /**
@@ -105,71 +108,14 @@ export function useGridPointUtils(grid: GridConfig) {
    */
   const getInterpolatedPath = useCallback(
     (fromId: string, toId: string, allowedDirections: LineDirection[], halfMode: boolean = false): string[] | null => {
-      const from = parsePointId(fromId);
-      const to = parsePointId(toId);
-
-      // For topology mode with non-standard IDs, use adjacency-based direction checking
-      // - Orthogonal (縦横): Edge adjacency (cells sharing an edge / vertices connected by edge)
-      // - Diagonal (斜め): Vertex/Cell adjacency (cells sharing a vertex / vertices sharing a cell)
-      if (!from || !to) {
-        if (useTopology && topology) {
-          // For cell-to-cell connections
-          if (fromId.startsWith('cell-') && toId.startsWith('cell-')) {
-            const fromCell = topology.cells.get(fromId);
-            const toCell = topology.cells.get(toId);
-            if (!fromCell || !toCell) return null;
-
-            // Check edge adjacency (orthogonal)
-            const isEdgeAdjacent = fromCell.adjacentCells.includes(toId);
-            if (isEdgeAdjacent && allowedDirections.includes('orthogonal')) {
-              return [toId];
-            }
-
-            // Check vertex adjacency (diagonal) - shares a vertex but not an edge (頂点隣接)
-            if (allowedDirections.includes('diagonal')) {
-              const sharedVertices = fromCell.boundaryVertices.filter(
-                v => toCell.boundaryVertices.includes(v)
-              );
-              const isVertexAdjacent = sharedVertices.length > 0 && !isEdgeAdjacent;
-              if (isVertexAdjacent) {
-                return [toId];
-              }
-            }
-
-            return null;
-          }
-
-          // For vertex-to-vertex connections
-          if (fromId.startsWith('vertex-') && toId.startsWith('vertex-')) {
-            const fromVertex = topology.vertices.get(fromId);
-            const toVertex = topology.vertices.get(toId);
-            if (!fromVertex || !toVertex) return null;
-
-            // Check edge adjacency (orthogonal) - connected by an edge
-            const isEdgeConnected = fromVertex.adjacentVertices.includes(toId);
-            if (isEdgeConnected && allowedDirections.includes('orthogonal')) {
-              return [toId];
-            }
-
-            // Check cell adjacency (diagonal) - share a cell but not an edge (セル隣接)
-            if (allowedDirections.includes('diagonal')) {
-              const sharedCells = fromVertex.adjacentCells.filter(
-                c => toVertex.adjacentCells.includes(c)
-              );
-              const isVertexAdjacent = sharedCells.length > 0 && !isEdgeConnected;
-              if (isVertexAdjacent) {
-                return [toId];
-              }
-            }
-
-            return null;
-          }
-
-          // For edge-to-edge connections (not yet supported in topology mode)
-          // Not adjacent in topology mode - no connection allowed
-        }
-        return null;
+      if (useTopology) {
+        if (!topology) return null;
+        const ctx = { grid, topology, useTopology };
+        const a = resolveBoardPoint(fromId, undefined, ctx), b = resolveBoardPoint(toId, undefined, ctx);
+        return a && b ? resolveTopologyPointPath(topology, a, b, allowedDirections, halfMode)?.map(p => p.id) ?? null : null;
       }
+      const from = lookupPoint(fromId), to = lookupPoint(toId);
+      if (!from || !to) return null;
 
       const fromIsCell = from.type === 'cell';
       const toIsCell = to.type === 'cell';
@@ -305,7 +251,9 @@ export function useGridPointUtils(grid: GridConfig) {
           const path: string[] = [];
           const step = dCol > 0 ? 1 : -1;
           for (let c = from.col + step; ; c += step) {
-            path.push(buildPointId(from.row, c, from.type));
+            const id = lookupId(from.row, c, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (c === to.col) break;
           }
           return path;
@@ -314,7 +262,9 @@ export function useGridPointUtils(grid: GridConfig) {
           const path: string[] = [];
           const step = dRow > 0 ? 1 : -1;
           for (let r = from.row + step; ; r += step) {
-            path.push(buildPointId(r, from.col, from.type));
+            const id = lookupId(r, from.col, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (r === to.row) break;
           }
           return path;
@@ -328,7 +278,9 @@ export function useGridPointUtils(grid: GridConfig) {
           let r = from.row + stepR;
           let c = from.col + stepC;
           while (true) {
-            path.push(buildPointId(r, c, from.type));
+            const id = lookupId(r, c, from.type);
+            if (id === undefined) return null;
+            path.push(id);
             if (r === to.row && c === to.col) break;
             r += stepR;
             c += stepC;
@@ -340,14 +292,25 @@ export function useGridPointUtils(grid: GridConfig) {
       // Not a valid path
       return null;
     },
-    [parsePointId, buildPointId, useTopology, topology]
+    [lookupPoint, lookupId, useTopology, topology, grid]
   );
+
+  const getInterpolatedPointPath = useCallback((from: BoardPointRef, to: BoardPointRef, directions: LineDirection[], halfMode = false): BoardPointRef[] | null => {
+    if (useTopology) return topology ? resolveTopologyPointPath(topology, from, to, directions, halfMode) : null;
+    const ctx = { grid, topology, useTopology };
+    if (!resolveBoardPoint(from.id, from.type, ctx) || !resolveBoardPoint(to.id, to.type, ctx)) return null;
+    const ids = getInterpolatedPath(from.id, to.id, directions, halfMode);
+    if (!ids) return null;
+    const points = ids.map(id => resolveBoardPoint(id, undefined, ctx));
+    return points.every((p): p is ResolvedBoardPoint => p !== null) ? points : null;
+  }, [grid, topology, useTopology, getInterpolatedPath]);
 
   return {
     findNearestGridPoint,
-    parsePointId,
-    buildPointId,
+    parsePointId: lookupPoint,
+    buildPointId: lookupId,
     isLineDirectionAllowed,
     getInterpolatedPath,
+    getInterpolatedPointPath,
   };
 }

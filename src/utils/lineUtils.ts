@@ -3,7 +3,11 @@
  * Extracted from useLineToolHandler for reusability and testability
  */
 
-import type { LineStyle, LineThickness, DataLayerType } from '../types';
+import { getEdgeBetweenVertices } from './gridTopology';
+import { gridEdgeAt, gridEndpoints } from './gridReferences';
+import { getVertexIndexById, getCellIndexById } from './gridUtils';
+import type { ResolveContext } from './pointResolver';
+import type { LineStyle, LineThickness } from '../types';
 
 /**
  * Action to take on a line element
@@ -148,35 +152,41 @@ export function getClickColor(
   return isRightClick ? secondaryColor : primaryColor;
 }
 
-/**
- * Check if two grid points are orthogonally adjacent (for vertex-based edges)
- *
- * @param startId - Start vertex ID (format: vertex-row-col)
- * @param endId - End vertex ID (format: vertex-row-col)
- * @returns true if adjacent orthogonally
- */
-export function areVerticesOrthogonallyAdjacent(
-  startId: string,
-  endId: string
-): boolean {
-  const startMatch = startId.match(/vertex-(\d+)-(\d+)/);
-  const endMatch = endId.match(/vertex-(\d+)-(\d+)/);
-
-  if (!startMatch || !endMatch) {
-    // Can't parse - might be topology mode, allow
-    return true;
+/** A clue between cells cannot be painted on the outer frame or over a void. */
+export function isInteriorEdge(start: string, end: string, ctx: ResolveContext): boolean {
+  const { grid, topology, useTopology } = ctx;
+  const active = (id: string) => !grid.disabledCells?.includes(id) && !grid.voidCells?.includes(id)
+    && !grid.outboardCells?.includes(id);
+  if (useTopology) {
+    if (!topology) return false;
+    const id = getEdgeBetweenVertices(topology, start, end);
+    const cells = id == null ? undefined : topology.edges.get(id)?.adjacentCells;
+    return !!cells && cells.length === 2 && cells[0] !== cells[1] && cells.every(key =>
+      active(key) && topology.cells.has(key) && !topology.cells.get(key)!.outboard);
   }
+  const a = getVertexIndexById(start, grid), b = getVertexIndexById(end, grid);
+  if (!a || !b || Math.abs(a.row - b.row) + Math.abs(a.col - b.col) !== 1) return false;
+  const r = Math.min(a.row, b.row), c = Math.min(a.col, b.col);
+  const id = gridEdgeAt(grid, a.row === b.row ? 'h' : 'v', r, c);
+  if (id === undefined) return false;
+  return gridEndpoints(grid, id, 'cell')?.every(key => {
+    const cell = getCellIndexById(key, grid);
+    return active(key) && !!cell && cell.row >= 0 && cell.col >= 0 && cell.row < grid.rows && cell.col < grid.cols;
+  }) ?? false;
+}
 
-  const startRow = parseInt(startMatch[1], 10);
-  const startCol = parseInt(startMatch[2], 10);
-  const endRow = parseInt(endMatch[1], 10);
-  const endCol = parseInt(endMatch[2], 10);
-
-  const rowDiff = Math.abs(endRow - startRow);
-  const colDiff = Math.abs(endCol - startCol);
-
-  // Only allow orthogonal adjacency: (1,0) or (0,1)
-  return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
+/** Check a connection on the supplied board. Callers without board
+ * context cannot establish adjacency from two strings. */
+export function areVerticesOrthogonallyAdjacent(
+  startId: string, endId: string, context?: ResolveContext,
+): boolean {
+  if (!context) return false;
+  if (context.useTopology) {
+    return !!context.topology && getEdgeBetweenVertices(context.topology, startId, endId) !== null;
+  }
+  const a = getVertexIndexById(startId, context.grid);
+  const b = getVertexIndexById(endId, context.grid);
+  return !!a && !!b && Math.abs(a.row - b.row) + Math.abs(a.col - b.col) === 1;
 }
 
 /**

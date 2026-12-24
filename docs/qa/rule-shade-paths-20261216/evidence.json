@@ -1,0 +1,51 @@
+{
+  "issue": 277,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "88e32630d6799351f665dd40176df755fecef2d5",
+    "route": "/rules?rule=rule-9914",
+    "sha256": "43a8715258b0e48678e1884dead4dee1f64e29af48ec68099b5b14ef9a56d2c3"
+  },
+  "after": {
+    "commit": "91094b1254d3f80b46f5a3ff44dcc7787bbb1fb2",
+    "route": "/rules?rule=rule-9914",
+    "sha256": "f60d0f7f0f1cb50ee3381dd76015430d08346abccdf4e6a63d32c64429d22c4c"
+  },
+  "examples": [
+    {
+      "file": "open.png",
+      "title": "線だけでは不正解",
+      "sha256": "82033a635d9b0b6d1f06653c56a2426b7cda9700a263d685449662989004d626",
+      "commit": "91094b1254d3f80b46f5a3ff44dcc7787bbb1fb2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "answer.png",
+      "title": "黒マスと線で正解",
+      "sha256": "229c1d093c53f0db667dd5742efa568981f6c64f8daf175fb82f287f1d99fccf",
+      "commit": "91094b1254d3f80b46f5a3ff44dcc7787bbb1fb2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "conflict.png",
+      "title": "黒マスを通る線で矛盾",
+      "sha256": "b6ea4c5507550a5f3fb6ca335a3f839ab3e8b6816ad1a162bf8351ace2db0cb1",
+      "commit": "91094b1254d3f80b46f5a3ff44dcc7787bbb1fb2",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

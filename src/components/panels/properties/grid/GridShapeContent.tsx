@@ -2,7 +2,8 @@
  * GridShapeContent - Grid type and size configuration
  */
 
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
+import { useDraftValue } from '../../../../hooks/useDraftValue';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../../store/puzzleStoreContext';
 import type { TopologyPreset } from '../../../../utils/gridTopology';
@@ -73,71 +74,59 @@ const presetOptions: { id: TopologyPreset; labelKey: string }[] = [
   { id: 'pyramid', labelKey: 'topology.preset.pyramid' },
 ];
 
+const defaultFaces: IsometricFace[] = ['top', 'left', 'right'];
+
 export const GridShapeContent: React.FC = () => {
   const { t } = useTranslation();
   const {
+    documentToken,
     grid,
     setGrid,
     useTopology,
+    topology,
+    previewTopology,
+    previewGrid,
     topologyPreset,
     topologyIntensity,
     setTopologyPreset,
     setTopologyIntensity,
-    applyTopologyPreset,
     setPreviewGrid,
   } = usePuzzleStore();
 
-  const [pendingGridType, setPendingGridType] = useState<GridType>(grid.gridType);
-  const [pendingRows, setPendingRows] = useState<number>(grid.rows);
-  const [pendingCols, setPendingCols] = useState<number>(grid.cols);
-  const [pendingLevel, setPendingLevel] = useState<number>(grid.level ?? 1);
-  const [pendingCellSize, setPendingCellSize] = useState<number>(grid.cellSize);
-  const [pendingIsoFaces, setPendingIsoFaces] = useState<IsometricFace[]>(
-    grid.isometricFaces ?? ['top', 'left', 'right']
-  );
-  const [pendingIsoView, setPendingIsoView] = useState<IsometricView>(
-    grid.isometricView ?? 'exterior'
-  );
+  const [pendingGridType, setPendingGridType] = useDraftValue(grid.gridType, documentToken);
+  const [pendingRows, setPendingRows] = useDraftValue(grid.rows, documentToken, grid.gridType);
+  const [pendingCols, setPendingCols] = useDraftValue(grid.cols, documentToken, grid.gridType);
+  const [pendingLevel, setPendingLevel] = useDraftValue(grid.level ?? 1, documentToken, grid.gridType);
+  const [pendingCellSize, setPendingCellSize] = useDraftValue(grid.cellSize, documentToken);
+  const [pendingIsoFaces, setPendingIsoFaces] = useDraftValue(grid.isometricFaces ?? defaultFaces, documentToken, grid.gridType);
+  const [pendingIsoView, setPendingIsoView] = useDraftValue<IsometricView>(grid.isometricView ?? 'exterior', documentToken, grid.gridType);
 
   const isPyramid = pendingGridType === 'pyramid';
   const isIso = pendingGridType === 'iso';
   const effectiveCols = isPyramid ? pendingRows : pendingCols;
 
-  // Keep local form in sync when external grid changes
-  useEffect(() => {
-    setPendingGridType(grid.gridType);
-    setPendingRows(grid.rows);
-    setPendingCols(grid.cols);
-    setPendingCellSize(grid.cellSize);
-  }, [grid.gridType, grid.rows, grid.cols, grid.cellSize]);
-
-  useEffect(() => {
-    setPendingLevel(grid.level ?? 1);
-  }, [grid.level]);
-
-  useEffect(() => {
-    setPendingIsoFaces(grid.isometricFaces ?? ['top', 'left', 'right']);
-  }, [grid.isometricFaces]);
-
-  useEffect(() => {
-    setPendingIsoView(grid.isometricView ?? 'exterior');
-  }, [grid.isometricView]);
-
   // Helper to compare face arrays
   const facesChanged = () => {
-    const currentFaces = grid.isometricFaces ?? ['top', 'left', 'right'];
+    const currentFaces = grid.isometricFaces ?? defaultFaces;
     if (pendingIsoFaces.length !== currentFaces.length) return true;
     return !pendingIsoFaces.every((f) => currentFaces.includes(f));
   };
 
   // Check if pending values differ from current grid
-  const hasChanges = pendingGridType !== grid.gridType ||
+  const presetChanged = useTopology && topology?.appliedPreset
+    && (topology.appliedPreset.preset !== topologyPreset || topology.appliedPreset.intensity !== topologyIntensity);
+  const hasChanges = presetChanged || pendingGridType !== grid.gridType ||
     pendingRows !== grid.rows ||
     effectiveCols !== grid.cols ||
     pendingLevel !== (grid.level ?? 1) ||
     pendingCellSize !== grid.cellSize ||
     (isIso && facesChanged()) ||
     (isIso && pendingIsoView !== (grid.isometricView ?? 'exterior'));
+
+  const unsupportedEdit = !!topology && hasChanges && previewGrid !== null && previewTopology === null;
+  const isometricExtentEdit = grid.gridType === 'iso' && isIso &&
+    (pendingRows !== grid.rows || effectiveCols !== grid.cols || pendingLevel !== (grid.level ?? 1)
+      || pendingIsoView !== (grid.isometricView ?? 'exterior'));
 
   // Auto-preview when values change
   useEffect(() => {
@@ -147,14 +136,12 @@ export const GridShapeContent: React.FC = () => {
         rows: pendingRows,
         cols: effectiveCols,
         cellSize: pendingCellSize,
-        level: pendingLevel,
-        isometricFaces: isIso ? pendingIsoFaces : undefined,
-        isometricView: isIso ? pendingIsoView : undefined,
+        ...(isIso ? { level: pendingLevel, isometricFaces: pendingIsoFaces, isometricView: pendingIsoView } : {}),
       });
     } else {
       setPreviewGrid(null);
     }
-  }, [hasChanges, pendingGridType, pendingRows, effectiveCols, pendingLevel, pendingCellSize, pendingIsoFaces, pendingIsoView, isIso, setPreviewGrid]);
+  }, [hasChanges, topologyPreset, topologyIntensity, pendingGridType, pendingRows, effectiveCols, pendingLevel, pendingCellSize, pendingIsoFaces, pendingIsoView, isIso, setPreviewGrid]);
 
   // Clear preview when component unmounts
   useEffect(() => {
@@ -164,16 +151,20 @@ export const GridShapeContent: React.FC = () => {
   }, [setPreviewGrid]);
 
   // Cancel: revert pending values to current grid
-  const handleCancel = useCallback(() => {
+  const handleCancel = () => {
+    if (topology?.appliedPreset) {
+      setTopologyPreset(topology.appliedPreset.preset);
+      setTopologyIntensity(topology.appliedPreset.intensity);
+    }
     setPendingGridType(grid.gridType);
     setPendingRows(grid.rows);
     setPendingCols(grid.cols);
     setPendingCellSize(grid.cellSize);
     setPendingLevel(grid.level ?? 1);
-    setPendingIsoFaces(grid.isometricFaces ?? ['top', 'left', 'right']);
+    setPendingIsoFaces(grid.isometricFaces ?? defaultFaces);
     setPendingIsoView(grid.isometricView ?? 'exterior');
     setPreviewGrid(null);
-  }, [grid.gridType, grid.rows, grid.cols, grid.cellSize, grid.level, grid.isometricFaces, grid.isometricView, setPreviewGrid]);
+  };
 
   const handleApply = useCallback(() => {
     setPreviewGrid(null);
@@ -181,18 +172,16 @@ export const GridShapeContent: React.FC = () => {
       gridType: pendingGridType,
       rows: pendingRows,
       cols: effectiveCols,
-      level: pendingLevel,
       cellSize: pendingCellSize,
-      isometricFaces: isIso ? pendingIsoFaces : undefined,
-      isometricView: isIso ? pendingIsoView : undefined,
+      ...(isIso ? { level: pendingLevel, isometricFaces: pendingIsoFaces, isometricView: pendingIsoView } : {}),
     });
-    if (useTopology) {
-      setTimeout(() => applyTopologyPreset(), 0);
-    }
-  }, [pendingGridType, pendingRows, effectiveCols, pendingLevel, pendingCellSize, pendingIsoFaces, pendingIsoView, isIso, setGrid, setPreviewGrid, useTopology, applyTopologyPreset]);
+  }, [pendingGridType, pendingRows, effectiveCols, pendingLevel, pendingCellSize, pendingIsoFaces, pendingIsoView, isIso, setGrid, setPreviewGrid]);
 
   return (
     <div className="space-y-2">
+      {unsupportedEdit && <p role="status" className="text-xs text-office-text-secondary">{t(topology?.editBase ? 'gridEdit.unsupportedSplitResize' : 'gridEdit.unsupportedResize')}</p>}
+      {!unsupportedEdit && isometricExtentEdit && <p role="status" className="text-xs text-office-text-secondary">{t('gridEdit.isometricResizeNotes')}</p>}
+      {!unsupportedEdit && isIso && facesChanged() && <p role="status" className="text-xs text-office-text-secondary">{t('gridEdit.isometricFaceNotes')}</p>}
       {/* Grid Type and Size */}
       <div>
         <label className="block text-xs text-office-text-secondary mb-1">
@@ -268,6 +257,8 @@ export const GridShapeContent: React.FC = () => {
           </div>
         )}
       </div>
+
+      {!!grid.mergedCells?.length && <p className="text-xs text-office-text-secondary">{t('gridEdit.resizeMergedHelp')}</p>}
 
       {isIso && (
         <>
@@ -385,6 +376,7 @@ export const GridShapeContent: React.FC = () => {
           </button>
           <input
             type="number"
+            aria-label={t('grid.cellSize')}
             value={pendingCellSize}
             onChange={(e) => {
               const val = parseInt(e.target.value) || 10;
@@ -401,6 +393,12 @@ export const GridShapeContent: React.FC = () => {
           <span className="text-[10px] text-office-text-secondary">px</span>
         </div>
       </div>
+
+      {pendingGridType === grid.gridType && (pendingRows < grid.rows || effectiveCols < grid.cols) && (
+        <p role="status" className="text-xs text-office-text-secondary">
+          {t('grid.shrinkNotice')}
+        </p>
+      )}
 
       {/* Cancel / Apply buttons */}
       <div className="flex gap-1">
@@ -422,7 +420,7 @@ export const GridShapeContent: React.FC = () => {
               : 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
           }`}
           onClick={handleApply}
-          disabled={!hasChanges}
+          disabled={!hasChanges || unsupportedEdit}
         >
           {t('common.apply')}
         </button>

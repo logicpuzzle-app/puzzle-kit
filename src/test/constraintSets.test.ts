@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import {
+  combineConstraints, ConstraintIndex, constraintSetKey, createRuleAdapters,
+  editSchemaSet, namedSet, parseRuleCatalog, readConstraints, resolveRule, schemaKey, schemaSet, scopeOf,
+  type Constraint,
+} from '../lib/rule-kit';
+import { ConstraintCatalogImpl } from '../constraints/ConstraintCatalog';
+import { answerDigits, freeDrawing, locksGivens, roomSource, usesSplitSums, validAnswerNumber } from '../constraints/inputProfile';
+import { puzzleKitHost } from '../rule-kit/host';
+
+const shade: Constraint[] = [
+  { type: 'output', layer: 'shade' },
+  { type: 'action', action: 'shade' },
+  { type: 'rule', rule: { type: 'noSquare', color: 'black' } },
+];
+
+describe('named sets', () => {
+  it('ignores order and labels, preserves parameters and isolates copies', () => {
+    const index = new ConstraintIndex<string>().register(shade, 'adapter');
+    const copy = namedSet('  別名  ', [
+      { rule: { color: 'black', type: 'noSquare' }, type: 'rule' }, ...shade.slice(0, 2),
+    ]);
+    expect(copy.name).toBe('別名');
+    expect(index.resolve(copy.constraints)).toBe('adapter');
+    expect(() => index.register(copy.constraints, 'other')).toThrow(/Duplicate/);
+    const derived = combineConstraints(shade, copy.constraints, [
+      { type: 'count', layer: 'shade', group: 'row', min: 1, max: 3 },
+    ]);
+    expect(derived).toHaveLength(4);
+    expect(index.resolve(derived)).toBeUndefined();
+    expect(constraintSetKey(copy.constraints)).toBe(constraintSetKey(shade));
+    expect(derived.map(scopeOf)).toEqual(['answer', 'answer', 'validation', 'validation']);
+    derived.splice(0);
+    expect(shade).toHaveLength(3);
+  });
+
+  it('rejects unsafe or inconsistent programs before mounting a board', () => {
+    for (const input of [
+      [], [...shade, shade[0]], [shade[1]], [...shade, { type: 'tool', tool: '../import' }],
+      [...shade, { type: 'count', layer: 'shade', min: 2, max: 1 }],
+      [...shade, { type: 'distinct', group: 'row' }],
+      [...shade, { type: 'relation', operator: 'bad', url: 'https://example.com' }],
+      [...shade, { type: 'rule', rule: { type: 'connected', color: {} } }],
+    ]) expect(() => readConstraints(input)).toThrow(/Invalid rule data/);
+  });
+
+  it('resolves installed adapters by the constraint set, even under a new genre ID', () => {
+    const cs: Constraint[] = [
+      { type: 'tool', tool: 'region' }, { type: 'output', layer: 'shade' },
+      { type: 'relation', operator: 'lits::Lits::Classic' },
+    ];
+    const base = { id: 'lits', recordId: 'rule-0012', source: 'native', ja: ['黒く塗ります。'], en: [],
+      editor: { tools: ['region'] }, player: { layers: ['shade'] }, solver: { genre: 'lits', constraints: cs } };
+    const adapters = createRuleAdapters(parseRuleCatalog(base), puzzleKitHost);
+    const alias = parseRuleCatalog({ ...base, id: 'my-set', recordId: undefined,
+      solver: { genre: 'my-set', constraints: [...cs].reverse() } })[0];
+    expect(resolveRule(alias, puzzleKitHost, adapters)?.schema.pid).toBe('lits');
+    expect(adapters.resolve(cs, puzzleKitHost)?.solver).toBe('cspuz');
+    const changed = parseRuleCatalog({ ...base, solver: { genre: 'lits',
+      constraints: [...cs.slice(0, 2), { type: 'relation', operator: 'other' }] } })[0];
+    expect(resolveRule(changed, puzzleKitHost, adapters)).toBeNull();
+    const incorrect = createRuleAdapters([changed], puzzleKitHost);
+    expect(resolveRule(changed, puzzleKitHost, incorrect)).toBeNull();
+    expect(() => parseRuleCatalog({ ...base, editor: { tools: [] } })).toThrow(/interface/);
+    expect(() => parseRuleCatalog({ ...base, constraintRefs: { ja: [['/constraints/9']], en: [] } })).toThrow(/key/);
+  });
+});
+
+describe('native sets', () => {
+  it('compiles every existing schema from a set of registered rules and inherits exact adapters', () => {
+    const catalog = new ConstraintCatalogImpl();
+    for (const source of catalog.getAllSchemas()) {
+      const set = catalog.getSet(source.pid)!;
+      const pid = 'alias-' + source.pid;
+      const alias = catalog.registerSet({ name: '例', nameKey: 'example', pid },
+        { ...set, constraints: [...set.constraints].reverse() });
+      expect(schemaKey(schemaSet(alias))).toBe(schemaKey(set));
+      expect(catalog.getProvider(pid)).toBe(source.pid);
+      expect(roomSource(alias)).toBe(roomSource(source));
+      expect(usesSplitSums(alias)).toBe(usesSplitSums(source));
+      expect(locksGivens(alias)).toBe(locksGivens(source));
+      expect(freeDrawing(alias)).toBe(freeDrawing(source));
+    }
+    const sums = catalog.getSchema('alias-kakuro');
+    expect(answerDigits(sums)).toBe(1);
+    for (const n of ['0', '1.0', '-1', '10', '03']) expect(validAnswerNumber(sums, n)).toBe(false);
+    expect(validAnswerNumber(sums, '9')).toBe(true);
+  });
+
+  it('combines checks across sets without carrying over a solver or mutating the original', () => {
+    const catalog = new ConstraintCatalogImpl();
+    const source = catalog.getSet('nurikabe')!;
+    const addition = catalog.getSchema('heyawake')!.validation.find(c => c.pzpr?.checklist?.includes('checkAdjacentShadeCell'))!;
+    const set = editSchemaSet(source, { add: [addition.id], remove: ['nurikabe.no-2x2-shade'] });
+    const label = { pid: 'example', name: '例', nameKey: 'example' };
+    const custom = catalog.registerSet(label, set);
+    expect(custom.validation).toContainEqual(addition);
+    expect(catalog.getProvider(label.pid)).toBeUndefined();
+    expect(catalog.getSet('nurikabe')).toEqual(source);
+    expect(() => catalog.registerSet(label, set)).toThrow(/Duplicate/);
+    expect(() => catalog.registerSet({ ...label, pid: 'typo' }, editSchemaSet(set, { add: ['missing'] }))).toThrow(/Unknown/);
+    expect(catalog.getSchema('typo')).toBeUndefined();
+  });
+});

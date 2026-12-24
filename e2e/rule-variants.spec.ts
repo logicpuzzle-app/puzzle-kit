@@ -1,0 +1,58 @@
+import { test, expect } from './fixtures';
+
+test('a local variant can be moved, reopened, exported and restored', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008&branch=');
+  const panel = page.locator('.rule-variants');
+  const button = (name: string) => panel.getByRole('button', { name, exact: true });
+  const heading = panel.locator('.variant-preview h3');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await expect(panel).toContainText('Changes are saved in this browser');
+  await button('Add variant').click();
+  await panel.locator('.variant-form select').nth(1).selectOption('folder');
+  await panel.getByLabel('Variant name').fill('Test folder');
+  await panel.locator('[type=submit]').click();
+  await button('Add child').click();
+  await panel.getByLabel('Variant name').fill('Local child');
+  await panel.getByLabel('Rule text and changes (EN)').fill('A rule\nAnother condition');
+  await panel.locator('[type=submit]').click();
+  await expect(heading).toHaveText('Local child');
+  await page.reload();
+  await expect(heading).toHaveText('Local child');
+  await expect(panel.locator('.variant-clauses li')).toHaveText(['A rule', 'Another condition']);
+  await expect(panel.locator('.variant-label[aria-current=true]')).toContainText('Local child');
+  await panel.locator('.variant-up').click();
+  await expect(button('Remove')).toBeDisabled();
+  await button('Local child').click();
+  await button('Edit or move').click();
+  await panel.locator('[name=parent]').selectOption('');
+  await panel.locator('[type=submit]').click();
+  await expect(heading).toHaveText('Local child');
+  await expect(panel.locator('.variant-up')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await button('Export tree').click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('rule-0008.variants.json');
+  page.on('dialog', dialog => dialog.accept());
+  await button('Discard draft').click();
+  await expect(button('Local child')).toHaveCount(0);
+  await panel.locator('input[type=file]').setInputFiles(await file.path());
+  await expect(button('Local child')).toHaveCount(1);
+  await button('Local child').click();
+  await button('Remove').click();
+  await expect(button('Local child')).toHaveCount(0);
+  await panel.locator('.variant-head button').first().click();
+  await expect(page).not.toHaveURL(/branch=/);
+});
+
+test('Tapa collection and its DB record share a tree without changing the original set', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0026&branch=rv-tapa-double');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(await page.locator('.rule-db-status').getByText(/Tapa/).count() === 0, 'Requires a Tapa pack');
+  const panel = page.locator('.rule-variants');
+  await expect(panel.locator('.variant-preview h3')).toHaveText('Double Tapa');
+  await expect(panel.locator('.variant-head')).toContainText('140');
+  await panel.locator('.variant-preview .btn-office-primary').click();
+  await expect(page.frameLocator('iframe.program-board').locator('svg.board')).toBeVisible();
+});

@@ -1,0 +1,156 @@
+{
+  "issue": 204,
+  "eslint": "9.39.1",
+  "targets": [
+    "src/hooks/tool-handlers/toolHandlerUtils.ts",
+    "src/hooks/tool-handlers/useElementToolHandler.ts",
+    "src/hooks/tool-handlers/useSurfaceToolHandler.ts",
+    "src/test/surfaceInputScope.test.tsx"
+  ],
+  "before": {
+    "commit": "5f2be37daa55ef469d09b8cdaaf42b349fea4a09",
+    "entries": [
+      {
+        "file": "src/hooks/tool-handlers/toolHandlerUtils.ts",
+        "diagnostics": [
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 8,
+            "column": 15,
+            "severity": 2,
+            "message": "'ConstraintSchema' is defined but never used."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/tool-handlers/useElementToolHandler.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 92,
+            "column": 5,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 93,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useMemo has a missing dependency: 'grid'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 220,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'grid'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 227,
+            "column": 43,
+            "severity": 2,
+            "message": "'_isShiftKey' is assigned a value but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 414,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'activeLayer'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 490,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'activeLayer'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 495,
+            "column": 5,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 546,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'grid'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "file": "src/hooks/tool-handlers/useSurfaceToolHandler.ts",
+        "diagnostics": [
+          {
+            "ruleId": "react-hooks/preserve-manual-memoization",
+            "line": 92,
+            "column": 5,
+            "severity": 2,
+            "message": "Compilation Skipped: Existing memoization could not be preserved"
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 180,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has a missing dependency: 'toolSettings'. Either include it or remove the dependency array."
+          },
+          {
+            "ruleId": "@typescript-eslint/no-unused-vars",
+            "line": 282,
+            "column": 20,
+            "severity": 2,
+            "message": "'_isRightClick' is defined but never used."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 290,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has an unnecessary dependency: 'grid'. Either exclude it or remove the dependency array."
+          },
+          {
+            "ruleId": "react-hooks/exhaustive-deps",
+            "line": 359,
+            "column": 5,
+            "severity": 1,
+            "message": "React Hook useCallback has unnecessary dependencies: 'activeLayer', 'grid', and 'topology'. Either exclude them or remove the dependency array."
+          }
+        ]
+      }
+    ],
+    "errors": 6,
+    "warnings": 8,
+    "sha256": "2b43597139acacf10bcc823d3fdd45266b1a82485e16a8f494d0119d2391e979"
+  },
+  "after": {
+    "commit": "e98c35f5494278c0da5ce0eea1a2883900772419",
+    "entries": [
+      {
+        "file": "src/hooks/tool-handlers/toolHandlerUtils.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/tool-handlers/useElementToolHandler.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/hooks/tool-handlers/useSurfaceToolHandler.ts",
+        "diagnostics": []
+      },
+      {
+        "file": "src/test/surfaceInputScope.test.tsx",
+        "diagnostics": []
+      }
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "sha256": "a66a0e0b3397d94c39517c8791e3f347d139a9a7ddcfd54f84fec8fe1c3ec3dc"
+  },
+  "browser": "159.0.8154.59"
+}

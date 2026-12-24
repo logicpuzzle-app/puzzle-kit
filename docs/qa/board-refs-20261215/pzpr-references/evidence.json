@@ -1,0 +1,18 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1120,
+    "height": 720
+  },
+  "scenario": "pzpr-references",
+  "before": {
+    "commit": "0178a693581e82dc0b890675f90bd733434fcd03",
+    "observed": 0,
+    "sha256": "74eb957c7353e437d02447e578fa92719c7bc9ded9b806984169bcfe4f6ededa"
+  },
+  "after": {
+    "commit": "0ff7e60abd91a643cef814e2e003eb2984781a70",
+    "observed": 2,
+    "sha256": "9f2019af0ec00cad09f382bd050c2b93346abb531d3ea49b454a186d74803bf8"
+  }
+}

@@ -8,7 +8,9 @@
 import type { PuzzleState, GridConfig, LineElement, SymbolElement } from '../../types';
 import type { ConstraintSchema, ConstraintRule } from '../types';
 import type { GridTopology } from '../../utils/topology';
-import { getCellIndexById, getEdgeIndexById } from '../../utils/gridUtils';
+import { partitionRooms } from '../helpers/rooms';
+import { needsRoomMap } from '../helpers/roomPartition';
+import { validationQueries } from '../helpers/validationQueries';
 import { mergeDirectionalCluesIntoNumbers } from '../../utils/legacyDirectionalClues';
 
 // ========================================
@@ -53,6 +55,8 @@ export interface ValidationContext {
   schema: ConstraintSchema;
   /** Grid topology (for topology-aware validation) */
   topology: GridTopology | null;
+  /** Explicit reference format; a topology miss never falls back to Grid IDs. */
+  referenceMode?: 'grid' | 'topology';
   /** Set of enabled rule IDs */
   enabledRules: Set<string>;
   /** List of errors (mutable - validators add to this) */
@@ -100,6 +104,8 @@ export interface CellLineInfo {
 export interface CheckResult {
   /** Whether the check passed */
   ok: boolean;
+  /** Required data/geometry cannot be resolved, so no correctness claim is possible. */
+  unavailable?: boolean;
   /** Optional tag for multi-failcode rules */
   tag?: string;
   /** Affected element IDs (cells, edges, etc.) */
@@ -144,166 +150,6 @@ export function getRegisteredCheckFunctions(): string[] {
 }
 
 // ========================================
-// Helper Functions
-// ========================================
-
-/**
- * Create cell line info helper
- */
-function createCellLineHelper(puzzle: PuzzleState, grid: GridConfig): (row: number, col: number) => CellLineInfo {
-  // Build a map of cell connections from lines
-  const cellConnections = new Map<string, Set<Direction>>();
-
-  for (const line of Object.values(puzzle.answer.lines)) {
-    const lineTarget = line.lineTarget ?? 'cell';
-    if (lineTarget !== 'cell') continue;
-
-    let fromPos = line.from ? getCellIndexById(line.from, grid) : null;
-    let toPos = line.to ? getCellIndexById(line.to, grid) : null;
-
-    if ((!fromPos || !toPos) && line.edgeId) {
-      const edgePos = getEdgeIndexById(line.edgeId, grid);
-      if (edgePos) {
-        const fromCellId =
-          edgePos.type === 'h'
-            ? `cell-${edgePos.row - 1}-${edgePos.col}`
-            : `cell-${edgePos.row}-${edgePos.col - 1}`;
-        const toCellId =
-          edgePos.type === 'h'
-            ? `cell-${edgePos.row}-${edgePos.col}`
-            : `cell-${edgePos.row}-${edgePos.col}`;
-
-        fromPos = getCellIndexById(fromCellId, grid);
-        toPos = getCellIndexById(toCellId, grid);
-      }
-    }
-
-    if (!fromPos || !toPos) continue;
-    const fromRow = fromPos.row;
-    const fromCol = fromPos.col;
-    const toRow = toPos.row;
-    const toCol = toPos.col;
-
-    // Add direction for 'from' cell
-    const fromKey = `${fromRow}-${fromCol}`;
-    if (!cellConnections.has(fromKey)) {
-      cellConnections.set(fromKey, new Set());
-    }
-    const fromDirs = cellConnections.get(fromKey)!;
-    if (toRow === fromRow - 1) fromDirs.add('up');
-    if (toRow === fromRow + 1) fromDirs.add('down');
-    if (toCol === fromCol - 1) fromDirs.add('left');
-    if (toCol === fromCol + 1) fromDirs.add('right');
-
-    // Add direction for 'to' cell
-    const toKey = `${toRow}-${toCol}`;
-    if (!cellConnections.has(toKey)) {
-      cellConnections.set(toKey, new Set());
-    }
-    const toDirs = cellConnections.get(toKey)!;
-    if (fromRow === toRow - 1) toDirs.add('up');
-    if (fromRow === toRow + 1) toDirs.add('down');
-    if (fromCol === toCol - 1) toDirs.add('left');
-    if (fromCol === toCol + 1) toDirs.add('right');
-  }
-
-  return (row: number, col: number): CellLineInfo => {
-    const key = `${row}-${col}`;
-    const directions = cellConnections.get(key) || new Set<Direction>();
-    const count = directions.size;
-
-    const hasHorizontal = directions.has('left') || directions.has('right');
-    const hasVertical = directions.has('up') || directions.has('down');
-    const isStraight = count === 2 && (
-      (directions.has('up') && directions.has('down')) ||
-      (directions.has('left') && directions.has('right'))
-    );
-    const isCurve = count === 2 && hasHorizontal && hasVertical;
-
-    return { count, directions, isStraight, isCurve };
-  };
-}
-
-/**
- * Create edge lines helper
- */
-function createEdgeLinesHelper(puzzle: PuzzleState): () => Map<string, LineElement> {
-  const edgeLines = new Map<string, LineElement>();
-
-  for (const line of Object.values(puzzle.answer.lines)) {
-    const isEdgeLine = line.lineTarget === 'edge' || (!line.lineTarget && line.from?.startsWith('vertex-'));
-    if (!isEdgeLine) continue;
-    const key = line.from && line.to ? `${line.from}-${line.to}` : line.edgeId ?? line.id;
-    edgeLines.set(key, line as LineElement);
-  }
-
-  return () => edgeLines;
-}
-
-/**
- * Create symbol helper
- */
-function createSymbolHelper(puzzle: PuzzleState): (row: number, col: number) => SymbolElement | null {
-  const symbolMap = new Map<string, SymbolElement>();
-
-  for (const symbol of Object.values(puzzle.problem.symbols)) {
-    symbolMap.set(symbol.cellId, symbol);
-  }
-
-  return (row: number, col: number) => {
-    return symbolMap.get(`cell-${row}-${col}`) || null;
-  };
-}
-
-/**
- * Create number helper (by row/col)
- */
-function createNumberHelper(puzzle: PuzzleState): (row: number, col: number) => string | null {
-  const numberMap = new Map<string, string>();
-
-  for (const num of Object.values(puzzle.problem.numbers)) {
-    numberMap.set(num.cellId, num.value);
-  }
-
-  return (row: number, col: number) => {
-    return numberMap.get(`cell-${row}-${col}`) || null;
-  };
-}
-
-/**
- * Create number helper (by cellId)
- */
-function createNumberByCellIdHelper(puzzle: PuzzleState): (cellId: string) => string | null {
-  const numberMap = new Map<string, string>();
-
-  for (const num of Object.values(puzzle.problem.numbers)) {
-    numberMap.set(num.cellId, num.value);
-  }
-
-  return (cellId: string) => {
-    return numberMap.get(cellId) || null;
-  };
-}
-
-/**
- * Create shaded cell helper
- */
-function createShadedHelper(puzzle: PuzzleState): (row: number, col: number) => boolean {
-  const shadedCells = new Set<string>();
-
-  for (const surface of Object.values(puzzle.answer.surfaces)) {
-    // Consider dark colors as "shaded"
-    if (surface.color && (surface.color === '#000000' || surface.color === '#444444' || surface.color === '#808080')) {
-      shadedCells.add(surface.cellId);
-    }
-  }
-
-  return (row: number, col: number) => {
-    return shadedCells.has(`cell-${row}-${col}`);
-  };
-}
-
-// ========================================
 // Data-Driven Validation
 // ========================================
 
@@ -338,10 +184,17 @@ export function runDataDrivenValidation(
   grid: GridConfig,
   schema: ConstraintSchema,
   validationOverrides: Record<string, boolean> = {},
-  topology: GridTopology | null = null
+  topology: GridTopology | null = null,
+  referenceMode: 'grid' | 'topology' = topology ? 'topology' : 'grid'
 ): ValidationResult {
   const errors: ValidationError[] = [];
+  let unavailable = false;
   const normalizedPuzzle = mergeDirectionalCluesIntoNumbers(puzzle);
+
+  if (needsRoomMap(schema) && !partitionRooms({ puzzle: normalizedPuzzle, grid, topology, referenceMode })) {
+    return { complete: false, undecided: true,
+      errors: [{ ruleId: schema.pid, failcode: 'unavailable', messageKey: 'validation.unavailable' }] };
+  }
 
   // Build set of enabled rules
   const enabledRules = new Set<string>();
@@ -353,19 +206,16 @@ export function runDataDrivenValidation(
   }
 
   // Create validation context
+  const queries = validationQueries({ puzzle: normalizedPuzzle, grid, topology, referenceMode });
   const ctx: ValidationContext = {
     puzzle: normalizedPuzzle,
     grid,
     schema,
     topology,
+    referenceMode,
     enabledRules,
     errors,
-    getCellLines: createCellLineHelper(normalizedPuzzle, grid),
-    getEdgeLines: createEdgeLinesHelper(normalizedPuzzle),
-    getSymbol: createSymbolHelper(normalizedPuzzle),
-    getNumber: createNumberHelper(normalizedPuzzle),
-    getNumberByCellId: createNumberByCellIdHelper(normalizedPuzzle),
-    isCellShaded: createShadedHelper(normalizedPuzzle),
+    ...queries.methods,
     isRuleEnabled: (ruleId: string) => enabledRules.has(ruleId),
     addError: (ruleId: string, failcode: string, messageKey: string, elements?: string[]) => {
       errors.push({ ruleId, failcode, messageKey, elements });
@@ -380,12 +230,18 @@ export function runDataDrivenValidation(
     for (const checkName of checklist) {
       const checkFn = getCheckFunction(checkName);
       if (!checkFn) {
+        unavailable = true;
+        errors.push({ ruleId: rule.id, failcode: 'unavailable', messageKey: 'validation.unavailable' });
         console.warn(`[runDataDrivenValidation] Check function not found: ${checkName}`);
         continue;
       }
 
+      queries.beginCheck();
       const result = checkFn(ctx);
-      if (!result.ok) {
+      if (result.unavailable || queries.unresolved()) {
+        unavailable = true;
+        errors.push({ ruleId: rule.id, failcode: 'unavailable', messageKey: 'validation.unavailable', elements: result.elements });
+      } else if (!result.ok) {
         const failcode = mapFailcode(rule, result);
         errors.push({
           ruleId: rule.id,
@@ -415,7 +271,7 @@ export function runDataDrivenValidation(
     );
 
   const complete = errors.length === 0 && hasAnswerElements;
-  const undecided = !hasAnswerElements;
+  const undecided = unavailable || !hasAnswerElements;
 
   return { complete, undecided, errors };
 }

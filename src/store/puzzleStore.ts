@@ -6,6 +6,7 @@
  */
 
 import { create } from 'zustand';
+import { syncLitsRoomMap } from './litsRoomSync';
 import type { StoreApi, UseBoundStore } from 'zustand';
 
 import type { PuzzleStore, PuzzleStateSlice } from './slices/types';
@@ -20,7 +21,7 @@ import { createHistorySlice } from './slices/historySlice';
 import { createTrialSlice } from './slices/trialSlice';
 import { createPuzzleIOSlice } from './slices/puzzleIOSlice';
 import { createCursorSlice } from './slices/cursorSlice';
-import { createSolverSlice } from './slices/solverSlice';
+import { createSolverSlice, syncSolverInput } from './slices/solverSlice';
 import { ActionExecutor, actionExecutor } from './actionExecutor';
 import { HistoryManager, historyManager } from './historyManager';
 import { PersistenceManager, persistenceManager } from './persistence';
@@ -40,7 +41,20 @@ const buildPuzzleStore = (
   persistence: PersistenceManager
 ): PuzzleStoreHook =>
   create<PuzzleStore>((...args) => {
-    const [set] = args;
+    const [rawSet, get, api] = args;
+    // Apply the same derived-state update to direct edits and atomic history replay.
+    const set: typeof rawSet = (partial, replace) => {
+      if (replace) {
+        rawSet(partial as PuzzleStore | ((state: PuzzleStore) => PuzzleStore), true);
+      } else {
+        rawSet(state => syncSolverInput(state,
+          syncLitsRoomMap(state, typeof partial === 'function' ? partial(state) : partial)));
+      }
+    };
+    // Public file/URL/autosave loaders use setState; they need the same room
+    // materialization as slice imports and history replay.
+    api.setState = set;
+    args = [set, get, api];
 
     // Connect ActionExecutor to this store synchronously
     const mutator = (
@@ -78,6 +92,7 @@ const buildPuzzleStore = (
       ...createPuzzleIOSlice(...args),
       ...createCursorSlice(...args),
       ...createSolverSlice(...args),
+      documentToken: {},
       actionExecutor: executor,
       historyManager: history,
       persistenceManager: persistence,

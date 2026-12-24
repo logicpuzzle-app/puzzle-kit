@@ -1,0 +1,143 @@
+{
+  "issue": 312,
+  "viewport": {
+    "width": 1280,
+    "height": 918
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "29920cd38620de21a2b897059b552d3a7f945af6",
+    "route": "/dist/lib/rule-kit.js",
+    "sha256": "a4677f32f7d96d6cc8282827377392cd1f94d4fa1e3f75fd9537f3d9d8a1d8f1"
+  },
+  "after": {
+    "commit": "c7246f5f71a76b552ad7a3162cc4ea9d249a6db4",
+    "route": "/dist/lib/rule-kit.js",
+    "sha256": "f4da1d878e1c274f1cb24b0079fdcdd6b2a138eb85952f9954bc2b06dcf3ebab"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "c781873744fa5e65b415e3dbd1e2a17a94e3cd446b8b3bae7bfbdc8ed5d3d097",
+        "star-counts": "6518fb6489a064362f729b5f58bfc3fe5496133af0830b7e71b0e5ba0095e961",
+        "room-values": "9983e04e660dc692b8354172f43fe5bba65b806f2ba72effa75ddacd7a6390ea",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ],
+  "library": [
+    {
+      "width": 1280,
+      "before": {
+        "node": {
+          "ok": false,
+          "error": "ERR_MODULE_NOT_FOUND"
+        },
+        "version": "v24.22.1",
+        "browser": {
+          "ok": false,
+          "error": "TypeError"
+        },
+        "loaded": 15,
+        "failed": 7,
+        "sha256": "a4677f32f7d96d6cc8282827377392cd1f94d4fa1e3f75fd9537f3d9d8a1d8f1"
+      },
+      "after": {
+        "node": {
+          "ok": true
+        },
+        "version": "v24.22.1",
+        "browser": {
+          "ok": true,
+          "exports": 44,
+          "same": true,
+          "diff": true,
+          "sets": 535,
+          "tapa": 141,
+          "examples": 40,
+          "trees": 60,
+          "variants": 4
+        },
+        "loaded": 22,
+        "failed": 0,
+        "sha256": "f4da1d878e1c274f1cb24b0079fdcdd6b2a138eb85952f9954bc2b06dcf3ebab"
+      }
+    },
+    {
+      "width": 390,
+      "before": {
+        "node": {
+          "ok": false,
+          "error": "ERR_MODULE_NOT_FOUND"
+        },
+        "version": "v24.22.1",
+        "browser": {
+          "ok": false,
+          "error": "TypeError"
+        },
+        "loaded": 15,
+        "failed": 7,
+        "sha256": "7560192094b2b109690810f3ec659178a718c7370a30f5d9080097784d191758"
+      },
+      "after": {
+        "node": {
+          "ok": true
+        },
+        "version": "v24.22.1",
+        "browser": {
+          "ok": true,
+          "exports": 44,
+          "same": true,
+          "diff": true,
+          "sets": 535,
+          "tapa": 141,
+          "examples": 40,
+          "trees": 60,
+          "variants": 4
+        },
+        "loaded": 22,
+        "failed": 0,
+        "sha256": "fa71d1aabda99ab80d2d26dab09f3d90e770774ea5b55e531c20ed635ed51926"
+      }
+    }
+  ],
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "スマホ幅の読み込み結果・変更前",
+      "sha256": "7560192094b2b109690810f3ec659178a718c7370a30f5d9080097784d191758",
+      "commit": "29920cd38620de21a2b897059b552d3a7f945af6",
+      "viewport": {
+        "width": 390,
+        "height": 1140
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "スマホ幅の読み込み結果・変更後",
+      "sha256": "fa71d1aabda99ab80d2d26dab09f3d90e770774ea5b55e531c20ed635ed51926",
+      "commit": "c7246f5f71a76b552ad7a3162cc4ea9d249a6db4",
+      "viewport": {
+        "width": 390,
+        "height": 1140
+      }
+    }
+  ]
+}

@@ -5,8 +5,9 @@
  */
 
 import type { ToolSettings, GridConfig, CanvasState } from '../types';
-import type { GridTopology } from './topology/types';
+import type { GridTopology, TopologyPreset } from './topology/types';
 import { serializeTopology, deserializeTopology, type SerializedTopology } from './serialization';
+import { encodeStorageJson, decodeStorageJson } from './storageJson';
 
 const STORAGE_KEYS = {
   TOOL_SETTINGS: 'puzzlekit_tool_settings',
@@ -35,7 +36,7 @@ function getItem<T>(key: string, defaultValue: T): T {
     const item = localStorage.getItem(key);
     if (!item) return defaultValue;
 
-    const wrapper: StorageWrapper<T> = JSON.parse(item);
+    const wrapper = decodeStorageJson<StorageWrapper<T>>(item);
 
     // Version check - return default if version mismatch
     if (wrapper.version !== STORAGE_VERSION) {
@@ -60,7 +61,7 @@ function setItem<T>(key: string, value: T): boolean {
       data: value,
       timestamp: Date.now(),
     };
-    localStorage.setItem(key, JSON.stringify(wrapper));
+    localStorage.setItem(key, encodeStorageJson(wrapper));
     return true;
   } catch (error) {
     console.warn(`Failed to save to localStorage: ${key}`, error);
@@ -88,6 +89,8 @@ type PersistedToolSettings = Partial<Omit<ToolSettings, 'currentTool' | 'current
 const DEFAULT_PERSISTED_TOOL_SETTINGS: PersistedToolSettings = {
   color: '#808080',
   secondaryColor: '#00ff00',
+  cursorCellColor: '#00A000',
+  cursorCellThickness: 3,
   lineStyle: 'solid',
   lineThickness: 'normal',
   symbolSize: 'medium',
@@ -97,8 +100,10 @@ const DEFAULT_PERSISTED_TOOL_SETTINGS: PersistedToolSettings = {
 
 export function saveToolSettings(settings: ToolSettings): boolean {
   // Only persist color/style settings, not current tool
-  const { currentTool, currentCategory, ...rest } = settings;
-  return setItem(STORAGE_KEYS.TOOL_SETTINGS, rest);
+  const copy: Partial<ToolSettings> = { ...settings };
+  delete copy.currentTool;
+  delete copy.currentCategory;
+  return setItem(STORAGE_KEYS.TOOL_SETTINGS, copy);
 }
 
 export function loadToolSettings(): PersistedToolSettings {
@@ -109,7 +114,18 @@ export function loadToolSettings(): PersistedToolSettings {
 // Grid Config Persistence
 // ===========================
 
-type PersistedGridConfig = Pick<GridConfig, 'rows' | 'cols' | 'cellSize' | 'gridType' | 'gridStyle' | 'frameStyle'>;
+type PersistedGridConfig = Pick<
+  GridConfig,
+  | 'boardRotation'
+  | 'rows'
+  | 'cols'
+  | 'cellSize'
+  | 'gridType'
+  | 'gridStyle'
+  | 'blockRows'
+  | 'blockCols'
+  | 'frameStyle'
+>;
 
 const DEFAULT_PERSISTED_GRID_CONFIG: PersistedGridConfig = {
   rows: 9,
@@ -117,23 +133,43 @@ const DEFAULT_PERSISTED_GRID_CONFIG: PersistedGridConfig = {
   cellSize: 40,
   gridType: 'square',
   gridStyle: 'normal',
+  blockRows: 3,
+  blockCols: 3,
   frameStyle: 'normal',
 };
 
 export function saveGridConfig(config: GridConfig): boolean {
-  const { rows, cols, cellSize, gridType, gridStyle, frameStyle } = config;
-  return setItem(STORAGE_KEYS.GRID_CONFIG, {
+  const {
+    boardRotation,
     rows,
     cols,
     cellSize,
     gridType,
     gridStyle,
+    blockRows = 3,
+    blockCols = 3,
+    frameStyle,
+  } = config;
+  return setItem(STORAGE_KEYS.GRID_CONFIG, {
+    boardRotation,
+    rows,
+    cols,
+    cellSize,
+    gridType,
+    gridStyle,
+    blockRows,
+    blockCols,
     frameStyle,
   });
 }
 
 export function loadGridConfig(): PersistedGridConfig {
-  return getItem(STORAGE_KEYS.GRID_CONFIG, DEFAULT_PERSISTED_GRID_CONFIG);
+  const config = getItem(STORAGE_KEYS.GRID_CONFIG, DEFAULT_PERSISTED_GRID_CONFIG);
+  return {
+    ...config,
+    blockRows: config.blockRows ?? 3,
+    blockCols: config.blockCols ?? 3,
+  };
 }
 
 // ===========================
@@ -162,6 +198,15 @@ const DEFAULT_UI_PREFERENCES: UIPreferences = {
 export function saveUIPreferences(prefs: Partial<UIPreferences>): boolean {
   const current = loadUIPreferences();
   return setItem(STORAGE_KEYS.UI_PREFERENCES, { ...current, ...prefs });
+}
+
+/** Only explicit, valid display flags may override a store's initial values. */
+export function loadLayerVisibility(): Partial<Pick<UIPreferences, 'showProblemLayer' | 'showAnswerLayer'>> {
+  const prefs = getItem<Partial<UIPreferences> | null>(STORAGE_KEYS.UI_PREFERENCES, null);
+  return {
+    ...(typeof prefs?.showProblemLayer === 'boolean' && { showProblemLayer: prefs.showProblemLayer }),
+    ...(typeof prefs?.showAnswerLayer === 'boolean' && { showAnswerLayer: prefs.showAnswerLayer }),
+  };
 }
 
 export function loadUIPreferences(): UIPreferences {
@@ -215,7 +260,7 @@ const DEFAULT_PERSISTED_CANVAS_STATE: PersistedCanvasState = {
   zoom: 1,
 };
 
-export function saveCanvasState(state: CanvasState): boolean {
+export function saveCanvasState(state: PersistedCanvasState): boolean {
   // Only persist zoom, not pan position or selection
   return setItem(STORAGE_KEYS.CANVAS_STATE, { zoom: state.zoom });
 }
@@ -288,17 +333,29 @@ export function saveTopologyState(
   const data: PersistedTopologyState = {
     topology: topology ? serializeTopology(topology) : null,
     useTopology,
-    topologyPreset,
-    topologyIntensity,
+    topologyPreset: topology?.appliedPreset?.preset ?? topologyPreset,
+    topologyIntensity: topology?.appliedPreset?.intensity ?? topologyIntensity,
   };
   return setItem(STORAGE_KEYS.TOPOLOGY, data);
 }
 
 export function loadTopologyState(): PersistedTopologyState & { deserializedTopology: GridTopology | null } {
   const state = getItem(STORAGE_KEYS.TOPOLOGY, DEFAULT_TOPOLOGY_STATE);
+  let deserializedTopology: GridTopology | null = null;
+  try {
+    deserializedTopology = state.topology ? deserializeTopology(state.topology) : null;
+    if (deserializedTopology) deserializedTopology.appliedPreset = {
+      preset: state.topologyPreset as TopologyPreset, intensity: state.topologyIntensity,
+    };
+    if (deserializedTopology?.exclusionBase) deserializedTopology.exclusionBase.appliedPreset = deserializedTopology.appliedPreset;
+  } catch {
+    // These are board preferences, not a native document. A corrupt preference
+    // snapshot must not prevent the independently saved puzzle from opening.
+    console.warn('Invalid topology preferences; native document is unchanged');
+  }
   return {
     ...state,
-    deserializedTopology: state.topology ? deserializeTopology(state.topology) : null,
+    deserializedTopology,
   };
 }
 

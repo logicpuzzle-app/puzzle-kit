@@ -2,17 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { normalizeLineGroup } from './lines';
 import type { LineWithPosition } from '../../../../utils/lineMerge';
 
+type Endpoint = { id: string; x: number; y: number };
+const p = { id: 'north', x: 0, y: 0 };
+const q = { id: 'corner-B', x: 20, y: 0 };
+const r = { id: 'edge-9', x: 20, y: 10 };
+const t = { id: 'corner-A', x: 0, y: 10 };
+const u = { id: 'd | e', x: 0, y: 30 };
+const v = { id: '0', x: 10, y: 0 };
+const w = { id: 'a', x: 10, y: 20 };
+
 const makeSegment = (
   id: string,
-  from: [number, number],
-  to: [number, number],
+  from: Endpoint,
+  to: Endpoint,
   directed: 'endpoint' | undefined = undefined,
   arrowDirection: 'forward' | 'backward' | undefined = undefined
 ): LineWithPosition => ({
   line: {
     id,
-    from: `v-${from[0]}-${from[1]}`,
-    to: `v-${to[0]}-${to[1]}`,
+    from: from.id,
+    to: to.id,
+    fromType: 'vertex',
+    toType: 'vertex',
     color: '#000',
     thickness: 'normal',
     style: 'solid',
@@ -20,44 +31,54 @@ const makeSegment = (
     directed,
     arrowDirection,
   },
-  fromX: from[0],
-  fromY: from[1],
-  toX: to[0],
-  toY: to[1],
+  fromX: from.x,
+  fromY: from.y,
+  toX: to.x,
+  toY: to.y,
   midpoint: null,
 });
 
-describe('normalizeLineGroup (undirected to directed)', () => {
-  it('infers forward directions for scrambled undirected chain →→↓↓←←↓↓→→', () => {
-    const base = [
-      makeSegment('a', [0, 0], [10, 0]),
-      makeSegment('b', [10, 0], [20, 0]),
-      makeSegment('c', [20, 0], [20, 10]),
-      makeSegment('d', [20, 10], [20, 20]),
-      makeSegment('e', [20, 20], [10, 20]),
-      makeSegment('f', [10, 20], [0, 20]),
-      makeSegment('g', [0, 20], [0, 30]),
-      makeSegment('h', [0, 30], [0, 40]),
-    ];
+describe('normalizeLineGroup', () => {
+  it('orders a converted zigzag and assigns every segment direction', () => {
+    const a = makeSegment('a', p, q, 'endpoint');
+    const b = makeSegment('b', q, r, 'endpoint');
+    const c = makeSegment('c', r, t, 'endpoint');
+    const d = makeSegment('d', t, u, 'endpoint');
+    expect(normalizeLineGroup([c, a, d, b])).toMatchObject({
+      lineIds: ['a', 'b', 'c', 'd'],
+      arrowDirections: new Map([
+        ['a', 'forward'], ['b', 'forward'], ['c', 'forward'], ['d', 'forward'],
+      ]),
+    });
+  });
 
-    // Simulate conversion: mark directed without arrowDirection
-    const directed: LineWithPosition[] = base.map((seg): LineWithPosition => ({
-      ...seg,
-      line: { ...seg.line, directed: 'endpoint', arrowDirection: undefined },
-    }));
+  it('preserves an existing backward heading through a bend', () => {
+    const a = makeSegment('a', p, v, 'endpoint', 'backward');
+    const b = makeSegment('b', v, w, 'endpoint', 'backward');
+    expect(normalizeLineGroup([b, a])).toMatchObject({
+      lineIds: ['b', 'a'],
+      arrowDirections: new Map([['a', 'backward'], ['b', 'backward']]),
+    });
+  });
 
-    const scrambled = [directed[4], directed[0], directed[7], directed[2], directed[6], directed[1], directed[5], directed[3]];
-    const result = normalizeLineGroup(scrambled, true);
-    expect(result).not.toBeNull();
-    if (!result) return;
+  it('assigns backward only to the segment stored against the chain flow', () => {
+    const a = makeSegment('a', p, v, 'endpoint');
+    const b = makeSegment('b', q, v, 'endpoint');
+    expect(normalizeLineGroup([a, b])).toMatchObject({
+      lineIds: ['a', 'b'],
+      arrowDirections: new Map([['a', 'forward'], ['b', 'backward']]),
+    });
+  });
 
-    // All segments should be forward after normalization
-    for (const dir of result.arrowDirections.values()) {
-      expect(dir).toBe('forward');
-    }
-
-    // Order should connect all segments
-    expect(new Set(result.lineIds)).toEqual(new Set(base.map((s) => s.line.id)));
-    expect(result.lineIds.length).toBe(base.length);
+  it('normalizes conflicting arrows into one connected heading', () => {
+    const a = makeSegment('a', p, v, 'endpoint', 'forward');
+    const b = makeSegment('b', v, q, 'endpoint', 'forward');
+    const c = makeSegment('c', q, r, 'endpoint', 'backward');
+    const result = normalizeLineGroup([c, a, b]);
+    // Conflicting arrows have no preferred winner, but must form one ordered path.
+    expect([
+      { lineIds: ['a', 'b', 'c'], arrowDirections: { a: 'forward', b: 'forward', c: 'forward' } },
+      { lineIds: ['c', 'b', 'a'], arrowDirections: { a: 'backward', b: 'backward', c: 'backward' } },
+    ]).toContainEqual({ lineIds: result.lineIds, arrowDirections: Object.fromEntries(result.arrowDirections) });
   });
 });

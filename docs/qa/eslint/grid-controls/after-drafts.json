@@ -1,0 +1,14 @@
+{
+  "stage": "after",
+  "viewport": {
+    "width": 1190,
+    "height": 740
+  },
+  "initial": "9",
+  "draft": "5",
+  "rows": 9,
+  "displayed": "9",
+  "preview": null,
+  "errors": [],
+  "sha256": "0a3c1207c2eae12cfdd1971ea17287ff5c86f6c166603e2301aa240401c1272d"
+}

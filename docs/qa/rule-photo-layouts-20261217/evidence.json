@@ -1,0 +1,6314 @@
+{
+  "issue": 455,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-18",
+  "before": {
+    "commit": "41bc6d131f638c3eeba03648b552f48c2e5647f8",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-phototapa",
+    "sha256": "2405053c3ab6fa10a3e31715495eb154c02b723b76f546e38f91809248fd35a8"
+  },
+  "after": {
+    "commit": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-phototapa",
+    "sha256": "6b55a44cd2e6f5487dfa6dfe29f414ebf2d88be400aa8edec3108b6be537a74e"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "photoLayouts": {
+    "count": 12000,
+    "native": 80000,
+    "summary": [
+      {
+        "id": "tapa-phototapa",
+        "key": "phototapa",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "removed": 100,
+        "connected": 100,
+        "black": 1085,
+        "size4": 40,
+        "photos": 400,
+        "given": 840,
+        "digits": 980,
+        "permutations": 100,
+        "layouts": 100,
+        "reordered": 94,
+        "restored": 503,
+        "repeated": 337,
+        "playSaved": 100,
+        "examined": 100,
+        "multiple": 132,
+        "zeros": 56,
+        "size5": 40,
+        "turnedLayouts": 4,
+        "size6": 20,
+        "native": 1000,
+        "sha256": "43a41513e210e6eafb64a4b00bb793d2c80b859965cb104716685cfc0e405055"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-pentopool",
+        "native": 1000,
+        "sha256": "752c7bd5f5db246431a38aa07681b7408dfc689cad725f85d73c6204527a5f14"
+      },
+      {
+        "id": "tapa-place",
+        "native": 1000,
+        "sha256": "7576c4eee7aaa3d5a356b03c6a7476490c054ded8ea91c6c85071ee5cd9698cd"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-hamle",
+        "native": 1000,
+        "sha256": "ce2ca5e85ad8b53d211f7919d3661703e0c9efdd419b8e6c4b2e0c244101ec13"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-threequarters",
+        "native": 1000,
+        "sha256": "9e727de05d10226182cf69f35541204a0656f5dcebc6e26c288c366544000610"
+      },
+      {
+        "id": "tapa-combination",
+        "native": 1000,
+        "sha256": "5af8c6d1f220eaf6214dd8afc3d39a0c5c30a3b3dfaa818ed77380ff33e7e9f3"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-mirror",
+        "native": 600,
+        "sha256": "93d17420492f57c7000572d10333a055b00c1bef72c6475f68738d239d0a9fc2"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-manipulative",
+        "native": 1000,
+        "sha256": "9e8b5a81bf7daff4abb9b4ecef3246260e8c66784df8bb27c9216fc20face9f2"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-mastermind",
+        "native": 900,
+        "sha256": "459b0bfb1896e2ad7a9013064424ba61365bb6b9159954e4aa1d6009e3a96809"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-pentapa",
+        "native": 600,
+        "sha256": "f8c27ad1f59899485d4a7c6f61beaec3128353c745fc502fad7a5f3702168ff6"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-battle",
+        "native": 600,
+        "sha256": "3e75926fe17acd08dc8d64a7d8664fc4dd12f065b64ffd83d62f9720c2c41745"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-tapaandpata",
+        "native": 800,
+        "sha256": "5234c5941af3680e89758119264893ffda6008ef81613381a83c7149b3ca6617"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-toroidal",
+        "native": 600,
+        "sha256": "20d624f62b149b83847bdf97cff3e56c254e1753430df541c25d0d26762fc3d5"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-anglers",
+        "native": 1200,
+        "sha256": "76dd67ed62994f63ac2f9ebcdea9cc7902f3690778b44865b61162544f746e27"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-visionary",
+        "native": 600,
+        "sha256": "cea1e109c252d362a118740c4d4441cee7aea0caba9258d4c32e613743d6fd4e"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-wired",
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-erasing",
+        "native": 600,
+        "sha256": "413e0159c34889037ecee48868c9e4eff3b7d20315107937687a88ed72cef2fa"
+      },
+      {
+        "id": "tapa-makeroomforpentapa",
+        "native": 600,
+        "sha256": "c88f7ffb016b39a51b273afd2df0610f6d648b5770c290625a4ed7e774d841c2"
+      },
+      {
+        "id": "tapa-twopa",
+        "native": 800,
+        "sha256": "100ef64f55e1dd0c1db13f93d784086855b8c309dcc21e7c678b2f2a56bce02d"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-cyclic",
+        "native": 1000,
+        "sha256": "c9c3c15ff29567bedd3f8a320b2b4c5396ec08afcab1a7baf90f5e1b8d007573"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-chain",
+        "native": 1000,
+        "sha256": "ca2a24f6f745f11bc41f55350c517aa854ca330addce6172b484a01a4d4eea9e"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-4x4",
+        "native": 600,
+        "sha256": "1b97c59800e49be791d499a05ac073e8f4b40e7d53399b626f58ded2d4caacfa"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "2bca69383d3446df9f2fc69f91045239e5eb92e49f52218e691d88dfabf4ed35",
+        "sha256": "2405053c3ab6fa10a3e31715495eb154c02b723b76f546e38f91809248fd35a8"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "bdf0ab26ac7d914b7101a63ecc6389e121498f000e3775cc371cad22568bb2a6",
+        "sheets": [
+          [
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4"
+          ],
+          [
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "6b55a44cd2e6f5487dfa6dfe29f414ebf2d88be400aa8edec3108b6be537a74e",
+        "problem": "f78b1bbe14ec551cfb21f422ec4289b362de7e5058db6df5f243c1d232eb7c27",
+        "shade": [
+          0,
+          1,
+          2,
+          5,
+          9,
+          12,
+          13,
+          14
+        ],
+        "solved": "c8771d00cacc91938e3c7f57ff7c3918d24ed2dd36fa2967f8d7f03f4a5ab695"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-33",
+        "num": 33,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "adbe26cf1474cca3497db33a1d955044409faf25edb8b5fa502668903852969a",
+        "sheets": [
+          [
+            "3",
+            "",
+            "",
+            "4",
+            "",
+            "7",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "5",
+            "3",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "7",
+            "",
+            "5",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "5",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "8d06eab0760967886cf883143465204adc8d23cb93d06e63c593f355b1d47131",
+        "problem": "ec9c9824b688b8bf05d59062bf649bbf6185615f0432bc94b12e4bb0b9b22ef5",
+        "shade": [
+          0,
+          1,
+          6,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          18,
+          20,
+          21,
+          23,
+          24
+        ],
+        "solved": "dd68e3ed30d2e3a2ff5840f8951b33cc74c8a6f29ccb11b942cb5653bb52f6a8"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-48",
+        "num": 48,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "74dfbe346f611bdebb7ff572dc815b589d357ee930960a190252c718028cf4b4",
+        "sheets": [
+          [
+            "1",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "4",
+            "",
+            "",
+            "2",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "4"
+          ]
+        ],
+        "sha256": "0c03355f9288d5478bc18733ae37415f5c83272878adf3a6e7a8700e33f05780",
+        "problem": "f13d055b8d02fd8e3e7e1b21cf2ca4e375016cf698d8642f49e763d22f081665",
+        "shade": [
+          6,
+          8,
+          9,
+          11,
+          13,
+          16,
+          17,
+          18
+        ],
+        "solved": "4a07e9e025355cf90496a23ae94587f90e3c7d86dffb27ffbc837b60e8db5fc2"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-72",
+        "num": 72,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "17966fd1f334a3388adc3dd8a2df7d945fb82749a2f693746369c87090b29ed5",
+        "sheets": [
+          [
+            "3",
+            "",
+            "1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            "",
+            "0",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "4",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "66414a79748c498b2027645bd2de86a5c6975f6f35c285f4b876137149622e0f",
+        "problem": "bf798f298a05a823936badc91c02e7969ec77d51748a2626184353a92d271b10",
+        "shade": [
+          0,
+          5,
+          6,
+          7,
+          8,
+          10,
+          15,
+          20
+        ],
+        "solved": "dce2b05a9fd3ba9cb744dd885c73d0002a7e67fbd0a320b3086055eb2b496f0d"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-90",
+        "num": 90,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "3acec728e6074dcc36fe17a4bfc502a318e896cfc5ba460ab0aaba5591e76652",
+        "sheets": [
+          [
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "5",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "4ce1d3999bcb74072c5fb81913a050ebc8779177dbf49a5f3d9a1229f2a52f5b",
+        "problem": "9e5b3f063ab5a28147089a9527d3897d15868ffcdd62ff52c17927b270a62807",
+        "shade": [
+          3,
+          5,
+          9,
+          10,
+          11,
+          15,
+          18,
+          19,
+          20,
+          21,
+          26,
+          32,
+          33,
+          34,
+          35
+        ],
+        "solved": "a615022eebe523f8edaf5d00f99eba5da6940a44f46197f1cb8ab24369c54e3d"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "214c1170118e3dacef5919cded9be8411b9205bb5f616718edfb555866f2b7c1",
+        "sheets": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "",
+            "",
+            "3"
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "4",
+            "",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "6627ce5d26f1ce13920a3d6f172ac61949fe0d7baa5b7460a35b83d8b1e84f24",
+        "problem": "b03b1875d4163dfbc776ded4e2638ffc9f9f74033842557cec1ed4dd7f371081",
+        "shade": [
+          2,
+          8,
+          14,
+          15,
+          16,
+          17,
+          20,
+          22,
+          27,
+          28,
+          34,
+          35
+        ],
+        "solved": "9abac414cea680f5216684b561e49c0a86980add493793561b4774d4417bdcde"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "bce4511baf9745aa300df88062a1a8aa26b075659249a5796201827c86d192d5",
+        "sheets": [
+          [
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4"
+          ],
+          [
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "459f9a00496161032f1a8ce7d051ba1b213c03cba582c78e2d0e5e30ff3b45f8",
+        "problem": "285fa986418a5e1a6ffc8cb31da9b874b65501bc3fe345e3c9911be3a3bcb2b7",
+        "shade": [
+          0,
+          1,
+          2,
+          5,
+          9,
+          12,
+          13,
+          14
+        ],
+        "solved": "c48bf36e41c22613bef457ddb286e065fa511b95a32c37bf2f60c491b9d357cd"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-33",
+        "num": 33,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "1b4ca1200e019f4dd4fb124c8e44b9fea9d8f0a87ca6dcfcf43f447fd4c57ad8",
+        "sheets": [
+          [
+            "3",
+            "",
+            "",
+            "4",
+            "",
+            "7",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "5",
+            "3",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "7",
+            "",
+            "5",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "5",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "de4a859aa4ef0d13d45aab646e1ff2868ed42152ab51ad7d1d528a83652b03c3",
+        "problem": "7e907e9d17482a2cf040faf98336e116acac6d0f30809db927d08a7fc7a04e97",
+        "shade": [
+          0,
+          1,
+          6,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          18,
+          20,
+          21,
+          23,
+          24
+        ],
+        "solved": "2d3320515e924957bcb248241a3d8820bc87e8bca60f3ca8dabf300dfa7d4742"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-48",
+        "num": 48,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "1f7f32659787f07604a50f49f93a8fe3749134a5820fd903d722c04c8a77ecb2",
+        "sheets": [
+          [
+            "1",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "4",
+            "",
+            "",
+            "2",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "4"
+          ]
+        ],
+        "sha256": "684210ce6ff2251254cf38f87a3596e32f0792417067cec640515d6279e73691",
+        "problem": "13517c1c9ec0c5de32db3e9a8962a1210892f71926136d985a160b9413e19026",
+        "shade": [
+          6,
+          8,
+          9,
+          11,
+          13,
+          16,
+          17,
+          18
+        ],
+        "solved": "fcde7ef3608b4e65c03bb2726d134229cf1401c3985f181e1685cf7a40bd1e5c"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-72",
+        "num": 72,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "ebb85bbd04ef795591448bb0e85ead33538b542e12b561f511d29d12a7b0c0da",
+        "sheets": [
+          [
+            "3",
+            "",
+            "1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            "",
+            "0",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "4",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "87dd5acbf291dd813976ebbabab8b51a24ec54b60a4f192a5158c345df31a34f",
+        "problem": "8d6cba54a88ae48cba50f5109ce1f6ab62e86caa35b57e04444ce674ca6824d0",
+        "shade": [
+          0,
+          5,
+          6,
+          7,
+          8,
+          10,
+          15,
+          20
+        ],
+        "solved": "e6f621151711b55e92d9b5fcc3d87dee3241387bb7241d5c5f5e42c0550f0a64"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-90",
+        "num": 90,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "90503b829d830bab71118ac73d3b5e77c42a4dd987337cde590140295b477e3c",
+        "sheets": [
+          [
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "5",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "7572d63cbd49496592c0077296753bc080cf24e2765ad534e48a72178ff6868d",
+        "problem": "76b1f95ad099ab430b0744283161acdf9a202597e679d99a066b03f9fb387066",
+        "shade": [
+          3,
+          5,
+          9,
+          10,
+          11,
+          15,
+          18,
+          19,
+          20,
+          21,
+          26,
+          32,
+          33,
+          34,
+          35
+        ],
+        "solved": "ce250b6e5d38ef37b7b044984d4ff5bccc9fdc0c66daf5cdc334b18b98e9ce85"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "7a71c315bc8a5034d02ea428b3f2a27ef0a34c3dcb7886514bac0b31255eef18",
+        "sheets": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "",
+            "",
+            "3"
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "4",
+            "",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "46da5c44fe8df0c4281c7526fc7e7e2792f1eab7d1095893f1eeb83a66511a52",
+        "problem": "e54362a058b1116b58a0ababf8c2f421a1aba422a832e65c410fcccf6e4f70f7",
+        "shade": [
+          2,
+          8,
+          14,
+          15,
+          16,
+          17,
+          20,
+          22,
+          27,
+          28,
+          34,
+          35
+        ],
+        "solved": "a7efe463de7f32c93d3ba63e381955747fae5448cd3457f15fae599a675e24e7"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "a3b860ac73f999bc529a3b38fa4a2c42697f19120d51359088a1cc5e12431761",
+        "sha256": "ec90c7962ede19ac9c445b7e3de218e1c88d59a326146c60c3cd03969929de26"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "81806baf9445b557ea1e1a2f70a85d0dbad167a02e8a4237a11c7bc01ec8c118",
+        "sheets": [
+          [
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4"
+          ],
+          [
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "2c3c2387a4ae4a3d583b69b1b81270f8969bcc831feb100e57d6360aca54719b",
+        "problem": "bb3f5b1cfda9b0fec79124d99e54fd5a49b9dc448e801a8bc4c40cd3c323f404",
+        "shade": [
+          0,
+          1,
+          2,
+          5,
+          9,
+          12,
+          13,
+          14
+        ],
+        "solved": "879fd861585beba0195af3ee48f0a960b8834cf4103214a9336a7a351f5514cf"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-33",
+        "num": 33,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "af391b1fca663bfe6826b669f51a1236dae97d51e4bb8a64497aa85ba4a845f6",
+        "sheets": [
+          [
+            "3",
+            "",
+            "",
+            "4",
+            "",
+            "7",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "5",
+            "3",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "7",
+            "",
+            "5",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "5",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "a259db3474ac07377a0236f314f5e5d527848b59169c46bef841c170acd815c1",
+        "problem": "32c698c9f7eae56c3943ebc2900acd40b43140c8fc4c86199accd2037df339ab",
+        "shade": [
+          0,
+          1,
+          6,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          18,
+          20,
+          21,
+          23,
+          24
+        ],
+        "solved": "7ccaf7f481c86e0e8f15d0331be40b8c28fa6015674ed7cc65d78acb67752212"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-48",
+        "num": 48,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "a21a7c5bbffb3bd523de8332a56c585cd02629e1f80b5f11d3d07049a85785cb",
+        "sheets": [
+          [
+            "1",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "4",
+            "",
+            "",
+            "2",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "4"
+          ]
+        ],
+        "sha256": "d829500a1d45d15a6e462e0d577f705d217d0635c4fb8b16a485e0ecaf3e3cd8",
+        "problem": "9878661cb82d2e649d904d1b09912d6acfc7919c8281a2ffff846f5062973960",
+        "shade": [
+          6,
+          8,
+          9,
+          11,
+          13,
+          16,
+          17,
+          18
+        ],
+        "solved": "dfef56405ad3723e953da3414377028065dbda22553f0ddb9430c29edfdadcda"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-72",
+        "num": 72,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "2cb79368c6b62f7bdec833d294910422803265805c95b080b96cd1ac64a69285",
+        "sheets": [
+          [
+            "3",
+            "",
+            "1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            "",
+            "0",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "4",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "7a4162521f7494f0a3f3f0e41917b9560f77106dbaf770f829f47b58288b5e77",
+        "problem": "1f69867f06497bdfb540bc31d1d28f45e26de4e8b137f400cca654a251afc823",
+        "shade": [
+          0,
+          5,
+          6,
+          7,
+          8,
+          10,
+          15,
+          20
+        ],
+        "solved": "844a75ec7ea889eafc7be8dfbdf13abb3012da2d5c1b3437dedb9d27a03bda55"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-90",
+        "num": 90,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "4b01b5ddc9953266b2a119302b0742af84a1051d081a44caecf19966648efc44",
+        "sheets": [
+          [
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "5",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "3ab738a49bf845769421e4ed40fb8f93cfe23e6209085eee2a24666d9ea803fc",
+        "problem": "9434ae5f4b4dfd2d92b5dee7e1b385c545a9f8f41606eb491b810c8bf056fc76",
+        "shade": [
+          3,
+          5,
+          9,
+          10,
+          11,
+          15,
+          18,
+          19,
+          20,
+          21,
+          26,
+          32,
+          33,
+          34,
+          35
+        ],
+        "solved": "9ca31373895e0d488fc5f5648dd2b7f08aa6a4997692ec64e7aecd764a99614b"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "phototapa-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "37e14a247f74767c8cb18ef13dc8ef6ef9d32610d777102fdd27a4a9aaa7320b",
+        "sheets": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "",
+            "",
+            "3"
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "4",
+            "",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "2b31a41d87b8a0d9248cd3128f2afe5d8a4ed7572a69e11ae9f37adcdbc0468d",
+        "problem": "3680af4825bf2424f2ac9fe41315f6ddd305b8b20739b25f881039f313f76610",
+        "shade": [
+          2,
+          8,
+          14,
+          15,
+          16,
+          17,
+          20,
+          22,
+          27,
+          28,
+          34,
+          35
+        ],
+        "solved": "4386e21f3e73b7c35cdfd41628dd7fc21e5c011abd39dade7f7839249d1abfb8"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "86634e768b9bddda8ace653d8361b814a8600381d063ff64312e83ffd57e570f",
+        "sheets": [
+          [
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "4",
+            "4",
+            "",
+            "4"
+          ],
+          [
+            "",
+            "4",
+            "1",
+            "",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "ef0c9a1ee467fe46f45927c2ce4c29dda7646a055e0fb19b6b7bd40299a631f0",
+        "problem": "25172608074a0f368abefd89f83e10683d426510b5d4e1ca220d3d1d18a925c0",
+        "shade": [
+          0,
+          1,
+          2,
+          5,
+          9,
+          12,
+          13,
+          14
+        ],
+        "solved": "52b78e0190978c152eb1337d00ba55ea7705237c16f2667e39e6542426de8683"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-33",
+        "num": 33,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "2e2d0efb3aa1a135345caa41c29afec23b5610ef07f6875b7b82c9ff37e6a6b9",
+        "sheets": [
+          [
+            "3",
+            "",
+            "",
+            "4",
+            "",
+            "7",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "4",
+            "",
+            "5",
+            "3",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "7",
+            "",
+            "5",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "5",
+            "4",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "baed9c8a5058ff0695096c557bbb126dc7cd6fbdc84e853307a43f1c913a962c",
+        "problem": "c6a26480a8e0eb8c1f1b2c1c657ce884e14932a2c47fc0932cfd1584dbf7ef7e",
+        "shade": [
+          0,
+          1,
+          6,
+          9,
+          11,
+          12,
+          13,
+          14,
+          16,
+          18,
+          20,
+          21,
+          23,
+          24
+        ],
+        "solved": "45843d2ee6dc54940cc3159069a74d95bfa8aef41d0101885d7dba736f308fe1"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-48",
+        "num": 48,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "81bbd3e1eaa14697d94cbb5ec6bca99d72ce8ee8f024213a6554c324c837605d",
+        "sheets": [
+          [
+            "1",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "4",
+            "",
+            "",
+            "2",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "4"
+          ]
+        ],
+        "sha256": "fa097d9799139de57edb4be995a0123a222187edb8b3595dbd807eacd81443e3",
+        "problem": "0fc0bbeabfd1ad21661563213f2263eee7f7cd9ae1df3eb878033c1f4bcea435",
+        "shade": [
+          6,
+          8,
+          9,
+          11,
+          13,
+          16,
+          17,
+          18
+        ],
+        "solved": "d15c0e027f0bbb4632e4832cb9b27745faba35d4d7018fb24bfdc18f9178c272"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-72",
+        "num": 72,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "784ed8a40b18edb394faebbfcb0789d13597557a26dae0bcc6c2f5b50039ebbf",
+        "sheets": [
+          [
+            "3",
+            "",
+            "1",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            "",
+            "0",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "4",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "b5990b539e632e3d2d3bc7252c2b410f0b54bbee3aefe76c8753dc218617fffe",
+        "problem": "208a6c5a1c73fb543bca878b007d4540e393efa5ec83bb71502e6f41546ead79",
+        "shade": [
+          0,
+          5,
+          6,
+          7,
+          8,
+          10,
+          15,
+          20
+        ],
+        "solved": "b3fcc531d622fbb606928d856e0ae15ade16cd91890277a97ffda1162db0ba41"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-90",
+        "num": 90,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "4fb17e0030e24f2499f7df587cc8fcd01d6c3efbb65cf7acb1f59b92933696b7",
+        "sheets": [
+          [
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "0",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "5",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "53d2fdfc03537eb5f16089a7b89a11d203fb1ecf6af8c83ce593386d3685817c",
+        "problem": "a16f204d4da2d574aaae2b738f5b2fe3b6f5b54dccbea425ad2289a41f3cd5f1",
+        "shade": [
+          3,
+          5,
+          9,
+          10,
+          11,
+          15,
+          18,
+          19,
+          20,
+          21,
+          26,
+          32,
+          33,
+          34,
+          35
+        ],
+        "solved": "ebdf4960a2553fa682c780b27b540ed89dc37a55ff3f0775e7ffaca7cc64b589"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "phototapa-100",
+        "num": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "shade",
+          "solved"
+        ],
+        "selection": "91be01857165b7ce1297660e5f1e9e9cfee74a3082c517fd82f7e553e85c7b3a",
+        "sheets": [
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "",
+            "",
+            "3"
+          ],
+          [
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "2",
+            "",
+            "3",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "11",
+            "",
+            "",
+            "4",
+            "",
+            "3",
+            "",
+            ""
+          ]
+        ],
+        "sha256": "8982fecd2a91861520f6a7dfca32ee6eba5e3057d9714c05d9dd82b14ad004a6",
+        "problem": "6fb21341324a5e4e9f2dd10a62c3d2a941dfc808db17570d9b98849cedfe068a",
+        "shade": [
+          2,
+          8,
+          14,
+          15,
+          16,
+          17,
+          20,
+          22,
+          27,
+          28,
+          34,
+          35
+        ],
+        "solved": "8d84129343da0bbf88ef1e630be05f64b487a94cc72f0e7ffffbb125417d1f8a"
+      }
+    ],
+    "layout": {
+      "ja": [
+        [
+          320,
+          444,
+          "play",
+          false,
+          127,
+          8,
+          true
+        ],
+        [
+          320,
+          541,
+          "play",
+          false,
+          136,
+          8,
+          true
+        ],
+        [
+          320,
+          640,
+          "play",
+          false,
+          201,
+          8,
+          true
+        ],
+        [
+          320,
+          761,
+          "play",
+          false,
+          196,
+          8,
+          true
+        ],
+        [
+          320,
+          790,
+          "play",
+          false,
+          221,
+          8,
+          true
+        ],
+        [
+          340,
+          667,
+          "play",
+          false,
+          225,
+          8,
+          true
+        ],
+        [
+          360,
+          740,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          375,
+          812,
+          "play",
+          false,
+          239,
+          8,
+          true
+        ],
+        [
+          390,
+          761,
+          "play",
+          false,
+          228,
+          8,
+          true
+        ],
+        [
+          414,
+          898,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          393,
+          852,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          414,
+          1001,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          850,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          640,
+          760,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          762,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          1024,
+          768,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          480,
+          "play",
+          false,
+          152,
+          8,
+          true
+        ],
+        [
+          320,
+          568,
+          "play",
+          false,
+          154,
+          8,
+          true
+        ],
+        [
+          360,
+          568,
+          "play",
+          false,
+          190,
+          8,
+          true
+        ],
+        [
+          390,
+          600,
+          "play",
+          false,
+          211,
+          8,
+          true
+        ],
+        [
+          393,
+          780,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          412,
+          915,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          600,
+          800,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          768,
+          1024,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          320,
+          "play",
+          false,
+          128,
+          8,
+          true
+        ],
+        [
+          500,
+          350,
+          "play",
+          false,
+          117,
+          8,
+          true
+        ],
+        [
+          520,
+          320,
+          "play",
+          false,
+          128,
+          8,
+          true
+        ],
+        [
+          568,
+          375,
+          "play",
+          false,
+          175,
+          8,
+          true
+        ],
+        [
+          640,
+          320,
+          "play",
+          false,
+          155,
+          8,
+          true
+        ],
+        [
+          657,
+          384,
+          "play",
+          false,
+          210,
+          8,
+          true
+        ],
+        [
+          660,
+          375,
+          "play",
+          false,
+          202,
+          8,
+          true
+        ],
+        [
+          660,
+          540,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          541,
+          "play",
+          false,
+          230,
+          8,
+          true
+        ],
+        [
+          360,
+          640,
+          "play",
+          false,
+          202,
+          8,
+          true
+        ],
+        [
+          375,
+          667,
+          "play",
+          false,
+          225,
+          8,
+          true
+        ],
+        [
+          390,
+          700,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          701,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          750,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          844,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          855,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          414,
+          896,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          430,
+          932,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          568,
+          320,
+          "play",
+          false,
+          128,
+          8,
+          true
+        ],
+        [
+          640,
+          360,
+          "play",
+          false,
+          189,
+          8,
+          true
+        ],
+        [
+          667,
+          375,
+          "play",
+          false,
+          202,
+          8,
+          true
+        ],
+        [
+          740,
+          360,
+          "play",
+          false,
+          189,
+          8,
+          true
+        ],
+        [
+          844,
+          390,
+          "play",
+          false,
+          215,
+          8,
+          true
+        ],
+        [
+          1220,
+          920,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          444,
+          "play",
+          true,
+          104,
+          8,
+          true
+        ],
+        [
+          320,
+          541,
+          "play",
+          true,
+          135,
+          8,
+          true
+        ],
+        [
+          320,
+          640,
+          "play",
+          true,
+          163,
+          8,
+          true
+        ],
+        [
+          320,
+          761,
+          "play",
+          true,
+          115,
+          8,
+          true
+        ],
+        [
+          320,
+          790,
+          "play",
+          true,
+          128,
+          8,
+          true
+        ],
+        [
+          340,
+          667,
+          "play",
+          true,
+          176,
+          8,
+          true
+        ],
+        [
+          360,
+          740,
+          "play",
+          true,
+          169,
+          8,
+          true
+        ],
+        [
+          375,
+          812,
+          "play",
+          true,
+          138,
+          8,
+          true
+        ],
+        [
+          390,
+          761,
+          "play",
+          true,
+          148,
+          8,
+          true
+        ],
+        [
+          414,
+          898,
+          "play",
+          true,
+          155,
+          8,
+          true
+        ],
+        [
+          393,
+          852,
+          "play",
+          true,
+          191,
+          8,
+          true
+        ],
+        [
+          414,
+          1001,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          850,
+          "play",
+          true,
+          223,
+          8,
+          true
+        ],
+        [
+          640,
+          760,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          762,
+          "play",
+          true,
+          176,
+          8,
+          true
+        ],
+        [
+          1024,
+          768,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          480,
+          "play",
+          true,
+          129,
+          8,
+          true
+        ],
+        [
+          320,
+          568,
+          "play",
+          true,
+          146,
+          8,
+          true
+        ],
+        [
+          360,
+          568,
+          "play",
+          true,
+          146,
+          8,
+          true
+        ],
+        [
+          390,
+          600,
+          "play",
+          true,
+          153,
+          8,
+          true
+        ],
+        [
+          393,
+          780,
+          "play",
+          true,
+          156,
+          8,
+          true
+        ],
+        [
+          412,
+          915,
+          "play",
+          true,
+          170,
+          8,
+          true
+        ],
+        [
+          600,
+          800,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          768,
+          1024,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          500,
+          350,
+          "play",
+          true,
+          142,
+          8,
+          true
+        ],
+        [
+          520,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          568,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          640,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          657,
+          384,
+          "play",
+          true,
+          171,
+          8,
+          true
+        ],
+        [
+          660,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          660,
+          540,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          541,
+          "play",
+          true,
+          153,
+          8,
+          true
+        ],
+        [
+          360,
+          640,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          375,
+          667,
+          "play",
+          true,
+          176,
+          8,
+          true
+        ],
+        [
+          390,
+          700,
+          "play",
+          true,
+          191,
+          8,
+          true
+        ],
+        [
+          390,
+          701,
+          "play",
+          true,
+          188,
+          8,
+          true
+        ],
+        [
+          390,
+          750,
+          "play",
+          true,
+          209,
+          8,
+          true
+        ],
+        [
+          390,
+          844,
+          "play",
+          true,
+          186,
+          8,
+          true
+        ],
+        [
+          390,
+          855,
+          "play",
+          true,
+          193,
+          8,
+          true
+        ],
+        [
+          414,
+          896,
+          "play",
+          true,
+          154,
+          8,
+          true
+        ],
+        [
+          430,
+          932,
+          "play",
+          true,
+          217,
+          8,
+          true
+        ],
+        [
+          568,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          640,
+          360,
+          "play",
+          true,
+          151,
+          8,
+          true
+        ],
+        [
+          667,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          740,
+          360,
+          "play",
+          true,
+          151,
+          8,
+          true
+        ],
+        [
+          844,
+          390,
+          "play",
+          true,
+          204,
+          8,
+          true
+        ],
+        [
+          1220,
+          920,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          444,
+          "edit",
+          false,
+          118,
+          23,
+          false
+        ],
+        [
+          320,
+          541,
+          "edit",
+          false,
+          163,
+          23,
+          true
+        ],
+        [
+          320,
+          640,
+          "edit",
+          false,
+          200,
+          23,
+          true
+        ],
+        [
+          320,
+          761,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          320,
+          790,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          340,
+          667,
+          "edit",
+          false,
+          223,
+          23,
+          true
+        ],
+        [
+          360,
+          740,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          375,
+          812,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          761,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          414,
+          898,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          393,
+          852,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          414,
+          1001,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          850,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          640,
+          760,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          762,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          1024,
+          768,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          320,
+          480,
+          "edit",
+          false,
+          144,
+          23,
+          false
+        ],
+        [
+          320,
+          568,
+          "edit",
+          false,
+          145,
+          23,
+          true
+        ],
+        [
+          360,
+          568,
+          "edit",
+          false,
+          181,
+          23,
+          true
+        ],
+        [
+          390,
+          600,
+          "edit",
+          false,
+          202,
+          23,
+          true
+        ],
+        [
+          393,
+          780,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          412,
+          915,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          600,
+          800,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          768,
+          1024,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          500,
+          350,
+          "edit",
+          false,
+          109,
+          23,
+          false
+        ],
+        [
+          520,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          568,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          true
+        ],
+        [
+          640,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          657,
+          384,
+          "edit",
+          false,
+          174,
+          23,
+          true
+        ],
+        [
+          660,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          true
+        ],
+        [
+          660,
+          540,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          541,
+          "edit",
+          false,
+          197,
+          23,
+          true
+        ],
+        [
+          360,
+          640,
+          "edit",
+          false,
+          200,
+          23,
+          true
+        ],
+        [
+          375,
+          667,
+          "edit",
+          false,
+          223,
+          23,
+          true
+        ],
+        [
+          390,
+          700,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          701,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          750,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          844,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          855,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          414,
+          896,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          430,
+          932,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          568,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          640,
+          360,
+          "edit",
+          false,
+          153,
+          23,
+          false
+        ],
+        [
+          667,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          true
+        ],
+        [
+          740,
+          360,
+          "edit",
+          false,
+          153,
+          23,
+          false
+        ],
+        [
+          844,
+          390,
+          "edit",
+          false,
+          179,
+          23,
+          true
+        ],
+        [
+          1220,
+          920,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          320,
+          444,
+          "edit",
+          true,
+          95,
+          23,
+          false
+        ],
+        [
+          320,
+          541,
+          "edit",
+          true,
+          126,
+          23,
+          true
+        ],
+        [
+          320,
+          640,
+          "edit",
+          true,
+          162,
+          23,
+          true
+        ],
+        [
+          320,
+          761,
+          "edit",
+          true,
+          161,
+          23,
+          true
+        ],
+        [
+          320,
+          790,
+          "edit",
+          true,
+          138,
+          23,
+          true
+        ],
+        [
+          340,
+          667,
+          "edit",
+          true,
+          174,
+          23,
+          true
+        ],
+        [
+          360,
+          740,
+          "edit",
+          true,
+          171,
+          23,
+          true
+        ],
+        [
+          375,
+          812,
+          "edit",
+          true,
+          215,
+          23,
+          true
+        ],
+        [
+          390,
+          761,
+          "edit",
+          true,
+          192,
+          23,
+          true
+        ],
+        [
+          414,
+          898,
+          "edit",
+          true,
+          200,
+          23,
+          true
+        ],
+        [
+          393,
+          852,
+          "edit",
+          true,
+          200,
+          23,
+          true
+        ],
+        [
+          414,
+          1001,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          850,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          640,
+          760,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          762,
+          "edit",
+          true,
+          204,
+          23,
+          true
+        ],
+        [
+          1024,
+          768,
+          "edit",
+          true,
+          226,
+          23,
+          true
+        ],
+        [
+          320,
+          480,
+          "edit",
+          true,
+          121,
+          23,
+          false
+        ],
+        [
+          320,
+          568,
+          "edit",
+          true,
+          137,
+          23,
+          true
+        ],
+        [
+          360,
+          568,
+          "edit",
+          true,
+          137,
+          23,
+          true
+        ],
+        [
+          390,
+          600,
+          "edit",
+          true,
+          145,
+          23,
+          true
+        ],
+        [
+          393,
+          780,
+          "edit",
+          true,
+          200,
+          23,
+          true
+        ],
+        [
+          412,
+          915,
+          "edit",
+          true,
+          214,
+          23,
+          true
+        ],
+        [
+          600,
+          800,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          768,
+          1024,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          500,
+          350,
+          "edit",
+          true,
+          134,
+          23,
+          false
+        ],
+        [
+          520,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          568,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          640,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          657,
+          384,
+          "edit",
+          true,
+          163,
+          23,
+          true
+        ],
+        [
+          660,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          660,
+          540,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          541,
+          "edit",
+          true,
+          120,
+          23,
+          true
+        ],
+        [
+          360,
+          640,
+          "edit",
+          true,
+          162,
+          23,
+          true
+        ],
+        [
+          375,
+          667,
+          "edit",
+          true,
+          174,
+          23,
+          true
+        ],
+        [
+          390,
+          700,
+          "edit",
+          true,
+          189,
+          23,
+          true
+        ],
+        [
+          390,
+          701,
+          "edit",
+          true,
+          189,
+          23,
+          true
+        ],
+        [
+          390,
+          750,
+          "edit",
+          true,
+          211,
+          23,
+          true
+        ],
+        [
+          390,
+          844,
+          "edit",
+          true,
+          195,
+          23,
+          true
+        ],
+        [
+          390,
+          855,
+          "edit",
+          true,
+          202,
+          23,
+          true
+        ],
+        [
+          414,
+          896,
+          "edit",
+          true,
+          198,
+          23,
+          true
+        ],
+        [
+          430,
+          932,
+          "edit",
+          true,
+          229,
+          23,
+          true
+        ],
+        [
+          568,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          640,
+          360,
+          "edit",
+          true,
+          142,
+          23,
+          false
+        ],
+        [
+          667,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          740,
+          360,
+          "edit",
+          true,
+          142,
+          23,
+          true
+        ],
+        [
+          844,
+          390,
+          "edit",
+          true,
+          168,
+          23,
+          true
+        ],
+        [
+          1220,
+          920,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ]
+      ],
+      "en": [
+        [
+          320,
+          444,
+          "play",
+          false,
+          127,
+          8,
+          true
+        ],
+        [
+          320,
+          541,
+          "play",
+          false,
+          136,
+          8,
+          true
+        ],
+        [
+          320,
+          640,
+          "play",
+          false,
+          201,
+          8,
+          true
+        ],
+        [
+          320,
+          761,
+          "play",
+          false,
+          182,
+          8,
+          true
+        ],
+        [
+          320,
+          790,
+          "play",
+          false,
+          207,
+          8,
+          true
+        ],
+        [
+          340,
+          667,
+          "play",
+          false,
+          219,
+          8,
+          true
+        ],
+        [
+          360,
+          740,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          375,
+          812,
+          "play",
+          false,
+          226,
+          8,
+          true
+        ],
+        [
+          390,
+          761,
+          "play",
+          false,
+          196,
+          8,
+          true
+        ],
+        [
+          414,
+          898,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          393,
+          852,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          414,
+          1001,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          850,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          640,
+          760,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          762,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          1024,
+          768,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          480,
+          "play",
+          false,
+          152,
+          8,
+          true
+        ],
+        [
+          320,
+          568,
+          "play",
+          false,
+          154,
+          8,
+          true
+        ],
+        [
+          360,
+          568,
+          "play",
+          false,
+          190,
+          8,
+          true
+        ],
+        [
+          390,
+          600,
+          "play",
+          false,
+          211,
+          8,
+          true
+        ],
+        [
+          393,
+          780,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          412,
+          915,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          600,
+          800,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          768,
+          1024,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          320,
+          "play",
+          false,
+          97,
+          8,
+          true
+        ],
+        [
+          500,
+          350,
+          "play",
+          false,
+          123,
+          8,
+          true
+        ],
+        [
+          520,
+          320,
+          "play",
+          false,
+          97,
+          8,
+          true
+        ],
+        [
+          568,
+          375,
+          "play",
+          false,
+          166,
+          8,
+          true
+        ],
+        [
+          640,
+          320,
+          "play",
+          false,
+          155,
+          8,
+          true
+        ],
+        [
+          657,
+          384,
+          "play",
+          false,
+          210,
+          8,
+          true
+        ],
+        [
+          660,
+          375,
+          "play",
+          false,
+          202,
+          8,
+          true
+        ],
+        [
+          660,
+          540,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          541,
+          "play",
+          false,
+          230,
+          8,
+          true
+        ],
+        [
+          360,
+          640,
+          "play",
+          false,
+          201,
+          8,
+          true
+        ],
+        [
+          375,
+          667,
+          "play",
+          false,
+          219,
+          8,
+          true
+        ],
+        [
+          390,
+          700,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          701,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          750,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          844,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          390,
+          855,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          414,
+          896,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          430,
+          932,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          568,
+          320,
+          "play",
+          false,
+          155,
+          8,
+          true
+        ],
+        [
+          640,
+          360,
+          "play",
+          false,
+          189,
+          8,
+          true
+        ],
+        [
+          667,
+          375,
+          "play",
+          false,
+          202,
+          8,
+          true
+        ],
+        [
+          740,
+          360,
+          "play",
+          false,
+          189,
+          8,
+          true
+        ],
+        [
+          844,
+          390,
+          "play",
+          false,
+          215,
+          8,
+          true
+        ],
+        [
+          1220,
+          920,
+          "play",
+          false,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          444,
+          "play",
+          true,
+          104,
+          8,
+          true
+        ],
+        [
+          320,
+          541,
+          "play",
+          true,
+          135,
+          8,
+          true
+        ],
+        [
+          320,
+          640,
+          "play",
+          true,
+          163,
+          8,
+          true
+        ],
+        [
+          320,
+          761,
+          "play",
+          true,
+          101,
+          8,
+          true
+        ],
+        [
+          320,
+          790,
+          "play",
+          true,
+          114,
+          8,
+          true
+        ],
+        [
+          340,
+          667,
+          "play",
+          true,
+          170,
+          8,
+          true
+        ],
+        [
+          360,
+          740,
+          "play",
+          true,
+          185,
+          8,
+          true
+        ],
+        [
+          375,
+          812,
+          "play",
+          true,
+          124,
+          8,
+          true
+        ],
+        [
+          390,
+          761,
+          "play",
+          true,
+          115,
+          8,
+          true
+        ],
+        [
+          414,
+          898,
+          "play",
+          true,
+          152,
+          8,
+          true
+        ],
+        [
+          393,
+          852,
+          "play",
+          true,
+          191,
+          8,
+          true
+        ],
+        [
+          414,
+          1001,
+          "play",
+          true,
+          227,
+          8,
+          true
+        ],
+        [
+          480,
+          850,
+          "play",
+          true,
+          223,
+          8,
+          true
+        ],
+        [
+          640,
+          760,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          762,
+          "play",
+          true,
+          145,
+          8,
+          true
+        ],
+        [
+          1024,
+          768,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          480,
+          "play",
+          true,
+          129,
+          8,
+          true
+        ],
+        [
+          320,
+          568,
+          "play",
+          true,
+          146,
+          8,
+          true
+        ],
+        [
+          360,
+          568,
+          "play",
+          true,
+          146,
+          8,
+          true
+        ],
+        [
+          390,
+          600,
+          "play",
+          true,
+          153,
+          8,
+          true
+        ],
+        [
+          393,
+          780,
+          "play",
+          true,
+          156,
+          8,
+          true
+        ],
+        [
+          412,
+          915,
+          "play",
+          true,
+          161,
+          8,
+          true
+        ],
+        [
+          600,
+          800,
+          "play",
+          true,
+          232,
+          8,
+          true
+        ],
+        [
+          768,
+          1024,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          480,
+          320,
+          "play",
+          true,
+          86,
+          8,
+          true
+        ],
+        [
+          500,
+          350,
+          "play",
+          true,
+          111,
+          8,
+          true
+        ],
+        [
+          520,
+          320,
+          "play",
+          true,
+          86,
+          8,
+          true
+        ],
+        [
+          568,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          640,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          657,
+          384,
+          "play",
+          true,
+          171,
+          8,
+          true
+        ],
+        [
+          660,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          660,
+          540,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          660,
+          541,
+          "play",
+          true,
+          153,
+          8,
+          true
+        ],
+        [
+          360,
+          640,
+          "play",
+          true,
+          163,
+          8,
+          true
+        ],
+        [
+          375,
+          667,
+          "play",
+          true,
+          170,
+          8,
+          true
+        ],
+        [
+          390,
+          700,
+          "play",
+          true,
+          191,
+          8,
+          true
+        ],
+        [
+          390,
+          701,
+          "play",
+          true,
+          188,
+          8,
+          true
+        ],
+        [
+          390,
+          750,
+          "play",
+          true,
+          209,
+          8,
+          true
+        ],
+        [
+          390,
+          844,
+          "play",
+          true,
+          154,
+          8,
+          true
+        ],
+        [
+          390,
+          855,
+          "play",
+          true,
+          161,
+          8,
+          true
+        ],
+        [
+          414,
+          896,
+          "play",
+          true,
+          151,
+          8,
+          true
+        ],
+        [
+          430,
+          932,
+          "play",
+          true,
+          204,
+          8,
+          true
+        ],
+        [
+          568,
+          320,
+          "play",
+          true,
+          117,
+          8,
+          true
+        ],
+        [
+          640,
+          360,
+          "play",
+          true,
+          151,
+          8,
+          true
+        ],
+        [
+          667,
+          375,
+          "play",
+          true,
+          164,
+          8,
+          true
+        ],
+        [
+          740,
+          360,
+          "play",
+          true,
+          178,
+          8,
+          true
+        ],
+        [
+          844,
+          390,
+          "play",
+          true,
+          204,
+          8,
+          true
+        ],
+        [
+          1220,
+          920,
+          "play",
+          true,
+          240,
+          8,
+          true
+        ],
+        [
+          320,
+          444,
+          "edit",
+          false,
+          91,
+          23,
+          false
+        ],
+        [
+          320,
+          541,
+          "edit",
+          false,
+          136,
+          23,
+          true
+        ],
+        [
+          320,
+          640,
+          "edit",
+          false,
+          165,
+          23,
+          true
+        ],
+        [
+          320,
+          761,
+          "edit",
+          false,
+          184,
+          23,
+          true
+        ],
+        [
+          320,
+          790,
+          "edit",
+          false,
+          209,
+          23,
+          true
+        ],
+        [
+          340,
+          667,
+          "edit",
+          false,
+          211,
+          23,
+          true
+        ],
+        [
+          360,
+          740,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          375,
+          812,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          761,
+          "edit",
+          false,
+          229,
+          23,
+          true
+        ],
+        [
+          414,
+          898,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          393,
+          852,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          414,
+          1001,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          850,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          640,
+          760,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          762,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          1024,
+          768,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          320,
+          480,
+          "edit",
+          false,
+          116,
+          23,
+          false
+        ],
+        [
+          320,
+          568,
+          "edit",
+          false,
+          154,
+          23,
+          true
+        ],
+        [
+          360,
+          568,
+          "edit",
+          false,
+          181,
+          23,
+          true
+        ],
+        [
+          390,
+          600,
+          "edit",
+          false,
+          202,
+          23,
+          true
+        ],
+        [
+          393,
+          780,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          412,
+          915,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          600,
+          800,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          768,
+          1024,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          320,
+          "edit",
+          false,
+          88,
+          23,
+          false
+        ],
+        [
+          500,
+          350,
+          "edit",
+          false,
+          114,
+          23,
+          false
+        ],
+        [
+          520,
+          320,
+          "edit",
+          false,
+          88,
+          23,
+          false
+        ],
+        [
+          568,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          false
+        ],
+        [
+          640,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          657,
+          384,
+          "edit",
+          false,
+          174,
+          23,
+          true
+        ],
+        [
+          660,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          true
+        ],
+        [
+          660,
+          540,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          541,
+          "edit",
+          false,
+          194,
+          23,
+          true
+        ],
+        [
+          360,
+          640,
+          "edit",
+          false,
+          193,
+          23,
+          true
+        ],
+        [
+          375,
+          667,
+          "edit",
+          false,
+          211,
+          23,
+          true
+        ],
+        [
+          390,
+          700,
+          "edit",
+          false,
+          238,
+          23,
+          true
+        ],
+        [
+          390,
+          701,
+          "edit",
+          false,
+          232,
+          23,
+          true
+        ],
+        [
+          390,
+          750,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          844,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          390,
+          855,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          414,
+          896,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          430,
+          932,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          568,
+          320,
+          "edit",
+          false,
+          119,
+          23,
+          false
+        ],
+        [
+          640,
+          360,
+          "edit",
+          false,
+          153,
+          23,
+          false
+        ],
+        [
+          667,
+          375,
+          "edit",
+          false,
+          166,
+          23,
+          true
+        ],
+        [
+          740,
+          360,
+          "edit",
+          false,
+          153,
+          23,
+          false
+        ],
+        [
+          844,
+          390,
+          "edit",
+          false,
+          179,
+          23,
+          true
+        ],
+        [
+          1220,
+          920,
+          "edit",
+          false,
+          240,
+          23,
+          true
+        ],
+        [
+          320,
+          444,
+          "edit",
+          true,
+          68,
+          23,
+          false
+        ],
+        [
+          320,
+          541,
+          "edit",
+          true,
+          99,
+          23,
+          true
+        ],
+        [
+          320,
+          640,
+          "edit",
+          true,
+          127,
+          23,
+          true
+        ],
+        [
+          320,
+          761,
+          "edit",
+          true,
+          104,
+          23,
+          true
+        ],
+        [
+          320,
+          790,
+          "edit",
+          true,
+          116,
+          23,
+          true
+        ],
+        [
+          340,
+          667,
+          "edit",
+          true,
+          162,
+          23,
+          true
+        ],
+        [
+          360,
+          740,
+          "edit",
+          true,
+          180,
+          23,
+          true
+        ],
+        [
+          375,
+          812,
+          "edit",
+          true,
+          170,
+          23,
+          true
+        ],
+        [
+          390,
+          761,
+          "edit",
+          true,
+          148,
+          23,
+          true
+        ],
+        [
+          414,
+          898,
+          "edit",
+          true,
+          152,
+          23,
+          true
+        ],
+        [
+          393,
+          852,
+          "edit",
+          true,
+          192,
+          23,
+          true
+        ],
+        [
+          414,
+          1001,
+          "edit",
+          true,
+          227,
+          23,
+          true
+        ],
+        [
+          480,
+          850,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          640,
+          760,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          762,
+          "edit",
+          true,
+          173,
+          23,
+          true
+        ],
+        [
+          1024,
+          768,
+          "edit",
+          true,
+          213,
+          23,
+          true
+        ],
+        [
+          320,
+          480,
+          "edit",
+          true,
+          93,
+          23,
+          false
+        ],
+        [
+          320,
+          568,
+          "edit",
+          true,
+          110,
+          23,
+          true
+        ],
+        [
+          360,
+          568,
+          "edit",
+          true,
+          137,
+          23,
+          true
+        ],
+        [
+          390,
+          600,
+          "edit",
+          true,
+          145,
+          23,
+          true
+        ],
+        [
+          393,
+          780,
+          "edit",
+          true,
+          156,
+          23,
+          true
+        ],
+        [
+          412,
+          915,
+          "edit",
+          true,
+          162,
+          23,
+          true
+        ],
+        [
+          600,
+          800,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          768,
+          1024,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          480,
+          320,
+          "edit",
+          true,
+          77,
+          23,
+          false
+        ],
+        [
+          500,
+          350,
+          "edit",
+          true,
+          103,
+          23,
+          false
+        ],
+        [
+          520,
+          320,
+          "edit",
+          true,
+          77,
+          23,
+          false
+        ],
+        [
+          568,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          false
+        ],
+        [
+          640,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          657,
+          384,
+          "edit",
+          true,
+          163,
+          23,
+          true
+        ],
+        [
+          660,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          660,
+          540,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ],
+        [
+          660,
+          541,
+          "edit",
+          true,
+          117,
+          23,
+          true
+        ],
+        [
+          360,
+          640,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          375,
+          667,
+          "edit",
+          true,
+          162,
+          23,
+          true
+        ],
+        [
+          390,
+          700,
+          "edit",
+          true,
+          175,
+          23,
+          true
+        ],
+        [
+          390,
+          701,
+          "edit",
+          true,
+          176,
+          23,
+          true
+        ],
+        [
+          390,
+          750,
+          "edit",
+          true,
+          198,
+          23,
+          true
+        ],
+        [
+          390,
+          844,
+          "edit",
+          true,
+          187,
+          23,
+          true
+        ],
+        [
+          390,
+          855,
+          "edit",
+          true,
+          194,
+          23,
+          true
+        ],
+        [
+          414,
+          896,
+          "edit",
+          true,
+          151,
+          23,
+          true
+        ],
+        [
+          430,
+          932,
+          "edit",
+          true,
+          171,
+          23,
+          true
+        ],
+        [
+          568,
+          320,
+          "edit",
+          true,
+          108,
+          23,
+          false
+        ],
+        [
+          640,
+          360,
+          "edit",
+          true,
+          142,
+          23,
+          false
+        ],
+        [
+          667,
+          375,
+          "edit",
+          true,
+          155,
+          23,
+          true
+        ],
+        [
+          740,
+          360,
+          "edit",
+          true,
+          142,
+          23,
+          false
+        ],
+        [
+          844,
+          390,
+          "edit",
+          true,
+          168,
+          23,
+          true
+        ],
+        [
+          1220,
+          920,
+          "edit",
+          true,
+          240,
+          23,
+          true
+        ]
+      ]
+    }
+  },
+  "examples": [
+    {
+      "file": "small-before.png",
+      "title": "変更前の写真と解答盤",
+      "sha256": "ec90c7962ede19ac9c445b7e3de218e1c88d59a326146c60c3cd03969929de26",
+      "commit": "41bc6d131f638c3eeba03648b552f48c2e5647f8",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "four.png",
+      "title": "４枚の写真と解答盤",
+      "sha256": "2c3c2387a4ae4a3d583b69b1b81270f8969bcc831feb100e57d6360aca54719b",
+      "commit": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "zoom.png",
+      "title": "写真３の数字と空白を拡大",
+      "sha256": "c3f71fcb2dddd8dcb2a92de181108b63a4e2c2d4744125addbf51eaac02ca2ab",
+      "commit": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "editor.png",
+      "title": "１枚ずつ写真を切り替えて作問する",
+      "sha256": "9434ae5f4b4dfd2d92b5dee7e1b385c545a9f8f41606eb491b810c8bf056fc76",
+      "commit": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "solved.png",
+      "title": "写真と黒マスを照合する",
+      "sha256": "c48bf36e41c22613bef457ddb286e065fa511b95a32c37bf2f60c491b9d357cd",
+      "commit": "c20cc37b0a6ef48447d8e6a5159b3278e4abf2d5",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    }
+  ]
+}

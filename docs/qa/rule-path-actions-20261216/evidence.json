@@ -1,0 +1,45 @@
+{
+  "issue": 306,
+  "viewport": {
+    "width": 1500,
+    "height": 1313
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "27425e46f68158b14c3e55884650c79092fb5b49",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "d4ef3761299ffea1404d3709a62cc0da021dcefaeba6e21d08afb1cd118a9165"
+  },
+  "after": {
+    "commit": "193195841a48b4b9ea875eda7687bfa275d9e107",
+    "route": "/rules?rule=rule-9910",
+    "sha256": "6178dd77e7fc61ecad71bcae25a2268850d32f57b0070f3d988478b982121243"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "7f9ce6ffe5e39345bf4920239f868878ee173724bf6817cc55d8463f4080cef6",
+        "vertex-turns": "915cf060d51b8628f54f6ed705fde5c1aadef17ffce1d362c2fc14cd4e4d1df3",
+        "cell-visits": "374fba1aaa63ba4ce20e58d323e76153361c9a28434f6146d95c2c757571b619",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "rectangle-sides": "1bdcd5a017fb0f150e57305f0135bc7a23fe2218f1865dcdd48364146d6924d9",
+        "vertex-turns": "dd9262aa97dd79d063739797dc5205625e2c72f27e845a6d1cfc109cd67cf745",
+        "cell-visits": "bccb61ec40caca0d8545da20d15cedde4e8b26c5659b7acce6cc48a8da9c1940",
+        "shade-and-loop": "949179831b86c9cf1f461b27fe2eaade9c55ad0b4ef91bf5a120b6cc78e5ba6d"
+      }
+    }
+  ]
+}

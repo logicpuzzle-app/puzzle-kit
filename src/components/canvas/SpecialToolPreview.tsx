@@ -1,5 +1,5 @@
 /**
- * SpecialToolPreview - Renders preview for special tools (thermo, arrow, cage, boxline)
+ * SpecialToolPreview - Renders preview for special tools (thermo, path, arrow, cage, boxline)
  */
 
 import React from 'react';
@@ -17,7 +17,10 @@ interface SpecialToolPreviewProps {
     panX: number;
     panY: number;
   };
-  specialToolType: 'thermo' | 'arrow' | 'cage' | 'boxline' | null;
+  boardTransform?: string;
+  offsetX?: number;
+  offsetY?: number;
+  specialToolType: 'thermo' | 'path' | 'arrow' | 'cage' | 'boxline' | null;
   specialPreviewPoints: Point[];
   specialPreviewCells: SpecialPreviewCell[];
   color: string;
@@ -25,6 +28,9 @@ interface SpecialToolPreviewProps {
 
 export const SpecialToolPreview: React.FC<SpecialToolPreviewProps> = ({
   canvas,
+  boardTransform,
+  offsetX = 0,
+  offsetY = 0,
   specialToolType,
   specialPreviewPoints,
   specialPreviewCells,
@@ -34,10 +40,12 @@ export const SpecialToolPreview: React.FC<SpecialToolPreviewProps> = ({
     return null;
   }
 
+  const transform = `translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom}) ${boardTransform ?? `translate(${offsetX}, ${offsetY})`}`;
+
   return (
-    <g data-preview="true" transform={`translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom})`}>
+    <g data-preview="true" transform={transform}>
       <g opacity={0.5} pointerEvents="none">
-        {specialToolType === 'thermo' && (
+        {(specialToolType === 'thermo' || specialToolType === 'path') && (
           <>
             {/* Thermo line preview */}
             {specialPreviewPoints.length >= 1 && (
@@ -50,15 +58,14 @@ export const SpecialToolPreview: React.FC<SpecialToolPreviewProps> = ({
                 strokeLinejoin="round"
               />
             )}
-            {/* Thermo bulb preview */}
-            <circle
+            {specialToolType === 'thermo' && <circle
               cx={specialPreviewPoints[0].x}
               cy={specialPreviewPoints[0].y}
               r={12}
               fill="#cfcfcf"
               stroke={color}
               strokeWidth={2}
-            />
+            />}
           </>
         )}
 

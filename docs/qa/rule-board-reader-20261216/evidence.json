@@ -1,0 +1,284 @@
+{
+  "issue": 322,
+  "viewport": {
+    "width": 1280,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "1a225449d3cea6f44e53045daa7b5517a25ea47e",
+    "route": "/rules/?rule=tapa-twilight",
+    "sha256": "6ff21553e7cb988b4467df778b077f85532fd1f4ae4eb0d692585571044e7391"
+  },
+  "after": {
+    "commit": "6e531b6dfd636eab336e056fe98df250892f99b7",
+    "route": "/rules/?rule=tapa-twilight",
+    "sha256": "7a22336a1f9b27f2db23cfb88684b9bce2ee5e46639192428e029d5d69161cb6"
+  },
+  "capture": [
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "fb90447d52b8abda1f96631a2b6b67011945d53f1a191e4cb137db638e3e3e7a",
+        "star-counts": "bc61ce3a28ede27e1b63df50b8ce03dc799a35872710a4199c2801b559bfd5cb",
+        "room-values": "712e5883646ee21c1aac67f00a5917a98a948d759ab6e4a346fd83c42b16a9ec",
+        "shade-and-loop": "216a6411aba696b5ef00dcbb7d0fd5eb13359dc9c0472871dde968a7e66004cc"
+      }
+    },
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "911bf06f099d112947ba7b60ef3e703e22f855a1952ce371f5c6bd643b31f181",
+        "star-counts": "ff7b044b6ddbe6e36066c9ac794e6aa6d7aa94ab059ec0792cf7780e1fd4204f",
+        "room-values": "545ca1ca231d1ef8ae44f02cea0366a157b46d0e7514e056d5cb4eb363532ef2",
+        "shade-and-loop": "b53bd4f5c44fe3be0fb5d8e73cd89207e0fa62a76711c93cc7ebed524e21637a"
+      }
+    }
+  ],
+  "files": {
+    "counts": {
+      "blank": 48,
+      "normal": 1827,
+      "branches": 40,
+      "collection": 3600
+    },
+    "blanks": [
+      47,
+      1
+    ],
+    "unique": 48,
+    "sha256": "43c0d0626265c361110593ae6e90e4b193624ba6cd1f20f1e872d71ce09d9b44",
+    "sum": 5515,
+    "tests": [
+      {
+        "width": 1280,
+        "lang": "ja",
+        "before": "6ff21553e7cb988b4467df778b077f85532fd1f4ae4eb0d692585571044e7391",
+        "after": "7a22336a1f9b27f2db23cfb88684b9bce2ee5e46639192428e029d5d69161cb6",
+        "files": [
+          [
+            "answer",
+            "Twilight Tapa",
+            "correct",
+            "unknown-rejected",
+            "resumed"
+          ],
+          [
+            "adjacent-knight",
+            "桂馬跳びで隣接 #61",
+            "possible"
+          ],
+          [
+            "adjacent-ortho",
+            "辺で隣接 #71",
+            "possible"
+          ],
+          [
+            "full",
+            "全通過 #51",
+            "possible"
+          ],
+          [
+            "unequal-lengths",
+            "前後の直線は違う長さ #61",
+            "possible"
+          ],
+          [
+            "normal",
+            "八方リンク",
+            "possible"
+          ],
+          [
+            "islands",
+            "Tapa Islands",
+            "possible"
+          ],
+          [
+            "briquet",
+            "Tapa Briquet",
+            "possible"
+          ]
+        ]
+      },
+      {
+        "width": 1280,
+        "lang": "en",
+        "before": "6ff21553e7cb988b4467df778b077f85532fd1f4ae4eb0d692585571044e7391",
+        "after": "1dde8398d15f4897eadbe744294a917f4c5a3f0680e25190da51b9882c6a7921",
+        "files": [
+          [
+            "answer",
+            "Twilight Tapa",
+            "correct",
+            "unknown-rejected",
+            "resumed"
+          ],
+          [
+            "adjacent-knight",
+            "Knight adjacency #61",
+            "possible"
+          ],
+          [
+            "adjacent-ortho",
+            "Orthogonal adjacency #71",
+            "possible"
+          ],
+          [
+            "full",
+            "All grid points #51",
+            "possible"
+          ],
+          [
+            "unequal-lengths",
+            "Unequal lengths #61",
+            "possible"
+          ],
+          [
+            "normal",
+            "Linesweeper",
+            "possible"
+          ],
+          [
+            "islands",
+            "Tapa Islands",
+            "possible"
+          ],
+          [
+            "briquet",
+            "Tapa Briquet",
+            "possible"
+          ]
+        ]
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "before": "825cdd9cfdd1ba1e00c6ae2ad07d86b105e50eb6249864145850742d8070d3e1",
+        "after": "817c7ea14e1648d82d3cd4856f0f5a5496ffce8a6c3ee4c12cb9bfe4e075ffa9",
+        "files": [
+          [
+            "answer",
+            "Twilight Tapa",
+            "correct",
+            "unknown-rejected",
+            "resumed"
+          ],
+          [
+            "adjacent-knight",
+            "桂馬跳びで隣接 #61",
+            "possible"
+          ],
+          [
+            "adjacent-ortho",
+            "辺で隣接 #71",
+            "possible"
+          ],
+          [
+            "full",
+            "全通過 #51",
+            "possible"
+          ],
+          [
+            "unequal-lengths",
+            "前後の直線は違う長さ #61",
+            "possible"
+          ],
+          [
+            "normal",
+            "八方リンク",
+            "possible"
+          ],
+          [
+            "islands",
+            "Tapa Islands",
+            "possible"
+          ],
+          [
+            "briquet",
+            "Tapa Briquet",
+            "possible"
+          ]
+        ]
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "before": "825cdd9cfdd1ba1e00c6ae2ad07d86b105e50eb6249864145850742d8070d3e1",
+        "after": "edc831d62c164ab84723ecd5360b778a53ee40e4eb1ba9ee4bf40c9c8d0d414b",
+        "files": [
+          [
+            "answer",
+            "Twilight Tapa",
+            "correct",
+            "unknown-rejected",
+            "resumed"
+          ],
+          [
+            "adjacent-knight",
+            "Knight adjacency #61",
+            "possible"
+          ],
+          [
+            "adjacent-ortho",
+            "Orthogonal adjacency #71",
+            "possible"
+          ],
+          [
+            "full",
+            "All grid points #51",
+            "possible"
+          ],
+          [
+            "unequal-lengths",
+            "Unequal lengths #61",
+            "possible"
+          ],
+          [
+            "normal",
+            "Linesweeper",
+            "possible"
+          ],
+          [
+            "islands",
+            "Tapa Islands",
+            "possible"
+          ],
+          [
+            "briquet",
+            "Tapa Briquet",
+            "possible"
+          ]
+        ]
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "変更前のスマホ幅",
+      "sha256": "825cdd9cfdd1ba1e00c6ae2ad07d86b105e50eb6249864145850742d8070d3e1",
+      "commit": "1a225449d3cea6f44e53045daa7b5517a25ea47e",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "変更後のスマホ幅",
+      "sha256": "817c7ea14e1648d82d3cd4856f0f5a5496ffce8a6c3ee4c12cb9bfe4e075ffa9",
+      "commit": "6e531b6dfd636eab336e056fe98df250892f99b7",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

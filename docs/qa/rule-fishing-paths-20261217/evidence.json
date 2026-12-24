@@ -1,0 +1,3003 @@
+{
+  "issue": 414,
+  "viewport": {
+    "width": 1220,
+    "height": 920
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-17",
+  "before": {
+    "commit": "ee671dfd883eca57a5f1c8981d243f3c4216ab29",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-anglers",
+    "sha256": "a36c1a4b4fc8e19260aca4a96bc8dfe03bba72d289410b53816beab59f1d9e4b"
+  },
+  "after": {
+    "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+    "route": "/rules/?rule=rule-0026&branch=rv-tapa-anglers",
+    "sha256": "24dd80974a456acf04da9f15899fc0759ba01c80ba9782d0d0eae46e79c78886"
+  },
+  "capture": [
+    {
+      "width": 390,
+      "height": 855,
+      "zoom": 100,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "187ba387be56a2a3cf997492b7b54c8e4c88809a22b4487774af99e6cdeb9719",
+        "star-counts": "721b11c4f1c55716d3a21a0ca6bdbb98ab426d65c2d0007f4bd3348187882596",
+        "room-values": "d5e68f12bd67239c9a1a187d6fa25abc297a753af9612665178b51f515796c93",
+        "shade-and-loop": "12be17e02a20e3a0de07da8064d5012431cbaa98f876ca66460f6989d4d80464"
+      }
+    },
+    {
+      "width": 1220,
+      "height": 868,
+      "zoom": 430,
+      "equal": 4,
+      "matchingSha256": {
+        "fixed-circles": "8db52c1f5199c5703f5ad0a04da261118a3c2c1ade33b1161958071f7ada3bea",
+        "star-counts": "835095acf5dc706e5a125010b879142ca43ca7ab904d0627441427750ac2b4bc",
+        "room-values": "cdc5a5afdff6ffe6bde1dbe6f7a72668950091f8f7c292db40619e8bb776f573",
+        "shade-and-loop": "8c32f2ae5e695dfa490fa788b5bbd1aa8e4feb8cb73469f0268883f776b10d33"
+      }
+    }
+  ],
+  "fishingPaths": {
+    "count": 10000,
+    "native": 63700,
+    "summary": [
+      {
+        "id": "tapa-anglers",
+        "key": "anglers",
+        "available": true,
+        "count": 100,
+        "unique": 100,
+        "correct": 100,
+        "wrong": 100,
+        "possible": 100,
+        "conflict": 100,
+        "edited": 100,
+        "saved": 100,
+        "targetsEdited": 100,
+        "numbers": 192,
+        "starts": 0,
+        "slots": 5680,
+        "segments": 1184,
+        "shade": 1506,
+        "playSaved": 100,
+        "size5": 40,
+        "right": 85,
+        "paths": 322,
+        "longer": 75,
+        "corners": 111,
+        "len6": 53,
+        "fish": 322,
+        "top": 83,
+        "len2": 53,
+        "left": 72,
+        "len3": 54,
+        "beyond": 65,
+        "steps": 1184,
+        "visited": 1506,
+        "inside": 192,
+        "optional": 100,
+        "missing": 100,
+        "bottom": 82,
+        "len5": 50,
+        "len7": 30,
+        "len4": 51,
+        "size6": 40,
+        "len8": 23,
+        "size7": 20,
+        "len9": 8,
+        "native": 1200,
+        "sha256": "76dd67ed62994f63ac2f9ebcdea9cc7902f3690778b44865b61162544f746e27"
+      }
+    ],
+    "same": [
+      {
+        "id": "tapa-tapa",
+        "native": 500,
+        "sha256": "36baf56a9ba6f6ccd5291aae075c34cbc8e34d867bbfc26086d946d518097b30"
+      },
+      {
+        "id": "tapa-knappdaneben",
+        "native": 500,
+        "sha256": "f2961966bf83e6126b746df86a8d30b9ff92430f9c1006cb753f7330d30502f2"
+      },
+      {
+        "id": "tapa-mathtapa",
+        "native": 600,
+        "sha256": "6207c792aa6d4b894b2c138b2bf333bf40fd5ed4d963be565d714e517cc1e9a6"
+      },
+      {
+        "id": "tapa-rundweg",
+        "native": 500,
+        "sha256": "a3d07040d6f2bae3f2b5205766cd04038d3da8728d991e66afbe2f817886c6b2"
+      },
+      {
+        "id": "tapa-pata",
+        "native": 500,
+        "sha256": "74a7c82f927bd414fa74a22d995856da9a603a97178dfbe9ff76c329ef580f1e"
+      },
+      {
+        "id": "tapa-elimination",
+        "native": 500,
+        "sha256": "5af93ff34b8c9b0f37ea7db72e53b0cb7e5d6ff42eaee865a860d079108d1234"
+      },
+      {
+        "id": "tapa-question",
+        "native": 500,
+        "sha256": "06693875048ecfecaccf5e16248eab56e74eaaf3a17fb246aaddfc049280e3a9"
+      },
+      {
+        "id": "tapa-sudoku",
+        "native": 1000,
+        "sha256": "a47bfbfff1cfed4cb175aee4b33acf80383175754921ad5e2ece28b7b9483e62"
+      },
+      {
+        "id": "tapa-tapalogic",
+        "native": 600,
+        "sha256": "1572073fdc170e09228ae3ae70cfe4c0ca5550e98a2d3a1fe890d5a856bae7c4"
+      },
+      {
+        "id": "tapa-japanesesums",
+        "native": 1000,
+        "sha256": "699253b144b5ae50979f84903c5dd456cf1995585808361809824b2e4c064350"
+      },
+      {
+        "id": "tapa-rotator",
+        "native": 500,
+        "sha256": "dd837284306ce71ada4c551337f30faf0d2483d0b5b6dbc89457325c08b2d981"
+      },
+      {
+        "id": "tapa-tapamino",
+        "native": 1100,
+        "sha256": "47a4a985d5ca7deb21c3b01c1845a276dfb35dbc72912cb7f39593a5a269a680"
+      },
+      {
+        "id": "tapa-filler",
+        "native": 1000,
+        "sha256": "6ac97d37c7845c743f724b95164f144e06dbd0f83ec92a84b2e3e26b0ad4c6eb"
+      },
+      {
+        "id": "tapa-easyas",
+        "native": 600,
+        "sha256": "f9458dc07245284733bd4abbab01abc789428185a104bbb45934b01ded6b2316"
+      },
+      {
+        "id": "tapa-islands",
+        "native": 500,
+        "sha256": "55a17227b40e208e7c7179edbf812ce6187304ad54a7eec748fc859e57735301"
+      },
+      {
+        "id": "tapa-double",
+        "native": 1000,
+        "sha256": "18cb3a865390287375efd440ed6b714c9bef9474848a775d64fd9e2bf3e90313"
+      },
+      {
+        "id": "tapa-connection",
+        "native": 700,
+        "sha256": "8883062aad7e4b9e8892d8b2884ae6e4dd3fa22fbfc429f5b676a3f6b3c99082"
+      },
+      {
+        "id": "tapa-symmetric",
+        "native": 600,
+        "sha256": "3e7cd01796581d7cefb7509a74039a55f1d0c6476e267d9b7be19f2a8a7e75ae"
+      },
+      {
+        "id": "tapa-magic",
+        "native": 500,
+        "sha256": "23debef035d95fe5e149736a9c574c4123da703072ac3ae6d1a3cc994117f7a7"
+      },
+      {
+        "id": "tapa-chess",
+        "native": 600,
+        "sha256": "882043ad832aed0bcc64e4f6a917d2b483f70ba0b82ffcbbb54b907f133e420c"
+      },
+      {
+        "id": "tapa-star",
+        "native": 1000,
+        "sha256": "2f5b6971647a42b1417cc085b18e456cc53c033e35f9649ca247f2f1e90ce1cd"
+      },
+      {
+        "id": "tapa-word",
+        "native": 1100,
+        "sha256": "408cc145f48930b2462e8230f48d23541bcdb228c979ffb41b1c87ebfe0f5c30"
+      },
+      {
+        "id": "tapa-withborders",
+        "native": 500,
+        "sha256": "3ffe458a3c952cfd6f175ff8842fb7e2783d02cbb00fe09aea0b41053ea2194a"
+      },
+      {
+        "id": "tapa-possible",
+        "native": 600,
+        "sha256": "19839aa157ff4633b234bb6e65ba29fa1183afa936ada839f98391416c706630"
+      },
+      {
+        "id": "tapa-thermometer",
+        "native": 600,
+        "sha256": "b7a84a1664c8eef45132bbc2282f586d1e4fe61c6bf6ec371f6d0f0db58dba77"
+      },
+      {
+        "id": "tapa-sameas",
+        "native": 600,
+        "sha256": "b8a057fffdbbd710ba1c9c77400a59cb126371a816200d77645121104f882451"
+      },
+      {
+        "id": "tapa-oddeven",
+        "native": 600,
+        "sha256": "0fba4a4d5b3dc17df00f54e481408daa6e48d42741f7c41e2311475a7a3df566"
+      },
+      {
+        "id": "tapa-trimino",
+        "native": 500,
+        "sha256": "27f8a12660b08abb44c48b299d3601391f0f2d1a123ebb1954800a7806fe5d5c"
+      },
+      {
+        "id": "tapa-alternative",
+        "native": 600,
+        "sha256": "7d6c464ae5a500270fba713f9b72366ef7f796cb6a064ab7f56e93617d58d05b"
+      },
+      {
+        "id": "tapa-blackandwhite",
+        "native": 500,
+        "sha256": "50fa10776357e8daf77c098da586f531c10c13e1f94af148094d5e85e079a7f4"
+      },
+      {
+        "id": "tapa-mine",
+        "native": 600,
+        "sha256": "50499026921e090b7af253cca91d0e5fc1918223831329880d5c3f6ae39b78cf"
+      },
+      {
+        "id": "tapa-scrabble",
+        "native": 1100,
+        "sha256": "7e0527aed3a7267465d8fc9d4ce71def9afe9443a626ad031cb335e16b095d5e"
+      },
+      {
+        "id": "tapa-progressive",
+        "native": 600,
+        "sha256": "ddbe245f4fe7342ea3ef86bfcd2e3405af3c985403b450b6a151265fdcd4d048"
+      },
+      {
+        "id": "tapa-restoration",
+        "native": 500,
+        "sha256": "5c6093955c01864b8d6a6a1c80f0b586a24bb2af368b81ea084d88d22a2af131"
+      },
+      {
+        "id": "tapa-makeroom",
+        "native": 600,
+        "sha256": "e5a14ff54d882755847335a1cbc0df6d17c86ff78ad15ffea98831ae0cedb612"
+      },
+      {
+        "id": "tapa-hungarian",
+        "native": 1000,
+        "sha256": "75add9799d294dc7a3bf8e449939486f5baac91f8f675bf2db04460db719f067"
+      },
+      {
+        "id": "tapa-lines",
+        "native": 700,
+        "sha256": "db126f5f486a6b359521b264825f317623433b02aa4a33b6e6bc213a5b1b9c59"
+      },
+      {
+        "id": "tapa-peers",
+        "native": 500,
+        "sha256": "c55d65bf7b2d41a276c343142c5a69be254955abace491d4cebdbc928455d950"
+      },
+      {
+        "id": "tapa-arrows",
+        "native": 600,
+        "sha256": "597290a5a7517c1823c1168a17e07e5db088853f6c139224ee61ff725f046904"
+      },
+      {
+        "id": "tapa-roman",
+        "native": 600,
+        "sha256": "302530a41b375096c93b9718cb95bb4a700112a48e96576ee23014bb3ac96052"
+      },
+      {
+        "id": "tapa-shape",
+        "native": 600,
+        "sha256": "8da450f9d4773e62dea77634bec71f0f3e32eaf7609673942defcaa4fe99c43e"
+      },
+      {
+        "id": "tapa-outside",
+        "native": 600,
+        "sha256": "e467b57dee6c5c61fc1c059f5f2f7fae8baa428ea84a3ff007f5217e0f28970b"
+      },
+      {
+        "id": "tapa-row",
+        "native": 600,
+        "sha256": "d6f3fc4e27dc98cbb50a7e1332e75f4d2834a5f0517b907d8e072b049f71fa2f"
+      },
+      {
+        "id": "tapa-difference",
+        "native": 500,
+        "sha256": "6042820bd8b058e80a1e2c7169be78d25e2ab2b48ec14653cde04f8dbdde3896"
+      },
+      {
+        "id": "tapa-1-n",
+        "native": 500,
+        "sha256": "ad88cb87fcf479ed8e3fe0e32ed7471dbd8ce4bdd61c2d5a8d504884a30153e3"
+      },
+      {
+        "id": "tapa-line",
+        "native": 500,
+        "sha256": "02af3a8df4b86e43825d2651335940edff53aeee22cccff8f56597139153754f"
+      },
+      {
+        "id": "tapa-totalfalse",
+        "native": 500,
+        "sha256": "322db2fa4403732b47eab9c2b56e12156c9619e95028df18bc17e7b140b7b59d"
+      },
+      {
+        "id": "tapa-guard",
+        "native": 600,
+        "sha256": "ec79670db015aebf02542811cdaf957862175799eb5c66677809f46867e88a1c"
+      },
+      {
+        "id": "tapa-equal",
+        "native": 600,
+        "sha256": "c77471a10755201116a7aa3c006b98f87f5849217e66872b8925d7760d824d8b"
+      },
+      {
+        "id": "tapa-nosquares",
+        "native": 500,
+        "sha256": "622c1d9149d663db6980779ce01dcdc9970386df97bbb658563d9bcfb06bdb63"
+      },
+      {
+        "id": "tapa-shortestsegment",
+        "native": 600,
+        "sha256": "2840d69f4b891f391a4a2410d00dbf2c257e88c03c57c5abf0252d2f757b3114"
+      },
+      {
+        "id": "tapa-magnetic",
+        "native": 1000,
+        "sha256": "f330a6504f728845d76ad8fe9b092de25fa9d4c492c24411e2f385da7ddc4bde"
+      },
+      {
+        "id": "tapa-madmax",
+        "native": 600,
+        "sha256": "1ed117c6625b7b711c63f8114ec6470a480383a58f5da4e82bacce972cc0363d"
+      },
+      {
+        "id": "tapa-dissected",
+        "native": 500,
+        "sha256": "2b6ead1eb0558ac72e958e9262bf8ebed926ff76f1602783fb55b3ced708a4bb"
+      },
+      {
+        "id": "tapa-modern",
+        "native": 600,
+        "sha256": "d5d63373a023fe205d55cab2e9c754eabfcb7e05bf05d68263226f0ae11cc580"
+      },
+      {
+        "id": "tapa-full",
+        "native": 1100,
+        "sha256": "70f168521148ebfd0179fb9916267432bbd417cef687832fc44b507ac3e68290"
+      },
+      {
+        "id": "tapa-power",
+        "native": 600,
+        "sha256": "b6d8ea8c0d3324e9a0aa7bd722c29595e391f2c75bb5f82ea7cbe8b91aeccf00"
+      },
+      {
+        "id": "tapa-balance",
+        "native": 600,
+        "sha256": "41aa0cb90be3b94e23b7406431037756708846cd1a16466416c2a0aecf1e2660"
+      },
+      {
+        "id": "tapa-meiosis",
+        "native": 500,
+        "sha256": "4bf1fee01bc1ae37b01adabc1f6ae34342ac93a2ebf73fe88487826271721626"
+      },
+      {
+        "id": "tapa-twilight",
+        "native": 500,
+        "sha256": "9a985069ac0eb54205bdb278539038b1eb02469fb497ee77294dc5783afa4e7a"
+      },
+      {
+        "id": "tapa-compass",
+        "native": 600,
+        "sha256": "327b3b9608aacbaa2294ed2ee1f1534440f091df37ec2183425bf149cbcee05a"
+      },
+      {
+        "id": "tapa-wired",
+        "native": 700,
+        "sha256": "26ebb0942190fc72c8485c07784d315de005d305aa2da1ec8d875acfcd566f94"
+      },
+      {
+        "id": "tapa-sweeper",
+        "native": 600,
+        "sha256": "357036ca05dc32833fc26027369c888c85e337002d191e0a0b01d54bb98a1092"
+      },
+      {
+        "id": "tapa-likeloop",
+        "native": 700,
+        "sha256": "23a2f49318977c2786756f134548c4bf50a4a431cf55caa36b3af0f251b8f67d"
+      },
+      {
+        "id": "tapa-borders",
+        "native": 600,
+        "sha256": "9c14ac70c7576215a5702ff2772bcf063121594940639fa9700f7ef1e8ee4b0e"
+      },
+      {
+        "id": "tapa-doubleback",
+        "native": 600,
+        "sha256": "c2462ce07fc461b536f630c104651b2312c873df530e7323f001a24b0f88aad4"
+      },
+      {
+        "id": "tapa-notalone",
+        "native": 500,
+        "sha256": "3755f32b07f39229368db43c14b9c998f1fc787eee1fbeff20a9c96e425300d5"
+      },
+      {
+        "id": "tapa-regional",
+        "native": 600,
+        "sha256": "38eb003219985f02452c478a6fcaf0e9c837f5ce41f3df189fd8cdc2f4af7ff7"
+      },
+      {
+        "id": "tapa-inthecave",
+        "native": 500,
+        "sha256": "9a79af900207138f67f0e189b9d482356a0406040d2e92599e98a6aecd6a726d"
+      },
+      {
+        "id": "tapa-tapaornottapa",
+        "native": 600,
+        "sha256": "221c364c4a5751882d622a21f3ae8e3adcf8b3e04e23c61fc9312c4a47ca8826"
+      },
+      {
+        "id": "tapa-wordic",
+        "native": 500,
+        "sha256": "be22a5a01f24721e5d2b61643cb6d2eb23a6d1e8466b2d4e71cb354fc26f2605"
+      },
+      {
+        "id": "tapa-colors",
+        "native": 1000,
+        "sha256": "a5cc4bfb2b8afeb08264b1a69ac3f9cce2c248c24e3dadb3f3c7fd6288ce19c4"
+      },
+      {
+        "id": "tapa-operation",
+        "native": 600,
+        "sha256": "f4b8f0c8b5273db5e5365d4e23e984f3999c6e6da14a2cf432181a9f2f8c4d7d"
+      },
+      {
+        "id": "tapa-complementarypairs",
+        "native": 600,
+        "sha256": "36f063e3c8c5a1365570e3aef80cddcd701e77e4b9b17e369ac9ddfad97f4e2d"
+      },
+      {
+        "id": "tapa-transparent",
+        "native": 500,
+        "sha256": "915b11bfc84a93e1ba9e8df2d2dad4d2f77c880b3e1242307757a4fae3e58574"
+      },
+      {
+        "id": "tapa-domino",
+        "native": 500,
+        "sha256": "97134bf6a0f58e7e5a5bbe2a151307fe220839f0076f2b5741d6d8f815d45be2"
+      },
+      {
+        "id": "tapa-clones",
+        "native": 500,
+        "sha256": "e53be0687a03dc8149e98e0834dc4acec2c01b51625682d0b6a6b60199de39c7"
+      },
+      {
+        "id": "tapa-turns",
+        "native": 600,
+        "sha256": "6822d7a0f419f471b63b30ac73ff4edfa98e437d38b2dca8c3b2da3f07157597"
+      },
+      {
+        "id": "tapa-skyscrapers",
+        "native": 600,
+        "sha256": "64f9750e6fd6f9de63664e232a7927d2f6c33236f97856cc5497d02afe3e7f5b"
+      },
+      {
+        "id": "tapa-kakurostyle",
+        "native": 600,
+        "sha256": "06f3566d664a1c6434119406c4838a1be3de14024cd1316c976f5c91957ed2e5"
+      },
+      {
+        "id": "tapa-loop",
+        "native": 700,
+        "sha256": "7705382ba33001d0e82975b8ffd9fd3e5825a366fb63f6333614f168c239fdfb"
+      },
+      {
+        "id": "tapa-diagneighbors",
+        "native": 500,
+        "sha256": "6a677e13fc1b91e8b80fc6c99bfea9474f6f9de42fb564f3bcd60d457ad1df7b"
+      },
+      {
+        "id": "tapa-briquet",
+        "native": 500,
+        "sha256": "b73afba7d5377a05ffd4d2bef5873c604f04edcc5158df0d8947d7077494a756"
+      },
+      {
+        "id": "tapa-antiknight",
+        "native": 500,
+        "sha256": "9a89e76a7812557cf1fb87aeb3ad383c3ac458db857259eb8f0de24aef3772e7"
+      },
+      {
+        "id": "tapa-neanderthal",
+        "native": 500,
+        "sha256": "ad38a6bc9a9dbaebd19d7b87b8db126e9e8f18aa332f12a7d73c191208e274f8"
+      },
+      {
+        "id": "tapa-noislands",
+        "native": 500,
+        "sha256": "525069e6c916a3f8a651d153844e1b26127a2bec14aadd1c63feb6f5d1c79c83"
+      },
+      {
+        "id": "tapa-taca",
+        "native": 600,
+        "sha256": "25edf2b8a9e77350dd55446938c3ed201f3971f0ebfeb5e7d885cd7af573f42b"
+      },
+      {
+        "id": "tapa-lits",
+        "native": 500,
+        "sha256": "c1907ba92db11e856730bbb930f1693eb9e6f1c62444ab797a3caa9c07e3a053"
+      },
+      {
+        "id": "tapa-latin",
+        "native": 1000,
+        "sha256": "68b8a9df629f3a05469c56736e465e6f59315c79f138724d737494920139aa43"
+      },
+      {
+        "id": "tapa-blackhole",
+        "native": 1000,
+        "sha256": "24980f0812a6353db0a577488939a5b26c4b4b0420e006f360d471d151887b75"
+      },
+      {
+        "id": "tapa-different",
+        "native": 600,
+        "sha256": "f486cf33c5adc21ae35985c6c5887aa6f522deeb4d6ce8214a0f5f5a5e345b92"
+      },
+      {
+        "id": "tapa-radar",
+        "native": 600,
+        "sha256": "2b6f15c1cdd699a2efbe5bbc3a2064fa7a2c2bb61d4b621759717594778415f7"
+      },
+      {
+        "id": "tapa-diagonal",
+        "native": 500,
+        "sha256": "f63ee5ecce5881a4d7defe0afdefbf3d5e0326950631e949895d580525f99341"
+      },
+      {
+        "id": "tapa-dutch",
+        "native": 600,
+        "sha256": "990e2ed4f7ca08f4299d031a953cef42ef3dab132009134a7e029d2f8af8e548"
+      },
+      {
+        "id": "tapa-golemgrad",
+        "native": 600,
+        "sha256": "a39c536cbe03eb6035605d6e91b4722e1f4524f8a07d0dab486bd6709bc1f43a"
+      },
+      {
+        "id": "tapa-castle",
+        "native": 600,
+        "sha256": "ef793c9177c0ca64cfcb9a2977ae79189d9dc474f658dd7fcb7bb79ffe67124f"
+      },
+      {
+        "id": "tapa-circled",
+        "native": 800,
+        "sha256": "675599c511a03480c60c99c881fcf0bba4bca51b8e45b4c2cf365d8d9687cdc8"
+      },
+      {
+        "id": "tapa-lonely",
+        "native": 500,
+        "sha256": "0ee6363f6fc160838bec960d090c5236e6a560c90e120961e38626d1176310e9"
+      },
+      {
+        "id": "tapa-palindromes",
+        "native": 600,
+        "sha256": "6dd576faa41868f3decc9fdef96edf8b06e9b083250adac23db3164ed1ef79d9"
+      }
+    ],
+    "ui": [
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "00bd870348cf22b787bbcdee729ecbd1e8c9e79be50b65518ddc997409413924",
+        "sha256": "a36c1a4b4fc8e19260aca4a96bc8dfe03bba72d289410b53816beab59f1d9e4b"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "22138c2e76a00204c6c37cf54e3c72106065903b21fe78706516964886e55ca9",
+        "sha256": "24dd80974a456acf04da9f15899fc0759ba01c80ba9782d0d0eae46e79c78886",
+        "problem": "ff0cdbd60b15c4c86344099b28f421598fdd7ef1ecd0cf4060fb2144c1883824",
+        "fish": [
+          2,
+          6,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            0,
+            6
+          ],
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          10,
+          13,
+          18,
+          19
+        ],
+        "lines": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            18,
+            19
+          ]
+        ],
+        "solved": "ffe7f9f1d90ef106b0dac4debbb43c878880ac8cd09cb6abd3d3ee31cc0b33a7"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-2",
+        "num": 2,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "22a9f8e9f580fad6c1c6e520f05f829b7a0dd72c81ee8fb42f548b14a056352e",
+        "sha256": "6d373efeb7cefca9f3d0350cc4d6cd53470294c0ea08c99f5e3635477c2d8f4b",
+        "problem": "ddac80d43d14b91a52c33e97b5b1248277048e3474074aa7bdc9c0e73557cbec",
+        "fish": [
+          6,
+          10,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            2,
+            6
+          ],
+          [
+            2,
+            2,
+            5
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            21,
+            22
+          ]
+        ],
+        "solved": "aadc570e34205631d83f946497d220d91ebbed66d82c85781d17cdc58924b5a1"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-42",
+        "num": 42,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "36a19d8581d073f2a46b474c8b8c8ebec2a9280c58929247e663055981d37892",
+        "sha256": "48fe62d717240d737108427822c99666b434757be0582a6731cbb008d32ae160",
+        "problem": "06679f41e11b69e6da3636e2ae9d5242398a8775e5dcd5e687131c70e9faaf3d",
+        "fish": [
+          0,
+          23,
+          33
+        ],
+        "outside": [
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            3,
+            3,
+            6
+          ],
+          [
+            3,
+            5,
+            6
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          5,
+          7,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          18,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            15
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            24,
+            25
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            27,
+            33
+          ]
+        ],
+        "solved": "ef59ca2b0c2992a125c3de331428d6e38ec8e799725c2a7f1e49957d973c8451"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "81c8f85c04cd3ebddb0bce9fea83ff587af9bba4b3050aac95a4bbe8478b03ac",
+        "sha256": "ebbc5e0b0df258fffbb0357a5ff1fe08cda2af1784ac244deb6aa691f238f5c9",
+        "problem": "3425792aef2e4d0b98744c1f1ad08fd0c270f8d39493fadaf5e6008f39ad0638",
+        "fish": [
+          8,
+          23,
+          29
+        ],
+        "outside": [
+          [
+            1,
+            6,
+            8
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            3,
+            6,
+            4
+          ]
+        ],
+        "shade": [
+          8,
+          14,
+          15,
+          21,
+          23,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          36,
+          41,
+          42,
+          43,
+          48
+        ],
+        "lines": [
+          [
+            8,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            21
+          ],
+          [
+            21,
+            28
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            29,
+            36
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            42,
+            43
+          ]
+        ],
+        "solved": "e5969ba508dbebc563b1eab638410be57772d6331fc05793569561717c1b51e9"
+      },
+      {
+        "width": 1220,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-84",
+        "num": 84,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "2d1d4ff8b0f0e74bd296e48e52d5c2f056556259853dd3d5b27e0696f61135e8",
+        "sha256": "549fd466f855b8bb0623c7a2ccc21ba1d86b6aafca8f60fd17ce86cfa6104f06",
+        "problem": "97c919fa4f76c7663beeee4f5498d05ff55c164442b65d7b36a6573dc0b8aab8",
+        "fish": [
+          11,
+          20,
+          33
+        ],
+        "outside": [
+          [
+            0,
+            6,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            5,
+            9
+          ]
+        ],
+        "shade": [
+          6,
+          11,
+          12,
+          13,
+          20,
+          27,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          41,
+          43,
+          44,
+          45,
+          47,
+          48
+        ],
+        "lines": [
+          [
+            6,
+            13
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            20,
+            27
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            31,
+            38
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            38,
+            45
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            43,
+            44
+          ],
+          [
+            44,
+            45
+          ],
+          [
+            47,
+            48
+          ]
+        ],
+        "solved": "1493c8cb4aac8beecebe804b2695c18bcfdca4a74fd99fd0b8f433a9e6f6cf77"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "b081c682a2be8ecc9be21e51793987ca1ac982667aabb82264b4f076e7ae954e",
+        "sha256": "125960233569b867bdb0615f525d74d41f83fb5ce0527295906743ae530b59b8",
+        "problem": "a1a1f7dee94093ebf8accfb87c1b6b60b854ecbd0a8188bfa886b274180ea5f7",
+        "fish": [
+          2,
+          6,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            0,
+            6
+          ],
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          10,
+          13,
+          18,
+          19
+        ],
+        "lines": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            18,
+            19
+          ]
+        ],
+        "solved": "c077694f8b018348eafe4ffeb354d8c1dd0b733f97c60fd2ba4bf0414244abc0"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-2",
+        "num": 2,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "d73b2555afe778bb1f01ea15a9ee4dbae0e3024266f736f13b0aa575daaa2955",
+        "sha256": "8d7dd9f1d5668d657b53ec851784671b49aca08077a3b816fb15a6f09e29bda9",
+        "problem": "1b75a4898ef9d0260a0a56719cfd1f00db41ba8f18865994253f0c02113ad0ae",
+        "fish": [
+          6,
+          10,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            2,
+            6
+          ],
+          [
+            2,
+            2,
+            5
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            21,
+            22
+          ]
+        ],
+        "solved": "e805e34a4ba312781f8371e638c3b309f93f86f36e8ab8fa06b295f3bc05ea5e"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-42",
+        "num": 42,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "4f5a1d9aefea1f1ad432ff82a78c964fdadb62c5b04125e33b00f4b9b1e42de1",
+        "sha256": "07d1d5b349568c88c102ec09ffc9665e7a8582f27a0e9720168a2350afbf48c5",
+        "problem": "a98799bd5a8fb06b14f9b8dcf1ed709111eb4c7238fc4af7420f4b813a70ab99",
+        "fish": [
+          0,
+          23,
+          33
+        ],
+        "outside": [
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            3,
+            3,
+            6
+          ],
+          [
+            3,
+            5,
+            6
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          5,
+          7,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          18,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            15
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            24,
+            25
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            27,
+            33
+          ]
+        ],
+        "solved": "1f4afcc6b82aafa0da5b9df909d1b48975e9a6a2e0e1e36b6394fe7986516765"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "0b11a22679f194ff567344c794de660d2a7aee96e6c3e2b9366f7ba3555829f7",
+        "sha256": "7aa07c806417d0bd9e273ec5af6c5dc58c466153e32fc4ec4dc7a986f07fd712",
+        "problem": "a8e8dd1605c1ad4605959baf5062dfbdcc5de68132e423c698bd6b3c8a9ce8d0",
+        "fish": [
+          8,
+          23,
+          29
+        ],
+        "outside": [
+          [
+            1,
+            6,
+            8
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            3,
+            6,
+            4
+          ]
+        ],
+        "shade": [
+          8,
+          14,
+          15,
+          21,
+          23,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          36,
+          41,
+          42,
+          43,
+          48
+        ],
+        "lines": [
+          [
+            8,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            21
+          ],
+          [
+            21,
+            28
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            29,
+            36
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            42,
+            43
+          ]
+        ],
+        "solved": "590d361ac060c4344ace0453beaaf545a4470919802c0053f4c152dbdc10bc60"
+      },
+      {
+        "width": 1220,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-84",
+        "num": 84,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "55e5f275ba33cde3584668b984c008151cde3253eb2af5e294ac91b6ad835ba7",
+        "sha256": "549bde972ed5d3e7e8fe86f2b2e0d437fbf08ec5dc581c38284cf9ebd99b3471",
+        "problem": "589a101b513d020fc477c915e8d3957a9cb99d1cce95c56f6185692b9bba72b1",
+        "fish": [
+          11,
+          20,
+          33
+        ],
+        "outside": [
+          [
+            0,
+            6,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            5,
+            9
+          ]
+        ],
+        "shade": [
+          6,
+          11,
+          12,
+          13,
+          20,
+          27,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          41,
+          43,
+          44,
+          45,
+          47,
+          48
+        ],
+        "lines": [
+          [
+            6,
+            13
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            20,
+            27
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            31,
+            38
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            38,
+            45
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            43,
+            44
+          ],
+          [
+            44,
+            45
+          ],
+          [
+            47,
+            48
+          ]
+        ],
+        "solved": "83d5fadcf595ccc1d350a6e8d79022aeaa479bb25bdebcc2054d565f0c2d1202"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "before",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "embedded"
+        ],
+        "selection": "66614995ef28e8cf3170203da4648fd979659a1c96820ea1366a52c01dee0eb8",
+        "sha256": "f0fcba4e0e9325b8763e363c34c4d6044851243c6f86f91245875a1f658d3363"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "f349beb30e3fbb7e27df216dfb6e086b280e58b9836a9e0ec67d92ee9c1f1ad8",
+        "sha256": "92c30d908815e9e0fbfc21a1962180b31a7f454d87348d494c86b160e699ce01",
+        "problem": "752afb37a1cf1e5e640fa92baf1dc80aa2ab7535e94b657f633a06872ff7eaa8",
+        "fish": [
+          2,
+          6,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            0,
+            6
+          ],
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          10,
+          13,
+          18,
+          19
+        ],
+        "lines": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            18,
+            19
+          ]
+        ],
+        "solved": "01253a94342c93cc19236d4636d4368844c25b3def421f85c027f86ee27e3873"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-2",
+        "num": 2,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "8a613c93ca2a0e3547956b2be0aa504da2af33e7b2edd23e10209bab66cdf14d",
+        "sha256": "e91c51ccec098b710782df68d07e8306027b22c27d7fe625cbd68701e8988aee",
+        "problem": "7879f2431f89b47557a20b2d350478b86ea402402648a64a9f9783ff5911fa3b",
+        "fish": [
+          6,
+          10,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            2,
+            6
+          ],
+          [
+            2,
+            2,
+            5
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            21,
+            22
+          ]
+        ],
+        "solved": "35a33ccde86f56a635ce44a54c8afede9bbc8eb3f1bcee95580895e95446084c"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-42",
+        "num": 42,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "98c2841697b0d5a67257f23de1b37f07ecf575f2d56a693f6fbd14071162ee4b",
+        "sha256": "5d241a47a01724235cb564117c41d04181f87831bb81e3e277597fc3d8583b99",
+        "problem": "8cc3cb6ff82519e5febd521050d6bdae1fc9e89ebe332c082bd1eeb732e7c01e",
+        "fish": [
+          0,
+          23,
+          33
+        ],
+        "outside": [
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            3,
+            3,
+            6
+          ],
+          [
+            3,
+            5,
+            6
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          5,
+          7,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          18,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            15
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            24,
+            25
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            27,
+            33
+          ]
+        ],
+        "solved": "d45d87e8b689e12139053957c817093707982a391e92384a6016f00d9b826d6e"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "1a6f0898d69df92dfa9a585f759a318a17045ad8cb39e32c15e615bccf3f807e",
+        "sha256": "60a3214e9219902c476f637c3a21519470edecf7cc56150f7468d5b44b062664",
+        "problem": "973fd7072f0bb0f3855fb4f2bd64bee9a9609f7d0998784500f54b0044eac9f6",
+        "fish": [
+          8,
+          23,
+          29
+        ],
+        "outside": [
+          [
+            1,
+            6,
+            8
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            3,
+            6,
+            4
+          ]
+        ],
+        "shade": [
+          8,
+          14,
+          15,
+          21,
+          23,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          36,
+          41,
+          42,
+          43,
+          48
+        ],
+        "lines": [
+          [
+            8,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            21
+          ],
+          [
+            21,
+            28
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            29,
+            36
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            42,
+            43
+          ]
+        ],
+        "solved": "eec9d224e51b1fe8711b01f73776bd5b3add97eff3cdedacedc078e49cd66cc3"
+      },
+      {
+        "width": 390,
+        "lang": "ja",
+        "side": "after",
+        "fixture": "anglers-84",
+        "num": 84,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "a9843ace8c148eaaf81c58b946935f83ab36d00eb34b0188813bcca2f588d24d",
+        "sha256": "406b5c67a12504b964a903576c0eb7dc43007a50998cbddf0e5327b93e3b8707",
+        "problem": "e8419d54c0c107b8e08fe18f6c0876c303d4d000ea12452e43d22a88849f9558",
+        "fish": [
+          11,
+          20,
+          33
+        ],
+        "outside": [
+          [
+            0,
+            6,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            5,
+            9
+          ]
+        ],
+        "shade": [
+          6,
+          11,
+          12,
+          13,
+          20,
+          27,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          41,
+          43,
+          44,
+          45,
+          47,
+          48
+        ],
+        "lines": [
+          [
+            6,
+            13
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            20,
+            27
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            31,
+            38
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            38,
+            45
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            43,
+            44
+          ],
+          [
+            44,
+            45
+          ],
+          [
+            47,
+            48
+          ]
+        ],
+        "solved": "715253050797f243242515ffcef113be53cd8d12e5470c63d1acd99b6578be1a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers",
+        "num": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "962264aa5aaf40ace7ea9907d7c9b9a91515bc60741642c22dbbf9b14ece3518",
+        "sha256": "0899aaa95d705718d2aff596a8e1c5c16e3b6f0afcb3ed044b463c512bfdb8b0",
+        "problem": "712c7d0584b6c6f8bc4500524d1a6b1ca96a997f3d4fa22dc37ac932683f609d",
+        "fish": [
+          2,
+          6,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            1,
+            2
+          ],
+          [
+            1,
+            0,
+            6
+          ],
+          [
+            3,
+            2,
+            3
+          ]
+        ],
+        "shade": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          10,
+          13,
+          18,
+          19
+        ],
+        "lines": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            3,
+            8
+          ],
+          [
+            5,
+            6
+          ],
+          [
+            5,
+            10
+          ],
+          [
+            8,
+            13
+          ],
+          [
+            13,
+            18
+          ],
+          [
+            18,
+            19
+          ]
+        ],
+        "solved": "c3199c15ba634d08be22959f43a650f715de944de92aaeb7a2b3830bb62c5b4a"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-2",
+        "num": 2,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "211a03152116ab16f46026d4bc318dc7d9cfe9e155a839a28f5ca77e69598b10",
+        "sha256": "12123bc91c991792ed6948a201c658ab45082a1b223192b97e481eded0ccb7ef",
+        "problem": "2a6b029ef12ead5f45f2902339d7b8c97e52362a0a8ae6d95241a27ec7dec460",
+        "fish": [
+          6,
+          10,
+          19
+        ],
+        "outside": [
+          [
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            2,
+            6
+          ],
+          [
+            2,
+            2,
+            5
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          9,
+          10,
+          11,
+          14,
+          16,
+          19,
+          21,
+          22
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            6
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            4,
+            9
+          ],
+          [
+            9,
+            14
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            11,
+            16
+          ],
+          [
+            14,
+            19
+          ],
+          [
+            16,
+            21
+          ],
+          [
+            21,
+            22
+          ]
+        ],
+        "solved": "0a5c32727389ad5c36855beb62a595415f827e5f62da92d5f706266237f1c844"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-42",
+        "num": 42,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "1892a3e1fb9e49ebc291bff0a282cd40ad823e57e53dec27e54166c40b9c0988",
+        "sha256": "7c12efb9ea07aecbdb4b650bc3cf66cf856e935ac678d02714ac2c99ca3bea14",
+        "problem": "3483b4e5e80988f2dc083caafdd3f6334479d9c1f97737592a338b0a5291dba6",
+        "fish": [
+          0,
+          23,
+          33
+        ],
+        "outside": [
+          [
+            1,
+            0,
+            8
+          ],
+          [
+            3,
+            3,
+            6
+          ],
+          [
+            3,
+            5,
+            6
+          ]
+        ],
+        "shade": [
+          0,
+          1,
+          5,
+          7,
+          9,
+          10,
+          11,
+          12,
+          13,
+          15,
+          18,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          30,
+          33
+        ],
+        "lines": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            7
+          ],
+          [
+            5,
+            11
+          ],
+          [
+            7,
+            13
+          ],
+          [
+            9,
+            10
+          ],
+          [
+            9,
+            15
+          ],
+          [
+            10,
+            11
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            12,
+            18
+          ],
+          [
+            15,
+            21
+          ],
+          [
+            21,
+            22
+          ],
+          [
+            22,
+            23
+          ],
+          [
+            24,
+            25
+          ],
+          [
+            24,
+            30
+          ],
+          [
+            25,
+            26
+          ],
+          [
+            26,
+            27
+          ],
+          [
+            27,
+            33
+          ]
+        ],
+        "solved": "360ab1cf45f932f256759fb31eb30af282c48088061e34c70a33a4c7230b8162"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-81",
+        "num": 81,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "4ec7fb5e5f5cf9b81176884011c1f2d486e78cfb4126f5fc5af49ee40a96d729",
+        "sha256": "3818b7364a3ab0d00fd82a472f7063f48a6d38ac7092d7f52d60529b4cd48c11",
+        "problem": "f2fd6ac0eb8c6584f5aafc183733f8affad55f6ff8006655e39bc3882edcee6a",
+        "fish": [
+          8,
+          23,
+          29
+        ],
+        "outside": [
+          [
+            1,
+            6,
+            8
+          ],
+          [
+            3,
+            4,
+            5
+          ],
+          [
+            3,
+            6,
+            4
+          ]
+        ],
+        "shade": [
+          8,
+          14,
+          15,
+          21,
+          23,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          36,
+          41,
+          42,
+          43,
+          48
+        ],
+        "lines": [
+          [
+            8,
+            15
+          ],
+          [
+            14,
+            15
+          ],
+          [
+            14,
+            21
+          ],
+          [
+            21,
+            28
+          ],
+          [
+            23,
+            30
+          ],
+          [
+            29,
+            36
+          ],
+          [
+            30,
+            31
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            33,
+            34
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            42,
+            43
+          ]
+        ],
+        "solved": "f0b583901f84bbd5c042612e3d60232de74c8289420a719b978b67825dbbc577"
+      },
+      {
+        "width": 390,
+        "lang": "en",
+        "side": "after",
+        "fixture": "anglers-84",
+        "num": 84,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "targets",
+          "lengths",
+          "shade",
+          "lines",
+          "solved"
+        ],
+        "selection": "a56e2d1f019c173c998be0c39dc626af98895df38d811f9aad7838d57d9c3bcd",
+        "sha256": "21f3ecce1fb82f0551f5d8bbcca3c8cb722cead117ac260af5392acc7e04dea3",
+        "problem": "8abee043e0a1e32b26f496f1fb4cd46cd285c7ebcf05490488ac08ba96b35922",
+        "fish": [
+          11,
+          20,
+          33
+        ],
+        "outside": [
+          [
+            0,
+            6,
+            4
+          ],
+          [
+            2,
+            5,
+            6
+          ],
+          [
+            3,
+            5,
+            9
+          ]
+        ],
+        "shade": [
+          6,
+          11,
+          12,
+          13,
+          20,
+          27,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          38,
+          41,
+          43,
+          44,
+          45,
+          47,
+          48
+        ],
+        "lines": [
+          [
+            6,
+            13
+          ],
+          [
+            11,
+            12
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            20,
+            27
+          ],
+          [
+            27,
+            34
+          ],
+          [
+            31,
+            32
+          ],
+          [
+            31,
+            38
+          ],
+          [
+            32,
+            33
+          ],
+          [
+            34,
+            41
+          ],
+          [
+            35,
+            36
+          ],
+          [
+            36,
+            43
+          ],
+          [
+            38,
+            45
+          ],
+          [
+            41,
+            48
+          ],
+          [
+            43,
+            44
+          ],
+          [
+            44,
+            45
+          ],
+          [
+            47,
+            48
+          ]
+        ],
+        "solved": "f68348f7f1c007707f8f864f4b24c0684a583c61cd1188e20864b4e611fbbb56"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "埋め込みの例題１",
+      "sha256": "f0fcba4e0e9325b8763e363c34c4d6044851243c6f86f91245875a1f658d3363",
+      "commit": "ee671dfd883eca57a5f1c8981d243f3c4216ab29",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "魚と外の数字の作問",
+      "sha256": "752afb37a1cf1e5e640fa92baf1dc80aa2ab7535e94b657f633a06872ff7eaa8",
+      "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "lines.png",
+      "title": "長さ６、３、２の線を引いた解",
+      "sha256": "01253a94342c93cc19236d4636d4368844c25b3def421f85c027f86ee27e3873",
+      "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    },
+    {
+      "file": "en.png",
+      "title": "英語版での途中チェックと解答判定の説明",
+      "sha256": "8d7dd9f1d5668d657b53ec851784671b49aca08077a3b816fb15a6f09e29bda9",
+      "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "eight.png",
+      "title": "８マスの線がある例題42",
+      "sha256": "ef59ca2b0c2992a125c3de331428d6e38ec8e799725c2a7f1e49957d973c8451",
+      "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      }
+    },
+    {
+      "file": "nine.png",
+      "title": "９マスの線がある例題84",
+      "sha256": "715253050797f243242515ffcef113be53cd8d12e5470c63d1acd99b6578be1a",
+      "commit": "455d9211428e8c353c1d6141dedddfdd68856e5a",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "issue": 298,
+  "viewport": {
+    "width": 1366,
+    "height": 1000
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "1a362f31180bb6748b222e2e5bb928c143cffecd",
+    "route": "/rules?rule=rule-0012",
+    "sha256": "359d08eecc002d2fc8191e61cd42b54defb594a1866e9b9cffd1e99db0aacd93"
+  },
+  "after": {
+    "commit": "d8cc389cb7f2985f204590d1cb34ba88ca3b5dcb",
+    "route": "/rules?rule=rule-0012",
+    "sha256": "bfb0f130a7d83b4fb5442ec6ca011802f6c6d403fe4475afc0604d0f8e73d556"
+  },
+  "examples": [
+    {
+      "file": "mobile-before.png",
+      "title": "幅390px・変更前",
+      "sha256": "7e9656358b3f1746d3d5c2e132503d92316d27d903aafba3c6441a35d7db672a",
+      "commit": "1a362f31180bb6748b222e2e5bb928c143cffecd",
+      "viewport": {
+        "width": 390,
+        "height": 930
+      }
+    },
+    {
+      "file": "mobile-after.png",
+      "title": "幅390px・変更後",
+      "sha256": "208cd2f48b13ae59b75d08dd43cc0ae6406ca1de1d512a1264c7aada88e78af1",
+      "commit": "d8cc389cb7f2985f204590d1cb34ba88ca3b5dcb",
+      "viewport": {
+        "width": 390,
+        "height": 930
+      }
+    },
+    {
+      "file": "play-before.png",
+      "title": "変更前はLITSの例題を開く",
+      "sha256": "3a2b52b2fe86b625b7f66b03d72afcad878813fc31379f76aea4e18dd3c91035",
+      "commit": "1a362f31180bb6748b222e2e5bb928c143cffecd",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    },
+    {
+      "file": "play-after.png",
+      "title": "変更後はファイルの文を手動確認",
+      "sha256": "233801848aaa09612539748d03f2ae483061c481589a9aafdcd1d17edb5043d1",
+      "commit": "d8cc389cb7f2985f204590d1cb34ba88ca3b5dcb",
+      "viewport": {
+        "width": 1366,
+        "height": 1000
+      }
+    }
+  ]
+}

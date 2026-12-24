@@ -1,8 +1,11 @@
+import { AnnotationSelectionPanel } from './AnnotationSelectionPanel';
 /**
  * Tool properties panel - line style, symbol size, rotation, etc.
  */
 
 import React from 'react';
+import { SpecialEditPanel } from './SpecialEditPanel';
+import { SymbolSizePanel } from './SymbolSizePanel';
 import { useTranslation } from 'react-i18next';
 import { X, GitMerge, Minus, Scissors } from 'lucide-react';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
@@ -27,6 +30,7 @@ export const ToolPropertiesPanel: React.FC = () => {
     puzzle,
     activeLayer,
     isPlayerMode,
+    historyManager,
     updateLine,
     setHighlightedLineIds,
     groupSelectedLinesByConnectivity,
@@ -69,20 +73,30 @@ export const ToolPropertiesPanel: React.FC = () => {
       }
     }
     return groups;
-    // Use puzzle[dataLayer] to ensure re-computation when lineGroups changes
-  }, [highlightedLineIds, puzzle, dataLayer]);
+  }, [highlightedLineIds, lineGroups]);
   const hasGroupedLines = selectedLineGroups.size > 0;
 
+  // A property click can edit several segments and create or remove an arrow group.
+  const editSelection = (edit: () => void) => {
+    const ownGroup = !historyManager.isInGroup();
+    if (ownGroup) historyManager.startGroup();
+    try {
+      edit();
+    } finally {
+      if (ownGroup) historyManager.endGroup();
+    }
+  };
+
   // Handle ungroup - remove selected lines from their groups
-  const handleUngroup = () => {
+  const handleUngroup = () => editSelection(() => {
     if (!canEdit) return;
     selectedLineGroups.forEach(groupId => {
       removeLineGroup(groupId);
     });
-  };
+  });
 
   // Handle style change - update both toolSettings and selected lines
-  const handleStyleChange = (style: LineStyle) => {
+  const handleStyleChange = (style: LineStyle) => editSelection(() => {
     setToolSettings({ lineStyle: style });
     if (canEdit && hasSelectedLines) {
       highlightedLineIds.forEach(id => {
@@ -92,10 +106,10 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Handle thickness change - update both toolSettings and selected lines
-  const handleThicknessChange = (thickness: LineThickness) => {
+  const handleThicknessChange = (thickness: LineThickness) => editSelection(() => {
     setToolSettings({ lineThickness: thickness });
     if (canEdit && hasSelectedLines) {
       highlightedLineIds.forEach(id => {
@@ -105,11 +119,11 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Handle directed change - update both toolSettings and selected lines
   // When changing from undirected to directed, auto-group selected lines
-  const handleDirectedChange = (directed: 'endpoint' | 'midpoint' | 'both' | undefined) => {
+  const handleDirectedChange = (directed: 'endpoint' | 'midpoint' | 'both' | undefined) => editSelection(() => {
     setToolSettings({ lineDirected: directed });
 
     if (!canEdit) return;
@@ -149,23 +163,10 @@ export const ToolPropertiesPanel: React.FC = () => {
         updateLine(lineId, { arrowDirection: 'forward' });
       }
     }
-  };
-
-  // Handle arrow direction change - update both toolSettings and selected lines
-  const handleArrowDirectionChange = (arrowDirection: 'forward' | 'backward') => {
-    setToolSettings({ lineArrowDirection: arrowDirection });
-    if (canEdit && hasSelectedLines) {
-      highlightedLineIds.forEach(id => {
-        const line = puzzle[dataLayer].lines[id];
-        if (line && !line.isFree) {
-          updateLine(id, { arrowDirection });
-        }
-      });
-    }
-  };
+  });
 
   // Flip arrow direction for each selected line individually
-  const handleFlipArrowDirection = () => {
+  const handleFlipArrowDirection = () => editSelection(() => {
     // Flip toolSettings direction
     const newToolDirection = toolSettings.lineArrowDirection === 'backward' ? 'forward' : 'backward';
     setToolSettings({ lineArrowDirection: newToolDirection });
@@ -181,7 +182,7 @@ export const ToolPropertiesPanel: React.FC = () => {
         }
       });
     }
-  };
+  });
 
   // Line style/thickness visual configs
   const lineStyles: { value: LineStyle; dashArray?: string; isDouble?: boolean }[] = [
@@ -199,12 +200,6 @@ export const ToolPropertiesPanel: React.FC = () => {
     { value: 'thickest', strokeWidth: 8 },
   ];
 
-  const sizes: { value: 'large' | 'medium' | 'small'; labelKey: string }[] = [
-    { value: 'large', labelKey: 'size.large' },
-    { value: 'medium', labelKey: 'size.medium' },
-    { value: 'small', labelKey: 'size.small' },
-  ];
-
   // Rotation controls for icon mode (not arrow/direction mode)
   const rotateSymbol = (delta: number) => {
     const next = (toolSettings.symbolRotation + delta) % 360;
@@ -220,11 +215,6 @@ export const ToolPropertiesPanel: React.FC = () => {
   const handleClearSelection = () => {
     setHighlightedLineIds([]);
   };
-
-  // Get selected line color for inline display
-  const selectedLinesColor = hasSelectedLines && selectedLines.every(l => l.color === selectedLines[0].color)
-    ? selectedLines[0].color
-    : null;
 
   const isLineTool = isLineToolCategory(toolSettings.currentCategory);
 
@@ -252,7 +242,7 @@ export const ToolPropertiesPanel: React.FC = () => {
               ) : null}
             </div>
           )}
-          <ColorSelector />
+          {toolSettings.currentTool !== 'number-kakuro' && <ColorSelector />}
         </>
       )}
 
@@ -492,29 +482,11 @@ export const ToolPropertiesPanel: React.FC = () => {
         </>
       )}
 
-      {/* Symbol size - toggle buttons */}
-      {toolSettings.currentCategory === 'symbol' && (
-        <div>
-          <label className="block text-xs text-office-text-secondary mb-1">
-            {t('prop.size')}
-          </label>
-          <div className="flex gap-1">
-            {sizes.map((size) => (
-              <button
-                key={size.value}
-                className={`flex-1 px-2 py-1.5 text-xs border rounded-sm transition-colors ${
-                  toolSettings.symbolSize === size.value
-                    ? 'bg-office-accent text-white border-office-accent'
-                    : 'bg-white border-office-border hover:bg-office-ribbon-hover'
-                }`}
-                onClick={() => setToolSettings({ symbolSize: size.value })}
-              >
-                {t(size.labelKey)}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {toolSettings.currentCategory === 'special' &&
+        ['special-arrow', 'special-thermo'].includes(toolSettings.currentTool) && <SpecialEditPanel />}
+
+      {toolSettings.currentCategory === 'symbol' && <SymbolSizePanel />}
+      {toolSettings.currentCategory === 'select' && <AnnotationSelectionPanel />}
 
       {/* Rotation controls - only for icon submode */}
       {showRotationControls && (
@@ -551,7 +523,7 @@ export const ToolPropertiesPanel: React.FC = () => {
       {/* Number settings - size and position */}
       {toolSettings.currentCategory === 'number' && toolSettings.currentTool !== 'number-directional' && (
         <>
-          <NumberPositionSettings />
+          {toolSettings.currentTool !== 'number-kakuro' && <NumberPositionSettings />}
           <NumberInputPanel />
         </>
       )}

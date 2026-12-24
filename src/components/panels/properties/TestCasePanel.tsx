@@ -7,7 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../../store/puzzleStoreContext';
 import { testCaseRegistry, type FailCheckCase } from '../../../constraints';
 import { parsePzprv3 } from '../../../utils/pzprv3Parser';
-import { getDirectionalCluesFromElements } from '../../../utils/numberEntries';
+import { freshPuzzleSession } from '../../../store/puzzleSession';
+import { syncCountersFromPuzzleState } from '../../../utils/idGenerator';
+import { restorePuzzle } from '../../../store/restorePuzzle';
+import { projectBoardReferences } from '../../../utils/referenceModeMigration';
 import { FiPlay, FiCheckCircle, FiXCircle, FiAlertCircle, FiCheck } from 'react-icons/fi';
 
 export const TestCasePanel: React.FC = () => {
@@ -35,69 +38,22 @@ export const TestCasePanel: React.FC = () => {
       return;
     }
 
-    // Update the store with parsed puzzle
-    const store = storeApi.getState();
-
-    // Save current active layer to restore later
-    const currentLayer = store.activeLayer;
-
-    if (result.grid) {
-      // Reset exclude settings when loading test case for accurate reproduction
-      store.setGrid({
-        ...result.grid,
-        voidCells: undefined,
-        outboardCells: undefined,
-        disabledCells: undefined,
-        excludeMode: undefined,
+    if (!result.grid || !result.puzzle) return;
+    try {
+      // Each fixture owns a fresh board. Convert both layers before replacing
+      // the store, retaining the selected rule, validation overrides and layer.
+      const input = restorePuzzle({ grid: result.grid, state: result.puzzle });
+      const { grid, topology, puzzle } = projectBoardReferences(input, true);
+      const state = storeApi.getState();
+      syncCountersFromPuzzleState(puzzle);
+      storeApi.setState({
+        ...freshPuzzleSession(state), grid, topology, puzzle, useTopology: true,
+        topologyPreset: input.topologyPreset, topologyIntensity: input.topologyIntensity,
       });
-    }
-
-    if (result.puzzle) {
-      // Clear existing puzzle and set new state
-      store.clearAll();
-
-      // Import problem elements
-      store.setActiveLayer('problem');
-      const problem = result.puzzle.problem;
-      for (const [, num] of Object.entries(problem.numbers)) {
-        store.addNumber(num);
-      }
-      for (const [, sym] of Object.entries(problem.symbols)) {
-        store.addSymbol(sym);
-      }
-      for (const [, line] of Object.entries(problem.lines)) {
-        store.addLine(line);
-      }
-      const directionalNumbers = getDirectionalCluesFromElements(problem);
-      if (directionalNumbers.length > 0) {
-        directionalNumbers.forEach((clue) => {
-          store.addDirectionalClue(clue);
-        });
-      }
-      // Import room map if present (for Heyawake, etc.)
-      if (problem.roomMap) {
-        store.setRoomMap(problem.roomMap);
-      }
-
-      // Import answer elements
-      store.setActiveLayer('answer');
-      const answer = result.puzzle.answer;
-      for (const [, surface] of Object.entries(answer.surfaces)) {
-        store.addSurface(surface);
-      }
-      for (const [, line] of Object.entries(answer.lines)) {
-        store.addLine(line);
-      }
-      for (const [, sym] of Object.entries(answer.symbols)) {
-        store.addSymbol(sym);
-      }
-
-      // Enable topology mode and update topology
-      store.setUseTopology(true);
-      store.updateTopology();
-
-      // Restore original layer (stay in constraint mode)
-      store.setActiveLayer(currentLayer);
+      state.historyManager.clear();
+    } catch (error) {
+      setLoadResult({ success: false, message: error instanceof Error ? error.message : 'Parse error' });
+      return;
     }
 
     setLoadResult({
@@ -106,7 +62,7 @@ export const TestCasePanel: React.FC = () => {
         ? `Expected: ${testCase.failcode}`
         : 'Expected: Complete',
     });
-  }, [isPlayerMode]);
+  }, [isPlayerMode, storeApi]);
 
   if (!testData) {
     return (

@@ -1,21 +1,20 @@
+import { useBoardSolver } from '../../rule-kit/useBoardSolver';
 /**
  * Ribbon - Main ribbon toolbar component
  *
  * Composed of:
  * - RibbonIcons: SVG icon components
  * - RibbonGridContent: Grid tab content (GridShapeContent, GridDisplayContent)
- * - RibbonPickers: Tool setting pickers (TextCharacterPicker, LineSettingsPicker, SymbolSettingsPicker)
+ * - RibbonPickers: Tool setting pickers (TextInputHint, LineSettingsPicker, SymbolSettingsPicker)
  * - RibbonToolDefs: Tool and category definitions
  */
 
-import React, { useCallback } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
-import { ToolCategory, toDataLayer } from '../../types';
 import { ConstraintSubCategory, InputModeType } from '../../store/slices/types';
 import { constraintCatalog } from '../../constraints';
-import type { ConstraintSchema, InputMode } from '../../constraints';
-import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../../solver';
+import type { InputMode } from '../../constraints';
 import { hexToClosestPenpaLegacyIndex, normalizeMulticolorSlots } from '../../utils/multicolor';
 
 // Import sub-components
@@ -32,7 +31,7 @@ import {
 import { ToolModeSelector } from './ToolModeSelector';
 // Note: CheckboxIcon/CheckboxEmptyIcon are used for Constraint layer toggle (enables/disables constraint checking)
 import { GridShapeContent, GridDisplayContent } from './RibbonGridContent';
-import { TextCharacterPicker, LineSettingsPicker, SymbolSettingsPicker } from './RibbonPickers';
+import { TextInputHint, LineSettingsPicker, SymbolSettingsPicker } from './RibbonPickers';
 import { toolGroups, mainCategories, CategoryDef } from './RibbonToolDefs';
 
 // Constraint sub-categories: Preset / Edit Settings / Play Settings / Check Settings
@@ -63,12 +62,10 @@ export const Ribbon: React.FC = () => {
     setGridSubTab,
     // Constraint state
     currentSchemaId,
-    setCurrentSchemaId,
     constraintSubCategory,
     setConstraintSubCategory,
     // Input mode state
     currentInputMode,
-    savedInputModes,
     setInputMode,
     // Trial mode state
     trialStage,
@@ -76,91 +73,18 @@ export const Ribbon: React.FC = () => {
     acceptTrial,
     rejectTrial,
     rejectCurrentTrial,
-    isInTrial,
     getCurrentTrialColor,
     // Validation
     checkAnswer,
     // Clear
     clearLayer,
     // Puzzle state
-    puzzle,
     // Solver mode state
-    isSolverMode,
     isSolving,
-    solverBackend,
-    enterSolverMode,
-    setSolving,
-    setSolverError,
-    setSolverBackend,
-    cancelSolver,
-    // Properties panel
-    setPropertiesPanelOpen,
   } = usePuzzleStore();
   const store = usePuzzleStoreApi();
 
-  const hasCspuzSolver = currentSchemaId ? cspuzWorkerManager.hasSolver(currentSchemaId) : false;
-  const hasSolverKit = currentSchemaId ? solverWorkerManager.hasSolver(currentSchemaId) : false;
-
-  // Handle solve button click
-  const handleSolve = useCallback(async () => {
-    if (!currentSchemaId || isSolving) return;
-
-    const useSolverKit = !hasCspuzSolver && hasSolverKit;
-
-    if (!useSolverKit && !hasCspuzSolver) {
-      setSolverError(t('solver.notAvailable'));
-      return;
-    }
-
-    // Open properties panel to show solver progress
-    setPropertiesPanelOpen(true);
-
-    setSolving(true);
-    setSolverError(null);
-    setSolverBackend(useSolverKit ? 'solver-kit' : 'cspuz');
-
-    try {
-      const result = useSolverKit
-        ? await solverWorkerManager.solve(currentSchemaId, grid, puzzle.problem)
-        : await cspuzWorkerManager.solve(currentSchemaId, grid, puzzle.problem);
-
-      // Enter solver mode with the result
-      enterSolverMode(result);
-    } catch (e) {
-      // Don't show error if cancelled
-      if (e instanceof CspuzSolverCancelledError || e instanceof SolverCancelledError) {
-        return;
-      }
-      setSolverError(e instanceof Error ? e.message : t('solver.failed'));
-      setSolving(false);
-    }
-  }, [
-    currentSchemaId,
-    isSolving,
-    grid,
-    puzzle.problem,
-    t,
-    enterSolverMode,
-    setSolving,
-    setSolverError,
-    setPropertiesPanelOpen,
-    hasSolverKit,
-    hasCspuzSolver,
-    setSolverBackend,
-  ]);
-
-  // Handle cancel solver click
-  const handleCancelSolver = useCallback(() => {
-    if (solverBackend === 'solver-kit') {
-      solverWorkerManager.cancelAll();
-    } else {
-      cspuzWorkerManager.cancelAll();
-    }
-    cancelSolver();
-  }, [cancelSolver, solverBackend]);
-
-  // Check if solver is available for current puzzle
-  const hasSolver = hasCspuzSolver || hasSolverKit;
+  const { hasSolver, handleSolve, handleCancelSolver } = useBoardSolver(true);
 
   // Derived state
   const isGridMode = activeLayer === 'grid';
@@ -173,7 +97,7 @@ export const Ribbon: React.FC = () => {
 
   // When constraint is enabled (showConstraintLayer), use constraint-aware mode
   // Problem layer → Edit mode, Answer layer → Play mode
-  const isConstraintEnabled = showConstraintLayer && currentSchema !== null;
+  const isConstraintEnabled = showConstraintLayer && Boolean(currentSchema);
 
   const handleCategoryClick = (category: CategoryDef) => {
     // Switch to problem layer if in grid or specific mode
@@ -196,9 +120,9 @@ export const Ribbon: React.FC = () => {
   };
 
   return (
-    <div className="bg-office-ribbon border-b border-office-border">
+    <div className="shrink-0 min-w-0 bg-office-ribbon border-b border-office-border">
       {/* Primary toolbar - Category selection */}
-      <div className="flex items-center px-2 py-1 border-b border-office-border">
+      <div className="flex items-center px-2 py-1 border-b border-office-border max-md:overflow-x-auto max-md:[&>*]:shrink-0">
         {/* Layer switcher with visibility toggles */}
         <div className="flex items-center gap-2 px-2 border-r border-office-border mr-2">
           {/* Constraint layer - button with checkbox on right (placed first) */}
@@ -355,7 +279,7 @@ export const Ribbon: React.FC = () => {
               {showAnswerLayer ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
             </button>
           </div>
-          {/* Trial mode (仮置き) - always available */}
+          {/* Trial mode - always available */}
           <div className="flex items-center">
             {trialStage === 0 ? (
               /* Enter trial button - disabled when not in answer mode */
@@ -400,7 +324,7 @@ export const Ribbon: React.FC = () => {
           </div>
         </div>
 
-        {/* Grid mode subtabs - 盤面形状 / 盤面スタイル (Type / Style) */}
+        {/* Grid mode subtabs - Type / Style */}
         {isGridMode && (
           <div className="flex items-center gap-1">
             <button
@@ -434,6 +358,7 @@ export const Ribbon: React.FC = () => {
               return (
                 <button
                   key={category.id}
+                  aria-pressed={toolSettings.currentCategory === category.id}
                   className={`flex items-center gap-1 h-7 px-2 text-xs rounded-sm border transition-colors ${
                     toolSettings.currentCategory === category.id
                       ? 'bg-office-accent text-white border-office-accent'
@@ -441,7 +366,7 @@ export const Ribbon: React.FC = () => {
                   }`}
                   onClick={() => handleCategoryClick(category)}
                 >
-                  {CategoryIcon ? <CategoryIcon size={14} /> : <span className="text-sm">{category.icon}</span>}
+                  {CategoryIcon ? <CategoryIcon size={14} /> : <span aria-hidden="true" className="text-sm">{category.icon}</span>}
                   <span>{t(category.labelKey)}</span>
                 </button>
               );
@@ -581,7 +506,7 @@ export const Ribbon: React.FC = () => {
       </div>
 
       {/* Secondary toolbar - Tool details */}
-      <div className="flex items-center px-2 py-1 min-h-[50px]">
+      <div className="flex items-center px-2 py-1 min-h-[50px] max-md:overflow-x-auto max-md:[&>*]:shrink-0">
         {isGridMode ? (
           gridSubTab === 'shape' ? <GridShapeContent /> : <GridDisplayContent />
         ) : isSpecificMode ? (
@@ -691,6 +616,7 @@ export const Ribbon: React.FC = () => {
                 return (
                   <button
                     key={tool.id}
+                    aria-pressed={toolSettings.currentTool === tool.id}
                     className={`flex items-center gap-1 px-2 py-1 text-xs rounded-sm border transition-colors ${
                       toolSettings.currentTool === tool.id
                         ? 'bg-office-accent text-white border-office-accent'
@@ -702,7 +628,7 @@ export const Ribbon: React.FC = () => {
                     {SvgIcon ? (
                       <SvgIcon size={16} />
                     ) : (
-                      <span className="text-base">{tool.icon}</span>
+                      <span aria-hidden="true" className="text-base">{tool.icon}</span>
                     )}
                     <span>{t(tool.labelKey)}</span>
                   </button>
@@ -721,7 +647,7 @@ export const Ribbon: React.FC = () => {
 
             {toolSettings.currentCategory === 'text' && (
               <div className="ml-4 border-l border-office-border pl-4">
-                <TextCharacterPicker />
+                <TextInputHint />
               </div>
             )}
           </>

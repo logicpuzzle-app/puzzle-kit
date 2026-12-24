@@ -1,3 +1,6 @@
+import { workerBoard } from '../../solver/workerBoard';
+import { projectBoardReferences } from '../../utils/referenceModeMigration';
+import { captureConstraintSettings } from '../../utils/constraintPersistence';
 /**
  * Import/Export Dialog Component
  *
@@ -9,17 +12,17 @@
  */
 
 import React, { useState, useCallback, useRef } from 'react';
+import { captureTopologySettings } from '../../utils/topologyPersistence';
 import type { PenpaExportData } from '../../utils/penpaSerializer';
-import { parsePuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle, type PuzzlinkData } from '../../utils/penpaCompat';
+import { exportToPenpaFormat, parsePuzzlinkUrl, isPuzsqUrl, fetchPuzsqPuzzle, type PuzzlinkData } from '../../utils/penpaCompat';
 import {
   exportToJson,
   exportSvgToPng,
   exportSvgToSvg,
   downloadDataUrl,
   copyToClipboard,
-  copyImageToClipboard,
 } from '../../utils/export';
-import { getGridDimensions } from '../../utils/gridUtils';
+import { getBoardLayout } from '../../utils/boardLayout';
 import { usePuzzleStore } from '../../store/puzzleStoreContext';
 import type { PuzzleState, GridConfig } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
@@ -48,18 +51,7 @@ function getExportDimensions(
   useTopology: boolean,
   topology: GridTopology | null
 ): { width: number; height: number } {
-  // Use topology bounds for non-square grids (iso, merged cells, etc.)
-  if (useTopology && topology) {
-    const exportPaddingLeft = gridConfig.exportPaddingLeft ?? 0;
-    const exportPaddingRight = gridConfig.exportPaddingRight ?? 0;
-    const exportPaddingTop = gridConfig.exportPaddingTop ?? 0;
-    const exportPaddingBottom = gridConfig.exportPaddingBottom ?? 0;
-    return {
-      width: topology.bounds.width + exportPaddingLeft + exportPaddingRight,
-      height: topology.bounds.height + exportPaddingTop + exportPaddingBottom,
-    };
-  }
-  return getGridDimensions(gridConfig);
+  return getBoardLayout(gridConfig, topology, useTopology);
 }
 
 export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
@@ -73,7 +65,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   onExport,
 }) => {
   // Get topology info from store
-  const { useTopology, topology, currentSchemaId } = usePuzzleStore();
+  const { useTopology, topology, topologyPreset, topologyIntensity, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes } = usePuzzleStore();
 
   const schemaToPuzzlink: Partial<Record<string, PuzzlinkType>> = {
     nurikabe: 'nurikabe',
@@ -100,6 +92,7 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const copyRequest = useRef<symbol | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Clear messages on mode change
@@ -108,7 +101,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     setSuccess(null);
     setInputValue('');
     setExportUrl('');
-  }, [mode, isOpen]);
+    return () => { copyRequest.current = null; };
+  }, [mode, isOpen, exportFormat]);
 
   // If puzz.link export is not supported for the current preset, fall back to Penpa
   React.useEffect(() => {
@@ -204,6 +198,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
 
   // Handle export
   const handleExport = useCallback(async () => {
+    copyRequest.current = null;
+    setExportUrl('');
     setError(null);
     setSuccess(null);
     setIsProcessing(true);
@@ -211,23 +207,11 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     try {
       switch (exportFormat) {
         case 'penpa': {
-          const penpaData: PenpaExportData = {
-            gridtype: gridConfig.gridType === 'square' ? 'square' : gridConfig.gridType as any,
-            nx: gridConfig.cols,
-            ny: gridConfig.rows,
-            space: [
-              gridConfig.marginTop,
-              gridConfig.marginRight,
-              gridConfig.marginBottom,
-              gridConfig.marginLeft,
-            ],
-            // Convert puzzle state to Penpa format
-            pu_q: convertStateToPenpa(puzzleState.problem),
-            pu_a: convertStateToPenpa(puzzleState.answer),
-          };
-
-          const { generatePenpaUrl } = await import('../../utils/penpaSerializer');
-          const url = generatePenpaUrl('https://swaroopg92.github.io/penpa-edit/', penpaData);
+          const input = { grid: gridConfig, puzzle: puzzleState, topology, useTopology };
+          const view = useTopology ? projectBoardReferences(input, false) : input;
+          const encoded = exportToPenpaFormat(view.grid, view.puzzle);
+          if (!encoded) throw new Error('Could not convert this board to Penpa');
+          const url = `https://swaroopg92.github.io/penpa-edit/?m=edit&p=${encoded}`;
           setExportUrl(url);
           onExport?.('penpa', url);
           setSuccess('Penpa URL generated!');
@@ -238,7 +222,8 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
           if (!puzzlinkType) {
             throw new Error('puzz.link export is available only for supported constraint presets');
           }
-          const url = generatePuzzlinkUrl(puzzlinkType, gridConfig, puzzleState.problem);
+          const view = workerBoard({ grid: gridConfig, puzzle: puzzleState, topology, useTopology, currentSchemaId });
+          const url = generatePuzzlinkUrl(puzzlinkType, view.grid, view.problem);
           setExportUrl(url);
           onExport?.('puzzlink', url);
           setSuccess('puzz.link URL generated!');
@@ -285,7 +270,9 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
         }
 
         case 'json': {
-          const json = exportToJson(puzzleState, gridConfig);
+          const json = exportToJson(puzzleState, gridConfig, undefined, captureTopologySettings({
+            useTopology, topology, topologyPreset, topologyIntensity,
+          }), captureConstraintSettings({ currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes }));
           const blob = new Blob([json], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           downloadDataUrl(url, 'puzzle.json');
@@ -300,12 +287,17 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     } finally {
       setIsProcessing(false);
     }
-  }, [exportFormat, gridConfig, puzzleState, svgRef, onExport, useTopology, topology, puzzlinkType]);
+  }, [exportFormat, gridConfig, puzzleState, svgRef, onExport, useTopology, topology, topologyPreset, topologyIntensity, puzzlinkType, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes]);
 
   // Copy URL to clipboard
   const handleCopyUrl = useCallback(async () => {
     if (exportUrl) {
+      const attempt = Symbol();
+      copyRequest.current = attempt;
+      setSuccess(null);
+      setError(null);
       const success = await copyToClipboard(exportUrl);
+      if (attempt !== copyRequest.current) return;
       if (success) {
         setSuccess('URL copied to clipboard!');
       } else {
@@ -433,67 +425,6 @@ export const ImportExportDialog: React.FC<ImportExportDialogProps> = ({
     </div>
   );
 };
-
-/**
- * Convert PuzzleKit state to Penpa puzzle data format
- */
-function convertStateToPenpa(elements: PuzzleState['problem']): Record<string, unknown> {
-  const result: Record<string, unknown> = {};
-
-  // Convert surfaces
-  if (Object.keys(elements.surfaces).length > 0) {
-    const surface: Record<string, number> = {};
-    for (const [id, el] of Object.entries(elements.surfaces)) {
-      // Convert cell ID to Penpa index (simplified)
-      surface[el.cellId] = parseInt(el.color.replace('#', ''), 16) || 1;
-    }
-    result.surface = surface;
-  }
-
-  // Convert lines
-  const cellLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'cell');
-  if (cellLines.length > 0) {
-    const line: Record<string, number> = {};
-    cellLines.forEach((el) => {
-      if (!el.from || !el.to) return;
-      const key = `${el.from},${el.to}`;
-      line[key] = 1; // Style
-    });
-    result.line = line;
-  }
-
-  // Convert edges
-  const edgeLines = Object.values(elements.lines).filter((line) => line.lineTarget === 'edge');
-  if (edgeLines.length > 0) {
-    const lineE: Record<string, number> = {};
-    edgeLines.forEach((el) => {
-      if (!el.from || !el.to) return;
-      const key = `${el.from},${el.to}`;
-      lineE[key] = 1;
-    });
-    result.lineE = lineE;
-  }
-
-  // Convert numbers
-  if (Object.keys(elements.numbers).length > 0) {
-    const number: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.numbers)) {
-      number[el.cellId] = [el.value, 1, '1']; // [value, style, color]
-    }
-    result.number = number;
-  }
-
-  // Convert symbols
-  if (Object.keys(elements.symbols).length > 0) {
-    const symbol: Record<string, unknown> = {};
-    for (const [id, el] of Object.entries(elements.symbols)) {
-      symbol[el.cellId] = [el.symbolType, 1]; // [type, style]
-    }
-    result.symbol = symbol;
-  }
-
-  return result;
-}
 
 const styles: Record<string, React.CSSProperties> = {
   overlay: {

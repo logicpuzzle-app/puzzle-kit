@@ -1,10 +1,17 @@
+import { lineMarker } from '../../constraints/helpers/wallColors';
+import { CellLetter } from './CellLetter';
+import { WallMarker } from './WallMarker';
+import { placedCellHint, symbolSet } from '../../constraints/helpers/cellHints';
+import { ArrowBSymbol, ArrowCrossSymbol } from './symbols/ArrowSymbols';
+import { resolveSymbolSize } from '../../utils/symbolSize';
+import { createTextColorResolver } from '../../utils/textContrast';
 /**
  * Symbol rendering layer for puzzle canvas
  */
 
 import React, { useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
-import { getCellCenter, getCellIndexById, getEdgeIndexById, getEdgePosition, getVertexIndexById, getVertexPosition } from '../../utils/gridUtils';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { resolveBoardPoint } from '../../utils/lineReferences';
 import type { SymbolElement, LayerType } from '../../types';
 import { renderSymbol } from './symbols';
 
@@ -13,8 +20,11 @@ interface SymbolLayerProps {
 }
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology } = usePuzzleStore();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
+    currentSchemaId, workspaceCount, workspaceSymbolReading } = useCanvasRenderState();
   const { cellSize } = grid;
+
+  const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -27,49 +37,74 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     const elements: React.ReactElement[] = [];
 
     Object.values(layerData.symbols).forEach((symbol: SymbolElement) => {
-      let center: { x: number; y: number } | null = null;
-
-      // In topology mode, use topology positions
-      if (useTopology && topology) {
-        // Try cell
-        const cell = topology.cells.get(symbol.cellId);
-        if (cell) {
-          center = cell.center;
-        } else {
-          // Try vertex
-          const vertex = topology.vertices.get(symbol.cellId);
-          if (vertex) {
-            center = vertex.position;
-          } else {
-            // Try edge
-            const edge = topology.edges.get(symbol.cellId);
-            if (edge) {
-              center = edge.midpoint;
-            }
-          }
-        }
-      } else {
-        // Standard mode - parse different types of cellId
-        if (symbol.cellId.startsWith('vertex-')) {
-          const index = getVertexIndexById(symbol.cellId, grid);
-          if (index) center = getVertexPosition(index.row, index.col, grid);
-        } else if (symbol.cellId.startsWith('edge-h-')) {
-          const index = getEdgeIndexById(symbol.cellId, grid);
-          if (index && index.type === 'h') center = getEdgePosition('h', index.row, index.col, grid);
-        } else if (symbol.cellId.startsWith('edge-v-')) {
-          const index = getEdgeIndexById(symbol.cellId, grid);
-          if (index && index.type === 'v') center = getEdgePosition('v', index.row, index.col, grid);
-        } else {
-          // Regular cell-row-col format
-          const index = getCellIndexById(symbol.cellId, grid);
-          if (index) center = getCellCenter(index.row, index.col, grid);
-        }
-      }
+      const target = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology });
+      const center = target?.position;
 
       if (!center) return;
 
+      if (layer === 'answer' && currentSchemaId === null && workspaceCount && lineMarker(workspaceCount) &&
+          target.type === 'cell') {
+        elements.push(<WallMarker key={symbol.id} count={workspaceCount}
+          shape={symbol.symbolType} center={center} cellSize={cellSize} />);
+        return;
+      }
+
+      if (layer === 'problem' && currentSchemaId === null && workspaceSymbolReading && target.type === 'cell') {
+        const hint = placedCellHint(symbol, workspaceSymbolReading);
+        if (symbolSet(workspaceSymbolReading).given && hint?.item.t) {
+          elements.push(<CellLetter key={symbol.id} side="black" value={hint.item.t} center={center} cellSize={cellSize} given />);
+          return;
+        }
+        if (hint?.item.k === 'sym') {
+          const color = textColor(symbol.cellId, '#000000');
+          const { tool } = symbolSet(workspaceSymbolReading);
+          if (tool === 'fish') {
+            // The target must contrast with both the shading and an incoming stroke.
+            const ink = color === '#ffffff' ? '#000000' : '#ffffff';
+            elements.push(<g key={symbol.id} data-cell-glyph={hint.item.t}
+              transform={`translate(${center.x} ${center.y}) scale(${cellSize / 40})`}>
+              <path d="M-15 0 Q-5 -15 8 -3 L15 -8 V8 L8 3 Q-5 15 -15 0Z"
+                fill={color} stroke={ink} strokeWidth={2.2} strokeLinejoin="round" />
+              <circle cx={-7} cy={-1} r={1.7} fill={ink} />
+            </g>);
+            return;
+          }
+          const piece = tool === 'piece';
+          // A path can terminate at a letter. Leave a narrow margin
+          // around the stroke, including on a shaded cell.
+          elements.push(<text key={symbol.id} data-cell-glyph={hint.item.t} x={center.x} y={center.y}
+            textAnchor="middle" dominantBaseline="central" fontWeight={hint.item.v ? 700 : 500}
+            fontSize={cellSize * (piece ? 0.8 : 0.66)} fill={color}
+            fontFamily={piece ? "'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols 2', sans-serif" : undefined} stroke={color === '#ffffff' ? '#000000' : '#ffffff'}
+            strokeWidth={cellSize * 0.07} paintOrder="stroke">{hint.item.t}</text>);
+          return;
+        }
+        if (hint?.directions) {
+          elements.push(<g key={symbol.id} data-arrow-clue={hint.token} transform={`translate(${center.x} ${center.y})`}>
+            <ArrowCrossSymbol x={0} y={0} rotation={0} size={cellSize * 0.88} color={textColor(symbol.cellId, '#000000')}
+              directions={symbol.directions} />
+          </g>);
+          return;
+        }
+        if (hint?.item.k === 'arrow') {
+          elements.push(<g key={symbol.id} data-arrow-clue={hint.token}>
+            <ArrowBSymbol x={center.x} y={center.y} size={cellSize * 0.82} rotation={hint.rotation}
+              color="#000000" fillColor={hint.item.t === 'w' ? '#ffffff' : undefined} />
+          </g>);
+          return;
+        }
+        if (hint?.item.k === 'circle') {
+          const clue = hint.item.v === 1 ? 'black' : 'white';
+          // Keep a contrasting rim even when the answer underneath is black.
+          const dark = clue === 'black';
+          elements.push(<circle key={symbol.id} data-circle-clue={clue} cx={center.x} cy={center.y}
+            r={cellSize * 0.28} fill={dark ? '#000000' : '#ffffff'}
+            stroke={dark ? '#ffffff' : '#000000'} strokeWidth={cellSize * 0.045} />);
+          return;
+        }
+      }
       const sizeMultiplier =
-        symbol.size === 'largest' ? 1.3 : symbol.size === 'large' ? 1 : symbol.size === 'medium' ? 0.7 : 0.5;
+        resolveSymbolSize(symbol.size);
 
       elements.push(
         <g key={symbol.id}>
@@ -77,7 +112,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
             x: center.x,
             y: center.y,
             size: cellSize * sizeMultiplier,
-            color: symbol.color,
+            color: symbol.symbolType.startsWith('text-') ? textColor(symbol.cellId, symbol.color) : symbol.color,
             fillColor: symbol.fillColor,
             rotation: symbol.rotation,
             directions: symbol.directions,
@@ -88,7 +123,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading]);
 
   if (!isVisible) return null;
 

@@ -1,0 +1,42 @@
+import { expect, requireRulePack, test } from './fixtures';
+import { openBoardExample } from './rule-board-example';
+
+requireRulePack('engine');
+
+test('a vertex loop can use the frame and checks turns after a clue edit', async ({ page }, info) => {
+  const { cell, button, mode, verify, stroke } = await openBoardExample(page, info, 'vertex-turns.json', 'side-count');
+  const tools = page.locator('.rule-board-tools');
+  const key = (name: string) => tools.getByRole('button', { name, exact: true });
+  const lines = page.locator('#puzzle-canvas .line-layer-answer path:not([stroke-opacity])');
+  await expect(key('Vertex lines')).toHaveAttribute('aria-pressed', 'true');
+  await verify('possible');
+  await verify('incorrect');
+  await stroke(-0.01, 0, -0.01, 2);
+  await stroke(0, 2.01, 2, 2.01);
+  await stroke(2.01, 2, 2.01, 0);
+  await expect(lines).toHaveCount(6);
+  await verify('possible');
+  await verify('incorrect');
+  await stroke(2, -0.01, 0, -0.01);
+  await expect(lines).toHaveCount(8);
+  await verify('correct');
+  await button('Undo').click();
+  await verify('incorrect');
+  await button('Redo').click();
+  await verify('correct');
+  await stroke(0, 1, 1, 1);
+  await verify('conflict');
+  await stroke(1, 1, 0, 1);
+  await verify('correct');
+  await mode('Editor');
+  await cell(0, 0);
+  await expect(key('5')).toBeDisabled();
+  await key('4').click();
+  await mode('Player');
+  await verify('conflict');
+  await mode('Editor');
+  await cell(0, 0);
+  await key('1').click();
+  await mode('Player');
+  await verify('correct');
+});

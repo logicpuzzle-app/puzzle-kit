@@ -1,0 +1,61 @@
+{
+  "issue": 287,
+  "viewport": {
+    "width": 1340,
+    "height": 1040
+  },
+  "browser": "Chrome, ja-JP",
+  "date": "2026-12-16",
+  "before": {
+    "commit": "90bd87d55dee91d142385c0c0730e34a7c762a59",
+    "route": "/master",
+    "sha256": "b31ed9aa0614f34b7b1bc75338d1a3bd32ea627aacd21d8dab74c00d35bea190"
+  },
+  "after": {
+    "commit": "e2b711011bbf63d10d6f222080c497a7c5e53af0",
+    "route": "/master",
+    "sha256": "f0887043d049af835e4f7c336f0755203bd0d5cba66a66805b1c60b492b0398e"
+  },
+  "examples": [
+    {
+      "file": "board-before.png",
+      "title": "スマホの盤面・変更前",
+      "sha256": "9cb777273c1dfe092c0d93e571e3beb78e8ec82a97e0660835b89258159d9c8b",
+      "commit": "90bd87d55dee91d142385c0c0730e34a7c762a59",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "board-after.png",
+      "title": "スマホの盤面・変更後",
+      "sha256": "4a1f3a1708336ea119ea575a3fc3c59b18c9692eacee586c5036a1174dda69f4",
+      "commit": "e2b711011bbf63d10d6f222080c497a7c5e53af0",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "panel-before.png",
+      "title": "スマホのプロパティ・変更前",
+      "sha256": "460f889c739741cfa469efe7cb4f03556cdddeaf69afd1040c298410d54560e9",
+      "commit": "90bd87d55dee91d142385c0c0730e34a7c762a59",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    },
+    {
+      "file": "panel-after.png",
+      "title": "スマホのプロパティ・変更後",
+      "sha256": "6ce0667aba1a09e6d8fb42c1d103b727f57b5bfb0ee954ad9b25cdc86ac3f616",
+      "commit": "e2b711011bbf63d10d6f222080c497a7c5e53af0",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      }
+    }
+  ]
+}

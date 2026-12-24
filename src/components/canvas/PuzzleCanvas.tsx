@@ -1,3 +1,10 @@
+import { useViewportZoom } from '../../hooks/useViewportZoom';
+import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
+import { GridTransferLayer } from './GridTransferLayer';
+import { FoldAxis } from './FoldAxis';
+import { WrappedEdges } from './WrappedEdges';
+import { OutsideClueLayer } from './OutsideClueLayer';
+import { KakuroClueLayer } from './KakuroClueLayer';
 /**
  * PuzzleCanvas - Main canvas component for puzzle rendering
  *
@@ -8,8 +15,11 @@
  */
 
 import React, { useRef, useMemo } from 'react';
-import { usePuzzleStore } from '../../store/puzzleStoreContext';
+import { useTranslation } from 'react-i18next';
+import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { getBoardLayout } from '../../utils/boardLayout';
 import { getGridDimensions } from '../../utils/gridUtils';
+import type { NumberClickInfo, TextClickInfo } from '../../types/canvasInput';
 import { InputHandlerLayer } from './InputHandlerLayer';
 import { Grid, GridBackground, GridLines, DisabledCellsOverlay } from './Grid';
 import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
@@ -27,12 +37,30 @@ import { AdjacencyOverlay } from './AdjacencyOverlay';
 import { SolverLayer } from './SolverLayer';
 import { TrialStackLayer } from './TrialStackLayer';
 
-// Re-export types from InputHandlerLayer
-export type { NumberClickInfo, TextClickInfo } from './InputHandlerLayer';
+const ZoomInIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="11" cy="11" r="7" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    <line x1="11" y1="8" x2="11" y2="14" />
+    <line x1="8" y1="11" x2="14" y2="11" />
+  </svg>
+);
+
+const ZoomOutIcon: React.FC<{ size?: number }> = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="11" cy="11" r="7" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    <line x1="8" y1="11" x2="14" y2="11" />
+  </svg>
+);
+
+// Re-export input types for downstream usage
+export type { NumberClickInfo, TextClickInfo } from '../../types/canvasInput';
 
 interface PuzzleCanvasProps {
-  onNumberClick?: (info: import('./InputHandlerLayer').NumberClickInfo) => void;
-  onTextClick?: (info: import('./InputHandlerLayer').TextClickInfo) => void;
+  canvasRef?: React.RefObject<SVGSVGElement | null>;
+  onNumberClick?: (info: NumberClickInfo) => void;
+  onTextClick?: (info: TextClickInfo) => void;
   /** Arrow style for directional numbers: 'polygon' (pzprjs-style) or 'unicode' */
   arrowStyle?: ArrowStyle;
   /** Allow multi-touch pan/zoom gestures */
@@ -40,12 +68,16 @@ interface PuzzleCanvasProps {
 }
 
 export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
+  canvasRef,
   onNumberClick,
   onTextClick,
   arrowStyle = 'polygon',
   allowMultiTouchPanZoom,
 }) => {
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const { t } = useTranslation();
+  const ownRef = useRef<SVGSVGElement | null>(null);
+  const svgRef = canvasRef ?? ownRef;
+  const zoom = useViewportZoom(svgRef);
   const {
     grid,
     canvas,
@@ -53,8 +85,13 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     topology,
     previewTopology,
     previewGrid,
-    trialStage,
-  } = usePuzzleStore();
+    gridChangeBlocked,
+    dismissGridWarning,
+    trialStage, currentSchemaId, workspaceSymbolReading, isSolverMode,
+  } = useCanvasRenderState();
+  // Some cell symbols are themselves endpoints. Keep them above the
+  // solver's path just as they are above the player's strokes.
+  const clueOnTop = isSolverMode && currentSchemaId === null && !!workspaceSymbolReading;
 
   // Trial mode opacity for current answer layer:
   // - Not in trial: 100%
@@ -70,20 +107,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     effectiveGrid.gridType === 'iso' ||
     effectiveGrid.gridType === 'penrose_P3';
 
-  const { width, height } = useMemo(() => {
-    // Prefer topology bounds when available (non-square tilings)
-    if (topologyPreferred && effectiveTopology) {
-      const exportPaddingLeft = effectiveGrid.exportPaddingLeft ?? 0;
-      const exportPaddingRight = effectiveGrid.exportPaddingRight ?? 0;
-      const exportPaddingTop = effectiveGrid.exportPaddingTop ?? 0;
-      const exportPaddingBottom = effectiveGrid.exportPaddingBottom ?? 0;
-      return {
-        width: effectiveTopology.bounds.width + exportPaddingLeft + exportPaddingRight,
-        height: effectiveTopology.bounds.height + exportPaddingTop + exportPaddingBottom,
-      };
-    }
-    return getGridDimensions(effectiveGrid);
-  }, [topologyPreferred, effectiveTopology, effectiveGrid]);
+  const { width, height, baseWidth, baseHeight, rotationTransform, contentTransform } =
+    getBoardLayout(effectiveGrid, effectiveTopology, useTopology);
 
   // Export padding offsets
   const exportPaddingLeft = effectiveGrid.exportPaddingLeft ?? 0;
@@ -92,11 +117,20 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   // Calculate grid area for background image
   const gridArea = useMemo(() => {
     if (topologyPreferred && effectiveTopology) {
+      const { minX, minY, maxX, maxY } = effectiveTopology.bounds;
       return {
-        x: effectiveTopology.bounds.minX,
-        y: effectiveTopology.bounds.minY,
-        width: effectiveTopology.bounds.width,
-        height: effectiveTopology.bounds.height,
+        x: minX,
+        y: minY,
+        width: Math.max(0, maxX - minX),
+        height: Math.max(0, maxY - minY),
+      };
+    }
+    if (['hex', 'triangle', 'pyramid'].includes(effectiveGrid.gridType ?? 'square')) {
+      const { width, height } = getGridDimensions(effectiveGrid);
+      return {
+        x: effectiveGrid.outerPadding, y: effectiveGrid.outerPadding,
+        width: width - effectiveGrid.outerPadding * 2,
+        height: height - effectiveGrid.outerPadding * 2,
       };
     }
     const { outerPadding, cellSize, rows, cols, marginTop = 0, marginLeft = 0 } = effectiveGrid;
@@ -110,10 +144,24 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     };
   }, [topologyPreferred, effectiveTopology, effectiveGrid]);
 
+  const background = effectiveGrid.backgroundImage ? (
+    <BackgroundImageLayer
+      gridConfig={effectiveGrid}
+      gridX={gridArea.x}
+      gridY={gridArea.y}
+      gridWidth={gridArea.width}
+      gridHeight={gridArea.height}
+    />
+  ) : null;
+
   const transform = `translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom})`;
 
   return (
     <div className="flex-1 overflow-hidden bg-office-bg relative">
+      {gridChangeBlocked && <div role="alert" className="absolute inset-x-2 top-2 z-10 mx-auto flex w-fit max-w-full items-center gap-2 rounded border border-office-border bg-white p-2 text-sm shadow">
+        <span>{t('grid.cannotTransfer')}</span>
+        <button className="btn-office" type="button" onClick={dismissGridWarning}>{t('common.close')}</button>
+      </div>}
       <InputHandlerLayer
         svgRef={svgRef}
         allowMultiTouchPanZoom={allowMultiTouchPanZoom}
@@ -163,30 +211,22 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
             <rect
               x={0}
               y={0}
-              width={width}
-              height={height}
+              width={baseWidth}
+              height={baseHeight}
+              transform={rotationTransform}
               fill={grid.backgroundColor}
             />
           )}
 
           {/* Grid content offset by export padding */}
-          <g transform={`translate(${exportPaddingLeft}, ${exportPaddingTop})`}>
+          <g data-board-coordinates="true" transform={contentTransform}>
 
           {/* For square grids: separate background and lines for proper surface layering */}
           {/* For non-square grids: use combined Grid component */}
           {effectiveGrid.gridType === 'square' || !effectiveGrid.gridType ? (
             <>
-              {/* Background image layer (rendered before grid) */}
-              <BackgroundImageLayer
-                gridConfig={effectiveGrid}
-                gridX={gridArea.x}
-                gridY={gridArea.y}
-                gridWidth={gridArea.width}
-                gridHeight={gridArea.height}
-              />
-
               {/* Grid background (cell fills) */}
-              <GridBackground />
+              <GridBackground>{background}</GridBackground>
 
               {/* Highlight layer below surfaces (play-only visual helpers) */}
               <g opacity={currentLayerOpacity}>
@@ -227,17 +267,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
             </>
           ) : (
             <>
-              {/* Background image layer (rendered before grid) */}
-              <BackgroundImageLayer
-                gridConfig={effectiveGrid}
-                gridX={gridArea.x}
-                gridY={gridArea.y}
-                gridWidth={gridArea.width}
-                gridHeight={gridArea.height}
-              />
-
               {/* Non-square grids: Grid renders everything together */}
-              <Grid />
+              <Grid>{background}</Grid>
 
               {/* Highlight layer below surfaces (play-only visual helpers) */}
               <g opacity={currentLayerOpacity}>
@@ -297,7 +328,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           {/* Symbol layers */}
-          <SymbolLayer layer="problem" />
+          {!clueOnTop && <SymbolLayer layer="problem" />}
           {/* Answer symbols with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <SymbolLayer layer="answer" />
@@ -317,18 +348,51 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
             <NumberLayer layer="answer" />
           </g>
 
+          <KakuroClueLayer />
+          <OutsideClueLayer />
+          <WrappedEdges />
+          <FoldAxis />
+          <GridTransferLayer />
+
           {/* Solution area border (rendered on top of all puzzle elements) */}
           <SolutionAreaBorderLayer />
 
-          {/* Solver layer (rendered on top of everything when solver mode is active) */}
           <SolverLayer />
+          {clueOnTop && <SymbolLayer layer="problem" />}
+          <AnnotationSelectionLayer />
           </g>
         </g>
       </InputHandlerLayer>
 
-      {/* Zoom indicator */}
-      <div className="absolute bottom-2 right-2 px-2 py-1 bg-white/80 border border-office-border rounded text-xs text-office-text-secondary">
-        {Math.round(canvas.zoom * 100)}%
+      {/* Zoom controls */}
+      <div data-canvas-zoom className="absolute bottom-2 right-2 flex items-center gap-1 px-1 py-0.5 bg-white/80 border border-office-border rounded text-xs text-office-text-secondary shadow-sm">
+        <button
+          className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-office-ribbon-hover"
+          onClick={() => zoom(1 / 1.2)}
+          title={t('view.zoomOut')}
+          aria-label={t('view.zoomOut')}
+          type="button"
+        >
+          <ZoomOutIcon size={12} />
+        </button>
+        <button
+          className="h-6 px-1 min-w-[44px] rounded-sm hover:bg-office-ribbon-hover"
+          onClick={() => zoom()}
+          title={t('view.zoom100')}
+          aria-label={t('view.zoom100')}
+          type="button"
+        >
+          {Math.round(canvas.zoom * 100)}%
+        </button>
+        <button
+          className="h-6 w-6 flex items-center justify-center rounded-sm hover:bg-office-ribbon-hover"
+          onClick={() => zoom(1.2)}
+          title={t('view.zoomIn')}
+          aria-label={t('view.zoomIn')}
+          type="button"
+        >
+          <ZoomInIcon size={12} />
+        </button>
       </div>
     </div>
   );

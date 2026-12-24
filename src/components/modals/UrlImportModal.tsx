@@ -2,44 +2,32 @@
  * URL Import Modal - Custom dialog for importing puzzles from URL
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModalStore } from '../../store/modalStoreContext';
 
 export const UrlImportModal: React.FC = () => {
+  const isOpen = useModalStore(state => state.urlImportModal.isOpen);
+  return isOpen ? <UrlImportForm /> : null;
+};
+
+const UrlImportForm: React.FC = () => {
   const { t } = useTranslation();
-  const { urlImportModal, closeUrlImport, submitUrlImport } = useModalStore();
+  const { closeUrlImport, submitUrlImport } = useModalStore();
   const [url, setUrl] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { isOpen } = urlImportModal;
-
-  // Reset URL when modal opens
   useEffect(() => {
-    if (isOpen) {
-      setUrl('');
-      // Focus input after a short delay to ensure modal is rendered
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 50);
-    }
-  }, [isOpen]);
-
-  // Handle keyboard events
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (!isOpen) return;
-      if (e.key === 'Escape') {
-        closeUrlImport();
-      }
-    },
-    [isOpen, closeUrlImport]
-  );
-
-  useEffect(() => {
+    const timer = setTimeout(() => inputRef.current?.focus(), 50);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing) closeUrlImport();
+    };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleKeyDown]);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [closeUrlImport]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,10 +35,6 @@ export const UrlImportModal: React.FC = () => {
       submitUrlImport(url);
     }
   };
-
-  if (!isOpen) {
-    return null;
-  }
 
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
