@@ -45,6 +45,7 @@ export default function RuleDatabaseApp() {
   const { drafts, sessions } = useMemo(() =>
     snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   const indexToggle = useRef<HTMLButtonElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -75,9 +76,10 @@ export default function RuleDatabaseApp() {
     document.documentElement.lang = lang;
   }, [lang, t]);
   useEffect(() => {
+    // Restoring the full list can move the same selected row far below the fold.
     const active = results.current?.querySelector('button[aria-current="true"]');
     active?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected, expanded, board, report, program]);
+  }, [hits, selected, lang, expanded, board, report, program]);
 
   function showReport(next: boolean) {
     setReport(next);
@@ -138,6 +140,12 @@ export default function RuleDatabaseApp() {
   function clear() {
     setQuery('');
     changeFilter('all');
+  }
+  function clearSearch() {
+    clear();
+    // The clear button disappears. The search field may be collapsed on mobile.
+    searchField.current?.focus();
+    if (document.activeElement !== searchField.current) indexToggle.current?.focus();
   }
   function browse(event: KeyboardEvent, row: RuleRow) {
     if (!(event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) return;
@@ -282,7 +290,7 @@ export default function RuleDatabaseApp() {
             <div className="rule-filters">
               <label className="relative">
                 <Search aria-hidden size={16} />
-                <input className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
+                <input ref={searchField} className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
                   value={query} onChange={e => setQuery(e.target.value)}
                   onKeyDown={e => {
                     if (e.key !== 'Enter' || e.nativeEvent.isComposing || !hits.length) return;
@@ -305,7 +313,7 @@ export default function RuleDatabaseApp() {
               </select>}
               <div className="rule-count">
                 <span aria-live="polite">{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
-                {(query || filter !== 'all') && <button onClick={clear}>{t('ruleDb.clear')}</button>}
+                {(query || filter !== 'all') && <button onClick={clearSearch}>{t('ruleDb.clear')}</button>}
               </div>
             </div>
             <ul className="rule-results" ref={results}>
@@ -336,7 +344,7 @@ export default function RuleDatabaseApp() {
           : <div className="rule-empty">
             {missing ? (!busy && <p role="alert">{t('ruleDb.missing')}</p>) : <>
               <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>
-              {!!rows.length && <button type="button" className="btn-office" onClick={clear}>{t('ruleDb.clear')}</button>}
+              {!!rows.length && <button type="button" className="btn-office" onClick={clearSearch}>{t('ruleDb.clear')}</button>}
             </>}
           </div>}
       </main>}

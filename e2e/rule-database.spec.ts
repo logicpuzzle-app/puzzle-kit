@@ -116,6 +116,47 @@ test('browse rule results with the keyboard until a rule is opened', async ({ pa
   await expect(buttons.nth(last - 1)).toHaveAttribute('aria-current', 'true');
 });
 
+test('clearing a search keeps the chosen rule in view and focus in the search field', async ({ page }) => {
+  await open(page);
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+  const results = page.locator('.rule-results button');
+  const field = page.locator('.rule-filters input[type=search]');
+  const size = await results.count();
+  await page.locator('.rule-results button[aria-current=true]').focus();
+  await page.keyboard.press('End');
+  await expect(results.last()).toHaveAttribute('aria-current', 'true');
+  const url = page.url();
+  const key = new URL(url).searchParams.get('rule')!;
+  for (const clear of ['delete', 'button']) {
+    await field.fill(key);
+    await expect(results).toHaveCount(1);
+    await expect(results).toHaveAttribute('aria-current', 'true');
+    if (clear === 'delete') await field.fill('');
+    else await page.locator('.rule-count button').click();
+    await expect(results).toHaveCount(size);
+    await expect(results.last()).toHaveAttribute('aria-current', 'true');
+    await expect(results.last()).toBeInViewport({ ratio: 0.95 });
+    await expect(field).toBeFocused();
+    await expect(page).toHaveURL(url);
+  }
+});
+
+test('clearing an empty result returns focus to the visible search control', async ({ page }) => {
+  await open(page);
+  const toggle = page.locator('.rule-index-toggle');
+  const field = page.locator('.rule-filters input[type=search]');
+  const narrow = await toggle.isVisible();
+  if (narrow) await toggle.click();
+  await field.fill('no-such-rule-in-the-installed-catalog');
+  await expect(page.locator('.rule-results li')).toHaveCount(0);
+  if (narrow) await toggle.click();
+  await page.locator('.rule-empty button').click();
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(narrow ? toggle : field).toBeFocused();
+  if (narrow) await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
 test('search follows the current language and contents of a replacement file', async ({ page }) => {
   await open(page);
   const field = page.locator('.rule-filters input[type=search]');
