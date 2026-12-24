@@ -53,8 +53,12 @@ export function structuralKey(value: unknown): string {
   return JSON.stringify(value);
 }
 
+function setKey(members: string[]) {
+  return JSON.stringify(members.sort());
+}
+
 export function constraintSetKey(constraints: readonly Constraint[]): string {
-  return JSON.stringify(orderedKeys(constraints).sort());
+  return setKey(orderedKeys(constraints));
 }
 
 const unit = (value: unknown): value is Unit => value === 'row' || value === 'column' || value === 'room';
@@ -92,13 +96,14 @@ function valid(c: unknown): c is Constraint {
 
 /** Validate transport shape and closure. The engine validates the full
  * semantics and compiled operator allowlist before creating a board. */
-export function readConstraints(input: unknown): Constraint[] {
+function validateConstraints(input: unknown) {
   function check(ok: unknown, field: string): asserts ok {
     if (!ok) throw new Error('Invalid rule data (constraints.' + field + ')');
   }
   check(Array.isArray(input) && input.length > 0 && input.length <= 512 && input.every(valid), 'shape');
   const cs: Constraint[] = input;
-  check(new Set(orderedKeys(cs)).size === cs.length, 'duplicate');
+  const members = orderedKeys(cs);
+  check(new Set(members).size === cs.length, 'duplicate');
   const outputs = new Set(cs.flatMap(c => c.type === 'output' ? [c.layer] : []));
   const actions = cs.filter(c => c.type === 'action');
   check(outputs.size && (actions.length || cs.some(c => c.type === 'relation')), 'outputs');
@@ -108,7 +113,11 @@ export function readConstraints(input: unknown): Constraint[] {
     if (c.type === 'distinct') check(outputs.has('value'), 'distinct');
     if (c.type === 'shading') check(outputs.has('shade'), 'shading');
   }
-  return structuredClone(cs);
+  return { constraints: cs, members };
+}
+
+export function readConstraints(input: unknown): Constraint[] {
+  return structuredClone(validateConstraints(input).constraints);
 }
 
 export function namedSet(name: string, constraints: unknown): NamedConstraintSet {
@@ -126,7 +135,8 @@ export function combineConstraints(...sets: (readonly Constraint[])[]): Constrai
 export class ConstraintIndex<T> {
   private readonly entries = new Map<string, T>();
   register(constraints: readonly Constraint[], adapter: T) {
-    const key = constraintSetKey(readConstraints(constraints));
+    // The index owns the serialized key, never the caller's mutable array.
+    const key = setKey(validateConstraints(constraints).members);
     if (this.entries.has(key)) throw new Error('Duplicate constraint set');
     this.entries.set(key, adapter);
     return this;

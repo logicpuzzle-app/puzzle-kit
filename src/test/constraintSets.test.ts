@@ -85,7 +85,29 @@ describe('named sets', () => {
       [...shade, { type: 'distinct', group: 'row' }],
       [...shade, { type: 'relation', operator: 'bad', url: 'https://example.com' }],
       [...shade, { type: 'rule', rule: { type: 'connected', color: {} } }],
-    ]) expect(() => readConstraints(input)).toThrow(/Invalid rule data/);
+    ]) {
+      expect(() => readConstraints(input)).toThrow(/Invalid rule data/);
+      const index = new ConstraintIndex<string>();
+      expect(() => index.register(input as Constraint[], 'bad')).toThrow(/Invalid rule data/);
+      expect(index.resolve(shade)).toBeUndefined();
+    }
+  });
+
+  it('registers frozen inputs without reordering them or sharing a copy with the reader', () => {
+    const groups = ['row', 'room'];
+    const rule = Object.freeze({ groups, type: 'quota' });
+    Object.freeze(groups);
+    const source = Object.freeze([Object.freeze({ type: 'rule' as const, rule }), ...shade]);
+    const copy = readConstraints(source);
+    const index = new ConstraintIndex<string>().register(source, 'original');
+    expect(copy).toEqual(source);
+    expect(index.resolve(copy.reverse())).toBe('original');
+    const last = copy.at(-1);
+    if (last?.type !== 'rule' || !Array.isArray(last.rule.groups)) throw new Error('Missing quota');
+    last.rule.groups.reverse();
+    expect(index.resolve(copy)).toBeUndefined();
+    expect(index.resolve(source)).toBe('original');
+    expect(groups).toEqual(['row', 'room']);
   });
 
   it('resolves installed adapters by the constraint set, even under a new genre ID', () => {
