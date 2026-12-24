@@ -22,6 +22,7 @@ const corners = { ...square, vertexClues: ['acute', null, 'question', null, null
 const branch = [1, 1, null, null, null, 1, null];
 const end = [1, null, null, null, 0, null, null];
 const visits = [1, ...blank(6)];
+const cut = [1, 0, 0, 0];
 
 // Wire slots in these examples belong solely to the puzzle on the same row.
 export const evidenceCases: [LocalReason, Input][] = [
@@ -40,6 +41,11 @@ export const evidenceCases: [LocalReason, Input][] = [
   ['early-loop', board('detour', room, [1, null, 1, null, 1, 1, null])],
   ['line-required', board('detour', room, [0, ...blank(6)])],
   ['room-bends', board('detour', top, [1, 1, null, null, 1, null, 1])],
+  ['internal-border', board('tatami', two, cut)],
+  ['internal-border', board('photo', problem(2, [0, ...blank(3)]), cut, true)],
+  ['internal-border', board('chocolate', problem(2, ['gray', 'gray', null, null]), cut)],
+  ['internal-border', board('letters', problem(2, ['A', ...blank(3)]), cut)],
+  ['internal-border', board('bends', problem(3, blank(6)), [1, null, 0, null, 0, 0, null])],
   ['mat-width', board('tatami', one, [0, null, 0, null])],
   ['missing-clue', board('tatami', square, [1, null, 1, null])],
   ['multiple-clues', board('tatami', two, [0, null, null, null])],
