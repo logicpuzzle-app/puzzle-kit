@@ -162,7 +162,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         for (const { placement } of routes[i]) {
           const id = generateId('y');
           answer.symbols[id] = { id, cellId: placement.edgeId, pointType: 'edge', symbolType: 'cross',
-            rotation: 0, size: 'medium', layer: 'answer', color: '#00a000' };
+            rotation: 0, size: layer === 'border' ? 'small' : 'medium', layer: 'answer', color: '#00a000' };
         }
       }
       if (!n) continue;
