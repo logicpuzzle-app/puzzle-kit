@@ -1,3 +1,4 @@
+import type { BoardGeometry } from '../../constraints/helpers/markedVertices';
 import type { Guide } from '../../constraints/helpers/cellGuides';
 import type { DirectionEdit } from '../../utils/directionSymbols';
 import type { CellSelection, CellSelectionRequest } from '../../utils/cellSelection';
@@ -355,6 +356,7 @@ export interface ConstraintSlice {
     import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
   workspaceEdgeChoice?: 'cell' | 'edge';
+  workspaceGeometry?: BoardGeometry;
   workspaceSheets?: import('../../constraints/helpers/clueSheets').SheetMode;
   workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
   workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;
