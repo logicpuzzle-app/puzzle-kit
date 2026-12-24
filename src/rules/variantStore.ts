@@ -23,14 +23,17 @@ export interface VariantRecord extends VariantTree {
   /** What discarding this draft restores, including any pack defaults. */
   originalNodes?: RuleVariant[];
   stale?: boolean;
+  unreadable?: true;
   invalidLink?: 'cycle' | 'examples';
 }
+
+export type StoredDraft = VariantFile | { root: string; unreadable: true };
 
 function treeRoot(row: RuleRow) {
   return row.program?.collection?.recordId ?? row.key;
 }
 
-export function variantRecords(snapshot: RuleSnapshot, stored: VariantFile[]) {
+export function variantRecords(snapshot: RuleSnapshot, stored: StoredDraft[]) {
   const catalog = new Map(snapshot.runtime?.variantTrees.map(tree => [tree.root, tree.nodes]));
   const records = new Map<string, VariantRecord>();
   // A collection and its corresponding DB record share the same editable
@@ -47,6 +50,10 @@ export function variantRecords(snapshot: RuleSnapshot, stored: VariantFile[]) {
   for (const file of stored) {
     const record = records.get(file.root);
     if (!record) continue;
+    if ('unreadable' in file) {
+      record.unreadable = true;
+      continue;
+    }
     record.draft = file;
     record.originalNodes = record.nodes;
     try {
@@ -158,11 +165,22 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-function readDraft(item: unknown) {
-  return readVariantFile(item, (item as VariantFile).root);
+// The store uses root as its key path. Keep an unreadable entry occupied
+// without exposing unvalidated nodes to the tree or converting its format.
+export function readStoredDrafts(items: unknown[]): StoredDraft[] {
+  const drafts: StoredDraft[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || !('root' in item) || typeof item.root !== 'string') continue;
+    try {
+      drafts.push(readVariantFile(item, item.root));
+    } catch {
+      drafts.push({ root: item.root, unreadable: true });
+    }
+  }
+  return drafts;
 }
 
-export async function loadVariants(): Promise<VariantFile[]> {
+export async function loadVariants(): Promise<StoredDraft[]> {
   const db = await openDB();
   try {
     const values: unknown[] = await new Promise((resolve, reject) => {
@@ -170,20 +188,21 @@ export async function loadVariants(): Promise<VariantFile[]> {
       get.onerror = () => reject(get.error);
       get.onsuccess = () => resolve(get.result);
     });
-    return values.map(readDraft);
+    return readStoredDrafts(values);
   } finally { db.close(); }
 }
 
 /** Compare the edited root and follow its links using the same read/write
  * transaction. A different tab may have changed a different root. */
 export async function saveVariant(snapshot: RuleSnapshot, record: VariantRecord, next?: VariantTree) {
+  if (record.unreadable) throw Error('conflict');
   const file = next && variantFile(next, record.base);
   if (file && file.root !== record.root) throw Error('root');
   const db = await openDB();
   try {
-    return await new Promise<VariantFile[]>((resolve, reject) => {
+    return await new Promise<StoredDraft[]>((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
-      let updated: VariantFile[];
+      let updated: StoredDraft[];
       let failure: unknown;
       tx.oncomplete = () => resolve(updated);
       tx.onabort = () => reject(failure ?? tx.error ?? Error('conflict'));
@@ -191,8 +210,9 @@ export async function saveVariant(snapshot: RuleSnapshot, record: VariantRecord,
       const get = store.getAll();
       get.onsuccess = () => {
         try {
-          const files = get.result.map(readDraft);
+          const files = readStoredDrafts(get.result);
           const current = files.find(draft => draft.root === record.root);
+          if (current && 'unreadable' in current) throw Error('conflict');
           if (structuralKey(current ?? null) !== structuralKey(record.draft ?? null)) throw Error('conflict');
           updated = files.filter(draft => draft.root !== record.root);
           if (file) {

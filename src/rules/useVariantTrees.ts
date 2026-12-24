@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useVariantPreview } from './useVariantPreview';
 import { variantDraft, variantFile, type VariantFile, type VariantTree } from '../lib/rule-kit';
-import { checkVariantLinks, loadVariants, saveVariant, variantRecords, type VariantRecord } from './variantStore';
+import { checkVariantLinks, loadVariants, saveVariant, variantRecords, type StoredDraft, type VariantRecord } from './variantStore';
 import type { RuleSnapshot } from './database';
 
 export function useVariantTrees(snapshot: RuleSnapshot) {
-  const [drafts, setDrafts] = useState<VariantFile[]>([]);
+  const [drafts, setDrafts] = useState<StoredDraft[]>([]);
   // Imports can share the same filename, corpus hash and records. Even the
   // first render of a new file must see only drafts from this exact import.
   const [fileDrafts, setFileDrafts] = useState<{ source: RuleSnapshot; files: VariantFile[] }>();
@@ -43,7 +43,7 @@ export function useVariantTrees(snapshot: RuleSnapshot) {
     }
     if (tree) checkVariantLinks(records, rows, tree);
     const file = tree && variantFile(tree, record.base);
-    const replace = (files: VariantFile[]) =>
+    const replace = <T extends StoredDraft>(files: T[]) =>
       [...files.filter(d => d.root !== record.root), ...(file ? [file] : [])];
     if (imported) {
       setFileDrafts(previous => ({

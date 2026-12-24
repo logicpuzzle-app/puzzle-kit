@@ -5,7 +5,7 @@ import {
   putVariant, readRuleVariants, readVariantFile, readVariantTrees, removeVariant, variantBranches,
   variantDraft, variantFile, variantSubtree, type RuleVariant,
 } from '../rule-kit/variants';
-import { checkVariantLinks, variantParents, variantRecords } from '../rules/variantStore';
+import { checkVariantLinks, readStoredDrafts, variantParents, variantRecords } from '../rules/variantStore';
 import type { RuleRow, RuleSnapshot } from '../rules/database';
 
 const root = 'rule-0008';
@@ -72,6 +72,24 @@ it('an alias and a DB record have one editable tree, including intentional remov
   expect(conflict.stale).toBe(true);
   expect(conflict.nodes).toEqual([group]);
   expect(conflict.draft).toEqual(draft);
+});
+
+it('isolates unknown or broken local formats by root without exposing their nodes', () => {
+  const good = variantFile({ root: 'rule-0009', nodes: [group] }, []);
+  const original = variantFile(tree, []);
+  for (const invalid of [
+    { ...original, version: 2 }, { ...original, nodes: [a] }, { ...original, base: 1 },
+    { ...original, format: 'other' }, { ...original, unexpected: true },
+  ]) {
+    const entries = readStoredDrafts([invalid, good, { root: 123 }, null]);
+    expect(entries).toEqual([{ root, unreadable: true }, good]);
+    const { records, rows } = variantRecords(snapshot(), entries);
+    expect(records.get(root)).toMatchObject({ unreadable: true, origin: 'catalog', nodes: tree.nodes });
+    expect(records.get(root)?.draft).toBeUndefined();
+    expect(rows[0].variantRoot).toBe(root);
+    expect(records.get(good.root)).toMatchObject({ origin: 'draft', draft: good, nodes: good.nodes });
+    expect(() => readVariantFile(invalid, root)).toThrow();
+  }
 });
 
 it('rejects cycles through aliases and out-of-range examples while allowing external packs', () => {
