@@ -1,0 +1,285 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 4,
+  "records": [
+    {
+      "id": "toichika",
+      "recordId": "rule-9810",
+      "source": "native",
+      "name": "遠い誓い",
+      "enName": "Toichika",
+      "ja": ["各部屋に矢印を一つ置き、隣り合わない部屋の矢印を向かい合わせます。"],
+      "en": ["Place one arrow per room and pair facing arrows in nonadjacent rooms."],
+      "editor": {
+        "tools": ["up","right","down","left","question","region"],
+        "profile": {
+          "regions": true
+        }
+      },
+      "player": {
+        "layers": ["value"]
+      },
+      "solver": {
+        "genre": "toichika",
+        "constraints": [
+          {
+            "tool": "up",
+            "type": "tool"
+          },
+          {
+            "tool": "right",
+            "type": "tool"
+          },
+          {
+            "tool": "down",
+            "type": "tool"
+          },
+          {
+            "tool": "left",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "tool": "region",
+            "type": "tool"
+          },
+          {
+            "layer": "value",
+            "type": "output"
+          },
+          {
+            "operator": "symbol_rooms::Symbols::Toichika",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 4,
+        "cells": ["right",null,null,null,null,null,null,"left"],
+        "borders": [1,1,1,1,1,1,0,0,0,0]
+      }
+    },
+    {
+      "id": "makaro",
+      "recordId": "rule-9811",
+      "source": "native",
+      "name": "マカロ",
+      "enName": "Makaro",
+      "ja": ["各部屋の白マスに数字を一つずつ入れ、矢印を最大の数字に向けます。"],
+      "en": ["Number each room. Arrows point to the largest adjacent number."],
+      "editor": {
+        "tools": ["number","region","wall","up","right","down","left"],
+        "profile": {
+          "regions": true
+        }
+      },
+      "player": {
+        "layers": ["value"]
+      },
+      "solver": {
+        "genre": "makaro",
+        "constraints": [
+          {
+            "tool": "number",
+            "type": "tool"
+          },
+          {
+            "tool": "region",
+            "type": "tool"
+          },
+          {
+            "tool": "wall",
+            "type": "tool"
+          },
+          {
+            "tool": "up",
+            "type": "tool"
+          },
+          {
+            "tool": "right",
+            "type": "tool"
+          },
+          {
+            "tool": "down",
+            "type": "tool"
+          },
+          {
+            "tool": "left",
+            "type": "tool"
+          },
+          {
+            "layer": "value",
+            "type": "output"
+          },
+          {
+            "operator": "number_rooms::Numbers::Makaro",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7","/constraints/8"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7","/constraints/8"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [2,"left",1,null,"wall",null],
+        "borders": [1,1,1,1,0,0,0]
+      }
+    },
+    {
+      "id": "sashigane",
+      "recordId": "rule-9812",
+      "source": "native",
+      "name": "さしがね",
+      "enName": "Sashigane",
+      "ja": ["丸を曲がり角として、矢印の先に角があるL字に分けます。"],
+      "en": ["Divide the grid into L shapes. Circles mark corners and arrows point toward them."],
+      "editor": {
+        "tools": ["circle","up","right","down","left","number","question"],
+        "profile": {}
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "sashigane",
+        "constraints": [
+          {
+            "tool": "circle",
+            "type": "tool"
+          },
+          {
+            "tool": "up",
+            "type": "tool"
+          },
+          {
+            "tool": "right",
+            "type": "tool"
+          },
+          {
+            "tool": "down",
+            "type": "tool"
+          },
+          {
+            "tool": "left",
+            "type": "tool"
+          },
+          {
+            "tool": "number",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "border",
+            "type": "output"
+          },
+          {
+            "operator": "area_division::Division::Sashigane",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7","/constraints/8"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5","/constraints/6","/constraints/7","/constraints/8"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [3,"left","down","up","right","circle"]
+      }
+    },
+    {
+      "id": "nikoji",
+      "recordId": "rule-9813",
+      "source": "native",
+      "name": "NIKOJI",
+      "enName": "NIKOJI",
+      "ja": ["同じ文字の部屋は、文字を合わせて平行移動すると重なります。"],
+      "en": ["Regions with the same letter must coincide when translated to align the letters."],
+      "editor": {
+        "tools": ["letter","unused"],
+        "profile": {}
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "nikoji",
+        "constraints": [
+          {
+            "tool": "letter",
+            "type": "tool"
+          },
+          {
+            "tool": "unused",
+            "type": "tool"
+          },
+          {
+            "layer": "border",
+            "type": "output"
+          },
+          {
+            "operator": "nikoji::Nikoji",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": ["A","a",null,"A","unused",null]
+      }
+    }
+  ]
+}
