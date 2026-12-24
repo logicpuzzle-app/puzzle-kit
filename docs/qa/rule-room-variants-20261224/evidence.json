@@ -1,0 +1,256 @@
+{
+  "stage": 113,
+  "title": "LOTSの2つの追加条件",
+  "description": "空の部屋を許す条件と、各部屋に4マスの組を2つ置く条件を別の派生として扱う。各枝の先頭と末尾を開き、保存後も追加条件が働くことを確認した。",
+  "before": "1c9effa5e7115cbffbba9ccc490819b75ab76564",
+  "after": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+  "unit": {
+    "revision": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+    "node": "v24.22.1",
+    "files": 265,
+    "tests": 1687,
+    "packageFiles": 1710,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "1c9effa5e7115cbffbba9ccc490819b75ab76564",
+      "width": 390,
+      "height": 855,
+      "sha256": "83c55a0dfafac61c12df39304f664827269c7abf3cbab580226dcf0cfb9b9c72",
+      "route": "/rules/?rule=lots&branch=rv-lots-plus",
+      "number": 61
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+      "width": 390,
+      "height": 855,
+      "sha256": "f4f5624b4ce646782e388758c0e975ff47efeccbffd81902b8e0133dd93adce2",
+      "route": "/rules/?rule=lots&branch=rv-lots-plus",
+      "number": 61
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+      "width": 390,
+      "height": 855,
+      "sha256": "cda748d8c5ac81325f1146e6c0d22c7db2beac20086cc18f90f4d6ab1f2beaca",
+      "route": "/rules/?rule=lots&branch=rv-lots-plus",
+      "number": 61
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+      "width": 390,
+      "height": 855,
+      "sha256": "7b4c1b98976ce2d792f941c4aaa6537e8f090548d43b5bceb0d844e5d4a7edf2",
+      "route": "/rules/?rule=lots&branch=rv-lots-plus",
+      "number": 61
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-branch-examples",
+      "rule-room-relations"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "1c9effa5e7115cbffbba9ccc490819b75ab76564"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "1c9effa5e7115cbffbba9ccc490819b75ab76564"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "1c9effa5e7115cbffbba9ccc490819b75ab76564"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "1c9effa5e7115cbffbba9ccc490819b75ab76564"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-plus",
+        "number": 61,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-plus",
+        "number": 70,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-double",
+        "number": 71,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-double",
+        "number": 80,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-plus",
+        "number": 61,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-plus",
+        "number": 70,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-double",
+        "number": 71,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-double",
+        "number": 80,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 3,
+      "examples": 60,
+      "responses": 263,
+      "manifest": "02d84bf30e4f18ae3cf0def38e1db0bbe20bea2b5589271858d6e675097b055c",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "lots",
+          "examples": 20,
+          "responses": 101,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "results": "7c84b90abe2ee2219ed082ddf8fac3227f79cb6bf346aec476f2218eb15f6860"
+        }
+      ]
+    }
+  ]
+}
