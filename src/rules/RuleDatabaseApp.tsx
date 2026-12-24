@@ -45,6 +45,7 @@ export default function RuleDatabaseApp() {
   const { drafts, sessions } = useMemo(() =>
     snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
+  const indexToggle = useRef<HTMLButtonElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -100,13 +101,19 @@ export default function RuleDatabaseApp() {
     select(row, branch);
   }
   function select(row: RuleRow, branch?: string) {
+    if (expanded) {
+      indexToggle.current?.focus();
+      setExpanded(false);
+    }
+    setCurrentRule(row, branch);
+  }
+  function setCurrentRule(row: RuleRow, branch?: string) {
     if (report) {
       clear();
       showReport(false);
     }
     setSelection(row.key);
     setCitation(undefined);
-    setExpanded(false);
     const url = new URL(window.location.href);
     url.searchParams.set('rule', row.key);
     if (branch === undefined) url.searchParams.delete('branch');
@@ -139,7 +146,7 @@ export default function RuleDatabaseApp() {
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? hits.length - 1 : i + (event.key === 'ArrowDown' ? 1 : -1);
     if (hits[next]) {
       results.current?.querySelectorAll('button')[next].focus();
-      select(hits[next]);
+      setCurrentRule(hits[next]);
     }
   }
   function openBoard(mode: BoardMode, example = false) {
@@ -265,7 +272,7 @@ export default function RuleDatabaseApp() {
       {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={select} /> :
       <main className="rule-catalog" aria-busy={busy} inert={openingFile}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
-          <button type="button" className="rule-index-toggle" aria-expanded={expanded}
+          <button ref={indexToggle} type="button" className="rule-index-toggle" aria-expanded={expanded}
             aria-controls="rule-index-body" onClick={() => setExpanded(value => !value)}>
             <Search size={16} aria-hidden />{t('ruleDb.search')}
             <span>{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>

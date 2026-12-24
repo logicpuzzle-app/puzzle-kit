@@ -88,6 +88,34 @@ async function importManual(page: Page, name = 'Manual example') {
   await expect(page.locator('#rule-heading')).toHaveText(name);
 }
 
+test('browse rule results with the keyboard until a rule is opened', async ({ page }) => {
+  await open(page);
+  const toggle = page.locator('.rule-index-toggle');
+  const narrow = await toggle.isVisible();
+  if (narrow) await toggle.click();
+  const buttons = page.locator('.rule-results button');
+  const current = page.locator('.rule-results button[aria-current=true]');
+  await current.focus();
+  const last = (await buttons.count()) - 1;
+  for (const [key, index] of [['Home', 0], ['ArrowDown', 1], ['End', last], ['ArrowUp', last - 1]] as const) {
+    await page.keyboard.press(key);
+    await expect(buttons.nth(index)).toBeVisible();
+    await expect(buttons.nth(index)).toBeFocused();
+    await expect(buttons.nth(index)).toHaveAttribute('aria-current', 'true');
+  }
+  const url = page.url();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(page).toHaveURL(url);
+  if (narrow) {
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(current).toBeVisible();
+  }
+  await expect(buttons.nth(last - 1)).toHaveAttribute('aria-current', 'true');
+});
+
 test('search follows the current language and contents of a replacement file', async ({ page }) => {
   await open(page);
   const field = page.locator('.rule-filters input[type=search]');
