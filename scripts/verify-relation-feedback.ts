@@ -12,6 +12,7 @@ import { programRequest } from '../src/rule-kit/programCheck';
 import { createProgramSession } from '../src/rule-kit/session';
 import { solverBoard } from '../src/rule-kit/solverBoard';
 import * as worker from '../src/rule-kit/worker';
+import { evidenceCases } from '../src/test/fixtures/relationFeedback';
 import { checkEngineInput } from './engine-input';
 import { digest, loadManifest } from './pack-input';
 import { compare, loadWasm, type Exchange, type Request } from './pack-provider';
@@ -28,6 +29,28 @@ assert.deepEqual(new Set(programs.map(p => relationProfile(p)!.kind)), new Set(O
 console.log(JSON.stringify({ selection, manifest: version, wasm: digest(wasm), cli: cli ? digest(readFileSync(cli)) : null }));
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+// These small boards also exercise reasons that a one-slot change to a
+// distributed example might never reach. Keep them out of the pack totals.
+it('confirms a negative verdict for every declared relation and reason', () => {
+  const expected = Object.entries(profiles).flatMap(([kind, { rules }]) =>
+    Object.keys(rules).map(reason => kind + '/' + reason));
+  assert.deepEqual(evidenceCases.map(([reason, input]) => input.kind + '/' + reason).sort(), expected.sort());
+  const exchanges: Exchange[] = [];
+  for (const [reason, input] of evidenceCases) {
+    const { kind, judge, puzzle, values } = input;
+    const program = programs.find(p => p.board?.relation === profiles[kind].operator);
+    assert(program, kind);
+    assert.equal(inspectRelation(input)?.reason, reason, kind);
+    const request = { op: judge ? 'judge' : 'check', constraints: program.constraints, puzzle,
+      state: { [profiles[kind].layer]: values } };
+    const result = invoke(request);
+    assert.deepEqual(result, judge ? { solved: false } : { ok: false }, kind + '/' + reason);
+    exchanges.push({ number: exchanges.length + 1, request, result });
+  }
+  if (cli) compare(exchanges, cli, 'engine');
+  console.log(JSON.stringify({ fixtures: exchanges.length, comparedWithCli: !!cli, digest: digest(JSON.stringify(exchanges)) }));
+});
 
 // Change one editable slot in a near-complete solution and independently
 // check the resulting evidence against the two installed solvers.

@@ -350,7 +350,9 @@ RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST
 
 The `check:violations` verifier checks blanks, complete solutions, single omissions, repeated digits, touching stars, excess stars and blocked placements during progress checks and submission. It sends an out-of-range digit directly to the provider because the player prevents that input. Each result line reports the number of diagnostic requests separately from the total, which also includes one description per series and one solve per puzzle.
 
-The `check:relation-feedback` verifier checks both languages for every supported reason. It checks the solution, the initial board and three subsets of each solution for false positives. It submits the initial board and looks for a one-slot change that produces a specific conflict. The report gives separate counts for explanations on submission, verified changes and the total provider responses. Local subset checks do not add provider requests.
+The `check:relation-feedback` verifier checks both languages for every supported reason. It submits a small test board for each relation and reason to the installed provider and expects a negative verdict. The report counts these fixtures separately from distributed examples.
+
+For the distributed examples it checks the solution, the initial board and three subsets of each solution for false positives. It submits the initial board and looks for a one-slot change that produces a specific conflict. The report gives separate counts for explanations on submission, verified changes and the total provider responses. Local subset checks do not add provider requests.
 
 ### Checking an installed Tapa collection
 
