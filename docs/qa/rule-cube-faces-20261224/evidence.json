@@ -1,0 +1,180 @@
+{
+  "stage": 94,
+  "label": "Cubic Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-cubic",
+  "program": "tapa-cubic",
+  "before": "7841d700a07910ff7230e177565eba73ebe82939",
+  "after": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+  "build": {
+    "start": "eeb6824a9b3e18092e4a70be329c54972c652a72",
+    "end": "eeb6824a9b3e18092e4a70be329c54972c652a72",
+    "tests": 1655,
+    "files": 1692
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "777293c85de76c32b4f761a4b2028bb9e39ee901ba6b2b9e6c234c39b96947c7",
+      "sha": "7841d700a07910ff7230e177565eba73ebe82939",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-cubic",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "0d4600f779ed26a4e46c9b29fd53b3977cfcd6fdc0572901025808dd4b03db66",
+      "sha": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-cubic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "b17752fc8395a111c25969b807bade1bb2c771dfd8293b855a7b4a658ec5ab6a",
+      "sha": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-cubic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "1e7bc9f97ee646614f3595962d29af9c21b996f37ef5d21132aa16e462443df8",
+      "sha": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-cubic",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      20,
+      96,
+      36,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 71
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1260,
+      "passed": 1258,
+      "failed": 2,
+      "excludedManual": 8
+    },
+    "retries": [
+      {
+        "label": "94-examine",
+        "count": 2,
+        "passed": 2,
+        "failed": 0
+      }
+    ]
+  },
+  "geometry": {
+    "clues": 784,
+    "black": 1650,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "162ff2272cad7f6503f8cec90bdcad0a082cc206",
+    "complete": true,
+    "matched": 133,
+    "count": 134,
+    "cases": 13400,
+    "native": 94604,
+    "sha256": "047d064dcd471811850fc60d23cb40217ad16f5aa57d901c782cb5577d105a53",
+    "previous": "7841d700a07910ff7230e177565eba73ebe82939",
+    "series": {
+      "id": "tapa-cubic",
+      "key": "cubic",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 2124,
+      "edits": 784,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "ce93b4ab58c852771cc6be51a53b27232704f5591790a0d171259e7158bed26d"
+    }
+  }
+}
