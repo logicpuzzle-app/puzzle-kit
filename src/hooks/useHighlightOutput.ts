@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import { FeedbackContext } from '../rule-kit/feedbackContext';
 import { useCanvasRenderState } from './useCanvasRenderState';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { getHighlightProvider, mergeHighlightOutputs, type HighlightContext, type HighlightOutput } from '../constraints/highlights';
 import type { InputMode } from '../constraints/types';
 
 export const useHighlightOutput = (): HighlightOutput | null => {
+  const issue = useContext(FeedbackContext)?.issue;
   const {
     grid,
     puzzle,
@@ -13,14 +15,23 @@ export const useHighlightOutput = (): HighlightOutput | null => {
     activeLayer,
     currentInputMode,
     showAnswerLayer,
+    isSolverMode,
+    isSolving,
     isHighlightRuleEnabled,
     useTopology,
     topology,
   } = useCanvasRenderState();
 
   return useMemo(() => {
-    if (!showConstraintLayer || !currentSchemaId) return null;
     if (activeLayer !== 'answer' || !showAnswerLayer) return null;
+    if (currentSchemaId === null && issue && !isSolverMode && !isSolving) {
+      const { source, cells } = issue;
+      if (!cells.length || source.grid !== grid || source.useTopology !== useTopology ||
+          (useTopology && source.topology !== topology) ||
+          source.puzzle.problem !== puzzle.problem || source.puzzle.answer !== puzzle.answer) return null;
+      return { fills: cells.map(cellId => ({ cellId, color: '#dc2626', opacity: 0.24 })) };
+    }
+    if (!showConstraintLayer || !currentSchemaId) return null;
     const schema = constraintCatalog.getSchema(currentSchemaId);
     if (!schema || !schema.highlight || schema.highlight.length === 0) return null;
 
@@ -51,6 +62,9 @@ export const useHighlightOutput = (): HighlightOutput | null => {
     currentSchemaId,
     currentInputMode,
     grid,
+    isSolverMode,
+    isSolving,
+    issue,
     isHighlightRuleEnabled,
     puzzle,
     showAnswerLayer,

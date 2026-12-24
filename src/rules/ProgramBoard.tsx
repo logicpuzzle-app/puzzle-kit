@@ -23,26 +23,61 @@ import { PerimeterTools } from './PerimeterTools';
 import { hasCellClues } from '../constraints/helpers/runValues';
 import { VertexTools } from './VertexTools';
 import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
+import type { RuleLanguage } from '../rule-kit/catalog';
 import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
+import { explainProgram, violationProfile } from '../rule-kit/programViolations';
+import { FeedbackContext, type CheckFeedback } from '../rule-kit/feedbackContext';
 import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/boardPlan';
 import { resolveCellSelection } from '../utils/cellSelection';
 import { sameSolverInput } from '../store/slices/solverSlice';
 
 type Props = { session: ProgramSession };
 
+export function ProgramFeedback({ children }: { children: ReactNode }) {
+  const [issue, setIssue] = useState<CheckFeedback>();
+  const guide = useRef<HTMLDetailsElement>(null);
+  const value = useMemo(() => ({ issue, setIssue, guide }), [issue]);
+  return <FeedbackContext.Provider value={value}>{children}</FeedbackContext.Provider>;
+}
+
+function useFeedback({ text, program }: ProgramSession, language: string) {
+  const feedback = useContext(FeedbackContext);
+  const issue = feedback?.issue?.program === program ? feedback.issue : undefined;
+  const lang: RuleLanguage = (language.startsWith('ja') && text.ja.length) || !text.en.length ? 'ja' : 'en';
+  const refs = issue && text === program.doc ? program.doc.constraintRefs?.[lang] : undefined;
+  const related = issue && refs?.length === text[lang].length
+    ? refs.flatMap((keys, i) => keys.includes(issue.ref) ? [i + 1] : []) : [];
+  return { ...feedback, issue, related, lang };
+}
+
+function showRule(guide: HTMLDetailsElement | null) {
+  if (!guide) return;
+  guide.open = true;
+  const summary = guide.querySelector('summary');
+  const mark = guide.querySelector('mark');
+  summary?.focus({ preventScroll: true });
+  if (mark && summary) {
+    guide.scrollTop = 0;
+    const offset = mark.getBoundingClientRect().top - summary.getBoundingClientRect().bottom;
+    if (mark.getBoundingClientRect().bottom > guide.getBoundingClientRect().bottom)
+      guide.scrollTop = Math.max(0, offset - 4);
+  }
+}
+
 export function ProgramGuide({ session }: Props) {
   const { i18n, t } = useTranslation();
-  const doc = session.text;
-  const lang = (i18n.language.startsWith('ja') && doc.ja.length) || !doc.en.length ? 'ja' : 'en';
-  return <details className="manual-review">
-    <summary>{t('ruleDb.directRules')}<span>{t('ruleDb.directStatus')}</span></summary>
+  const { lang, related, guide } = useFeedback(session, i18n.language);
+  return <details ref={guide} className="manual-review">
+    <summary>{t('ruleDb.directRules')}<span>{related.length
+      ? t(related.length === 1 ? 'ruleDb.relatedRule' : 'ruleDb.relatedRules') + ' ' + related.join(', ')
+      : t('ruleDb.directStatus')}</span></summary>
     <ol lang={lang}>{guideLines(session, lang).map(({ text, numbers, refs }) =>
       <li key={numbers[0]} value={numbers[0]} data-lines={numbers.join(' ')} data-refs={refs.join(' ') || undefined}>
-        {text}
+        {numbers.some(n => related.includes(n)) ? <mark>{text}</mark> : text}
       </li>)}</ol>
   </details>;
 }
@@ -353,8 +388,10 @@ function chooseAnswer(store: ProgramSession['store'], choice: Choice) {
 }
 
 function AnswerTools({ session }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { store: useBoard, program } = session;
+  const { issue, setIssue, guide, related } = useFeedback(session, i18n.language);
+  const profile = useMemo(() => violationProfile(program), [program]);
   const { choices } = session.controls;
   const current = useBoard(s => selectedAnswer(session, s.toolSettings));
   const [message, setMessage] = useState<Result>();
@@ -365,10 +402,11 @@ function AnswerTools({ session }: Props) {
     const tools = panel.current;
     if (tools && message && message !== 'checking' && tools.scrollHeight > tools.clientHeight)
       tools.scrollTop = tools.scrollHeight;
-  }, [message]);
+  }, [message, issue]);
   const pending = useRef<AbortController | null>(null);
   const { hint } = current ?? choices[0];
   const messages = new Set(choices.map(choice => choice.hint));
+  if (profile) for (const reason of profile.refs.keys()) messages.add('ruleDb.violation.' + reason);
   for (const result of results) {
     if (result !== 'incompleteBorder' || session.plan.region) messages.add('ruleDb.' + result);
   }
@@ -377,22 +415,32 @@ function AnswerTools({ session }: Props) {
   }, [useBoard, session, choices]);
   useEffect(() => {
     const unsubscribe = useBoard.subscribe((next, last) => {
-      if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last)) return;
+      if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last) &&
+          next.activeLayer === last.activeLayer && !next.isSolverMode && !next.isSolving) return;
       pending.current?.abort();
+      setIssue?.(undefined);
       setMessage(undefined);
     });
-    return () => { unsubscribe(); pending.current?.abort(); };
-  }, [useBoard]);
+    return () => { unsubscribe(); pending.current?.abort(); setIssue?.(undefined); };
+  }, [useBoard, setIssue]);
 
   async function check(op: CheckMode) {
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
+    setIssue?.(undefined);
     setMessage('checking');
     try {
-      const ok = await checkProgram(program, useBoard.getState(), op, controller.signal);
+      const state = useBoard.getState();
+      const ok = await checkProgram(program, state, op, controller.signal);
       if (controller.signal.aborted) return;
       setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
+      if (!ok && profile && setIssue) {
+        const detail = await explainProgram(program, state, op, controller.signal);
+        if (!detail || controller.signal.aborted) return;
+        const { grid, puzzle, topology, useTopology } = state;
+        setIssue({ ...detail, program, source: { grid, puzzle, topology, useTopology } });
+      }
     } catch (error) {
       if (!controller.signal.aborted) setMessage(error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
     } finally {
@@ -400,6 +448,7 @@ function AnswerTools({ session }: Props) {
     }
   }
 
+  const label = t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
@@ -435,7 +484,10 @@ function AnswerTools({ session }: Props) {
     {session.plan.optionalLines && <span className="text-xs">{t('ruleDb.optionalLines')}</span>}
     <div className="rule-answer-feedback">
       {Array.from(messages, key => <span key={key} aria-hidden="true" data-measure={t(key)} />)}
-      <span role="status" aria-live="polite" data-result={message}>{t(message ? 'ruleDb.' + message : hint)}</span>
+      <span role="status" aria-live="polite" data-result={message}>{related.length && guide
+        ? <button type="button" aria-label={label + ' ' + t('ruleDb.directRules')}
+          onClick={() => showRule(guide.current)}>{label}</button>
+        : label}</span>
     </div>
   </div>;
 }
