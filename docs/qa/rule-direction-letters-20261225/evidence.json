@@ -1,0 +1,275 @@
+{
+  "issue": 500,
+  "recorded": "2026-12-25",
+  "before": {
+    "stage": 172,
+    "revision": "af320616021fda759881799ac1fd8493f50a8608",
+    "files": 1822,
+    "engine": "a6f8502dce837085eb9ebe87916a5df28025c71a628eb4a9e05129d25bcbbdb5",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "998b43e2d65dfcd0f91e99d49fb81b48f053b3819a0e3ff055d119a825bc01a2",
+    "sha256": "046ede444ae0e2590b528a276719f4a8c0a47dd94d93027092ea9b1df107fa7a"
+  },
+  "after": {
+    "stage": 173,
+    "revision": "b74d5046705015fc11bbc5605e36c9d35e9b8302",
+    "files": 1822,
+    "engine": "5e3c8a53a5ac33d0e1f5e85a6e8a79de1b9372ead6af877579cfe352aaceed13",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "8eac95e08e807d2c5af5f60ba2d055547a68a88a280fb470e0724e64ecf97a5f",
+    "sha256": "97265fba8f9be75c1afccfc327fa916ec24d3ad28af892cf9c946e9b63fdf713"
+  },
+  "programs": [
+    "makaro",
+    "toichika",
+    "sashigane",
+    "nikoji"
+  ],
+  "menu": {
+    "total": 1324,
+    "kit": 254,
+    "embedded": 422,
+    "manual": 648
+  },
+  "images": {
+    "before-ja.png": {
+      "sha256": "3c38a78438a86096337162f9c696da9b02a8b9829f2c452ed28a4d24adc072ca",
+      "width": 390,
+      "height": 855
+    },
+    "after-ja.png": {
+      "sha256": "a00eab37a7efd4a59d0ac331a9aeb9ab373413e263340802511d41f51cfbd64b",
+      "width": 390,
+      "height": 855
+    },
+    "before-en.png": {
+      "sha256": "3e46895340df5bdec39fcdcec31c3ce3dc9de1a96899e485e36f99d70f2b882f",
+      "width": 1220,
+      "height": 920
+    },
+    "after-en.png": {
+      "sha256": "70923bc934ea82402967cefa0eb9ca107b131970aa0b76a1155e02596b09a224",
+      "width": 1220,
+      "height": 920
+    }
+  },
+  "checks": [
+    {
+      "id": "makaro",
+      "entry": "rule-0050",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "165fb3bca8cfd11260a178676ebc5a5675c616c5cb4b51c9745ae59270f1926c",
+          "after": "a995bd2b28023baef33e23b44c3c060194e086a3fb3d70544907b80090db2431"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "cf1dbe12eef51706ce155707a178211fd5d521985c5f2a2d30c26106e425027a",
+          "after": "c13014e74de90fc21c36f07d7f5cb28c8aec5616b6b290959f2cb13186555d95"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "9b8a819257bd812d1e2bb627a463d73387dd4d9370e9eb705a5967f41233dcd1",
+          "after": "dde587ab0d9db6781bdb5956731a497504efd0a2afd3bbc4013bdf829414059f"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "734ba11809af3a25614b69509bcdbab8d7dafcedb9f8b667a25b0db330c07841",
+          "after": "6f55ce752463f38f366e78761a5560119a8cda23e3ebeb3b4d09f846c3b0a80a"
+        }
+      ]
+    },
+    {
+      "id": "toichika",
+      "entry": "rule-0102",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "3c38a78438a86096337162f9c696da9b02a8b9829f2c452ed28a4d24adc072ca",
+          "after": "a00eab37a7efd4a59d0ac331a9aeb9ab373413e263340802511d41f51cfbd64b"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "4740543833849439170e66ff288aa5a8bd3581ebde6f72b30906d5c2f6ef7840",
+          "after": "ee61352df0fcf72b2a1d5db18573c64b2007cf61d6963ebf87a917961aebab79"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "79a720e7baeea271958f76bbded9113c843f5551a3b8819b634a42965d681c87",
+          "after": "65c3ac8b6089755f1f940c86b1cfd510eb19f9694c892a3dc68c8fe5b6356a84"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "3e46895340df5bdec39fcdcec31c3ce3dc9de1a96899e485e36f99d70f2b882f",
+          "after": "70923bc934ea82402967cefa0eb9ca107b131970aa0b76a1155e02596b09a224"
+        }
+      ]
+    },
+    {
+      "id": "sashigane",
+      "entry": "rule-0040",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "37ec2fd8bed696325d6ba81609a4676e7df31b898b7d168b5bab7182fa154262",
+          "after": "b6448597b241e7305d1e1921e2103502bd284bda76c6fedc57ec9530d0caea5b"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "1dca1f61b06730e7edfc92ee85fdaefe6aebda6ebd01ca64c2a58716ca24e721",
+          "after": "51f6db87645ccc12b2fb23557ce69c744d695b8f0d6b33682b8412765dbadcc3"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "7d4ac3fdb179ae67dad2827eaa25dc9112d1699f66ba5e0b52bcab20d7257d2a",
+          "after": "b5062749cef22dd50d6d941de8d4786fb49f300cf6be8837924a59eb531cddb5"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "86007eac5736ea312ea963714000ab1510c5b680554dec237140a2aa4c26b0ca",
+          "after": "b80a0f830c4e395839a6052533118085faf4bbad900ce1fa668697c79d35303f"
+        }
+      ]
+    },
+    {
+      "id": "nikoji",
+      "entry": "rule-0135",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "b5f21c0a8df879660b1b0f05a168b801b2c09263d6475f5bc806f560afac452a",
+          "after": "1ee343bd1f00ae27defad8752a469efc24a456b7df2007f7f4ae8332efdd5bb6"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "b08fd8492bf7bbbcc16143f5b26e39e3be7e3ff23259d016da590bba464ed226",
+          "after": "08427a5a002a1b369ed4aee771ce275f0b4851e63f56f1d53f536b5cf479df87"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "3eb5abca021c76dd00df7a7f5916af3aa77e5b7a1557d194f7b1030a95bdace1",
+          "after": "a80e374ed11ab602d00b7397056b8252dd9fc31f43b160ce8b625c26bbb5be1d"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "2ec0bcf9fa3e5cd34a9b593cce76cd6af4cb489cc40a378b921b1c4fececde3b",
+          "after": "0249d7cc0804cff6035871d4cb76516f28aed1afa2615e4f579888ed7c4efa83"
+        }
+      ]
+    }
+  ],
+  "engine": {
+    "manifest": "5e3c8a53a5ac33d0e1f5e85a6e8a79de1b9372ead6af877579cfe352aaceed13",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 200,
+    "responses": 804,
+    "series": [
+      {
+        "id": "makaro",
+        "examples": 50,
+        "responses": 201,
+        "data": "bfa92fffc2e3be05cfd19a38724ef69699e29a301ac38e7dc36de1819ae994af",
+        "requests": "7fa27b1cea805f55e0155148c6a261faae6d0e5e676a9ba8b60d11b0a300bbaa",
+        "results": "598944df300321db34ac3b85b47aa6b07002e67beee423f60759f657779d8476"
+      },
+      {
+        "id": "toichika",
+        "examples": 50,
+        "responses": 201,
+        "data": "283201deaa5ce18bec72eff57b54ef6efaa0102cde1de96b3f9a81bb13befd98",
+        "requests": "7a3d2502f32c8b3b6160d7f768c6741c39d4e1316498bf0a7a9b02d1f41ceaf5",
+        "results": "e21ea3a3abbc9ae3d6af6540bf2e151091de606157d7e95f88cdd470aaac0a73"
+      },
+      {
+        "id": "sashigane",
+        "examples": 50,
+        "responses": 201,
+        "data": "0fab64e8b5dc9c2b354891729ef6426ea244633a830d47e4fb8ac39ec9353eaa",
+        "requests": "60f093966adb0369327b5006f5b356942007c2a608b778412cacc434b3d053f5",
+        "results": "ebbedd554586249b611faee45534cc96ac498ba48b4925a10f3cc3462fac9bee"
+      },
+      {
+        "id": "nikoji",
+        "examples": 50,
+        "responses": 201,
+        "data": "166fd012d58b28b2811f3efa65dd710d2f0d4d3341e66cc9d62bf884d52a1fbb",
+        "requests": "5e2be0696ffc0f96202098425eb11464398741ae77b9c0a8a0f2d649c7d8d2e9",
+        "results": "27fa859e0744cd0a6a093678aa3374e63fdf7f3d2a8598779819783039f33322"
+      }
+    ]
+  }
+}
