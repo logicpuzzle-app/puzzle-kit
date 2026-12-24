@@ -49,7 +49,11 @@ export const boardCounts = {
 } as const;
 
 export type BoardCount = keyof typeof boardCounts;
-export type RuleParameters = Partial<Record<BoardCount, number>> & { list?: string[]; sheets?: import('./clueSheets.js').ClueSheet[] };
+export type RuleParameters = Partial<Record<BoardCount, number>> & {
+  list?: string[];
+  sheets?: import('./clueSheets.js').ClueSheet[];
+  shape?: 'sashigane' | 'l-route';
+};
 
 /** A single tool can expose several related numeric settings. Their
  * order here also gives their positions in the exchange format. */

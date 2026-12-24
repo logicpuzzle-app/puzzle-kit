@@ -101,16 +101,18 @@ function combinationDigest(directory, entry, row) {
 
 // Match the series to its preview before advertising a numbered selector.
 // Do not carry a provider's individual solution hashes into the manifest.
-function exampleDigest(directory, entry, row) {
+function exampleDigest(directory, entry, row, profile) {
   if (row.examples.base <= 1 || entry.count !== row.examples.base || !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) return;
   if (entry.id === 'custom') return combinationDigest(directory, entry, row);
   const file = path.join(directory, 'data', entry.id + '.json');
   if (!fs.existsSync(file) || fs.statSync(file).size > 2_000_000) return;
   const bytes = fs.readFileSync(file);
   const data = JSON.parse(bytes);
+  const bends = profile?.style === 'bend-arrows';
   if (!Array.isArray(data) || data.length !== entry.count || !isDeepStrictEqual(data[0], entry.sample) ||
       !data.every((sample, i) => sample?.genre === entry.id && sample.n === i + 1 &&
-        Object.keys(sample).every(key => ['n', 'genre', 'hash'].includes(key) || Object.hasOwn(row.boardSample, key)))) return;
+        Object.keys(sample).every(key => ['n', 'genre', 'hash'].includes(key) ||
+          (key === 'shape' && bends ? ['sashigane', 'l-route'].includes(sample.shape) : Object.hasOwn(row.boardSample, key))))) return;
   return createHash('sha256').update(bytes).digest('hex');
 }
 
@@ -133,19 +135,20 @@ async function includeBoardSamples(directory) {
     if (!row.examples?.base) continue;
     const shading = row.source === 'native' && isDeepStrictEqual(row.player, { layers: ['shade'] });
     const rooms = shading && isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } });
-    const numbered = row.source === 'native' && relationProfiles.some(({ tools, operators, layer = 'shade' }) =>
+    const profile = row.source === 'native' && relationProfiles.find(({ tools, operators, layer = 'shade' }) =>
       isDeepStrictEqual(row.player, { layers: [layer] }) &&
       isDeepStrictEqual(row.editor, { tools, profile: tools.includes('region') ? { regions: true } : {} }) &&
       row.solver.constraints.some(c => c.type === 'relation' && operators.includes(c.operator)));
-    if (!rooms && !numbered && row.source !== 'elements') continue;
+    if (!rooms && !profile && row.source !== 'elements') continue;
     const matches = catalog.filter(g => g?.id === row.id &&
       (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
       isDeepStrictEqual(g.constraints, row.solver.constraints));
     if (matches.length !== 1 || !matches[0].sample) continue;
-    if (rooms || numbered) {
+    if (rooms || profile) {
       const [entry] = matches;
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
       const fields = row.editor.profile.regions ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
+      if (profile?.style === 'bend-arrows') fields.push('shape');
       if (genre !== entry.id || entry.count !== row.examples.base ||
           !Object.keys(sample).every(key => fields.includes(key))) continue;
       row.boardSample = sample;
@@ -154,7 +157,7 @@ async function includeBoardSamples(directory) {
       row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
     }
     row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
-    row.exampleDigest = exampleDigest(directory, matches[0], row);
+    row.exampleDigest = exampleDigest(directory, matches[0], row, profile);
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
 }

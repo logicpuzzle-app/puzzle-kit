@@ -1,3 +1,4 @@
+import { isRelationReading, relationMarks } from './relationMarks.js';
 import { stationToken } from './stationDistances.js';
 import { alphabet } from './cellLetters.js';
 import { addStep, goalMark, stepMark, stepMarks } from './stepHints.js';
@@ -15,7 +16,7 @@ export interface CellHint {
   item: { k: string; v: number; t?: string };
 }
 
-interface SymbolSet {
+export interface SymbolSet {
   tool: 'station' | 'fish' | 'arrow' | 'circle' | 'piece' | 'letter';
   white: boolean;
   given?: boolean;
@@ -80,6 +81,7 @@ const sets = {
   } satisfies SymbolSet,
   'toward-star': { tool: 'arrow', white: false, marks: stepMarks, sizes: Object.freeze([5, 6, 8]) } satisfies SymbolSet,
   ...placements,
+  ...relationMarks,
   'spell-paths': { ...glyphs('letter'), given: true },
   'match-letters': glyphs('letter', true),
   'circle-turns': circles('circle-turns'),
@@ -102,6 +104,7 @@ export function readCellHint(value: unknown, mode?: SymbolReading) {
 export function placedCellHint(symbol: {
   symbolType: string; rotation: number; directions?: readonly boolean[]; directionAngles?: readonly number[];
 }, mode: SymbolReading) {
+  if (isRelationReading(mode) && (symbol.directions !== undefined || symbol.directionAngles !== undefined)) return;
   if (mode === 'toward-star') {
     if (symbol.rotation !== 0 || symbol.directionAngles !== undefined) return;
     if (symbol.symbolType === 'arrow_cross') return stepMark(symbol.directions);

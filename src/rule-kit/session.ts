@@ -204,7 +204,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   }
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
-  if (plan.numberClues || plan.fixed.length) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
+  if (plan.numberClues || plan.fixed.length || (plan.relation && plan.symbolReading)) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
   if (plan.ring) {
     if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
@@ -223,13 +223,14 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   } else if (plan.region) {
     if (plan.answer === 'number') store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
     state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
-  } else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+  } else if (plan.vertices.length || (plan.relation && plan.symbolReading) || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
   const [initial, category] = answerTools[controls.choices[0].kind];
   state.setSavedNormalToolSettings('answer', initial, category);
   state.setActiveLayer('problem');
   if (sample) {
+    if (sample.shape && !state.setRuleShape(sample.shape)) throw Error('Invalid bend setting');
     if (plan.sheets && (!sample.sheets || !state.setRuleSheets(sample.sheets))) throw Error('Invalid clue diagrams');
     if (plan.list && (!sample.list || !state.setRuleList(sample.list))) throw Error('Invalid clue list');
     for (const field of countKeys(plan.count)) {
