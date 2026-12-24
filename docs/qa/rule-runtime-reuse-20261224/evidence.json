@@ -1,0 +1,461 @@
+{
+  "stage": 155,
+  "title": "同じ盤面を開き直すときの待ち時間",
+  "description": "配布された二つのルール一覧を読み直す。両方の内容が前回と一致した場合だけ、検証済みのルールと索引を再利用する。",
+  "before": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+  "after": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+  "unit": {
+    "revision": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+    "node": "v24.22.1",
+    "files": 284,
+    "tests": 1784,
+    "initial": {
+      "files": {
+        "total": 284,
+        "failed": 2,
+        "ok": 282
+      },
+      "tests": {
+        "total": 1784,
+        "failed": 2,
+        "ok": 1782
+      },
+      "failures": [
+        {
+          "file": "src/test/multitouchGridRegression.test.tsx",
+          "test": "multi-pointer lifetime > applies a two-finger surface tap only after the last release and keeps it undoable"
+        },
+        {
+          "file": "src/test/storageCompression.test.ts",
+          "test": "keeps every UTF-16 unit across dictionary growth, collisions and output blocks"
+        }
+      ]
+    },
+    "rechecks": [
+      {
+        "files": {
+          "total": 2,
+          "failed": 0,
+          "ok": 2
+        },
+        "tests": {
+          "total": 19,
+          "failed": 0,
+          "ok": 19
+        },
+        "failures": []
+      }
+    ],
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "reopen-ja.png",
+      "caption": "変更前と同じ画面・日本語",
+      "language": "ja",
+      "sha": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+      "width": 390,
+      "height": 855,
+      "sha256": "223ba03716a889ccc23150a28cc331b9e4e4320540c5dc6325ea75963af7e46f",
+      "route": "/rules/?rule=rule-0008",
+      "browser": "chromium",
+      "number": 1
+    },
+    {
+      "file": "reopen-en.png",
+      "caption": "変更前と同じ画面・英語",
+      "language": "en",
+      "sha": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+      "width": 1220,
+      "height": 920,
+      "sha256": "c38ea6c430110ac90a50d907bff3691d01c93072d92eecba54b2ed5f93679b03",
+      "route": "/rules/?rule=rule-0008",
+      "browser": "chromium",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 24,
+    "ok": 24,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-variant-startup"
+    ]
+  },
+  "reopen": {
+    "cpu": [
+      {
+        "revision": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+        "requests": 20,
+        "metrics": {
+          "cpu": 147.2,
+          "wall": 987.387,
+          "reused": 0
+        },
+        "rows": [
+          {
+            "cycle": 0,
+            "cpu": 424.359,
+            "wall": 2186.265,
+            "reused": false
+          },
+          {
+            "cycle": 1,
+            "cpu": 216.506,
+            "wall": 1443.719,
+            "reused": false
+          },
+          {
+            "cycle": 2,
+            "cpu": 170.928,
+            "wall": 1362.038,
+            "reused": false
+          },
+          {
+            "cycle": 3,
+            "cpu": 152.997,
+            "wall": 946.246,
+            "reused": false
+          },
+          {
+            "cycle": 4,
+            "cpu": 147.2,
+            "wall": 1664.112,
+            "reused": false
+          },
+          {
+            "cycle": 5,
+            "cpu": 148.355,
+            "wall": 976.623,
+            "reused": false
+          },
+          {
+            "cycle": 6,
+            "cpu": 136.569,
+            "wall": 1186.166,
+            "reused": false
+          },
+          {
+            "cycle": 7,
+            "cpu": 120.748,
+            "wall": 916.456,
+            "reused": false
+          },
+          {
+            "cycle": 8,
+            "cpu": 138.866,
+            "wall": 969.285,
+            "reused": false
+          },
+          {
+            "cycle": 9,
+            "cpu": 137.738,
+            "wall": 987.387,
+            "reused": false
+          }
+        ]
+      },
+      {
+        "revision": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+        "requests": 20,
+        "metrics": {
+          "cpu": 3.858,
+          "wall": 5.912,
+          "reused": 9
+        },
+        "rows": [
+          {
+            "cycle": 0,
+            "cpu": 458.772,
+            "wall": 2337.436,
+            "reused": false
+          },
+          {
+            "cycle": 1,
+            "cpu": 3.878,
+            "wall": 5.912,
+            "reused": true
+          },
+          {
+            "cycle": 2,
+            "cpu": 4.023,
+            "wall": 47.398,
+            "reused": true
+          },
+          {
+            "cycle": 3,
+            "cpu": 3.858,
+            "wall": 6.826,
+            "reused": true
+          },
+          {
+            "cycle": 4,
+            "cpu": 4.734,
+            "wall": 2.906,
+            "reused": true
+          },
+          {
+            "cycle": 5,
+            "cpu": 3.229,
+            "wall": 34.584,
+            "reused": true
+          },
+          {
+            "cycle": 6,
+            "cpu": 4.797,
+            "wall": 4.719,
+            "reused": true
+          },
+          {
+            "cycle": 7,
+            "cpu": 2.954,
+            "wall": 3.72,
+            "reused": true
+          },
+          {
+            "cycle": 8,
+            "cpu": 2.844,
+            "wall": 2.86,
+            "reused": true
+          },
+          {
+            "cycle": 9,
+            "cpu": 3.72,
+            "wall": 91.181,
+            "reused": true
+          }
+        ]
+      }
+    ],
+    "screen": [
+      {
+        "lang": "ja",
+        "driver": "chromium",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "board": "296a411e5909679684a1122ee01c0aac2698a0d3e12058611f3287e407fc0b58",
+        "reports": [
+          {
+            "revision": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+            "requests": 14,
+            "sha256": "223ba03716a889ccc23150a28cc331b9e4e4320540c5dc6325ea75963af7e46f",
+            "route": "/rules/?rule=rule-0008",
+            "median": {
+              "mounted": 1245.3999999761581,
+              "painted": 1333
+            },
+            "rows": [
+              {
+                "i": 0,
+                "mounted": 2136.600000023842,
+                "painted": 2183.300000011921,
+                "label": "LOTS"
+              },
+              {
+                "i": 1,
+                "mounted": 1135.1000000238419,
+                "painted": 1282.3999999761581,
+                "label": "LOTS"
+              },
+              {
+                "i": 2,
+                "mounted": 1245.3999999761581,
+                "painted": 1333,
+                "label": "LOTS"
+              },
+              {
+                "i": 3,
+                "mounted": 1396.199999988079,
+                "painted": 1413.8999999761581,
+                "label": "LOTS"
+              },
+              {
+                "i": 4,
+                "mounted": 1385.7999999523163,
+                "painted": 1672.8999999761581,
+                "label": "LOTS"
+              },
+              {
+                "i": 5,
+                "mounted": 1227.300000011921,
+                "painted": 1240.5999999642372,
+                "label": "LOTS"
+              }
+            ]
+          },
+          {
+            "revision": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+            "requests": 14,
+            "sha256": "223ba03716a889ccc23150a28cc331b9e4e4320540c5dc6325ea75963af7e46f",
+            "route": "/rules/?rule=rule-0008",
+            "median": {
+              "mounted": 346.2999999523163,
+              "painted": 470.5
+            },
+            "rows": [
+              {
+                "i": 0,
+                "mounted": 667.1999999880791,
+                "painted": 676.1000000238419,
+                "label": "LOTS"
+              },
+              {
+                "i": 1,
+                "mounted": 346.2999999523163,
+                "painted": 470.5,
+                "label": "LOTS"
+              },
+              {
+                "i": 2,
+                "mounted": 175.89999997615814,
+                "painted": 373.89999997615814,
+                "label": "LOTS"
+              },
+              {
+                "i": 3,
+                "mounted": 668.5,
+                "painted": 788,
+                "label": "LOTS"
+              },
+              {
+                "i": 4,
+                "mounted": 266.7000000476837,
+                "painted": 286,
+                "label": "LOTS"
+              },
+              {
+                "i": 5,
+                "mounted": 562.0999999642372,
+                "painted": 579.1999999880791,
+                "label": "LOTS"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "lang": "en",
+        "driver": "chromium",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "board": "296a411e5909679684a1122ee01c0aac2698a0d3e12058611f3287e407fc0b58",
+        "reports": [
+          {
+            "revision": "8525ed71c8b383ebb5a096d99d62fa01e22c3527",
+            "requests": 14,
+            "sha256": "c38ea6c430110ac90a50d907bff3691d01c93072d92eecba54b2ed5f93679b03",
+            "route": "/rules/?rule=rule-0008",
+            "median": {
+              "mounted": 1771.1000000238419,
+              "painted": 1818.300000011921
+            },
+            "rows": [
+              {
+                "i": 0,
+                "mounted": 2046.1000000238419,
+                "painted": 2186.300000011921,
+                "label": "LOTS"
+              },
+              {
+                "i": 1,
+                "mounted": 1880.5,
+                "painted": 1907,
+                "label": "LOTS"
+              },
+              {
+                "i": 2,
+                "mounted": 1771.1000000238419,
+                "painted": 1818.300000011921,
+                "label": "LOTS"
+              },
+              {
+                "i": 3,
+                "mounted": 1138,
+                "painted": 1209.8999999761581,
+                "label": "LOTS"
+              },
+              {
+                "i": 4,
+                "mounted": 1231.8999999761581,
+                "painted": 1278,
+                "label": "LOTS"
+              },
+              {
+                "i": 5,
+                "mounted": 2174,
+                "painted": 2269.300000011921,
+                "label": "LOTS"
+              }
+            ]
+          },
+          {
+            "revision": "2e14da63b97db7f0f528fc75b181d571b5777d02",
+            "requests": 14,
+            "sha256": "c38ea6c430110ac90a50d907bff3691d01c93072d92eecba54b2ed5f93679b03",
+            "route": "/rules/?rule=rule-0008",
+            "median": {
+              "mounted": 629,
+              "painted": 781.1000000238419
+            },
+            "rows": [
+              {
+                "i": 0,
+                "mounted": 882.6000000238419,
+                "painted": 1085.1000000238419,
+                "label": "LOTS"
+              },
+              {
+                "i": 1,
+                "mounted": 698.7000000476837,
+                "painted": 781.1000000238419,
+                "label": "LOTS"
+              },
+              {
+                "i": 2,
+                "mounted": 343,
+                "painted": 496.19999998807907,
+                "label": "LOTS"
+              },
+              {
+                "i": 3,
+                "mounted": 776.3000000119209,
+                "painted": 849.6000000238419,
+                "label": "LOTS"
+              },
+              {
+                "i": 4,
+                "mounted": 565.6999999880791,
+                "painted": 596.5,
+                "label": "LOTS"
+              },
+              {
+                "i": 5,
+                "mounted": 629,
+                "painted": 860.1000000238419,
+                "label": "LOTS"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "engine": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74"
+  }
+}

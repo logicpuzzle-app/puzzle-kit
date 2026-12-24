@@ -1,0 +1,539 @@
+{
+  "stage": 164,
+  "title": "ワンナップの縦横の区間",
+  "description": "盤面を横と縦の両方向に読み、外枠と太線の間に入る数字を選べるようにした。壁の端を回り込めても、その壁で区間は切れる。",
+  "before": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+  "after": "8585eb65c46644322189e7d3025e0245805604a3",
+  "unit": {
+    "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+    "node": "v24.22.1",
+    "files": 288,
+    "tests": 1818,
+    "packageFiles": 1731,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "ワンナップ 第1問・変更前",
+      "language": "ja",
+      "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "width": 390,
+      "height": 855,
+      "sha256": "19f9f84dcfb734b55f8531d4d742d6aab7c69b980ce693827bc45e0c8fcac4fc",
+      "route": "/rules/?rule=one-up",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "ワンナップ 第1問・変更後",
+      "language": "ja",
+      "sha": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "width": 390,
+      "height": 855,
+      "sha256": "f696b4378443b5f7b197eddbaa7ec5b9162ef08312564f96d5d8c82203c10f5d",
+      "route": "/rules/?rule=one-up",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit.png",
+      "caption": "ワンナップ 第1問・壁を編集",
+      "language": "ja",
+      "sha": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "width": 390,
+      "height": 855,
+      "sha256": "93aab282faa7d2a6f527b86af1796971d554589c806ac527b1a5811f58d74dc5",
+      "route": "/rules/?rule=one-up",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve.png",
+      "caption": "ワンナップ 第1問・解析",
+      "language": "ja",
+      "sha": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "width": 390,
+      "height": 855,
+      "sha256": "02d9d65dcb569523769b34cdd6369192cc54aa20a6502910c66f54c812eedc73",
+      "route": "/rules/?rule=one-up",
+      "number": 1,
+      "browser": "chromium"
+    }
+  ],
+  "playwright": {
+    "total": 12,
+    "ok": 12,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-frame-borders",
+      "rule-number-city",
+      "rule-one-up"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=one-up",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "8831688de8651009936335c1a93f9f2b1f1c1464"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "8831688de8651009936335c1a93f9f2b1f1c1464"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "8831688de8651009936335c1a93f9f2b1f1c1464"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "8831688de8651009936335c1a93f9f2b1f1c1464"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=one-up",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "single",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved",
+          "exit"
+        ]
+      },
+      {
+        "route": "/rules/?rule=one-up",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "single",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved",
+          "exit"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 244,
+        "embedded": 432,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 244,
+        "solver": 676,
+        "changes": 1080,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 31,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 115
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 78,
+          "examples": 3297
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 244,
+        "embedded": 432,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 244,
+        "solver": 676,
+        "changes": 432,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 31,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 115
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 78,
+          "examples": 3297
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "8585eb65c46644322189e7d3025e0245805604a3",
+    "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 50,
+    "responses": 201,
+    "programs": [
+      {
+        "id": "one-up",
+        "examples": 50,
+        "responses": 201,
+        "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+        "requests": "ccd3fec22cab91b5027ce5afe00713944736103779c0f22190f96bc60d3a50e1",
+        "results": "68515fe047ba8d3929654cfbaf612fa640f554af150def7e59f7cf2cc761b5fb"
+      }
+    ],
+    "changes": {
+      "previousDigest": "c03c7b6e6eac4d336bd3eb8a5370a6be45746d21ed177a67db2bd0d4eb860a68",
+      "version": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "one-up",
+          "examples": 50,
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "preview": "0d1015cecb92f64085437f1eac85b6e7522f120e59435046a4e76974f1a83a23"
+        }
+      ]
+    }
+  },
+  "sourceDigits": [
+    {
+      "key": "one-up",
+      "examples": 50,
+      "printed": 0,
+      "empty": 1030,
+      "inactive": 0,
+      "rooms": 0,
+      "largest": 4,
+      "maxGiven": 0,
+      "dimensions": [
+        "3×4",
+        "4×4",
+        "4×5",
+        "5×5",
+        "5×6"
+      ],
+      "walls": 662,
+      "loose": 312,
+      "runs": 1112,
+      "min": 1,
+      "max": 4,
+      "multiDigit": 0,
+      "withdraw": 50,
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47"
+    }
+  ],
+  "sections": {
+    "walls": 128,
+    "cellChecks": 768,
+    "expectationFailures": 4
+  },
+  "entered": [
+    {
+      "screen": "390",
+      "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "touched": [
+        {
+          "label": "one-up-1",
+          "typed": 12,
+          "fixed": 0,
+          "walls": 9,
+          "edited": 1,
+          "saved": "b78a0acc191bef6a01025425044625ea1a8ab3bce4d0943a5c97abedf76ce632"
+        },
+        {
+          "label": "one-up-50",
+          "typed": 30,
+          "fixed": 0,
+          "walls": 19,
+          "edited": 1,
+          "saved": "76e574c4aaccc5f785255a9cf8d226b121f5b41dbe0c6944ec2dcd3be0e5ed92"
+        }
+      ]
+    },
+    {
+      "screen": "390-en",
+      "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "touched": [
+        {
+          "label": "one-up-1",
+          "typed": 12,
+          "fixed": 0,
+          "walls": 9,
+          "edited": 1,
+          "saved": "04a90320e0d5e732a4044d16a1e86832131a7527b3e1576d4a33e4566379a864"
+        },
+        {
+          "label": "one-up-50",
+          "typed": 30,
+          "fixed": 0,
+          "walls": 19,
+          "edited": 1,
+          "saved": "1f186147099c9370d6dcfe48d50e16268a1824365b71d8db750b22a8d9525b2a"
+        }
+      ]
+    },
+    {
+      "screen": "1220",
+      "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "touched": [
+        {
+          "label": "one-up-1",
+          "typed": 12,
+          "fixed": 0,
+          "walls": 9,
+          "edited": 1,
+          "saved": "109f2e59e7e1a7be9e0882b91c01106c392f2a53c1c139dc51c205bd511818ef"
+        },
+        {
+          "label": "one-up-50",
+          "typed": 30,
+          "fixed": 0,
+          "walls": 19,
+          "edited": 1,
+          "saved": "7025d7ff2d8685bbadbfd0be69a7520278202c1b75663ef72895bfa315fcbce2"
+        }
+      ]
+    },
+    {
+      "screen": "1220-en",
+      "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "touched": [
+        {
+          "label": "one-up-1",
+          "typed": 12,
+          "fixed": 0,
+          "walls": 9,
+          "edited": 1,
+          "saved": "6fe9d12211c92ed59a9f0400010cb8df58198e852a73b6add920d0834324f680"
+        },
+        {
+          "label": "one-up-50",
+          "typed": 30,
+          "fixed": 0,
+          "walls": 19,
+          "edited": 1,
+          "saved": "6ab53397e8e641447ff36f5a8cdfe79c7667d3fae8867d2da9781a568a501e82"
+        }
+      ]
+    }
+  ]
+}
