@@ -9,6 +9,7 @@ import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { useSolverNumbers } from './useSolverNumbers';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
@@ -85,7 +86,9 @@ function writtenHint(text: string, format: WrittenReading, center: Point, cellSi
 }
 
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers } = useCanvasRenderState();
+  const state = useCanvasRenderState();
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers } = state;
+  const covered = useSolverNumbers(state, layer === 'answer')?.centers;
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -125,7 +128,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
-      if (num.position === 'center' && stored?.has(num.cellId)) return;
+      if (num.position === 'center' && (stored?.has(num.cellId) || covered?.has(num.cellId))) return;
       if (isDirectionalNumber(num)) {
         return;
       }
@@ -443,7 +446,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
     </>;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers, textColor]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers, textColor, covered]);
 
   if (!isVisible) return null;
 
