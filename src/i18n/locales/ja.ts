@@ -124,6 +124,7 @@ export const ja = {
   'ruleDb.arrowBlack': '黒い矢印',
   'ruleDb.arrowWhite': '白い矢印',
   'ruleDb.tool.circle': '丸印',
+  'ruleDb.tool.star': '星',
   'ruleDb.changes': 'Puzzle Kit の改修点あり',
   'ruleDb.engineOnly': 'puzzle-engine のみ対応',
   'ruleDb.change.solver': 'ソルバー未登録',
