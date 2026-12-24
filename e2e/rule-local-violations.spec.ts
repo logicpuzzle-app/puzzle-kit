@@ -35,6 +35,14 @@ async function open(page: Page, info: TestInfo, id: string, en: string[], ja?: s
     await expect(marked).toHaveText(sentence);
     await expect(marked).toBeInViewport();
   };
+  const showAndClose = async (sentence: string) => {
+    const original = await grid.boundingBox();
+    await show(sentence);
+    await guide.click();
+    // The canvas refits through ResizeObserver. Do not compute the next
+    // input coordinate partway through restoring its previous dimensions.
+    await expect.poll(() => grid.boundingBox()).toEqual(original);
+  };
   const clear = async () => {
     await expect(marked).toHaveCount(0);
     await expect(cells).toHaveCount(0);
@@ -42,7 +50,7 @@ async function open(page: Page, info: TestInfo, id: string, en: string[], ja?: s
     await expect(segments).toHaveCount(0);
     await expect(status.getByRole('button')).toHaveCount(0);
   };
-  return { ...board, tool, status, marked, guide, cells, vertices, segments, grid, show, clear };
+  return { ...board, tool, status, marked, guide, cells, vertices, segments, grid, show, showAndClose, clear };
 }
 
 test('a three-way junction marks only its own cell and three lines, and can be dismissed', async ({ page }, info) => {
@@ -89,15 +97,14 @@ test('a prohibited photo border highlights both circles and their shared side', 
 
 test('Makaro links a duplicate to the room rule and clears it on editing', async ({ page }, info) => {
   const sentence = 'Place the digits in a room using each once.';
-  const { verify, cell, tool, status, cells, show, guide, clear, mode } =
+  const { verify, cell, tool, status, cells, showAndClose, clear, mode } =
     await open(page, info, 'makaro', [sentence, 'Check the arrows.']);
   await cell(1, 0);
   await tool('2').click();
   await verify('conflict');
   await expect(status).toHaveText('A number repeats in this room.');
   await expect(cells).toHaveCount(2);
-  await show(sentence);
-  await guide.click();
+  await showAndClose(sentence);
   await cell(1, 0);
   await tool('1').click();
   await clear();
@@ -114,7 +121,7 @@ for (const lang of ['ja', 'en'] as const) {
   test('Slant points to the correct sentence across translations in ' + lang, async ({ page }, info) => {
     const ja = ['すべてのマスに斜線を入れます。', '数字はその点に来る斜線の本数です。'];
     const en = ['Count the lines meeting at a numbered vertex.', 'Draw a diagonal in every square.'];
-    const { verify, cell, tool, status, cells, vertices, show, guide, clear, marked } =
+    const { verify, cell, tool, status, cells, vertices, showAndClose, clear, marked } =
       await open(page, info, 'slant', en, ja, lang);
     const japanese = lang === 'ja';
     await verify('possible');
@@ -130,8 +137,7 @@ for (const lang of ['ja', 'en'] as const) {
       'The diagonal count conflicts with this number.');
     await expect(cells).toHaveCount(1);
     await expect(vertices).toHaveCount(1);
-    await show(japanese ? ja[1] : en[0]);
-    await guide.click();
+    await showAndClose(japanese ? ja[1] : en[0]);
     await tool(japanese ? '右下がり' : 'Downward diagonal').click();
     await cell(0, 0);
     await clear();
@@ -141,7 +147,7 @@ for (const lang of ['ja', 'en'] as const) {
 
 test('a segment skipping a mark can be undone after viewing its rule', async ({ page }, info) => {
   const sentence = 'Draw a loop visiting each mark once.';
-  const { verify, tap, guide, status, segments, vertices, show, clear, button } =
+  const { verify, tap, status, segments, vertices, showAndClose, clear, button } =
     await open(page, info, 'angle-loop', ['Check the angle markers.', sentence]);
   await tap(0, 0);
   await tap(0, 4);
@@ -149,8 +155,7 @@ test('a segment skipping a mark can be undone after viewing its rule', async ({ 
   await expect(status).toHaveText('A segment skips a mark.');
   await expect(vertices).toHaveCount(1);
   await expect(segments).toHaveCount(1);
-  await show(sentence);
-  await guide.click();
+  await showAndClose(sentence);
   await button('Undo').click();
   await clear();
   await verify('possible');
@@ -175,15 +180,14 @@ test('a global Shakashaka conflict without enough local evidence keeps just the 
 
 test('a triangle trapping a 45-degree white corner marks the exact frame vertex', async ({ page }, info) => {
   const sentence = 'Each white area must be a rectangle.';
-  const { verify, tool, status, cell, vertices, show, guide, clear } =
+  const { verify, tool, status, cell, vertices, showAndClose, clear } =
     await open(page, info, 'shakashaka', [sentence, 'A number counts adjacent cells containing a triangle.']);
   await tool('Upper right').click();
   await cell(0, 0);
   await verify('conflict');
   await expect(status).toHaveText('The white area cannot form a rectangle at this corner.');
   await expect(vertices).toHaveCount(1);
-  await show(sentence);
-  await guide.click();
+  await showAndClose(sentence);
   await tool('Upper left').click();
   await cell(0, 0);
   await verify('possible');
@@ -192,7 +196,7 @@ test('a triangle trapping a 45-degree white corner marks the exact frame vertex'
 
 test('four meeting mat edges share a highlighted vertex and stay editable', async ({ page }, info) => {
   const sentence = 'Four mats cannot meet at a point.';
-  const { verify, status, stroke, vertices, segments, show, guide, clear, button } =
+  const { verify, status, stroke, vertices, segments, showAndClose, clear, button } =
     await open(page, info, 'uso-tatami', ['Cover the board with mats.', sentence]);
   await stroke(0, 1, 2, 1);
   await stroke(1, 0, 1, 2);
@@ -200,15 +204,14 @@ test('four meeting mat edges share a highlighted vertex and stay editable', asyn
   await expect(status).toHaveText('Four mat borders meet at one point.');
   await expect(vertices).toHaveCount(1);
   await expect(segments).toHaveCount(4);
-  await show(sentence);
-  await guide.click();
+  await showAndClose(sentence);
   await button('Undo').click();
   await clear();
 });
 
 test('NIKOJI checks shapes of rooms with A and a only when their boundaries are fixed', async ({ page }, info) => {
   const sentence = 'Sliding equal letters together aligns their rooms cell for cell. Other letters need different shapes.';
-  const { verify, status, stroke, cells, show, guide, clear, button } =
+  const { verify, status, stroke, cells, showAndClose, clear, button } =
     await open(page, info, 'nikoji', ['Put one letter in each room.', sentence]);
   await stroke(0, 1, 1, 1);
   await stroke(1, 0, 1, 1);
@@ -218,8 +221,7 @@ test('NIKOJI checks shapes of rooms with A and a only when their boundaries are 
   await verify('conflict');
   await expect(status).toHaveText('Different letters have rooms of the same shape.');
   await expect(cells).toHaveCount(2);
-  await show(sentence);
-  await guide.click();
+  await showAndClose(sentence);
   await button('Undo').click();
   await clear();
   await verify('possible');
