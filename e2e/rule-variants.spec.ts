@@ -1,4 +1,47 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from './fixtures';
+
+test('cyclic drafts from an older session remain exportable without becoming active', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008&branch=');
+  const panel = page.locator('.rule-variants');
+  const button = (name: string) => panel.getByRole('button', { name, exact: true });
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await expect(panel).toContainText('Changes are saved in this browser');
+  const drafts = [
+    { root: 'rule-0008', nodes: [{ id: 'rv-out', name: 'To the other tree', target: 'rule-0009' }] },
+    { root: 'rule-0009', nodes: [{ id: 'rv-back', name: 'Back to the first', target: 'rule-0008' }] },
+  ].map(tree => ({ ...tree, version: 1, format: 'puzzle-kit/rule-variants', base: [] }));
+  // Seed this test's isolated browser context with the old on-disk format.
+  await page.evaluate(async files => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('puzzle-kit-rule-variants', 1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('drafts', 'readwrite');
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        for (const file of files) tx.objectStore('drafts').put(file);
+      });
+    } finally { db.close(); }
+  }, drafts);
+  await page.reload();
+  await expect(panel.getByRole('alert')).toContainText('cycle', { timeout: 7500 });
+  await expect(button('To the other tree')).toHaveCount(0);
+  await expect(button('Add variant')).toBeDisabled();
+  const [file] = await Promise.all([page.waitForEvent('download'), button('Export draft').click()]);
+  expect(JSON.parse(await readFile(await file.path(), 'utf8'))).toEqual(drafts[0]);
+  page.once('dialog', dialog => dialog.accept());
+  await button('Discard draft').click();
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  await expect(button('Add variant')).toBeEnabled();
+  await page.goto('/rules?rule=rule-0009&branch=');
+  await expect(button('Back to the first')).toBeVisible();
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+});
 
 test('a local variant can be moved, reopened, exported and restored', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));

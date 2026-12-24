@@ -170,7 +170,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         <GitBranch size={15} aria-hidden /> {t('ruleDb.branchTitle')} ({transfer ? nodes.filter(n => !n.group).length : row.variantCount})
       </button>
-      {!transfer && record.draft && <small>{t('ruleDb.branchDraft')}</small>}
+      {!transfer && record.draft && <small>{t(record.stale ? 'ruleDb.branchInactive' : 'ruleDb.branchDraft')}</small>}
       {parents.map(p => <button key={p.root + p.node.id} onClick={() => visit(p.root, p.node.id)}>
         {t('ruleDb.branchReturn', { name: rows.find(r => r.key === p.root)?.doc?.name ?? p.root })}
       </button>)}
@@ -197,7 +197,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
           <button className="btn-office" disabled={!!filtered} onClick={() => setExpanded(new Set(nodes.map(n => n.id)))}>{t('ruleDb.expandBranches')}</button>
           <button className="btn-office" onClick={() => { setQuery(''); setExpanded(new Set()); }}>{t('ruleDb.collapseBranches')}</button>
         </>}
-        <button className="btn-office" onClick={download}><FileDown size={14} />{t('ruleDb.branchExport')}</button>
+        <button className="btn-office" onClick={download}><FileDown size={14} />
+          {t(!transfer && record.stale ? 'ruleDb.branchExportDraft' : 'ruleDb.branchExport')}
+        </button>
         <button className="btn-office" onClick={() => upload.current?.click()} disabled={busy || readOnly}><FileUp size={14} />{t('ruleDb.branchImport')}</button>
         <input hidden type="file" ref={upload} accept=".json,application/json" onChange={e => {
           const file = e.currentTarget.files?.[0];
@@ -208,7 +210,8 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
           onClick={() => { if (confirm(t('ruleDb.branchResetConfirm'))) void change(() => undefined); }}>{t('ruleDb.branchReset')}</button>}
       </div>
       {!transfer && <p className="rule-note">{t(trees.status === 'local' ? 'ruleDb.branchScope' : 'ruleDb.branchTemporary')}</p>}
-      {record.stale && <p role="alert">{t('ruleDb.branchConflict')}</p>}
+      {!transfer && record.stale && <p role="alert">{t(record.invalidLink === 'cycle' ? 'ruleDb.branchDraftCycle'
+        : record.invalidLink === 'examples' ? 'ruleDb.branchDraftExamples' : 'ruleDb.branchConflict')}</p>}
       {message && <p role="status">{t('ruleDb.' + message)}</p>}
       <div className="variant-grid">
         <nav ref={navigator} aria-label={t('ruleDb.branchTitle')} className="variant-nodes">
