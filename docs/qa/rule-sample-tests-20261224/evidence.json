@@ -1,0 +1,64 @@
+{
+  "stage": 125,
+  "title": "例題ごとに画面試験を分ける",
+  "description": "連続して開いていた標準例題24問を個別に実行する。失敗した場合に例題名と端末を指定して再現できる。",
+  "before": "4ddc855a4c0cef2690dc73fdab622bf7d704545b",
+  "after": "8fb612f05d2d4f370d3621ba0b707ad5f2e86f8f",
+  "unit": {
+    "revision": "8fb612f05d2d4f370d3621ba0b707ad5f2e86f8f",
+    "node": "v24.22.1",
+    "files": 271,
+    "tests": 1710,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 1540,
+    "ok": 1538,
+    "failed": 2,
+    "issues": [
+      "[chromium] › e2e/rule-clue-sheets.spec.ts:9:3 › manipulative keeps the diagrams separate from the answer when saving and opening files",
+      "[mobile-chrome] › e2e/rule-board-file.spec.ts:51:1 › the downloaded board reopens after a reload in either mode with the same active condition"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 109,
+    "rechecks": [
+      {
+        "total": 8,
+        "ok": 8,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium",
+          "mobile-chrome",
+          "webkit",
+          "mobile-webkit"
+        ],
+        "specs": [
+          "rule-clue-sheets"
+        ]
+      },
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-board-file"
+        ]
+      }
+    ]
+  }
+}

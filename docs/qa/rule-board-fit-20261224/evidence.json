@@ -1,0 +1,268 @@
+{
+  "stage": 102,
+  "title": "Telescopic Tapaの初期倍率",
+  "description": "作問と解答で、盤面が操作欄と重ならない範囲で最大150%まで広げる。例題1と100でヒント、灰色のマス、黒マスの入力と解析を確認した。",
+  "before": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+  "after": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+  "unit": {
+    "revision": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+    "node": "v24.22.1",
+    "files": 261,
+    "tests": 1672,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a",
+      "width": 390,
+      "height": 855,
+      "sha256": "a21cce5da7bd0713769e4548805769c152a455a736fce4209789ce3b487b4b05",
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+      "width": 390,
+      "height": 855,
+      "sha256": "3f5dd62971cb8bde11d5c82a92c5d3fbbed72596f7b371423772039257e5ae63",
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+      "width": 390,
+      "height": 855,
+      "sha256": "cbf85a0d5641a768d480fe918dc4d02c958fb2881b970cf8666b4a6770afddca",
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+      "width": 390,
+      "height": 855,
+      "sha256": "cd86b3b0b44df7587e5084d7cc600f0a80de3d2bc7fa5bdb9e04bcc056b11492",
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+      "number": 1
+    }
+  ],
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "01932ff1fc0ac5c10c5a638c469a57a077a5533a"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+        "number": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "digits",
+          "gray",
+          "shade",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+        "number": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "digits",
+          "gray",
+          "shade",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+        "number": 1,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "digits",
+          "gray",
+          "shade",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0026&branch=rv-tapa-telescopic",
+        "number": 100,
+        "checks": [
+          "direct",
+          "possible",
+          "incorrect",
+          "panels",
+          "digits",
+          "gray",
+          "shade",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "layouts": [
+    {
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "sizes": [
+        "320×444",
+        "320×541",
+        "320×640",
+        "320×761",
+        "320×790",
+        "340×667",
+        "360×740",
+        "375×812",
+        "390×761",
+        "414×898",
+        "393×852",
+        "414×1001",
+        "480×850",
+        "640×760",
+        "660×762",
+        "1024×768",
+        "320×480",
+        "320×568",
+        "360×568",
+        "390×600",
+        "393×780",
+        "412×915",
+        "600×800",
+        "768×1024",
+        "480×320",
+        "500×350",
+        "520×320",
+        "568×375",
+        "640×320",
+        "657×384",
+        "660×375",
+        "660×540",
+        "660×541",
+        "360×640",
+        "375×667",
+        "390×700",
+        "390×701",
+        "390×750",
+        "390×844",
+        "390×855",
+        "414×896",
+        "430×932",
+        "568×320",
+        "640×360",
+        "667×375",
+        "740×360",
+        "844×390",
+        "1220×920"
+      ],
+      "screens": 384,
+      "controls": 1728,
+      "unfitted": 0,
+      "clipped": 0,
+      "miss": 0,
+      "overflow": 0
+    }
+  ],
+  "completeRun": {
+    "total": 1336,
+    "ok": 1334,
+    "failed": 2,
+    "issues": [
+      "[chromium] › e2e/rule-block-lines.local.ts:5:1 › the same 3×3 dividers appear on a new board and on the built-in example",
+      "[chromium] › e2e/rule-assigned-clues.spec.ts:11:3 › place fixes each site to white and derives its clue from the answer"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 103,
+    "rechecks": [
+      {
+        "total": 2,
+        "ok": 2,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-assigned-clues",
+          "rule-block-lines"
+        ]
+      }
+    ],
+    "excludedManual": 8
+  }
+}
