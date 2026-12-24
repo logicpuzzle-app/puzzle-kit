@@ -1,0 +1,889 @@
+{
+  "stage": 160,
+  "title": "検索結果をキーボードで移動",
+  "description": "狭い画面の一覧でも矢印キーやHome、Endで候補を続けて選べる。Enterやタップで詳細を開くと、一覧の開閉ボタンにフォーカスが戻る。",
+  "before": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+  "after": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+  "unit": {
+    "revision": "62567d7cb596a2867837bf4feea77650914b5695",
+    "node": "v24.22.1",
+    "files": 285,
+    "tests": 1794,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "chromium-before.png",
+      "caption": "Chromium・下矢印を押した後（変更前）",
+      "language": "ja",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 390,
+      "height": 844,
+      "sha256": "c3b44e5ce70cb8b051ae4a0eb48beb69eb21764f62fea41eaca8ef186b236dd4",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-irregular&view=tapa"
+    },
+    {
+      "file": "chromium-after.png",
+      "caption": "Chromium・下矢印を押した後（変更後）",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 844,
+      "sha256": "8cf1edd57c2c0081f571aa121994bf1aa09fa9c9e1ce8f0f671ce67937e33d5c",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-irregular&view=tapa"
+    },
+    {
+      "file": "webkit-before.png",
+      "caption": "WebKit・下矢印を押した後（変更前）",
+      "language": "ja",
+      "sha": "3066bd5d1d097a8f7075b73bcbd49b6ad682c459",
+      "width": 390,
+      "height": 844,
+      "sha256": "363f009cb17d6fa9367903b95bce520323b2e4c21136732df881ca0b572cd9ec",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-irregular&view=tapa"
+    },
+    {
+      "file": "webkit-after.png",
+      "caption": "WebKit・下矢印を押した後（変更後）",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 844,
+      "sha256": "a67d2795d62cd14b08e93e18008d67b3d56ed7103f012f37edbea91eabac7459",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-irregular&view=tapa"
+    },
+    {
+      "file": "enter-before.png",
+      "caption": "検索欄のEnter・修正中に詳細が隠れた状態",
+      "language": "ja",
+      "sha": "f5ced36c8ec1745ae56e3ad09ca36cac0fcf175c",
+      "width": 390,
+      "height": 844,
+      "sha256": "b51f11ed7a7842867e215d57302625e8d49a8270416a84c1ea9f72fb3c4ed4af",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0230"
+    },
+    {
+      "file": "enter-after.png",
+      "caption": "検索欄のEnter・修正後に開いた詳細",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 844,
+      "sha256": "eb53cfdf9af3068731e14e01877e92bf9b9bf9e894f199f2345efe1dfc226e27",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0230"
+    }
+  ],
+  "playwright": {
+    "total": 12,
+    "ok": 12,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-database"
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  },
+  "firstAttempt": "f5ced36c8ec1745ae56e3ad09ca36cac0fcf175c",
+  "enterKey": [
+    {
+      "driver": "chromium",
+      "initial": [
+        [
+          "focusin",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keydown",
+          "Enter",
+          "INPUT",
+          false,
+          0,
+          "false"
+        ],
+        [
+          "click",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keyup",
+          "Enter",
+          "toggle",
+          false,
+          0,
+          "true"
+        ]
+      ],
+      "fixed": [
+        [
+          "focusin",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keydown",
+          "Enter",
+          "INPUT",
+          true,
+          0,
+          "false"
+        ],
+        [
+          "keyup",
+          "Enter",
+          "toggle",
+          false,
+          0,
+          "false"
+        ]
+      ]
+    },
+    {
+      "driver": "webkit",
+      "initial": [
+        [
+          "focusin",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keydown",
+          "Enter",
+          "INPUT",
+          false,
+          0,
+          "false"
+        ],
+        [
+          "click",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keyup",
+          "Enter",
+          "toggle",
+          false,
+          0,
+          "true"
+        ]
+      ],
+      "fixed": [
+        [
+          "focusin",
+          null,
+          "toggle",
+          false,
+          0,
+          "true"
+        ],
+        [
+          "keydown",
+          "Enter",
+          "INPUT",
+          true,
+          0,
+          "false"
+        ],
+        [
+          "keyup",
+          "Enter",
+          "toggle",
+          false,
+          0,
+          "false"
+        ]
+      ]
+    }
+  ],
+  "build": {
+    "revision": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+    "files": 1822,
+    "engine": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "20184ccad295ae0a1647dfac03143ef6b76a0eaedbeeee7c84494dec382c2e9b",
+    "sha256": "71d2b5e5380a0d326169eff29842989953cbdffe94178ff49bd331d2a8387d90"
+  },
+  "searchScreens": [
+    {
+      "driver": "chromium",
+      "lang": "ja",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "0a8c2296cf472e0d61fd6fcae029553a70a0d6b8b75c5d64dc77e2d524d10b9a",
+          "after": "2549bc22131692d499ea57748b777edecacaeb73cac65ab17848aceed9b1c5c0"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "8064b0442e9bba6b5d47744bb29750cf2f67f61e12c552731abdc731de2a74bd",
+          "after": "8064b0442e9bba6b5d47744bb29750cf2f67f61e12c552731abdc731de2a74bd"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "c3b44e5ce70cb8b051ae4a0eb48beb69eb21764f62fea41eaca8ef186b236dd4",
+          "after": "8cf1edd57c2c0081f571aa121994bf1aa09fa9c9e1ce8f0f671ce67937e33d5c"
+        }
+      ],
+      "after": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "active": "BODY",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": "tapa-irregular",
+          "visible": true
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "active": "BUTTON",
+          "focused": "tapa-ugly",
+          "visible": true
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "active": "BUTTON",
+          "focused": "tapa-3dtapa",
+          "visible": true
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "tap",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "driver": "chromium",
+      "lang": "en",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "af6a1a3efdb58df8d69cd6ba9a394217309b73504d5f22c797f08efe15f74c44",
+          "after": "af6a1a3efdb58df8d69cd6ba9a394217309b73504d5f22c797f08efe15f74c44"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "3b42b53ece17baedc2c4535d47729bd8ef31ffcf11d69460f52c574e45ca0928",
+          "after": "861726fea097ffd0c5e5a4f347d0c2c457967107ca732573bf51319e5ae78b63"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "6998dac6e2ad67520fb6e54faf75f97cab49225222ae069a36940e34eeb7e7b1",
+          "after": "6998dac6e2ad67520fb6e54faf75f97cab49225222ae069a36940e34eeb7e7b1"
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        }
+      ],
+      "after": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": "tapa-irregular",
+          "visible": true
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "active": "BUTTON",
+          "focused": "tapa-ugly",
+          "visible": true
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "active": "BUTTON",
+          "focused": "tapa-3dtapa",
+          "visible": true
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "driver": "webkit",
+      "lang": "ja",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "1998987f6e262057cb3b3ecfb8bf963639d47371a07da8c62c988fe273ac8c02",
+          "after": "1998987f6e262057cb3b3ecfb8bf963639d47371a07da8c62c988fe273ac8c02"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "7039aa4079548e3d9b14dd5b7db1da91327f494af34ca5a50482c76b25706cfa",
+          "after": "7039aa4079548e3d9b14dd5b7db1da91327f494af34ca5a50482c76b25706cfa"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "363f009cb17d6fa9367903b95bce520323b2e4c21136732df881ca0b572cd9ec",
+          "after": "a67d2795d62cd14b08e93e18008d67b3d56ed7103f012f37edbea91eabac7459"
+        }
+      ],
+      "after": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "active": "BODY",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": "tapa-irregular",
+          "visible": true
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "active": "BUTTON",
+          "focused": "tapa-ugly",
+          "visible": true
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "active": "BUTTON",
+          "focused": "tapa-3dtapa",
+          "visible": true
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        },
+        {
+          "label": "tap",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": null,
+          "visible": false
+        }
+      ]
+    },
+    {
+      "driver": "webkit",
+      "lang": "en",
+      "rows": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "count": 676,
+          "order": "22dcbf8922caa9d0896f63a176f6f1a3634f37d9d14d46256b0c260670220d9e"
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0",
+          "before": "726b86a54437aa7dbb9bdbdaed31e6afb4b7b31c31b24d70742a1fed18b32666",
+          "after": "726b86a54437aa7dbb9bdbdaed31e6afb4b7b31c31b24d70742a1fed18b32666"
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "count": 1,
+          "order": "0ed6fee79de22e4872372b1e8465d2fffb3085b9d6eab530e4d0957c6fd9a9a0"
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "count": 0,
+          "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "3a4a9069a8d13324fb32376a8028ce955a08d48ea59674063c0abe7ef5308327",
+          "after": "3a4a9069a8d13324fb32376a8028ce955a08d48ea59674063c0abe7ef5308327"
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d",
+          "before": "d18092ccfdb4f26258fd32c133c8b3514579cbee8bc98278744a5453a7aa448e",
+          "after": "d18092ccfdb4f26258fd32c133c8b3514579cbee8bc98278744a5453a7aa448e"
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "count": 11,
+          "order": "7a064a7b6f4eec67e4427c6d6294c13ec161e8cb3936c9831fdc21137821209d"
+        }
+      ],
+      "after": [
+        {
+          "label": "all",
+          "selected": "rule-0008 · nurikabe",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "cojun",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "selected",
+          "selected": "rule-0230 · cojun",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "empty",
+          "selected": null,
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "shape",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "tapa",
+          "selected": "tapa-hexa",
+          "active": "INPUT",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "switched",
+          "selected": "tapa-hexa",
+          "active": "BODY",
+          "focused": null,
+          "visible": true
+        },
+        {
+          "label": "arrow",
+          "selected": "tapa-irregular",
+          "active": "BUTTON",
+          "focused": "tapa-irregular",
+          "visible": true
+        },
+        {
+          "label": "End",
+          "selected": "tapa-ugly",
+          "active": "BUTTON",
+          "focused": "tapa-ugly",
+          "visible": true
+        },
+        {
+          "label": "ArrowUp",
+          "selected": "tapa-3dtapa",
+          "active": "BUTTON",
+          "focused": "tapa-3dtapa",
+          "visible": true
+        },
+        {
+          "label": "Home",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        },
+        {
+          "label": "enter",
+          "selected": "tapa-hexa",
+          "active": "BUTTON",
+          "focused": "tapa-hexa",
+          "visible": true
+        }
+      ]
+    }
+  ]
+}
