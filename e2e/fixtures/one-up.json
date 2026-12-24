@@ -1,0 +1,32 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [{
+    "id": "wall-sections",
+    "recordId": "rule-9837",
+    "source": "native",
+    "name": "区間の数字",
+    "enName": "Section digits",
+    "ja": ["太線で行と列を区切ります。", "各区間で1から区間の長さまでの数字を一つずつ使います。"],
+    "en": ["Walls divide rows and columns into sections.", "Use the numbers from 1 to the length of each section exactly once."],
+    "editor": { "tools": ["region"], "profile": { "regions": true } },
+    "player": { "layers": ["value"] },
+    "solver": {
+      "genre": "wall-sections",
+      "constraints": [
+        { "type": "tool", "tool": "region" },
+        { "type": "output", "layer": "value" },
+        { "type": "relation", "operator": "one_up::OneUp" }
+      ]
+    },
+    "examples": { "base": 1, "variants": 0 },
+    "constraintRefs": {
+      "ja": [["/constraints/0"], ["/constraints/1", "/constraints/2"]],
+      "en": [["/constraints/0"], ["/constraints/1", "/constraints/2"]]
+    },
+    "boardSample": {
+      "h": 2, "w": 3, "cells": [null, null, null, null, null, null], "borders": [0, 1, 1, 0, 1, 0, 0]
+    }
+  }]
+}

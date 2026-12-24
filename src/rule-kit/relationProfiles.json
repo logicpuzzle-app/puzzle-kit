@@ -1,5 +1,11 @@
 [
   {
+    "tools": ["region"],
+    "layer": "value",
+    "style": "sectionDigits",
+    "operators": ["one_up::OneUp"]
+  },
+  {
     "tools": ["number", "region"],
     "layer": "value",
     "style": "districtRanks",

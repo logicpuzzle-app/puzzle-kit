@@ -2,7 +2,8 @@ import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
 import type { DataLayerType, NumberPosition } from '../../types';
-import type { LitsContext } from './litsBorders';
+import { litsReferenceMode, type LitsContext } from './litsBorders';
+import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
 import { components, pair } from './lattice';
 import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
@@ -60,6 +61,14 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   }
   if (spec.limit === 'activeRoomSize') {
     return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };
+  }
+  if (spec.limit === 'sectionLength') {
+    const part = partitionRooms({ ...board, referenceMode: litsReferenceMode(board) });
+    if (!part || cellId == null || !part.b.cells.has(cellId) || part.b.rows.some(row => row.length !== cols))
+      return { ...spec, max: 0 };
+    const limits = sectionLimits(part.b.rows, (a, b) =>
+      part.borders.blocked.has(pair(a, b)) || part.roomOf.get(a) !== part.roomOf.get(b));
+    return { ...spec, max: limits.get(cellId) ?? 0 };
   }
   if (spec.limit === 'roomSize' || spec.limit === 'districtRank') {
     // A boundary edit, an import or undo may change membership without

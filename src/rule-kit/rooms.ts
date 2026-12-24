@@ -19,8 +19,12 @@ export function orderedAdjacencies<T>(rows: readonly (readonly T[])[], order: Ad
 
 // Only external sample slots live here. Actual board references are
 // resolved by the chosen Grid or Topology before crossing this boundary.
+export function slotRows(h: number, w: number) {
+  return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => y * w + x));
+}
+
 export function slotPairs(h: number, w: number) {
-  return orderedAdjacencies(Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => y * w + x)));
+  return orderedAdjacencies(slotRows(h, w));
 }
 
 export class IncompleteRoomBoundary extends Error {

@@ -10,7 +10,8 @@ export interface NumberSpec {
   letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
-  limit?: 'roomSize' | 'activeRoomSize' | 'districtRank' | 'longSide' | 'lineDigits' | 'lineLetters' | import('./whiteDigits.js').WhiteCount;
+  limit?: 'roomSize' | 'activeRoomSize' | 'districtRank' | 'sectionLength' | 'longSide' | 'lineDigits' | 'lineLetters' |
+    import('./whiteDigits.js').WhiteCount;
   marks: readonly string[];
 }
 export interface NumberDomain extends NumberSpec { max: number }
