@@ -205,6 +205,7 @@ export const ja = {
   'ruleDb.violation.same-outline': '別の文字の部屋が同じ形です。',
   'ruleDb.violation.mat-length': '畳の長さが数字と同じです。',
   'ruleDb.violation.photo-count': '写真の中の丸の数が数字と合いません。',
+  'ruleDb.violation.internal-border': '境界線の両側が別の経路でつながっています。',
   'ruleDb.violation.separated-circles': '隣り合う丸の間に境界線があります。',
   'ruleDb.violation.unequal-parts': '白と灰色のマス数が違います。',
   'ruleDb.violation.color-count': '同じ色のマス数が数字と合いません。',

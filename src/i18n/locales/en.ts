@@ -205,6 +205,7 @@ export const en = {
   'ruleDb.violation.same-outline': 'Different letters have rooms of the same shape.',
   'ruleDb.violation.mat-length': 'The mat length equals its clue.',
   'ruleDb.violation.photo-count': 'The number of circles conflicts with the photo clue.',
+  'ruleDb.violation.internal-border': 'Both sides of this border are still connected.',
   'ruleDb.violation.separated-circles': 'A border separates adjacent circles.',
   'ruleDb.violation.unequal-parts': 'The two colors have different areas.',
   'ruleDb.violation.color-count': 'The area of this color conflicts with its clue.',
