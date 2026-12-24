@@ -20,6 +20,8 @@ export interface VariantRecord extends VariantTree {
   base: RuleVariant[];
   origin: 'catalog' | 'source' | 'draft' | 'new';
   draft?: VariantFile;
+  /** What discarding this draft restores, including any pack defaults. */
+  originalNodes?: RuleVariant[];
   stale?: boolean;
   invalidLink?: 'cycle' | 'examples';
 }
@@ -46,6 +48,7 @@ export function variantRecords(snapshot: RuleSnapshot, stored: VariantFile[]) {
     const record = records.get(file.root);
     if (!record) continue;
     record.draft = file;
+    record.originalNodes = record.nodes;
     try {
       const { nodes } = variantDraft(file, record, record.base);
       originals.set(file.root, record);
