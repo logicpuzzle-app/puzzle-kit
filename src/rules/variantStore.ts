@@ -21,6 +21,11 @@ export interface VariantRecord extends VariantTree {
   origin: 'catalog' | 'source' | 'draft' | 'new';
   draft?: VariantFile;
   stale?: boolean;
+  invalidLink?: 'cycle' | 'examples';
+}
+
+function treeRoot(row: RuleRow) {
+  return row.program?.collection?.recordId ?? row.key;
 }
 
 export function variantRecords(snapshot: RuleSnapshot, stored: VariantFile[]) {
@@ -29,24 +34,27 @@ export function variantRecords(snapshot: RuleSnapshot, stored: VariantFile[]) {
   // A collection and its corresponding DB record share the same editable
   // tree. Neither program nor record is merged into the other's constraint set.
   for (const row of snapshot.rows) {
-    const root = row.program?.collection?.recordId ?? row.key;
+    const root = treeRoot(row);
     if (records.has(root) && row.key !== root) continue;
     const approved = row.doc?.record?.ruleVariants;
     const defaults = catalog.get(root);
     const origin = approved !== undefined ? 'source' : defaults ? 'catalog' : 'new';
     records.set(root, { root, base: approved ?? [], nodes: approved ?? defaults ?? [], origin });
   }
+  const originals = new Map<string, VariantRecord>();
   for (const file of stored) {
     const record = records.get(file.root);
     if (!record) continue;
     record.draft = file;
     try {
-      record.nodes = variantDraft(file, record, record.base).nodes;
-      record.origin = 'draft';
+      const { nodes } = variantDraft(file, record, record.base);
+      originals.set(file.root, record);
+      records.set(file.root, { ...record, nodes, origin: 'draft' });
     } catch { record.stale = true; }
   }
+  if (originals.size) recheckDrafts(records, snapshot.rows, originals);
   const rows: RuleRow[] = snapshot.rows.map(row => {
-    const variantRoot = row.program?.collection?.recordId ?? row.key;
+    const variantRoot = treeRoot(row);
     const entry = records.get(variantRoot);
     return { ...row, variantRoot, variantCount: entry?.nodes.filter(n => !n.group).length ?? 0 };
   });
@@ -62,31 +70,75 @@ export function variantParents(records: Map<string, VariantRecord>, row: RuleRow
   return parents;
 }
 
-// A link to a different rule can itself lead to another tree. Walk all
-// reachable roots, including aliases, before allowing a new back edge.
-export function checkVariantLinks(records: Map<string, VariantRecord>, rows: RuleRow[], next: VariantTree) {
+function indexLinks(rows: RuleRow[]) {
   const roots = new Map<string, RuleRow>();
   for (const row of rows) {
-    for (const key of ruleKeys(row)) roots.set(key, row);
+    for (const key of ruleKeys(row)) if (!roots.has(key)) roots.set(key, row);
   }
-  const active = new Set<string>(), seen = new Set<string>();
-  function visit(root: string) {
-    if (active.has(root)) throw Error('cycle');
-    if (seen.has(root)) return;
-    active.add(root);
-    for (const node of (root === next.root ? next.nodes : records.get(root)?.nodes ?? [])) {
+  return (tree: VariantTree) => {
+    const targets = new Set<string>();
+    for (const node of tree.nodes) {
       if (!node.target) continue;
       const row = roots.get(node.target);
       // Locally uninstalled programs remain visible as unresolved links.
       if (!row) continue;
-      const target = row.variantRoot ?? row.key;
+      const target = row.variantRoot ?? treeRoot(row);
       if (node.examples) {
         const examples = row.program?.examples;
-        if (examples && node.examples.some(n => n > examples.base + examples.variants)) throw Error('examples');
-        if (root === target) continue;
+        if (examples && node.examples.some(n => n > examples.base + examples.variants)) return;
+        if (tree.root === target) continue;
       }
-      visit(target);
+      targets.add(target);
     }
+    return targets;
+  };
+}
+
+// A previously valid draft can point back to itself through a newer draft
+// or an alias installed since the last visit. Keep the file for export.
+function recheckDrafts(records: Map<string, VariantRecord>, rows: RuleRow[], originals: Map<string, VariantRecord>) {
+  const links = indexLinks(rows);
+  const graph = new Map<string, Set<string>>();
+  function restore(root: string, invalidLink: 'cycle' | 'examples') {
+    const record = originals.get(root)!;
+    records.set(root, { ...record, stale: true, invalidLink });
+    graph.set(root, links(record) ?? new Set());
+    originals.delete(root);
+  }
+  for (const [root, record] of records) {
+    const targets = links(record);
+    if (targets) graph.set(root, targets);
+    else if (originals.has(root)) restore(root, 'examples');
+  }
+  function returnsTo(root: string) {
+    const reachable = new Set(graph.get(root));
+    for (const target of reachable) {
+      if (target === root) return true;
+      for (const next of graph.get(target) ?? []) reachable.add(next);
+    }
+    return false;
+  }
+  // Restore every participant together, independent of storage order.
+  // Restoring a default can expose a different set of links.
+  while (originals.size) {
+    const invalid = [...originals.keys()].filter(returnsTo);
+    if (!invalid.length) break;
+    for (const root of invalid) restore(root, 'cycle');
+  }
+}
+
+export function checkVariantLinks(records: Map<string, VariantRecord>, rows: RuleRow[], next: VariantTree) {
+  const links = indexLinks(rows);
+  const active = new Set<string>(), seen = new Set<string>();
+  function visit(root: string) {
+    if (active.has(root)) throw Error('cycle');
+    if (seen.has(root)) return;
+    const tree = root === next.root ? next : records.get(root);
+    if (!tree) return;
+    const targets = links(tree);
+    if (!targets) throw Error('examples');
+    active.add(root);
+    for (const target of targets) visit(target);
     active.delete(root);
     seen.add(root);
   }
