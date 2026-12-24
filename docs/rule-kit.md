@@ -134,6 +134,14 @@ In Family Photo, **Circle** and the number or question mark in the same cell are
 
 **NIKOJI** uses case-sensitive letters. Choose one of the 52 letters, or select a cell with the arrow keys and type A–Z or a–z. Use **Excluded cell** for cells outside the puzzle. The player draws borders.
 
+**Slant** uses the numbers 0–4 on vertices, including the outside frame. Choose **Downward diagonal** or **Upward diagonal**, then tap a cell to draw that diagonal. Tap it again to remove it. Every cell needs one diagonal on submission.
+
+**Shakashaka** uses plain or numbered black cells in the editor. In the player, choose a corner for the triangle's right angle. **White cell** puts a dot in the cell. It stays white during a progress check, while a blank allows any triangle or no triangle. Both count as white on submission. Neither kind of black cell accepts a triangle.
+
+**Angle Loop** uses triangles, squares, pentagons and question marks on vertices. In the player, tap two marks or drag between them to draw a single segment at any slope. Connect them again in either order to erase it. Keyboard users can tab to a mark and press Enter or Space. Press Escape on a mark to cancel a selection. Removing an endpoint also removes incident segments. Undo restores them together.
+
+The worker uses `shade` for diagonal and triangle choices and `vertexLine` for all unordered pairs of marked vertices, including pairs that skip an intervening mark. Kit derives that order from the current board. The segment retains its typed endpoints and has no grid-edge ID.
+
 The following profiles use the `shade` layer.
 
 | Clue behavior | Examples | Player input |
