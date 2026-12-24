@@ -1,0 +1,120 @@
+{
+  "stage": 112,
+  "title": "同じ識別子を使う組み合わせの例題",
+  "description": "配布データで識別子が共通の組み合わせは、出典の記録と制約全体を照合する。10種類の先頭と末尾を開き、別の組み合わせの入力を読み込まないことを確認した。",
+  "before": "03e66b05a0b4f264d2614a1a26955517c2b0d532",
+  "after": "1c9effa5e7115cbffbba9ccc490819b75ab76564",
+  "unit": {
+    "revision": "1c9effa5e7115cbffbba9ccc490819b75ab76564",
+    "node": "v24.22.1",
+    "files": 265,
+    "tests": 1686,
+    "packageFiles": 1710,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-engine-examples",
+      "rule-board-viewport",
+      "rule-shading-rooms"
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 10,
+      "examples": 20,
+      "responses": 110,
+      "manifest": "7281c2f8d7c8133c89ebe44af9a000f7cd68a7d215d869034d11f8fc227aa0df",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "rule-0186",
+          "examples": 2,
+          "responses": 11,
+          "data": "ead8049784a77e44b934210bae7e3af41bcb3412165cc5bdb21bbefa78de7b6a",
+          "results": "dc8bb998c31b8f98b8c90bf36d2162ece47ecf9ea5fc4896e1227743c99ce771"
+        },
+        {
+          "id": "rule-0284",
+          "examples": 2,
+          "responses": 11,
+          "data": "1ef83b8f54a023acdb0272f22d8abef27a2fa7c421bb9467d02a1e8071ee0800",
+          "results": "abf58225835ad9999749fb3b3014a7ae00c1c40c7a8d6c1d8bd637e7e0618db7"
+        },
+        {
+          "id": "rule-0306",
+          "examples": 2,
+          "responses": 11,
+          "data": "5fe768610cad17755aa9daf612b0d8a5fa34b34d5efe64199aa4ad9eed92b657",
+          "results": "39af32e57b06cb392fdcf131cf60f4b8bd4914c0768ad892dc560666813d9383"
+        },
+        {
+          "id": "rule-0316",
+          "examples": 2,
+          "responses": 11,
+          "data": "07588d6521497d0ca5862eabebb2abc7dcccbbca8a259a865252c8c3f121c756",
+          "results": "3a4d4e875f230b1ec19da0d61ad4400edc94634a272a984c51338c3b7aabae1b"
+        },
+        {
+          "id": "rule-0338",
+          "examples": 2,
+          "responses": 11,
+          "data": "6ef112900a41b0356b7d2edfc8401e192715c40465b2afe78af3964c5dcc7468",
+          "results": "40f1634aec78b9bef3e5a177c0548be4a064772edbeb3d65f32fa95eaf559695"
+        },
+        {
+          "id": "rule-0371",
+          "examples": 2,
+          "responses": 11,
+          "data": "4d043b1ce01a671b6d6bafc9eb25c19c54db31b9be940b45869fdc256821d088",
+          "results": "0f6116b58319ff00d9d06f3ee598a64b922dc4628c0aece649153de703e9c980"
+        },
+        {
+          "id": "rule-0379",
+          "examples": 2,
+          "responses": 11,
+          "data": "bafc94a67a548f268a9c5550f1b5e57008182d731c5448cf120b07cf0855e63b",
+          "results": "e274a14cdbbc845852e7dcd8ade45639187d2c44c8997c4a6b84a3533a99485b"
+        },
+        {
+          "id": "rule-0431",
+          "examples": 2,
+          "responses": 11,
+          "data": "6cf2e39d5015a0d184e9a3043f690149f23ed7408cfd063a73d09dd26504e579",
+          "results": "0af9c488fedc9668ffbcd510d629e159566236e94c7aee9ba592db4304865fcf"
+        },
+        {
+          "id": "rule-0492",
+          "examples": 2,
+          "responses": 11,
+          "data": "0ac501e067f4f48e1e8c2c568128bfe08fea8c0bdcf2227976e2a8540a4d4275",
+          "results": "9adbb60ebb28c4c8617d71e96a0f5480e9eec49da913ebad118087fa0fcf4e1d"
+        },
+        {
+          "id": "rule-0508",
+          "examples": 2,
+          "responses": 11,
+          "data": "799e0ffeb198fe3135d49ca6074df812f08cace81a8d1d16e7e13a86701bc28c",
+          "results": "6513bda886675da95a0ab675f33cf0ddd37e65ab28b45118fd1b2ab004b4c52c"
+        }
+      ]
+    }
+  ]
+}

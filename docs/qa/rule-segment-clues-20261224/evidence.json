@@ -1,0 +1,184 @@
+{
+  "stage": 88,
+  "label": "Digital Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-digital",
+  "program": "tapa-digital",
+  "before": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+  "after": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+  "build": {
+    "start": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+    "end": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+    "tests": 1619,
+    "files": 1650
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "7ddbf8511eb51337d9587e0f5584b5060bbc2823b8e2dbc9216a9b1bacd8198a",
+      "sha": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-digital",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "9f18126f15c95604fed7e4d43c12b5311d0961acb0bd10bc8f0a17055c3c5269",
+      "sha": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-digital",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "strokes",
+        "key",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "7fc5c0c6ded8a90a972e7d4af674f3d80b9bcd7699af8b41debe42a14f681640",
+      "sha": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-digital",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "strokes",
+        "key",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "0249a3b71031050b39fd0582a1ddd23052b183f742f8c87d61b5c47a2e4b1233",
+      "sha": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-digital",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "strokes",
+        "key",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      2,
+      21,
+      75,
+      81,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 4800,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 70
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1172,
+      "passed": 1170,
+      "failed": 2,
+      "excludedManual": 0
+    },
+    "retries": []
+  },
+  "compare": {
+    "rev": "da729b5b78bd3868ae8847c531be14a49a5dfe16",
+    "complete": true,
+    "matched": 127,
+    "count": 128,
+    "cases": 12800,
+    "native": 88404,
+    "sha256": "04d098014efc14d303a525da2dd1f265cc8d226698985b8d553538423cadead8",
+    "previous": "ffa624be4ab56ab2bf90b63209b97bc1f6f9fb66",
+    "series": {
+      "id": "tapa-digital",
+      "key": "digital",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "edits": 1041,
+      "size5": 30,
+      "black": 1878,
+      "connected": 100,
+      "symbols": 879,
+      "stock9": 79,
+      "duplicate": 119,
+      "several": 1041,
+      "hints": 1041,
+      "digits": 1287,
+      "group2": 227,
+      "multiple": 236,
+      "group1": 805,
+      "examined": 100,
+      "playSaved": 100,
+      "stock8": 21,
+      "ambiguous": 52,
+      "group3": 8,
+      "inconsistent": 94,
+      "zero": 77,
+      "size6": 38,
+      "reordered": 49,
+      "size8": 32,
+      "group4": 1,
+      "native": 1200,
+      "sha256": "7f17e8eec2b81970a2c03051668bbead8ddf31335d774840bcf20c94c6ddc7da"
+    }
+  }
+}
