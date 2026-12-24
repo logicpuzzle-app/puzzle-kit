@@ -20,13 +20,16 @@ import { compare, loadWasm, type Exchange, type Request } from './pack-provider'
 const { dir, version, runtime } = loadManifest('engine');
 const selection = process.env.RULE_KIT_ENGINE_CASES ?? 'sample';
 assert(selection === 'sample' || selection === 'all', 'RULE_KIT_ENGINE_CASES must be sample or all');
+const edits = process.env.RULE_KIT_FEEDBACK_CHANGES ?? 'sample';
+assert(edits === 'sample' || edits === 'all', 'RULE_KIT_FEEDBACK_CHANGES must be sample or all');
+const exhaustive = edits === 'all';
 const native = process.env.RULE_KIT_TEST_ENGINE;
 const cli = native && resolve(native);
 const wasm = readFileSync(join(dir, 'js/wasm/kgen.wasm'));
 const invoke = await loadWasm(dir, 'engine', 'kgen', wasm);
 const programs = runtime.programs.filter(p => p.exampleDigest && relationProfile(p));
 assert.deepEqual(new Set(programs.map(p => relationProfile(p)!.kind)), new Set(Object.keys(profiles)));
-console.log(JSON.stringify({ selection, manifest: version, wasm: digest(wasm), cli: cli ? digest(readFileSync(cli)) : null }));
+console.log(JSON.stringify({ selection, edits, manifest: version, wasm: digest(wasm), cli: cli ? digest(readFileSync(cli)) : null }));
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -52,25 +55,28 @@ it('confirms a negative verdict for every declared relation and reason', () => {
   console.log(JSON.stringify({ fixtures: exchanges.length, comparedWithCli: !!cli, digest: digest(JSON.stringify(exchanges)) }));
 });
 
-// Change one editable slot in a near-complete solution and independently
-// check the resulting evidence against the two installed solvers.
-function contradict(input: Input, editable: readonly (number | null)[]) {
-  const { kind } = input;
-  const values = [...input.values];
-  for (const [i, was] of values.entries()) {
-    if (editable[i] !== null || was === null) continue;
-    if (kind === 'angles' && was !== 0) continue;
-    if (kind === 'digits' && was <= 1) continue;
-    values[i] = kind === 'slant' ? 3 - was :
-      kind === 'digits' || kind === 'arrows' || kind === 'triangles' ? (was === 1 ? 2 : 1) : 1 - was;
-    const proof = inspectRelation({ ...input, values });
-    if (proof) return { proof, values };
-    values[i] = was;
+// Work in the slots of this exact request. A fixed clue is never a candidate.
+// Digits use the board's per-cell limits. No arrow / no triangle is a choice,
+// but a missing Slant diagonal or a blank digit is an omission.
+function* alternatives({ kind, values }: Input, initial: Input['values'], limits?: readonly number[]) {
+  assert.equal(values.length, initial.length);
+  const first = kind === 'digits' || kind === 'slant' ? 1 : 0;
+  for (const [slot, current] of values.entries()) {
+    if (initial[slot] !== null) continue;
+    const last = kind === 'digits' ? limits?.[slot] :
+      kind === 'slant' ? 2 : kind === 'arrows' || kind === 'triangles' ? 4 : 1;
+    assert(last !== undefined && current !== null && current >= first && current <= last);
+    for (let mark = first; mark <= last; ++mark) {
+      if (mark === current) continue;
+      const changed = [...values];
+      changed[slot] = mark;
+      yield { slot, mark, changed };
+    }
   }
 }
 
 for (const program of programs) {
-  it(program.doc.id!, async () => {
+  it(program.doc.id!, exhaustive ? { timeout: 2 * 60 * 60_000 } : {}, async () => {
     const { kind, layer, rules, ref } = relationProfile(program)!;
     const { constraints, examples: { base }, doc } = program;
     for (const [reason, anchor] of rules) {
@@ -128,6 +134,15 @@ for (const program of programs) {
         assert.equal(inspectRelation({ ...check, values: part }), undefined, 'Subset ' + number + '/' + step);
         subsets++;
       }
+      if (exhaustive) for (const [slot, given] of blank.entries()) {
+        if (given !== null) continue;
+        const omit = [...values], only = [...blank];
+        omit[slot] = null;
+        only[slot] = values[slot];
+        assert.equal(inspectRelation({ ...check, values: omit }), undefined, 'Omit ' + number + '/' + slot);
+        assert.equal(inspectRelation({ ...check, values: only }), undefined, 'Keep ' + number + '/' + slot);
+        subsets += 2;
+      }
       assert.deepEqual(await assessProgram(installed, complete, 'judge', signal), { ok: true });
       assert.deepEqual(await assessProgram(installed, state, 'check', signal), { ok: true });
       const rejected = await assessProgram(installed, state, 'judge', signal);
@@ -140,18 +155,23 @@ for (const program of programs) {
         failures.set(issue.reason, (failures.get(issue.reason) ?? 0) + 1);
         submissions++;
       }
-      const altered = contradict(check, blank);
-      if (altered) {
-        assert(rules.has(altered.proof.reason));
-        const changed = { ...initial, state: { [layer]: altered.values } };
-        assert.deepEqual(run(changed), { ok: false },
-          [doc.id, number, altered.proof.reason].join(' '));
-        failures.set(altered.proof.reason, (failures.get(altered.proof.reason) ?? 0) + 1);
+      for (const { slot, mark, changed } of alternatives(check, blank, prepared.limits)) {
+        const where = [doc.id, number, 'slot', slot, 'mark', mark].join(' ');
+        const proof = inspectRelation({ ...check, values: changed });
+        // Every distinct single edit of these unique solutions must fail.
+        const altered = { ...initial, state: { [layer]: changed } };
+        assert.deepEqual(run(altered), { ok: false }, where);
+        assert(proof && rules.has(proof.reason), 'Missing explanation ' + where);
+        failures.set(proof.reason, (failures.get(proof.reason) ?? 0) + 1);
         changes++;
+        if (!exhaustive) break;
       }
+      if (exhaustive) console.log(doc.id, number, 'cumulative changes', changes);
     }
     assert(submissions + changes > 0, 'No verified failure for this relation');
-    if (cli) compare(exchanges, cli, 'engine');
+    // Keep the native input and timeout bounded on large series.
+    if (cli) for (let i = 0; i < exchanges.length; i += 128)
+      compare(exchanges.slice(i, i + 128), cli, 'engine');
     console.log(JSON.stringify({ id: doc.id, examples: cases.length, links: rules.size * 2, subsets, submissions, changes,
       reasons: Object.fromEntries(failures), responses: exchanges.length, comparedWithCli: !!cli, data: digest(bytes),
       requests: digest(JSON.stringify(exchanges.map(e => e.request))),

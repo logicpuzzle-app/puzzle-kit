@@ -352,7 +352,13 @@ The `check:violations` verifier checks blanks, complete solutions, single omissi
 
 The `check:relation-feedback` verifier checks both languages for every supported reason. It submits a small test board for each relation and reason to the installed provider and expects a negative verdict. The report counts these fixtures separately from distributed examples.
 
-For the distributed examples it checks the solution, the initial board and three subsets of each solution for false positives. It submits the initial board and looks for a one-slot change that produces a specific conflict. The report gives separate counts for explanations on submission, verified changes and the total provider responses. Local subset checks do not add provider requests.
+For the distributed examples it checks the solution, the initial board and three subsets of each solution for false positives. It submits the initial board and tries the first alternative in an editable slot of each unique solution. The report gives separate counts for explanations on submission, verified changes and the total provider responses. Local subset checks do not add provider requests.
+
+Set `RULE_KIT_FEEDBACK_CHANGES=all` to try every other permitted mark at each editable position of the selected examples. This includes each digit up to that cell's limit, four directions plus the empty mark for arrows and triangles, both Slant diagonals and both choices for line and border slots. The check fails on an accepted change or a missing explanation. It also checks two valid partial boards for every editable position, one omitting just that mark and one keeping only that mark alongside the givens. The exhaustive run can take considerably longer. Its coverage is limited to single edits of known unique solutions and the valid subsets described here.
+
+```sh
+RULE_KIT_ENGINE_CASES=all RULE_KIT_FEEDBACK_CHANGES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:relation-feedback
+```
 
 ### Checking an installed Tapa collection
 
