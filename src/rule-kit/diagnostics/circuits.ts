@@ -20,3 +20,23 @@ export function* closedCircuits(through: number[][]) {
     if (closed) yield { members, lines };
   }
 }
+
+/** Find a shortest chain of confirmed connections in one slot graph. */
+export function shortestPath(links: number[][], start: number, end: number) {
+  const queue = [start];
+  const previous = new Map([[start, start]]);
+  for (const cell of queue) {
+    if (cell === end) {
+      const path = [cell];
+      for (let i = end; i !== start;) {
+        i = previous.get(i)!;
+        path.push(i);
+      }
+      return path.reverse();
+    }
+    for (const next of links[cell]) if (!previous.has(next)) {
+      previous.set(next, cell);
+      queue.push(next);
+    }
+  }
+}

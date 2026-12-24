@@ -39,17 +39,17 @@ export const profiles = {
   },
   tatami: {
     operator: 'area_division::Division::Uso', layer: 'border',
-    rules: { 'mat-width': tatami, 'multiple-clues': tatami, 'missing-clue': tatami,
+    rules: { 'internal-border': tatami, 'mat-width': tatami, 'multiple-clues': tatami, 'missing-clue': tatami,
       'four-mats': ['四枚の畳', 'Four mats cannot meet'], 'mat-length': ['畳の実際の長さ', 'length of its mat'] },
   },
   photo: {
     operator: 'area_division::Division::Family', layer: 'border',
-    rules: { 'multiple-clues': photo, 'missing-clue': photo, 'photo-count': photo, 'photo-shape': photo,
+    rules: { 'internal-border': photo, 'multiple-clues': photo, 'missing-clue': photo, 'photo-count': photo, 'photo-shape': photo,
       'separated-circles': ['隣り合う丸', 'two circles that share'] },
   },
   chocolate: {
     operator: 'boundary_rooms::Division::Chocolate', layer: 'border',
-    rules: { 'unequal-parts': pieces, 'split-color': pieces, 'different-parts': pieces,
+    rules: { 'internal-border': pieces, 'unequal-parts': pieces, 'split-color': pieces, 'different-parts': pieces,
       'color-count': ['同じ色が部屋に', 'area of the piece'] },
   },
   digits: {
@@ -65,12 +65,12 @@ export const profiles = {
   },
   bends: {
     operator: 'area_division::Division::Sashigane', layer: 'border',
-    rules: { 'short-l': ['腕はどちらも', 'two arms'], 'invalid-l': ['幅1マスのL字', 'one-cell-wide Ls'],
+    rules: { 'internal-border': ['幅1マスのL字', 'one-cell-wide Ls'], 'short-l': ['腕はどちらも', 'two arms'], 'invalid-l': ['幅1マスのL字', 'one-cell-wide Ls'],
       'two-corners': bend, 'arm-end': bend, 'bend-size': bend, 'wrong-bend': bend, 'arm-direction': bend },
   },
   letters: {
     operator: 'nikoji::Nikoji', layer: 'border',
-    rules: { 'multiple-letters': letters, 'missing-letter': letters, 'letter-offset': outline, 'same-outline': outline },
+    rules: { 'internal-border': letters, 'multiple-letters': letters, 'missing-letter': letters, 'letter-offset': outline, 'same-outline': outline },
   },
   slant: {
     operator: 'split_grid::Slant', layer: 'shade',

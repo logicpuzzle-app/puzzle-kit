@@ -1,5 +1,6 @@
+import { shortestPath } from './circuits';
 import { splitClue } from '../boardPlan';
-import { sampleRooms, slotPairs } from '../rooms';
+import { sampleRoomGraph, slotPairs } from '../rooms';
 import { nextCell } from './arrows';
 import { checkBend, chocolateShape, compareLetters, rectangle } from './outlines';
 import type { Evidence, Input, Pair } from './profiles';
@@ -48,12 +49,16 @@ export function borderEvidence({ kind, puzzle: { h, w, cells }, values, numeric 
   // Only explicit non-borders join cells during a progress check. A
   // component can still grow across any undecided side to a different one.
   const excluded = new Set(cells.flatMap((c, i) => c === 'unused' ? [i] : []));
-  const rooms = sampleRooms(h, w, values.map(v => v === 0 ? 0 : 1), false, excluded);
-  const owner = cells.map(() => -1);
-  rooms.forEach((room, n) => room.forEach(i => { owner[i] = n; }));
+  const { rooms, labels: owner, links } = sampleRoomGraph(h, w, values.map(v => v === 0 ? 0 : 1), false, excluded);
   const open = new Set<number>();
   for (const [k, [a, b]] of pairs.entries()) {
-    if (values[k] === null && owner[a] >= 0 && owner[b] >= 0 && owner[a] !== owner[b]) {
+    if (owner[a] < 0 || owner[b] < 0) continue;
+    if (values[k] === 1 && owner[a] === owner[b]) {
+      // Exclude branches off the route that connects the two sides.
+      const route = shortestPath(links, a, b);
+      if (route) return { reason: 'internal-border', cells: route, vertexSegments: [side([a, b], w)] };
+    }
+    if (values[k] === null && owner[a] !== owner[b]) {
       open.add(owner[a]);
       open.add(owner[b]);
     }

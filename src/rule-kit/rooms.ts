@@ -33,6 +33,13 @@ export class IncompleteRoomBoundary extends Error {
 
 export function sampleRooms(h: number, w: number, borders?: readonly number[], requireClosed = false,
   excluded?: ReadonlySet<number>) {
+  return sampleRoomGraph(h, w, borders, requireClosed, excluded).rooms;
+}
+
+/** Keep the adjacency and component labels of this one external sample
+ * together. Excluded slots never belong to a room or support a path. */
+export function sampleRoomGraph(h: number, w: number, borders?: readonly number[], requireClosed = false,
+  excluded?: ReadonlySet<number>) {
   const pairs = slotPairs(h, w);
   if (!borders || borders.length !== pairs.length) throw Error('Missing room borders');
   const links: number[][] = Array.from({ length: h * w }, () => []);
@@ -60,7 +67,7 @@ export function sampleRooms(h: number, w: number, borders?: readonly number[], r
   if (requireClosed && pairs.some(([a, b], i) => borders[i] && labels[a] >= 0 && labels[a] === labels[b]))
     throw new IncompleteRoomBoundary();
   labels.forEach((label, slot) => { if (label >= 0) rooms[label].push(slot); });
-  return rooms;
+  return { rooms, labels, links };
 }
 
 function roomLayout(h: number, w: number, rooms: readonly unknown[]) {

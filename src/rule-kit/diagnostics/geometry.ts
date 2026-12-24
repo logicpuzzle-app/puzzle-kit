@@ -1,4 +1,4 @@
-import { closedCircuits } from './circuits';
+import { closedCircuits, shortestPath } from './circuits';
 import { whiteCorner } from './whiteCorners';
 import { orderedPairs } from '../markedPairs';
 import { slotPairs } from '../rooms';
@@ -33,17 +33,9 @@ function cycle(count: number, lines: Pair[]): Pair[] | undefined {
   for (const [a, b] of lines) {
     const x = root(a), y = root(b);
     if (x === y) {
-      const queue = [a];
-      const before = new Map([[a, a]]);
-      for (const i of queue) {
-        if (i === b) {
-          const loop: Pair[] = [[a, b]];
-          for (let v = b; v !== a; v = before.get(v)!) loop.push([v, before.get(v)!]);
-          return loop;
-        }
-        for (const v of links[i]) if (!before.has(v)) { before.set(v, i); queue.push(v); }
-      }
-      return;
+      const path = shortestPath(links, b, a);
+      if (!path) return;
+      return [[a, b], ...path.slice(1).map((v, i): Pair => [path[i], v])];
     }
     parent[x] = y;
     links[a].push(b);
