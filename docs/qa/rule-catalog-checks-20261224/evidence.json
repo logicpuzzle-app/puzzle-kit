@@ -1,0 +1,243 @@
+{
+  "stage": 124,
+  "title": "保存済みのカタログから件数を検算する",
+  "description": "配布ファイルと任意のローカル書き出しを入力に、画面の分類と開ける例題を集計する。結果には入力のハッシュと集計値を記録し、個別の原文や下書きを含めない。",
+  "before": "d9acca49744ffb1b553a3cd25694dd8e5b9bcaea",
+  "after": "4ddc855a4c0cef2690dc73fdab622bf7d704545b",
+  "unit": {
+    "revision": "4ddc855a4c0cef2690dc73fdab622bf7d704545b",
+    "node": "v24.22.1",
+    "files": 271,
+    "tests": 1710,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "invalidInputs": [
+    "cat-digest",
+    "cat-missing",
+    "cat-existing",
+    "engine-cases",
+    "engine-digest",
+    "tapa-cases",
+    "tapa-digest"
+  ],
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "d63d9c1af70d2e70cb6ff1b770a318b89132f5a951f9efbcf516da84290428e4",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 226,
+        "embedded": 450,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 226,
+        "solver": 676,
+        "changes": 1098,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 13,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 132
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 60,
+          "examples": 2446
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "d63d9c1af70d2e70cb6ff1b770a318b89132f5a951f9efbcf516da84290428e4",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 226,
+        "embedded": 450,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 226,
+        "solver": 676,
+        "changes": 450,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 13,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 132
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 60,
+          "examples": 2446
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    }
+  },
+  "packs": [
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 4,
+      "examples": 100,
+      "responses": 464,
+      "manifest": "d63d9c1af70d2e70cb6ff1b770a318b89132f5a951f9efbcf516da84290428e4",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "kurotto",
+          "examples": 30,
+          "responses": 151,
+          "data": "e2da8bfed708187c6b2c10ffa48fda1e6b48b77c5afccabe8bbcbe91eba1025e",
+          "results": "287aed1aa58a9053eb589c85c7a319b57c9320d991ab601effc3a5460d731e14"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "lots",
+          "examples": 30,
+          "responses": 151,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "results": "3b590723bba044f5c42ec52b57978c2e9c1944e0583eb533f835a2fbaa62a944"
+        }
+      ]
+    }
+  ],
+  "matched": [
+    {
+      "stage": 123,
+      "family": "Engine 派生",
+      "programs": 4,
+      "examples": 100,
+      "added": []
+    }
+  ]
+}

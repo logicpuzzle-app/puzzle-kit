@@ -1,0 +1,408 @@
+{
+  "stage": 151,
+  "title": "ミラーリングタイルの黒マスと数字",
+  "description": "作問で数字付きの黒マスと数字のない黒マスを使える。解答時はどちらも固定し、編集した問題を保存し直して開けるようにした。",
+  "before": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3",
+  "after": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+  "unit": {
+    "revision": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+    "node": "v24.22.1",
+    "files": 283,
+    "tests": 1775,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3",
+      "width": 390,
+      "height": 855,
+      "sha256": "4d9463ad1010ae2eee5e1edb1bd9ab34bb992092a16af953eaae14d7570cf464",
+      "route": "/rules/?rule=rule-0248",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+      "width": 390,
+      "height": 855,
+      "sha256": "c02b6ca01d37be1531ae26c9f98f2b3602e27490deeaac22fc9542725347bb2d",
+      "route": "/rules/?rule=rule-0248",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+      "width": 390,
+      "height": 855,
+      "sha256": "1a7356630f7a70e440e25c99887d7132762961663f25c33bd3bada9deecc5e45",
+      "route": "/rules/?rule=rule-0248",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+      "width": 390,
+      "height": 855,
+      "sha256": "2fa7e7aea76548587a239aade747e62a6e89b134cc721c767d370d6e8535b2b1",
+      "route": "/rules/?rule=rule-0248",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 28,
+    "ok": 28,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-fixed-shades",
+      "rule-mirroring-tile",
+      "rule-shaded-islands"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "cda2d4eb7427676e8e2901a8e8638a1de03bc5c3"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0248",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0248",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0248",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "1d5fc39be29c660ac7c01dbed40995d2cd8f7b385ca719e4b4667fb2a3da84ab",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 236,
+        "embedded": 440,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 236,
+        "solver": 676,
+        "changes": 1088,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 23,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 122
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 70,
+          "examples": 2897
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "1d5fc39be29c660ac7c01dbed40995d2cd8f7b385ca719e4b4667fb2a3da84ab",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 236,
+        "embedded": 440,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 236,
+        "solver": 676,
+        "changes": 440,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 23,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 122
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 70,
+          "examples": 2897
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+    "manifest": "1d5fc39be29c660ac7c01dbed40995d2cd8f7b385ca719e4b4667fb2a3da84ab",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 50,
+    "responses": 251,
+    "programs": [
+      {
+        "id": "mirroring-tile",
+        "examples": 50,
+        "responses": 251,
+        "data": "2002385e95bcb8436b72288e14d001e8128b2155ce86243a772bb1d8dfb70daa",
+        "requests": "70457a1a17a48c8a4d9d3c9021d8a088c3731db5c8a00f8bee7b5ad07894c74b",
+        "results": "c3a93eea6c574348c31edf140c5764197b58f73837e5dc85e4ec43ceba2693ca"
+      }
+    ],
+    "changes": {
+      "previousDigest": "db00b101c17bffc724d2b895a949877800fb739e034f50ad7a5412d4ceeb0471",
+      "version": "1d5fc39be29c660ac7c01dbed40995d2cd8f7b385ca719e4b4667fb2a3da84ab",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "mirroring-tile",
+          "examples": 50,
+          "data": "2002385e95bcb8436b72288e14d001e8128b2155ce86243a772bb1d8dfb70daa",
+          "preview": "ea7225add234ac093ab9284e56e1e02b6eeb058bfab9d01b75e78667f62c2afb"
+        }
+      ]
+    }
+  }
+}
