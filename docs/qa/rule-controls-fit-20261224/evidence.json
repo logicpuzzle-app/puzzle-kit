@@ -1,0 +1,80 @@
+{
+  "stage": 115,
+  "title": "横画面で作問ツールを操作する",
+  "description": "高さ320で幅460、480、568のとき、クロクローンの作問欄が横にはみ出した。入力欄の折り返しと案内の高さを調整し、同じ条件で再計測した。",
+  "before": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+  "after": "23469d3e665d6fccbf3bf0b5be31e003bf910e09",
+  "unit": {
+    "revision": "23469d3e665d6fccbf3bf0b5be31e003bf910e09",
+    "node": "v24.22.1",
+    "files": 266,
+    "tests": 1691,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+      "width": 480,
+      "height": 320,
+      "sha256": "01f5c78eae43b395cec573d32f00ab0eeaea81d45fb2a73e6d3076d0a4c91a22"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "23469d3e665d6fccbf3bf0b5be31e003bf910e09",
+      "width": 480,
+      "height": 320,
+      "sha256": "385338e6ba6ce753ccfd957fb46e2e3282c32199c4c5aa6e445b47e17d70f86e"
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-arrow-area",
+      "rule-board-viewport",
+      "rule-projected-faces"
+    ]
+  },
+  "layouts": [
+    {
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "sizes": [
+        "320×444",
+        "320×568",
+        "390×855",
+        "460×320",
+        "480×320",
+        "568×320",
+        "844×390",
+        "720×780",
+        "1220×920"
+      ],
+      "screens": 3600,
+      "controls": 27828,
+      "unfitted": 0,
+      "clipped": 0,
+      "miss": 0,
+      "overflow": 0
+    }
+  ]
+}

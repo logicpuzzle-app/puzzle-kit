@@ -1,0 +1,164 @@
+{
+  "stage": 128,
+  "title": "盤面のルール欄で同じ文を1回だけ表示する",
+  "description": "配布したTapaの同じ言語で文全体が一致する場合だけ、盤面の案内でまとめる。元の行番号と制約への参照、一覧の文はそのまま残す。",
+  "before": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+  "after": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+  "unit": {
+    "revision": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+    "node": "v24.22.1",
+    "files": 272,
+    "tests": 1714,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+      "width": 390,
+      "height": 855,
+      "sha256": "69d2436c181bed40c2d0c210fccd196bd37798afadea6e3a931fd8535bf06378"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+      "width": 390,
+      "height": 855,
+      "sha256": "6bcc96d4f92e38aec6ad598dfd900e50c6d0582ae0b0683061d9f23d2c299bba"
+    },
+    {
+      "file": "en-before.png",
+      "caption": "英語で変更前",
+      "language": "en",
+      "sha": "d2096e63707f15ddbdd616d94c0012fd2488a294",
+      "width": 390,
+      "height": 855,
+      "sha256": "2fc4dbc201610d793a61d4f32eecf5538e15b3ea9788319e860ea7b5e5457ee0"
+    },
+    {
+      "file": "en-after.png",
+      "caption": "英語で変更後",
+      "language": "en",
+      "sha": "0fab3a8062fdb40949ed7a527562ab591f6bf278",
+      "width": 390,
+      "height": 855,
+      "sha256": "2fc4dbc201610d793a61d4f32eecf5538e15b3ea9788319e860ea7b5e5457ee0"
+    }
+  ],
+  "playwright": {
+    "total": 8,
+    "ok": 8,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-guide"
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "d63d9c1af70d2e70cb6ff1b770a318b89132f5a951f9efbcf516da84290428e4",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 226,
+        "embedded": 450,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 226,
+        "solver": 676,
+        "changes": 1098,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 13,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 132
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 60,
+          "examples": 2446
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    }
+  }
+}
