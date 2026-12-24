@@ -254,7 +254,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     if (!program.board || pack.adapters.resolve(program.constraints, puzzleKitHost, program.doc)) continue;
     const { constraints: cs, name } = program;
     const state = createProgramSession(program, name, true).store.getState();
-    const view = solverBoard(state);
+    const view = solverBoard(state, program);
     const { request, result } = prepareRuleBoard(program, view.grid, view.problem);
     expect(request.puzzle, name).toEqual(program.board.sample);
     const initial = programRequest(program, state, 'check');
@@ -266,14 +266,28 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     expect(run(programRequest(program, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const ids = board!.rows.flat();
-    const clues = program.board.relation ? ids.filter((_, i) => initial.state.shade![i] !== null) : [];
+    const clues: string[] = [];
+    if (program.board.relation) {
+      const layer = program.board.answer === 'number' ? initial.state.value : initial.state.shade;
+      if (!layer) throw Error('Missing relation answer layer for ' + name);
+      expect(layer, name).toHaveLength(ids.length);
+      if (program.board.answer === 'number') {
+        expect(layer, name).toEqual(request.puzzle.cells.map(c => c === 'unused' ? 0 : c));
+      }
+      ids.forEach((id, slot) => {
+        if (layer[slot] !== null) clues.push(id);
+      });
+    }
     // An imported mark on a locked clue is rejected before the provider
     // sees it. Also submit a genuine wrong answer on an editable cell.
     const cellId = ids.find(id => !clues.includes(id))!;
     expect(cellId, name).toBeDefined();
     if (clues.length) {
       const overlap = structuredClone(answer);
-      overlap.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId: clues[0] };
+      if (program.board.answer === 'number') {
+        overlap.numbers.added = { id: 'added', layer: 'answer', color: '#1155aa', cellId: clues[0],
+          position: 'center', value: '1', size: 'large' };
+      } else overlap.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId: clues[0] };
       const invalid = { ...state, puzzle: { ...state.puzzle, answer: overlap } };
       expect(() => programRequest(program, invalid, 'judge'), name).toThrow();
     }
@@ -295,8 +309,8 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
         shadedPaths++;
       }
     } else if (program.board.answer === 'number') {
-      const [placed] = Object.values(answer.numbers);
-      expect(placed, name).toBeDefined();
+      const placed = Object.values(answer.numbers).find(n => !clues.includes(n.cellId));
+      if (!placed) throw Error('Missing editable answer digit for ' + name);
       delete changedAnswer.numbers[placed.id];
       digits++;
     } else if (program.board.answer === 'star') {
