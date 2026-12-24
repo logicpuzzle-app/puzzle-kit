@@ -15,19 +15,29 @@ function installedTree(tree: VariantRecord | undefined): tree is VariantRecord {
   return tree?.origin === 'catalog' && !tree.draft && !tree.unreadable;
 }
 
-/** Some catalogs repeat a target's branches under a link to its entire
- * base series. A local parent ID alone cannot establish that relationship. */
-function linkedBranch(target: RuleRow, node: RuleVariant, number: number, route: BranchRoute) {
+function completeBase(node: RuleVariant, count: number) {
+  // The variant reader already requires unique, positive integers.
+  return !node.parentId && !node.group && !node.constraints &&
+    node.examples?.length === count && node.examples.every(n => n <= count);
+}
+
+/** Some catalogs link to an entire base series and repeat its branches
+ * underneath. A local parent ID alone cannot establish that relationship. */
+function linkedBoard(target: RuleRow, node: RuleVariant, number: number, route: BranchRoute) {
   const { tree, records } = route;
   const { program, variantRoot } = target;
-  if (!program || !variantRoot || !node.parentId || tree.root === variantRoot ||
+  if (!program || !variantRoot || tree.root === variantRoot ||
       !installedTree(tree) || records.get(tree.root) !== tree || !tree.nodes.includes(node)) return;
+  if (!node.parentId) {
+    if (target.board?.sample && program.exampleDigest && !program.collection &&
+        variantRoot === program.doc.key && refersToRule(program.doc, node.target) &&
+        completeBase(node, program.examples.base) && node.examples?.includes(number)) return program;
+    return;
+  }
   const source = records.get(variantRoot);
   if (!installedTree(source) || source.root !== program.doc.key) return;
   const parent = tree.nodes.find(n => n.id === node.parentId);
-  if (!parent || parent.parentId || parent.constraints || parent.group || parent.target !== node.target ||
-      !parent.examples || parent.examples.length !== program.examples.base ||
-      parent.examples.some(n => n > program.examples.base)) return;
+  if (!parent || parent.target !== node.target || !completeBase(parent, program.examples.base)) return;
   // The installed target must still declare the same direct branch, including
   // its public numbers and description. Reuse its signature and saved state.
   const local = source.nodes.find(n => n.id === node.id);
@@ -42,7 +52,7 @@ export function variantBoard(target: RuleRow | undefined, node: RuleVariant, num
   const { program } = target;
   if (node.examples) {
     if (!target.board && target.binding?.solver !== 'rule-engine') return;
-    return branchProgram(program, node, number) ?? (route && linkedBranch(target, node, number, route));
+    return branchProgram(program, node, number) ?? (route && linkedBoard(target, node, number, route));
   }
   if (target.board?.ring && program.collection && Number.isSafeInteger(number) &&
       number > 0 && number <= program.examples.base) return program;

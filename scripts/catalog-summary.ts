@@ -31,6 +31,8 @@ export function catalogSummary(snapshot: RuleSnapshot) {
   const examples = new Set<BranchExample>();
   const series = new Map<string, number>();
   let collectionLinks = 0;
+  const linked = new Map<string, number>();
+  let baseLinks = 0;
   for (const tree of records.values()) for (const node of tree.nodes) {
     if (snapshot.source === 'file' || !node.target) continue;
     const target = rows.find(row => refersToRule(row, node.target));
@@ -42,6 +44,9 @@ export function catalogSummary(snapshot: RuleSnapshot) {
       } else if (opened?.collection) {
         collectionLinks++;
         series.set(opened.doc.key, opened.examples.base);
+      } else if (opened?.exampleDigest) {
+        baseLinks++;
+        linked.set(opened.doc.key, opened.examples.base);
       }
     }
   }
@@ -63,6 +68,10 @@ export function catalogSummary(snapshot: RuleSnapshot) {
     branches: {
       installedExamples: snapshot.runtime?.programs.reduce((n, program) => n + (program.branchExamples?.length ?? 0), 0) ?? 0,
       reachableExamples: examples.size, reachableLinks: links.length, byCondition: count(links),
+    },
+    linkedSeries: {
+      reachableLinks: baseLinks, series: linked.size,
+      examples: [...linked.values()].reduce((total, n) => total + n, 0),
     },
     tapaBranches: {
       reachableLinks: collectionLinks, series: series.size,
