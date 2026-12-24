@@ -1,6 +1,6 @@
 import { useInitialPuzzleLoad } from '../hooks/useInitialPuzzleLoad';
 import { useStoragePersistence } from '../hooks/useStoragePersistence';
-import { saveConstraintState, saveToolSettings } from '../utils/storage';
+import { loadToolSettings, saveConstraintState, saveToolSettings } from '../utils/storage';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { createElement, useEffect, StrictMode, type ReactNode } from 'react';
@@ -79,7 +79,7 @@ it('rejects malformed settings before replacing the board, settings or undo hist
   store.getState().addSurface({ cellId: 'A', color: '#123456', layer: 'answer' });
   const before = store.getState();
   for (const invalid of [null, { currentSchemaId: 3 }, { currentInputMode: 'missing' }, { validationOverrides: { 'nurimisaki.view-count': 'false' } }, { showConstraintLayer: 'false' }]) {
-    const file = { ...data(), constraintSettings: invalid };
+    const file: unknown = { ...data(), constraintSettings: invalid };
     expect(() => loadPuzzleData(store, file as PuzzleExport)).toThrow();
     expect(store.getState().importPuzzle(JSON.stringify(file))).toBe(false);
     expect(store.getState().puzzle).toBe(before.puzzle);
@@ -168,6 +168,29 @@ it('keeps a child-loaded native document ahead of stale root-level preferences',
   expect(store.getState().checkAnswer()!.complete).toBe(true);
 });
 
+
+it.each([
+  [{ cursorCellColor: '#30aBcD' }, '#30aBcD', 3],
+  [{ cursorCellThickness: 6, cursorCellColor: 'invalid' }, '#00A000', 6],
+  [{ cursorCellThickness: -1 }, '#00A000', 3],
+] as const)('keeps a usable cursor when an autosave has separate partial preferences %j', (data, color, width) => {
+  vi.useFakeTimers();
+  try {
+    const file = configured(), store = createPuzzleStore().useStore;
+    autoSave(file.grid, file.state, undefined, file.topologySettings, file.constraintSettings);
+    localStorage.setItem('puzzlekit_tool_settings', JSON.stringify({ version: 1, data }));
+    function Child() { useInitialPuzzleLoad(store); return null; }
+    function Root() { useStoragePersistence(); return createElement(Child); }
+    render(createElement(StrictMode, null, createElement(PuzzleStoreProvider, { store, children: createElement(Root) })));
+    const expected = { cursorCellColor: color, cursorCellThickness: width };
+    expect(store.getState().toolSettings).toMatchObject(expected);
+    expect(saved(store).constraintSettings).toEqual(file.constraintSettings);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(loadToolSettings()).toMatchObject(expected);
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 it('does not replace a shared URL with an older autosave when React replays initialization', () => {
   const file = configured(), old = data(), store = createPuzzleStore().useStore;
