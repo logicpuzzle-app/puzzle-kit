@@ -158,6 +158,13 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
     }
     if (walls && layer === 'value') continue;
     for (const [i, n] of values.entries()) {
+      if (n === 0 && routes && board.plan?.edgeCrosses) {
+        for (const { placement } of routes[i]) {
+          const id = generateId('y');
+          answer.symbols[id] = { id, cellId: placement.edgeId, pointType: 'edge', symbolType: 'cross',
+            rotation: 0, size: 'medium', layer: 'answer', color: '#00a000' };
+        }
+      }
       if (!n) continue;
       if (routes) {
         for (const { placement } of routes[i]) {

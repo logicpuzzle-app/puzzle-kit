@@ -1,5 +1,11 @@
 [
   {
+    "tools": ["region", "number-zero", "question"],
+    "layer": "line",
+    "style": "roomTours",
+    "operators": ["room_tours::Kind::Country", "measured_circuits::Kind::Lasso", "room_tours::Kind::Detour"]
+  },
+  {
     "tools": ["region"],
     "layer": "value",
     "style": "sectionDigits",

@@ -6,7 +6,7 @@ import { lineLayout } from './lineSlots';
 import { pathActions, type PathLayer } from './answerLayers.js';
 
 export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattice, blank: null | 0,
-  cellOrder?: AdjacencyOrder) {
+  cellOrder?: AdjacencyOrder, edgeCrosses = false) {
   const { point, target } = pathActions[layer];
   const strokes = Object.values(ctx.puzzle.answer.lines);
   for (const line of strokes) {
@@ -33,5 +33,17 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   const allowed = new Set(slots.map(slot => slot.key));
   if (allowed.size !== slots.length || [...selected.keys()].some(key => !allowed.has(key)))
     throw Error('Outside or ambiguous answer line');
+  if (edgeCrosses) {
+    // A cell path uses cell pairs as keys. Its negative marks, like those
+    // of a divider, are attached to the shared edge in this board's mode.
+    const byEdge = new Map(slots.map(slot => [slot.placement.edgeId, slot.key]));
+    if (byEdge.size !== slots.length) throw Error('Ambiguous answer edge');
+    for (const mark of Object.values(ctx.puzzle.answer.symbols)) {
+      const key = byEdge.get(mark.cellId);
+      if (mark.layer !== 'answer' || mark.pointType !== 'edge' || mark.symbolType !== 'cross' ||
+          key === undefined || selected.has(key)) throw Error('Invalid or conflicting line exclusion');
+      selected.set(key, 0);
+    }
+  }
   return { [layer]: slots.map(({ key }) => selected.get(key) ?? blank) };
 }
