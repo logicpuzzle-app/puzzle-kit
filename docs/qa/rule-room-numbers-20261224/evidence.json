@@ -1,0 +1,387 @@
+{
+  "stage": 131,
+  "title": "正整数のある部屋で数字のマスを塗る",
+  "description": "ファイアウォールとストストーンの入力を共用する。数字が表す面積や落下の条件は元の制約で判定する。0や「？」を含む別の入力形式は受け付けない。",
+  "before": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+  "after": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+  "unit": {
+    "revision": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+    "node": "v24.22.1",
+    "files": 273,
+    "tests": 1722,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1",
+      "width": 390,
+      "height": 855,
+      "sha256": "d028f02e830f25b9f7cbce9e1492f1875fdd506d93e6acbc6cfcd6f0ade717f2",
+      "route": "/rules/?rule=firewall",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "width": 390,
+      "height": 855,
+      "sha256": "3c513df3981e2fe8f77c5147708b66bf168eb653a8845be7f382b853d7349b35",
+      "route": "/rules/?rule=firewall",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "width": 390,
+      "height": 855,
+      "sha256": "219727cd29bfde96345f2f50c1802bd306007367980cc47e4503b3154d1911f2",
+      "route": "/rules/?rule=firewall",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "width": 390,
+      "height": 855,
+      "sha256": "f2f4b753ec3e341985be6c60aa4d474d75bd93fddbb9ebe6fad468abdee9e149",
+      "route": "/rules/?rule=firewall",
+      "number": 1
+    },
+    {
+      "file": "dots.png",
+      "caption": "数字の下の白い印",
+      "language": "en",
+      "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "width": 390,
+      "height": 855,
+      "sha256": "30c6210613ac9ccfb0dc45a2ef6121bde180aa308d3b595d548b6177fd73a162"
+    },
+    {
+      "file": "zoom.png",
+      "caption": "拡大時の白い印",
+      "language": "en",
+      "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "width": 390,
+      "height": 855,
+      "sha256": "088f86f8bb9e6c6dc290ccaafb79638cb1fa8a2d86b10237ad301cd86cca198c"
+    }
+  ],
+  "playwright": {
+    "total": 8,
+    "ok": 8,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-room-numbers"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "c4898de1f48a6b1a1e2cb50c2debb4475604b1c1"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=firewall",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0033",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=firewall",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=firewall",
+        "number": 31,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0033",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0033",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "marks": [
+    {
+      "revision": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "engine": "chromium",
+      "sample": "all",
+      "pack": "12385410d3e160af1c4ac6e1d388062780aca7c03847884cabfcc8188ab1fe24",
+      "examples": 181,
+      "clues": 1728,
+      "dots": 3456,
+      "minGap": 2.29541015625,
+      "errors": [],
+      "failures": []
+    },
+    {
+      "revision": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "engine": "webkit",
+      "sample": "all",
+      "pack": "12385410d3e160af1c4ac6e1d388062780aca7c03847884cabfcc8188ab1fe24",
+      "examples": 181,
+      "clues": 1728,
+      "dots": 3456,
+      "minGap": 2.21588134765625,
+      "errors": [],
+      "failures": []
+    }
+  ],
+  "engineCheck": {
+    "sha": "43e19bee5633388a384fd24670a38b239dbcf9e5",
+    "manifest": "12385410d3e160af1c4ac6e1d388062780aca7c03847884cabfcc8188ab1fe24",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 81,
+    "responses": 650,
+    "programs": [
+      {
+        "key": "firewall",
+        "examples": 31,
+        "total": 31,
+        "responses": 249,
+        "data": "16519948a0c92ac12e8e150a08aa03cd63e4a379404333355f78bdf224c088ba"
+      },
+      {
+        "key": "stostone",
+        "examples": 50,
+        "total": 50,
+        "responses": 401,
+        "data": "8ec14030390abaa701d637e0b930bba30013db0432333abcfe563373265b573f"
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "12385410d3e160af1c4ac6e1d388062780aca7c03847884cabfcc8188ab1fe24",
+        "tapa": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 231,
+        "embedded": 445,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 231,
+        "solver": 676,
+        "changes": 1093,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 18,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 282,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 127
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 65,
+          "examples": 2677
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 100,
+        "reachableLinks": 100,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 10,
+          "full": 10,
+          "hex": 10,
+          "kurodoko": 10,
+          "plus": 10,
+          "unequal-lengths": 10
+        }
+      }
+    }
+  }
+}
