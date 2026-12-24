@@ -1,0 +1,183 @@
+{
+  "stage": 100,
+  "label": "Ugly Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-ugly",
+  "program": "tapa-ugly",
+  "before": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+  "after": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+  "build": {
+    "start": "5e1faa35b9617f9b6aae0a886d28f82f33192801",
+    "end": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+    "tests": 1666,
+    "files": 1704
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "502b3216bcedae1d8c96833567f485770778a8eee07037eda7b0a624dec5a5e6",
+      "sha": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-ugly",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "a7f2325b8183c314ff6668a877f8cbefc825ef084dca9786a83ead24ab2c34ab",
+      "sha": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-ugly",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "reference grid",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "d5a41da2877a7b56b6969031f3eda29367320ff99caf8264f999241186ffe20d",
+      "sha": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-ugly",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "reference grid",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "cc47908863b9fca048d7c5d44bc877529843f53d525c742b67f6471d981a8adf",
+      "sha": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-ugly",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "reference grid",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      22,
+      33,
+      36,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 72
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1324,
+      "passed": 1322,
+      "failed": 2,
+      "excludedManual": 8
+    },
+    "retries": [
+      {
+        "label": "100-second",
+        "count": 2,
+        "passed": 2,
+        "failed": 0
+      }
+    ]
+  },
+  "geometry": {
+    "clues": 671,
+    "black": 1250,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "13dbd6ed234bcd9ffa18e9e3ce54ec9e0cb09783",
+    "complete": true,
+    "matched": 139,
+    "count": 140,
+    "cases": 14000,
+    "native": 100604,
+    "sha256": "36247a8eaa8b4d57c341ebb60fead0dac2484caa3352dee6ca0728c7bd4896f9",
+    "previous": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+    "series": {
+      "id": "tapa-ugly",
+      "key": "ugly",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 896,
+      "edits": 671,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "cfa4f2281e18ef67b9c74a0896746413a888b2447fa050b1f18a41a92b0400aa"
+    }
+  }
+}
