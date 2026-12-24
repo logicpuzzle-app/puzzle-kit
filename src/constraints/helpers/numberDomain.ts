@@ -5,7 +5,7 @@ import type { DataLayerType, NumberPosition } from '../../types';
 import type { LitsContext } from './litsBorders';
 import { partitionRooms } from './rooms';
 import { components, pair } from './lattice';
-import { numberDomain, type NumberSpec } from './numberSpec.js';
+import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
 
@@ -61,12 +61,13 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (spec.limit === 'activeRoomSize') {
     return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };
   }
-  if (spec.limit === 'roomSize') {
+  if (spec.limit === 'roomSize' || spec.limit === 'districtRank') {
     // A boundary edit, an import or undo may change membership without
     // changing the selected cell. Resolve it afresh for every input.
     const part = cellId == null ? null : partitionRooms(board);
     const room = cellId == null ? undefined : part?.roomOf.get(cellId);
-    return { ...spec, max: room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0 };
+    const area = room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0;
+    return { ...spec, max: spec.limit === 'districtRank' ? districtRankLimit(area) : area };
   }
   return numberDomain(spec, spec.limit === 'longSide' ? Math.max(rows, cols) : rows * cols);
 }

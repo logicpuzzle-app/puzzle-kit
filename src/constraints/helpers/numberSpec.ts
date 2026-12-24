@@ -10,10 +10,15 @@ export interface NumberSpec {
   letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
-  limit?: 'roomSize' | 'activeRoomSize' | 'longSide' | 'lineDigits' | 'lineLetters' | import('./whiteDigits.js').WhiteCount;
+  limit?: 'roomSize' | 'activeRoomSize' | 'districtRank' | 'longSide' | 'lineDigits' | 'lineLetters' | import('./whiteDigits.js').WhiteCount;
   marks: readonly string[];
 }
 export interface NumberDomain extends NumberSpec { max: number }
+
+/** k districts of distinct positive areas require at least 1 + … + k cells. */
+export function districtRankLimit(area: number) {
+  return Math.floor((Math.sqrt(8 * area + 1) - 1) / 2);
+}
 
 export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
   return { ...spec, max: spec.max ?? area };

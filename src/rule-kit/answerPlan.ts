@@ -1,7 +1,7 @@
 import { valueReadings, type ValueReading } from './valueReadings.js';
 import { sampleRooms } from './rooms.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -114,13 +114,17 @@ export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   h: number; w: number; borders?: number[]; cells?: readonly unknown[];
 }): number[] {
   const size = h * w;
-  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize') return Array(size).fill(spec.max ?? Math.max(h, w));
+  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
+    return Array(size).fill(spec.max ?? Math.max(h, w));
   let excluded: Set<number> | undefined;
   if (spec.limit === 'activeRoomSize') {
     if (cells?.length !== size) throw Error('Missing room cells');
     excluded = new Set(cells.flatMap((c, i) => c === 'unused' ? [i] : []));
   }
   const limits = Array<number>(size).fill(0);
-  for (const room of sampleRooms(h, w, borders, false, excluded)) for (const slot of room) limits[slot] = room.length;
+  for (const room of sampleRooms(h, w, borders, false, excluded)) {
+    const max = spec.limit === 'districtRank' ? districtRankLimit(room.length) : room.length;
+    for (const slot of room) limits[slot] = max;
+  }
   return limits;
 }

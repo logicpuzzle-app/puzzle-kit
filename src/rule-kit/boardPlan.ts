@@ -155,11 +155,12 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
       !profile.tools.every(tool => tools.includes(tool)))) return;
   if (layer === 'value') {
-    if (condition !== undefined || profile?.style !== 'roomDigits') return;
-    const digits: NumberSpec = { min: 1, limit: 'activeRoomSize', marks: [] };
+    if (condition !== undefined || (profile?.style !== 'roomDigits' && profile?.style !== 'districtRanks')) return;
+    const limit = profile.style === 'districtRanks' ? 'districtRank' : 'activeRoomSize';
+    const digits: NumberSpec = { min: 1, limit, marks: [] };
     const plan: ProgramBoardPlan = {
       answer: 'number', digits, relation: relation.operator, bounds: rectangularBounds,
-      number: 'number', numeric: digits, numberClues: 'fixed', marks: [], fixed: ['unused'], region: true,
+      number: 'number', numeric: digits, numberClues: 'fixed', marks: [], fixed: tools.filter(fixedClue), region: true,
       clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
     };
     return { ...plan, sample: readSample(plan, sample) };

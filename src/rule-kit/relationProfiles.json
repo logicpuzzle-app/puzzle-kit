@@ -1,5 +1,11 @@
 [
   {
+    "tools": ["number", "region"],
+    "layer": "value",
+    "style": "districtRanks",
+    "operators": ["number_rooms::Numbers::NumberCity"]
+  },
+  {
     "tools": ["number", "region", "unused"],
     "layer": "value",
     "style": "roomDigits",
