@@ -48,7 +48,10 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     if (clue) state.removeNumber(clue.id);
     else state.removeSymbol(symbol.id);
     const edited = programRequest(mounted, session.store.getState(), 'check');
-    assert.notDeepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
+    if (!clue && symbol.pointType === 'vertex') {
+      assert.notDeepEqual(edited.puzzle.vertexClues, prepared.request.puzzle.vertexClues);
+      assert.deepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
+    } else assert.notDeepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
     state.undo();
     assert.deepEqual(programRequest(mounted, session.store.getState(), 'check').puzzle, prepared.request.puzzle);
     state.redo();

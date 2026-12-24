@@ -1,0 +1,183 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 3,
+  "records": [
+    {
+      "id": "slant",
+      "recordId": "rule-9810",
+      "source": "native",
+      "name": "ごきげんななめ",
+      "enName": "Slant",
+      "ja": ["各マスに斜線を一本入れます。格子点の数字は、そこに集まる斜線の本数です。"],
+      "en": ["Draw one diagonal in each cell. Each number counts the diagonals that meet at that point."],
+      "editor": {
+        "tools": ["vertex-side-count"],
+        "profile": {
+          "topology": "square-diagonal",
+          "vertexClue": ["side-count"]
+        }
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "slant",
+        "constraints": [
+          {
+            "tool": "vertex-side-count",
+            "type": "tool"
+          },
+          {
+            "layer": "shade",
+            "type": "output"
+          },
+          {
+            "operator": "split_grid::Slant",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": [null,null,null,null],
+        "vertexClues": [1,null,1,null,4,null,1,null,1]
+      }
+    },
+    {
+      "id": "shakashaka",
+      "recordId": "rule-9811",
+      "source": "native",
+      "name": "シャカシャカ",
+      "enName": "Shakashaka",
+      "ja": ["白い部分を長方形にします。黒マスの数字は隣り合う三角形のあるマスの数です。"],
+      "en": ["Leave white rectangles. Each numbered black cell counts its neighbors with triangles."],
+      "editor": {
+        "tools": ["wall-number","wall"],
+        "profile": {
+          "topology": "square-diagonal"
+        }
+      },
+      "player": {
+        "layers": ["shade"]
+      },
+      "solver": {
+        "genre": "shakashaka",
+        "constraints": [
+          {
+            "tool": "wall-number",
+            "type": "tool"
+          },
+          {
+            "tool": "wall",
+            "type": "tool"
+          },
+          {
+            "layer": "shade",
+            "type": "output"
+          },
+          {
+            "operator": "split_grid::Shakashaka",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [null,null,"wall",null,null,1]
+      }
+    },
+    {
+      "id": "angle-loop",
+      "recordId": "rule-9812",
+      "source": "native",
+      "name": "鋭直鈍ループ",
+      "enName": "Angle Loop",
+      "ja": ["印をすべて通る輪を描きます。三角は鋭角、四角は直角、五角は鈍角、？は角度を問いません。"],
+      "en": ["Connect the marks in one loop. A triangle indicates an acute angle, a square a right angle, a pentagon an obtuse angle, and ? allows any angle."],
+      "editor": {
+        "tools": ["vertex-acute","vertex-right-angle","vertex-obtuse","vertex-question"],
+        "profile": {
+          "topology": "vertex",
+          "vertexClue": ["acute","right-angle","obtuse","question"]
+        }
+      },
+      "player": {
+        "layers": ["vertexLine"]
+      },
+      "solver": {
+        "genre": "angle-loop",
+        "constraints": [
+          {
+            "tool": "vertex-acute",
+            "type": "tool"
+          },
+          {
+            "tool": "vertex-right-angle",
+            "type": "tool"
+          },
+          {
+            "tool": "vertex-obtuse",
+            "type": "tool"
+          },
+          {
+            "tool": "vertex-question",
+            "type": "tool"
+          },
+          {
+            "layer": "vertexLine",
+            "type": "output"
+          },
+          {
+            "operator": "marked_polygons::Polygon::Angle",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4","/constraints/5"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 4,
+        "cells": [null,null,null,null,null,null,null,null],
+        "vertexClues": ["right-angle",null,"question",null,"acute",null,null,null,null,null,"right-angle","obtuse",null,null,null]
+      }
+    }
+  ]
+}
