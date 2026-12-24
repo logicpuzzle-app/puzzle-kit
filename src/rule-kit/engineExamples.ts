@@ -1,4 +1,4 @@
-import { boardPlan, shadingRelationPlan } from './boardPlan';
+import { boardPlan, boardForRelation } from './boardPlan';
 import { verifyExampleFile } from './exampleData';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, readConstraints, structuralKey } from './sets';
@@ -71,7 +71,7 @@ export async function engineExample(program: InstalledProgram, number: number, b
   // The provider numbers base puzzles from one within the matched file.
   const sample = Object.fromEntries(Object.entries(data[number - 1]).filter(([field]) =>
     field !== 'genre' && field !== 'n' && field !== 'hash'));
-  const plan = board.relation ? shadingRelationPlan(constraints, sample) : boardPlan(constraints, sample);
+  const plan = board.relation ? boardForRelation(constraints, sample) : boardPlan(constraints, sample);
   if (!plan?.sample || plan.relation !== board.relation ||
       (number === 1 && structuralKey(plan.sample) !== structuralKey(board.sample)))
     throw Error('Unrepresentable example');

@@ -4,6 +4,7 @@ import { readCount } from './boardCounts.js';
 import type { DataLayerType, NumberPosition } from '../../types';
 import type { LitsContext } from './litsBorders';
 import { partitionRooms } from './rooms';
+import { components, pair } from './lattice';
 import { numberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
@@ -12,6 +13,24 @@ type Board = LitsContext & {
   currentSchemaId: string | null;
   workspaceNumbers?: Partial<Record<DataLayerType, NumberSpec>>;
 };
+
+function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
+  const part = partitionRooms(board);
+  const label = part?.roomOf.get(cellId);
+  if (!part || label === undefined) return 0;
+  const excluded = new Set<string>();
+  for (const mark of Object.values(board.puzzle.problem.symbols)) {
+    if (mark.pointType !== 'cell' || mark.symbolType !== 'line-d2' || mark.rotation !== 0 ||
+        mark.layer !== 'problem' || !part.b.cells.has(mark.cellId) || excluded.has(mark.cellId)) return 0;
+    excluded.add(mark.cellId);
+  }
+  // A new given replaces the exclusion at its own site. The player may
+  // never use that site. Other exclusions can split the room in either mode.
+  if (layer === 'problem') excluded.delete(cellId);
+  const active = part.rooms.get(label)!.filter(key => !excluded.has(key));
+  const rooms = components(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
+  return rooms.find(room => room.includes(cellId))?.length ?? 0;
+}
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer || board.currentSchemaId !== null) return;
@@ -38,6 +57,9 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (spec.limit === 'lineDigits') {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
+  }
+  if (spec.limit === 'activeRoomSize') {
+    return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };
   }
   if (spec.limit === 'roomSize') {
     // A boundary edit, an import or undo may change membership without

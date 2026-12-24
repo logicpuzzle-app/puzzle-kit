@@ -1,5 +1,15 @@
 [
   {
+    "tools": ["number", "region", "unused"],
+    "layer": "value",
+    "style": "roomDigits",
+    "operators": [
+      "number_rooms::Numbers::Cojun",
+      "number_rooms::Numbers::Meander",
+      "number_rooms::Numbers::Ripple"
+    ]
+  },
+  {
     "tools": ["number", "question"],
     "style": "white",
     "operators": [

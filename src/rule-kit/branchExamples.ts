@@ -1,5 +1,5 @@
 import conditions from './branchConditions.json' with { type: 'json' };
-import { boardPlan, shadingRelationPlan, type CellSample } from './boardPlan.js';
+import { boardPlan, boardForRelation, type CellSample } from './boardPlan.js';
 import type { RuleDocument } from './catalog.js';
 import { refersToRule } from './identity.js';
 import type { InstalledProgram } from './runtime.js';
@@ -84,7 +84,7 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
     if (matches.length !== 1 || !constraints.some(c => c.type === 'output' && c.layer === conditions[condition].layer)) return [];
     const [node] = matches;
     if (node.id !== item.nodeId) return [];
-    const plan = program.board.relation ? shadingRelationPlan(constraints, item.sample, condition) :
+    const plan = program.board.relation ? boardForRelation(constraints, item.sample, condition) :
       boardPlan(constraints, item.sample);
     const sample = plan?.sample;
     const text = ruleText(doc, condition);
@@ -99,7 +99,7 @@ export function branchProgram(program: InstalledProgram, node: RuleVariant, numb
   const branch = program.branchExamples?.find(e => e.number === number && structuralKey(node) === structuralKey(e.node));
   if (!branch || branch.signature !== signatureFor(program.constraints, branch)) return;
   const board = program.board && !program.board.relation ? { ...program.board, sample: branch.sample } :
-    shadingRelationPlan(program.constraints, branch.sample, branch.condition);
+    boardForRelation(program.constraints, branch.sample, branch.condition);
   if (board?.sample) return { ...program, branch, board };
 }
 
@@ -115,7 +115,7 @@ export function programInput(source: ProgramSource) {
   if (branch && (!known(branch.condition) || branch.signature !== signatureFor(constraints, branch)))
     throw Error('Incompatible variant conditions');
   if (board?.relation) {
-    const relationPlan = shadingRelationPlan(constraints, undefined, branch?.condition);
+    const relationPlan = boardForRelation(constraints, undefined, branch?.condition);
     if (!relationPlan || structuralKey(relationPlan) !== structuralKey({ ...board, sample: undefined }) ||
         (branch && !relationReading(branch.condition, board.relation))) throw Error('Incompatible board relation');
     return { constraints, relationPlan, variants: branch ? [branch.condition] : undefined };

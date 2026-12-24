@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import conditions from '../src/rule-kit/branchConditions.json' with { type: 'json' };
-import shadingProfiles from '../src/rule-kit/shadingProfiles.json' with { type: 'json' };
+import relationProfiles from '../src/rule-kit/relationProfiles.json' with { type: 'json' };
 import { indexTapaExamples } from './tapa-examples.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
@@ -133,7 +133,8 @@ async function includeBoardSamples(directory) {
     if (!row.examples?.base) continue;
     const shading = row.source === 'native' && isDeepStrictEqual(row.player, { layers: ['shade'] });
     const rooms = shading && isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } });
-    const numbered = shading && shadingProfiles.some(({ tools, operators }) =>
+    const numbered = row.source === 'native' && relationProfiles.some(({ tools, operators, layer = 'shade' }) =>
+      isDeepStrictEqual(row.player, { layers: [layer] }) &&
       isDeepStrictEqual(row.editor, { tools, profile: tools.includes('region') ? { regions: true } : {} }) &&
       row.solver.constraints.some(c => c.type === 'relation' && operators.includes(c.operator)));
     if (!rooms && !numbered && row.source !== 'elements') continue;
