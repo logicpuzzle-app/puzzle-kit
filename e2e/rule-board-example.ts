@@ -5,7 +5,7 @@ import { test, expect } from './fixtures';
 /** Replace just the catalog. Checking and solving use the real installed worker. */
 export async function openBoardExample(page: Page, info: TestInfo, file: string | {
   records: { recordId: string; boardSample: { h: number; w: number } }[];
-}, tool: string | { branch: string }) {
+}, tool: string | { branch: string }, language: 'en' | 'ja' = 'en') {
   const sample = typeof file === 'string' ?
     JSON.parse(readFileSync(new URL('./fixtures/' + file, import.meta.url), 'utf8')) : file;
   let installed = false;
@@ -13,7 +13,7 @@ export async function openBoardExample(page: Page, info: TestInfo, file: string 
     installed = true;
     await route.fulfill({ json: sample });
   });
-  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.addInitScript(lang => localStorage.setItem('puzzlekit-language', lang), language);
   const [record] = sample.records;
   const query = typeof tool === 'string' ? '' : '&branch=' + encodeURIComponent(tool.branch);
   await page.goto('/rules?rule=' + record.recordId + query);
@@ -24,15 +24,17 @@ export async function openBoardExample(page: Page, info: TestInfo, file: string 
   if (typeof tool === 'string') {
     await page.locator('[data-source=kit] [data-tool="' + tool + '"]').click();
     await expect(page.locator('[data-source=engine] .is-linked').first()).toBeVisible();
-    await button('Play example').click();
+    await button(language === 'en' ? 'Play example' : '例題を解く').click();
   } else {
-    await page.locator('.variant-preview').getByRole('button', { name: 'Open in Kit' }).click();
+    await page.locator('.variant-preview').getByRole('button', { name: language === 'en' ? 'Open in Kit' : 'Kit本体で開く' }).click();
   }
   await expect(page.locator('iframe.program-board')).toHaveCount(0);
   const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
   const status = page.locator('.rule-board-tools [role=status]');
   const verify = async (value: string) => {
-    await button(['possible', 'conflict'].includes(value) ? 'Check progress' : 'Submit answer').click();
+    const partial = ['possible', 'conflict'].includes(value);
+    const name = language === 'en' ? (partial ? 'Check progress' : 'Submit answer') : (partial ? '途中チェック' : '解答判定');
+    await button(name).click();
     await expect(status).toHaveAttribute('data-result', value);
   };
   const point = async (r: number, c: number): Promise<[number, number]> => {
