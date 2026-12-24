@@ -10,6 +10,7 @@ import { searchable, type RuleRow } from './database';
 import type { ProgramStart } from './ProgramWorkspace';
 import type { useVariantTrees } from './useVariantTrees';
 import { CollectionExample } from './CollectionExample';
+import { VariantComparison } from './VariantComparison';
 import { VariantForm } from './VariantForm';
 import { databaseUrl } from './useVariantPreview';
 import { variantBoard, variantParents } from './variantStore';
@@ -213,6 +214,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
       {!transfer && record.stale && <p role="alert">{t(record.invalidLink === 'cycle' ? 'ruleDb.branchDraftCycle'
         : record.invalidLink === 'examples' ? 'ruleDb.branchDraftExamples' : 'ruleDb.branchConflict')}</p>}
       {message && <p role="status">{t('ruleDb.' + message)}</p>}
+      {(transfer || record.draft) && <VariantComparison record={record} preview={transfer} />}
       <div className="variant-grid">
         <nav ref={navigator} aria-label={t('ruleDb.branchTitle')} className="variant-nodes">
           {list() ?? <p>{t(nodes.length ? 'ruleDb.empty' : 'ruleDb.branchEmpty')}</p>}
