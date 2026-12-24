@@ -1,6 +1,79 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from './fixtures';
 
+function linkFile(root: string, target: string, name: string) {
+  return {
+    name: 'tree.variants.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({
+      format: 'puzzle-kit/rule-variants', version: 1, root, base: [],
+      nodes: [{ id: 'rv-link', name, target }],
+    })),
+  };
+}
+
+test('discarding a stale draft cannot delete changes from another tab', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  const route = '/rules?rule=rule-0008&branch=';
+  await page.goto(route);
+  const current = page.locator('.rule-variants');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await expect(current).toContainText('Changes are saved in this browser');
+  page.on('dialog', dialog => dialog.accept());
+  const save = (name: string) =>
+    current.locator('input[type=file]').setInputFiles(linkFile('rule-0008', 'rule-0009', name));
+  await save('Earlier');
+  await expect(current.getByRole('button', { name: 'Earlier' })).toBeVisible();
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const stale = other.locator('.rule-variants');
+    await expect(other.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+    await expect(stale.getByRole('button', { name: 'Earlier' })).toBeVisible();
+    await save('Later');
+    await expect(current.getByRole('button', { name: 'Later' })).toBeVisible();
+    other.once('dialog', dialog => dialog.accept());
+    await stale.getByRole('button', { name: 'Discard draft' }).click();
+    await expect(stale.getByRole('status')).toContainText('source has changed');
+    await other.reload();
+    await expect(stale.getByRole('button', { name: 'Later' })).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});
+
+test('two tabs cannot create a cycle by saving opposite links to different rules', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  const other = await context.newPage();
+  try {
+    for (const [tab, root] of [[page, 'rule-0008'], [other, 'rule-0009']] as const) {
+      tab.on('dialog', dialog => dialog.accept());
+      await tab.goto('/rules?rule=' + root + '&branch=');
+      await expect(tab.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+      await expect(tab.locator('.rule-variants')).toContainText('Changes are saved in this browser');
+    }
+    const first = page.locator('.rule-variants');
+    const second = other.locator('.rule-variants');
+    const out = linkFile('rule-0008', 'rule-0009', 'Forward');
+    const back = linkFile('rule-0009', 'rule-0008', 'Return');
+    await first.locator('input[type=file]').setInputFiles(out);
+    await expect(first.getByRole('button', { name: 'Forward' })).toBeVisible();
+    await second.locator('input[type=file]').setInputFiles(back);
+    await expect(second.getByRole('status')).toContainText('cycle', { timeout: 7500 });
+    await expect(second.getByRole('button', { name: 'Discard draft' })).toHaveCount(0);
+    await page.reload();
+    await expect(first.getByRole('button', { name: 'Forward' })).toBeVisible();
+    await first.getByRole('button', { name: 'Discard draft' }).click();
+    await expect(first.getByRole('button', { name: 'Forward' })).toHaveCount(0);
+    await second.locator('input[type=file]').setInputFiles(back);
+    await expect(second.getByRole('button', { name: 'Return', exact: true })).toBeVisible();
+    await other.reload();
+    await expect(second.getByRole('button', { name: 'Return', exact: true })).toBeVisible();
+    await expect(second.getByRole('alert')).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+});
+
 test('cyclic drafts from an older session remain exportable without becoming active', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=rule-0008&branch=');

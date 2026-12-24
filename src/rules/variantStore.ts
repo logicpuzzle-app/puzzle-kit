@@ -155,6 +155,10 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
+function readDraft(item: unknown) {
+  return readVariantFile(item, (item as VariantFile).root);
+}
+
 export async function loadVariants(): Promise<VariantFile[]> {
   const db = await openDB();
   try {
@@ -163,28 +167,42 @@ export async function loadVariants(): Promise<VariantFile[]> {
       get.onerror = () => reject(get.error);
       get.onsuccess = () => resolve(get.result);
     });
-    return values.map(item => readVariantFile(item, (item as VariantFile).root));
+    return values.map(readDraft);
   } finally { db.close(); }
 }
 
-/** Compare-and-set inside one IndexedDB transaction, including deletions. */
-export async function saveVariant(record: VariantRecord, next?: VariantTree) {
+/** Compare the edited root and follow its links using the same read/write
+ * transaction. A different tab may have changed a different root. */
+export async function saveVariant(snapshot: RuleSnapshot, record: VariantRecord, next?: VariantTree) {
   const file = next && variantFile(next, record.base);
   if (file && file.root !== record.root) throw Error('root');
   const db = await openDB();
   try {
-    await new Promise<void>((resolve, reject) => {
+    return await new Promise<VariantFile[]>((resolve, reject) => {
       const tx = db.transaction(storeName, 'readwrite');
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error ?? Error('conflict'));
+      let updated: VariantFile[];
+      let failure: unknown;
+      tx.oncomplete = () => resolve(updated);
+      tx.onabort = () => reject(failure ?? tx.error ?? Error('conflict'));
       const store = tx.objectStore(storeName);
-      const get = store.get(record.root);
+      const get = store.getAll();
       get.onsuccess = () => {
-        if (structuralKey(get.result ?? null) !== structuralKey(record.draft ?? null)) { tx.abort(); return; }
-        if (file) store.put(file);
-        else store.delete(record.root);
+        try {
+          const files = get.result.map(readDraft);
+          const current = files.find(draft => draft.root === record.root);
+          if (structuralKey(current ?? null) !== structuralKey(record.draft ?? null)) throw Error('conflict');
+          updated = files.filter(draft => draft.root !== record.root);
+          if (file) {
+            const { records, rows } = variantRecords(snapshot, files);
+            checkVariantLinks(records, rows, file);
+            store.put(file);
+            updated.push(file);
+          } else store.delete(record.root);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
       };
     });
-    return file;
   } finally { db.close(); }
 }

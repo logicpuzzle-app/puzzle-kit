@@ -37,8 +37,12 @@ export function useVariantTrees(snapshot: RuleSnapshot) {
   }, [imported, preview.file, rows, records]);
   async function save(record: VariantRecord, tree?: VariantTree) {
     if (!imported && status === 'loading') throw Error('loading');
+    if (!imported && status === 'local') {
+      setDrafts(await saveVariant(snapshot, record, tree));
+      return;
+    }
     if (tree) checkVariantLinks(records, rows, tree);
-    const file = imported || status === 'unavailable' ? tree && variantFile(tree, record.base) : await saveVariant(record, tree);
+    const file = tree && variantFile(tree, record.base);
     const replace = (files: VariantFile[]) =>
       [...files.filter(d => d.root !== record.root), ...(file ? [file] : [])];
     if (imported) {
