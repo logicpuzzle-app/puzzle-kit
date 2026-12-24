@@ -264,6 +264,17 @@ export function useElementToolHandler({
       const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
+      // The rule workspace replaces a line and a cross as one history action.
+      if (dataLayer === 'answer' && currentSchemaId === null && store.getState().workspaceEdgeChoice) {
+        if (target.type !== 'edge' || symbolType !== 'cross') return;
+        if (existingSymbol) {
+          if (inputMode !== 'add' || isRightClick) removeSymbol(existingSymbol.id);
+        } else if (!isRightClick && inputMode !== 'remove') {
+          addSymbol({ cellId: targetId, pointType: 'edge', layer: dataLayer, symbolType, objectKey,
+            color, size: toolSettings.symbolSize, rotation: 0 });
+        }
+        return;
+      }
       if (dataLayer === 'problem' && currentSchemaId === null && store.getState().workspaceRing === 'boundary-runs') {
         const previous = Object.values(layerData.symbols).find(sameTarget);
         if (isRightClick || inputMode === 'remove' || (inputMode === 'toggle' && existingSymbol)) {

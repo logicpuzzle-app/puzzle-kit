@@ -121,6 +121,10 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       lineHalfMode: false, lineStyle: 'solid', lineThickness: 'normal', lineDirected: undefined, boundaryClue: undefined,
     },
   };
+  if (plan.edgeCrosses) return { choices: [path, {
+    action, kind: 'cross', label: centers ? 'ruleDb.noLine' : 'ruleDb.noBorder', hint: 'ruleDb.crossEdge',
+    settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross', symbolRotation: 0, symbolSize: 'medium' },
+  }], edges };
   return { choices: cells ? [...cellControls(cells, plan.region, plan.pointCells), path] : [path], edges };
 }
 

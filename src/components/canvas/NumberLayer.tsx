@@ -242,6 +242,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       const frame = spec?.clueFrame;
+      if (frame === 'corner') {
+        // The clue still belongs to the cell. Leave both center lines clear.
+        elements.push(<text key={num.id} data-room-count={num.value}
+          x={center.x - cellSize * 0.25} y={center.y - cellSize * 0.25}
+          textAnchor="middle" dominantBaseline="central" fontWeight="bold"
+          fill={textColor(num.cellId, num.color)}
+          fontSize={cellSize * Math.min(0.39, 0.65 / num.value.length)}>{num.value}</text>);
+        return;
+      }
       if (frame) {
         const shared = sightCells?.has(num.cellId);
         const offset = shared ? cellSize * 0.17 : 0;
