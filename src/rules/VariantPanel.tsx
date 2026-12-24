@@ -244,8 +244,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
                   className="select-office" value={example} onChange={e => setNumber(Number(e.target.value))}>
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
-                {direct?.collection && example && <CollectionExample inTree key={selected.id}
-                  program={direct} number={example} select={setNumber} open={startBoard} catalogVisible={catalogVisible} />}
+                {direct && !direct.branch && example && <CollectionExample inTree key={selected.id}
+                  program={direct} number={example} select={selected.examples ? undefined : setNumber}
+                  open={startBoard} catalogVisible={catalogVisible} />}
                 {direct?.branch && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>
