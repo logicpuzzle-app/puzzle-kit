@@ -1,0 +1,222 @@
+{
+  "issue": 499,
+  "recorded": "2026-12-25",
+  "before": {
+    "stage": 171,
+    "revision": "1a7126880655aeb9fd177d5b5858f274703e5db9",
+    "files": 1822,
+    "engine": "390ee21ffac048262134cf768ea4453518207e422c26605d3d28d540ac851bcb",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "80b096522964d5f5ddf04e1d8e190b58ea8e075d031378423183426a24bdbb45",
+    "sha256": "6e58c1d20c5ae4555d05ceb1c44699888dde42c7867080f21aef3d01d5dd4ae1"
+  },
+  "after": {
+    "stage": 172,
+    "revision": "af320616021fda759881799ac1fd8493f50a8608",
+    "files": 1822,
+    "engine": "a6f8502dce837085eb9ebe87916a5df28025c71a628eb4a9e05129d25bcbbdb5",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "998b43e2d65dfcd0f91e99d49fb81b48f053b3819a0e3ff055d119a825bc01a2",
+    "sha256": "046ede444ae0e2590b528a276719f4a8c0a47dd94d93027092ea9b1df107fa7a"
+  },
+  "programs": [
+    "uso-tatami",
+    "family-photo",
+    "double-choco"
+  ],
+  "menu": {
+    "total": 1324,
+    "kit": 250,
+    "embedded": 426,
+    "manual": 648
+  },
+  "images": {
+    "before-ja.png": {
+      "sha256": "4653b12d96878c1d5c4cce35f83dd453bc107aa2e7bb7497017c4ce48de87924",
+      "width": 390,
+      "height": 855
+    },
+    "after-ja.png": {
+      "sha256": "08133a944ddf265f1bfb0fed92c0a991e34fdcf5fcf5f9cceb9d6c725e67b27d",
+      "width": 390,
+      "height": 855
+    },
+    "before-en.png": {
+      "sha256": "68eacfb0c91c853e44358af6f9685bbfa761916d82402931127b0ce91a1ef670",
+      "width": 1220,
+      "height": 920
+    },
+    "after-en.png": {
+      "sha256": "03d48f20bdfe46fe1b0e4ba79e3cbf4466a4e8bb1e2dc0d8565ffe2aa59bfdbf",
+      "width": 1220,
+      "height": 920
+    }
+  },
+  "checks": [
+    {
+      "id": "uso-tatami",
+      "entry": "rule-0210",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "dda234cd07740a445e1ee98efdb9b7204a6d55ea39679666d9e2d8f6f404da49",
+          "after": "e17649ca0e273034ff83e6b8aa66c06159b504a52a94f6c3776eb2e5dc3442ab"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "5a33036b404294567a4cc41496699712a10e87f11b06616964b1c15dd0ae22ea",
+          "after": "8c921118775af0e62a348fe7688d9a55f9f496982735384e695fd0c5622e9e50"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "9d8b9b4a654ca35245cffbe6a0867f01486d80439001a44204b031573951d33f",
+          "after": "fd0b79c714eb0434cc96fa737822e8192f01a1f06cf7b56e7826b4a69f694622"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "45710ff902a7aba34d71bdb6a3d0fa9548899288fa71dd72d94bab5c3919bd6f",
+          "after": "ca5acfbc5ada9baa322b8a59a8c493e914f9b777039459cb532a68981900af6a"
+        }
+      ]
+    },
+    {
+      "id": "family-photo",
+      "entry": "rule-0238",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "4653b12d96878c1d5c4cce35f83dd453bc107aa2e7bb7497017c4ce48de87924",
+          "after": "08133a944ddf265f1bfb0fed92c0a991e34fdcf5fcf5f9cceb9d6c725e67b27d"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "227fc5d0a0e58acd506a050cec353b131b7c66f131448913d94f363dd836fb32",
+          "after": "32ce734586768604629ae84da0d8f3457d83e7e5d3b1e9e867c93bb55b3a6934"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "8bb79fa1801e2d1db860b9e4ecedf2183363dc4527ac76d51de10b710fe56799",
+          "after": "0e490266087ce03d94ebf62fa2a2daa9c94b12f3aa366ef6209edb7ee6c69309"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "68eacfb0c91c853e44358af6f9685bbfa761916d82402931127b0ce91a1ef670",
+          "after": "03d48f20bdfe46fe1b0e4ba79e3cbf4466a4e8bb1e2dc0d8565ffe2aa59bfdbf"
+        }
+      ]
+    },
+    {
+      "id": "double-choco",
+      "entry": "rule-0065",
+      "chromium": "151.0.7922.34",
+      "example": 1,
+      "shots": [
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "ce1faa2bc481a5899f24c4768b79b1f6f90695cec5fe16a8d0c63e9ffd07a0a4",
+          "after": "852aedbbb7cec2400f6d62e3c41f368253149f5934d1d30483521a21581abf7d"
+        },
+        {
+          "language": "ja",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "f4d82f08dab4a9702a7e3791141d52ef405b6a21c70bba82a14b3c9c43817c14",
+          "after": "fd7931d85cac7fbe96f3076c9e14746d71992aa9e0e3e48a1bcacc2b6678c0cf"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 390,
+            "height": 855
+          },
+          "before": "0e7acd09a3cf8207a33957e330b1f420e81f8d9478808d92ab1e8be3b8916919",
+          "after": "dffe71659f5161fa2a80fa40407fe80f577ee72517cb32a7994c78f10959db96"
+        },
+        {
+          "language": "en",
+          "viewport": {
+            "width": 1220,
+            "height": 920
+          },
+          "before": "5e6dd542c6e5ec8ba17c7ff0472054bb79cebc24132bd4eda3a51086e4022a1e",
+          "after": "27376314799ec1da2423b24b48385461f884b56da81ce31fcca7d45550b1887f"
+        }
+      ]
+    }
+  ],
+  "engine": {
+    "manifest": "a6f8502dce837085eb9ebe87916a5df28025c71a628eb4a9e05129d25bcbbdb5",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 150,
+    "responses": 603,
+    "series": [
+      {
+        "id": "uso-tatami",
+        "examples": 50,
+        "responses": 201,
+        "data": "cb3696860dbeb6cd1d800e911a1ada74f257d2dab31d2b01e667bf0ec0df0d42",
+        "requests": "e2f4744939e5a95b4e6777690aa9e0c5d3dced40341738ce79400298800dd457",
+        "results": "eaaa6d06f748bb779c226ad13465d79c3c606b826bf92a6dc07d60faa7d544f9"
+      },
+      {
+        "id": "family-photo",
+        "examples": 50,
+        "responses": 201,
+        "data": "672ea594d9fa582a204b895ad442c731c5a7d8e9b5c2f4cd11404bafb5d53070",
+        "requests": "d428c177ecdf248f033a08639b409169c59893763d50e09f680124b835026312",
+        "results": "8bd358b1a2b679868238752e505844dd947404a26492cf19e29854e1ce76be36"
+      },
+      {
+        "id": "double-choco",
+        "examples": 50,
+        "responses": 201,
+        "data": "212d778b7ad40108132c1cff7a66fcafac0987233a640b9aa919a9433f328849",
+        "requests": "ff65468fed05b4b9b090b475abe4135243a8931195501047d919edb227416243",
+        "results": "08dc76f41edd94296581597af8deac6df3d40aaf2dc11970dd4a007574f23aa4"
+      }
+    ]
+  }
+}
