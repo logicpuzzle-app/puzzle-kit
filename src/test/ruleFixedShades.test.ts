@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
-import { fixedShades } from '../../e2e/fixtures/fixed-shades';
+import { fixedRoomBranches, fixedShades } from '../../e2e/fixtures/fixed-shades';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
-import { programInput } from '../rule-kit/branchExamples';
+import { branchProgram, programInput } from '../rule-kit/branchExamples';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
 import { programRequest } from '../rule-kit/programCheck';
@@ -11,6 +11,68 @@ import { createProgramSession } from '../rule-kit/session';
 import { solverBoard } from '../rule-kit/solverBoard';
 
 const engine = process.env.RULE_KIT_TEST_ENGINE;
+
+it('uses the room-size and shape conditions for the installed relation on both branches', () => {
+  const pack = fixedRoomBranches();
+  const runtime = readRuleRuntime(pack, puzzleKitHost);
+  const [base] = runtime.programs;
+  expect(base.branchExamples).toHaveLength(2);
+  const { nodes } = runtime.variantTrees[0];
+  const boards = [
+    { node: nodes[0], number: 2, condition: 'plus', shade: [1, 1, 1, 1, 0, 0, 1, 1, 0] },
+    { node: nodes[1], number: 3, condition: 'double', shade: [
+      1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 1,
+    ] },
+  ];
+  for (const { node, number, condition, shade } of boards) {
+    const program = branchProgram(base, node, number)!;
+    expect(program.branch?.text.ja.join('')).toContain('同じマス数');
+    expect(program.branch?.text.en.join(' ')).toContain('same size');
+    expect(program.branch?.text.en.join(' ')).not.toContain('four consecutive');
+    const session = createProgramSession(program, 'Rooms', true);
+    const state = session.store.getState();
+    const expected = { ...program.branch!.sample, variants: [condition] };
+    const view = solverBoard(state, program);
+    const prepared = prepareRuleBoard(program, view.grid, view.problem);
+    expect(prepared.request.puzzle).toEqual(expected);
+    const result = { status: 'unique', facts: { shade } };
+    const answer = view.result(prepared.result(result)).answer!;
+    session.store.setState({ puzzle: { ...state.puzzle, answer } });
+    const file = JSON.parse(writeBoardFile(session, 'play', runtime));
+    const copy = readBoardFile(file, runtime, false).session;
+    const submit = programRequest(copy.program, copy.store.getState(), 'judge');
+    expect(submit.puzzle).toEqual(expected);
+    expect(submit.state.shade).toEqual(shade);
+    const other = condition === 'plus' ? 'double' : 'plus';
+    expect(() => readBoardFile({ ...file, branch: { number, condition: other } }, runtime, true)).toThrow();
+    expect(() => programInput({ ...program, branch: { ...program.branch!, condition: other } })).toThrow();
+    if (engine) {
+      const baseRequest = { ...prepared.request, puzzle: program.branch!.sample };
+      const reply = spawnSync(engine, ['request'], {
+        input: [baseRequest, prepared.request, submit].map(r => JSON.stringify(r)).join('\n') + '\n',
+        encoding: 'utf8', timeout: 10_000,
+      });
+      expect(reply.status).toBe(0);
+      expect(reply.stdout.trim().split('\n').map(row => JSON.parse(row))).toMatchObject([
+        { status: condition === 'plus' ? 'none' : 'multiple' }, result, { solved: true },
+      ]);
+    }
+  }
+  expect(programInput(base).variants).toBeUndefined();
+});
+
+it('rejects a branch if the installed relation does not support the condition', () => {
+  const pack = fixedRoomBranches();
+  const [record] = pack.records;
+  const [one, two] = record.variantSamples;
+  for (const condition of ['hex', 'cell-to-block', 'adjacent-ortho', 'constructor']) {
+    const records = [{ ...record, variantSamples: [one, { ...two, condition }] }];
+    const [base] = readRuleRuntime({ ...pack, records }, puzzleKitHost).programs;
+    expect(base.board).toBeDefined();
+    expect(base.branchExamples).toBeUndefined();
+  }
+});
+
 for (const rooms of [false, true]) {
   const name = rooms ? 'room boundaries and black circles' : 'white and black circles';
   const pack = fixedShades(rooms);

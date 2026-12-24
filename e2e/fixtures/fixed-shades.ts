@@ -22,3 +22,30 @@ export function fixedShades(rooms: boolean) {
     }],
   };
 }
+
+export function fixedRoomBranches() {
+  const pack = fixedShades(true);
+  const [record] = pack.records;
+  const nodes = [
+    { id: 'rv-south', target: record.id, name: 'First', examples: [2] },
+    { id: 'rv-north', target: record.id, name: 'Second', examples: [3] },
+  ];
+  // The two cells in the rightmost room have to stay white.
+  const plus = {
+    h: 3, w: 3, cells: ['black', null, null, 'black', null, null, null, null, null],
+    borders: [0, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0],
+  };
+  // Two rooms, each with a tetromino and a tromino touching its mate.
+  const double = {
+    h: 5, w: 5, cells: ['black', ...Array(8).fill(null), 'black', ...Array(15).fill(null)],
+    borders: [...Array(5).fill([0, 0, 1, 0]).flat(), ...Array(20).fill(0)],
+  };
+  const variantSamples = [
+    { nodeId: nodes[1].id, number: 3, condition: 'double', sample: double },
+    { nodeId: nodes[0].id, number: 2, condition: 'plus', sample: plus },
+  ];
+  return {
+    ...pack, examples: 3, variantTrees: [{ root: record.recordId, nodes }],
+    records: [{ ...record, variantSamples, examples: { base: 1, variants: 2 } }],
+  };
+}
