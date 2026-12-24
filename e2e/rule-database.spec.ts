@@ -168,6 +168,7 @@ test('search follows the current language and contents of a replacement file', a
   };
   await importManual(page, 'Orchid');
   await search('ＯＲＣＨＩＤ　executable', 1);
+  await expect(hits.locator('button span')).toHaveText('Orchid');
   await page.locator('.rule-db-bar button[lang=ja]').click();
   await expect(hits).toHaveCount(0);
   await search('Orchid 制約の定義', 1);
@@ -177,6 +178,7 @@ test('search follows the current language and contents of a replacement file', a
   await field.press('Enter');
   await expect(field).toBeFocused();
   await search('Ｍｉｎｔ　rule-9999', 1);
+  await expect(hits.locator('button span')).toHaveText('Mint');
   await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
   await expect(field).toBeFocused();
   await field.press('Enter');
@@ -190,6 +192,24 @@ test('search follows the current language and contents of a replacement file', a
   } else {
     await expect(field).toBeFocused();
   }
+});
+
+test('rule names and badges change language without losing the current result', async ({ page }) => {
+  await open(page, 'one-up');
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) await toggle.click();
+  const current = page.locator('.rule-results button[aria-current=true]');
+  const badges = page.locator('.rule-results small');
+  const url = page.url();
+  await expect(current.locator('span')).toHaveText('One Up');
+  await expect(badges.filter({ hasText: /^Set$/ }).first()).toBeAttached();
+  await page.locator('.rule-db-bar button[lang=ja]').click();
+  await expect(current.locator('span')).toHaveText('ワンナップ');
+  await expect(badges.filter({ hasText: /^制約セット$/ }).first()).toBeAttached();
+  await expect(badges.filter({ hasText: /^Set$/ })).toHaveCount(0);
+  await page.locator('.rule-db-bar button[lang=en]').click();
+  await expect(current.locator('span')).toHaveText('One Up');
+  await expect(page).toHaveURL(url);
 });
 
 test('a new import closes the previous variant form even with the same filename, record and hash', async ({ page }) => {
