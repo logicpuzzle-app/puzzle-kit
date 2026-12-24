@@ -4,6 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { afterAll, afterEach, it, vi } from 'vitest';
 import { readBoardFile, writeBoardFile } from '../src/rule-kit/boardFile';
 import { branchProgram } from '../src/rule-kit/branchExamples';
@@ -153,10 +154,10 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     const wrong = { ...state, puzzle: { ...solved, answer: { ...answer, surfaces } } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
-  } else if (mounted.board?.answer === 'shade' && original.state.shade) {
-    // The givens alone can solve an example. Add a black cell on the same
-    // board through the provider's slot mapping to exercise both negative checks.
-    assert.deepEqual(programRequest(mounted, state, 'judge'), original);
+  } else if (mounted.board?.answer === 'shade' && original.state.shade &&
+    isDeepStrictEqual(programRequest(mounted, state, 'judge'), original)) {
+    // Numbers and symbols can encode shading without any surface marks.
+    // Add a black cell only when the givens already submit the solved state.
     const shade = [...original.state.shade];
     const slot = shade.findIndex((color, i) => color === 0 && prepared.answerCells[i] === null);
     assert(slot >= 0, 'Expected an editable white cell in a solution with no player marks');
