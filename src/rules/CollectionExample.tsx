@@ -88,7 +88,7 @@ export function CollectionExample({ program, number, select, open, catalogVisibl
       cancel();
       setStatus(undefined);
       requestAnimationFrame(() => trigger.current?.focus());
-    }}>{t('ruleDb.cancelExample')}</button>}
+    }}>{t('ruleDb.cancelLoading')}</button>}
     {(status === 'failed' || status === 'timedOut') && <span role="alert">
       {t(status === 'timedOut' ? 'ruleDb.exampleTimeout' : 'ruleDb.exampleError')}
     </span>}

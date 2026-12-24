@@ -28,7 +28,7 @@ function workspaceCache() {
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
-  const { snapshot, revision, busy, error, load, origin, hasCatalog } = useRuleDatabase();
+  const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog } = useRuleDatabase();
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
@@ -199,6 +199,8 @@ export default function RuleDatabaseApp() {
   }
 
   const catalogVisible = !board && !program;
+  // Opening a file owns the next workspace until it finishes or the user cancels.
+  const canOpenExample = catalogVisible && !openingFile;
   return <>
     {board && <RuleWorkspace session={board.session} initialMode={board.mode} imported={board === opened}
       runtime={board.runtime ?? snapshot.runtime} onClose={closeBoard} />}
@@ -237,7 +239,13 @@ export default function RuleDatabaseApp() {
         </div>
       </header>
       <div className="rule-db-status" role="status">
-        {busy ? t('ruleDb.loading') : <>
+        {openingFile ? <>
+          {t('ruleDb.openingFile')}
+          <button type="button" className="btn-office" onClick={() => {
+            cancelFile();
+            openButton.current?.focus();
+          }}>{t('ruleDb.cancelLoading')}</button>
+        </> : busy ? t('ruleDb.loading') : <>
           <strong>{snapshot.source === 'engine' ? 'puzsq-rules' : snapshot.filename ?? t(snapshot.source === 'bundle' ? 'ruleDb.bundle' : 'ruleDb.local')}</strong>
           <span>{t('ruleDb.total', { count: rows.length })}</span>
           {categories.length > 0 && <button className="btn-office" type="button" aria-pressed={filter === 'tapa'}
@@ -255,7 +263,7 @@ export default function RuleDatabaseApp() {
       </p>}
       {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
       {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={select} /> :
-      <main className="rule-catalog" aria-busy={busy}>
+      <main className="rule-catalog" aria-busy={busy} inert={openingFile}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
           <button type="button" className="rule-index-toggle" aria-expanded={expanded}
             aria-controls="rule-index-body" onClick={() => setExpanded(value => !value)}>
@@ -306,12 +314,12 @@ export default function RuleDatabaseApp() {
         </nav>
         {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang, cited?.language, cited?.line])}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram} onExample={openExample}
-          catalogVisible={catalogVisible}
+          catalogVisible={canOpenExample}
           comparisons={comparisons.get(selected)} compare={compare}
           citation={cited && { name: title(cited.source), language: cited.language, line: cited.line,
             back: () => visit(cited.source.key) }}
           branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
-            catalogVisible={catalogVisible} branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
+            catalogVisible={canOpenExample} branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
           : <div className="rule-empty">

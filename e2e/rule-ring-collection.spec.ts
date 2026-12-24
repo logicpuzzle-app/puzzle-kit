@@ -2,6 +2,48 @@ import { expect, requireRulePack, test } from './fixtures';
 
 requireRulePack('tapa');
 
+test('a file takes priority over a pending branch example and can be cancelled', async ({ page }) => {
+  let installed = false;
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=tapa-tapa&branch=rv-tapa-islands');
+  const catalog = page.locator('.rule-catalog');
+  await expect(catalog).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires the optional collection');
+  const branch = page.locator('.variant-preview');
+  const open = branch.getByRole('button', { name: 'Open in Kit' });
+  await branch.getByRole('combobox').selectOption('79');
+  let release!: () => void;
+  const hold = new Promise<void>(next => { release = next; });
+  const manifest = '**/rule-tapa/manifest.json';
+  const example = '**/rule-tapa/data/islands.json';
+  await page.route(example, async route => { await hold; await route.fallback(); }, { times: 1 });
+  await page.route(manifest, async route => { await hold; await route.fallback(); }, { times: 1 });
+  try {
+    await Promise.all([page.waitForRequest(example), open.click()]);
+    await Promise.all([
+      page.waitForRequest(manifest),
+      page.locator('.rule-db-bar input[type=file]').setInputFiles({
+        name: 'cancelled.json', mimeType: 'application/json', buffer: Buffer.from('invalid'),
+      }),
+    ]);
+    await expect(catalog).toHaveJSProperty('inert', true, { timeout: 5000 });
+    await expect(catalog.locator('button[aria-busy=true]')).toHaveCount(0);
+    await page.locator('.rule-db-status').getByRole('button', { name: 'Cancel loading' }).click();
+    await expect(page.getByRole('button', { name: 'Open JSON' })).toBeFocused();
+    await expect(catalog).toHaveJSProperty('inert', false);
+    await expect(catalog).toHaveAttribute('aria-busy', 'false');
+  } finally {
+    release();
+  }
+  await expect(branch.getByRole('combobox')).toHaveValue('79');
+  await expect(page.locator('.rule-workspace')).toHaveCount(0);
+  await open.click();
+  await expect(page.locator('.rule-workspace-bar strong')).toHaveText('Tapa Islands #79');
+  await page.getByRole('button', { name: 'Back to rules' }).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 for (const latest of ['base', 'branch'] as const) {
   test(`the last example requested from the catalog or tree wins (${latest})`, async ({ page }) => {
     let installed = false;
