@@ -1,0 +1,149 @@
+{
+  "stage": 103,
+  "title": "多角形の作問欄と盤面の表示領域",
+  "description": "Fractional Tapaのヒント入力中も盤面を表示する。幅480、高さ320で案内を開いた作問画面では、盤面の辺が57pxから121pxに広がった。",
+  "before": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+  "after": "09e310a40a433b9a99e26363a0e5e451b3619f84",
+  "unit": {
+    "revision": "09e310a40a433b9a99e26363a0e5e451b3619f84",
+    "node": "v24.22.1",
+    "files": 261,
+    "tests": 1672,
+    "packageFiles": 1707,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "9a30be15bc474f3d1318b4e2ae288bd0ca90df2c",
+      "width": 480,
+      "height": 320,
+      "sha256": "46021b263de14f214e405c929f4a8f921ff92ffdde52addce08458801307105e"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "09e310a40a433b9a99e26363a0e5e451b3619f84",
+      "width": 480,
+      "height": 320,
+      "sha256": "8bf667917663d504913d749c39feb234d355b962cbe217ff8ba2280edec5d05e"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-viewport",
+      "rule-projected-faces",
+      "rule-tool-viewport"
+    ]
+  },
+  "layouts": [
+    {
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "sizes": [
+        "320×444",
+        "320×541",
+        "320×640",
+        "320×761",
+        "320×790",
+        "340×667",
+        "360×740",
+        "375×812",
+        "390×761",
+        "414×898",
+        "393×852",
+        "414×1001",
+        "480×850",
+        "640×760",
+        "660×762",
+        "1024×768",
+        "320×480",
+        "320×568",
+        "360×568",
+        "390×600",
+        "393×780",
+        "412×915",
+        "600×800",
+        "768×1024",
+        "480×320",
+        "500×350",
+        "520×320",
+        "568×375",
+        "640×320",
+        "657×384",
+        "660×375",
+        "660×540",
+        "660×541",
+        "360×640",
+        "375×667",
+        "390×700",
+        "390×701",
+        "390×750",
+        "390×844",
+        "390×855",
+        "414×896",
+        "430×932",
+        "568×320",
+        "640×360",
+        "667×375",
+        "740×360",
+        "844×390",
+        "1220×920"
+      ],
+      "screens": 3840,
+      "controls": 13824,
+      "unfitted": 0,
+      "clipped": 0,
+      "miss": 0,
+      "overflow": 0
+    }
+  ],
+  "completeRun": {
+    "total": 1340,
+    "ok": 1339,
+    "failed": 1,
+    "issues": [
+      "[chromium] › e2e/rule-station-distances.spec.ts:9:1 › tapatapa shows the distances while solving and restores the submitted shading"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 103,
+    "rechecks": [
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-station-distances"
+        ]
+      }
+    ],
+    "excludedManual": 8
+  }
+}
