@@ -1,0 +1,114 @@
+{
+  "stage": 117,
+  "title": "白い印とフォーカスの位置",
+  "description": "タップ後の四角い枠がひし形の数字や隣の面を覆っていた。キーボードで移動するときは対象に沿った枠を描き、タップ時は印と数字を確認できるようにした。",
+  "before": "593c56cd04f6d65aa534c1cf488aa7b495f90b71",
+  "after": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+  "unit": {
+    "revision": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+    "node": "v24.22.1",
+    "files": 266,
+    "tests": 1693,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "en",
+      "sha": "593c56cd04f6d65aa534c1cf488aa7b495f90b71",
+      "width": 390,
+      "height": 855,
+      "sha256": "e7070a8a10bc65230a94ca6ccfc369975483baae9de0f306249ba33177923953"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "en",
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "width": 390,
+      "height": 855,
+      "sha256": "afb9f458623f2479519f4ae9598589c48c6469d667e74799d56323a67a857818"
+    },
+    {
+      "file": "divider-before.png",
+      "caption": "六角形の区切りをタップした変更前",
+      "language": "en",
+      "sha": "593c56cd04f6d65aa534c1cf488aa7b495f90b71",
+      "width": 390,
+      "height": 855,
+      "sha256": "e877fb2c389a50d359f3da8a11fb325dc3d83ed5cdabee127a60d5b80d829ae2"
+    },
+    {
+      "file": "divider-after.png",
+      "caption": "六角形の区切りをタップした変更後",
+      "language": "en",
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "width": 390,
+      "height": 855,
+      "sha256": "d762f34d5741d677053e92f92648cbba61327c2fc2965ed0f62e5ff29773a22c"
+    },
+    {
+      "file": "keyboard.png",
+      "caption": "キーボードで面を移動",
+      "language": "en",
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "width": 390,
+      "height": 855,
+      "sha256": "1be0c24ce879ccd4edc61cce036253a897e68098fea9c349ab53956769817a21"
+    },
+    {
+      "file": "sidekeys.png",
+      "caption": "キーボードで区切りを移動",
+      "language": "en",
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "width": 390,
+      "height": 855,
+      "sha256": "d89f951ef5c4cd5ddfd34e3e5e67fd972f6fcd5efb646c371389148af7b01256"
+    }
+  ],
+  "playwright": {
+    "total": 40,
+    "ok": 40,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-hex-rooms",
+      "rule-clue-dot",
+      "rule-projected-faces"
+    ]
+  },
+  "marks": [
+    {
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "driver": "chromium",
+      "lang": "ja",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "manifest": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+      "series": {
+        "twilight": "e8dbe3e47f94d87fb945434e16ae88afcea6e43347d64a65c0eef1781096e1c2",
+        "rundweg": "a2139341f5d6a35e4d23a260cc152cbafe4c768f271a29b4d259662aae659f31",
+        "inthecave": "3ecc3f3867d5a1813831acbb647757d80976deee62db8b8625672ec19de12e8d",
+        "transparent": "aff9ece1e70390968df15eabf9fd319116520e223db962a4aac0ba7268c46380",
+        "taca": "a79e6bee3fcb15bd4466aaafa709f57058b63072e3fcafb37ed7cad221ea6ddc",
+        "rhombileloop": "959fe0644adebea336365f37325ed3810d60817963651b62d3e80f965dd7609a"
+      },
+      "count": 600,
+      "marks": 3427,
+      "failures": []
+    }
+  ]
+}
