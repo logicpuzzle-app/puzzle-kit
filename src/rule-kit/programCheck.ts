@@ -42,7 +42,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));
   const values = readCellAnswer(cells, answer, b, answerCells, limits, blank, {
     excludeUnused: plan.hexRooms || isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs',
-    whiteSites, numberPlan: plan.relation && plan.number ? plan : undefined,
+    whiteSites, relationPlan: plan.relation ? plan : undefined,
     alphabet: cellAlphabet(plan.valueReading, request.puzzle), symbolReading: plan.symbolReading,
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
     maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),

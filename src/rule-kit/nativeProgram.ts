@@ -187,6 +187,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   }
   for (const symbol of Object.values(problem.symbols)) {
     if (plan?.ring === 'boundary-runs' || (symbol.pointType === 'vertex' && plan?.vertices.length)) continue;
+    if (plan?.relation && (symbol.pointType !== 'cell' || symbol.layer !== 'problem')) throw Error('Invalid cell clue');
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
     if (plan?.symbolReading) {
       const hint = placedCellHint(symbol, plan.symbolReading);
