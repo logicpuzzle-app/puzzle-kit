@@ -1,0 +1,2650 @@
+{
+  "stage": 165,
+  "title": "間違いからルールを確認",
+  "description": "ワンナップとスターバトルの判定で、理由を選ぶと対応するルールを開ける。星の不足など場所が特定できないときは、マスの位置を推測しない。",
+  "before": "8831688de8651009936335c1a93f9f2b1f1c1464",
+  "after": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+  "unit": {
+    "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+    "node": "v24.22.1",
+    "files": 290,
+    "tests": 1833,
+    "packageFiles": 1746,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before-one-up.png",
+      "caption": "ワンナップ・変更前",
+      "language": "ja",
+      "sha": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "width": 390,
+      "height": 855,
+      "sha256": "28f197e06d378a2b23678d6b3d48d2aba8e49584f9db76bcccf1994b45fa4970",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up",
+      "number": 1
+    },
+    {
+      "file": "after-one-up.png",
+      "caption": "ワンナップ・変更後",
+      "language": "ja",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 390,
+      "height": 855,
+      "sha256": "8b0f36b8634c2acbf8394067d79c1656544bc2629a6a71b2f423e0314b216e53",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up",
+      "number": 1
+    },
+    {
+      "file": "before-star-battle.png",
+      "caption": "スターバトル・変更前",
+      "language": "ja",
+      "sha": "8831688de8651009936335c1a93f9f2b1f1c1464",
+      "width": 390,
+      "height": 855,
+      "sha256": "8d9aaf28fa57f71a0995a00408069d279eca803c51dfb7a96767b15846e77ac6",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0067",
+      "number": 1
+    },
+    {
+      "file": "after-star-battle.png",
+      "caption": "スターバトル・変更後",
+      "language": "ja",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 390,
+      "height": 855,
+      "sha256": "f387d6ebd7d4081017cdafbab51aaf455c8e3c70e785e82061513a89a4d653e4",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0067",
+      "number": 1
+    },
+    {
+      "file": "guide-one-up-ja.png",
+      "caption": "ワンナップ・該当するルール",
+      "language": "ja",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 390,
+      "height": 855,
+      "sha256": "6d111f6601644509bfb6c0ae971ff589d9c92e93fba09a0841283a5976050bb2",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up",
+      "number": 1
+    },
+    {
+      "file": "guide-star-battle-ja.png",
+      "caption": "スターバトル・該当するルール",
+      "language": "ja",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 390,
+      "height": 855,
+      "sha256": "0088e9a8023b2d423d4874c21b8ac164aea66142ebf51a4c9d0ef380d3d4d0db",
+      "browser": "chromium",
+      "route": "/rules/?rule=rule-0067",
+      "number": 1
+    },
+    {
+      "file": "guide-one-up-en.png",
+      "caption": "ワンナップ・英語の説明",
+      "language": "en",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "8ae1f38a6e346b5619054c7228d2e1993a2b12d3aa13f27a859d3b78eb07f383",
+      "browser": "webkit",
+      "route": "/rules/?rule=one-up",
+      "number": 1
+    },
+    {
+      "file": "guide-star-battle-en.png",
+      "caption": "スターバトル・英語の説明",
+      "language": "en",
+      "sha": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "0272cefbfafab054cda58ba89c632814f5743a169361ad2711817ffb5eb58869",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0067",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 52,
+    "ok": 51,
+    "failed": 1,
+    "issues": [
+      "[chromium] › e2e/rule-board-file.spec.ts:159:1 › the downloaded board reopens after a reload in either mode with the same active condition"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-frame-borders",
+      "rule-number-city",
+      "rule-one-up",
+      "rule-solution-layers",
+      "rule-star-quota",
+      "rule-verdict-position",
+      "rule-violations"
+    ],
+    "rechecks": [
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-board-file"
+        ]
+      }
+    ]
+  },
+  "reproduction": {
+    "failed": 2
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 78,
+      "examples": 3297,
+      "responses": 16297,
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 50,
+          "responses": 201,
+          "data": "fe990e4e24279580bb596d5d5de6dff45d86d85bfa016a7857eeed297ac1fed8",
+          "requests": "ef4c01ac15819331d7102cdd9cad3bcde77b9e80a4edaf5c9456236664480da3",
+          "results": "7cf85c498a0ae2e2a709b8c3f81c47a3116e9e95f5d74529ec31df1eeaa03a68"
+        },
+        {
+          "id": "kurodoko",
+          "examples": 50,
+          "responses": 251,
+          "data": "ea4288a9d98552b0c6b9767484b30621776de460a5f0c768c9c0eb7521a86b9a",
+          "requests": "8547bef5eda6572991a0eaffbaae4d193dfca55e6882d4a59d4da004018037a4",
+          "results": "55a66aaf93a6ba93aeec9dd205ea024191dd0910304c1b95c9cb8f11766a6c03"
+        },
+        {
+          "id": "kurotto",
+          "examples": 50,
+          "responses": 251,
+          "data": "bf628b1810b2f082f3882b0b95190dc0a2b639933c349cc39334d227fa25912e",
+          "requests": "163100e8bc2556214a73cea7f6d3486ecbe335df85baae32b0e36452ec86d1b5",
+          "results": "6b62cc50e2a18346185f89900a4f8d96e538e3ef7baad57d1cdb2500b71f6124"
+        },
+        {
+          "id": "cave",
+          "examples": 50,
+          "responses": 251,
+          "data": "a68f3c29163efcc039581590c437c9fafcd474ef20ab3d403e94d67157bcbbc5",
+          "requests": "841f3d1ed6f37a2828f3bba571d32cea1ddd7d4d18f7dd7741f3523ea94e0407",
+          "results": "ea9c16089853ce6fb2569cca71a2154867f79115221266786d6af00cd052a570"
+        },
+        {
+          "id": "tasquare",
+          "examples": 50,
+          "responses": 251,
+          "data": "e37faf899312c486d324f19390df6f3a7f46bfdbf7e3ae6c9af473c11c028a03",
+          "requests": "42992bcdce24f0a585e11152361137b80926b821cd2ef22fdb058cd9c3da7efe",
+          "results": "98d8f0e019de0c832310106379122ceb1f3ef5b8527faffb1732074c86d3661e"
+        },
+        {
+          "id": "yin-yang",
+          "examples": 50,
+          "responses": 251,
+          "data": "09b9e7a5951cc55198ec151995ae7e9db28aa76df84865d05968172283c24218",
+          "requests": "5a119f49d7a12f74046ecadc2ba5f192c29fb0c10e45c1dfdcf1c6890cba6f15",
+          "results": "8dff95ed6402477163d6c0373abff4dcf92c6e426ee2d5b308b07857d8d5a6dc"
+        },
+        {
+          "id": "norino-lits",
+          "examples": 20,
+          "responses": 101,
+          "data": "9bd981dc6d933b8f51b525f36d8e08d86f6a241194e26fbe0ebd60eb2c670e86",
+          "requests": "3ead7b14988b94e91d7201d3ae32373aac83a247b1ccf6467a16144ac0f6e487",
+          "results": "b0759266346fc317375b82a8d140511a60dd9c85f1a06269c6ad3f5da786181b"
+        },
+        {
+          "id": "kurohappo",
+          "examples": 50,
+          "responses": 251,
+          "data": "ca9cfaa9f13eb59e6d6b126dc10e9833cf9b460eb25451acf1084ef3a74fe6da",
+          "requests": "c18edbe8bf1ba96a95df4e373e321295591a737ccef15dee85b4089f78f7fa41",
+          "results": "4a6ad807d9135e089f991cbdbe506a7c1b15659d17093ddbbf9837b6a1ea0a10"
+        },
+        {
+          "id": "nurisquare",
+          "examples": 50,
+          "responses": 251,
+          "data": "f29142667c86d429b52eb225382443bde096ef9d65445c1f7b29c6a1ca6e5833",
+          "requests": "e0e4a627e0ef499847f0e8c585d6ef626c20ed2fdfaaa3605ac1dc3f2840cb18",
+          "results": "2110b5b28a51846d080fdb16f57fe121901998b0d41ce8280e7b3419074c2774"
+        },
+        {
+          "id": "nurikabe-loop",
+          "examples": 26,
+          "responses": 105,
+          "data": "dad5063b9db7238183ff47d904baa2f82407b3877765aef2983a631e5fe1759e",
+          "requests": "6bb6601ddecab654b6e2fc9612c117b83fa5e55833ac5c5d854282c0167b712e",
+          "results": "47f2d37057a877d41fdb0c3825e59e6245e6b946065440bc51c0609680f534fd"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 50,
+          "responses": 201,
+          "data": "11e51b4605a7d146dc87a401ba7de24fdeb369eeae95b0ae9e5a8f1a659b1f66",
+          "requests": "bcf8f9fc41ea70a8b5f0c01b59fa0026ab52a343ccaf495673b3a26bf2f6f37a",
+          "results": "de802e03e043b97eb2ba847e9688bb46d41eb2d3e44e3a5acb3deb1aaa902a7c"
+        },
+        {
+          "id": "anymino",
+          "examples": 20,
+          "responses": 101,
+          "data": "38b6f4ebefbd52158d6f92837d47a7727ddfeebd3b872ff46dc2bfb4d74182ec",
+          "requests": "7532945f1fc9b2c70bd38eb849aff1bb9b46d460af11c5baaa84071500a021eb",
+          "results": "2f54a7f3c66a6422d61549842bd9ec8e36b59aa099a612bcb911927c81c771cc"
+        },
+        {
+          "id": "aqre",
+          "examples": 50,
+          "responses": 251,
+          "data": "967a70796ee54bbfd4fed53ca00a9ceb75f6d53056b87454abf1d5b5561b018a",
+          "requests": "fe5f915153c442ee1c99b0dfc6b27a29eb3d965f6723fb256d39e97f470945df",
+          "results": "b1ebd4a1e39c7565cb8e9356e8aec7ad894368217a1f19cdadd21b1c5428aa7e"
+        },
+        {
+          "id": "aquapelago",
+          "examples": 50,
+          "responses": 251,
+          "data": "877d2ae2f6f4f3d4beb1021e4f8daf303ac75d4ba78fdf8ab31eafa516b30e0f",
+          "requests": "500b41419e23bb0714f6f9b31f9e528f50cd4056a6bc2de0819b2bb33da7c4f5",
+          "results": "bd91b4792be52cec4a770af109f2a542480cd3730043a14c901a35a1a03a4b87"
+        },
+        {
+          "id": "archipelago",
+          "examples": 50,
+          "responses": 251,
+          "data": "382843acbbc7cf16083f58ac2c7602559f6aed7719386d7df761a4bcd9f0f818",
+          "requests": "a5a878cf74c1d8c8250878561638b0988c0bd379b2a851afd33e02a419752483",
+          "results": "c1ffd780f17636f76c39ff2eb1d772be82c00c92243367e2bde97551b172cf2e"
+        },
+        {
+          "id": "battenberg-painting",
+          "examples": 50,
+          "responses": 251,
+          "data": "2e22c933502624348cc0c9e4736ff4a4ec16d79899dbc94a0ddf3c69a6ceda14",
+          "requests": "4e3713b814e6c3f816423dd01bfa14e331553f8abf605724e6f0e30963885182",
+          "results": "c9e3f40110655e7525613d328df90b7e3ef23bc8bfcdd497b7131ab8f229228d"
+        },
+        {
+          "id": "black-holes",
+          "examples": 50,
+          "responses": 251,
+          "data": "1cb70ba22c009005b211af29ffb72f1c592b4d06615f8818929f8005a56d5c51",
+          "requests": "87761138383c2e7e0e5c90381d58865cc7e10b24ebabf3d487f555f835f7e63e",
+          "results": "fcb160cb9a32223a4b188dad994b02edec22f438a17e29093c7a0851bb2eae2e"
+        },
+        {
+          "id": "bosnian-road",
+          "examples": 50,
+          "responses": 251,
+          "data": "6c14ed1b7381bb30e3d01bb4ca911fee2e99e02e8ff3d33af58a79e72b3d691d",
+          "requests": "9222dc835d0934e12d6ae02a1faf75490e57524a85327fb88ce64b586210faaf",
+          "results": "46bb793ab0e5dce5ecf937423a6f414fa7251aafa7e1b17598790b8db9dce43a"
+        },
+        {
+          "id": "canal-view",
+          "examples": 50,
+          "responses": 251,
+          "data": "408fa15ef50e8f01481841bc82aff6ae60757a1e41bf2ca24e5d96b7b958a197",
+          "requests": "240f156d328e1835b0d7dc32e67362471f64527c8beb793304d7d9e2b6289059",
+          "results": "6702293fcda8e799cc1b6048e52f831b8a3f0bbb514ed35610ea4759b78471fe"
+        },
+        {
+          "id": "chained-block",
+          "examples": 50,
+          "responses": 251,
+          "data": "b6d6b3066cd3042ac9b293a882bcfcd3c06c6867699de9c2e36d30bf874d92c1",
+          "requests": "32cd57877e7d6282472d9de87ab3cd140745b6f1a5c6de5b85c5e3a01f987497",
+          "results": "8a8a7c7931cbd442c7479eb57db24c219fea8a4e0101fcebe392dedde9a6ad72"
+        },
+        {
+          "id": "chocona",
+          "examples": 50,
+          "responses": 251,
+          "data": "8427df1963ba46b3da158efabd010dccad1ba8a36a7f8052e859bcc7a8dffc76",
+          "requests": "24a583acc55549b9464526d6a7c798134a91a226f3753cd088d69a1e4ada742a",
+          "results": "46b89ebcac5481a1c18621ce183d6fc423bcec26d4007b7c9c889eade3e60fdd"
+        },
+        {
+          "id": "circles-and-squares",
+          "examples": 50,
+          "responses": 251,
+          "data": "429431681fc14d6bb1ce1fc4f44e286da5d6fbe4515afd2223397966e5852653",
+          "requests": "455b877a3e2f7437cc221967826b73dba6d039f52d2798b834d586bb6c7770f9",
+          "results": "56134cb861ebaff100c902aa70c160507f36ca6277c1e04b0a74445dfdebf912"
+        },
+        {
+          "id": "city-space",
+          "examples": 50,
+          "responses": 251,
+          "data": "aa22b79de6141b2ba3f0e0a50d13567f2321f584f462b9939aa90b700f231a8c",
+          "requests": "9a1f1d8586e5277398f509644cfa8de6865db33d6fcb6db987991a3888f43d81",
+          "results": "39bb2c9362a3d58392b9cbe2b6e61356fd34e9995ee86bda0e4c7537a548ce83"
+        },
+        {
+          "id": "cocktail-lamp",
+          "examples": 50,
+          "responses": 251,
+          "data": "7f827beed21cf80f90032f9de321470448fc3156d77e389ae15c8ee061d2e088",
+          "requests": "fa0a741b77fef494160f4e6a6179d945a85e995faa30a222245716e671661fdd",
+          "results": "296ab16b2bc061371790d371ceaef2fbdaa8d4a79fed7f3b7ba4d1ec1a0fd69d"
+        },
+        {
+          "id": "cojun",
+          "examples": 50,
+          "responses": 201,
+          "data": "032d85172ce088eb8ad8bd9e6a558c6f546555fefacbbd1c32926955965b83b8",
+          "requests": "2b3bcb9fce7339367c873300de7b22ef216270b13b223eeec061350b318b2397",
+          "results": "63abd520265fb9746ab232c54bb4591fd9cf20dd405cdfa0b3b5163fb164c9cb"
+        },
+        {
+          "id": "context",
+          "examples": 50,
+          "responses": 251,
+          "data": "58f4eb9f3315e66d202776d42c6896a3fb296da8d2847d71732467e50ce82632",
+          "requests": "5865c96badb10ab45a57ce490005355520d01a645c97ba0c8a68743487ee8dae",
+          "results": "6a88268e82600f5235bcbaa55be0974e507fc29a815246b233672257aa291879"
+        },
+        {
+          "id": "corner-chain",
+          "examples": 50,
+          "responses": 251,
+          "data": "601b653bdd16d96efb586659c9dfc80a5ca8d53bfc26705d85880a50c643d1d1",
+          "requests": "0965f2b5f475e822c6cf47f8a171a1e0ba6f0cc24f2f488a9c8421213c8c0676",
+          "results": "a6278085eb1c5d066aa17a3191c17cba7ce831dc4df7730a02adedeee650813b"
+        },
+        {
+          "id": "creek",
+          "examples": 50,
+          "responses": 251,
+          "data": "355eaf488deea4623541199f5efc1e07f57bb5e8dccc5bd41ffb34166ff94f95",
+          "requests": "2a12c77ea4926e020892f6edef00a877638065f755dd227c8e8eaa3ac412b87e",
+          "results": "a7cb1f16795b305abe8fb14f972f7c601387b6eaf910227e1f4e232da4d575b5"
+        },
+        {
+          "id": "curving-road",
+          "examples": 50,
+          "responses": 251,
+          "data": "bca9f5042ab19f8740efe51e7fb732e84f065b95749ba01308eb1e30202a9e39",
+          "requests": "a824705757fbc66583c05ed61347fa979e5644e22d76a47d80aefe1e6edbb2a8",
+          "results": "27eb860f18269eebf53e630f494562a4e67ecdf228f331436eee219f93517517"
+        },
+        {
+          "id": "disconnection",
+          "examples": 50,
+          "responses": 251,
+          "data": "05a50275ea26dbbaa60371aedf349faeacf1c9b5399632a07f64d95298f84c46",
+          "requests": "9afb1f4edfd605aae311d89eb7b0f9c1e4fb700655cd43737c25c8c03307f717",
+          "results": "b9d267ce4806a2a869cb4afb07cb48feff2b5c50b8ed632b5ad84f4e08f0a018"
+        },
+        {
+          "id": "firewall",
+          "examples": 31,
+          "responses": 156,
+          "data": "16519948a0c92ac12e8e150a08aa03cd63e4a379404333355f78bdf224c088ba",
+          "requests": "5e091e47414abe4ef3d0ae1284705d8751c2a6e85a2db2be9eb8be0c1ca433a3",
+          "results": "43a407a5aa215999bddbe511846254b739998da7340a49e54ae46fb1e9d30013"
+        },
+        {
+          "id": "heyablock",
+          "examples": 50,
+          "responses": 251,
+          "data": "92b63f2a8cb52b80480fb3945099d9a131415a3a941f8908bc18302560cdd5ab",
+          "requests": "5f0d61017e4b753afe36e7ed956a4e6a8704bcd13d39c6ea608d9303633403bb",
+          "results": "0b0e95cc7a72017b3adf57ccc688a4d8ddd019eb17e52aa207daaf1a0f9ee262"
+        },
+        {
+          "id": "hinge",
+          "examples": 50,
+          "responses": 251,
+          "data": "15428ae77109231e6e9204e7017c618013b49694297a5f9919b1cca0b2478886",
+          "requests": "cc7f59f1ec2d600dc288a5cc54a2639a89e4b92824803224fc778bbcd88993d6",
+          "results": "95a9f3518541a52d704371d2070421cde72d7ea8c732db7c5ba060b505bc6cf9"
+        },
+        {
+          "id": "inabas-island",
+          "examples": 50,
+          "responses": 251,
+          "data": "9ccdfd087fc646f19d048e3b659ac6f38eed51b04620bd3bb7536a9b7d0383f9",
+          "requests": "9856b557c8b0f586772d59313ea49c9a30f763ea7f39f8b9fa35279ade01bb1b",
+          "results": "2cf3d1be4f3ff4201f675f24a4f2e2746cf82305ca72430c00ee85a37c5a3ad6"
+        },
+        {
+          "id": "inverse-litso",
+          "examples": 50,
+          "responses": 251,
+          "data": "1b48aaf8d06e5e96813de5a7453faef1f9c4b5455b2fd3df8b6b929794c8b7a3",
+          "requests": "72c18e582d36ac5de85d42de017ab643210c7ca1b6ba8c8b486015ceda3149b1",
+          "results": "18ed06537a825dc632bcc3f0f74f0f067edcecc5196f9ab13f4d65c2ab23f298"
+        },
+        {
+          "id": "koburin",
+          "examples": 40,
+          "responses": 201,
+          "data": "53a58cde4725cbefa7594921a5b00abb832124ebeab1179e5027236c1f17a1d1",
+          "requests": "e1cc6e58d6fcfecefc51d43d4e1527b249cbad97b1e599f867f0d3d525e15236",
+          "results": "92bb9ea1172804dbe864ee1b7d47549f580593cfec87beeb8ab79611a620fbe8"
+        },
+        {
+          "id": "kurochute",
+          "examples": 50,
+          "responses": 251,
+          "data": "fad7137fc3442286b31f07f5cf57aca31658b3e55bc4b2f1ef6f7b3b077d4758",
+          "requests": "ef27c4ac705100b32d2aa1efb0598d8254d52e8744476e9ed14a2c9b5ef09bc6",
+          "results": "19c0b4be06e5aff656d2671bf7da9af49eb69f8cc585332a0849e4db7cbfe63c"
+        },
+        {
+          "id": "kuroclone",
+          "examples": 50,
+          "responses": 251,
+          "data": "53ae369d2950c5af9781b47fa84a164c63aca33d4904a40ebd97ff510ac8fb2c",
+          "requests": "3028650ea4ae44a02f488331ae75f07160a534fda78f744b59ff2b097cdb2286",
+          "results": "b6baa80d314f5f0ed4f30decec53537946243f15138280075eb5a27a6bb9ce8b"
+        },
+        {
+          "id": "kurohori",
+          "examples": 50,
+          "responses": 251,
+          "data": "60739ae6671d83d3f5207a705b8aa91fc0a657104d54caad5fc85f3413fe5da7",
+          "requests": "111a7a6ee45195a09de18b8c23befe3dc010a285ac60b83593d7c7ce40da1ed5",
+          "results": "8b31070a1a80658e2b682406ca10f1655813be5437bcb4532f83b7d58f3b88c3"
+        },
+        {
+          "id": "kuromenbun",
+          "examples": 50,
+          "responses": 251,
+          "data": "78fff77e0974df02e62c8d2c797679d2573fca1d5158eec4bf38ab6146992fab",
+          "requests": "4ea5182af3fc1b8cad45c8c4210f27bfb54da48c1cfb591380546760e2aa6525",
+          "results": "a5ee74a9693f35d2c3018834151f9a3594bba35511c8625814733ba1fb97b576"
+        },
+        {
+          "id": "linesweeper",
+          "examples": 40,
+          "responses": 161,
+          "data": "c7f559e0b4d4f20d27fee731332b4aad4b8909a7fec6ca143c0b78c591532259",
+          "requests": "6e3528d2c6a7afa34bf8b11264584413b7b23dbdd9c64c059c6ad49720457f8d",
+          "results": "606c53c403243dda306a5def64de76694b8dfbbe5a6e270bf9a41b320cae23b0"
+        },
+        {
+          "id": "lots",
+          "examples": 50,
+          "responses": 251,
+          "data": "687ca5d39c60cc39f74c6adfd606d29558e222504c718629f11d31a26e310619",
+          "requests": "7b4610b5675688b0d5771c53d8f8acd365d64a317b8f2e12b4e53ea47e4831cf",
+          "results": "60788f36573a93ddccc43ae40641bfb026dd48fc970c5ddf8f7a465263094d35"
+        },
+        {
+          "id": "mannequin-gate",
+          "examples": 50,
+          "responses": 251,
+          "data": "677420356eef3532aed8fb2be5b9ac80a6ccfeb2dd778ab48f3fe53a3ff2cfd5",
+          "requests": "033b80bf3d4aaed10eb989c51655b9086fc993d07c70b8310c0019e9d81a0ef5",
+          "results": "c1fd173f585e2dae68e39d160b6fdcd2ff5f1af6afc6e87e0a5171b89702f978"
+        },
+        {
+          "id": "marutaring",
+          "examples": 50,
+          "responses": 251,
+          "data": "b4e29f93aaf8f3014d98f615491aecdfaf626a6c6d12566f2b9f799bd4a2c2f8",
+          "requests": "1072d7d0fa1d64f84aea21a27a9bbf814a158ddfb09d7b8e8d812a14d3bdd528",
+          "results": "f5bd35db2419e40f9e9d02505064eea6531ffce1bc0fd3afd9cfe92cd33f5bed"
+        },
+        {
+          "id": "meandering-numbers",
+          "examples": 50,
+          "responses": 201,
+          "data": "b6c436ad6eb6747a7f4093b8a4e63b4026d899d4e1dbb3d9ab9a6a2a9d782783",
+          "requests": "fbc63d48e2cb8c899aa74c16f06f82e1220e07c4b488a7d0fa53149069d3b44f",
+          "results": "139be49187d54de5234851c9d0f95f7d87609b1482264acdcfa81261130faf48"
+        },
+        {
+          "id": "minesweeper",
+          "examples": 50,
+          "responses": 251,
+          "data": "a6f9c773482ffd89a00d40f20b5f48acb906a52d4a4545b1838a647341d84ffe",
+          "requests": "9e121e6fc9810617093dbdc9447f0bc8d5f4a14f3405b3453e8021048ff6cbca",
+          "results": "e37adf3393bb2948de7c6b6ab9495d47bc00c6eb8dd83496522ede329cb30153"
+        },
+        {
+          "id": "mirroring-tile",
+          "examples": 50,
+          "responses": 251,
+          "data": "2002385e95bcb8436b72288e14d001e8128b2155ce86243a772bb1d8dfb70daa",
+          "requests": "70457a1a17a48c8a4d9d3c9021d8a088c3731db5c8a00f8bee7b5ad07894c74b",
+          "results": "c3a93eea6c574348c31edf140c5764197b58f73837e5dc85e4ec43ceba2693ca"
+        },
+        {
+          "id": "mochikoro",
+          "examples": 50,
+          "responses": 251,
+          "data": "a287831e5c5a3a33bc1d5ec90cf25d271fb4809be66f45b89e2cac55599df099",
+          "requests": "97e5a5f78e8aa4d72766a3c56013ee2909dd86e00e47a37ec56cdcb9bc74387e",
+          "results": "81dd683aacf7b637871d77bf70280794de5f8884f184bef5fa829e39c151670e"
+        },
+        {
+          "id": "nawabari",
+          "examples": 50,
+          "responses": 201,
+          "data": "1568705f790a41cd73afd96f9185844c518c62e12701ee1fa0a34ff4edd9c387",
+          "requests": "bee2767eceb4654a98ad01b5de9192d4d5939d3278b8287b2972cd8315b10931",
+          "results": "d81987b74b528f531585f14afe3426f2cb4a06930024c8381b38097275481561"
+        },
+        {
+          "id": "norinuri",
+          "examples": 50,
+          "responses": 251,
+          "data": "f8f1f7defb1a234c2a151c5088f3c4af2735290a666db176fdb5caa3bb350f61",
+          "requests": "e1fc9a5a3e1420257c151874bbf4a3350876d420e884876b364c94ac9c5facde",
+          "results": "ac84853b816e0caa53efa32725007ad9a8d23cee96310060bc043f4eb988125d"
+        },
+        {
+          "id": "number-city",
+          "examples": 50,
+          "responses": 201,
+          "data": "5d7f510a78ed5c177cabb06ff3ac162eb4d9d1e06974abf74d6c837410b4b248",
+          "requests": "84fd2855308eead8531958295b61b292f7ad6d2db550491c77774ec6e473f396",
+          "results": "3912b490c1b3e2fc0165c0fecea4e73aac0b675eeb4e1cd530cb06e3d0f462bc"
+        },
+        {
+          "id": "nura-knight",
+          "examples": 50,
+          "responses": 501,
+          "data": "3eedd1561bdf6c1d414a6a13cb46d8408865ca9ac2a997873a969fa4f0ab0bed",
+          "requests": "18b61ec3d1271fe4eea46a562f17c3764f89b0aff1d6268d738c5404cec8c80d",
+          "results": "a5812e4e89173e138e25f2b0a451f95b274edc7879a3c78a0d3c298c5cdb1795"
+        },
+        {
+          "id": "nuribou",
+          "examples": 50,
+          "responses": 251,
+          "data": "e8b4a4e91545db14e6c5ffb87dd30cfeebe06c9a175037fa5619d686ec322ce1",
+          "requests": "89b2f99c53bbe2c2d8f4b3dde6b9898271fc0c345068ffc5be9ec91dd6f05685",
+          "results": "738202555fd1f6eef6c41f90dfee0ffcc0668d5469151ade115f3f2b3b3d94fc"
+        },
+        {
+          "id": "nuritwin",
+          "examples": 50,
+          "responses": 251,
+          "data": "0cd5b7561d80da0277e18360a714734d806309f1b2f2c56426506b6d00bb4a0c",
+          "requests": "ff816640f444491588d393f4ad63b302efc84ee3872f29acdb613fa8c2861608",
+          "results": "80633656dfb587abc4eab4d85f8cc477e1732520aeb08814d75b07ed045ac4c7"
+        },
+        {
+          "id": "oasis",
+          "examples": 50,
+          "responses": 251,
+          "data": "6f1cbd485635be9a4f204efa64c9d7121a574c09e8630ef475f922027bb51074",
+          "requests": "0116bf9f922071dea1141f0db8a95abe90fbbe8b3d9639b7478b8afbe79485c3",
+          "results": "bcce2ba77646f35d6b64fba49d01497d75c9c6a1c860730d42a10e751638c129"
+        },
+        {
+          "id": "one-room-one-door",
+          "examples": 50,
+          "responses": 251,
+          "data": "2b52fa37e5747b39cc103cf869dee3748540c3ffd37208e84a0e412e3620c317",
+          "requests": "94b74b6e12afd1b71ad199f3be0b9dac33ed2b22f51c7c93ecb25607f9d76ab7",
+          "results": "a9dbebf1a2baa48950221e0326ee320b2e11795acf0cae249357fc2600e8018c"
+        },
+        {
+          "id": "paintarea",
+          "examples": 50,
+          "responses": 251,
+          "data": "ab7211b14e80a9185a9be9a2587b297a991992cde11835178cb5fc6bc1a7afe6",
+          "requests": "012687cff11f46a6fa648902166d38611aedc57abbab2b3f1682852c8acf62c1",
+          "results": "f5d13c30245506c217f5e1e062cbe288fd8f84fe50b402ed58a8dfa7b3258f69"
+        },
+        {
+          "id": "parquet",
+          "examples": 50,
+          "responses": 251,
+          "data": "b60d58d843facaa31fc5fff6d9642b828ef67585968fc01298dda123706a4afe",
+          "requests": "95b86d4fe364800606c4591561736d803e4398daa7023113ff96c82b162052e9",
+          "results": "5b320387f18d41169a00f36419cbf19586101a307271138ea5d74285f2feb10c"
+        },
+        {
+          "id": "ripple-effect",
+          "examples": 50,
+          "responses": 201,
+          "data": "6c09ca49820c449c089dfd627fc653e086cb1743f75b248e7f978c02c0bf02d1",
+          "requests": "b211b2a0b86a847be14eb973342f250e67cd7460fa4727f3d3414bf9e8887b2e",
+          "results": "3deb327f6092d7141ef8e3d93f0a18258df988f196523dbc2053ad25c4b7e496"
+        },
+        {
+          "id": "shimaguni",
+          "examples": 50,
+          "responses": 251,
+          "data": "849e93a4ab4f48e93e3e3d5090afd6477a79cc3eb982a4f19375034851e4f67a",
+          "requests": "8360649fb26de205a06a80cc597a415eba84415bc3017732c1ebbb7e44334541",
+          "results": "b2d69c632cfa5f1df968eb1f319c04eee1b13584a40cdfad9d3b9612074d4f05"
+        },
+        {
+          "id": "star-battle",
+          "examples": 50,
+          "responses": 201,
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "requests": "a071b39584894ad5f2a6c91ea2660ce23fc8851b04e1663548f209e736715c98",
+          "results": "54dff745fe34756634502a63cb2b3992d96e741269502210590a3e9c641a6a72"
+        },
+        {
+          "id": "stostone",
+          "examples": 50,
+          "responses": 251,
+          "data": "8ec14030390abaa701d637e0b930bba30013db0432333abcfe563373265b573f",
+          "requests": "52aa3c6e06da4a5ca4e314497299f8e851b1f80f1941cdf2b52f7ed06fa34ff7",
+          "results": "f06ef59c1d2ca0f9d4f588fe8d177f195afe29e4f6b43c8daa26bc645e64494d"
+        },
+        {
+          "id": "sumiwake",
+          "examples": 50,
+          "responses": 251,
+          "data": "44f3eef95ba4927c74e03089aff483f600c566d9149109804b650d087bf3336d",
+          "requests": "d84e34be39ccaa25440d4957ab7aec484ee1e854f326aeae6d03897cfd55840a",
+          "results": "6a6f75db97007dc19fa35543833787f2a89239bd8fd1a8848deeb352223ccf12"
+        },
+        {
+          "id": "territory",
+          "examples": 50,
+          "responses": 251,
+          "data": "3e113f9bf1c6014e7f78bb5828f56bd2442ea6ced78ab2d7bd2d250fbd65b678",
+          "requests": "bd71372889d1d07e39d4ddb72a932ea5cddef6ecbd86325c740cea2546498243",
+          "results": "381cd486a3f172a0f67af3ea7ae4f823e0205956b87e85e8df810749cfae0843"
+        },
+        {
+          "id": "tetro-chain-ctb",
+          "examples": 50,
+          "responses": 251,
+          "data": "313aaee495bf0b2ae1c626e602fdbf6b5ee87612203b222c4414bf604b7cb62b",
+          "requests": "51ca118b3cd7d3337f693a83a62c6ac6fb519ab31ac2ac39c97f6a40938e10e2",
+          "results": "af36bbf7970d4b80c02f17776fed83723f94b79de8391d63398d58892ffa7f5f"
+        },
+        {
+          "id": "tile-city",
+          "examples": 50,
+          "responses": 251,
+          "data": "80581d5c8d3f724e6d9ee1d58dfa0f7a2fa34d5297c14695c93f17fdacc82a66",
+          "requests": "b7174df68f24793389c05dd4717ebf8c3c0a0c884d5f108e3193a713e34cbd27",
+          "results": "d48019670cb515634e0cc48b7e25184e7258f17688b1ac57b7fc4cce5c626326"
+        },
+        {
+          "id": "uso-one",
+          "examples": 50,
+          "responses": 251,
+          "data": "2d7c8dcf9d34492761a322c4d66997b1c63c9036c08ba96ad0274fcfcf41702b",
+          "requests": "401b14c068b72feb416af9ade64805303af029676345352d1d25620bb9389582",
+          "results": "eb0513a4130697200600581279495cbf1368f89280151def0dbdd7512a62bf33"
+        },
+        {
+          "id": "one-up",
+          "examples": 50,
+          "responses": 201,
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "requests": "ccd3fec22cab91b5027ce5afe00713944736103779c0f22190f96bc60d3a50e1",
+          "results": "68515fe047ba8d3929654cfbaf612fa640f554af150def7e59f7cf2cc761b5fb"
+        },
+        {
+          "id": "rule-0186",
+          "examples": 2,
+          "responses": 11,
+          "data": "ead8049784a77e44b934210bae7e3af41bcb3412165cc5bdb21bbefa78de7b6a",
+          "requests": "f85e6f93120aa807313e925c1b66df03e9a2ade88d948c11469860c902eda099",
+          "results": "dc8bb998c31b8f98b8c90bf36d2162ece47ecf9ea5fc4896e1227743c99ce771"
+        },
+        {
+          "id": "rule-0284",
+          "examples": 2,
+          "responses": 11,
+          "data": "1ef83b8f54a023acdb0272f22d8abef27a2fa7c421bb9467d02a1e8071ee0800",
+          "requests": "7b2a39077e376222d434a8241627bcf5bad10204ad089fc1c484b3ce31d64f47",
+          "results": "abf58225835ad9999749fb3b3014a7ae00c1c40c7a8d6c1d8bd637e7e0618db7"
+        },
+        {
+          "id": "rule-0306",
+          "examples": 2,
+          "responses": 11,
+          "data": "5fe768610cad17755aa9daf612b0d8a5fa34b34d5efe64199aa4ad9eed92b657",
+          "requests": "209320a7e38724e7f408d183b145788372b66ff49593220226b758827f8de553",
+          "results": "39af32e57b06cb392fdcf131cf60f4b8bd4914c0768ad892dc560666813d9383"
+        },
+        {
+          "id": "rule-0316",
+          "examples": 2,
+          "responses": 11,
+          "data": "07588d6521497d0ca5862eabebb2abc7dcccbbca8a259a865252c8c3f121c756",
+          "requests": "71521b40f332dd695d8bed3df0accdd754fc601eaccf47e25158b2ced8761ef8",
+          "results": "3a4d4e875f230b1ec19da0d61ad4400edc94634a272a984c51338c3b7aabae1b"
+        },
+        {
+          "id": "rule-0338",
+          "examples": 2,
+          "responses": 11,
+          "data": "6ef112900a41b0356b7d2edfc8401e192715c40465b2afe78af3964c5dcc7468",
+          "requests": "7356e7a7ae38df42f7d86f4e3e2b2a1c8d0796c0bb3b1ee43708dc5d390d7e83",
+          "results": "40f1634aec78b9bef3e5a177c0548be4a064772edbeb3d65f32fa95eaf559695"
+        },
+        {
+          "id": "rule-0371",
+          "examples": 2,
+          "responses": 11,
+          "data": "4d043b1ce01a671b6d6bafc9eb25c19c54db31b9be940b45869fdc256821d088",
+          "requests": "bc44f6986ddd86f8fd3da299bed85745105ca2c70fcc7f4cca74a5d02887eb32",
+          "results": "0f6116b58319ff00d9d06f3ee598a64b922dc4628c0aece649153de703e9c980"
+        },
+        {
+          "id": "rule-0379",
+          "examples": 2,
+          "responses": 11,
+          "data": "bafc94a67a548f268a9c5550f1b5e57008182d731c5448cf120b07cf0855e63b",
+          "requests": "3ef63da7f8c75fbe7a721e575a2bf2639725ffccf1aa9c5e4a54fc1d6153c4f5",
+          "results": "e274a14cdbbc845852e7dcd8ade45639187d2c44c8997c4a6b84a3533a99485b"
+        },
+        {
+          "id": "rule-0431",
+          "examples": 2,
+          "responses": 11,
+          "data": "6cf2e39d5015a0d184e9a3043f690149f23ed7408cfd063a73d09dd26504e579",
+          "requests": "4b0a54fba172e5d7665d6e9f852b1d9535d7116128a90772a3d425e7159b12d6",
+          "results": "0af9c488fedc9668ffbcd510d629e159566236e94c7aee9ba592db4304865fcf"
+        },
+        {
+          "id": "rule-0492",
+          "examples": 2,
+          "responses": 11,
+          "data": "0ac501e067f4f48e1e8c2c568128bfe08fea8c0bdcf2227976e2a8540a4d4275",
+          "requests": "ebbaf8ec58ac83c248df2471fd725c1a9d5c795ea715f5087c56e1ebf9e703ad",
+          "results": "9adbb60ebb28c4c8617d71e96a0f5480e9eec49da913ebad118087fa0fcf4e1d"
+        },
+        {
+          "id": "rule-0508",
+          "examples": 2,
+          "responses": 11,
+          "data": "799e0ffeb198fe3135d49ca6074df812f08cace81a8d1d16e7e13a86701bc28c",
+          "requests": "7269e4b2882b31c388f602756c64bfeb0b7892bdff0cdebee7786d9a43272847",
+          "results": "6513bda886675da95a0ab675f33cf0ddd37e65ab28b45118fd1b2ab004b4c52c"
+        }
+      ]
+    },
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 6,
+      "examples": 160,
+      "responses": 766,
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "requests": "14617f288bbd52c2df9f265cc665a270826f97a1c241544ee681239075352ae4",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "kurotto",
+          "examples": 30,
+          "responses": 151,
+          "data": "e2da8bfed708187c6b2c10ffa48fda1e6b48b77c5afccabe8bbcbe91eba1025e",
+          "requests": "f97d6073e79becc59ddede59cd78a440e8d745a277762ca6edc3a56f91dcddd7",
+          "results": "287aed1aa58a9053eb589c85c7a319b57c9320d991ab601effc3a5460d731e14"
+        },
+        {
+          "id": "lits",
+          "examples": 40,
+          "responses": 201,
+          "data": "18649200d1ef61dab004b277ade949512e36a4098a5a86a21ddba465a7706722",
+          "requests": "b3109c3042b30d0ed95aa0ede725f2b7d7188bda31282fbac01c59494d312b57",
+          "results": "45a250571370621c01014418aae78ba7edae6161bdca48f5dd07c6131583db1e"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "requests": "318a8fd38c2ef15681e048b335407af718e8d71fb47c1d05cfc0394901f9692a",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "anymino",
+          "examples": 20,
+          "responses": 101,
+          "data": "70c386e28788a36b3d1dc2a5a59715f50e510644a3f2938c00259bf39d7d0e8c",
+          "requests": "aca74262a3c6c015367ed36789debfb47af5b733732fd5bade9e4608d30f34d2",
+          "results": "fcc7728330b4e742c75dc81ce900a19c4957ca48c7b7d9db4bed8a20081709fd"
+        },
+        {
+          "id": "lots",
+          "examples": 30,
+          "responses": 151,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "requests": "ecc1540aeaac3619302df17ba994b9cc58fd9a6b6eecc27ff8e1b51a1ee3331d",
+          "results": "3b590723bba044f5c42ec52b57978c2e9c1944e0583eb533f835a2fbaa62a944"
+        }
+      ]
+    },
+    {
+      "family": "Tapa",
+      "selection": "sample",
+      "programs": 141,
+      "examples": 282,
+      "responses": 1525,
+      "manifest": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+      "wasm": "cdf29d6bfcde2f3343a750a513786c19810969ab04233002cb45068f01f2137f",
+      "cli": "6e041e94e55919f804b43caa9c9f9b65d9edfaf44335874d6ec8cfcb05776a23",
+      "series": [
+        {
+          "id": "tapa-tapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "5b0c52676175b554f2b75717df62a8b0496c12fe14b71c61ce3ab3dd0b685482",
+          "requests": "b733fa4b177c65c1aa879d6a39a654799ac6ab0c4a7ad8b44d6459836d9bcb06",
+          "results": "77a985b4ca3e8f5461f3966d0d282517ca971eb4d0b4d85cb3b201ac085a87c7"
+        },
+        {
+          "id": "tapa-hexa",
+          "examples": 2,
+          "responses": 11,
+          "data": "7f44593bb9ea46d50f7cda480e238406c717370198e86e95197edb1e07e53636",
+          "requests": "2b1dd352f4410e8f4d4015de4f037b2c7eab3b01f12cf096dfaaaf7f3f18eaf6",
+          "results": "6708007dd22344d6db8baec862a35fa3251b99dea456d6d9655cbc42be3164dc"
+        },
+        {
+          "id": "tapa-knappdaneben",
+          "examples": 2,
+          "responses": 11,
+          "data": "1e1183e4b57ce173795a099c0742a23ed587324bfd2bb98ccf1d78d1ec15e4fd",
+          "requests": "d0b95a1127f8ca024bd2e27d8f69d8cb134c07ddd21f0a8b065070772a6d9d07",
+          "results": "09f00ffb9cabfafb816fb0bdc67ff9718422fdc03cf24318c6b768b942761cf5"
+        },
+        {
+          "id": "tapa-mathtapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "d4f47530fe17c028cc56445119399c940c04f3c46766e85ce51504aa6250da10",
+          "requests": "8388affeedd4cf089085a131f8d401962af425ee02b4d520c00a256412330411",
+          "results": "6d64be187dd37f3fcd89ef324775ba97efdfd01d5b86fcce93d7eaca4eb18522"
+        },
+        {
+          "id": "tapa-rundweg",
+          "examples": 2,
+          "responses": 11,
+          "data": "a2139341f5d6a35e4d23a260cc152cbafe4c768f271a29b4d259662aae659f31",
+          "requests": "343414fef5cfaa975093a9ce39e8ec4c51241b1f2698c0898c4f29fe2befe5be",
+          "results": "f14dac6f59f7a74b530ef38b7a03d0f5b8161f224c1d9b6c4c921ed7e900a76c"
+        },
+        {
+          "id": "tapa-pata",
+          "examples": 2,
+          "responses": 11,
+          "data": "356f1a4e835e8090853c42d8ae31d575418c9f8d7018877290bff4c1ed308e20",
+          "requests": "5ad5b0c5c37092127deed5ee70bb2c0921f973fdce4227cab05bd205785975c5",
+          "results": "3ad232d022e369bd787b16f0730eb89cbf9c0f4de5f46ed535b5339b3956746c"
+        },
+        {
+          "id": "tapa-pentopool",
+          "examples": 2,
+          "responses": 11,
+          "data": "93eae8b91b0d37f99c142ee53e4db793194e4c57729c0685d8aef43b5f0d13f0",
+          "requests": "4b5eb73a6021bc72abf61475befc1bb70cfeae09e17ded80b3242b6a57084602",
+          "results": "cd0d5cbf35fdee51d5b099773eac1590e9bbfd4c7b9df2b45f59eb6ab702c7fa"
+        },
+        {
+          "id": "tapa-place",
+          "examples": 2,
+          "responses": 11,
+          "data": "c0dd9bd4d165133d8a17c9578a0b92b7d90cd8365bae3160897fd0a0afd1ca25",
+          "requests": "64b9ae1b7e673ae6a26f1cc5fc10be57f573c552dd9ae931049fc2e8cc6fe155",
+          "results": "ed76d255e988aba63629a8303fcada0015c89fec651a9572942e9a72e6eb2efa"
+        },
+        {
+          "id": "tapa-elimination",
+          "examples": 2,
+          "responses": 11,
+          "data": "1bcda264341d06827dffc6573e27f86368bcd179e7c4e823ec5267fb23ed9254",
+          "requests": "4f87259279eb039f9aa75fdf8588e9b144225ebde6e6038f5e707f873281cdfa",
+          "results": "ecc00cd337ef26076ef28db3da0de096766394308d18478a6c01cd5d4c3b7740"
+        },
+        {
+          "id": "tapa-question",
+          "examples": 2,
+          "responses": 11,
+          "data": "ed0e8744881e8726cad09ff9683b3f7e4503a7d77078bcc5be3fba66b9f1be26",
+          "requests": "67fe5af1531d8a3c18b2e6c3446730d7521664a6d53928abc0f13d9e396d9876",
+          "results": "7ed30662b987658150cec6dfa71e8ec573711e1474df4ef5823f6c41712016b2"
+        },
+        {
+          "id": "tapa-hamle",
+          "examples": 2,
+          "responses": 11,
+          "data": "2aa00886828832c2d4bdd8133ca1c22becbd86fa50a9c36d1d3104031d375e0d",
+          "requests": "9d7fb994d970df3c9200eec11fa882e15922430d4516ffbd483bae6147569f7d",
+          "results": "17bb725769852bf611505e80c2f5cabd617c2ba66346dabb181c849009412c4f"
+        },
+        {
+          "id": "tapa-sudoku",
+          "examples": 2,
+          "responses": 9,
+          "data": "95758b1c207726cabd250c67d446bf07b327bd1a6332dce967ee76bba922f9a6",
+          "requests": "e95183297bbd0d96a3db8a24d039eaacd0237fdbb5df1175f06a86ce26ca8568",
+          "results": "0f649cf54c8a77ed6ee1263b71cbb9c00f2d643b55632cd697e3fe4e08376331"
+        },
+        {
+          "id": "tapa-tapalogic",
+          "examples": 2,
+          "responses": 11,
+          "data": "6a56ad3d1e37c2cbd1e0f39731faefeee6cdebf475c67d057f455786bd3bb5c6",
+          "requests": "f49277c416c6bde43571f5593c33c94fe644f1bd9486a680c7c8a902830ee256",
+          "results": "9553468cf216a7fc1eaff727c34e9aaa21a63e7a8857d4e4fae06f9cc7b3a39c"
+        },
+        {
+          "id": "tapa-irregular",
+          "examples": 2,
+          "responses": 11,
+          "data": "510604ce59c0eb4852866c0d4ae309bae6010c4bcde9a31205ff08aedc4a36ac",
+          "requests": "148178f59cd52535d1e1e3186e46545ff9f91abe42c61af5b3d6df009b0f71a4",
+          "results": "5e1e1031b74aaea070b4097e596ec065eeec5c452f02b12b9a77fbadf1316c37"
+        },
+        {
+          "id": "tapa-japanesesums",
+          "examples": 2,
+          "responses": 9,
+          "data": "5672c5e50a2fdf7d27ccd30e8e176556e39b486604a6bd727ac7eb3e5ea7201b",
+          "requests": "cb9afae0e42d5bd26f704404b255ba6025fb97ec128313b0d69497dd3ba1cc1d",
+          "results": "04ad971ca22f06836d4e2d32ae12e02dfc226c793211fdfb5ff53615f8394694"
+        },
+        {
+          "id": "tapa-telescopic",
+          "examples": 2,
+          "responses": 11,
+          "data": "06473b0673a104bc1a6bcdb548e121f0b22b8a9e73d0698e002fae235c34d7d5",
+          "requests": "c53394281264cc2bec464d235520a580ab1ac020448b8542e999567001db955e",
+          "results": "5ee20a46ed5d0672cc78b7e2e3d6cbb7f75b3b2196e1fe97ae4570bad1eb1fc9"
+        },
+        {
+          "id": "tapa-threequarters",
+          "examples": 2,
+          "responses": 11,
+          "data": "765ff5cdbd2be47e0b3f342eedc6106724d6aa676c2be9993947814c98ef9437",
+          "requests": "e615a0e106af7cf1613f578559847b6b108ca3a78065dc4114206609866d5853",
+          "results": "b76ff24ddcf5adae43ac365cbb7e7dcdbbe237d23fd52267ef918d5e3057ff3a"
+        },
+        {
+          "id": "tapa-combination",
+          "examples": 2,
+          "responses": 11,
+          "data": "4a59cbb7e97473c03546036f092e0c85eb90edfedae932474d06d3b9199e824b",
+          "requests": "e5526c95148f3ead3182a0658cd5271a25c2f9bdcd36fe35dc5cc6347da242a7",
+          "results": "7d674e6f403e11d86475a87836524e482189c5258d3f510bb4e910190eb48eba"
+        },
+        {
+          "id": "tapa-combined",
+          "examples": 2,
+          "responses": 11,
+          "data": "6dce186a19edd20a54b27f999343c03e9963ad99d5e745d4dae9c8de3859223f",
+          "requests": "8695836967fde0d123028860a38bc42d691340976049ec5c08653a1ebb12e54d",
+          "results": "b51c743010d8955ba762852bc2706626513b79ea3f46609862ab8c115752343f"
+        },
+        {
+          "id": "tapa-rotator",
+          "examples": 2,
+          "responses": 11,
+          "data": "7f195c81862bfe161ac17a025155de67945576412237c65d78213c41a6d6f13b",
+          "requests": "473dfe1bc4e74129c3f0512bc559ea7709f8c89465b6fa61da9bad548e76d658",
+          "results": "ad9c3ec2b787bc386aee9c269182e2221e29c768248f36c7f1ed6acbd48ae000"
+        },
+        {
+          "id": "tapa-meta",
+          "examples": 2,
+          "responses": 11,
+          "data": "9dd42152377268bbd63babcf6454bef30cff42f80618f00cc2725a3abf32b581",
+          "requests": "0849feec727a9fec55b48237ea32ca9f7e8d1b3388d56880b11aea7e2dcc9061",
+          "results": "17d64393837ed1e064dd96868ad2811c24fe1c1ce6bcc3a72354dd842861490f"
+        },
+        {
+          "id": "tapa-tapamino",
+          "examples": 2,
+          "responses": 9,
+          "data": "04ada3312717d23e83e82201edfe779ffbff7305bc48f011eae3ee7372246819",
+          "requests": "be8dd12110533f9d6597b1cbd443f5f457f21913cfe1e501207ab9e77c6960a8",
+          "results": "46298e90651ea9a6b3be60dc970c8d487de7b384919ad7431789f2c249566f61"
+        },
+        {
+          "id": "tapa-digital",
+          "examples": 2,
+          "responses": 11,
+          "data": "64fbebf4367dd2e007d5e0ac6cd54fedff7a2d0ed35d3af4719383b432838ee1",
+          "requests": "1da9353868f5d2267c674bf0e344e2fb16bd5d1992417407ce2583b6252122d6",
+          "results": "69bfad0829ac7a28471d3e2dad35c49129340345fb8a14ac89de8a423ede4e8b"
+        },
+        {
+          "id": "tapa-mirror",
+          "examples": 2,
+          "responses": 11,
+          "data": "0eaeb256ec577a7876626af965d6bca42596de1d0249c1a8bbbd988be018457f",
+          "requests": "ce3f2f6bc9fb545cdeb2c77059847e76d586e883807211b11726895eb0901355",
+          "results": "a4ae9046a74f3cb9400628238577a50415bc39dc3a7a6fb3f80a6716714f71be"
+        },
+        {
+          "id": "tapa-filler",
+          "examples": 2,
+          "responses": 9,
+          "data": "121c1b7642bade51a0b046696a8a9c26f5cf05416f7b224294d785b37ae80a14",
+          "requests": "254550800ac87256849eed3cd31e784c077f88c01e5a3f81071c3ffba548aeba",
+          "results": "923d5ed4404b7c9e00717fc3e8e8eed8ab660a0aa0fdadf1bfe8c8edfbce507c"
+        },
+        {
+          "id": "tapa-cubic",
+          "examples": 2,
+          "responses": 11,
+          "data": "b4f8f4d1b57c0974ffd0f16e09d74f1a0e1137ce764efc310d09c0f9be54b6a2",
+          "requests": "7707a452421278fdc15f4d22868c66633bfa2d3754a2bb7ecb9d8a22c4ae49e7",
+          "results": "6d70804db049d9b56ad19796e0c28cab46425cab1b08ecfbd120547f068d18a4"
+        },
+        {
+          "id": "tapa-manipulative",
+          "examples": 2,
+          "responses": 11,
+          "data": "42da1d041e1235f4040012f81187009792163e380a1a7352a4425559f1436bb8",
+          "requests": "fee4afe05a9589811c8e3daa30a33efcc80de97ff5004b117d5df5ff0db1c8d3",
+          "results": "8d1be7560b76c443fba9c290e5417b757118ab695d48e7095a22f9fd4bd1534c"
+        },
+        {
+          "id": "tapa-easyas",
+          "examples": 2,
+          "responses": 11,
+          "data": "6ef79df99c1995d9c695af39af7bc4e97fa1fe09a403d03ec0c6d8936bd09d87",
+          "requests": "f667efa4e0696167e798aa1355fa7d3b7ee03d7f5a969fd5465b52eed67d103f",
+          "results": "885b58e4b2258d3eeef565b519645249e5ded0661d8ab787a10a4d879b38739f"
+        },
+        {
+          "id": "tapa-islands",
+          "examples": 2,
+          "responses": 11,
+          "data": "5e8cd730ff9be38de4038717993a80ad4360c53684a131b9962e252e36a09f6a",
+          "requests": "91dbb3c0650643d5d74b44dc1f1c8f4a3db7e62d38d7483ea0175e8ec699deef",
+          "results": "89d8910cfeeec237fd5b438cc94838fe88f1319389c051de2b39c08e5423ff2e"
+        },
+        {
+          "id": "tapa-double",
+          "examples": 2,
+          "responses": 11,
+          "data": "ec4a781a9bd9725671713a6fc1905866fd18a28e0c96d0951ad5c27ef66510cc",
+          "requests": "0cbe011def4284e4b35b8e98298be3365214c90dd48c1eeecaf6c705f66f9b6d",
+          "results": "3a1b123ac5ff3339e3b06bbbcb5efc72a5136f1eb4cbcc1836630422c80341af"
+        },
+        {
+          "id": "tapa-connection",
+          "examples": 2,
+          "responses": 11,
+          "data": "b44ce613e5321e522f35f3291365778c8906249ac590903e31bec57460088a18",
+          "requests": "218d55ec60908f9e8462dedf1ae9e455481524c4acffdc72c31fa2b510288fff",
+          "results": "c523ec8ea7d7ce9311d297acd442b0c0c0f1979b8738ae46cce34e63eda256e5"
+        },
+        {
+          "id": "tapa-symmetric",
+          "examples": 2,
+          "responses": 11,
+          "data": "cd6d7db77f214d4e6e8b3120bc470965e8bd4a6a762f547c27ec16ff42cd42a5",
+          "requests": "e667436361deb74fd78358a7666eb9647cd6e408a930dcc16b1d7f7b7de8ecdc",
+          "results": "422eb9601069ad06acce485bd14e768cba4cbd080e2e0aff27027ea1154a7add"
+        },
+        {
+          "id": "tapa-magic",
+          "examples": 2,
+          "responses": 11,
+          "data": "33ba993b456b050e2199805d6a75d0365406afe1b1b281897eed4e058fdf0bc9",
+          "requests": "f80ff1db2afe9d446dc5c7dd108a80568fbf3af1e346967bbcf1041dc69e8478",
+          "results": "703965bc6c7d491f6606317b8ac7bc4e998c1d54083f18008fe3bfb376ce873b"
+        },
+        {
+          "id": "tapa-distiller",
+          "examples": 2,
+          "responses": 11,
+          "data": "28bd6ff2e8cc8dad703d628cde2f4391d3e4078d3dca716e8e05508a93bce6b9",
+          "requests": "59b3b2e77e2e496a2735219c7989420101bca842ed8835947840726c45e84d10",
+          "results": "608355c1f9acb0b967024723678b49fecb6ac3dfdd8939e16eae5150f3c13287"
+        },
+        {
+          "id": "tapa-kitkat",
+          "examples": 2,
+          "responses": 11,
+          "data": "107775c042df0d25b269b49322bf3cdb1ef4c8ba8caac8391bf932192e1ce94a",
+          "requests": "7d9c85d5e2788a835f84f792b16e1fdad289861bc4a689a87a365af3b97fb7f0",
+          "results": "cefd6d7c74039e537b3bd6287a0c048418e27620ebf1a585d141f4386821d317"
+        },
+        {
+          "id": "tapa-chess",
+          "examples": 2,
+          "responses": 11,
+          "data": "f41d5cee75e4047dba35769ab92875f5ff821f363b69912e191c52e7ab5ea24e",
+          "requests": "5b799b4a151df08445b36a959d373859bd74e73fa84001dca7a293e2cac94c73",
+          "results": "3fb94862d2bfc0cd80a7136f553d8a3482723eb8f1b738c062fb43a9879abb62"
+        },
+        {
+          "id": "tapa-star",
+          "examples": 2,
+          "responses": 9,
+          "data": "c3e77f9977d4d8c1139ea7d8dc0e06493bee1200571f8808f3a824c02ac21b3c",
+          "requests": "be7ad43068d7130504eb7d4c80c8860b5e6c3f5129df53e20bdc8a0437c73b6b",
+          "results": "c648380a65b95190213219504a87447db7584eb23fd67b0e4b0919e25d0b2a09"
+        },
+        {
+          "id": "tapa-word",
+          "examples": 2,
+          "responses": 9,
+          "data": "d485055a4f2bb913227cc054d44715c99612eb8e01380ffe269a2178666e000f",
+          "requests": "9c3bba3083f4501146e0e330b20d55f3683e93830ebc331f8fbc280a036fb71f",
+          "results": "2ce9aba035dee18f4728d82ded21e919c5027041459d28b9588a0a658c3943a8"
+        },
+        {
+          "id": "tapa-withborders",
+          "examples": 2,
+          "responses": 11,
+          "data": "beeab7a750ff475cdf1c945231fcb972df09d2f4d38840b2f1081ec6f5a14cc1",
+          "requests": "8b8feb801f245744f83bdc7647d250fef46f14fd7dbef2dbdded25eca7d73d7e",
+          "results": "86528014e086f27c04d15974605ae137fb9a55e10ce38d919f90e5b6ccdd2d04"
+        },
+        {
+          "id": "tapa-possible",
+          "examples": 2,
+          "responses": 11,
+          "data": "87602c0ea66c1b2613533f6f240fa396f153964c27f1ab370891f2acfa21cb92",
+          "requests": "10a2519a92e46b3b5a08f10cce840ae2089af6311e791ae8d00d7eb14d7507a4",
+          "results": "0063c685f44be04bd1d7c601b466b50e6b8bcf9123f11d23fb251099d0f68f20"
+        },
+        {
+          "id": "tapa-thermometer",
+          "examples": 2,
+          "responses": 11,
+          "data": "235fa2ea86474739d47130762f980ea14467095a6d14a7e58e933274ab5471e1",
+          "requests": "afbf1277f5019f75e5e6fffe667078247715e289891cf4b2d585c9e5aa6a21d3",
+          "results": "be700474d63635a801de054cc29644558dd3991c1af89b3b8daec74dd2d41c65"
+        },
+        {
+          "id": "tapa-sameas",
+          "examples": 2,
+          "responses": 11,
+          "data": "e1d77207cf746e5a1d49898d6bfc1d61175bc0811de459ebe4921c1bfa31a062",
+          "requests": "001ced1c5027766c35c0c846d73c550b3e039b6bc258b93b8b68ecec398061ab",
+          "results": "2291931702424ebaf0decc4b1049b3e44a61a45ac7f3e5e15ad34aeb034e8a57"
+        },
+        {
+          "id": "tapa-oddeven",
+          "examples": 2,
+          "responses": 11,
+          "data": "f1e06f3e368aac314246abdf9cffa112109a543f3770cf221dd8cbbed3101765",
+          "requests": "a6969c6fb8f15e59a5547c448911e38aa4ad5ae1287d55e3ab75a8e51f1d7c4b",
+          "results": "995a9c979d18de5250a02b5afc1efa542c1ecd50bcc66fc8324b18575b604331"
+        },
+        {
+          "id": "tapa-trimino",
+          "examples": 2,
+          "responses": 11,
+          "data": "026cd9ad312bf169eeb7dc9b06c0ea1712c0695e84d27174142ae4172e2cdfc9",
+          "requests": "de4a76dac35fee66dea10356c0765c36638d3a2a19c2c7cea5b802f77d8d7e5b",
+          "results": "19de84700ad77928d46fa874dbc8ce4dd34330dbbb84493de527afc430b2850d"
+        },
+        {
+          "id": "tapa-mastermind",
+          "examples": 2,
+          "responses": 11,
+          "data": "7da025efee04d16a44a3b21162660a69b5bb74ffa2fabb06c8f5b0d8955da3a8",
+          "requests": "1b64611a288a4ff1fc85012d25bf988c94f304ba9629d52dc83c798e0acba316",
+          "results": "3b8d70ce4ba5d6f8a4fdba7f1a4ba80245909a16aa1c09b8ddb0a9082d454725"
+        },
+        {
+          "id": "tapa-alternative",
+          "examples": 2,
+          "responses": 11,
+          "data": "37b4cdf987ae18d45d4dedc8d310e02f1d4264a08afce98c455d96a7e06a11a1",
+          "requests": "b4dec269efabd959bcb20b4926c252900b230521c21c70e245d2ce288b02a8ee",
+          "results": "42dbb7f703db60551d756d0648c3c619f746cfcf410c05a423c6148b21574878"
+        },
+        {
+          "id": "tapa-blackandwhite",
+          "examples": 2,
+          "responses": 11,
+          "data": "bd03709f3613db158677caeabe25640060e1737cd565108be1d2bcd2724a7dee",
+          "requests": "06b5bf256a9e2d8bc3b5365a4a989abe10336ce48f995a02d67b7595accf0973",
+          "results": "2abc01176636a8403103c256d4332316068fbe82c9b49f8fdd9b88a3a0347d31"
+        },
+        {
+          "id": "tapa-mine",
+          "examples": 2,
+          "responses": 11,
+          "data": "034267d074a8cb67e734f8965f83910be34fae896db31c43011597d7cc10860f",
+          "requests": "9bd0a384e607ab42a47db05fa7c03c20b9a959dfdb8532385bdcc4eefb014d49",
+          "results": "abc73ff54bed0d210510ed5fc7e06b0360e816dcbc9cc243055e1ee810b2ada4"
+        },
+        {
+          "id": "tapa-scrabble",
+          "examples": 2,
+          "responses": 9,
+          "data": "cca1e4eba5d3fc391621683252df80de7c64cf9075b10e937c327837fee44a40",
+          "requests": "b051482263d4dd4dce94f13f3b237496d41efdc4deb7058fc5714738e3d3cdd4",
+          "results": "a157a78833d7af554e1bd796f757b8f50c5c1bdb754745b154aad545b98d2257"
+        },
+        {
+          "id": "tapa-progressive",
+          "examples": 2,
+          "responses": 11,
+          "data": "e5f80e659557a3d9e677a45b232d987cc95e3eb75561d3093383004892d28d67",
+          "requests": "115fea8146e496387fbe05a89761cbdbb20fad12db5bf52b37dc807d7048d9fa",
+          "results": "b28571ef2c761bbc1c9dcd1e5782ecc3eef895e529382a334de1fd27ca63b1d6"
+        },
+        {
+          "id": "tapa-restoration",
+          "examples": 2,
+          "responses": 11,
+          "data": "1a14f60c6fc7128235739531004e3e33223ebf79073bbb429ccf9bcfd0edd8ca",
+          "requests": "8d0d7553e7bd897cad135473d5f9912fd8ed70a40946dceccf6228ffcc90db85",
+          "results": "97a679fa362b399436f407f952873acb7ebcd5c55d9becc9f701f9c2ef663191"
+        },
+        {
+          "id": "tapa-makeroom",
+          "examples": 2,
+          "responses": 11,
+          "data": "a003e03ca3ca5f464fbe4dcd8da3f5827524b63740ad210c0176341a94f2eead",
+          "requests": "dae3753d652bc9d89270b09fa63ded994b9ddc0ea4c3564ba602e7f5fcb3ab62",
+          "results": "f0d7d2dd084c2f165de326c8d0e9e5e9590b26acdf0b2b3192c5bbe3f3ff7cfd"
+        },
+        {
+          "id": "tapa-pentapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "61023532e35b8307088469779b8a0a45451a08bb55b3d9a7807e59d66dc2b838",
+          "requests": "a8b33c8ed55a1f9f412752efeb3715e50a1cf5f89a7492ce64ca6f85beecb365",
+          "results": "814e764dd2e5ecd59164f39f1acda5a9624403af2caa3f33d5d743620469d305"
+        },
+        {
+          "id": "tapa-hungarian",
+          "examples": 2,
+          "responses": 9,
+          "data": "0be53a9d6129e550ac6c4cf8bb66100b8bf528d45f511ecd89c55732f32b29ef",
+          "requests": "06bf98013863ef5402a78adf796de4730427261d738672c3327b60754a4e0b9d",
+          "results": "23fcc214af2c53a8e9d75822e60596a2d79e4446df823a574163616ba80a17fe"
+        },
+        {
+          "id": "tapa-lines",
+          "examples": 2,
+          "responses": 11,
+          "data": "aac8779a30b069813397e74c911399a4c3d22a0bb51006e66b2ff3e8ff6b1f44",
+          "requests": "35be155fddd969651ab795b657b9ff6d63176464630cd38e97e06c85d28d48c0",
+          "results": "fe257329b32ef405ad8fec1dcabc838c78adb2bd0ccc6816de8ec795bf4ee7b6"
+        },
+        {
+          "id": "tapa-peers",
+          "examples": 2,
+          "responses": 11,
+          "data": "9afac35b78ea311368e029f4d70cebbbc8a718e070960add2e897e2268a982ce",
+          "requests": "7023fa6db5cffd30df19fc8d131cd5f340da16311e5e27b1afbdad21312430d7",
+          "results": "228c723517ff78d4f5dd18ca92c9ffe5b04e99bb87863b63399d955a61e7b00f"
+        },
+        {
+          "id": "tapa-arrows",
+          "examples": 2,
+          "responses": 11,
+          "data": "8f88b705df6ec306bb73e27d611f26ad2923ac7f67fe1f02dbb5a00c113dcdcd",
+          "requests": "e5e3ce2e5381e47a35d94f647a6db67de4d40d2063440e9e5cc7a626856c2278",
+          "results": "b1b71dc7ece03b896ff183c87b64b35e36ce201f30e43919a87f20a5cd41459b"
+        },
+        {
+          "id": "tapa-roman",
+          "examples": 2,
+          "responses": 11,
+          "data": "afee7c79d961e5fa595cd5b9051d067f4eaa6fb1fcbd93e612fdfa22339ee36d",
+          "requests": "6041c5c41f5a6eb72de6e8f540dbb8de233b27939ef363278d41a6610238a610",
+          "results": "9e1b6a02fee16ce9532bf4a71395734a65090ffa8f64795a94d78d578798fd01"
+        },
+        {
+          "id": "tapa-shape",
+          "examples": 2,
+          "responses": 11,
+          "data": "0219894f13a68e680660e4b9004f8e6e7637c40135d0fb00b88331937f90b25c",
+          "requests": "a9b3b9ba20d7e98fd10fdb4e165738deb3ccd0b012f78e24e6b28cf8fded5898",
+          "results": "ecaf7b7438aa07f617f71a04960f68f6821c740b90cc87e0e1ed77b08bdae71b"
+        },
+        {
+          "id": "tapa-outside",
+          "examples": 2,
+          "responses": 11,
+          "data": "36714675c16ab1811c180040179231473f2d9c01737b2c9b68ebaa6676589a25",
+          "requests": "e8a948b11d508cf1b263086379c8dff76712b5b0c9d05109f068d8f4b3f4bd06",
+          "results": "a800a2310a0798a2bd64830a6d12706549cf01f68431a0152c9d83577c2aa088"
+        },
+        {
+          "id": "tapa-row",
+          "examples": 2,
+          "responses": 11,
+          "data": "eef6fe81b3416bf066cb251f881c2ccd92a50716b9ae7a3946d4de3b5b0a5317",
+          "requests": "27086b46514faf6d8533e34d77e56067d9e7b55bfbe1577cdc7f668dd3fe150f",
+          "results": "3c8acd24f5bbb30125daaa1e6f750a6387d46beee5faeb074af42f2ebbce9070"
+        },
+        {
+          "id": "tapa-quad",
+          "examples": 2,
+          "responses": 11,
+          "data": "f3f1227c12e9bd224fa89590e282e2c24a3a09ae3dae61c15291bca319c9952e",
+          "requests": "818e0c7477db220bbf3fc53bbf3bcca65acb2ecf3400867eca63bc9ae892678d",
+          "results": "8b9feeceb9989c582dea6fbd562bad1c35fcf2d6ff69330079fdede85a277087"
+        },
+        {
+          "id": "tapa-battle",
+          "examples": 2,
+          "responses": 11,
+          "data": "29260ca7bafe6d23d3a6731044d5ac331804d303e4461fff97a46b8c25b26019",
+          "requests": "122e18086775606053044351f47d83dea6e047a47853e2bbc5b436a67ab8b654",
+          "results": "427ad0d8014d13535898de8fad7ee7b7e7477fa984817e5eb39c61be63457cba"
+        },
+        {
+          "id": "tapa-difference",
+          "examples": 2,
+          "responses": 11,
+          "data": "e760be9a18e9dc93224e57bf2c7b7bdeb8e58b0f3c0d86709ffdff76973872e4",
+          "requests": "7885b0497a38607aa8621473d45c95581a4bb2826aeeed20851b1eadff3c9b0b",
+          "results": "9cd72b1548ad78c70e1958714738458868aacbf3b2175b3df9dd7ea7b8d6b7a1"
+        },
+        {
+          "id": "tapa-mosaic",
+          "examples": 2,
+          "responses": 11,
+          "data": "4de0349baea541eb12b2e040d4aa85600c7c0391f89eeac902021c577ae69c9c",
+          "requests": "6e5be7ccdf229ac3eda0f54c9a80625a26533e07f920bd64112593ff9e53d302",
+          "results": "066f4765c578afbbf858297422554c2529dd72484d910a69cb1d08ed357a112a"
+        },
+        {
+          "id": "tapa-1-n",
+          "examples": 2,
+          "responses": 11,
+          "data": "907cdef51432a84b3c0e3abfa883198389efeba154d40dbbd5fdecdbc5a0d5df",
+          "requests": "fd6cc2b02b0e5855154cbd5ea2fff2e61fb6767a8f7291b87d736a19d0dd8d45",
+          "results": "0f255e1da1f6572d37743c1e98a7b7dcc062540de7f43296a41514de70cc2559"
+        },
+        {
+          "id": "tapa-tapaandpata",
+          "examples": 2,
+          "responses": 11,
+          "data": "b8d50d05c9998cd181591cef505f8399a88e5121dd44b47df55217bfd698af83",
+          "requests": "d9f3d1969480353ad946047d5c880227b3108652a814cf0ba148b03550906578",
+          "results": "7304b70d64830e85d623bcbe887d5119c941f4baed6d9f7858763ca03ff4c3c6"
+        },
+        {
+          "id": "tapa-line",
+          "examples": 2,
+          "responses": 11,
+          "data": "bd305760c996af487dc8dab6202169523fd6f5f7e6e4a18b52a867f5f1c5839c",
+          "requests": "b6acd67a480609069cc4a0dec5b297a18199e8966aff7c8a0bb312e115efa6aa",
+          "results": "a7a37b6c3ea2356d5804dddcff8c87c131b73d91c0fd71087731bcecb8fa2c7d"
+        },
+        {
+          "id": "tapa-totalfalse",
+          "examples": 2,
+          "responses": 11,
+          "data": "73f4d335a9f52c7148e106ec2ac80b2bf96ba3314f6ee99e8dfaf7d1cd425a41",
+          "requests": "798261df0cde5d42f689a908faeb2ad2dcc3307f659f52048818cb14026750da",
+          "results": "a34579edfa7ed45829175979f6cb51ac80964101d4e1c21f01d0591671223ef5"
+        },
+        {
+          "id": "tapa-guard",
+          "examples": 2,
+          "responses": 11,
+          "data": "626d8acdd4f4a3001b383d91c9cf5dc013a08661bc4cac5c5dde2e6c5c71a0bf",
+          "requests": "472131b55da1bac087ffdb8272969ab8d061918c2077fa46a94f6ee1ebd3c905",
+          "results": "798a156fd04f7a29deae0c23554527f0831ddddca3a8242ef4d8066e46a4d7ca"
+        },
+        {
+          "id": "tapa-equal",
+          "examples": 2,
+          "responses": 11,
+          "data": "2a659521bc7ac096c163337f994a53e9a866a9cf77c7d0349ed86471625ebce9",
+          "requests": "bd20853d2e8e49b9f499b79a9993664e9ea0725a13b07b8204345345972e6be8",
+          "results": "d4df37e86a0b920f816283fb95b7d8834afc6e66e944acbbe971f354862ebece"
+        },
+        {
+          "id": "tapa-toroidal",
+          "examples": 2,
+          "responses": 11,
+          "data": "687b1635cd9197923742c575235879ddf33cccf4fcc5e26aaf9f7324492b3d18",
+          "requests": "6a43559f2c7be543f67fcf4ec6454262e8d5d76bcff52bb5e2c9acba6a0e7d75",
+          "results": "045490ad0fafd2c3233168997d906eceec20141f46709a31d10a8451363223ea"
+        },
+        {
+          "id": "tapa-nosquares",
+          "examples": 2,
+          "responses": 11,
+          "data": "7dc7b81632587dd5f22a4051b1a63cc355c5bbb0392839a2cb5d321e58926f9b",
+          "requests": "2bb75aab6d800990145200cc8ead9c22e99cb6c7171b99d6001756187008f588",
+          "results": "91a485315307de9520421dfe440f2de0c6266def6ab5be93597c97b5fe3efdbc"
+        },
+        {
+          "id": "tapa-braille",
+          "examples": 2,
+          "responses": 11,
+          "data": "06481644f0f65954ef65e32a08704c233d2e3c1d0fc1a4a4d0ad34125e63bfac",
+          "requests": "0aa32993af8692fa137cbde92e053680b399715ad4fda4253075a7544ce87e38",
+          "results": "a74dfdc9e73b2ab352b372eb6b8d15f1837359a52e171970efd6079426682942"
+        },
+        {
+          "id": "tapa-shortestsegment",
+          "examples": 2,
+          "responses": 11,
+          "data": "85d2b722f9a0e75d145face16ea970630b955aeaa1fc2ccf7c70bca9d5f18a79",
+          "requests": "068262b2c77df2eeb242c2f6cb89bba40582273b44c3f1afc48f01a801dff3c2",
+          "results": "8bd75b2bac5381fe9f2dce836f023d8f459dcbe55186e000d2845ffde1edf616"
+        },
+        {
+          "id": "tapa-magnetic",
+          "examples": 2,
+          "responses": 9,
+          "data": "404abffc9802fa136d94ffde16984389bf07d47aabd5a35df65e78dac37eebe0",
+          "requests": "436c77e4fa244e6ee03efb1b46efdbf8bd95d8e0a9c2c35929f8e4baa4cad4ba",
+          "results": "bc904f046c243d4b1e8d54f018835990d38190ff67bb354c28dd8e96a08804f6"
+        },
+        {
+          "id": "tapa-anglers",
+          "examples": 2,
+          "responses": 11,
+          "data": "c60920c792dece106aa90e3c69750a5f62e2161af1310497b7b43d414d90c626",
+          "requests": "0548d2c0d3e33dd3dc9c5e2cbd2657d93e4a2919c8cd522528f959908fa2b880",
+          "results": "63067ebf27be072d48be18fb5c09792381b39d783855f4de17903cb02a0ec7d5"
+        },
+        {
+          "id": "tapa-madmax",
+          "examples": 2,
+          "responses": 11,
+          "data": "c85a4915b97ba9632378671de6417ba1591710b3593b09f2ba5b7c9c64db36b9",
+          "requests": "567d7a44f55f17f648fa99fcb9a0041680eecd07e50b9a09792f9e89c5f3765d",
+          "results": "a15f745d4bf7a42d6e2f7c7da7d15e7744d1b2799196335129ed7550c8ae25e5"
+        },
+        {
+          "id": "tapa-fractional",
+          "examples": 2,
+          "responses": 11,
+          "data": "46f72dbdfd95a228cb958eab469d05f945d8f641a97b7220943f291ba93d2699",
+          "requests": "6f817a8f9763500b169a221228bebf2ed246913285c2011b4b7112b61c857f5f",
+          "results": "877e27ad2d6f77d0bb46611138a0675d25852c24c1ce73abbbdb2418a7e73ed6"
+        },
+        {
+          "id": "tapa-dissected",
+          "examples": 2,
+          "responses": 11,
+          "data": "88689be7996cfc08548708e31ad1b8b241cd3afe34e16c7ff4faef02093fe341",
+          "requests": "1fb9fef264d7bc402f8e353ba993b504c9c5243a641ea2db47db9bfa64e62ae2",
+          "results": "e937d1d068cb4cd382129c4cd4f4551f10fe6e78e88a38c1db47920a06400d79"
+        },
+        {
+          "id": "tapa-visionary",
+          "examples": 2,
+          "responses": 11,
+          "data": "f0e939e87c690aed1bed7383bd29d5ec9ec191c73078ec94af9a4c4573a03d8b",
+          "requests": "11766a0e1b9b8407d74f1e3ae577b8720ae373c622ee8258f57f26f0fd0f6e05",
+          "results": "d2c305cb6374170561211b9e87702bd9bb487cf0a9794d4cc80dd54aea3b589c"
+        },
+        {
+          "id": "tapa-modern",
+          "examples": 2,
+          "responses": 11,
+          "data": "b8973d826b532afbcc311fcc16d6ea9c5469449af7c4d585997c0583aef30839",
+          "requests": "ff0ada79ad28a2e22425b5f2b59a3bac7fc60e14c7fb1414d799c78b7a1e0bf7",
+          "results": "22142cde90edc74b9e58c2c5856814b9971d40815f3e8a467bad6b1bb01d66dd"
+        },
+        {
+          "id": "tapa-full",
+          "examples": 2,
+          "responses": 9,
+          "data": "2c9cd09d3807fb8bc2228fe308482b8b8e3f0eb64e8c82eff39b345d1bad2760",
+          "requests": "8861aa98cd29de58144f5959c0b192a639b0fd7a0f5eeabbde8a55114b54ac5b",
+          "results": "3cb0d43fe394e928b99f693fbf0526367c37f459b631f19d9bde117345be0d6b"
+        },
+        {
+          "id": "tapa-power",
+          "examples": 2,
+          "responses": 11,
+          "data": "040f2bec44bdbb54ba7c0efc48639b71675561a29716239958ae7d979f81ead7",
+          "requests": "48a77f09615283a71ca538f7d574d687fa9738b501b2e7a4aeee694847b8d9f0",
+          "results": "3783945487ee07c2c9daa74bfd000f0f34deafb4da346e224e1c91d65cbe77dc"
+        },
+        {
+          "id": "tapa-balance",
+          "examples": 2,
+          "responses": 11,
+          "data": "cf6144f74933da1f68191ef56096e2183996f55be82b9dd328c6d1e4b9c80d3a",
+          "requests": "be0a5c5614ee76567b1ba6b3367cb9eacfaa479d234c5a8d020637826904a5b0",
+          "results": "08815c371ccaac53c4e9021a0316b99223c1ec5fc69b4e64a41a8c3a7e86906e"
+        },
+        {
+          "id": "tapa-meiosis",
+          "examples": 2,
+          "responses": 11,
+          "data": "a2d72de82e74cf8973e8df1cf7548dfe2e9def31ea21c0aa78101aa87c1021ae",
+          "requests": "2b3d69fd7cbeaf473819a2ee2d6fa0c1c775e4036e4dd4036522f0596d7226f6",
+          "results": "0d6208262630beaeb9f85adf0b6273f50eafd5073aa3ea3904df84a5f08166af"
+        },
+        {
+          "id": "tapa-twilight",
+          "examples": 2,
+          "responses": 11,
+          "data": "e8dbe3e47f94d87fb945434e16ae88afcea6e43347d64a65c0eef1781096e1c2",
+          "requests": "811769fa484d3203c883bac2caca53c2981acd60709382223239e35cae795dfe",
+          "results": "0e19dd172f2d35e54b45e2829dc7ffb0b0e445148a0067c301a7262722d87bc2"
+        },
+        {
+          "id": "tapa-compass",
+          "examples": 2,
+          "responses": 11,
+          "data": "6206ed1581913c875b8a5c49563f1c256afe5a6370c673aa35e89bcb43a52b7b",
+          "requests": "9590162bb058cac6e8f0d3e536e4f6bab2872b241ec2b99171705df12e71fce4",
+          "results": "8e07209c3beebc01443d354bc8a92aab637570f00b2383b8304305380233811b"
+        },
+        {
+          "id": "tapa-wired",
+          "examples": 2,
+          "responses": 11,
+          "data": "56be3146348f85c36e7e9da299fd4e7869b265419c261eb010929247ee901d2f",
+          "requests": "d42565d4eb442ba3d27dbb79a8756b27cfdf03621b4e3a3bfa61ba061b779e54",
+          "results": "518980b46d8a96b41e1224118c9ade84ab349e0233d31ccd8b7fdcd6753f5ea7"
+        },
+        {
+          "id": "tapa-broken",
+          "examples": 2,
+          "responses": 11,
+          "data": "199270499d12b7df124bec8c911c78b40d926e187e979e88c49669d47624397f",
+          "requests": "40b9b602c50522e09540cca99374c8575659d08939ed440b7c62aea1cd0d79df",
+          "results": "4c0392aa0c717d521d75e76031cceffcdc8a39d2663259088a3b4cfaf5cde387"
+        },
+        {
+          "id": "tapa-sweeper",
+          "examples": 2,
+          "responses": 11,
+          "data": "386a65abfc30cb2d7be088bf72c56275b2bd959677a5447ded6ebc0fde8b6882",
+          "requests": "3b336d749307975ab39d1b99524df3f0e9116685efd570f6baa9ccdce9ba9070",
+          "results": "f7596a3ffa2341b186d68bc2606105c50ded490ab745d30484ee212610cbe3bd"
+        },
+        {
+          "id": "tapa-likeloop",
+          "examples": 2,
+          "responses": 11,
+          "data": "8c2bf77c3c4aedb3d148745886f62ed30309ff5e407321b24df69152fd5d2248",
+          "requests": "74d0721541ab99ad4292853dd4188a572f882cbdd723500e92141d4bd7594af8",
+          "results": "df69ac65e3fd402c30d302012a3ee82c3d511661a3051dadb9726c305ce677d0"
+        },
+        {
+          "id": "tapa-borders",
+          "examples": 2,
+          "responses": 11,
+          "data": "1c98fc07154260f739f3fceb28b9f5062395c95f9ca34e09bd9a3f8b417f0c90",
+          "requests": "298c2e216b309adf2eae2ea3ac1e010bb7500828e1f1e7e6e641618a0fed0dab",
+          "results": "829286e0b24312aff5e9466f040048b74076e961ecfda64ad598d8158c34a360"
+        },
+        {
+          "id": "tapa-tapatapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "078e9336cdc48efa163ca7abf8053f86d6cbda4f8e15ad9885f6816719f13516",
+          "requests": "ac3d31f8818c060a96a14cd46405be60ca0480b27559590abe18714abdaacb43",
+          "results": "bd4c9b075ef92f6ad743b38e6b579336942a1aa48d2ddc5a636b2cec5530f2d2"
+        },
+        {
+          "id": "tapa-erasing",
+          "examples": 2,
+          "responses": 11,
+          "data": "920afd2bf11b052ae0899b50ea45988f0ffabff816ee35e8d056491a84c33f4e",
+          "requests": "0938ac59d5774890841b0121a2120d9ec223fe9f8b56046cd5daffb7a2f13b21",
+          "results": "505e3d1e64b1d0e8283aacda45f0af4a39acebae8f25cd185dcd868c6c1fd637"
+        },
+        {
+          "id": "tapa-makeroomforpentapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "adc00251d2807f41b29ee6fc76919e756f90514a4ec1913d197ae366cb95fe28",
+          "requests": "a1fbc71e50fb731cbf90e711c800cca801342847a416f156c0cb6ad8f8df7bee",
+          "results": "bf2ed7a296019f0b2551c7f1d0bc06002e755f11e004104d0cb2d3415ba3e429"
+        },
+        {
+          "id": "tapa-twopa",
+          "examples": 2,
+          "responses": 11,
+          "data": "345a2acc94a81c75f56eb9e3448d9a10a1fa900ad4a7b07c4395e198a4f67a26",
+          "requests": "a9cd8a2f791838fdf2daa0748cd0e35cf5a096dc0fcae2f49196e875327b3a64",
+          "results": "2f2881254709ec1de18488a3536226cd5b6b973b30da339602a444d581f5a677"
+        },
+        {
+          "id": "tapa-doubleback",
+          "examples": 2,
+          "responses": 11,
+          "data": "6118956e43f8cfe0c23cefebe192d2af3b880a37270465c9ddc7244853756694",
+          "requests": "54c6b84936ebe7d40b7c9e5bf82ac20004ace0141141d1a77efd7cefd7859797",
+          "results": "ed47885a5e7db8c00ed9607e436c28d0e8e6c576dd94e6730651ed7cc3b9fd82"
+        },
+        {
+          "id": "tapa-notalone",
+          "examples": 2,
+          "responses": 11,
+          "data": "e042508a2ba5bb44c04ba92a46d006e236c4d702edc22a1fe086d23c96721b4d",
+          "requests": "69648a0a6218bfa002ad8e3895b7a9db24bd1afe9f53f3a29522ef59e3db688f",
+          "results": "886f2606baab8a91b75c2545f80a17596b93645c366dec34786b17e510138cc4"
+        },
+        {
+          "id": "tapa-regional",
+          "examples": 2,
+          "responses": 11,
+          "data": "068227936620006ce419e78bb7d14b58ed0701574e5874c39d6f97eeea2bfd3f",
+          "requests": "9338159a7226373e5425834a437aa37abffe7d7480c4a0230f0766cf456e8853",
+          "results": "d87a4b50888ac889f070314ebeb5b990ba3a99e964e8525053716281bda21067"
+        },
+        {
+          "id": "tapa-perspective",
+          "examples": 2,
+          "responses": 11,
+          "data": "0683a74ec2bc75c9f76985bd9f576a6083665ec1bec1ed2670a86f58c253f20b",
+          "requests": "3419bb793273b83a1c3166a9060de55503e2de0b0d67b1a1f47fb0f7f150955d",
+          "results": "8b8c4d4f72778f70922d2b22416249e7dc774d124a2e8a75b10002139ddec484"
+        },
+        {
+          "id": "tapa-inthecave",
+          "examples": 2,
+          "responses": 11,
+          "data": "3ecc3f3867d5a1813831acbb647757d80976deee62db8b8625672ec19de12e8d",
+          "requests": "40aecdf6dbc5e7a080acbd0928866a405cb51bb759c42f198e537b4e0e7e8d52",
+          "results": "8a03fc5c9881fbfa42f79c7c0bfaa681837bc2bb06923aaaccc7c49a2c359835"
+        },
+        {
+          "id": "tapa-tapaornottapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "790730fb283f21bf17ef27b43ca66ed277525dbc8e2d866b4c95c3c5f62c8d77",
+          "requests": "ae535daf37a7d0a0f06b0860a5fdfc8924838ab505f617e94b3d6c1f4e39fe47",
+          "results": "0dd63b7b36a7d47910373e9d036f89293f28683fef2e7a0d83f4f8b9f66c9f7b"
+        },
+        {
+          "id": "tapa-wordic",
+          "examples": 2,
+          "responses": 11,
+          "data": "e9ff145be38de07439b95a2ce20606aa20ddf6b8cfe6f6dd07479ff868dbade0",
+          "requests": "c8c6e08a21b7a3a850420522273e0442d8e93f872803b46c3ef989ff5fb8d475",
+          "results": "65290ac2802236645cb1fdabe64779312785afad3583fc23da90fbdccd831dc6"
+        },
+        {
+          "id": "tapa-colors",
+          "examples": 2,
+          "responses": 11,
+          "data": "d91499de2710af4a87ff9f80514194ca5178c8f0dc9519edffb2c36afdc6ba34",
+          "requests": "bd7330c924e96003c1a50ca2335fccca93db1eea6b9e08c3d371e170efcbf518",
+          "results": "5a47c31bca0eb23b40b61e7947a28184c23b4854e9077969eb721702439fe007"
+        },
+        {
+          "id": "tapa-cyclic",
+          "examples": 2,
+          "responses": 11,
+          "data": "2809db6977586fc68876bf267e974a35c1152b0f28115e9139f3e5595abd71b0",
+          "requests": "b7b5705febf83bcf6084cee9b80b5c835bf6d0fa48cb7540e230ab6610b4dc8b",
+          "results": "83bd0fcc6890e15bcee10cf2840e1ecf97d3a88991969af7655fcad10f18e46a"
+        },
+        {
+          "id": "tapa-phototapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "25ab8dcdcd6a975d4373752ba8ae2e59debe9a7485c4d0dbc545784d143fd10c",
+          "requests": "b3834b797fe27d7ca91f331aedd2dc894099c815696dcd9ae65b35e1e01e781c",
+          "results": "c851eb9e9bf37fa98fc1136a9588be8b2f3a83e71bc47b0f81e94156f8a92df0"
+        },
+        {
+          "id": "tapa-operation",
+          "examples": 2,
+          "responses": 11,
+          "data": "e54912d20cefd943fbc7805cf5ba06a6cfeecb30ea850a887984130033bd1269",
+          "requests": "1761846e6b098d821bad579c7941cf127b84f3bdad8074165a02ac4276eb1793",
+          "results": "5317cf434da6e0c00e446704458ba3865c60014a314566805d5b16fbc5b38955"
+        },
+        {
+          "id": "tapa-complementarypairs",
+          "examples": 2,
+          "responses": 11,
+          "data": "d01ff3ec6ec2d958fc128761207b6e50609835063e570f9fbc9c8f542cd12938",
+          "requests": "b6b91ae6be1fa35836ac02511e23b96d8a91bdd3982acc5be9fd81a827838e76",
+          "results": "fe30bdb2819aa91a354143ca410413e47c6fda7bb04c6bbf586b3d56daa43ff7"
+        },
+        {
+          "id": "tapa-transparent",
+          "examples": 2,
+          "responses": 11,
+          "data": "aff9ece1e70390968df15eabf9fd319116520e223db962a4aac0ba7268c46380",
+          "requests": "e30fbb9cd03c2e409b9a7306b099968c3851e27f6770b2c43cbc58f8fde33c2b",
+          "results": "67f22b3782f728733010c0439569e2bd2563b3ad197ff6368f695759767e9f56"
+        },
+        {
+          "id": "tapa-domino",
+          "examples": 2,
+          "responses": 11,
+          "data": "be83c04d88dd6a8551a450045112cfca0c55b36ab9da5f6c5d1d00a89e672499",
+          "requests": "917c7ed51ce01c547329b4a568f8e8b0fde34bab2ed06f2ae2dc5eee93fe5dbe",
+          "results": "3d93e826ee6d442ec613d3ff00672c5a70e3ce815f6cdca7f62c46b5587627ce"
+        },
+        {
+          "id": "tapa-clones",
+          "examples": 2,
+          "responses": 11,
+          "data": "994ebd217ccddd74c8432d986e5d990640218b517d18828bd5b4acb623859174",
+          "requests": "0511663907f77b2011af7c6425e03c6ff3db00d04d8aa34ea025e0815a825fa0",
+          "results": "b313a4e9d9d6e8a0c01947a26de9446e91bd902e982ab27d42b63baff160e3ce"
+        },
+        {
+          "id": "tapa-turns",
+          "examples": 2,
+          "responses": 11,
+          "data": "5864a0eefbb9f5e1cbf2b8243d51904288825bc4f15d00c0c76755921d3eb5a3",
+          "requests": "1ce9f4007a7b7c682f6d7f0229571fddb8740c6f80b1dad910d9861a2e5b6316",
+          "results": "960986061e1f5686a2d6b07f6211c23503e161c42e84b692e232bc0a4f5eb7ad"
+        },
+        {
+          "id": "tapa-taparch",
+          "examples": 2,
+          "responses": 11,
+          "data": "e0c3db70fcc7d023695ae0520ff9fdf96244b7ec9da818e36ea73e2fa83238d3",
+          "requests": "346c98f89465386f238c8e59ceb1b7b047055a350a23c251c90c995e7c24dd81",
+          "results": "7d290eab567f8670d137c21ac456fab06d63df6b4f9e7c8ae3243aba23c1cc44"
+        },
+        {
+          "id": "tapa-skyscrapers",
+          "examples": 2,
+          "responses": 11,
+          "data": "011fb1836b15ac04bf91ca577545afa9d53e39d3771f7b474593925f60e8d8af",
+          "requests": "1b02bd48867155dd0a75d376e6d1f90f84a64ed976ff2ef657dec04e7e3db902",
+          "results": "4c144ca684e21ccc230c5088964c35ff6f0510ef1d81acb75fb00b6e1ff7ce79"
+        },
+        {
+          "id": "tapa-chain",
+          "examples": 2,
+          "responses": 11,
+          "data": "8ea8a8200bb8ec7f1e112c15231e1b935d56c030d5175c629889b47f9a36ad66",
+          "requests": "90c70b026bed4531421cf90f5b127ca0bf6085fb78aad0ccf3dc0ba32fdd500a",
+          "results": "2dc610b524d01adba4347951d9a85f1f2636b51925417ea3e6e094ab370d5d89"
+        },
+        {
+          "id": "tapa-kakurostyle",
+          "examples": 2,
+          "responses": 11,
+          "data": "5ba1fea1fbe46543b3d40f1f61539243592d36c285345e6f1f16957800cb8e9a",
+          "requests": "accf0dd6557668f11dd442f7d5eccb5ad48db3c0aa0bc5dde9f8ef09e06ad343",
+          "results": "317de44cee97b2c58f93d5de4a6d2222c24af6095b60fd60483472ab58e6613f"
+        },
+        {
+          "id": "tapa-loop",
+          "examples": 2,
+          "responses": 11,
+          "data": "6bd07d3477a7321d30bc1bf97ab475e8862aca71620706cd25536d0f4966935f",
+          "requests": "6ddd3e04df4e449c5c8a7b70f91cd50c8f0e50b0fc5ea0868685d8f5397dbcdc",
+          "results": "b76898f137b64144a084435176df7f1f5416214b5883b91ac3c4c189285ade0b"
+        },
+        {
+          "id": "tapa-diagneighbors",
+          "examples": 2,
+          "responses": 11,
+          "data": "2e30566b8f424afd6b150efc4746066798455c973c42d1fe7eb2787a0e6186c9",
+          "requests": "8739f7328d9e1eae91657a660aa960d1fe8e6c244e2233b05988ceb289f0c24d",
+          "results": "c16d5f6ba48765e9e310e59cc2099b64d65b2c15e7c3f747d0b15add21f1e81b"
+        },
+        {
+          "id": "tapa-briquet",
+          "examples": 2,
+          "responses": 11,
+          "data": "ccd8b76a8da4a70d2743dbbf5353080754a14b6f906184b664c69eab33cb3a3d",
+          "requests": "33b65e4155d6ef804a52e88ada3bdd7cef1c25f24b6cf266e6e4935f65fdd004",
+          "results": "900c89b6e4adb6183a4257099e0cb5eb542b2f29e6e5884f3605859dfd01ba46"
+        },
+        {
+          "id": "tapa-borderline",
+          "examples": 2,
+          "responses": 11,
+          "data": "a3d7a1418507dd6559b0b2a79d619915ef7e3855d7d3e13fa8c20d328b9872c6",
+          "requests": "a7fbf8c048c661e2eb58834af4e4a2f948b8afbfaeed9069e026afc2602a0941",
+          "results": "c9b606f97242bf11ac22210f3163eb6c1e4615c37c39214c07f5da92616a1804"
+        },
+        {
+          "id": "tapa-3dtapa",
+          "examples": 2,
+          "responses": 11,
+          "data": "17bf12d6927d933617a8e2713a0a92ca27024a71f45016e4cd04e17c30d7b9c2",
+          "requests": "ef9f040659b6b1e5e151e9445b1ee35d8881b60219edc75f4167bf418c2e083f",
+          "results": "20ed8a7aa75fd08df44ee3f6880fe508772eddbd88a67ad00848448d95581017"
+        },
+        {
+          "id": "tapa-antiknight",
+          "examples": 2,
+          "responses": 11,
+          "data": "1e05430ea5c9e57a1bfa2542c35870a258b5b9f2648308d8c4d4726ef4293e0a",
+          "requests": "44730420ab9c5b64a07cf67a6d323de01f88e9988b71e9937c5ac1f65716ee16",
+          "results": "4dff0bfacd93618c84c5d9a05485a2a850bf0583d2315252fd79d4d959f12413"
+        },
+        {
+          "id": "tapa-ugly",
+          "examples": 2,
+          "responses": 11,
+          "data": "877102dc9d561b61d2b70eaae102f3fbe471610df1d23a76d94f9edcd9824b7b",
+          "requests": "ed7888e5fcc1113ea0bc5bafaa07a97a9dd541e7aa5d8679a5ec1849b4d5c383",
+          "results": "b663dfac368b91748fb3db6fced15e5987e12f52392361f0a63c21975b141164"
+        },
+        {
+          "id": "tapa-neanderthal",
+          "examples": 2,
+          "responses": 11,
+          "data": "f371d388ee8819fa9011272edd2d2e467ab7bb68070fa2d324ccddbe1a2745e4",
+          "requests": "7842f0039271b2af00739321b35f744aef9ee8090a340e26d32c501a77503ea5",
+          "results": "67e3226f1de48d25f8956458041cf19ec663055f043533124dbde677ad3250e4"
+        },
+        {
+          "id": "tapa-noislands",
+          "examples": 2,
+          "responses": 11,
+          "data": "7143fa7ff8ec7a60cea7f1978baa0658f2a826ff45b19314871c391beb8e76f1",
+          "requests": "26d11a793c54e8ef02b83bbf0548d81893474074449d35a3f3f8350fef659bbf",
+          "results": "8dbd28e34c8343bd2825fef7a216ae1ab7d5f89ff206a7d7309e74c3769934ad"
+        },
+        {
+          "id": "tapa-taca",
+          "examples": 2,
+          "responses": 11,
+          "data": "a79e6bee3fcb15bd4466aaafa709f57058b63072e3fcafb37ed7cad221ea6ddc",
+          "requests": "cf6b983f9ee6c12c5d9f039f5a5c9f38d00bb17bd4d3b5eecb08e14018c5100b",
+          "results": "5efd90d24f667783d091572dc7b4caaad7d6cacea2b35ec852107bf58d35ac6f"
+        },
+        {
+          "id": "tapa-lits",
+          "examples": 2,
+          "responses": 11,
+          "data": "5d79cfdea038589c484a27c5bac8a99d7d31d0e250a0526ecf793ee5a95321a3",
+          "requests": "24913e95ab0013fafcdf28fcef2022033376fe66ab41996aa053c16dc8bd6ed5",
+          "results": "20af15c2042202bff4643aa34457d6402873015c860d3bcc608ab52f8802d7ed"
+        },
+        {
+          "id": "tapa-latin",
+          "examples": 2,
+          "responses": 9,
+          "data": "cb9ffa3ce3301e6349673f5baff25de7930d8ce110fa8080d04058993305e449",
+          "requests": "e57d894484eef464c33920db98e2e4afa86ed2218ed1d1dd3008aaff58ca8946",
+          "results": "4a42ba89e6ce470125ebed54e5c55009acb54a6c29023c76f73bac52d1c62818"
+        },
+        {
+          "id": "tapa-blackhole",
+          "examples": 2,
+          "responses": 9,
+          "data": "ebc1a80bc9b2a8aec71b761134ec4ed5d608089840aa7e9c11db957f091adb1a",
+          "requests": "d757938c6ddf37970a39a364fb71ba2e01f35966099ba8c911255129d951ec88",
+          "results": "428366544cf50f9f9346409ae983c605e7aefd81d735740ab8c6d02adc232033"
+        },
+        {
+          "id": "tapa-different",
+          "examples": 2,
+          "responses": 11,
+          "data": "a21fcb44638b2abe2aee53aaf0f479514ba65dd69ff6da5af7db36362feafb29",
+          "requests": "36ce3bf97f679c28eec6e0368710316c8b8dd4d8da535d44ff288360de8277bb",
+          "results": "b38e137ea6e4173f0b4eb0314f160309f553110606b027af0219bccfbd946e31"
+        },
+        {
+          "id": "tapa-radar",
+          "examples": 2,
+          "responses": 11,
+          "data": "aa80c04464962e6fca6e80942ea595441f27eb72805c8d0c306d3e05d4a82211",
+          "requests": "c599a544ef5f47e996de473f85096be1216d0026213f6eac8e6cdf2ef753e07b",
+          "results": "bfeda022274bdbf602b839c63c16554e05ab76f62c1bbc8472ae3e848f9125d0"
+        },
+        {
+          "id": "tapa-4x4",
+          "examples": 2,
+          "responses": 11,
+          "data": "b29c72e1e4dc4fd7c62e86145bae5be01d9fe1d2ce6d995d1b289da189f5b5bc",
+          "requests": "f3db14f9b8eb9845f90ecad6626b4abbcc045af4685d9f1564d218e3375da587",
+          "results": "ba0457246a36d78c3ad2c427ce86601b2e9039a3fe694c9d223435e5755946d2"
+        },
+        {
+          "id": "tapa-diagonal",
+          "examples": 2,
+          "responses": 11,
+          "data": "d2bb2ceaedc0cc5325e97223d0e0b8a4c84a2ccbd047da2ed5b6cb0553a623d2",
+          "requests": "a23df439cbb6a03e991942ab563e90e3b81fc7a464767802b6f63a6e8cbe0614",
+          "results": "770a72a6dc402b9cc14ef43b5a66014ab1b541a9535e5c04c56768ec367a8297"
+        },
+        {
+          "id": "tapa-dutch",
+          "examples": 2,
+          "responses": 11,
+          "data": "a6500115b3a7c245f99706f0f274fb789058ad18aeb409bc4f332e6f9df88b08",
+          "requests": "188a946034259f0d11c668056d891e990526870c2344d5ac9c9d4cdf8f1652cf",
+          "results": "0d045b107c5698b01104df7deda87a20c9c49926dad50c38369f5d6ea88c53eb"
+        },
+        {
+          "id": "tapa-golemgrad",
+          "examples": 2,
+          "responses": 11,
+          "data": "69cb8de063caa9eb5036896c0ce90b768d96c432108c121051852a291558de77",
+          "requests": "96e07c743cb444de8150de6bf5ad16be54faf07ae2e9dcff5b09df27ac7e6fd3",
+          "results": "9df1c5f93e6303f9eac128fa452f910c1b7fc17d19323b899e2b3e9fc8d8b4b8"
+        },
+        {
+          "id": "tapa-castle",
+          "examples": 2,
+          "responses": 11,
+          "data": "0b20b13eb74334e000593e59669b273bbcee547b086cb1f36901d6bfc464bfcc",
+          "requests": "ac8f474ec8982f97700165ff8c9fd580fcfc119e6198dc2b6a788ed3cfb11c76",
+          "results": "b66eca7e3f42e6fbaea2970d5e537fe63ac6f7eafb5ed1eac8ee1482a2b3b525"
+        },
+        {
+          "id": "tapa-circled",
+          "examples": 2,
+          "responses": 9,
+          "data": "fccacc3df70604c6281425e0873bc425e7aaf7beb4d1d64edc38f4923b5c7951",
+          "requests": "7883cd09a93e76a2e6a1dbc9ab4a42c8a581f41da67a10af70937be218282772",
+          "results": "bf943ae365f933819c717e783d3f0d6092e6d8abb6a375f396e3edbd480acb26"
+        },
+        {
+          "id": "tapa-lonely",
+          "examples": 2,
+          "responses": 11,
+          "data": "8862e8a98748768e6282813dc44aacae51830b847918afafbdfe6c11a0520ee1",
+          "requests": "bbe53cc185cfc2d6cd69cfe559f6cbe0aed8f63ecfbff5cb5d7928458dcfc2b6",
+          "results": "12de26c8c30c61f0b25ae735d149d61a02ccc1cc1e15cecf3da738f75b785490"
+        },
+        {
+          "id": "tapa-rhombileloop",
+          "examples": 2,
+          "responses": 11,
+          "data": "959fe0644adebea336365f37325ed3810d60817963651b62d3e80f965dd7609a",
+          "requests": "2b90b91db763b78fd306ea9dd977de35aaca62c140809bd2b14f688041b55254",
+          "results": "09a2a58a2a0e12fb32d3be14651275845f1048453ea6f5eb04198ba02996218c"
+        },
+        {
+          "id": "tapa-palindromes",
+          "examples": 2,
+          "responses": 11,
+          "data": "e07e2d36603bd262c95517df258b0186939e724cb9e886528be7e2eb17ea545c",
+          "requests": "f49befeb54cbb3895d2617daac73dc69732b4a14feb775ce87805698c1d731b8",
+          "results": "fd36b6b5e051c3a924ef96fc0decc9f2c37e5136480b7174a25c0fa8de81f64e"
+        }
+      ]
+    }
+  ],
+  "matched": [
+    {
+      "stage": 156,
+      "family": "Engine",
+      "programs": 72,
+      "examples": 2997,
+      "added": [
+        "cojun",
+        "meandering-numbers",
+        "number-city",
+        "nuritwin",
+        "ripple-effect",
+        "one-up"
+      ]
+    },
+    {
+      "stage": 156,
+      "family": "Engine 派生",
+      "programs": 6,
+      "examples": 160,
+      "added": []
+    },
+    {
+      "stage": 150,
+      "family": "Tapa",
+      "programs": 141,
+      "examples": 282,
+      "added": []
+    }
+  ],
+  "feedback": {
+    "surveyed": 78,
+    "profiles": [
+      {
+        "id": "star-battle",
+        "layers": [
+          "shade"
+        ],
+        "complete": true,
+        "supported": true,
+        "codes": [
+          "star-short"
+        ],
+        "count": 15
+      },
+      {
+        "id": "one-up",
+        "op": "one_up::OneUp",
+        "layers": [
+          "value"
+        ],
+        "complete": true,
+        "supported": true,
+        "codes": [
+          "empty-cell"
+        ],
+        "count": 24
+      }
+    ],
+    "cases": {
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "groups": [
+        {
+          "id": "star-battle",
+          "examples": 50,
+          "queries": 600,
+          "places": 1482,
+          "counts": {
+            "blank": 100,
+            "solution": 100,
+            "partial": 100,
+            "touch": 100,
+            "excess": 100,
+            "blocked": 100
+          },
+          "codes": {
+            "star-short": 3922,
+            "star-touch": 100,
+            "star-excess": 226,
+            "star-blocked": 170
+          },
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "inputs": "84e598130a2217c201889e1f095b568d96ccfe7f1b3cbaf1ac3ccb4bcbd3f440",
+          "results": "2c3032b1ea11c33cc6449cbdc323c137f55dbd5e3506adc4ee33493a93801452"
+        },
+        {
+          "id": "one-up",
+          "examples": 50,
+          "queries": 500,
+          "places": 6380,
+          "counts": {
+            "blank": 100,
+            "solution": 100,
+            "partial": 100,
+            "repeat": 100,
+            "range": 100
+          },
+          "codes": {
+            "empty-cell": 5980,
+            "section-repeat": 100,
+            "section-range": 200
+          },
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "inputs": "1d871b984051ad8426f4f4ddff10c273585030b6a55b149d0d7e174d3f507b16",
+          "results": "7b0b679e875f6f57b6a517790238413ffca58e42bcc37a19e112f35a33111b92"
+        }
+      ]
+    },
+    "prior": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "example": 1,
+        "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "今の入力では完成できません。",
+            "filled": 0,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 73.5,
+              "y": 396,
+              "width": 243,
+              "height": 183
+            },
+            "verdict": "28f197e06d378a2b23678d6b3d48d2aba8e49584f9db76bcccf1994b45fa4970"
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "今の入力では完成できません。",
+            "filled": 0,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 43.5,
+              "y": 354,
+              "width": 303,
+              "height": 303
+            },
+            "verdict": "8d9aaf28fa57f71a0995a00408069d279eca803c51dfb7a96767b15846e77ac6"
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "example": 1,
+        "revision": "8831688de8651009936335c1a93f9f2b1f1c1464",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "No solution matches these marks.",
+            "filled": 0,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 488.5,
+              "y": 415.5,
+              "width": 243,
+              "height": 183
+            },
+            "verdict": "6b65218349e4819962c8f7e2752efc1ee930b058117b76a2e222beb6464d465e"
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "No solution matches these marks.",
+            "filled": 0,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 458.5,
+              "y": 366.5,
+              "width": 303,
+              "height": 303
+            },
+            "verdict": "995a53582f8437cbde3e2fe3cbe7bcfdcf8048bab6545420bc67bda1cb93bf21"
+          }
+        ]
+      }
+    ],
+    "current": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "example": 1,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "同じ区間に同じ数字があります。",
+            "filled": 2,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 73.5,
+              "y": 396,
+              "width": 243,
+              "height": 183
+            },
+            "verdict": "8b0f36b8634c2acbf8394067d79c1656544bc2629a6a71b2f423e0314b216e53",
+            "guide": "6d111f6601644509bfb6c0ae971ff589d9c92e93fba09a0841283a5976050bb2",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                105,
+                427.5
+              ],
+              [
+                165,
+                427.5
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "星が隣り合っています。",
+            "filled": 2,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 43.5,
+              "y": 354,
+              "width": 303,
+              "height": 303
+            },
+            "verdict": "f387d6ebd7d4081017cdafbab51aaf455c8e3c70e785e82061513a89a4d653e4",
+            "guide": "0088e9a8023b2d423d4874c21b8ac164aea66142ebf51a4c9d0ef380d3d4d0db",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                75,
+                385.5
+              ],
+              [
+                135,
+                445.5
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "example": 1,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "A number repeats in one section.",
+            "filled": 2,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 488.5,
+              "y": 415.5,
+              "width": 243,
+              "height": 183
+            },
+            "verdict": "56351e1e82358c2ef0e5a775b02e245f40c8861f9b17fdae2c37cdeef279eec7",
+            "guide": "8ae1f38a6e346b5619054c7228d2e1993a2b12d3aa13f27a859d3b78eb07f383",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                520,
+                447
+              ],
+              [
+                580,
+                447
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "Two stars touch.",
+            "filled": 2,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 458.5,
+              "y": 366.5,
+              "width": 303,
+              "height": 303
+            },
+            "verdict": "6389560b9f27628fa4dfc93d1174704330eba72430044b379f3c4dae913eb803",
+            "guide": "0272cefbfafab054cda58ba89c632814f5743a169361ad2711817ffb5eb58869",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                490,
+                398
+              ],
+              [
+                550,
+                458
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "chromium",
+        "lang": "en",
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "example": 1,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "A number repeats in one section.",
+            "filled": 2,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 19.70804786682129,
+              "y": 166.22679138183594,
+              "width": 168.0370388031006,
+              "height": 126.54640197753906
+            },
+            "verdict": "33414d380a61d127d367809895dbeb7f62884500399d3e7aaf2345ed8b1217bc",
+            "guide": "ebbf71b81c47ff14c95f44be0d25104c4c63fe2b48a8ae6dc501ea53350f1dc7",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                41.49062538146973,
+                188.00938415527344
+              ],
+              [
+                82.98125076293945,
+                188.00938415527344
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "Two stars touch.",
+            "filled": 2,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 40.782291412353516,
+              "y": 153.32916259765625,
+              "width": 152.3416862487793,
+              "height": 152.3416748046875
+            },
+            "verdict": "651833d9f33bada8fea9ac3811675fce596f965ea09ac91cbcb1f9a2127df1c8",
+            "guide": "da2d5df7aee36fe9963ffa7b057f3e8f32e3809c17f522abe53571e7bdb0ab1e",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                56.61979293823242,
+                169.16666412353516
+              ],
+              [
+                86.78646087646484,
+                199.33333587646484
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "ja",
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "example": 1,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "同じ区間に同じ数字があります。",
+            "filled": 2,
+            "state": "da22994ad2624fb08aef11142e39b90cde73769ec66617636105670009d4b23f",
+            "grid": {
+              "x": 25.16312599182129,
+              "y": 176.21311950683594,
+              "width": 214.5487575531006,
+              "height": 161.57374572753906
+            },
+            "verdict": "c0dc2a1ce68224d953683a3f668f81a7ed5ac28b9d660a592fd305b9e00ca52d",
+            "guide": "2f40f45bd287491f075b6220e9b25fe82c453b8185f56ce711eb8ff80fb98f16",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                52.97500038146973,
+                204.0250015258789
+              ],
+              [
+                105.95000076293945,
+                204.0250015258789
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "星が隣り合っています。",
+            "filled": 2,
+            "state": "d9bc5ec18308d60e967ced728ef105276110df359bedd289e938ded9bedceea6",
+            "grid": {
+              "x": 47.55833435058594,
+              "y": 157.68333435058594,
+              "width": 198.63333129882812,
+              "height": 198.6333465576172
+            },
+            "verdict": "6ab91599cb872373a5bb4b331e14678c30737851cb95968b8374c434b7fecf3d",
+            "guide": "a65ae4a6217fd91447413baa7368b5c6420a41359760dc236621f4a4d473cb00",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                68.20833396911621,
+                178.33333587646484
+              ],
+              [
+                107.54166793823242,
+                217.66666412353516
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "chromium",
+        "lang": "en",
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "example": 50,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "A number repeats in one section.",
+            "filled": 2,
+            "state": "7903ef36ccaf3cd41de31580ce2066c58220a08cb16367df4c42824f8d4cfe64",
+            "grid": {
+              "x": 68.24166870117188,
+              "y": 221.4083251953125,
+              "width": 183.51666259765625,
+              "height": 153.183349609375
+            },
+            "verdict": "72161eab643563a96b2576afd5f7d1a66305dd8717207e2e1f450e1899ed01c1",
+            "guide": "0107f8c91c27f281299de8b74061baf411207a2d6524c81c9bc49f868e9ff839",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                84.16666412353516,
+                237.33333587646484
+              ],
+              [
+                114.5,
+                237.33333587646484
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "Two stars touch.",
+            "filled": 2,
+            "state": "98e15364bb03558c52f64d72bf8cfa09c81e7c1b90c39e1018cb44c590af2efa",
+            "grid": {
+              "x": 62.240909576416016,
+              "y": 216.24090576171875,
+              "width": 195.51818466186523,
+              "height": 195.5181884765625
+            },
+            "verdict": "bfd42286938b123698118bd13af65977e0921a412449d1407dae3d68a495176a",
+            "guide": "ab070cd1bc320f21f4f149d4f22978025b2ed744881b04213c64dfa6950e4955",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                72.45454406738281,
+                226.45455169677734
+              ],
+              [
+                91.90909194946289,
+                245.90909576416016
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "example": 50,
+        "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+        "reports": [
+          {
+            "rule": "one-up",
+            "route": "/rules/?rule=one-up",
+            "result": "同じ区間に同じ数字があります。",
+            "filled": 2,
+            "state": "7903ef36ccaf3cd41de31580ce2066c58220a08cb16367df4c42824f8d4cfe64",
+            "grid": {
+              "x": 26.46428680419922,
+              "y": 320.3136291503906,
+              "width": 337.07144927978516,
+              "height": 281.3571472167969
+            },
+            "verdict": "86f0020245b0e51059a468ef9e253dc3d9c03445193d9515560fb91c3004ad5c",
+            "guide": "9a4ff8b1569788606c0be96244af7ab1fd9eca3b37565b0f222c84b709c2b623",
+            "lines": [
+              1,
+              2
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                55.71428871154785,
+                349.5636291503906
+              ],
+              [
+                111.4285774230957,
+                349.5636291503906
+              ]
+            ]
+          },
+          {
+            "rule": "star-battle",
+            "route": "/rules/?rule=rule-0067",
+            "result": "星が隣り合っています。",
+            "filled": 2,
+            "state": "98e15364bb03558c52f64d72bf8cfa09c81e7c1b90c39e1018cb44c590af2efa",
+            "grid": {
+              "x": 16.84090805053711,
+              "y": 300.8330993652344,
+              "width": 356.3181800842285,
+              "height": 356.3181457519531
+            },
+            "verdict": "242c93334d43cb6bf2de80d50724e39297aabaef25484ff39f2e6b3c99d52750",
+            "guide": "8bfe170ed51101dca4f7a6fe126b3d86ba46fda7eed7233b5820815ba804d9af",
+            "lines": [
+              4
+            ],
+            "restored": true,
+            "undo": true,
+            "judged": true,
+            "centers": [
+              [
+                35.45454406738281,
+                319.4467315673828
+              ],
+              [
+                70.90908813476562,
+                354.9012756347656
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "responses": 1100,
+    "places": 7862,
+    "displays": 12,
+    "build": {
+      "revision": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+      "files": 1822,
+      "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+      "entry": "58112eea0afd64cddb3eb01275e527991fc7b298c0a16e5d1c289b080c817ed0",
+      "sha256": "ac5a18bf3e3110d0bb14699431ea58e357ee769963873a02d2379025fb476d62"
+    }
+  }
+}

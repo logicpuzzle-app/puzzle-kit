@@ -1,0 +1,173 @@
+{
+  "stage": 96,
+  "label": "Perspective Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-perspective",
+  "program": "tapa-perspective",
+  "before": "0288a856079d553d8a57437000598a80cc7c6907",
+  "after": "5b160b92189929cec903ce3dda63ca1531a842fc",
+  "build": {
+    "start": "b11fb0f75a66d2a4577db5baf4e03103aa20ce54",
+    "end": "b11fb0f75a66d2a4577db5baf4e03103aa20ce54",
+    "tests": 1658,
+    "files": 1692
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "7a05a0126a0e7c8d9d8f46ccc48ba5ebc28d2806df98afd94dec03c8cc1184cf",
+      "sha": "0288a856079d553d8a57437000598a80cc7c6907",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-perspective",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "1905fadcd1fe8226277d4e08344cf64795a361840e995f19d112f071e366ca2a",
+      "sha": "5b160b92189929cec903ce3dda63ca1531a842fc",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-perspective",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "6609e181ee8facd9f0211f78c27805b139c65aef1a7ae2e62543c4b7b7d8e994",
+      "sha": "5b160b92189929cec903ce3dda63ca1531a842fc",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-perspective",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "1e0a1f70a7e6c45f94a32622cf228684250af3e1a1380c349bf796bd55c7bd22",
+      "sha": "5b160b92189929cec903ce3dda63ca1531a842fc",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-perspective",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      18,
+      12,
+      36,
+      67,
+      100
+    ],
+    "checks": 24
+  },
+  "fit": {
+    "sha": "5b160b92189929cec903ce3dda63ca1531a842fc",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 72
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1276,
+      "passed": 1276,
+      "failed": 0,
+      "excludedManual": 8
+    },
+    "retries": []
+  },
+  "geometry": {
+    "clues": 1219,
+    "black": 2853,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "5b160b92189929cec903ce3dda63ca1531a842fc",
+    "complete": true,
+    "matched": 135,
+    "count": 136,
+    "cases": 13600,
+    "native": 96604,
+    "sha256": "ed54d0eb7fbf63ed7a9215adf106431fe212def3d56f054de405820222781b71",
+    "previous": "0288a856079d553d8a57437000598a80cc7c6907",
+    "series": {
+      "id": "tapa-perspective",
+      "key": "perspective",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 3280,
+      "edits": 1219,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "6bf6f3f2c82964431337c6a79040e214690f8f344e9a610d4473740e3bdca4ec"
+    }
+  }
+}
