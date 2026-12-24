@@ -56,6 +56,16 @@
     "operators": ["island_chains::Kind::Squares"]
   },
   {
+    "tools": ["circle"],
+    "style": "fixed",
+    "operators": ["sight_shading::Kind::Curving"]
+  },
+  {
+    "tools": ["star"],
+    "style": "fixed",
+    "operators": ["black_holes::BlackHoles"]
+  },
+  {
     "tools": ["region", "black"],
     "style": "fixed",
     "operators": ["anymino::Anymino"]

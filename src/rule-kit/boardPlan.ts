@@ -48,16 +48,22 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'white' | 'black' | 'gray' | 'sea' | 'unused';
+export type FixedClue = 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star';
+
+export function whiteSymbol(value: unknown): value is 'circle' | 'star' {
+  return value === 'circle' || value === 'star';
+}
+
 export function fixedClue(value: unknown): value is FixedClue {
-  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused';
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' || whiteSymbol(value);
 }
 
 export { grayClueColor };
 
 export function fixedAppearance(clue: FixedClue) {
   if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
-  if (clue === 'white' || clue === 'black') {
+  if (clue === 'star') return { symbolType: 'star-filled', color: '#000000' };
+  if (clue === 'white' || clue === 'black' || clue === 'circle') {
     return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
   }
   return { color: clue === 'gray' ? grayClueColor : '#444444' };
@@ -70,6 +76,7 @@ export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
   }
   if (value === 'black' || value === 'sea') return 1;
   if (value === 'white' || value === 'gray') return 0;
+  if (whiteSymbol(value) && plan?.relation && plan.fixed.includes(value)) return 0;
 }
 
 export interface CellSample extends RuleParameters {
@@ -233,6 +240,8 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       areaArrow: false, fixed: ring.ring === 'one-more-hint' ? ['unused'] : ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
+  // A circle or star only fixes shading for an explicit relation profile.
+  if (tools.some(whiteSymbol)) return;
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
   if (clusterSize && answer !== 'star') return;
   const areaArrow = tools.includes('clone-arrow');
