@@ -1,0 +1,302 @@
+{
+  "stage": 120,
+  "title": "白い丸数字の入力",
+  "description": "クロットなど3種類で丸数字の白マスを固定する。0と「？」の読み方を区別し、プレイヤーの印とヒントを別に保存する。",
+  "before": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e",
+  "after": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+  "unit": {
+    "revision": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+    "node": "v24.22.1",
+    "files": 268,
+    "tests": 1700,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e",
+      "width": 390,
+      "height": 855,
+      "sha256": "fcd703b78639e265455af6bbdd587ea765889b64bece888651b49967c5436e73",
+      "route": "/rules/?rule=rule-0031",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+      "width": 390,
+      "height": 855,
+      "sha256": "e22cf8ace31c6952d5098faee565ec0134d8520a50c9bdcfed599890828b4f49",
+      "route": "/rules/?rule=rule-0031",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+      "width": 390,
+      "height": 855,
+      "sha256": "8bd0a8e86c371d14c5dbac5092492f54650851fb71e11e1cdc0a143a1b68cc7e",
+      "route": "/rules/?rule=rule-0031",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+      "width": 390,
+      "height": 855,
+      "sha256": "ba3f3b4a6a9323a65edd8c485aca9d288baaea15d2457da02c409dd7ec00ec3c",
+      "route": "/rules/?rule=rule-0031",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-inline-numbers",
+      "rule-number-shading"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "9dfd4b71769097c51279edf2b91c95a7b9d0bb1e"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0031",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=oasis",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=inabas-island",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0031",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=oasis",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=oasis",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=inabas-island",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=inabas-island",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 3,
+      "examples": 150,
+      "responses": 753,
+      "manifest": "188e42c58c35ec1a1fac6bdd1de9cd11048946c07eb8e4565517204ff6eaea51",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "kurotto",
+          "examples": 50,
+          "responses": 251,
+          "data": "bf628b1810b2f082f3882b0b95190dc0a2b639933c349cc39334d227fa25912e",
+          "results": "6b62cc50e2a18346185f89900a4f8d96e538e3ef7baad57d1cdb2500b71f6124"
+        },
+        {
+          "id": "inabas-island",
+          "examples": 50,
+          "responses": 251,
+          "data": "9ccdfd087fc646f19d048e3b659ac6f38eed51b04620bd3bb7536a9b7d0383f9",
+          "results": "2cf3d1be4f3ff4201f675f24a4f2e2746cf82305ca72430c00ee85a37c5a3ad6"
+        },
+        {
+          "id": "oasis",
+          "examples": 50,
+          "responses": 251,
+          "data": "6f1cbd485635be9a4f204efa64c9d7121a574c09e8630ef475f922027bb51074",
+          "results": "bcce2ba77646f35d6b64fba49d01497d75c9c6a1c860730d42a10e751638c129"
+        }
+      ]
+    }
+  ]
+}

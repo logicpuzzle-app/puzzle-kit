@@ -1,0 +1,277 @@
+{
+  "stage": 139,
+  "title": "派生ツリーの下書きと元の内容を比べる",
+  "description": "変更を取り消す前に、追加・変更・削除した枝、親、例題の番号、条件、文の差を確認できる。元からある枝どうしの順序を比べ、新しい枝が入っただけでは並べ替えに数えない。",
+  "before": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+  "after": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+  "unit": {
+    "revision": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+    "node": "v24.22.1",
+    "files": 275,
+    "tests": 1735,
+    "packageFiles": 1719,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "復元前の操作欄",
+      "language": "ja",
+      "sha": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "width": 390,
+      "height": 855,
+      "sha256": "4cea9a0cdd4cfc8a614495f711b97ca195007a615f728d9adb30137023c8b7b3",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "browser": "webkit"
+    },
+    {
+      "file": "after.png",
+      "caption": "差分を開く前の件数表示",
+      "language": "ja",
+      "sha": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "width": 390,
+      "height": 855,
+      "sha256": "b71649f0b4aa3628352e1325a6f2b8ea501b133dc5e16c0146895abfcba86129",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "browser": "webkit"
+    },
+    {
+      "file": "opened.png",
+      "caption": "変更した項目と復元後の内容",
+      "language": "ja",
+      "sha": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "width": 390,
+      "height": 855,
+      "sha256": "af7bd80e0462d65daec6059e37497762b483aa57d2e8c5f79e311f8aad48b06d",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "browser": "webkit"
+    },
+    {
+      "file": "last.png",
+      "caption": "英語で末尾の項目を確認",
+      "language": "en",
+      "sha": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "width": 1220,
+      "height": 920,
+      "sha256": "25a9e318fa8e12b645d369ccf0385b77ada3fd53d053e592874240036e4ce09f",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "browser": "chromium"
+    }
+  ],
+  "beforeVerificationFix": "acf32a721f2e4b2e4e3ee3a1b0cf506d71c6ff69",
+  "playwright": {
+    "total": 80,
+    "ok": 79,
+    "failed": 1,
+    "issues": [
+      "[chromium] › e2e/rule-ring-collection.spec.ts:186:1 › the tree ignores late examples and lets the user retry an unreadable collection"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-board-file",
+      "rule-branch-examples",
+      "rule-engine-examples",
+      "rule-ring-collection",
+      "rule-variants"
+    ],
+    "rechecks": [
+      {
+        "total": 4,
+        "ok": 4,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium",
+          "mobile-chrome",
+          "webkit",
+          "mobile-webkit"
+        ],
+        "specs": [
+          "rule-ring-collection"
+        ]
+      }
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "completeRun": {
+    "total": 1624,
+    "ok": 1624,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 114
+  },
+  "comparison": [
+    {
+      "revision": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "chromium",
+      "language": "ja",
+      "before": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "manifest": "e118f3c2a5c4932809d7299303dfc5be4efe43281f89e19a0544fee37d4ffb7b",
+      "draft": "8b596e3923e233ac3ed82e55985c940a8e520c5279b38c652dd7e72235adccb5",
+      "exported": true,
+      "restored": true,
+      "layouts": [
+        {
+          "width": 320,
+          "height": 204,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 390,
+          "height": 393,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 480,
+          "height": 147,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 844,
+          "height": 179,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 1220,
+          "height": 423,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        }
+      ]
+    },
+    {
+      "revision": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "driver": "chromium",
+      "language": "en",
+      "before": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "manifest": "e118f3c2a5c4932809d7299303dfc5be4efe43281f89e19a0544fee37d4ffb7b",
+      "draft": "ad8bcd9677bf1a68ceeb0560603273c94aff33587f4c53c2837241d44a86a343",
+      "exported": true,
+      "restored": true,
+      "layouts": [
+        {
+          "width": 320,
+          "height": 204,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 390,
+          "height": 393,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 480,
+          "height": 147,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 844,
+          "height": 179,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 1220,
+          "height": 423,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        }
+      ]
+    },
+    {
+      "revision": "b8d4cca7d8feb7c4f364e6ca22b682c64a9cee97",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "driver": "webkit",
+      "language": "ja",
+      "before": "26a8d51b9df8e32be6d31bf7f47197fdd7a79a93",
+      "route": "/rules/?rule=rule-0031&branch=",
+      "manifest": "e118f3c2a5c4932809d7299303dfc5be4efe43281f89e19a0544fee37d4ffb7b",
+      "draft": "8b596e3923e233ac3ed82e55985c940a8e520c5279b38c652dd7e72235adccb5",
+      "exported": true,
+      "restored": true,
+      "layouts": [
+        {
+          "width": 320,
+          "height": 204,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 390,
+          "height": 393,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 480,
+          "height": 147,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 844,
+          "height": 179,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        },
+        {
+          "width": 1220,
+          "height": 423,
+          "cells": 30,
+          "wide": 0,
+          "clipped": 0
+        }
+      ]
+    }
+  ]
+}

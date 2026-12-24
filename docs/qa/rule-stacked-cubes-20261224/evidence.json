@@ -1,0 +1,172 @@
+{
+  "stage": 99,
+  "label": "3D Tapa",
+  "route": "/rules/?rule=rule-0026&branch=rv-tapa-3dtapa",
+  "program": "tapa-3dtapa",
+  "before": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+  "after": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+  "build": {
+    "start": "f84b74e1ebc454b38b51a377c85cc2015f2fd33d",
+    "end": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+    "tests": 1665,
+    "files": 1701
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "sha256": "046e9c2acd6ed132ee988adc7755c3e7a6853d675375dfe60c4243ceff611b07",
+      "sha": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-3dtapa",
+      "checks": [
+        "embedded"
+      ],
+      "view": "embedded"
+    },
+    {
+      "file": "after.png",
+      "sha256": "22b600b3940ab85f531b87ed9948b00761c7a26741b8725ea70e521f75807520",
+      "sha": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-3dtapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "play"
+    },
+    {
+      "file": "edit.png",
+      "sha256": "4df62b65a6371b85c2882f72aab4be5d50918e8b7cefe0e2b814d5fd2bff267d",
+      "sha": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "ja",
+      "number": 1,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-3dtapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "edit"
+    },
+    {
+      "file": "solve.png",
+      "sha256": "ce94c2387bfc42ba46b6b5cb366c97580e0068fd7fbe1452dd95275b62fce94d",
+      "sha": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "language": "en",
+      "number": 100,
+      "route": "/rules/?rule=rule-0026&branch=rv-tapa-3dtapa",
+      "checks": [
+        "direct",
+        "possible",
+        "incorrect",
+        "polygons",
+        "digits",
+        "hit",
+        "shade",
+        "solved"
+      ],
+      "view": "analysis"
+    }
+  ],
+  "screen": {
+    "languages": [
+      "ja",
+      "en"
+    ],
+    "widths": [
+      390,
+      1220
+    ],
+    "samples": [
+      1,
+      22,
+      36,
+      67,
+      100
+    ],
+    "checks": 20
+  },
+  "fit": {
+    "sha": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+    "sizes": 48,
+    "layouts": 384,
+    "checked": 1344,
+    "missed": 0,
+    "clipped": 0,
+    "minimumSide": 71
+  },
+  "browserSuite": {
+    "first": {
+      "count": 1312,
+      "passed": 1312,
+      "failed": 0,
+      "excludedManual": 8
+    },
+    "retries": []
+  },
+  "geometry": {
+    "clues": 786,
+    "black": 1533,
+    "shadedClues": 0
+  },
+  "compare": {
+    "rev": "629ddc6f427acc7a203ee1594bcf92d4edfce213",
+    "complete": true,
+    "matched": 138,
+    "count": 139,
+    "cases": 13900,
+    "native": 99604,
+    "sha256": "b3b4debc2d1fdead3351e944b849505e328e2e4c3848cefc9b34f5d3fe402ce0",
+    "previous": "f92aaf34bc97a367299d4d0f6f52d9ab3f8de31c",
+    "series": {
+      "id": "tapa-3dtapa",
+      "key": "3dtapa",
+      "available": true,
+      "count": 100,
+      "unique": 100,
+      "correct": 100,
+      "wrong": 100,
+      "possible": 100,
+      "conflict": 100,
+      "edited": 100,
+      "saved": 100,
+      "decimal": 0,
+      "gaps": 1602,
+      "edits": 786,
+      "examined": 100,
+      "playSaved": 100,
+      "native": 1000,
+      "sha256": "6bab7a632629b738c3f3a4f11a6bc6c67ed499461c1b33c60a3710f8f42a2018"
+    }
+  }
+}
