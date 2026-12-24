@@ -1,0 +1,197 @@
+{
+  "stage": 121,
+  "title": "黒い数字とプレイヤーの印",
+  "description": "チェンブロの数字と「？」を黒マスとして判定に含める。保存しても固定マスがプレイヤーの黒マスとして重複しないことを確認した。",
+  "before": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+  "after": "8973e2a2bc253661dd942f289988efc0db85f952",
+  "unit": {
+    "revision": "8973e2a2bc253661dd942f289988efc0db85f952",
+    "node": "v24.22.1",
+    "files": 268,
+    "tests": 1701,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd",
+      "width": 390,
+      "height": 855,
+      "sha256": "ed9444babf6fe58cd2d924015f8f3c3f3c1d942d2d018c2e7afff3aa9baf91ae",
+      "route": "/rules/?rule=rule-0377",
+      "number": 1
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "8973e2a2bc253661dd942f289988efc0db85f952",
+      "width": 390,
+      "height": 855,
+      "sha256": "0f899331e10066303024c9e22e88c29973e3371733d2a1d5c9e48ed28b9a6d73",
+      "route": "/rules/?rule=rule-0377",
+      "number": 1
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "8973e2a2bc253661dd942f289988efc0db85f952",
+      "width": 390,
+      "height": 855,
+      "sha256": "8e0105a3967909e89f665f3cafb5e3731c7bfc69f14836bab1eb00c3614d0f7a",
+      "route": "/rules/?rule=rule-0377",
+      "number": 1
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "8973e2a2bc253661dd942f289988efc0db85f952",
+      "width": 390,
+      "height": 855,
+      "sha256": "b0b840e3e8d2326abcab8506e2fc97413979ff98d036c41d3cd05ee2a297416e",
+      "route": "/rules/?rule=rule-0377",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-number-shading"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "cf20bded791430525f1c67a83fc0b0b05d2db3fd"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0377",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0377",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0377",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine",
+      "selection": "all",
+      "programs": 1,
+      "examples": 50,
+      "responses": 251,
+      "manifest": "e0281ba2833f6dbabbcb942e3ac70d3d0bc16e67673fbe06a83f6cdcb3466f1b",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "chained-block",
+          "examples": 50,
+          "responses": 251,
+          "data": "b6d6b3066cd3042ac9b293a882bcfcd3c06c6867699de9c2e36d30bf874d92c1",
+          "results": "8a8a7c7931cbd442c7479eb57db24c219fea8a4e0101fcebe392dedde9a6ad72"
+        }
+      ]
+    }
+  ]
+}
