@@ -29,10 +29,20 @@ export function scopeOf(c: Constraint): ConstraintScope {
   return 'validation';
 }
 
+// Array.map skips holes. A single missing item would otherwise encode as [].
+function orderedKeys(items: readonly unknown[]) {
+  const keys: string[] = [];
+  for (let i = 0; i < items.length; i++) {
+    if (!Object.hasOwn(items, i)) throw new Error('Invalid rule data (parameter)');
+    keys.push(structuralKey(items[i]));
+  }
+  return keys;
+}
+
 // Retain order inside operator parameters (notably sequences), never use
 // JSON property order, the display label or an unchecked hash as identity.
 export function structuralKey(value: unknown): string {
-  if (Array.isArray(value)) return '[' + value.map(structuralKey).join(',') + ']';
+  if (Array.isArray(value)) return '[' + orderedKeys(value).join(',') + ']';
   if (value && typeof value === 'object') {
     return '{' + Object.entries(value).filter(([, field]) => field !== undefined)
       .sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
@@ -44,7 +54,7 @@ export function structuralKey(value: unknown): string {
 }
 
 export function constraintSetKey(constraints: readonly Constraint[]): string {
-  return JSON.stringify(constraints.map(structuralKey).sort());
+  return JSON.stringify(orderedKeys(constraints).sort());
 }
 
 const unit = (value: unknown): value is Unit => value === 'row' || value === 'column' || value === 'room';
@@ -88,7 +98,7 @@ export function readConstraints(input: unknown): Constraint[] {
   }
   check(Array.isArray(input) && input.length > 0 && input.length <= 512 && input.every(valid), 'shape');
   const cs: Constraint[] = input;
-  check(new Set(cs.map(structuralKey)).size === cs.length, 'duplicate');
+  check(new Set(orderedKeys(cs)).size === cs.length, 'duplicate');
   const outputs = new Set(cs.flatMap(c => c.type === 'output' ? [c.layer] : []));
   const actions = cs.filter(c => c.type === 'action');
   check(outputs.size && (actions.length || cs.some(c => c.type === 'relation')), 'outputs');

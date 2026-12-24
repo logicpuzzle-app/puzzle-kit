@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   combineConstraints, ConstraintIndex, constraintSetKey, createRuleAdapters,
-  editSchemaSet, namedSet, parseRuleCatalog, readConstraints, resolveRule, schemaKey, schemaSet, scopeOf,
+  editSchemaSet, namedSet, parseRuleCatalog, readConstraints, resolveRule, schemaKey, schemaSet, scopeOf, structuralKey,
   type Constraint,
 } from '../lib/rule-kit';
 import { ConstraintCatalogImpl } from '../constraints/ConstraintCatalog';
@@ -15,6 +15,50 @@ const shade: Constraint[] = [
 ];
 
 describe('named sets', () => {
+  it('rejects missing parameter slots instead of resolving them as an empty array', () => {
+    const withGroups = (groups: string[]): Constraint[] => [...shade,
+      { type: 'rule', rule: { type: 'quota', groups } }];
+    const empty = withGroups([]);
+    const index = new ConstraintIndex<string>().register(empty, 'empty');
+    const middle = ['row', 'column', 'room'];
+    delete middle[1];
+    for (const missing of [new Array<string>(1), middle]) {
+      const malformed = withGroups(missing);
+      expect(() => index.resolve(malformed)).toThrow(/Invalid rule data/);
+      expect(() => constraintSetKey(malformed)).toThrow(/Invalid rule data/);
+      expect(() => index.register(malformed, 'other')).toThrow(/Invalid rule data/);
+      expect(() => readConstraints(malformed)).toThrow(/Invalid rule data/);
+    }
+    expect(index.resolve(empty)).toBe('empty');
+  });
+
+  it('rejects holes in the outer set without partially registering a program', () => {
+    const gap = shade.slice();
+    delete gap[1];
+    const index = new ConstraintIndex<string>();
+    expect(() => index.register(gap, 'bad')).toThrow(/Invalid rule data/);
+    expect(() => readConstraints(gap)).toThrow(/Invalid rule data/);
+    expect(() => index.resolve(gap)).toThrow(/Invalid rule data/);
+    expect(index.register(shade, 'ok').resolve(shade)).toBe('ok');
+  });
+
+  it('preserves parameter order and the registered value when the caller edits nested arrays', () => {
+    const groups = ['row', 'column', 'room'];
+    const rules: Constraint[] = [...shade, { type: 'rule', rule: { type: 'quota', groups } }];
+    const copy = readConstraints(rules);
+    const index = new ConstraintIndex<string>().register(rules, 'original');
+    expect(index.resolve([...rules].reverse())).toBe('original');
+    groups.reverse();
+    expect(index.resolve(rules)).toBeUndefined();
+    expect(index.resolve(copy)).toBe('original');
+    index.register(rules, 'reversed');
+    groups.reverse();
+    expect(index.resolve(rules)).toBe('original');
+    expect(() => index.register(copy, 'again')).toThrow(/Duplicate constraint set/);
+    expect(structuralKey({ z: undefined, groups, label: 'a,b' }))
+      .toBe(JSON.stringify({ groups: ['row', 'column', 'room'], label: 'a,b' }));
+  });
+
   it('ignores order and labels, preserves parameters and isolates copies', () => {
     const index = new ConstraintIndex<string>().register(shade, 'adapter');
     const copy = namedSet('  別名  ', [
