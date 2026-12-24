@@ -1,0 +1,216 @@
+{
+  "stage": 114,
+  "title": "六角形の部屋の境界を編集する",
+  "description": "格納領域25マスのうち、19マスと共有辺42本を画面上の対象と照合した。LOTSの六角形の例題51と60で境界の編集と取り消しを試した。",
+  "before": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+  "after": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+  "unit": {
+    "revision": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+    "node": "v24.22.1",
+    "files": 266,
+    "tests": 1691,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb",
+      "width": 390,
+      "height": 855,
+      "sha256": "ff04f1dd097a8b6d8818061b87a166033e54d8e7fb2b157037ea92d4e47a625b",
+      "route": "/rules/?rule=lots&branch=rv-lots-hex",
+      "number": 51
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+      "width": 390,
+      "height": 855,
+      "sha256": "fb65922fe9910664fb66188196e3df64bd199d54afbfcbaf39d91bf2a40bf44e",
+      "route": "/rules/?rule=lots&branch=rv-lots-hex",
+      "number": 51
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+      "width": 390,
+      "height": 855,
+      "sha256": "5b74d9ae0e129ffc5bebd288bd0fed925db9bd1ff184b3cf176933634be27efe",
+      "route": "/rules/?rule=lots&branch=rv-lots-hex",
+      "number": 51
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3",
+      "width": 390,
+      "height": 855,
+      "sha256": "3ab41a7e03156a42c03f3098b03c26abec3a6721a31c376ce10a3b6c80b687df",
+      "route": "/rules/?rule=lots&branch=rv-lots-hex",
+      "number": 51
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-hex-rings",
+      "rule-hex-rooms",
+      "rule-room-relations"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "e5bd31b9e9a5d622576c1cb13374a607b8e36beb"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-hex",
+        "number": 51,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-hex",
+        "number": 60,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "1b739a3b78a2c624d75375666a907f6377e04bd3"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-hex",
+        "number": 51,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=lots&branch=rv-lots-hex",
+        "number": 60,
+        "checks": [
+          "direct",
+          "borders",
+          "possible",
+          "incorrect",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 3,
+      "examples": 70,
+      "responses": 313,
+      "manifest": "b911a534216431d95002617d1438d8e63f48df674d78d69b6dcfd46a288d23d9",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "lots",
+          "examples": 30,
+          "responses": 151,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "results": "3b590723bba044f5c42ec52b57978c2e9c1944e0583eb533f835a2fbaa62a944"
+        }
+      ]
+    }
+  ]
+}
