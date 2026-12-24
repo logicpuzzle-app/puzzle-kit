@@ -118,6 +118,10 @@ For a native relation, Kit matches the installed operator, editor tools and prof
 
 **Cojun**, **Meandering Numbers** and **Ripple Effect** use the `value` layer. Mark an unused cell to exclude it from the room. A room consists of cells connected by unblocked sides, so an exclusion can split one room into two. Each room takes the digits 1 through its current size. Printed digits stay fixed. An unused cell always sends zero to the worker and receives no digit on the board. A missing digit in an active cell remains open during **Check progress** and counts as zero on **Submit answer**.
 
+**Country Road**, **Nagenawa** and **Detour** use the `line` layer. In the editor, draw room borders and enter a number (including zero) or a question mark. The small clue in the upper left belongs to the entire cell. In the player, drag between cell centers or choose **No line** and tap a shared edge. Replacing a line with a cross or drawing over a cross takes one undo. A room border stays in place even when a line crosses it.
+
+A blank edge stays open during a progress check and counts as absent on submission. A cross explicitly excludes the edge in both operations. An analysis can return a line, a cross or an undecided slot. The relation evaluates the rule for each genre, including crossings between rectangular loops in Nagenawa and turns inside a room in Detour.
+
 The following profiles use the `shade` layer.
 
 | Clue behavior | Examples | Player input |
