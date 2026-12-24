@@ -1,0 +1,278 @@
+{
+  "stage": 122,
+  "title": "クロットで面積とかたまりの数を読み分ける",
+  "description": "隣接する黒いかたまりの数を数える枝と、丸ごとに面積か個数を選べる枝を追加した。派生の先頭と末尾の保存・再読込と判定を比較した。",
+  "before": "8973e2a2bc253661dd942f289988efc0db85f952",
+  "after": "6bc3c34bb8deace739b288728c5b992b4bd59cec",
+  "unit": {
+    "revision": "6bc3c34bb8deace739b288728c5b992b4bd59cec",
+    "node": "v24.22.1",
+    "files": 269,
+    "tests": 1703,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "8973e2a2bc253661dd942f289988efc0db85f952",
+      "width": 390,
+      "height": 855,
+      "sha256": "1314865b389b75f471db2074a193aa64b1e852ee08e53458a0730de8705bafcc",
+      "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+      "number": 51
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec",
+      "width": 390,
+      "height": 855,
+      "sha256": "81ffd2ab3ab6cd414757e29ed8efb3fcf41b16c6820e151a1130ee3acff8efec",
+      "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+      "number": 51
+    },
+    {
+      "file": "edit.png",
+      "caption": "作問",
+      "language": "ja",
+      "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec",
+      "width": 390,
+      "height": 855,
+      "sha256": "496e97c002e30dc7a3e7fd8f5d5fc67f826a2b0938329425da4b60d8bee1f3a9",
+      "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+      "number": 51
+    },
+    {
+      "file": "solve.png",
+      "caption": "解析",
+      "language": "ja",
+      "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec",
+      "width": 390,
+      "height": 855,
+      "sha256": "f15dd51802d0ceb43fe977aef90c37b51d8d7c03982924c4a0f510df7d54d466",
+      "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+      "number": 51
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-number-shading",
+      "rule-room-relations"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "8973e2a2bc253661dd942f289988efc0db85f952"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+        "number": 51,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+        "number": 60,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-or-block",
+        "number": 61,
+        "checks": [
+          "embedded"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-or-block",
+        "number": 70,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "6bc3c34bb8deace739b288728c5b992b4bd59cec"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+        "number": 51,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-to-block",
+        "number": 60,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-or-block",
+        "number": 61,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=rule-0031&branch=rv-kurotto-cell-or-block",
+        "number": 70,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "packs": [
+    {
+      "family": "Engine 派生",
+      "selection": "branches",
+      "programs": 4,
+      "examples": 90,
+      "responses": 414,
+      "manifest": "89896d4b1bfeb88fff5a509cf46f68f9362c83ccf7a588c0315bbdd1e331ebe7",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "series": [
+        {
+          "id": "suguru",
+          "examples": 20,
+          "responses": 81,
+          "data": "3e417d08113fb660fd8a56bcccd3eb54346fd757e7272e859ccb0ef12c7a5b87",
+          "results": "0e1d8245c0eebf049dcb33ba819914c87f87186703566b07d957989039b1a442"
+        },
+        {
+          "id": "kurotto",
+          "examples": 20,
+          "responses": 101,
+          "data": "e2da8bfed708187c6b2c10ffa48fda1e6b48b77c5afccabe8bbcbe91eba1025e",
+          "results": "5a91fe88ccb9e66a13f6907bfc3ca8b2951d87e852dfa19da95a026c69bbc4d3"
+        },
+        {
+          "id": "corner-loop",
+          "examples": 20,
+          "responses": 81,
+          "data": "b60ad82c9be3eb3ac4931afa48a46c9e1208b73e08610682822fb2ce9c08f2dd",
+          "results": "bcbee67c525b254db95f6a8a4d4166aca7f053354b0299deb57e780940e54e46"
+        },
+        {
+          "id": "lots",
+          "examples": 30,
+          "responses": 151,
+          "data": "12140018f03e2f70cf99b875b6e7368f83669e1a7bbf6f37a2e82c336e4895f0",
+          "results": "3b590723bba044f5c42ec52b57978c2e9c1944e0583eb533f835a2fbaa62a944"
+        }
+      ]
+    }
+  ]
+}

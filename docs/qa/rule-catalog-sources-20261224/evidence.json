@@ -1,0 +1,73 @@
+{
+  "stage": 118,
+  "title": "手動確認のルールと原文を照合する",
+  "description": "同一の出典と同じ言語の本文を照合し、読み方が異なる場合を区別する。照合結果からソルバーを選ばない。",
+  "before": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+  "after": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+  "unit": {
+    "revision": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+    "node": "v24.22.1",
+    "files": 267,
+    "tests": 1695,
+    "packageFiles": 1716,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "変更前",
+      "language": "ja",
+      "sha": "defe85c0a31a52e5a02ef6fd9ced97d0eda31771",
+      "width": 390,
+      "height": 855,
+      "sha256": "8d400c25d9b7c1bd1501f636bafd7e55c5a7906cb846e7173ce7f71dcf33d9d7"
+    },
+    {
+      "file": "after.png",
+      "caption": "変更後",
+      "language": "ja",
+      "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+      "width": 390,
+      "height": 855,
+      "sha256": "c594d5bce483f856388f7b7518c2921b849b0abdef4593eb777ba77e3535b475"
+    },
+    {
+      "file": "manual.png",
+      "caption": "確認対象",
+      "language": "ja",
+      "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+      "width": 390,
+      "height": 855,
+      "sha256": "44979b4ba5dcb5aa5b97bfe0504015cb7e1ce437ca0c1db872ea58af4bfe0f48"
+    },
+    {
+      "file": "source.png",
+      "caption": "対応する本文",
+      "language": "ja",
+      "sha": "2d3d93f22244a2e96c72ac331ee443feb6f99b2a",
+      "width": 390,
+      "height": 855,
+      "sha256": "6fadaa83dc35444f507c054c70360547f79f0fa698572ee37f4aba113ec950cd"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-coverage",
+      "rule-database",
+      "rule-native-signature"
+    ]
+  }
+}
