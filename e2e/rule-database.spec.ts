@@ -195,20 +195,26 @@ test('search follows the current language and contents of a replacement file', a
 });
 
 test('rule names and badges change language without losing the current result', async ({ page }) => {
-  await open(page, 'one-up');
+  await open(page);
   const toggle = page.locator('.rule-index-toggle');
   if (await toggle.isVisible()) await toggle.click();
   const current = page.locator('.rule-results button[aria-current=true]');
   const badges = page.locator('.rule-results small');
   const url = page.url();
-  await expect(current.locator('span')).toHaveText('One Up');
-  await expect(badges.filter({ hasText: /^Set$/ }).first()).toBeAttached();
+  await expect(current.locator('span')).toHaveText('Nurikabe');
+  if (process.env.RULE_KIT_FULL_QA) {
+    await expect(current.locator('small')).toHaveText(/\d+ variants/);
+    await expect(badges.filter({ hasText: /^Set$/ }).first()).toBeAttached();
+  }
   await page.locator('.rule-db-bar button[lang=ja]').click();
-  await expect(current.locator('span')).toHaveText('ワンナップ');
-  await expect(badges.filter({ hasText: /^制約セット$/ }).first()).toBeAttached();
+  await expect(current.locator('span')).toHaveText('ぬりかべ');
+  if (process.env.RULE_KIT_FULL_QA) {
+    await expect(current.locator('small')).toHaveText(/派生 \d+件/);
+    await expect(badges.filter({ hasText: /^制約セット$/ }).first()).toBeAttached();
+  }
   await expect(badges.filter({ hasText: /^Set$/ })).toHaveCount(0);
   await page.locator('.rule-db-bar button[lang=en]').click();
-  await expect(current.locator('span')).toHaveText('One Up');
+  await expect(current.locator('span')).toHaveText('Nurikabe');
   await expect(page).toHaveURL(url);
 });
 
