@@ -306,6 +306,20 @@ The check opens each selected example through Kit, solves it, checks the empty b
 
 The log includes SHA-256 hashes for the manifest, Wasm, optional CLI, each example file and each group of responses. Set `RULE_KIT_TAPA_SHA256` to the expected manifest digest to reject a different catalog before loading its modules. The final count covers the selected programs and includes one description per program. This check exercises Kit's request conversion in process. Browser tests cover the actual worker transport and controls.
 
+### Comparing local pack checks
+
+With Node 24, set `RULE_KIT_PACK_REPORT` to a new file in an existing directory when running `check:engine`, `check:branches` or `check:tapa`. For example, run the first command before a change and the second after it.
+
+```sh
+RULE_KIT_PACK_REPORT=before.json RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
+RULE_KIT_PACK_REPORT=after.json RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
+npm run compare:packs -- before.json after.json
+```
+
+Check the exit code of each run. The report records program IDs, counts and hashes. Its `selection` distinguishes the first and last examples (`sample`), every base example (`all`) and the Engine variants (`branches`). The `status` is `complete` when every eligible program passed for that selection. Running only some programs produces `partial`, and a failed program produces `failed` with its ID. A failure during setup can leave no report. Existing files are never overwritten.
+
+The comparison requires two complete checks with the same provider, selection and native CLI coverage. It matches programs by key and compares example and response counts, file bytes (`data`), ordered numbered requests (`requests`) and ordered replies (`results`). A changed or missing series makes the command exit with a failure. New series and changes to the manifest or solver binaries appear separately in `added` and `inputsChanged`. Review those fields when comparing exports.
+
 ### Running browser checks against a local build
 
 Install both rule packs and the Playwright Chromium and WebKit browsers first. From the repository root, build the QA client and run the rule tests.
