@@ -28,6 +28,7 @@ import { BackgroundImageLayer } from './grid/BackgroundImageLayer';
 import { SurfaceLayer } from './SurfaceLayer';
 import { MulticolorSurfaceLayer } from './MulticolorSurfaceLayer';
 import { BoxLineLayer } from './BoxLineLayer';
+import { ViolationLayer } from './ViolationLayer';
 import { HighlightLayer } from './HighlightLayer';
 import { LineLayer } from './LineLayer';
 import { NumberLayer } from './NumberLayer';
@@ -365,6 +366,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           <SolutionAreaBorderLayer />
 
           <SolverLayer />
+          {currentSchemaId === null && <ViolationLayer />}
           {clueOnTop && <SymbolLayer layer="problem" />}
           <AnnotationSelectionLayer />
           {currentSchemaId === null && workspaceGeometry === 'marked-pairs' && <MarkedVertexInput />}
