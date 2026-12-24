@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { FeedbackContext } from '../rule-kit/feedbackContext';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { workspaceFace } from '../constraints/helpers/faceMesh';
 import { useBoardCentering } from './useBoardCentering';
@@ -8,6 +9,7 @@ import { boardFrame, sameView, viewAfterResize, type BoardFrame } from './worksp
  * the window. Standalone editors keep their existing resize policy. */
 export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | null>, temporary: boolean, recenter = true) {
   const store = usePuzzleStoreApi();
+  const guide = useContext(FeedbackContext)?.guide;
   const grid = usePuzzleStore(s => s.grid);
   const topology = usePuzzleStore(s => s.topology);
   const useTopology = usePuzzleStore(s => s.useTopology);
@@ -50,6 +52,11 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
     };
     refresh.current = update;
     update();
+    // A native details toggle changes the canvas before the next frame.
+    // ResizeObserver alone can leave the previous pan and zoom at that point.
+    const details = guide?.current;
+    const toggle = details && typeof MutationObserver !== 'undefined' ? new MutationObserver(update) : undefined;
+    if (details) toggle?.observe(details, { attributes: true, attributeFilter: ['open'] });
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
     if (observer) {
       observer.observe(wrapper);
@@ -59,10 +66,11 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
     }
     return () => {
       refresh.current = undefined;
+      toggle?.disconnect();
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', update);
     };
-  }, [canvasWrapperRef, getBoardDimensions, store, temporary, zoomLimit]);
+  }, [canvasWrapperRef, getBoardDimensions, guide, store, temporary, zoomLimit]);
 
   // An inline number pad can disappear when the tool changes. Reconcile
   // the board before the next input, using the same frame history as the
