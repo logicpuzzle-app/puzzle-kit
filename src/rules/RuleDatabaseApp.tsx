@@ -49,6 +49,10 @@ export default function RuleDatabaseApp() {
   const openButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const trees = useVariantTrees(snapshot);
+  // The initial catalog replaces the provisional tree. A later file import
+  // keeps the current editor mounted until it succeeds.
+  const startingCatalog = revision === 0 && busy && !openingFile;
+  const variantsReady = !startingCatalog && trees.status !== 'loading';
   const rows = trees.rows;
   const comparisons = useMemo(() => compareSources(rows), [rows]);
   const route = new URLSearchParams(location.search);
@@ -321,7 +325,7 @@ export default function RuleDatabaseApp() {
           comparisons={comparisons.get(selected)} compare={compare}
           citation={cited && { name: title(cited.source), language: cited.language, line: cited.line,
             back: () => visit(cited.source.key) }}
-          branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
+          branches={variantsReady && <VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
             catalogVisible={canOpenExample} branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
