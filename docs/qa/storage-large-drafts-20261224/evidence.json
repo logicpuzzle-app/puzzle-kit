@@ -1,0 +1,410 @@
+{
+  "stage": 143,
+  "title": "大きな盤面の下書きと自動保存",
+  "description": "ページを離れるときに下書きを圧縮する試験が5秒を超えた。同じ文を繰り返し組み立てる処理を減らし、従来と同じ圧縮結果を得られることを確認した。ファイルやURLの形式は変えていない。",
+  "before": "2c1452594cad34a25042155793adc77d6c66062c",
+  "after": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+  "unit": {
+    "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+    "node": "v24.22.1",
+    "files": 277,
+    "tests": 1754,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "26×27の単独作問・変更前",
+      "language": "en",
+      "sha": "2c1452594cad34a25042155793adc77d6c66062c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "66a70ed8bce7442f85abae74e4ea0cd806c5807bd140019dce783a1207e0d351",
+      "browser": "chromium",
+      "route": "/edit/"
+    },
+    {
+      "file": "after.png",
+      "caption": "26×27の単独作問・変更後",
+      "language": "en",
+      "sha": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+      "width": 1220,
+      "height": 920,
+      "sha256": "66a70ed8bce7442f85abae74e4ea0cd806c5807bd140019dce783a1207e0d351",
+      "browser": "chromium",
+      "route": "/edit/"
+    },
+    {
+      "file": "before-master.png",
+      "caption": "50×50の自動保存・変更前",
+      "language": "en",
+      "sha": "2c1452594cad34a25042155793adc77d6c66062c",
+      "width": 390,
+      "height": 855,
+      "sha256": "fc917bf24237c7551240bbc5ed511ad4533cd6618b8c4983c3947260d0208a44",
+      "browser": "webkit",
+      "route": "/master/"
+    },
+    {
+      "file": "after-master.png",
+      "caption": "50×50の自動保存・変更後",
+      "language": "en",
+      "sha": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+      "width": 390,
+      "height": 855,
+      "sha256": "fc917bf24237c7551240bbc5ed511ad4533cd6618b8c4983c3947260d0208a44",
+      "browser": "webkit",
+      "route": "/master/"
+    }
+  ],
+  "playwright": {
+    "total": 38,
+    "ok": 38,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "autosave-quota",
+      "board-id-persistence",
+      "persistence",
+      "puzzle-session",
+      "standalone-draft",
+      "store-autosave"
+    ]
+  },
+  "completeRun": {
+    "total": 1640,
+    "ok": 1639,
+    "failed": 1,
+    "issues": [
+      "[mobile-chrome] › e2e/rule-cell-guides.spec.ts:79:1 › only the bulb end can be black on a partially filled thermometer"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 114,
+    "rechecks": [
+      {
+        "total": 4,
+        "ok": 4,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-cell-guides"
+        ]
+      }
+    ]
+  },
+  "storage": {
+    "sources": {
+      "src/utils/storageCompression.ts": "2f81a4f0be0a2b7384a5dbed8b7588da46ad859915110031c6304de1bc1445b7",
+      "src/utils/storageJson.ts": "92ebd1fa8d3c404adff598d7887194dd0ff4746d146ca6c4eb2494ba946b92cc"
+    },
+    "comparisons": 2491,
+    "units": 12211235,
+    "unitCases": 58,
+    "times": [
+      {
+        "driver": "Node.js",
+        "rows": 26,
+        "cols": 27,
+        "input": 1433879,
+        "output": 283637,
+        "sha256": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+        "before": 2041,
+        "after": 432,
+        "cpuBefore": 527,
+        "cpuAfter": 152
+      },
+      {
+        "driver": "Node.js",
+        "rows": 50,
+        "cols": 50,
+        "input": 5378089,
+        "output": 1093165,
+        "sha256": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+        "before": 8266,
+        "after": 2478,
+        "cpuBefore": 2247,
+        "cpuAfter": 574
+      },
+      {
+        "driver": "chromium",
+        "version": "151.0.7922.34",
+        "rows": 26,
+        "cols": 27,
+        "input": 1433879,
+        "output": 283637,
+        "sha256": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+        "before": 1861,
+        "after": 385
+      },
+      {
+        "driver": "chromium",
+        "version": "151.0.7922.34",
+        "rows": 50,
+        "cols": 50,
+        "input": 5378089,
+        "output": 1093165,
+        "sha256": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+        "before": 5970,
+        "after": 1850
+      },
+      {
+        "driver": "webkit",
+        "version": "26.5",
+        "rows": 26,
+        "cols": 27,
+        "input": 1433879,
+        "output": 283637,
+        "sha256": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+        "before": 458,
+        "after": 88
+      },
+      {
+        "driver": "webkit",
+        "version": "26.5",
+        "rows": 50,
+        "cols": 50,
+        "input": 5378089,
+        "output": 1093165,
+        "sha256": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+        "before": 2010,
+        "after": 381
+      }
+    ],
+    "cross": [
+      {
+        "test": "editor",
+        "driver": "chromium",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "rows": 26,
+        "cols": 27,
+        "revisions": [
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          }
+        ]
+      },
+      {
+        "test": "editor",
+        "driver": "chromium",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "rows": 50,
+        "cols": 50,
+        "revisions": [
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          }
+        ]
+      },
+      {
+        "test": "editor",
+        "driver": "webkit",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "rows": 26,
+        "cols": 27,
+        "revisions": [
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "cd1f47ef7bcf7096bd13ae699c7771867a63e37380a98ef9e1a7e508df267aec",
+            "size": 283637
+          }
+        ]
+      },
+      {
+        "test": "editor",
+        "driver": "webkit",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "rows": 50,
+        "cols": 50,
+        "revisions": [
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "1bfa75a00f278ec66b318dccfc8200f5d576cff1d9465bf1b0d864f0cc451d98",
+            "size": 1093165
+          }
+        ]
+      },
+      {
+        "test": "master",
+        "driver": "chromium",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "rows": 26,
+        "cols": 27,
+        "revisions": [
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "e7163e66bb9f213de0bf675c2a511975ff64a4c19da62d04055a07f85d902f16",
+            "size": 283813
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "e7163e66bb9f213de0bf675c2a511975ff64a4c19da62d04055a07f85d902f16",
+            "size": 283813
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "e7163e66bb9f213de0bf675c2a511975ff64a4c19da62d04055a07f85d902f16",
+            "size": 283813
+          }
+        ]
+      },
+      {
+        "test": "master",
+        "driver": "chromium",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "rows": 50,
+        "cols": 50,
+        "revisions": [
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "e80fa56f684ab55102b35932982d99ce1a054f27c31e5452e95160a3e4477251",
+            "size": 1093135
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "e80fa56f684ab55102b35932982d99ce1a054f27c31e5452e95160a3e4477251",
+            "size": 1093135
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "3809cebc26e86579c6b0f352b4d9809c24b537e858840bfb4d179f9ba8d6e834",
+            "size": 1093157
+          }
+        ]
+      },
+      {
+        "test": "master",
+        "driver": "webkit",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "rows": 26,
+        "cols": 27,
+        "revisions": [
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "c3465d6b2baff7feba0ca141a579009abb022e2251e88d55d729b5f2e549ff9f",
+            "size": 283674
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "c3465d6b2baff7feba0ca141a579009abb022e2251e88d55d729b5f2e549ff9f",
+            "size": 283674
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "c3465d6b2baff7feba0ca141a579009abb022e2251e88d55d729b5f2e549ff9f",
+            "size": 283674
+          }
+        ]
+      },
+      {
+        "test": "master",
+        "driver": "webkit",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "rows": 50,
+        "cols": 50,
+        "revisions": [
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "c1db2d2aa0e0e6edb8ded1f893716faf0a77275b7a3ad8d2dd2418d6d99b9b56",
+            "size": 1092896
+          },
+          {
+            "revision": "2c1452594cad34a25042155793adc77d6c66062c",
+            "stored": "c1db2d2aa0e0e6edb8ded1f893716faf0a77275b7a3ad8d2dd2418d6d99b9b56",
+            "size": 1092896
+          },
+          {
+            "revision": "dd9e897f04a24c75fcfec63c540ccc33da1b32f8",
+            "stored": "24e7a8c771137b24988c88d30cea4d090359db599437632b5482e2e933fb3c72",
+            "size": 1093174
+          }
+        ]
+      }
+    ]
+  }
+}
