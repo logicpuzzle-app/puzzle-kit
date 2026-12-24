@@ -163,6 +163,7 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   // Reflect the logical row order, retaining every incidence and identity.
   for (const [id, item] of moved.cells) {
     const [r, c] = item.index!;
+    if (r === null || c === null) throw Error('Expected a rectangular cell index');
     moved.cells.set(id, { ...item, index: [1 - r, c], row: 1 - r });
   }
   expect(() => programRequest(constraints, { ...state, topology: moved }, 'check')).toThrow();
@@ -267,12 +268,25 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const ids = board!.rows.flat();
     const clues: string[] = [];
-    if (program.board.relation) {
-      const layer = program.board.answer === 'number' ? initial.state.value : initial.state.shade;
+    const plan = program.board;
+    if (plan.relation && plan.answer === 'path') {
+      const { h, w, vertexClues } = request.puzzle;
+      const marked = vertexClues?.filter(c => c !== null).length ?? 0;
+      const slots = plan.joinMarks ? marked * (marked - 1) / 2 : h * (w - 1) + w * (h - 1);
+      expect(initial.state, name).toEqual({ [plan.path]: Array(slots).fill(null) });
+    } else if (plan.relation) {
+      const fields: Partial<Record<'shade' | 'value', (number | null)[]>> = initial.state;
+      const layer = plan.answer === 'number' || plan.answer === 'arrows' ? fields.value : fields.shade;
       if (!layer) throw Error('Missing relation answer layer for ' + name);
       expect(layer, name).toHaveLength(ids.length);
-      if (program.board.answer === 'number') {
-        expect(layer, name).toEqual(request.puzzle.cells.map(c => c === 'unused' ? 0 : c));
+      if (plan.answer === 'number') {
+        expect(layer, name).toEqual(request.puzzle.cells.map(c =>
+          c === 'unused' || plan.symbolReading === 'wall-arrows' && typeof c === 'string' ? 0 : c));
+      } else if (plan.answer === 'tiles') {
+        expect(layer, name).toEqual(request.puzzle.cells.map(c => c === null ? null : 0));
+      } else if (plan.answer === 'arrows') {
+        expect(layer, name).toEqual(request.puzzle.cells.map(c =>
+          c === null || c === 'question' ? null : ['up', 'right', 'down', 'left'].indexOf(String(c)) + 1));
       }
       ids.forEach((id, slot) => {
         if (layer[slot] !== null) clues.push(id);
@@ -287,6 +301,9 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       if (program.board.answer === 'number') {
         overlap.numbers.added = { id: 'added', layer: 'answer', color: '#1155aa', cellId: clues[0],
           position: 'center', value: '1', size: 'large' };
+      } else if (plan.answer === 'tiles' || plan.answer === 'arrows') {
+        overlap.symbols.added = { id: 'added', layer: 'answer', color: '#1155aa', cellId: clues[0],
+          symbolType: plan.answer === 'arrows' ? 'arrow_B' : 'triangle-nw', pointType: 'cell', rotation: 0, size: 'large' };
       } else overlap.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId: clues[0] };
       const invalid = { ...state, puzzle: { ...state.puzzle, answer: overlap } };
       expect(() => programRequest(program, invalid, 'judge'), name).toThrow();
@@ -313,6 +330,11 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       if (!placed) throw Error('Missing editable answer digit for ' + name);
       delete changedAnswer.numbers[placed.id];
       digits++;
+    } else if (plan.answer === 'tiles' || plan.answer === 'arrows') {
+      const placed = Object.values(answer.symbols).find(s =>
+        !clues.includes(s.cellId) && s.symbolType !== 'cross' && s.symbolType !== 'triangle-white');
+      if (!placed) throw Error('Missing editable answer symbol for ' + name);
+      delete changedAnswer.symbols[placed.id];
     } else if (program.board.answer === 'star') {
       const mark = Object.values(answer.symbols).find(s => s.cellId === cellId);
       if (mark) delete changedAnswer.symbols[mark.id];
