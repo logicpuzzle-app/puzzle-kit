@@ -12,6 +12,12 @@ import { createProgramSession } from '../rule-kit/session';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { createEmptyElements } from '../store/slices/elements/state';
 
+function borderRequest(...args: Parameters<typeof programRequest>) {
+  const request = programRequest(...args);
+  if (!('border' in request.state)) throw Error('Missing border output');
+  return { ...request, state: request.state };
+}
+
 const runtime = readRuleRuntime(fixture, puzzleKitHost);
 const [uso, family, chocolate] = runtime.programs;
 const digit = { layer: 'problem', position: 'center', color: '#000000', size: 'large' } as const;
@@ -30,14 +36,14 @@ it.each(runtime.programs)('requires the correct inputs for $doc.name and uses sh
   expect(controls.choices.map(c => c.kind)).toEqual(['edge', 'cross']);
   const state = store.getState();
   expect(state.workspaceBorders).toEqual({ answer: 'interior' });
-  const check = () => programRequest(program, store.getState(), 'check');
+  const check = () => borderRequest(program, store.getState(), 'check');
   expect(check().puzzle).toEqual(sample);
   expect(check().state.border).toEqual(Array(4).fill(null));
   const view = solverBoard(state, program);
   const { result } = prepareRuleBoard(program, view.grid, view.problem);
   const border = program === chocolate ? [0, 0, 1, 1] : [1, 1, 0, 0];
   const answer = view.result(result({ status: 'unique', facts: { border } })).answer!;
-  expect(programRequest(program, { ...state, puzzle: { ...state.puzzle, answer } }, 'check').state).toEqual({ border });
+  expect(borderRequest(program, { ...state, puzzle: { ...state.puzzle, answer } }, 'check').state).toEqual({ border });
   const [line] = Object.values(answer.lines);
   expect(line.lineTarget).toBe('edge');
   const grid = lattice({ ...state, referenceMode: 'topology' })!;
@@ -50,13 +56,13 @@ it.each(runtime.programs)('requires the correct inputs for $doc.name and uses sh
   expect(state.addLine(line)).toBeTruthy();
   expect(state.addSymbol({ ...cross, cellId: line.edgeId! })).toBeTruthy();
   expect(Object.values(store.getState().puzzle.answer.lines)).toHaveLength(0);
-  expect(check().state.border?.filter(x => x === 0)).toHaveLength(1);
+  expect(check().state.border.filter(x => x === 0)).toHaveLength(1);
   state.undo();
-  expect(check().state.border?.filter(x => x === 1)).toHaveLength(1);
+  expect(check().state.border.filter(x => x === 1)).toHaveLength(1);
   state.redo();
   const file = writeBoardFile(session, 'play', runtime);
   const copy = readBoardFile(JSON.parse(file), runtime, true).session;
-  expect(programRequest(copy.program, copy.store.getState(), 'check')).toEqual(check());
+  expect(borderRequest(copy.program, copy.store.getState(), 'check')).toEqual(check());
   expect(check().puzzle).toEqual(sample);
 });
 
@@ -66,7 +72,7 @@ it.each([family, chocolate])('keeps independent clue parts during replacement, e
   const { store } = createProgramSession(program, 'Clues', true);
   const state = store.getState();
   const cellId = lattice({ ...state, referenceMode: 'topology' })!.rows[0][0];
-  const read = () => programRequest(program, store.getState(), 'check').puzzle.cells[0];
+  const read = () => borderRequest(program, store.getState(), 'check').puzzle.cells[0];
   const put = (value: string) => state.addNumber({ ...digit, cellId, value });
   expect(put('?')).toBeTruthy();
   expect(read()).toBe(mark + ':?');
@@ -109,7 +115,7 @@ it('ignores map order and refuses ambiguous, stale and out-of-frame edges', () =
     const { grid, topology, useTopology } = store.getState();
     const problem = createEmptyElements(), answer = createEmptyElements();
     const view = { grid, topology, useTopology, currentSchemaId: null, puzzle: { problem, answer } };
-    const read = () => programRequest(uso, view, 'check').state.border;
+    const read = () => borderRequest(uso, view, 'check').state.border;
     const mark = { ...cross, id: 'a', cellId: 'border / 1' };
     expect(topology?.vertices.has('a') && topology.cells.has('a')).toBe(true);
     for (const cellId of ['a|b', 'edge-0-0', 'border / 1 ']) {

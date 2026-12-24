@@ -12,6 +12,12 @@ import { createProgramSession } from '../rule-kit/session';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { createEmptyElements } from '../store/slices/elements/state';
 
+function lineRequest(...args: Parameters<typeof programRequest>) {
+  const request = programRequest(...args);
+  if (!('line' in request.state)) throw Error('Missing line output');
+  return { ...request, state: request.state };
+}
+
 const runtime = readRuleRuntime(fixture, puzzleKitHost);
 const [country] = runtime.programs;
 const cross = { layer: 'answer', pointType: 'edge', symbolType: 'cross', rotation: 0, color: '#1155aa', size: 'medium' } as const;
@@ -43,7 +49,7 @@ it.each(runtime.programs)('keeps room borders, player lines and explicit crosses
   const { store, controls } = session;
   expect(controls.choices.map(c => c.kind)).toEqual(['line', 'cross']);
   const state = store.getState();
-  const check = () => programRequest(program, store.getState(), 'check');
+  const check = () => lineRequest(program, store.getState(), 'check');
   const sample = program.board!.sample!;
   expect(check().puzzle).toEqual(sample);
   expect(check().state.line).toEqual(Array(7).fill(null));
@@ -52,8 +58,8 @@ it.each(runtime.programs)('keeps room borders, player lines and explicit crosses
   const line = [1, 1, 1, 1, 1, 0, 1];
   const solved = view.result(result({ status: 'unique', facts: { line } })).answer!;
   const answer = { ...state, puzzle: { ...state.puzzle, answer: solved } };
-  expect(programRequest(program, answer, 'judge').state.line).toEqual(line);
-  expect(programRequest(program, answer, 'check').state.line).toEqual(line);
+  expect(lineRequest(program, answer, 'judge').state.line).toEqual(line);
+  expect(lineRequest(program, answer, 'check').state.line).toEqual(line);
   const edges = Object.values(solved.lines);
   expect(edges).toHaveLength(6);
   const segment = edges[1];
@@ -62,13 +68,13 @@ it.each(runtime.programs)('keeps room borders, player lines and explicit crosses
   const cellId = edges[4].edgeId!;
   expect(state.addSymbol({ ...cross, cellId })).toBeTruthy();
   expect(check().state.line).toEqual([null, 1, null, null, 0, null, null]);
-  expect(programRequest(program, store.getState(), 'judge').state.line).toEqual([0, 1, 0, 0, 0, 0, 0]);
+  expect(lineRequest(program, store.getState(), 'judge').state.line).toEqual([0, 1, 0, 0, 0, 0, 0]);
   state.undo();
   expect(check().state.line).toEqual([null, 1, null, null, null, null, null]);
   state.redo();
   const file = writeBoardFile(session, 'play', runtime);
   const copy = readBoardFile(JSON.parse(file), runtime, true).session;
-  expect(programRequest(copy.program, copy.store.getState(), 'check')).toEqual(check());
+  expect(lineRequest(copy.program, copy.store.getState(), 'check')).toEqual(check());
   expect(check().puzzle).toEqual(sample);
 });
 
@@ -78,7 +84,7 @@ it('resolves only shared edges on the active board and rejects conflicting marks
   const { grid, topology, useTopology } = store.getState();
   const problem = createEmptyElements(), answer = createEmptyElements();
   const view = { grid, topology, useTopology, currentSchemaId: null, puzzle: { problem, answer } };
-  const check = () => programRequest(country, view, 'check').state;
+  const check = () => lineRequest(country, view, 'check').state;
   const mark = { ...cross, id: 'cell-0-0', cellId: 'border / 1' };
   answer.symbols[mark.id] = mark;
   expect(topology?.cells.has('a') && topology.vertices.has('a')).toBe(true);
@@ -113,7 +119,7 @@ it('follows edge incidence after renaming or moving the same edge ID', () => {
     const { grid, topology, useTopology } = store.getState();
     const problem = createEmptyElements(), answer = createEmptyElements();
     answer.symbols.A = { ...cross, id: 'A', cellId };
-    return programRequest(country, { grid, topology, useTopology, currentSchemaId: null,
+    return lineRequest(country, { grid, topology, useTopology, currentSchemaId: null,
       puzzle: { problem, answer } }, 'check').state.line;
   };
   const renamed = file.replaceAll('"border / 1"', '"cell-0-0"');
@@ -125,12 +131,12 @@ it('follows edge incidence after renaming or moving the same edge ID', () => {
 it('treats line replacement as one undoable edit and keeps partial facts open', () => {
   const session = createProgramSession(country, 'Choice', true);
   const state = session.store.getState();
-  const check = () => programRequest(country, session.store.getState(), 'check').state.line;
+  const check = () => lineRequest(country, session.store.getState(), 'check').state.line;
   const view = solverBoard(state, country);
   const { result } = prepareRuleBoard(country, view.grid, view.problem);
   const line = [null, 1, null, null, null, 0, null];
   const partial = view.result(result({ status: 'multiple', facts: { line } })).partialAnswer!;
-  expect(programRequest(country, { ...state, puzzle: { ...state.puzzle, answer: partial } }, 'check').state.line).toEqual(line);
+  expect(lineRequest(country, { ...state, puzzle: { ...state.puzzle, answer: partial } }, 'check').state.line).toEqual(line);
   const [segment] = Object.values(partial.lines);
   const cellId = segment.edgeId!;
   for (const pointType of ['cell', 'vertex', undefined] as const)
@@ -138,15 +144,15 @@ it('treats line replacement as one undoable edit and keeps partial facts open', 
   expect(state.addSymbol({ ...cross, cellId: 'edge-0-0' })).toBe('');
   expect(state.addLine({ ...segment, fromType: 'vertex' })).toBe('');
   expect(state.addLine(segment)).toBeTruthy();
-  expect(check()![1]).toBe(1);
+  expect(check()[1]).toBe(1);
   expect(state.addSymbol({ ...cross, cellId })).toBeTruthy();
-  expect(check()![1]).toBe(0);
+  expect(check()[1]).toBe(0);
   state.undo();
-  expect(check()![1]).toBe(1);
+  expect(check()[1]).toBe(1);
   state.redo();
-  expect(check()![1]).toBe(0);
+  expect(check()[1]).toBe(0);
   expect(state.addLine(segment)).toBeTruthy();
-  expect(check()![1]).toBe(1);
+  expect(check()[1]).toBe(1);
   state.undo();
-  expect(check()![1]).toBe(0);
+  expect(check()[1]).toBe(0);
 });
