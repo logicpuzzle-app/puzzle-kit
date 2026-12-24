@@ -353,6 +353,7 @@ export interface ConstraintSlice {
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
     import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
+  workspaceEdgeChoice?: 'cell' | 'edge';
   workspaceSheets?: import('../../constraints/helpers/clueSheets').SheetMode;
   workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
   workspaceCount?: import('../../constraints/helpers/boardCounts').BoardCount;

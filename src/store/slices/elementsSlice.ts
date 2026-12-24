@@ -1,4 +1,5 @@
 import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
+import { edgeChoice } from '../../constraints/helpers/edgeChoice';
 import { hexRoomSide, hexRoomTargets } from '../../constraints/helpers/hexRoomBorders.js';
 import { onPanel } from '../../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
@@ -410,6 +411,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
+      const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
+      if (!choice) return '';
+      if (choice.mark) {
+        const { mark, edge } = choice;
+        let id: string;
+        do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+        applyClues(createBatchAction([createRemoveSymbolAction(mark.id, mark),
+          createAddLineAction({ ...element, id, edgeId: edge.id })], 'Replace cross with line'));
+        return id;
+      }
+    }
     if (state.currentSchemaId === null && state.workspaceHexRooms) {
       const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
       const sides = hexRoomTargets(board, lines);
@@ -909,6 +922,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,
     // other point kinds, and free drawing symbols independent.
     const state = get();
+    if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
+      const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
+      if (!choice) return '';
+      if (choice.mark) return choice.mark.id;
+      const { stroke } = choice;
+      const id = generateSymbolId();
+      const add = createAddSymbolAction({ ...element, id });
+      applyClues(stroke ? createBatchAction([createRemoveLineAction(stroke.id, stroke), add],
+        'Replace line with cross') : add);
+      return id;
+    }
     const choices = element.layer === 'answer' && pointType === 'cell' && state.currentSchemaId === null
       ? state.workspaceCellAnswers : undefined;
     const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
