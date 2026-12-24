@@ -1,6 +1,6 @@
 import { useInitialPuzzleLoad } from '../hooks/useInitialPuzzleLoad';
 import { useStoragePersistence } from '../hooks/useStoragePersistence';
-import { saveConstraintState } from '../utils/storage';
+import { saveConstraintState, saveToolSettings } from '../utils/storage';
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
 import { createElement, useEffect, StrictMode, type ReactNode } from 'react';
@@ -154,9 +154,15 @@ it('preserves effective settings through persistence slots and settings-only aut
 it('keeps a child-loaded native document ahead of stale root-level preferences', () => {
   const store = createPuzzleStore().useStore, file = configured();
   saveConstraintState('lightup', 'auto', { 'nurimisaki.view-count': true });
+  saveToolSettings({ ...store.getState().toolSettings, cursorCellColor: '#0000ff', cursorCellThickness: 8,
+    inputConstraint: 'noAdjacent', surfaceTarget: 'vertex' });
   function Child() { useEffect(() => { loadPuzzleData(store, file); }, []); return null; }
   function Root() { useStoragePersistence(); return createElement(Child); }
   render(createElement(PuzzleStoreProvider, { store, children: createElement(Root) }));
+  expect(store.getState().toolSettings).toMatchObject({
+    cursorCellColor: '#0000ff', cursorCellThickness: 8, inputConstraint: 'none',
+  });
+  expect(store.getState().toolSettings.surfaceTarget).not.toBe('vertex');
   expect(saved(store).constraintSettings).toEqual(file.constraintSettings);
   expect(saved(store).topologySettings).toEqual(file.topologySettings);
   expect(store.getState().checkAnswer()!.complete).toBe(true);
