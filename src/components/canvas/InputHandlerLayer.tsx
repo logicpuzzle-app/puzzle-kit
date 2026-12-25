@@ -9,6 +9,7 @@
  * - Selection tool
  */
 
+import { isRelationReading } from '../../constraints/helpers/relationMarks';
 import { getVertexSurfaceRegion, usesVertexSurface } from '../../utils/vertexSurfaces';
 import { getBoardLayout } from '../../utils/boardLayout';
 import React, { useMemo, RefObject } from 'react';
@@ -103,7 +104,11 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
   } = useCanvasInputRouter({ svgRef, allowMultiTouchPanZoom, onNumberClick, onTextClick });
 
   // Get cursor configuration from centralized cursor model
-  const { getCssCursor, getOverlayConfig } = usePuzzleStore();
+  const { getCssCursor, getOverlayConfig, currentSchemaId, workspaceSymbolReading, isSolverMode, isSolving } = usePuzzleStore();
+  // A touch can leave the previous toolbar button focused, so it would consume Space.
+  const focusCellInput = currentSchemaId === null && isRelationReading(workspaceSymbolReading) &&
+    (activeLayer === 'problem' || activeLayer === 'answer' && workspaceSymbolReading === 'room-arrows') &&
+    toolSettings.currentCategory === 'symbol' && !isSolverMode && !isSolving && !previewGrid && !canvas.panMode;
   const cursorClass = getCssCursor();
   const overlayConfig = getOverlayConfig();
 
@@ -316,6 +321,10 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
       ref={svgRef}
       className={`w-full h-full touch-none select-none ${cursorClass}`}
       onWheel={handleWheel}
+      tabIndex={focusCellInput ? -1 : undefined}
+      onPointerDownCapture={focusCellInput ? event => {
+        if (event.isPrimary && event.button === 0) event.currentTarget.focus({ preventScroll: true });
+      } : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

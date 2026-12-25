@@ -38,6 +38,8 @@ for (const record of directions.records) {
         await page.keyboard.press('Space');
         await expect(answers).toHaveCount(0);
         await page.keyboard.press('Space');
+        await tool('Up').press('Space');
+        await expect(answers).toHaveCount(1);
         await verify('conflict');
         await page.keyboard.press('Shift+ArrowLeft');
         await expect(tool('Left')).toHaveAttribute('aria-pressed', 'true');
