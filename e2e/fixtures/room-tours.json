@@ -1,0 +1,190 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 3,
+  "records": [
+    {
+      "id": "country-road",
+      "recordId": "rule-9810",
+      "source": "native",
+      "name": "カントリーロード",
+      "enName": "Country Road",
+      "ja": ["部屋の数字は通るマス数です。"],
+      "en": ["Room digits count visited cells."],
+      "editor": {
+        "tools": ["region","number-zero","question"],
+        "profile": {
+          "regions": true
+        }
+      },
+      "player": {
+        "layers": ["line"]
+      },
+      "solver": {
+        "genre": "country-road",
+        "constraints": [
+          {
+            "tool": "region",
+            "type": "tool"
+          },
+          {
+            "tool": "number-zero",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "line",
+            "type": "output"
+          },
+          {
+            "operator": "room_tours::Kind::Country",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [0,null,"question",null,null,null],
+        "borders": [0,1,0,1,0,0,0]
+      }
+    },
+    {
+      "id": "nagenawa",
+      "recordId": "rule-9811",
+      "source": "native",
+      "name": "なげなわ",
+      "enName": "Nagenawa",
+      "ja": ["長方形の輪を描きます。"],
+      "en": ["Draw rectangular loops."],
+      "editor": {
+        "tools": ["region","number-zero","question"],
+        "profile": {
+          "regions": true
+        }
+      },
+      "player": {
+        "layers": ["line"]
+      },
+      "solver": {
+        "genre": "nagenawa",
+        "constraints": [
+          {
+            "tool": "region",
+            "type": "tool"
+          },
+          {
+            "tool": "number-zero",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "line",
+            "type": "output"
+          },
+          {
+            "operator": "measured_circuits::Kind::Lasso",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [4,null,"question",null,null,null],
+        "borders": [0,1,0,1,0,0,0]
+      }
+    },
+    {
+      "id": "detour",
+      "recordId": "rule-9812",
+      "source": "native",
+      "name": "Detour",
+      "enName": "Detour",
+      "ja": ["部屋の数字は曲がる回数です。"],
+      "en": ["Room digits count turns."],
+      "editor": {
+        "tools": ["region","number-zero","question"],
+        "profile": {
+          "regions": true
+        }
+      },
+      "player": {
+        "layers": ["line"]
+      },
+      "solver": {
+        "genre": "detour",
+        "constraints": [
+          {
+            "tool": "region",
+            "type": "tool"
+          },
+          {
+            "tool": "number-zero",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "line",
+            "type": "output"
+          },
+          {
+            "operator": "room_tours::Kind::Detour",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 3,
+        "cells": [2,null,2,null,null,null],
+        "borders": [0,1,0,1,0,0,0]
+      }
+    }
+  ]
+}

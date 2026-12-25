@@ -129,6 +129,8 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   optionalLines?: true;
   valueReading?: ValueReading;
   cellOrder?: AdjacencyOrder;
+  /** A negative answer is an explicit mark at the shared edge. */
+  edgeCrosses?: true;
   pointCells?: true;
   areaArrow: boolean;
   fixed: FixedClue[];
@@ -154,6 +156,17 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   if (!constraints.some(c => c.type === 'output' && c.layer === layer)) return;
   if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
       !profile.tools.every(tool => tools.includes(tool)))) return;
+  if (profile?.style === 'roomTours' && layer === 'line') {
+    if (condition !== undefined) return;
+    const clues = numericClues('number-zero', ['question']);
+    if (!clues.numeric) return;
+    const plan: ProgramBoardPlan = {
+      answer: 'path', path: 'line', edgeCrosses: true, relation: relation.operator, bounds: rectangularBounds,
+      ...clues, numeric: { ...clues.numeric, clueFrame: 'corner' }, region: true, fixed: [],
+      clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
+    };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
   if (layer === 'value') {
     if (condition !== undefined) return;
     const limit = profile?.style === 'roomDigits' ? 'activeRoomSize' : profile?.style === 'districtRanks' ? 'districtRank' :

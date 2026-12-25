@@ -96,7 +96,8 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     if (doc.source === 'native' && preview) {
       const candidate = boardForRelation(constraints, preview);
       if (candidate?.sample && candidate.relation &&
-          structuralKey(records[index].player) === structuralKey({ layers: [candidate.answer === 'number' ? 'value' : 'shade'] }) &&
+          structuralKey(records[index].player) === structuralKey({ layers: [candidate.answer === 'path' ? candidate.path :
+            candidate.answer === 'number' ? 'value' : 'shade'] }) &&
           structuralKey(records[index].editor) === structuralKey(relationEditor(candidate.relation))) board = candidate;
     }
     const operator: unknown = records[index].legacyOperator;

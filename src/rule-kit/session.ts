@@ -182,7 +182,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.outlines) store.setState({ workspaceOutlines: true });
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
-  if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
+  if (plan.edgeCrosses && plan.answer === 'path') {
+    store.setState({ workspaceEdgeChoice: plan.path === 'line' ? 'cell' : 'edge' });
+  } else if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
   if (plan.hexRooms) store.setState({ workspaceHexRooms: true });
   const interior = (plan.region || plan.typedEdges) && !plan.hexRooms;
   if (interior || controls.edges) {
