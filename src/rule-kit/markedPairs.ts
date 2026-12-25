@@ -3,6 +3,12 @@ import { markedSegment } from '../constraints/helpers/markedVertices';
 import { litsBorderKey } from '../constraints/helpers/litsBorders';
 import { vertexRows } from './vertexClues';
 
+export function* orderedPairs<T>(marked: readonly T[]) {
+  for (const [i, from] of marked.entries()) {
+    for (let j = i + 1; j < marked.length; ++j) yield [from, marked[j]] as const;
+  }
+}
+
 /** The provider enumerates every unordered pair of printed points, even
  * when another point lies between them. A segment never names a grid edge.
  * Keep only the marked vertices until a request or a result needs the pairs. */
@@ -10,12 +16,7 @@ function markedPairs(grid: GridConfig, clues: readonly unknown[] | undefined, se
   const keys = vertexRows(grid, session).flat();
   if (!clues || keys.length !== clues.length) throw Error('Invalid vertex layout');
   const marked = keys.filter((_, i) => clues[i] !== null);
-  function* pairs() {
-    for (const [i, from] of marked.entries()) {
-      for (let j = i + 1; j < marked.length; ++j) yield [from, marked[j]] as const;
-    }
-  }
-  return { marked, pairs };
+  return { marked, pairs: () => orderedPairs(marked) };
 }
 
 export function markedRoutes(grid: GridConfig, clues: readonly unknown[] | undefined) {

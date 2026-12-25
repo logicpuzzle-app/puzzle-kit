@@ -1,5 +1,5 @@
 import { useContext, useMemo } from 'react';
-import { FeedbackContext } from '../rule-kit/feedbackContext';
+import { FeedbackContext, sameFeedbackBoard } from '../rule-kit/feedbackContext';
 import { useCanvasRenderState } from './useCanvasRenderState';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { getHighlightProvider, mergeHighlightOutputs, type HighlightContext, type HighlightOutput } from '../constraints/highlights';
@@ -25,10 +25,8 @@ export const useHighlightOutput = (): HighlightOutput | null => {
   return useMemo(() => {
     if (activeLayer !== 'answer' || !showAnswerLayer) return null;
     if (currentSchemaId === null && issue && !isSolverMode && !isSolving) {
-      const { source, cells } = issue;
-      if (!cells.length || source.grid !== grid || source.useTopology !== useTopology ||
-          (useTopology && source.topology !== topology) ||
-          source.puzzle.problem !== puzzle.problem || source.puzzle.answer !== puzzle.answer) return null;
+      const { cells } = issue;
+      if (!cells.length || !sameFeedbackBoard(issue, { grid, puzzle, useTopology, topology })) return null;
       return { fills: cells.map(cellId => ({ cellId, color: '#dc2626', opacity: 0.24 })) };
     }
     if (!showConstraintLayer || !currentSchemaId) return null;

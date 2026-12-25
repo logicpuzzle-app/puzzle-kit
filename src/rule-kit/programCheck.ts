@@ -61,10 +61,18 @@ export function checkProjection(source: ProgramSource, board: Board, op: CheckMo
 
 export async function checkProgram(source: ProgramSource, state: PuzzleStore,
   op: CheckMode, signal: AbortSignal): Promise<boolean> {
-  const data = await requestProgram(programRequest(source, state, op), signal);
-  if (!data || typeof data !== 'object' || 'error' in data) throw Error('Cannot check this puzzle');
+  return checkRequest(programRequest(source, state, op), signal);
+}
+
+/** Send the exact projection retained by this check. The board must not
+ * be re-read to locate a failure after an asynchronous worker reply. */
+export async function checkRequest(request: ReturnType<typeof programRequest>, signal: AbortSignal) {
+  const { op } = request;
+  const data = await requestProgram(request, signal);
+  if (!data || typeof data !== 'object' || Array.isArray(data) || 'error' in data) throw Error('Cannot check this puzzle');
   const key = op === 'check' ? 'ok' : 'solved';
   const result = (data as Record<string, unknown>)[key];
-  if (typeof result !== 'boolean') throw Error('Invalid check response');
+  if (typeof result !== 'boolean' || !Object.hasOwn(data, key) || Object.keys(data).length !== 1)
+    throw Error('Invalid check response');
   return result;
 }

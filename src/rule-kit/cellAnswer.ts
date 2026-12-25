@@ -1,5 +1,6 @@
 import type { CellAlphabet } from './valueReadings.js';
 import { tileValue } from '../constraints/helpers/answerTiles.js';
+import { RoomDigitOverflow } from './rooms';
 import { arrowValue, givenArrow } from '../constraints/helpers/relationMarks.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { readCellHint, type SymbolReading } from '../constraints/helpers/cellHints';
@@ -131,7 +132,13 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
     const value = board.rows.flat().map((id, slot) => {
       const n = values.get(id);
       const clue = clues[slot];
-      if (n !== undefined && (n === null || clue !== null || n > limits[slot])) throw Error('Conflicting digit');
+      if (n !== undefined) {
+        if (n === null || clue !== null) throw Error('Conflicting digit');
+        if (n > limits[slot]) {
+          if (symbolReading === 'wall-arrows') throw new RoomDigitOverflow(board, id, 'answer', n, limits[slot]);
+          throw Error('Conflicting digit');
+        }
+      }
       if (clue === 'unused' && limits[slot] === 0) return 0;
       return typeof clue === 'number' ? clue : n ?? blank;
     });

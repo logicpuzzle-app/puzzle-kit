@@ -1,0 +1,195 @@
+{
+  "before": "40753587a7e2b38cf092bc9bbb0e0c10ad3381f7",
+  "after": "33cd557e0712f3826a8d54e6392e3f15c576a9e5",
+  "sources": {
+    "tests": "613fc5061a4b6bf42fe468a90e5e4c9e635c9957",
+    "model": "003c4743693ce0c7e9b105620b98b654aa4a857f",
+    "ui": "cdab0082587239aceda3b600d2d5d75f8bebf53d",
+    "width": "33cd557e0712f3826a8d54e6392e3f15c576a9e5"
+  },
+  "case": "makaro-challenge.json",
+  "board": "93af4fcf9363d9e05894b1288b4254ff7095b91022f399638a424783a27f192a",
+  "images": {
+    "makaro-before-ja.png": {
+      "sha256": "75871c5597b17b407a5a37deddb6397cd41f41475ec6e1928f64d102b0b50e03",
+      "width": 390,
+      "height": 855,
+      "driver": "chromium",
+      "language": "ja",
+      "entry": "cc94931c6ea34ad86c4e3ad0b62442f939d3f3c2a565bbe3b7ca0dced2d6eb06",
+      "screen": "save",
+      "text": "保存できません。盤面と解答の入力、ルールの対応、ファイルサイズ（16 MiBまで）を確認してください。"
+    },
+    "makaro-after-ja.png": {
+      "sha256": "1d0038407f94829a202b3cdc5146bf83b140eebb903b520636e3aa3e75ab9629",
+      "width": 390,
+      "height": 855,
+      "driver": "chromium",
+      "language": "ja",
+      "entry": "513f258ee07f851d2527be6454aae105d9d527e82aa3a3af9e4b6a93f49c16f7",
+      "screen": "save",
+      "text": "保存できません。1行4列のヒント「4」はこの部屋の白マス数（1）を超えています。"
+    },
+    "makaro-check-ja.png": {
+      "sha256": "72a003108c0c5ce8e9ef66bfce47850d00507a57595471b4a1fd3839345c37b4",
+      "width": 390,
+      "height": 855,
+      "driver": "chromium",
+      "language": "ja",
+      "entry": "513f258ee07f851d2527be6454aae105d9d527e82aa3a3af9e4b6a93f49c16f7",
+      "screen": "check",
+      "text": "1行4列のヒント「4」はこの部屋の白マス数（1）を超えています。"
+    },
+    "makaro-before-en.png": {
+      "sha256": "cd86741338f0c9af92e1b5350736b4e41237c09949c134f9b2bbee504b7a4b30",
+      "width": 1220,
+      "height": 920,
+      "driver": "webkit",
+      "language": "en",
+      "entry": "cc94931c6ea34ad86c4e3ad0b62442f939d3f3c2a565bbe3b7ca0dced2d6eb06",
+      "screen": "save",
+      "text": "Could not save. Check the puzzle, player marks, installed rules and file size (up to 16 MiB)."
+    },
+    "makaro-after-en.png": {
+      "sha256": "547484f4575fbf44dba3847e757ab5b17f9fb8a3bb9ddfaf8a5d8d0105770d77",
+      "width": 1220,
+      "height": 920,
+      "driver": "webkit",
+      "language": "en",
+      "entry": "513f258ee07f851d2527be6454aae105d9d527e82aa3a3af9e4b6a93f49c16f7",
+      "screen": "save",
+      "text": "Could not save. The clue 4 at row 1, column 4 exceeds the room’s white cell count (1)."
+    },
+    "makaro-check-en.png": {
+      "sha256": "431ca98f509ee67e189d9f881b4f0d92a175cd0f7745afef062272a6a078c4b7",
+      "width": 1220,
+      "height": 920,
+      "driver": "webkit",
+      "language": "en",
+      "entry": "513f258ee07f851d2527be6454aae105d9d527e82aa3a3af9e4b6a93f49c16f7",
+      "screen": "check",
+      "text": "The clue 4 at row 1, column 4 exceeds the room’s white cell count (1)."
+    },
+    "makaro-squeezed.png": {
+      "sha256": "50cac744834381b422f835bdcd6b78e23a710b5a3d5e7523143f2b8210f52a40",
+      "width": 568,
+      "height": 320,
+      "driver": "webkit",
+      "language": "en",
+      "entry": "0e36398703f4b6be658e01c20d1f82b0ab50a52578123ed037257789daac76a5",
+      "screen": "save",
+      "text": "Could not save. The clue 4 at row 1, column 4 exceeds the room’s white cell count (1)."
+    },
+    "makaro-landscape.png": {
+      "sha256": "dc474505d92d57f9025d379a29bf4e21dfb02b73672e2795bdc2f8470ac9d8f0",
+      "width": 568,
+      "height": 320,
+      "driver": "webkit",
+      "language": "en",
+      "entry": "513f258ee07f851d2527be6454aae105d9d527e82aa3a3af9e4b6a93f49c16f7",
+      "screen": "save",
+      "text": "Could not save. The clue 4 at row 1, column 4 exceeds the room’s white cell count (1)."
+    }
+  },
+  "observations": [
+    {
+      "driver": "chromium",
+      "version": "151.0.7922.34",
+      "viewport": {
+        "width": 390,
+        "height": 855
+      },
+      "lang": "ja",
+      "touch": true,
+      "restored": true,
+      "priorConflict": "同じ部屋に同じ数字があります。",
+      "titleLines": 1,
+      "stableOnCheck": true
+    },
+    {
+      "driver": "webkit",
+      "version": "26.5",
+      "viewport": {
+        "width": 1220,
+        "height": 920
+      },
+      "lang": "en",
+      "touch": false,
+      "restored": true,
+      "priorConflict": "A number repeats in this room.",
+      "titleLines": 1,
+      "stableOnCheck": true
+    },
+    {
+      "driver": "chromium",
+      "version": "151.0.7922.34",
+      "viewport": {
+        "width": 320,
+        "height": 568
+      },
+      "lang": "ja",
+      "touch": true,
+      "restored": true,
+      "priorConflict": "同じ部屋に同じ数字があります。",
+      "titleLines": 1,
+      "stableOnCheck": true
+    },
+    {
+      "driver": "webkit",
+      "version": "26.5",
+      "viewport": {
+        "width": 568,
+        "height": 320
+      },
+      "lang": "en",
+      "touch": true,
+      "restored": true,
+      "priorConflict": "A number repeats in this room.",
+      "titleLines": 1,
+      "stableOnCheck": true
+    }
+  ],
+  "tests": {
+    "unit": {
+      "initialFailures": 2,
+      "after": 11,
+      "withWorkerAndRing": 37
+    },
+    "ui-red": {
+      "passed": 0,
+      "failed": 4
+    },
+    "ui-confirm": {
+      "passed": 48,
+      "failed": 0
+    },
+    "width-red": {
+      "passed": 0,
+      "failed": 2
+    },
+    "width-green": {
+      "passed": 8,
+      "failed": 0
+    }
+  },
+  "actions": {
+    "clues": {
+      "examples": 50,
+      "edits": 2470,
+      "clueFirst": 1167,
+      "answerFirst": 0,
+      "inRange": 1303,
+      "undone": 2470,
+      "digest": "5db61df44379e69d33273901ebf70a3ff58bcefaba4d6f601b56433e37f2a5fb"
+    },
+    "withAnswer": {
+      "examples": 50,
+      "edits": 2470,
+      "clueFirst": 1167,
+      "answerFirst": 724,
+      "inRange": 579,
+      "undone": 2470,
+      "digest": "c8227779ca598f4619e389edd36889204b7bca11426929ca4a557f7b95886ea5"
+    }
+  }
+}

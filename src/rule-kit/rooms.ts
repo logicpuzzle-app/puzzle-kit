@@ -31,7 +31,44 @@ export class IncompleteRoomBoundary extends Error {
   constructor() { super('Complete the region borders or remove loose segments.'); }
 }
 
+// Keep the portable rule library independent of the editor's lattice types.
+interface RoomDigitBoard {
+  readonly top: number;
+  readonly left: number;
+  readonly cells: ReadonlyMap<string, { row: number; col: number }>;
+  cell(row: number, col: number): { id: string } | undefined;
+}
+
+/** An input error, before a solver request. Carry display coordinates only:
+ * a projected Grid key must never be used to select a Topology cell. */
+export class RoomDigitOverflow extends Error {
+  readonly name = 'RoomDigitOverflow';
+  readonly layer: 'problem' | 'answer';
+  readonly values: { row: number; col: number; value: number; max: number };
+
+  get messageKey() {
+    return this.layer === 'problem' ? 'ruleDb.roomClueOverflow' : 'ruleDb.roomAnswerOverflow';
+  }
+
+  constructor(board: RoomDigitBoard, id: string, layer: 'problem' | 'answer', value: number, max: number) {
+    super(layer === 'problem' ? 'Given exceeds its range' : 'Conflicting digit');
+    const cell = board.cells.get(id);
+    if (!cell || max < 1 || value <= max) throw Error('Invalid room digit');
+    const row = cell.row - board.top, col = cell.col - board.left;
+    if (board.cell(row, col)?.id !== id) throw Error('Unresolved room digit');
+    this.layer = layer;
+    this.values = { row: row + 1, col: col + 1, value, max };
+  }
+}
+
 export function sampleRooms(h: number, w: number, borders?: readonly number[], requireClosed = false,
+  excluded?: ReadonlySet<number>) {
+  return sampleRoomGraph(h, w, borders, requireClosed, excluded).rooms;
+}
+
+/** Keep the adjacency and component labels of this one external sample
+ * together. Excluded slots never belong to a room or support a path. */
+export function sampleRoomGraph(h: number, w: number, borders?: readonly number[], requireClosed = false,
   excluded?: ReadonlySet<number>) {
   const pairs = slotPairs(h, w);
   if (!borders || borders.length !== pairs.length) throw Error('Missing room borders');
@@ -60,7 +97,7 @@ export function sampleRooms(h: number, w: number, borders?: readonly number[], r
   if (requireClosed && pairs.some(([a, b], i) => borders[i] && labels[a] >= 0 && labels[a] === labels[b]))
     throw new IncompleteRoomBoundary();
   labels.forEach((label, slot) => { if (label >= 0) rooms[label].push(slot); });
-  return rooms;
+  return { rooms, labels, links };
 }
 
 function roomLayout(h: number, w: number, rooms: readonly unknown[]) {

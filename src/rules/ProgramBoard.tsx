@@ -14,7 +14,7 @@ import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.j
 import { boardLists, readListInput, type BoardList } from '../constraints/helpers/boardLists';
 import { boardCounts, countKeys, type BoardCount } from '../constraints/helpers/boardCounts';
 import { CellSymbolTools } from './CellSymbolTools';
-import { IncompleteRoomBoundary } from '../rule-kit/rooms';
+import { IncompleteRoomBoundary, RoomDigitOverflow } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { answerTools, clueLabel } from '../rule-kit/answerControls';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
@@ -31,8 +31,11 @@ import { tileGlyph } from '../components/canvas/symbols/GeometrySymbols';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import type { RuleLanguage } from '../rule-kit/catalog';
-import { checkProgram, type CheckMode } from '../rule-kit/programCheck';
-import { explainProgram, violationProfile } from '../rule-kit/programViolations';
+import type { CheckMode } from '../rule-kit/programCheck';
+import { assessProgram } from '../rule-kit/diagnostics/assess';
+import { relatedRules } from '../rule-kit/diagnostics/guide';
+import { relationProfile } from '../rule-kit/diagnostics/profiles';
+import { violationProfile } from '../rule-kit/programViolations';
 import { FeedbackContext, type CheckFeedback } from '../rule-kit/feedbackContext';
 import { clueText, fixedAppearance, type FixedClue } from '../rule-kit/boardPlan';
 import { resolveCellSelection } from '../utils/cellSelection';
@@ -51,9 +54,7 @@ function useFeedback({ text, program }: ProgramSession, language: string) {
   const feedback = useContext(FeedbackContext);
   const issue = feedback?.issue?.program === program ? feedback.issue : undefined;
   const lang: RuleLanguage = (language.startsWith('ja') && text.ja.length) || !text.en.length ? 'ja' : 'en';
-  const refs = issue && text === program.doc ? program.doc.constraintRefs?.[lang] : undefined;
-  const related = issue && refs?.length === text[lang].length
-    ? refs.flatMap((keys, i) => keys.includes(issue.ref) ? [i + 1] : []) : [];
+  const related = issue && text === program.doc ? relatedRules(program.doc, lang, issue) : [];
   return { ...feedback, issue, related, lang };
 }
 
@@ -73,8 +74,14 @@ function showRule(guide: HTMLDetailsElement | null) {
 
 export function ProgramGuide({ session }: Props) {
   const { i18n, t } = useTranslation();
-  const { lang, related, guide } = useFeedback(session, i18n.language);
-  return <details ref={guide} className="manual-review">
+  const { lang, related, guide, issue, setIssue } = useFeedback(session, i18n.language);
+  return <details ref={guide} className="manual-review" onKeyDown={event => {
+    if (event.key !== 'Escape' || !issue) return;
+    event.preventDefault();
+    event.currentTarget.open = false;
+    event.currentTarget.querySelector('summary')?.focus();
+    setIssue?.(undefined);
+  }}>
     <summary>{t('ruleDb.directRules')}<span>{related.length
       ? t(related.length === 1 ? 'ruleDb.relatedRule' : 'ruleDb.relatedRules') + ' ' + related.join(', ')
       : t('ruleDb.directStatus')}</span></summary>
@@ -399,10 +406,12 @@ function AnswerTools({ session }: Props) {
   const { t, i18n } = useTranslation();
   const { store: useBoard, program } = session;
   const { issue, setIssue, guide, related } = useFeedback(session, i18n.language);
-  const profile = useMemo(() => violationProfile(program), [program]);
+  const reasons = useMemo(() => violationProfile(program)?.refs ?? relationProfile(program)?.rules, [program]);
+  const lastButton = useRef<HTMLButtonElement | null>(null);
   const { choices } = session.controls;
   const current = useBoard(s => selectedAnswer(session, s.toolSettings));
-  const [message, setMessage] = useState<Result>();
+  const [feedback, setMessage] = useState<Result | RoomDigitOverflow>();
+  const message = feedback instanceof RoomDigitOverflow ? 'checkError' : feedback;
   const panel = useRef<HTMLDivElement>(null);
   // The verdict follows the buttons. Reveal it inside the tool pane,
   // without scrolling the workspace or moving keyboard focus.
@@ -414,25 +423,32 @@ function AnswerTools({ session }: Props) {
   const pending = useRef<AbortController | null>(null);
   const { hint } = current ?? choices[0];
   const messages = new Set(choices.map(choice => choice.hint));
-  if (profile) for (const reason of profile.refs.keys()) messages.add('ruleDb.violation.' + reason);
+  if (reasons) for (const reason of reasons.keys()) messages.add('ruleDb.violation.' + reason);
   for (const result of results) {
     if (result !== 'incompleteBorder' || session.plan.region) messages.add('ruleDb.' + result);
   }
   useEffect(() => {
     chooseAnswer(useBoard, selectedAnswer(session, useBoard.getState().toolSettings) ?? choices[0]);
   }, [useBoard, session, choices]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // React may reuse the tools for another example. Clear the verdict as
+    // well as its optional marks before the replacement board is painted.
+    const clear = () => {
+      pending.current?.abort();
+      pending.current = null;
+      setIssue?.(undefined);
+      setMessage(undefined);
+    };
     const unsubscribe = useBoard.subscribe((next, last) => {
       if (next.puzzle.answer === last.puzzle.answer && sameSolverInput(next, last) &&
           next.activeLayer === last.activeLayer && !next.isSolverMode && !next.isSolving) return;
-      pending.current?.abort();
-      setIssue?.(undefined);
-      setMessage(undefined);
+      clear();
     });
-    return () => { unsubscribe(); pending.current?.abort(); setIssue?.(undefined); };
-  }, [useBoard, setIssue]);
+    return () => { unsubscribe(); clear(); };
+  }, [useBoard, program, setIssue]);
 
-  async function check(op: CheckMode) {
+  async function check(op: CheckMode, button: HTMLButtonElement) {
+    lastButton.current = button;
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -440,23 +456,25 @@ function AnswerTools({ session }: Props) {
     setMessage('checking');
     try {
       const state = useBoard.getState();
-      const ok = await checkProgram(program, state, op, controller.signal);
+      const { ok, detail } = await assessProgram(program, state, op, controller.signal, !!setIssue);
       if (controller.signal.aborted) return;
       setMessage(op === 'check' ? (ok ? 'possible' : 'conflict') : (ok ? 'correct' : 'incorrect'));
-      if (!ok && profile && setIssue) {
-        const detail = await explainProgram(program, state, op, controller.signal);
-        if (!detail || controller.signal.aborted) return;
+      if (!ok && detail && setIssue) {
+        const violation = await detail;
+        if (!violation || controller.signal.aborted) return;
         const { grid, puzzle, topology, useTopology } = state;
-        setIssue({ ...detail, program, source: { grid, puzzle, topology, useTopology } });
+        setIssue({ ...violation, program, source: { grid, puzzle, topology, useTopology } });
       }
     } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
+      if (!controller.signal.aborted) setMessage(error instanceof RoomDigitOverflow ? error :
+        error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
     } finally {
       if (controller === pending.current) pending.current = null;
     }
   }
 
-  const label = t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
+  const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
+    t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}
@@ -483,10 +501,10 @@ function AnswerTools({ session }: Props) {
         {choice.kind === 'dot' && (session.plan.pointCells ? <Circle size={12} /> : <Circle size={7} fill="currentColor" />)}
         {t(choice.label)}
       </button>)}
-    <button type="button" className="btn-office" disabled={message === 'checking'} onClick={() => void check('check')}>
+    <button type="button" className="btn-office" disabled={message === 'checking'} onClick={event => void check('check', event.currentTarget)}>
       {t('ruleDb.partial')}
     </button>
-    <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={() => void check('judge')}>
+    <button type="button" className="btn-office-primary" disabled={message === 'checking'} onClick={event => void check('judge', event.currentTarget)}>
       <Check size={14} />{t('ruleDb.submit')}
     </button>
     {session.plan.fold && <span className="text-xs">{t('ruleDb.foldAnswer')}</span>}
@@ -503,6 +521,13 @@ function AnswerTools({ session }: Props) {
         ? <button type="button" aria-label={label + ' ' + t('ruleDb.directRules')}
           onClick={() => showRule(guide.current)}>{label}</button>
         : label}</span>
+      {reasons && <button className="rule-dismiss" type="button"
+        aria-label={t('ruleDb.dismissReason')} title={t('ruleDb.dismissReason')}
+        style={{ visibility: issue ? 'visible' : 'hidden' }} onClick={() => {
+          if (guide?.current) guide.current.open = false;
+          setIssue?.(undefined);
+          lastButton.current?.focus();
+        }}><X size={16} aria-hidden="true" /></button>}
     </div>
   </div>;
 }

@@ -1,0 +1,145 @@
+{
+  "issue": 502,
+  "recorded": "2026-12-25",
+  "before": {
+    "stage": 174,
+    "revision": "5b56bdc3837139f35f08c2b1b40354104a173198",
+    "files": 1822,
+    "engine": "74e1c95f4a181125d0e7349daf2716c5873db95d2a40ed6f52a2428d0ed36ef5",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "65f0e4f6ba75fde5b7cffb0af885836cd5f27325fd0b34d9b8666ed1072522e6",
+    "sha256": "9a1af3f441e9efd805658707f7703611c74b12e50abefb4da6e29ce35f9c8370"
+  },
+  "after": {
+    "revision": "7e3b3a52a6f23f40ee0fa3a99771e9890ca27c43",
+    "files": 1822,
+    "engine": "74e1c95f4a181125d0e7349daf2716c5873db95d2a40ed6f52a2428d0ed36ef5",
+    "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+    "entry": "0ad99f423b5459edaf8fe165883f503959380ca0812573873369f81a0edcb4c9",
+    "sha256": "be9e09cf04d0c7c3b43f5ad8f07397af9b61cd2dc0f44620df8de36fc20ffb5a"
+  },
+  "programs": [
+    "country-road",
+    "nagenawa",
+    "detour",
+    "uso-tatami",
+    "family-photo",
+    "double-choco",
+    "makaro",
+    "toichika",
+    "sashigane",
+    "nikoji",
+    "slant",
+    "shakashaka",
+    "angle-loop"
+  ],
+  "menu": {
+    "total": 1324,
+    "kit": 257,
+    "embedded": 419,
+    "manual": 648
+  },
+  "images": {
+    "before-ja.png": {
+      "sha256": "6717f4db4190bbef9bae7bdf321f32a42f2ce392e6cfcad288b51abf87d4c8ee",
+      "width": 390,
+      "height": 855
+    },
+    "after-ja.png": {
+      "sha256": "221dd97a5498942dc33626019f856e315cfeaf43d45bb07605c4870191ae5843",
+      "width": 390,
+      "height": 855
+    },
+    "guide-ja.png": {
+      "sha256": "56c48c55e6f71d7ef8114d3d11d41a91b80e3b58cde1ca00a18bf8c83d936fec",
+      "width": 390,
+      "height": 855
+    },
+    "before-en.png": {
+      "sha256": "f7e45509e536666448fbc3f13127e2e71f3b09c927625bd8939bda5bbeef73f5",
+      "width": 1220,
+      "height": 922
+    },
+    "after-en.png": {
+      "sha256": "bb180b9973e6fcca4d0d2bfc039785a256680098a6335d3abf0d41fcd685f349",
+      "width": 1220,
+      "height": 922
+    },
+    "guide-en.png": {
+      "sha256": "16fa5605c22241192c772ca2d3f66ae9d3e2d106a680667a00aac5a4a11e3c67",
+      "width": 1220,
+      "height": 922
+    }
+  },
+  "checks": [
+    {
+      "language": "ja",
+      "browser": "Chromium",
+      "before": "今の入力では完成できません。",
+      "after": "境界線の両側が別の経路でつながっています。",
+      "section": 1,
+      "cells": 4,
+      "segments": 1
+    },
+    {
+      "language": "en",
+      "browser": "WebKit",
+      "before": "No solution matches these marks.",
+      "after": "Both sides of this border are still connected.",
+      "section": 1,
+      "cells": 4,
+      "segments": 1
+    }
+  ],
+  "feedback": {
+    "selection": "all",
+    "edits": "sample",
+    "manifest": "74e1c95f4a181125d0e7349daf2716c5873db95d2a40ed6f52a2428d0ed36ef5",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "fixtures": {
+      "fixtures": 66,
+      "comparedWithCli": true,
+      "digest": "a5bcb146e9cf868a84247142b36ea54517e121af067aa133dbc30866469d8cd8"
+    },
+    "totals": {
+      "links": 132,
+      "examples": 650,
+      "subsets": 1950,
+      "changes": 650,
+      "submissions": 650,
+      "responses": 3263
+    },
+    "reasons": 56
+  },
+  "guide": {
+    "viewport": [
+      320,
+      568
+    ],
+    "puzzle": "Hungarian Tapa",
+    "positions": {
+      "chromium": {
+        "before": {
+          "toggles": 32,
+          "moved": 22
+        },
+        "after": {
+          "toggles": 32,
+          "moved": 0
+        }
+      },
+      "webkit": {
+        "before": {
+          "toggles": 32,
+          "moved": 30
+        },
+        "after": {
+          "toggles": 32,
+          "moved": 0
+        }
+      }
+    },
+    "previous": "b1281c313e2eed1a3e85cde2ae9465e822536379"
+  }
+}

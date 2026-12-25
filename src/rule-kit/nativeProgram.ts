@@ -12,7 +12,7 @@ import { projectGuides } from '../constraints/helpers/cellGuides.js';
 import { outsideSlot, perimeterSides } from '../constraints/helpers/perimeter';
 import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
-import { outlineSlots } from './rooms';
+import { outlineSlots, RoomDigitOverflow } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues';
 import { validSteps } from '../constraints/helpers/stepHints';
@@ -323,8 +323,14 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     puzzle.outside = rim;
   }
   const limits = plan?.answer === 'number' ? digitLimits(plan.digits, { ...puzzle, cells: answerCells }) : undefined;
-  if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
-    throw Error('Given exceeds its range');
+  if (limits) {
+    for (const [i, clue] of puzzle.cells.entries()) {
+      if (typeof clue !== 'number' || clue <= limits[i]) continue;
+      if (plan?.symbolReading === 'wall-arrows')
+        throw new RoomDigitOverflow(b, keys[i], 'problem', clue, limits[i]);
+      throw Error('Given exceeds its range');
+    }
+  }
 
   const bridges = tools.has('bridge-count');
   function result(data: unknown) {

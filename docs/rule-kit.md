@@ -325,20 +325,40 @@ For each number the loader checks the installed file, the program returned by th
 
 ### Checking rule feedback
 
-On Star Battle and One Up boards, select the underlined explanation of a failed check to open the matching rules. The numbers beside **View rules** refer to the displayed language. Two sentences can refer to the same condition. Kit only links the installed text with its original constraint references.
+After **Check progress** or **Submit answer**, select the underlined explanation to open the matching rule. The numbers beside **View rules** refer to the displayed language. Press Escape in the guide or choose **Dismiss explanation and highlights** beside the verdict to remove the marks and keep playing. Editing, undoing, changing examples and leaving the player clear the verdict. It stays out of history and saved files.
 
-Kit keeps the original verdict if the Engine cannot explain it. The separate request preserves blank cells even on submission, so a blank in Star Battle is distinct from an explicit cross. A concrete conflict takes priority over an incomplete answer. A shortage with no reported locations highlights the rule alone.
+Kit links only the installed text with its original constraint references. If a relation applies to the entire document, the link also requires a unique matching sentence in the current language. A translated sentence may have a different number. A missing or ambiguous link leaves the explanation as plain text.
 
-The response uses numbered slots. Kit resolves each slot through the cell table built for that request and checks the marks against the current section or star group. An invalid place discards the whole explanation. Changing the problem, modifying the answer or leaving the player clears the feedback. It stays out of history and saved files.
+The installed Engine decides whether a board passes. A negative verdict can have one of the following explanations.
 
-Use the same trusted local Engine export as above. The default check exercises the first and last puzzle of both series in Wasm. Set `RULE_KIT_TEST_ENGINE` to compare every response with the matching native build. Use `RULE_KIT_ENGINE_SHA256` to require a specific manifest digest.
+- **Star Battle and One Up** use a separate, complete Engine report. That request preserves blanks even on submission to distinguish an empty cell from a cross. Kit verifies the reported places against the same star group or section. An invalid place discards the whole report.
+- **Country Road, Nagenawa and Detour** can show a broken or branching path, a closed loop that leaves a required cell out, or a room count that cannot be met.
+- **Uso-Tatami, Family Photo, Double Choco, Sashigane and NIKOJI** can mark a divider, an invalid shape or conflicting clues. During a progress check, two cells are joined only across an explicit **No border** mark. If both sides of a divider are connected, Kit highlights the divider and one shortest route between them. The route skips unused cells. Blank sides can complete a route only on submission. Kit compares completed outlines only after every possible exit has been decided. Equal letters use translation from the letter position. Different letters and the two colors of Double Choco also use rotations and reflections.
+- **Makaro and Toichika** can show repeated numbers, an incorrect maximum, an extra arrow or an arrow that cannot pair.
+- **Slant, Shakashaka and Angle Loop** can mark a vertex count, a cycle of diagonals, an impossible corner of a white rectangle, a skipped mark, a crossing or the wrong angle.
+
+For these additional relations, Kit examines the exact slots sent for the failed check. Cell and vertex references come from the corresponding board and reference mode before dispatch. Marks and line endpoints keep their entity kind even when their IDs are identical. Late results from a different board or edit are ignored. A shortage with no specific location can point to just the rule. If the local evidence does not explain a conflict, Kit keeps the verdict alone.
+
+Use the same trusted local Engine export as above. The default checks exercise the first and last puzzle of each series in Wasm. Set `RULE_KIT_TEST_ENGINE` to compare every response with the matching native build. Use `RULE_KIT_ENGINE_SHA256` to require a specific manifest digest.
 
 ```sh
 npm run check:violations
+npm run check:relation-feedback
 RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:violations
+RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:relation-feedback
 ```
 
-The verifier checks blanks, complete solutions, single omissions, repeated digits, touching stars, excess stars and blocked placements during progress checks and submission. It sends an out-of-range digit directly to the provider because the player prevents that input. Each result line reports the number of diagnostic requests separately from the total, which also includes one description per series and one solve per puzzle.
+The `check:violations` verifier checks blanks, complete solutions, single omissions, repeated digits, touching stars, excess stars and blocked placements during progress checks and submission. It sends an out-of-range digit directly to the provider because the player prevents that input. Each result line reports the number of diagnostic requests separately from the total, which also includes one description per series and one solve per puzzle.
+
+The `check:relation-feedback` verifier checks both languages for every supported reason. It submits a small test board for each relation and reason to the installed provider and expects a negative verdict. The report counts these fixtures separately from distributed examples.
+
+For the distributed examples it checks the solution, the initial board and three subsets of each solution for false positives. It submits the initial board and tries the first alternative in an editable slot of each unique solution. The report gives separate counts for explanations on submission, verified changes and the total provider responses. Local subset checks do not add provider requests.
+
+Set `RULE_KIT_FEEDBACK_CHANGES=all` to try every other permitted mark at each editable position of the selected examples. This includes each digit up to that cell's limit, four directions plus the empty mark for arrows and triangles, both Slant diagonals and both choices for line and border slots. The check fails on an accepted change or a missing explanation. It also checks two valid partial boards for every editable position, one omitting just that mark and one keeping only that mark alongside the givens. The exhaustive run can take considerably longer. Its coverage is limited to single edits of known unique solutions and the valid subsets described here.
+
+```sh
+RULE_KIT_ENGINE_CASES=all RULE_KIT_FEEDBACK_CHANGES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:relation-feedback
+```
 
 ### Checking an installed Tapa collection
 
