@@ -96,6 +96,21 @@ describe('touch interaction completion', () => {
 
 
 describe('text touch dialog routing', () => {
+  it.each(['touch', 'pen'])('ignores a stale %s release but accepts the next tap with the same pointer ID', pointerType => {
+    const { useStore, result, event, onTextClick } = setup();
+    const tap = (type: string) => ({ ...event(80, type), pointerType } as PointerEvent);
+    act(() => useStore.getState().setTool('text-free', 'text'));
+    const saved = useStore.getState().exportPuzzle();
+    act(() => result.current.handlePointerDown(tap('pointerdown')));
+    act(() => { expect(useStore.getState().importPuzzle(saved)).toBe(true); });
+    act(() => result.current.handlePointerUp(tap('pointerup')));
+    expect(onTextClick).not.toHaveBeenCalled();
+    act(() => result.current.handlePointerDown(tap('pointerdown')));
+    act(() => result.current.handlePointerUp(tap('pointerup')));
+    expect(onTextClick).toHaveBeenCalledTimes(1);
+    expect(useStore.getState().historyManager.isInGroup()).toBe(false);
+  });
+
   it('opens once for a completed tap and closes the touch history group', () => {
     const { useStore, result, event, onTextClick } = setup();
     act(() => useStore.getState().setTool('text-free', 'text'));

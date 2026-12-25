@@ -93,20 +93,24 @@ describe('replacing the document during touch input', () => {
     expect(useStore.getState().historyManager.isInGroup()).toBe(false);
   });
 
-  it('drops the pending merge instead of applying it to a copy with the same IDs', () => {
+  it.each(['merge', 'split'] as const)('drops the pending %s on a copy with the same IDs', mode => {
     const { useStore, result, event } = setup();
     act(() => {
       useStore.getState().setActiveLayer('grid');
-      useStore.getState().setGridEditMode('merge');
+      useStore.getState().setGridEditMode(mode);
     });
     const saved = useStore.getState().exportPuzzle();
-    act(() => result.current.handlePointerDown(event(80, 'pointerdown')));
-    act(() => result.current.handlePointerMove(event(120, 'pointermove')));
-    expect(result.current.mergingCells).toHaveLength(2);
+    const [x, y, endX, endY] = mode === 'merge' ? [80, 80, 120, 80] : [60, 60, 100, 100];
+    act(() => result.current.handlePointerDown(event(x, 'pointerdown', 1, y)));
+    act(() => result.current.handlePointerMove(event(endX, 'pointermove', 1, endY)));
+    if (mode === 'merge') expect(result.current.mergingCells).toHaveLength(2);
+    else expect(result.current.splitStartVertex).not.toBeNull();
     act(() => { expect(useStore.getState().importPuzzle(saved)).toBe(true); });
     expect(result.current.mergingCells).toEqual([]);
-    act(() => result.current.handlePointerUp(event(120)));
+    expect(result.current.splitStartVertex).toBeNull();
+    act(() => result.current.handlePointerUp(event(endX, 'pointerup', 1, endY)));
     expect(useStore.getState().grid.mergedCells ?? []).toEqual([]);
+    expect(useStore.getState().grid.splitLines ?? []).toEqual([]);
   });
 
   it('leaves the ongoing stroke usable when a file is rejected', () => {
