@@ -19,6 +19,19 @@ for (const language of ['ja', 'en'] as const) {
     const invalid = async (problem: string) => {
       await save.click();
       await expect(alert).toContainText(problem, { timeout: 4000 });
+      // In landscape the notice must not squeeze the title to single letters.
+      const viewport = page.viewportSize();
+      if (info.project.use.hasTouch && viewport && problem === given) {
+        await page.setViewportSize({ width: 568, height: 320 });
+        await expect.poll(() => bar.locator('strong').evaluate(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length;
+        }), { timeout: 3000 }).toBe(1);
+        await expect(alert).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('#puzzle-canvas')).toBeInViewport();
+        await page.setViewportSize(viewport);
+      }
       await mode(text('解答', 'Player'));
       await expect(alert).toHaveCount(0);
       for (const op of [text('途中チェック', 'Check progress'), text('解答判定', 'Submit answer')]) {

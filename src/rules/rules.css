@@ -506,6 +506,8 @@
   .rule-canvas-workspace[data-program] .rule-workspace-bar strong {
     min-width: 0; font-size: 0.75rem; line-height: 1rem; overflow-wrap: anywhere;
   }
+  .rule-canvas-workspace[data-program] .rule-workspace-bar:has(> [role="alert"]) { flex-wrap: wrap; }
+  .rule-canvas-workspace[data-program] .rule-workspace-bar > [role="alert"] { flex-basis: 100%; }
   .rule-canvas-workspace[data-program] .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
 }
 
