@@ -24,6 +24,8 @@ import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositi
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { tileValue } from '../../constraints/helpers/answerTiles';
+import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
 import { applyActionToState } from './historySlice';
@@ -167,6 +169,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return true;
   };
   const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
+  const geometry = () => ruleWorkspace() ? get().workspaceGeometry : undefined;
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
@@ -249,7 +252,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id) return;
+    if (!before || before.id !== id || geometry()) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -309,6 +312,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         get().currentSchemaId === null && get().workspaceHexRooms)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
+    if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' ||
+        !liveCell(element.cellId) || !isBlackSurface(fullElement))) return '';
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
       if (overlay()) {
         if (overlay() !== 'gray' || element.color.toLowerCase() !== grayClueColor || element.displayMode === 'dot') return '';
@@ -419,6 +424,21 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (geometry()) {
+      if (geometry() !== 'marked-pairs') return '';
+      const targets = vertexTargets(state, 'marked-pairs');
+      if (!targets) return '';
+      const key = markedSegment(element, targets.marked);
+      if (key === undefined) return '';
+      const existing = Object.values(lines).filter(line => markedSegment(line, targets.marked) === key);
+      if (existing.length) return existing.length === 1 ? existing[0].id : '';
+      // One annotation per pair. Adjacent, collinear segments have distinct
+      // meanings when the middle mark allows a straight continuation.
+      let id: string;
+      do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+      applyClues(createAddLineAction({ ...element, id }));
+      return id;
+    }
     if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
       const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
       if (!choice) return '';
@@ -712,6 +732,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Number operations
   addNumber: (element) => {
+    if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && get().workspaceEdgeChoice && (element.layer === 'answer' || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
@@ -909,6 +930,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const pointType = element.pointType ?? target?.type;
+    const kind = geometry();
+    if (kind && element.layer === 'problem') {
+      if (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId)) return '';
+      const previous = Object.values(get().puzzle.problem.symbols).find(s =>
+        s.pointType === 'vertex' && s.cellId === element.cellId);
+      if (previous?.symbolType === element.symbolType) return previous.id;
+      const id = previous?.id ?? generateSymbolId();
+      const add = createAddSymbolAction({ ...element, id });
+      applyClues(previous ? createBatchAction([createRemoveSymbolAction(id, previous), add], 'Replace vertex clue') : add);
+      return id;
+    }
+    if (kind && (kind === 'marked-pairs' || tileValue(kind, element) === undefined || !liveCell(element.cellId))) return '';
     if (element.layer === 'problem' && overlay() && element.pointType !== 'cell') return '';
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
@@ -1066,6 +1099,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].symbols[id];
+    if (element && layer === 'problem' && geometry() === 'marked-pairs') {
+      const targets = vertexTargets(state, 'marked-pairs');
+      if (!targets?.marked.has(element.cellId)) return;
+      const incident = Object.values(state.puzzle.answer.lines).filter(line =>
+        (line.from === element.cellId || line.to === element.cellId) && markedSegment(line, targets.marked) !== undefined);
+      const remove = createRemoveSymbolAction(id, element);
+      applyClues(incident.length ? createBatchAction([
+        ...incident.map(line => createRemoveLineAction(line.id, line)), remove,
+      ], 'Remove vertex and incident segments') : remove);
+      return;
+    }
     if (element) {
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);

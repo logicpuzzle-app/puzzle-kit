@@ -27,6 +27,7 @@ import { VertexTools } from './VertexTools';
 import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClueSymbols';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { tileGlyph } from '../components/canvas/symbols/GeometrySymbols';
 import { Check, Circle, Square, Star, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import type { RuleLanguage } from '../rule-kit/catalog';
@@ -343,7 +344,7 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
+      {t(clue === 'wall' ? clueLabel(clue, plan) : plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
           plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
           plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
@@ -381,7 +382,7 @@ type Choice = ProgramSession['controls']['choices'][number];
 function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSession['store']['getState']>['toolSettings']) {
   return session.controls.choices.find(choice => answerTools[choice.kind][0] === settings.currentTool &&
     (choice.kind !== 'circle' || settings.overrideSymbolType === choice.settings.overrideSymbolType) &&
-    (choice.kind !== 'direction' || settings.overrideSymbolType === choice.settings.overrideSymbolType &&
+    (choice.kind !== 'tile' && choice.kind !== 'direction' || settings.overrideSymbolType === choice.settings.overrideSymbolType &&
       settings.symbolRotation === choice.settings.symbolRotation) &&
     (!session.plan.valueReading || choice.kind !== 'shade' || settings.color === choice.settings.color));
 }
@@ -465,6 +466,10 @@ function AnswerTools({ session }: Props) {
       ? <NumberInputPanel inline key={choice.label} />
       : <button type="button" key={choice.label} className="btn-office"
         aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'tile' && <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="1" y="1" width="18" height="18" fill="#fff" stroke="#777" />
+          {tileGlyph(choice.settings.overrideSymbolType!, { x: 10, y: 10, size: 18, color: '#1155aa' })}
+        </svg>}
         {choice.kind === 'direction' && <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
           <ArrowBSymbol x={12} y={12} size={22} color="currentColor" rotation={choice.settings.symbolRotation ?? 0} />
         </svg>}

@@ -1,3 +1,4 @@
+import type { TileKind } from '../constraints/helpers/answerTiles.js';
 import { valueReadings, type ValueReading } from './valueReadings.js';
 import { orderedAdjacencies, sampleRooms, slotRows } from './rooms.js';
 import { sectionLimits } from '../constraints/helpers/sectionLimits.js';
@@ -7,13 +8,14 @@ import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
   | { answer: 'shade' | 'star' | 'arrows' }
+  | { answer: 'tiles'; tile: TileKind }
   | { answer: 'number'; digits: NumberSpec }
   | { answer: 'path'; path: Exclude<PathLayer, 'line'>; shade?: never }
   | { answer: 'path'; path: 'line'; shade?: true };
 
 export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
 
-const cellMarks = { arrows: 'symbols', shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
+const cellMarks = { tiles: 'symbols', arrows: 'symbols', shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
 export type CellMarks = typeof cellMarks[keyof typeof cellMarks];
 type AnswerInputs =
   | { cells: CellMarks; path?: never }

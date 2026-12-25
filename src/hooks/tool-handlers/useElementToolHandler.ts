@@ -265,6 +265,23 @@ export function useElementToolHandler({
       const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
+      const live = store.getState();
+      if (currentSchemaId === null && live.workspaceGeometry) {
+        const kind = dataLayer === 'problem' ? 'vertex' : 'cell';
+        if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||
+            live.puzzle[dataLayer] !== layerData || live.activeLayer !== activeLayer) return;
+        const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId && s.pointType === kind);
+        if (marks.length > 1) return;
+        const [old] = marks;
+        if (isRightClick || inputMode === 'remove' || inputMode === 'toggle' && old?.symbolType === symbolType) {
+          if (old) removeSymbol(old.id);
+        } else if (old?.symbolType !== symbolType) {
+          addSymbol({ cellId: targetId, pointType: kind, layer: dataLayer, symbolType, objectKey,
+            color, size: 'large', rotation: 0 });
+        }
+        return;
+      }
+
       // The rule workspace replaces a line and a cross as one history action.
       if (dataLayer === 'answer' && currentSchemaId === null && store.getState().workspaceEdgeChoice) {
         if (target.type !== 'edge' || symbolType !== 'cross') return;

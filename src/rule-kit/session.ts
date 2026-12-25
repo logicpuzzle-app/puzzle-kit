@@ -185,6 +185,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.edgeCrosses && plan.answer === 'path') {
     store.setState({ workspaceEdgeChoice: plan.path === 'line' ? 'cell' : 'edge' });
   } else if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
+  if (plan.answer === 'tiles') store.setState({ workspaceGeometry: plan.tile });
+  else if (plan.joinMarks) store.setState({ workspaceGeometry: 'marked-pairs' });
   if (plan.hexRooms) store.setState({ workspaceHexRooms: true });
   const interior = (plan.region || plan.typedEdges) && !plan.hexRooms;
   if (interior || controls.edges) {
@@ -335,7 +337,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       }
       const combined = splitClue(plan.numeric, sample.h * sample.w, clue);
       const mark = combined?.mark ?? clue;
-      if (fixedClue(mark)) {
+      if (fixedClue(mark) || mark === 'wall' && plan.fixed.includes('wall')) {
         const { color, symbolType } = fixedAppearance(mark);
         const placed = symbolType
           ? state.addSymbol({ symbolType, objectKey: symbolType, cellId: cell.id, pointType: 'cell', rotation: 0,

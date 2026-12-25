@@ -410,6 +410,8 @@ export function useLineToolHandler({
     (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
       if (!editableLayer) return;
       if (isStart) clearDrag();
+      const state = store.getState();
+      if (state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') return;
       const resolvedStart = isStart ? null : resolveStart();
       const vertexId = findVertexId(point);
       if (!vertexId) return;
@@ -447,7 +449,7 @@ export function useLineToolHandler({
     },
     [
       grid, editableLayer, useTopology, getInterpolatedPointPath, rememberPoint, resolveStart,
-      drawPath, getVertexPath, toolSettings, findVertexId, clearDrag,
+      drawPath, getVertexPath, toolSettings, findVertexId, clearDrag, store,
     ]
   );
 

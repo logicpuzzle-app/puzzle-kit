@@ -135,9 +135,9 @@ async function includeBoardSamples(directory) {
     if (!row.examples?.base) continue;
     const shading = row.source === 'native' && isDeepStrictEqual(row.player, { layers: ['shade'] });
     const rooms = shading && isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } });
-    const profile = row.source === 'native' && relationProfiles.find(({ tools, operators, layer = 'shade' }) =>
+    const profile = row.source === 'native' && relationProfiles.find(({ tools, operators, profile: settings, layer = 'shade' }) =>
       isDeepStrictEqual(row.player, { layers: [layer] }) &&
-      isDeepStrictEqual(row.editor, { tools, profile: tools.includes('region') ? { regions: true } : {} }) &&
+      isDeepStrictEqual(row.editor, { tools, profile: settings ?? (tools.includes('region') ? { regions: true } : {}) }) &&
       row.solver.constraints.some(c => c.type === 'relation' && operators.includes(c.operator)));
     if (!rooms && !profile && row.source !== 'elements') continue;
     const matches = catalog.filter(g => g?.id === row.id &&
@@ -149,6 +149,7 @@ async function includeBoardSamples(directory) {
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
       const fields = row.editor.profile.regions ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
       if (profile?.style === 'bend-arrows') fields.push('shape');
+      if (profile?.profile?.vertexClue) fields.push('vertexClues');
       if (genre !== entry.id || entry.count !== row.examples.base ||
           !Object.keys(sample).every(key => fields.includes(key))) continue;
       row.boardSample = sample;

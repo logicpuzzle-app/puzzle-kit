@@ -33,6 +33,7 @@ import { projectVertexClues } from './vertexClues';
 import { arrowCounts } from '../constraints/helpers/arrowCounts';
 import { lattice, cellLabels, blackCells, borders, pair } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
+import { markedRoutes } from './markedPairs';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
@@ -106,7 +107,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
       if (c.tool === 'star') {
         if (!relation?.fixed.includes('star')) return null;
       } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool) &&
-          !isRelationReading(relation?.symbolReading)) return null;
+          !isRelationReading(relation?.symbolReading) && !relation?.joinMarks) return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
       actions.push(c.action);
@@ -119,7 +120,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
   }
   if (!outputs.size || actions.length && !matchingOutputs(actions, [...outputs])) return null;
   // Older relation-only records do not include an action.
-  const lamps = actions.length ? actions.includes('lamp') : tools.has('wall');
+  const lamps = actions.length ? actions.includes('lamp') : tools.has('wall') && relation?.answer !== 'tiles';
   return { tools, outputs, numberedRooms, lamps };
 }
 
@@ -331,7 +332,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       outputs, plan, cells: answerCells, keys, black, limits, background, lineDigits: puzzle.lineDigits,
       settings: puzzle,
       lamps, bridges,
-      routes: layer => layout.routes(layer, bridges ? labels : undefined),
+      routes: layer => plan?.joinMarks ? markedRoutes(grid, puzzle.vertexClues) :
+        layout.routes(layer, bridges ? labels : undefined),
     }, data);
   }
   return { plan, request: { op: 'analyze', constraints, puzzle }, result, limits, answerCells };

@@ -1,5 +1,24 @@
 [
   {
+    "tools": ["vertex-side-count"],
+    "profile": { "topology": "square-diagonal", "vertexClue": ["side-count"] },
+    "style": "diagonal",
+    "operators": ["split_grid::Slant"]
+  },
+  {
+    "tools": ["wall-number", "wall"],
+    "profile": { "topology": "square-diagonal" },
+    "style": "triangle",
+    "operators": ["split_grid::Shakashaka"]
+  },
+  {
+    "tools": ["vertex-acute", "vertex-right-angle", "vertex-obtuse", "vertex-question"],
+    "profile": { "topology": "vertex", "vertexClue": ["acute", "right-angle", "obtuse", "question"] },
+    "style": "marked-pairs",
+    "layer": "vertexLine",
+    "operators": ["marked_polygons::Polygon::Angle"]
+  },
+  {
     "tools": ["region", "number-zero", "question"],
     "layer": "line",
     "style": "roomTours",

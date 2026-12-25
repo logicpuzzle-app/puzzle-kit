@@ -34,7 +34,7 @@ import { readAreaArrow } from './areaArrow.js';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
-import { segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
+import { angleMarks, segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
 import {
   isBoundaryClue, isBoundaryTool, isVertexTool, validOutside, validVertex, vertexTools,
 } from './cluePlan.js';
@@ -49,13 +49,13 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star';
+export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star';
 
 export function whiteSymbol(value: unknown): value is 'circle' | 'star' {
   return value === 'circle' || value === 'star';
 }
 
-export function fixedClue(value: unknown): value is FixedClue {
+export function fixedClue(value: unknown): value is Exclude<FixedClue, 'wall'> {
   return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' || whiteSymbol(value);
 }
 
@@ -67,7 +67,7 @@ export function fixedAppearance(clue: FixedClue) {
   if (clue === 'white' || clue === 'black' || clue === 'circle') {
     return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
   }
-  return { color: clue === 'gray' ? grayClueColor : '#444444' };
+  return { color: clue === 'gray' ? grayClueColor : clue === 'wall' ? '#000000' : '#444444' };
 }
 
 export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
@@ -132,6 +132,8 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   cellOrder?: AdjacencyOrder;
   /** A negative answer is an explicit mark at the shared edge. */
   edgeCrosses?: true;
+  /** The outputs enumerate every pair of marked vertices in board order. */
+  joinMarks?: true;
   pointCells?: true;
   areaArrow: boolean;
   fixed: FixedClue[];
@@ -142,8 +144,9 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
 }
 
 export function relationEditor(operator: string) {
-  const tools = relationProfiles.find(p => p.operators.includes(operator))?.tools ?? ['region'];
-  return { tools, profile: tools.includes('region') ? { regions: true } : {} };
+  const match = relationProfiles.find(p => p.operators.includes(operator));
+  const tools = match?.tools ?? ['region'];
+  return { tools, profile: match?.profile ?? (tools.includes('region') ? { regions: true } : {}) };
 }
 
 /** The provider evaluates the complete relation. An input profile only
@@ -158,6 +161,19 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
       !profile.tools.every(tool => tools.includes(tool)))) return;
   const reading = profile?.style;
+  if (reading === 'diagonal' || reading === 'triangle' || reading === 'marked-pairs') {
+    if (condition !== undefined) return;
+    const base = {
+      relation: relation.operator, bounds: rectangularBounds, region: false, fixed: [], marks: [],
+      clusterSize: false, typedEdges: false, areaArrow: false, outside: false,
+    };
+    const plan: ProgramBoardPlan = reading === 'marked-pairs'
+      ? { ...base, answer: 'path', path: 'vertexLine', joinMarks: true, vertices: angleMarks }
+      : reading === 'diagonal' ? { ...base, answer: 'tiles', tile: reading, vertices: [0, 1, 2, 3, 4] }
+      : { ...base, answer: 'tiles', tile: reading, vertices: [], fixed: ['wall'],
+          number: 'wall-number', numeric: { min: 0, max: 4, marks: [], clueFrame: 'black' }, numberClues: 'fixed' };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
   if (isRelationReading(reading)) {
     if (condition !== undefined) return;
     const base = {
@@ -356,7 +372,7 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   if ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
-  if (fixedClue(value)) return plan.fixed.includes(value);
+  if (value === 'wall' || fixedClue(value)) return plan.fixed.includes(value);
   if (typeof value === 'string') return plan.marks.includes(value);
   return typeof value === 'number' && !!plan.numeric && inDomain(numberDomain(plan.numeric, area), String(value));
 }
