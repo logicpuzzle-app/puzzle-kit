@@ -1,6 +1,8 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
 import type { Page } from '@playwright/test';
+
+requireRulePack('tapa');
 
 async function checkGrid(page: Page) {
   const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();

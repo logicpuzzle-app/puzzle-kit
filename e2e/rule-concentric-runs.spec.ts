@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const entry = (page: Page, ring: 'Inner' | 'Outer') =>
   page.getByRole('textbox', { name: ring === 'Inner' ? 'Inner 8 cells' : 'Outer 16 cells', exact: true });

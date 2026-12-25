@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('kitkat checks all four views and preserves the position hint in a saved board', async ({ page, isMobile }) => {
   const { mark, key, verify, paint } = await playCellBoard(page, 'kitkat', 8, isMobile, 58);

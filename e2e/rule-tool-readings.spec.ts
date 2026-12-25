@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['colors', 'ring-runs', 'Wall lengths by color', 'paired-walls'],

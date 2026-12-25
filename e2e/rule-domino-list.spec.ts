@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('a list change affects the same answer, undo restores it and a file keeps duplicates', async ({ page }, info) => {
   const { key, mark, verify } = await playCellBoard(page, 'tapamino', 4, !!info.project.use.hasTouch);

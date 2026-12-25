@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('the first step can change without moving the star or revealing a number', async ({ page }, info) => {
   const { key, mark, verify, paint } = await playCellBoard(page, 'compass', 5, !!info.project.use.hasTouch);

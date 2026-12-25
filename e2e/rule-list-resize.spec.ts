@@ -1,4 +1,6 @@
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
+
+requireRulePack('tapa');
 
 for (const id of ['word', 'scrabble', 'tapamino', 'full']) {
   test(id + ' explains a rejected list before closing the grid dialog and preserves all entries', async ({ page }) => {

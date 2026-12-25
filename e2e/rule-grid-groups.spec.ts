@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const solution = [1, 4, 6, 9, 12, 14, 20, 21, 22, 23, 28, 35, 43, 61, 62, 63];
 

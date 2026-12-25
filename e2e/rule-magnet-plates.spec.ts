@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const plates = '#puzzle-canvas .special-layer-problem > g:has(line)';
 const marks = '.number-layer-answer [data-wall-letter]';

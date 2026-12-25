@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('two colors share a cell and a single undo restores the previous wall', async ({ page }, info) => {
   const { key, mark, paint, verify } = await playCellBoard(page, 'double', 4, !!info.project.use.hasTouch);

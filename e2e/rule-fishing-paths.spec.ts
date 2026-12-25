@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const fish = (page: Page) => page.locator('.symbol-layer-problem [data-cell-glyph="🐟"]');
 const outside = (page: Page) => page.getByRole('combobox', { name: 'Path length in cells' });

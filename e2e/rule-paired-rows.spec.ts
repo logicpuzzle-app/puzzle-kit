@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('mastermind keeps zero counts, marks a double black as a conflict and accepts the two solutions together', async ({ page, isMobile }) => {
   const { key, mark, verify, paint } = await playCellBoard(page, 'mastermind', 4, isMobile, 1, 8);

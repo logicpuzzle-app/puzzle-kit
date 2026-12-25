@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('hamle allows a black cell at the source and preserves the starting numbers on reload', async ({ page, isMobile }) => {
   const { mark, key, verify, paint } = await playCellBoard(page, 'hamle', 6, isMobile);

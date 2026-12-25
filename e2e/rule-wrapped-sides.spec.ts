@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 async function prepared(page: Page, wrap: boolean, h: number, w: number, clues: (number | number[])[][] = []) {
   const puzzle = { topo: wrap ? 'torus' : 'square', size: h, h, w, m: 'shade', params: [], items: [], clues };

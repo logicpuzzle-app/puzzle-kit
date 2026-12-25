@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('lowering the line limit keeps the wall and undo restores all affected digits', async ({ page }, info) => {
   const { key, mark, verify } = await playCellBoard(page, 'hungarian', 4, !!info.project.use.hasTouch);
