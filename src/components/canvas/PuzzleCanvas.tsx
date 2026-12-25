@@ -1,3 +1,5 @@
+import { isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { FaceCanvas } from './FaceCanvas';
 import { useViewportZoom } from '../../hooks/useViewportZoom';
 import { AnnotationSelectionLayer } from './AnnotationSelectionLayer';
 import { GridTransferLayer } from './GridTransferLayer';
@@ -87,7 +89,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     previewGrid,
     gridChangeBlocked,
     dismissGridWarning,
-    trialStage, currentSchemaId, workspaceSymbolReading, isSolverMode,
+    trialStage, currentSchemaId, workspaceSymbolReading, workspaceRing, isSolverMode,
   } = useCanvasRenderState();
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
@@ -153,6 +155,9 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
       gridHeight={gridArea.height}
     />
   ) : null;
+
+  if (currentSchemaId === null && isFaceFormat(workspaceRing))
+    return <FaceCanvas format={workspaceRing} svgRef={svgRef} />;
 
   const transform = `translate(${canvas.panX}, ${canvas.panY}) scale(${canvas.zoom})`;
 

@@ -416,7 +416,117 @@
 .rule-gap-more { @apply my-4 px-3 py-2; }
 
 @media (max-width: 459px) and (max-height: 540px) {
-  .rule-canvas-workspace[data-program]:has([data-board-list="dotPatterns"], [data-board-list="stationDistances"], [data-run-picker]) > .manual-review[open] {
+  .rule-canvas-workspace[data-program]:has([data-board-list="dotPatterns"], [data-board-list="stationDistances"], [data-board-list="segmentMasks"], [data-segment-editor], [data-run-picker], [data-quadrant], [data-pair-grid]) > .manual-review[open] {
     max-height: 3.5rem;
   }
+}
+
+@media (max-height: 760px) {
+  .rule-canvas-workspace:has([data-pair-grid]) .rule-board-tools > button + span:not([role]) { order: 1; }
+}
+@media (max-width: 459px) and (max-height: 490px) {
+  .rule-canvas-workspace[data-program]:has([data-pair-grid]) .rule-board-tools { max-height: 15dvh; }
+}
+@media (min-width: 460px) and (max-height: 385px) {
+  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar {
+    flex-wrap: nowrap; padding-inline: 0.375rem;
+  }
+  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar strong {
+    min-width: 0; font-size: 0.75rem; line-height: 1rem; overflow-wrap: anywhere;
+  }
+  .rule-canvas-workspace:has([data-pair-grid]) .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
+}
+
+.segment-entry { @apply grid min-w-0 max-w-full gap-1; }
+.segment-entry .segment-switches {
+  display: grid;
+  grid-template-columns: 26px 38px 26px;
+  grid-template-rows: 28px 32px 28px 32px 28px;
+  align-items: stretch;
+}
+.segment-entry .segment-switches button {
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #e4e9ee;
+  color: #53667a;
+  display: grid;
+  place-items: center;
+}
+.segment-switches button::before { content: ""; height: 65%; width: 4px; background: currentColor; border-radius: 2px; }
+.segment-entry .segment-switches button[aria-pressed="true"] { @apply bg-office-accent text-white; }
+.segment-switches button[data-axis="horizontal"]::before { height: 4px; width: 70%; }
+
+.segment-entry .segment-actions { max-width: 10rem; }
+.segment-entry [data-board-list] { gap: 2px; }
+.rule-board-tools .segment-entry :is([data-board-list], .segment-actions) button {
+  min-width: 27px; padding: 2px 4px;
+}
+@media (max-height: 880px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-segment-editor]) {
+    max-height: 25dvh;
+    overflow-y: auto;
+  }
+}
+@media (max-height: 760px) {
+  .segment-entry [data-board-list] { order: 1; }
+  .segment-entry .segment-switches { grid-template-rows: repeat(5, 24px); }
+  .rule-canvas-workspace[data-program] .rule-board-tools .segment-switches button {
+    min-height: 24px; padding: 0;
+  }
+}
+@media (max-height: 540px) {
+  .rule-canvas-workspace[data-program] .rule-board-tools:has([data-segment-editor]) { max-height: 18dvh; }
+}
+
+.rule-faces { container-type: size; min-width: 0; min-height: 0; background: #f3f2f1; }
+.rule-area-key {
+  display: flex;
+  justify-content: safe center;
+  flex-wrap: wrap;
+  gap: 2px 1rem;
+  overflow: auto;
+  max-height: 24%;
+  padding: 3px 6px;
+  background: white;
+  border-top: 1px solid #d0d2d7;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.rule-area-key li { white-space: nowrap; }
+.rule-face-scroll { position: absolute; inset: 6px 6px 36px; overflow: auto; }
+.rule-face-scroll svg { display: block; margin-inline: auto; max-width: none; max-height: none; user-select: none; }
+.rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
+.rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
+.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
+.rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
+.rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.15px;
+}
+.rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon:is(:focus-visible, .rule-face-selection) {
+  stroke-width: 3px;
+}
+.rule-face-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  display: flex;
+  color: #424752;
+  background: #fff;
+  border: 1px solid #d0d2d7;
+  border-radius: 3px;
+}
+.rule-face-zoom button { padding-inline: 6px; min-height: 26px; min-width: 28px; font-size: 12px; }
+.rule-face-zoom button:disabled { opacity: .48; }
+.rule-face-zoom button:hover:not(:disabled) { background: #e4f0ff; }
+
+@container (max-height: 188px) and (min-width: 216px) {
+  .rule-area-key { flex-wrap: nowrap; }
+  .rule-face-scroll { inset: 3px 112px 3px 3px; }
+  .rule-face-zoom { right: 4px; }
+}
+@media (max-width: 459px) and (max-height: 540px) {
+  .rule-canvas-workspace[data-program]:has(.rule-faces) > .manual-review[open] { max-height: 3.5rem; }
 }

@@ -1,3 +1,4 @@
+import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide } from './valueReadings.js';
 import { boardLists } from '../constraints/helpers/boardLists.js';
@@ -136,6 +137,40 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
     return { label: 'ruleDb.stackOrder', type: 'placement', operator: plan.grids.sheets };
   if (plan?.grids?.sheets === 'distribute-hints' && tool === backgroundTool)
     return { label: 'ruleDb.hintTarget', type: 'placement', operator: plan.grids.sheets };
+  if (tool === 'ring-runs' && plan?.ring === 'hex-runs')
+    return { label: 'ruleDb.sixRuns', type: 'ringRuns', operator: undefined };
+  if (tool === 'tapa:cut' && plan?.ring === 'arched-strips')
+    return { label: 'ruleDb.boardLinks', type: 'tapaBoard', operator: undefined };
+  if (tool === 'ring-runs' && plan?.ring === 'stacked-cubes')
+    return { label: 'ruleDb.cubeGroups', type: 'readClue', operator: 'face-components' };
+  if (tool === 'ring-runs' && plan?.ring === 'rhombuses')
+    return { label: 'ruleDb.rhombusGroups', type: 'readClue', operator: 'rhombus-contacts' };
+  if (plan?.ring === 'irregular-tiling') {
+    if (tool === nodeTool) return { label: 'ruleDb.gridDots', type: 'placement', operator: 'merged-cells' };
+    if (tool === 'ring-runs') return { label: 'ruleDb.touchGroups', type: 'readClue', operator: 'touching-groups' };
+  }
+  if (plan?.ring === 'subdivided-squares') {
+    if (tool === labelTool) return { label: 'ruleDb.areaKey', type: 'placement', operator: 'subdivided-cells' };
+    if (tool === 'ring-runs' || tool === writtenTool)
+      return { label: tool === writtenTool ? 'ruleDb.decimalAreas' : 'ruleDb.areaRuns', type: 'readClue', operator: 'subdivided-runs' };
+  }
+  if (tool === 'ring-runs' && isPolygon(plan?.ring))
+    return { label: 'ruleDb.polygonRuns', type: 'ringRuns', operator: undefined };
+  if (plan?.ring === 'inner-board-runs') {
+    if (tool === backgroundTool) return { label: 'ruleDb.overlayGray', type: 'placement', operator: 'embed-boards' };
+    if (tool === 'ring-runs') return { label: 'ruleDb.overlayDigits', type: 'readClue', operator: plan.ring };
+  }
+  if (plan?.ring === 'quadrant-hints') {
+    if (tool === ringRoomTool) return { label: 'ruleDb.fourAreas', type: 'placement', operator: 'quadrant-regions' };
+    if (tool === writtenTool || tool === 'ring-runs') return {
+      label: tool === writtenTool ? 'ruleDb.symbolAreas' : 'ruleDb.digitAreas', type: 'readClue', operator: plan.clueOperator,
+    };
+  }
+  if (plan?.ring === 'missing-segments' && (tool === 'tapa:panel' || tool === 'param:segments' || tool === 'ring-runs')) {
+    const label = tool === 'tapa:panel' ? 'ruleDb.originalDigits' :
+      tool === 'param:segments' ? 'ruleDb.remainingSegments' : 'ruleDb.restoreSegments';
+    return { label, type: 'readClue', operator: plan.clueOperator };
+  }
   if (plan?.sheets && tool === 'tapa:panel')
     return { label: sheetModes[plan.sheets].label, type: 'placement', operator: plan.sheets };
   if (plan?.ring === 'assigned-runs' && (tool === backgroundTool || tool === (plan.list ? labelTool : perimeterTool)))

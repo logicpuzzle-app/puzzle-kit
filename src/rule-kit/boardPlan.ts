@@ -1,3 +1,8 @@
+import { faceMesh, hexSides, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
+import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
+import { shapeSides } from './cellLayout.js';
+import { validQuadrantMark } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { validBoundaryRuns, type BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { dotSizes } from '../constraints/helpers/dotPatterns.js';
@@ -24,6 +29,7 @@ import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import { readAreaArrow } from './areaArrow.js';
+import { fitsSegmentKey } from '../constraints/helpers/segmentClues.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys, readCount, type BoardCount, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { segmentMarks, turnMarks, type VertexClue } from '../utils/vertexClueSymbols.js';
@@ -136,6 +142,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const written = isWritten(ring.ring) && writtenReadings[ring.ring];
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
+      ring.ring === 'hex-runs' ? hexSides :
+      isPolygon(ring.ring) ? Object.freeze(polygonBoards(ring.ring).map(board => board.side)) :
+      ring.ring === 'one-more-hint' ? shapeSides :
+      ring.ring === 'quadrant-hints' ? Object.freeze([6]) :
       ring.sheets ? sheetModes[ring.sheets].sizes :
       ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' || ring.ring === 'boundary-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
@@ -144,7 +154,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       ring.list ? boardLists[ring.list].sizes :
       ring.count ? boardCounts[ring.count].sizes : ring.guide ? guideSizes : (written || nodeLayout(ring.nodeMode))?.sizes ??
       (ring.symbolReading && symbolSet(ring.symbolReading).sizes);
-    const rectangles = ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
+    const rectangles = ring.ring === 'inner-board-runs' ? pairSizes : ring.list === 'dotPatterns' ? dotSizes : grids && grids.partition.across !== grids.partition.down &&
       grids.sides.map(side => ({ rows: grids.partition.down * side, cols: grids.partition.across * side }));
     const bounds = rectangles ? { ...ringBounds, sizes: rectangles } :
       ring.ringGrid === 'torus' ? { ...ringBounds, minSide: 3 } :
@@ -155,7 +165,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       cluePair: grids?.shared ? 'adjacent-grids' : ring.fold,
       ...(ring.lineReading === 'vertex-connections' && { pointCells: true }),
       ...(ring.lineReading && { cellOrder: 'cell' }), clusterSize: false, typedEdges: !!ring.pairMode,
-      areaArrow: false, fixed: ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
+      areaArrow: false, fixed: ring.ring === 'one-more-hint' ? ['unused'] : ring.background ? ['gray'] : [], vertices, outside: !!perimeterReading(ring), marks: [], numberClues: whiteClues || ring.fold || written || ring.ring === 'printed-runs' || usesWhiteDigits(ring.count) ? 'white' : undefined };
     return { ...plan, sample: readSample(plan, sample) };
   }
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
@@ -193,12 +203,15 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
+  if ((isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (plan.ring === 'one-more-hint') return value === 'unused';
+  if ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
   if (plan.areaArrow) return !!readAreaArrow(value);
   if (fixedClue(value)) return plan.fixed.includes(value);
@@ -224,8 +237,14 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (!h || !w || sizeIssue(plan.bounds, h, w) ||
     Object.keys(input).some(k => !fields.has(k)) ||
     !Array.isArray(cells) || cells.length !== h*w ||
+    (plan.ring === 'one-more-hint' && !cells.includes(null)) ||
     !Array.from(cells).every(c => c === null || validClue(plan, h*w, c))) return;
+  if (isFaceFormat(plan.ring)) {
+    const mesh = faceMesh(plan.ring, h, w);
+    if (cells.some((cell, slot) => mesh.active.has(slot) === (cell === 'unused'))) return;
+  }
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
+  if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
   if (plan.ring === 'boundary-runs') {
@@ -243,6 +262,8 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;
     if (plan.list === 'stationDistances' && !enoughStations(list, cells.filter(c => c === stationToken).length)) return;
+    if (plan.list === 'segmentMasks' && !fitsSegmentKey(cells.flatMap(c =>
+      typeof c === 'string' ? [c.slice('seq:'.length)] : []))) return;
     sample.list = [...list];
   }
   if (plan.background) {
@@ -252,7 +273,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (plan.grids?.transfer && !transferPairs(plan.grids.transfer, h, w, background)) return;
     if (plan.ring === 'assigned-runs' && sample.list && background.filter(Boolean).length !== sample.list.length) return;
     if (plan.background === 'allowed' && cells.some(v => v !== null)) return;
-    if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
+    if (plan.ring === 'inner-board-runs') {
+      const windows = pairWindows(h, w);
+      if (cells.some((v, i) => panelAt(windows, Math.floor(i / w), i % w) < 0
+        ? v !== 'unused' || background[i] : v === 'unused' || (v !== null && !background[i]))) return;
+    } else if (plan.background === 'reserved' && cells.some((v, i) => v !== null && !background[i])) return;
     if (background.some((marked, i) => marked && !acceptsBackground(plan.background, cells[i]))) return;
     sample.background = [...background];
   }

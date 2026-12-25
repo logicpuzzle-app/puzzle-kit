@@ -190,6 +190,19 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
         {row.board && program && <section className="rule-section" data-source="kit">
           <h3>{t('ruleDb.kitRules')}</h3>
           {cs.map((constraint, i) => {
+            // The board shape is an input in its own right. Link its editor
+            // to the geometry and placement, keeping the solver set intact.
+            if (constraint.type === 'rule' && constraint.rule.type === 'tapaBoard' && row.board?.ring === 'one-more-hint') {
+              const refs = [...memberRefs[i], ...cs.flatMap((c, j) =>
+                c.type === 'rule' && c.rule.type === 'placement' ? memberRefs[j] : [])];
+              const key = 'kit' + i;
+              return <button key={key} className={`rule-element${focused(refs) ? ' is-linked' : ''}`}
+                data-tool="unused" aria-pressed={active?.key === key} onClick={() => toggle(key, refs)}>
+                <span>{t('ruleDb.problem')}</span>
+                <code>{t('ruleDb.tool.unused')}</code>
+                <span>{memberLabels[i]}</span>
+              </button>;
+            }
             if (constraint.type !== 'tool' && constraint.type !== 'action') return null;
             const tool = constraint.type === 'tool' ? constraint.tool : undefined;
             // One wall mark sets both fields. Show the palette once and

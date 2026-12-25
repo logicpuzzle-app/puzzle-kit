@@ -1,4 +1,5 @@
 import { dotBlock } from '../constraints/helpers/dotPatterns.js';
+import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { isSheetMode, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import type { BoardList } from '../constraints/helpers/boardLists.js';
 import { isValueReading, valuePlan, valueReadings, type ValueReading } from './valueReadings.js';
@@ -29,8 +30,9 @@ const roomOperators = new Set(['matching-regions', 'inverted-regions', 'two-visi
 
 // This placement compares corresponding cells in four congruent quadrants.
 // Its solver derives the regions from the dimensions, ignoring free strokes.
+const quadrants = Object.freeze({ down: 2, across: 2 });
 const fixed = new Map<string, FixedPartition>([
-  ['incremental-regions', Object.freeze({ down: 2, across: 2 })],
+  ['incremental-regions', quadrants],
 ]);
 
 export const nodeTool = 'tapa:node';
@@ -62,9 +64,11 @@ const extraInputs = new Map<string, ReadInput>([
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],
 ]);
 
+const bridgeTool = 'tapa:cut';
+
 export function isRingInput(tool: string) {
-  return extraInputs.has(tool) || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
-    tool === backgroundTool || tool === ringRoomTool || tool === writtenTool;
+  return extraInputs.has(tool) || tool === 'param:segments' || tool === 'param:letters' || tool === 'param:dominoes' || tool === 'param:digits' || tool === 'param:stars' || tool === 'param:holes' ||
+    tool === backgroundTool || tool === ringRoomTool || tool === writtenTool || tool === bridgeTool;
 }
 
 function matchExtraInput(tools: string[], placements: RulePredicate[], annotations: RulePredicate[]): ExtraInput | undefined | null {
@@ -163,6 +167,71 @@ function groupPlan(tools: string[], rules: RulePredicate[], kind: HintGroup): Ri
 }
 
 export function ringPlan(tools: string[], rules: RulePredicate[]): RingPlan | undefined {
+  const mesh = rules.find(rule => rule.grid === 'hex' || rule.grid === 'poly');
+  if (mesh) {
+    const ring = mesh.grid === 'hex' ? 'hex-runs' : isPolygon(mesh.geometry) ? mesh.geometry : undefined;
+    if (!ring) return;
+    const board = ring === 'hex-runs' ? { type: 'tapaBoard', grid: 'hex' } :
+      { type: 'tapaBoard', grid: 'poly', geometry: ring };
+    const operators = ring === 'subdivided-squares' ? ['subdivided-runs', 'subdivided-cells'] :
+      ring === 'rhombuses' ? ['rhombus-contacts', 'rhombus-cycle'] :
+      ring === 'irregular-tiling' ? ['touching-groups', 'merged-cells'] :
+      ring === 'stacked-cubes' ? ['face-components', 'stacked-faces'] : undefined;
+    const readings = operators
+      ? [{ type: 'readClue', operator: operators[0] }, { type: 'placement', operator: operators[1] }]
+      : [{ type: 'ringRuns' }];
+    const required = [
+      board, ...(ring === 'rhombuses' ? [] : [{ type: 'whiteClues' }]), ...readings,
+      { type: 'connected', color: 'black' }, { type: 'noSquare', color: 'black' },
+    ];
+    const inputs = ring === 'subdivided-squares' ? ['ring-runs', writtenTool, labelTool] :
+      ring === 'irregular-tiling' ? ['ring-runs', nodeTool] :
+      ring === 'arched-strips' ? ['ring-runs', bridgeTool] : ['ring-runs'];
+    if (tools.length !== inputs.length || !inputs.every(tool => tools.includes(tool)) || rules.length !== required.length ||
+        !required.every(want => rules.some(rule => Object.keys(want).length === Object.keys(rule).length &&
+          Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
+    return { ring, region: false };
+  }
+  if (rules.some(r => r.operator === 'inner-board-runs' || r.operator === 'embed-boards' || r.geometry === 'scaled-pair')) {
+    const required = [
+      { type: 'tapaBoard', geometry: 'scaled-pair', grid: 'cells' }, { type: 'whiteClues' },
+      { type: 'readClue', operator: 'inner-board-runs' }, { type: 'noSquare', color: 'black' },
+      { type: 'placement', operator: 'embed-boards' },
+    ];
+    if (tools.length !== 2 || !tools.includes('ring-runs') || !tools.includes(backgroundTool) ||
+        rules.length !== required.length || !required.every(want => rules.some(rule =>
+          Object.keys(want).length === Object.keys(rule).length &&
+          Object.entries(want).every(([key, value]) => rule[key] === value)))) return;
+    return { ring: 'inner-board-runs', region: false, background: 'reserved' };
+  }
+  if (rules.some(r => r.operator === 'one-more-hint' || r.geometry === 'grid-and-choices')) {
+    const board = rules.filter(r => r.type === 'tapaBoard');
+    const placement = rules.filter(r => r.type === 'placement');
+    if (tools.length || rules.length !== 4 || board.length !== 1 || placement.length !== 1 ||
+        board[0].grid !== 'cells' || board[0].geometry !== 'grid-and-choices' || Object.keys(board[0]).length !== 3 ||
+        placement[0].operator !== 'one-more-hint' || Object.keys(placement[0]).length !== 2 ||
+        !['connected', 'noSquare'].every(type => rules.some(r => r.type === type &&
+          r.color === 'black' && Object.keys(r).length === 2))) return;
+    return { ring: 'one-more-hint', region: false };
+  }
+  const regional = rules.some(r => r.operator === 'quadrant-hints' || r.operator === 'quadrant-regions');
+  if (regional || rules.some(r => r.operator === 'missing-segments') || tools.includes('param:segments')) {
+    const op = regional ? 'quadrant-hints' : 'missing-segments';
+    const inputs = regional ? [writtenTool, ringRoomTool] : ['tapa:panel', 'param:segments'];
+    const layout = rules.filter(r => r.type === 'placement');
+    const board = rules.filter(r => r.type === 'tapaBoard');
+    const read = rules.filter(r => r.type === 'readClue');
+    const white = rules.filter(r => r.type === 'whiteClues');
+    if (tools.length !== 3 || !['ring-runs', ...inputs].every(t => tools.includes(t)) ||
+        board.length !== 1 || board[0].grid !== 'square' || board[0].style !== (regional ? 'letters' : 'digital') || Object.keys(board[0]).length !== 3 ||
+        read.length !== 1 || read[0].operator !== op || Object.keys(read[0]).length !== 2 ||
+        white.length !== 1 || Object.keys(white[0]).length !== 1 ||
+        layout.length !== Number(regional) ||
+        layout.some(r => r.operator !== 'quadrant-regions' || Object.keys(r).length !== 2) ||
+        rules.some(r => !['tapaBoard', 'readClue', 'whiteClues'].includes(r.type) && !shading.has(r.type))) return;
+    return { ring: op, clueOperator: op, region: false,
+      ...(regional ? { partition: quadrants } : { list: 'segmentMasks' as const }) };
+  }
   if (rules.some(r => r.type === 'tapaBoard' && r.grid === 'cells')) {
     const grids = independentGrids(tools, rules);
     if (grids?.sheets) return { ring: 'sheet-runs', sheets: grids.sheets,

@@ -1,8 +1,12 @@
+import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { onPanel } from '../../constraints/helpers/gridWindows.js';
+import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
 import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
 import { getEdgeIndexById, getVertexIndexById } from '../../utils/gridUtils';
 import { pairedSites, relatedNumbers } from './pairedNumbers';
 import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDigits.js';
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
+import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
@@ -121,13 +125,29 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return Object.values(get().puzzle.answer.numbers)
       .filter(n => removed.has(n.cellId)).map(n => createRemoveNumberAction(n.id, n));
   };
+  const inGap = (id: string) => {
+    const state = get();
+    const format = state.workspaceRing;
+    if (state.currentSchemaId !== null || (format !== 'inner-board-runs' && !isFaceFormat(format))) return false;
+    const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+    return isFaceFormat(format) ? !hasFace(format, board, id) : !onPanel(board, id);
+  };
   const conflictingClue = (id: string, value: string) => {
+    if (inGap(id)) return true;
     if (editingPairs() && Object.values(get().puzzle.problem.cages).some(c => c.cells.includes(id))) return true;
     const state = get();
+    if (state.currentSchemaId === null && state.workspaceRing === 'quadrant-hints') {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      if (!board || !allowedInQuadrant(cellQuadrant(board, id), value)) return true;
+    }
     if (usesWhiteDigits(state.workspaceCount) &&
         neededDigit(value) > (state.puzzle.problem.ruleParameters?.[state.workspaceCount] ?? 0)) return true;
     if (state.workspaceCount === 'lineLetters' &&
         requiredLetters(value) > (state.puzzle.problem.ruleParameters?.lineLetters ?? 0)) return true;
+    if (state.workspaceRing === 'missing-segments') {
+      const others = Object.values(state.puzzle.problem.numbers).filter(n => n.cellId !== id);
+      if (!fitsSegmentKey([value, ...others.map(n => n.value)])) return true;
+    }
     return !acceptsBackground(state.workspaceBackground, value) &&
       Object.values(state.puzzle.problem.surfaces).some(s => s.cellId === id);
   };
@@ -277,8 +297,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Surface operations
   addSurface: (element) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
-    if (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get())) return '';
+    if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
+    if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()))) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
@@ -552,7 +573,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((!activeRing() && !usesRingClues(state.currentSchemaId)) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    if (!board?.cells.has(cellId)) return false;
+    if (!board?.cells.has(cellId) || inGap(cellId)) return false;
     const { problem } = state.puzzle;
     const stored = storedRings(problem).get(cellId);
     if (stored === null) return false;
@@ -842,6 +863,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         if (!board || !at || cardinalSteps.some(({ dr, dc }, i) =>
           clue.directions?.[i] && !board.at(at.row + dr, at.col + dc))) return '';
       }
+    }
+    if (activeRing() === 'one-more-hint') {
+      if (element.layer !== 'problem' || element.pointType !== 'cell' ||
+          element.symbolType !== 'line-d2' || element.rotation !== 0) return '';
+      const state = get();
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      if (!board?.cells.has(element.cellId)) return '';
+      const excluded = new Set(Object.values(state.puzzle.problem.symbols).map(s => s.cellId));
+      excluded.add(element.cellId);
+      if (excluded.size >= board.cells.size) return '';
     }
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();

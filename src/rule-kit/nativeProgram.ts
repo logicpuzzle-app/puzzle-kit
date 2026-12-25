@@ -1,3 +1,6 @@
+import { faceMesh, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
+import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { projectBoundaryRuns } from './boundarySlots';
@@ -10,6 +13,7 @@ import { isWritten } from '../constraints/helpers/writtenClues';
 import { fitsBoard } from '../constraints/helpers/boardBounds.js';
 import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
+import { fitsSegmentKey } from '../constraints/helpers/segmentClues';
 import { validSteps } from '../constraints/helpers/stepHints';
 import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
@@ -130,6 +134,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const layout = lineLayout(ctx, rows, edges, plan?.cellOrder);
   const { pairs } = layout;
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
+  if (plan?.ring === 'missing-segments' && !fitsSegmentKey(labels.values())) throw Error('Too many segment patterns');
   const marks = new Map<string, Clue>();
   function mark(id: string, clue: Clue) {
     if (!b.cells.has(id) || marks.has(id)) throw Error('Conflicting clue');
@@ -141,6 +146,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   } else if (plan?.ring) {
     // Board input has been restricted to unique, centered cell labels.
     for (const [id, label] of labels) {
+      if (plan.ring === 'quadrant-hints' && !allowedInQuadrant(cellQuadrant(b, id), label))
+        throw Error('Clue in the wrong quadrant');
       const values = requireBoard(readRingInput(label, plan.ring));
       mark(id, (isTextRing(plan.ring) ? 'text:' : 'seq:') + values.join(','));
     }
@@ -172,6 +179,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     }
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
+    if (plan?.ring === 'one-more-hint' && (symbol.layer !== 'problem' || symbol.rotation !== 0))
+      throw Error('Invalid excluded cell');
     if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
     else if (light && tools.has('white')) mark(symbol.cellId, 'white');
     else if (dark && tools.has('black')) mark(symbol.cellId, 'black');
@@ -198,6 +207,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     mark(cellId, horizontal == null && vertical == null ? 'unused' : `seq:${vertical ?? '?'},${horizontal ?? '?'}`);
   }
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
+  if (plan?.ring === 'one-more-hint' && !puzzle.cells.includes(null)) throw Error('No active cells');
   if (plan?.cluePair && !pairedHintsMatch(plan.cluePair, h, w, puzzle.cells)) throw Error('Asymmetric clues');
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
@@ -217,6 +227,22 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
     throw Error('Missing reserved clue cell');
+  if (isFaceFormat(plan?.ring)) {
+    const mesh = faceMesh(plan.ring, h, w);
+    for (const [i, value] of puzzle.cells.entries()) {
+      if (mesh.active.has(i)) continue;
+      if (value !== null) throw Error('Clue outside mesh');
+      puzzle.cells[i] = 'unused';
+    }
+  }
+  if (plan?.ring === 'inner-board-runs') {
+    const windows = pairWindows(h, w);
+    for (let i = 0; i < keys.length; i++) {
+      if (panelAt(windows, Math.floor(i / w), i % w) >= 0) continue;
+      if (puzzle.cells[i] !== null || puzzle.background?.[i]) throw Error('Clue between panels');
+      puzzle.cells[i] = 'unused';
+    }
+  }
   if (plan?.ring === 'boundary-runs') puzzle.boundaryRuns = projectBoundaryRuns(grid, problem, rows, edges);
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
