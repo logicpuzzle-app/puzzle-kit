@@ -188,6 +188,8 @@ function ClueTools({ session }: Props) {
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
   const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const corner = useBoard(s => s.toolSettings.numberPosition === 'corner');
+  const sight = plan.numeric?.sight && number && corner;
   const guideTool = plan.guide === 'thermo' ? 'special-thermo' : 'special-path';
   const guiding = useBoard(s => s.toolSettings.currentTool === guideTool);
   const outlining = useBoard(s => s.toolSettings.currentTool === 'special-cage');
@@ -234,6 +236,11 @@ function ClueTools({ session }: Props) {
     state.setToolSettings({ color: '#000000', numberPosition: 'center', numberInputMode: 'number' });
     state.setTool('number-normal', 'number');
   }
+  function selectSight() {
+    const state = useBoard.getState();
+    state.setToolSettings({ color: '#000000', numberPosition: 'corner', cornerIndex: 1, numberInputMode: 'number' });
+    state.setTool('number-normal', 'number');
+  }
   function place(mark: string) {
     const state = useBoard.getState();
     const selection = resolveCellSelection(state, state.numberSelection);
@@ -251,7 +258,9 @@ function ClueTools({ session }: Props) {
     plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
     plan.typedEdges && edge ? 'ruleDb.pickBoundary' :
+    plan.hexRooms && edge ? 'ruleDb.toggleHexBorder' :
     plan.region && edge ? 'ruleDb.pickBorder' :
+    sight ? 'ruleDb.pickSight' :
     number && !plan.ring ? plan.marks.length ? 'ruleDb.pickClue' : 'ruleDb.pickNumber' :
     plan.ring === 'node-only' ? 'ruleDb.placeGroups' :
     plan.vertices.length && !number ? plan.vertices.every(interiorMark) ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
@@ -282,8 +291,11 @@ function ClueTools({ session }: Props) {
     {hasCellClues(plan.ring) && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel(plan.fold ? 'tapa:panel' : 'ring-runs', plan))}
     </button>}
-    {plan.number && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
-      {t(clueLabel(plan.number))}
+    {plan.number && <button type="button" className="btn-office" aria-pressed={number && !sight} onClick={select}>
+      {t(clueLabel(plan.number, plan))}
+    </button>}
+    {plan.numeric?.sight && <button type="button" className="btn-office" aria-pressed={sight} onClick={selectSight}>
+      {t('ruleDb.sightNumber')}
     </button>}
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
@@ -305,8 +317,14 @@ function ClueTools({ session }: Props) {
     {number && plan.ring === 'concentric-runs' && <span className="text-xs">{t('ruleDb.enterRings')}</span>}
     {number && hasCellClues(plan.ring) && <RunCluePanel />}
     {number && plan.number && <NumberInputPanel inline />}
-    {plan.marks.map(mark => <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
-      onClick={() => place(mark)}>{clueText(mark)}</button>)}
+    {!sight && plan.marks.map(mark => {
+      const circle = mark === 'question' && plan.numeric?.clueFrame === 'circle';
+      const label = circle ? t(clueLabel(mark, plan)) : undefined;
+      return <button key={mark} type="button" className="btn-office" disabled={!cursor || !number}
+        aria-label={label} title={label} onClick={() => place(mark)}>
+        {circle ? <Circle size={15} aria-hidden /> : clueText(mark)}
+      </button>;
+    })}
     {hint && <span>{t(hint)}</span>}
   </div>;
 }

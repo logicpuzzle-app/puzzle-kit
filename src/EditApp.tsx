@@ -388,7 +388,8 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     <div ref={rootRef} className="flex flex-col h-screen bg-office-bg font-segoe relative">
       {!temporary && <LocalPuzzleSession />}
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[1024px] mx-auto">
-        <header className="sticky top-0 z-30 border-b border-office-border bg-white px-3 pb-2 pt-0 space-y-2">
+        <header data-rule-editor={temporary && drawingTools ? true : undefined}
+          className="sticky top-0 z-30 border-b border-office-border bg-white px-3 pb-2 pt-0 space-y-2">
           <div
             ref={menuRef}
             className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
@@ -464,7 +465,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2" data-editor-actions="">
             <div className="flex items-center gap-1">
               <div className="flex items-center">
                 <button

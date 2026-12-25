@@ -49,7 +49,7 @@ export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: Active
     if (current.solverRequest !== request) controller.abort();
   });
   try {
-    const view = solverBoard(store.getState());
+    const view = solverBoard(store.getState(), program);
     const result = program
       ? await solveProgram(program, view.grid, view.problem, controller.signal)
       : await (backend === 'solver-kit' ? solverWorkerManager : cspuzWorkerManager)

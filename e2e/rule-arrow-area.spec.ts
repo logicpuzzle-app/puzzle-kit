@@ -55,3 +55,44 @@ test('edit an arrow and its group size, keep the clue cell white and restore the
   await expect(area).toHaveValue('');
   await expect(page.locator('.directional-clue-layer.problem')).toHaveCount(0);
 });
+
+test('all arrow directions fit beside the board with a short screen and the guide open', async ({ page }, info) => {
+  const { button, mode, cell } = await openBoardExample(page, info, 'arrow-area.json', 'clone-arrow');
+  await mode('Editor');
+  await button('Arrow and area').click();
+  await cell(1, 1);
+  await page.locator('.manual-review summary').click();
+  const group = page.getByRole('group', { name: 'Arrow direction' });
+  await expect(group.getByRole('button')).toHaveCount(5);
+  for (const [width, height] of [[480, 320], [568, 320], [320, 444], [390, 855]]) {
+    await page.setViewportSize({ width, height });
+    const tools = page.locator('.rule-board-tools');
+    await expect.poll(() => tools.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect.poll(() => group.evaluate(el => {
+      const panel = el.closest('.rule-board-tools')!.getBoundingClientRect();
+      return [...el.querySelectorAll('button')].every(button => {
+        const r = button.getBoundingClientRect();
+        return r.width >= 24 && r.height >= 24 && r.left >= panel.left - 1 && r.right <= panel.right + 1;
+      });
+    })).toBe(true);
+    await expect.poll(() => page.evaluate(() => {
+      const board = document.querySelector('.topology-grid-lines,.square-grid-lines')!.getBoundingClientRect();
+      const bar = document.querySelector('[data-canvas-zoom]')!.getBoundingClientRect();
+      const frame = document.getElementById('puzzle-canvas')!.getBoundingClientRect();
+      return board.width >= 75 && board.height >= 75 && board.top >= frame.top && board.bottom <= frame.bottom &&
+        (board.right < bar.left || board.bottom < bar.top) && document.documentElement.scrollWidth <= innerWidth;
+    })).toBe(true);
+    await button('Left').click();
+    await expect(button('Left')).toHaveAttribute('aria-pressed', 'true');
+    await button('Right').click();
+    await expect(button('Right')).toHaveAttribute('aria-pressed', 'true');
+    await expect(button('Grid Settings')).toBeInViewport();
+    if (height <= 540) {
+      await expect.poll(() => button('Grid Settings').evaluate(button => {
+        const settings = button.getBoundingClientRect();
+        const menu = document.querySelector('.rule-app-menu')!.getBoundingClientRect();
+        return settings.left >= menu.right && Math.abs(settings.top + settings.height / 2 - menu.top - menu.height / 2) < 1;
+      })).toBe(true);
+    }
+  }
+});

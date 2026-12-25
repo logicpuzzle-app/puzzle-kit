@@ -348,6 +348,7 @@ export interface ConstraintSlice {
   workspaceCluePair?: import('../../constraints/helpers/cluePairs').CluePair;
   workspaceWrap?: boolean;
   workspaceRing?: import('../../constraints/helpers/runValues').RingFormat;
+  workspaceHexRooms?: true;
   workspaceNumbers?: Partial<Record<DataLayerType, import('../../constraints/helpers/numberDomain').NumberSpec>>;
   workspaceOutside?: import('../../constraints/helpers/perimeter').OutsideCount |
     import('../../constraints/helpers/perimeter').OutsideSymbol;

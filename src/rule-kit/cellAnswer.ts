@@ -6,7 +6,7 @@ import { circleValue, wallDigits, wallValue } from '../constraints/helpers/wallC
 import { isBlackSurface, type Lattice } from '../constraints/helpers/lattice';
 import type { PuzzleElements } from '../types';
 import { starSymbols, type CellMarks } from './answerPlan';
-import { fixedShade } from './boardPlan';
+import { fixedShade, type ProgramBoardPlan } from './boardPlan';
 import type { ProgramProblem } from './nativeProgram';
 
 function star({ pointType, symbolType }: PuzzleElements['symbols'][string]) {
@@ -31,8 +31,8 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { excludeUnused, whiteSites, walls, markers, maxDigit, alphabet, symbolReading }: {
-    alphabet?: CellAlphabet; symbolReading?: SymbolReading;
+  { excludeUnused, whiteSites, numberPlan, walls, markers, maxDigit, alphabet, symbolReading }: {
+    alphabet?: CellAlphabet; symbolReading?: SymbolReading; numberPlan?: ProgramBoardPlan;
     excludeUnused?: boolean; whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
@@ -122,7 +122,9 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
       return 0;
     }
     // Imported answers can bypass the editor's fixed-cell check.
+    const given = fixedShade(clues[slot], numberPlan);
+    if (numberPlan && given !== undefined && values.has(id)) throw Error('Answer overlaps a fixed clue');
     if (whiteSites?.[slot] && value === 1) throw Error('Black answer on a fixed white cell');
-    return value ?? fixedShade(clues[slot]) ?? (whiteSites?.[slot] ? 0 : blank);
+    return value ?? given ?? (whiteSites?.[slot] ? 0 : blank);
   }) };
 }

@@ -1,4 +1,5 @@
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
 import { boundarySlots } from './boundarySlots';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -182,7 +183,8 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
-  const interior = plan.region || plan.typedEdges;
+  if (plan.hexRooms) store.setState({ workspaceHexRooms: true });
+  const interior = (plan.region || plan.typedEdges) && !plan.hexRooms;
   if (interior || controls.edges) {
     store.setState({ workspaceBorders: { problem: interior ? 'interior' : undefined, answer: controls.edges } });
   }
@@ -252,7 +254,13 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       }
     }
     const boundaries = sample.edgeClues ?? sample.borders;
-    if (boundaries) {
+    if (boundaries && plan.hexRooms) {
+      const sides = hexRoomTargets(board, state.puzzle.problem.lines);
+      if (!sides || sides.length !== boundaries.length) throw Error('Invalid hexagonal room geometry');
+      for (const [slot, side] of sides.entries()) {
+        if (boundaries[slot] && !state.addLine(side.placement)) throw Error('Unresolved room boundary');
+      }
+    } else if (boundaries) {
       const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
       if (!walls) throw Error('Invalid room geometry');
       const slots = lineLayout({ ...state, referenceMode }, board.rows, walls).slots('border');
@@ -334,6 +342,12 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');
     });
+    for (const { cell: slot, value } of sample.bounds ?? []) {
+      const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
+      if (!plan.numeric?.sight || !cell || !state.addNumber({ cellId: cell.id, value: String(value),
+        position: 'corner', cornerIndex: 1, layer: 'problem', size: 'small', color: '#000000' }))
+        throw Error('Invalid sight clue');
+    }
     // A colored clue can only be placed after its number exists.
     if (sample.background) {
       const keys = board.rows.flat();

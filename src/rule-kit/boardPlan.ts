@@ -1,4 +1,5 @@
-import { faceMesh, hexSides, isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { faceMesh, hexSides, isFaceFormat, roomSides } from '../constraints/helpers/faceMesh.js';
+import { hexRoomEdges } from '../constraints/helpers/hexRoomBorders.js';
 import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
 import { pairSizes, pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
 import { shapeSides } from './cellLayout.js';
@@ -28,6 +29,7 @@ import { nodeLayout, ringPlan, ringValues, type LineReading, type NodeMode } fro
 import { pathActions } from './answerLayers.js';
 import { answerPlan, digitLimits, type AnswerPlan } from './answerPlan.js';
 import { inDomain, numberDomain, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { readSightClues, type SightClue } from '../constraints/helpers/sightClues.js';
 import { readAreaArrow } from './areaArrow.js';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues.js';
 import { boardLists, validList, type BoardList } from '../constraints/helpers/boardLists.js';
@@ -38,6 +40,7 @@ import {
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
+import shadingProfiles from './shadingProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
@@ -60,7 +63,11 @@ export function fixedAppearance(clue: FixedClue) {
   return { color: clue === 'gray' ? grayClueColor : '#444444' };
 }
 
-export function fixedShade(value: unknown) {
+export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
+  if (plan?.relation && plan.number && (typeof value === 'number' || value === 'question')) {
+    if (plan.numberClues === 'black') return 1;
+    if (plan.numberClues === 'white') return 0;
+  }
   if (value === 'black' || value === 'sea') return 1;
   if (value === 'white' || value === 'gray') return 0;
 }
@@ -69,6 +76,7 @@ export interface CellSample extends RuleParameters {
   h: number;
   w: number;
   cells: (string | number | null)[];
+  bounds?: SightClue[];
   borders?: number[];
   outlines?: number[][];
   guides?: number[][];
@@ -85,6 +93,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
   /** A provider relation with an installed, verified board interface. */
   relation?: string;
+  hexRooms?: true;
   count?: BoardCount;
   sheets?: SheetMode;
   list?: BoardList;
@@ -99,7 +108,7 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   symbolReading?: SymbolReading;
   number?: string;
   numeric?: NumberSpec;
-  numberClues?: 'white' | 'fixed';
+  numberClues?: 'white' | 'black' | 'fixed';
   region: boolean;
   outlines?: boolean;
   guide?: Guide;
@@ -122,17 +131,39 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   sample?: CellSample;
 }
 
-/** The provider evaluates the complete relation. Its name never chooses a
- * shape, a local rule or a substitute predicate. */
-export function roomShadingPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
+/** The provider evaluates the complete relation. An input profile only
+ * describes how to draw and preserve the clues on a Kit board. */
+export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
-  if (constraints.length !== 3 || !relation ||
-      !constraints.some(c => c.type === 'tool' && c.tool === 'region') ||
-      !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
-  const plan: ProgramBoardPlan = { answer: 'shade', bounds: rectangularBounds, relation: relation.operator,
-    region: true, clusterSize: false, typedEdges: false, areaArrow: false, outside: false,
-    fixed: [], vertices: [], marks: [] };
+  if (!relation || !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
+  const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
+  const profile = shadingProfiles.find(p => p.operators.includes(relation.operator));
+  const hexRooms = condition === 'hex';
+  const sight = condition === 'kurodoko';
+  if (sight && relation.operator !== 'kurotto::Kurotto') return;
+  const common = { answer: 'shade', relation: relation.operator, clusterSize: false, typedEdges: false,
+    areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
+  if (profile) {
+    const { style } = profile;
+    if (hexRooms || (style !== 'white' && style !== 'circle' && style !== 'black') || constraints.length !== 4 ||
+        !tools.includes(profile.number) || !tools.includes('question')) return;
+    const clues = numericClues(profile.number, ['question']);
+    if (!clues.numeric) return;
+    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false,
+      numberClues: style === 'black' ? 'black' : 'white', ...clues,
+      numeric: style === 'white' ? clues.numeric : { ...clues.numeric, clueFrame: style, ...(sight && { sight }) } };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
+  if (constraints.length !== 3 || !tools.includes('region')) return;
+  const bounds = hexRooms ? { ...rectangularBounds, squareSides: roomSides } : rectangularBounds;
+  const plan: ProgramBoardPlan = { ...common, bounds, ...(hexRooms && { hexRooms: true }), region: true, marks: [] };
   return { ...plan, sample: readSample(plan, sample) };
+}
+
+function numericClues(number: string | undefined, marks: string[]) {
+  const range = number && ranges.get(number);
+  const numeric = range ? { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) } : undefined;
+  return { number, marks, numeric };
 }
 
 export function boardPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
@@ -204,12 +235,10 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
       (!numbers.length && ((!region && !fixed.length && !vertices.length && !outside) || tools.some(t => tokens.has(t)))) ||
       !tools.every(t => t === 'region' || t === 'clone-arrow' || isBoundaryTool(t) || ranges.has(t) || tokens.has(t) || fixedClue(t) || isVertexTool(t) || t === 'outside-number-zero') ||
       (numbers[0] === 'area-total' && !region)) return;
-  const marks = tools.filter(t => tokens.has(t));
-  const range = ranges.get(numbers[0]);
-  const numeric = solution.answer === 'number' ? solution.digits : range && { min: range[0], max: range[1], marks: marks.map(key => tokens.get(key)!) };
+  const clues = numericClues(numbers[0], tools.filter(t => tokens.has(t)));
   const plan: ProgramBoardPlan = { ...solution, bounds: rectangularBounds, clusterSize,
     count: clusterSize ? 'clusterSize' : undefined, region, typedEdges, areaArrow, fixed, vertices, outside,
-    number: numbers[0], marks, numeric, numberClues };
+    ...clues, numeric: solution.answer === 'number' ? solution.digits : clues.numeric, numberClues };
   return { ...plan, sample: readSample(plan, sample) };
 }
 
@@ -218,7 +247,7 @@ export function clueText(clue: number | string) {
 }
 
 export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cells'][number]) {
-  if ((isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
+  if ((plan.hexRooms || isFaceFormat(plan.ring) || plan.ring === 'one-more-hint' || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.symbolReading && readCellHint(value, plan.symbolReading)) return symbolSet(plan.symbolReading).white;
   return plan.numberClues === 'white' &&
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
@@ -238,6 +267,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (!input || typeof input !== 'object') return;
   const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
+  if (plan.numeric?.sight) fields.add('bounds');
   if (plan.background) fields.add('background');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
@@ -262,6 +292,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.numeric?.sight) {
+    const bounds = readSightClues((input as Partial<CellSample>).bounds, h*w);
+    if (!bounds?.length) return;
+    sample.bounds = bounds;
+  }
   if (plan.ring === 'boundary-runs') {
     const { boundaryRuns } = input as Partial<CellSample>;
     if (cells.some(cell => cell !== null) || !validBoundaryRuns(h, w, boundaryRuns)) return;
@@ -303,7 +338,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (usesWhiteDigits(field) && cells.some(c => typeof c === 'string' && neededDigit(c) > n)) return;
     sample[field] = n;
   }
-  const shared = h * (w-1) + (h-1) * w;
+  const shared = plan.hexRooms ? hexRoomEdges(h, w).length : h * (w-1) + (h-1) * w;
   if (plan.guide) {
     try { sample.guides = guidePaths(plan.guide, h, w, (input as Partial<CellSample>).guides); } catch { return; }
   }

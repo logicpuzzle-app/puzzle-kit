@@ -1,4 +1,5 @@
-import { hasFace, isFaceFormat } from '../../constraints/helpers/faceMesh.js';
+import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
+import { hexRoomSide, hexRoomTargets } from '../../constraints/helpers/hexRoomBorders.js';
 import { onPanel } from '../../constraints/helpers/gridWindows.js';
 import { allowedInQuadrant, cellQuadrant } from '../../constraints/helpers/quadrantHints';
 import { readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
@@ -127,10 +128,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   const inGap = (id: string) => {
     const state = get();
-    const format = state.workspaceRing;
-    if (state.currentSchemaId !== null || (format !== 'inner-board-runs' && !isFaceFormat(format))) return false;
+    const format = workspaceFace(state);
+    if (state.currentSchemaId !== null || (state.workspaceRing !== 'inner-board-runs' && !format)) return false;
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    return isFaceFormat(format) ? !hasFace(format, board, id) : !onPanel(board, id);
+    return format ? !hasFace(format, board, id) : !onPanel(board, id);
   };
   const conflictingClue = (id: string, value: string) => {
     if (inGap(id)) return true;
@@ -176,7 +177,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
     if (!allowsDigit && exclusiveClues() === 'all' &&
-        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && n.position === 'center')) return true;
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' ||
+          get().workspaceNumbers?.problem?.sight && n.position === 'corner' && n.cornerIndex === 1))) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
       const marked = Object.values(puzzle.problem.surfaces).some(s => s.cellId === id);
@@ -199,10 +201,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target') => {
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight') => {
     const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
-    if (slot !== 'background') for (const n of Object.values(problem.numbers)) {
+    if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
     if (locks && get().workspaceCellAnswers) for (const s of Object.values(answer.symbols)) {
@@ -299,7 +301,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && fixedCell(element.cellId)) return '';
-    if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()))) return '';
+    if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()) ||
+        get().currentSchemaId === null && get().workspaceHexRooms)) return '';
     const id = generateSurfaceId();
     const fullElement: SurfaceElement = { ...element, id };
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
@@ -407,6 +410,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (state.currentSchemaId === null && state.workspaceHexRooms) {
+      const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
+      const sides = hexRoomTargets(board, lines);
+      if (!sides || !hexRoomSide(sides, element)) return '';
+    }
     if (!element.isFree) {
       const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
       const points = resolveLinePoints({ ...element, id: '' }, context);
@@ -673,8 +681,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Number operations
   addNumber: (element) => {
-    const domain = inputDomain(get(), element.layer, element.cellId);
-    if (domain && (element.position !== 'center' || !inDomain(domain, element.value))) return '';
+    const domain = inputDomain(get(), element.layer, element.cellId, element.position);
+    const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
+    if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
+    if (element.sightOrder !== undefined || (domain?.sight && !liveCell(element.cellId))) return '';
     if (findKakuroClue(get().puzzle.problem.clueCells, element.cellId)) return '';
     const ring = activeRing();
     if (ring && (element.layer === 'answer' ? !domain || !liveCell(element.cellId) :
@@ -690,6 +700,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return '';
     }
     const layer = fullElement.layer;
+    if (sight) {
+      // One independent corner per cell. Preserve the list order across
+      // edits, serialization and undo, even if record iteration changes.
+      let next = 0;
+      for (const n of Object.values(get().puzzle.problem.numbers)) {
+        if (n.position !== 'corner') continue;
+        if (n.cellId === element.cellId || n.sightOrder === undefined) return '';
+        next = Math.max(next, n.sightOrder + 1);
+      }
+      if (!Number.isSafeInteger(next)) return '';
+      fullElement.sightOrder = next;
+      placeClue(element.cellId, createAddNumberAction(fullElement), true, 'sight');
+      return id;
+    }
     if (layer === 'problem' && ring && get().workspaceCluePair) {
       const sites = pairedSites(get(), element.cellId);
       if (!sites) return '';
@@ -795,8 +819,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].numbers[id];
-    const domain = inputDomain(state, layer, element?.cellId);
-    if (domain && (!element || element.position !== 'center' || !inDomain(domain, value))) return;
+    const domain = inputDomain(state, layer, element?.cellId, element?.position);
+    const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
+    if (domain && (!element || (!sight && element.position !== 'center') || !inDomain(domain, value) ||
+        domain.sight && !liveCell(element.cellId))) return;
     const ring = activeRing();
     if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
         !validStoredRing(value, ring) || (element && conflictingClue(element.cellId, value)))) return;

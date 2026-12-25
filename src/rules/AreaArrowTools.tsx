@@ -50,7 +50,7 @@ export function AreaArrowTools({ session }: { session: ProgramSession }) {
       {t('ruleDb.tool.clone-arrow')}
     </button>
     {active && <>
-      <div className="flex gap-1" role="group" aria-label={t('ruleDb.arrowHeading')}>
+      <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={t('ruleDb.arrowHeading')}>
         {areaDirections.map(direction => {
           const Icon = icons[direction];
           const label = t('ruleDb.arrow.' + rayName(direction));
