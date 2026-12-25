@@ -37,7 +37,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { grayClueColor, boardPlan, fixedAppearance, shadingRelationPlan, whiteSymbol } from './boardPlan.js';
+import { grayClueColor, boardPlan, fixedAppearance, boardForRelation, whiteSymbol } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
@@ -102,7 +102,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         continue;
       }
       if (c.tool === 'star') {
-        if (!shadingRelationPlan(constraints)?.fixed.includes('star')) return null;
+        if (!boardForRelation(constraints)?.fixed.includes('star')) return null;
       } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
@@ -206,7 +206,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     }
     const light = ['circle', 'circle-empty', 'circle-unshade'].includes(symbol.symbolType);
     const dark = ['circle-filled', 'circle-shade'].includes(symbol.symbolType);
-    if (plan?.ring === 'one-more-hint' && (symbol.layer !== 'problem' || symbol.rotation !== 0))
+    if ((plan?.ring === 'one-more-hint' || plan?.answer === 'number') && (symbol.layer !== 'problem' || symbol.rotation !== 0))
       throw Error('Invalid excluded cell');
     if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
     else if (light && tools.has('white')) mark(symbol.cellId, 'white');

@@ -88,6 +88,69 @@ async function importManual(page: Page, name = 'Manual example') {
   await expect(page.locator('#rule-heading')).toHaveText(name);
 }
 
+test('browse rule results with the keyboard until a rule is opened', async ({ page }) => {
+  await open(page);
+  const toggle = page.locator('.rule-index-toggle');
+  const narrow = await toggle.isVisible();
+  if (narrow) await toggle.click();
+  const buttons = page.locator('.rule-results button');
+  const current = page.locator('.rule-results button[aria-current=true]');
+  await current.focus();
+  const last = (await buttons.count()) - 1;
+  for (const [key, index] of [['Home', 0], ['ArrowDown', 1], ['End', last], ['ArrowUp', last - 1]] as const) {
+    await page.keyboard.press(key);
+    await expect(buttons.nth(index)).toBeVisible();
+    await expect(buttons.nth(index)).toBeFocused();
+    await expect(buttons.nth(index)).toHaveAttribute('aria-current', 'true');
+  }
+  const url = page.url();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#rule-heading')).toBeVisible();
+  await expect(page).toHaveURL(url);
+  if (narrow) {
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(current).toBeVisible();
+  }
+  await expect(buttons.nth(last - 1)).toHaveAttribute('aria-current', 'true');
+});
+
+test('search follows the current language and contents of a replacement file', async ({ page }) => {
+  await open(page);
+  const field = page.locator('.rule-filters input[type=search]');
+  const hits = page.locator('.rule-results li');
+  const search = async (text: string, count: number) => {
+    if (!await field.isVisible()) await page.locator('.rule-index-toggle').click();
+    await field.fill(text);
+    await expect(hits).toHaveCount(count);
+  };
+  await importManual(page, 'Orchid');
+  await search('ＯＲＣＨＩＤ　executable', 1);
+  await page.locator('.rule-db-bar button[lang=ja]').click();
+  await expect(hits).toHaveCount(0);
+  await search('Orchid 制約の定義', 1);
+  await importManual(page, 'Mint');
+  await search('Orchid', 0);
+  await search('みんと', 0);
+  await field.press('Enter');
+  await expect(field).toBeFocused();
+  await search('Ｍｉｎｔ　rule-9999', 1);
+  await field.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  const heading = page.locator('#rule-heading');
+  await expect(heading).toHaveText('Mint');
+  await expect(heading).toBeVisible();
+  const toggle = page.locator('.rule-index-toggle');
+  if (await toggle.isVisible()) {
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+  } else {
+    await expect(field).toBeFocused();
+  }
+});
+
 test('a new import closes the previous variant form even with the same filename, record and hash', async ({ page }) => {
   await open(page);
   await importManual(page);

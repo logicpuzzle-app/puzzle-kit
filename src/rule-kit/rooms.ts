@@ -19,28 +19,34 @@ export function orderedAdjacencies<T>(rows: readonly (readonly T[])[], order: Ad
 
 // Only external sample slots live here. Actual board references are
 // resolved by the chosen Grid or Topology before crossing this boundary.
+export function slotRows(h: number, w: number) {
+  return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => y * w + x));
+}
+
 export function slotPairs(h: number, w: number) {
-  return orderedAdjacencies(Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => y * w + x)));
+  return orderedAdjacencies(slotRows(h, w));
 }
 
 export class IncompleteRoomBoundary extends Error {
   constructor() { super('Complete the region borders or remove loose segments.'); }
 }
 
-export function sampleRooms(h: number, w: number, borders?: readonly number[], requireClosed = false) {
+export function sampleRooms(h: number, w: number, borders?: readonly number[], requireClosed = false,
+  excluded?: ReadonlySet<number>) {
   const pairs = slotPairs(h, w);
   if (!borders || borders.length !== pairs.length) throw Error('Missing room borders');
   const links: number[][] = Array.from({ length: h * w }, () => []);
   pairs.forEach(([a, b], i) => {
     if (borders[i] === 1) return;
     if (borders[i] !== 0) throw Error('Invalid room border');
+    if (excluded?.has(a) || excluded?.has(b)) return;
     links[a].push(b);
     links[b].push(a);
   });
   const labels = Array<number>(links.length).fill(-1);
   const rooms: number[][] = [];
   for (let start = 0; start < links.length; start++) {
-    if (labels[start] >= 0) continue;
+    if (labels[start] >= 0 || excluded?.has(start)) continue;
     const queue = [start];
     labels[start] = rooms.length;
     for (const cell of queue) for (const next of links[cell]) {
@@ -51,9 +57,9 @@ export function sampleRooms(h: number, w: number, borders?: readonly number[], r
     rooms.push([]);
   }
   // A region list cannot preserve a cut whose sides still communicate.
-  if (requireClosed && pairs.some(([a, b], i) => borders[i] && labels[a] === labels[b]))
+  if (requireClosed && pairs.some(([a, b], i) => borders[i] && labels[a] >= 0 && labels[a] === labels[b]))
     throw new IncompleteRoomBoundary();
-  labels.forEach((label, slot) => rooms[label].push(slot));
+  labels.forEach((label, slot) => { if (label >= 0) rooms[label].push(slot); });
   return rooms;
 }
 

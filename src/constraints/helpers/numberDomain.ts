@@ -2,9 +2,11 @@ import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
 import type { DataLayerType, NumberPosition } from '../../types';
-import type { LitsContext } from './litsBorders';
+import { litsReferenceMode, type LitsContext } from './litsBorders';
+import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
-import { numberDomain, type NumberSpec } from './numberSpec.js';
+import { components, pair } from './lattice';
+import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
 
@@ -12,6 +14,24 @@ type Board = LitsContext & {
   currentSchemaId: string | null;
   workspaceNumbers?: Partial<Record<DataLayerType, NumberSpec>>;
 };
+
+function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
+  const part = partitionRooms(board);
+  const label = part?.roomOf.get(cellId);
+  if (!part || label === undefined) return 0;
+  const excluded = new Set<string>();
+  for (const mark of Object.values(board.puzzle.problem.symbols)) {
+    if (mark.pointType !== 'cell' || mark.symbolType !== 'line-d2' || mark.rotation !== 0 ||
+        mark.layer !== 'problem' || !part.b.cells.has(mark.cellId) || excluded.has(mark.cellId)) return 0;
+    excluded.add(mark.cellId);
+  }
+  // A new given replaces the exclusion at its own site. The player may
+  // never use that site. Other exclusions can split the room in either mode.
+  if (layer === 'problem') excluded.delete(cellId);
+  const active = part.rooms.get(label)!.filter(key => !excluded.has(key));
+  const rooms = components(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
+  return rooms.find(room => room.includes(cellId))?.length ?? 0;
+}
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer || board.currentSchemaId !== null) return;
@@ -39,12 +59,24 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
   }
-  if (spec.limit === 'roomSize') {
+  if (spec.limit === 'activeRoomSize') {
+    return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };
+  }
+  if (spec.limit === 'sectionLength') {
+    const part = partitionRooms({ ...board, referenceMode: litsReferenceMode(board) });
+    if (!part || cellId == null || !part.b.cells.has(cellId) || part.b.rows.some(row => row.length !== cols))
+      return { ...spec, max: 0 };
+    const limits = sectionLimits(part.b.rows, (a, b) =>
+      part.borders.blocked.has(pair(a, b)) || part.roomOf.get(a) !== part.roomOf.get(b));
+    return { ...spec, max: limits.get(cellId) ?? 0 };
+  }
+  if (spec.limit === 'roomSize' || spec.limit === 'districtRank') {
     // A boundary edit, an import or undo may change membership without
     // changing the selected cell. Resolve it afresh for every input.
     const part = cellId == null ? null : partitionRooms(board);
     const room = cellId == null ? undefined : part?.roomOf.get(cellId);
-    return { ...spec, max: room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0 };
+    const area = room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0;
+    return { ...spec, max: spec.limit === 'districtRank' ? districtRankLimit(area) : area };
   }
   return numberDomain(spec, spec.limit === 'longSide' ? Math.max(rows, cols) : rows * cols);
 }

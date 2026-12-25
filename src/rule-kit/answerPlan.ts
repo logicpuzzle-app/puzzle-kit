@@ -1,7 +1,8 @@
 import { valueReadings, type ValueReading } from './valueReadings.js';
-import { sampleRooms } from './rooms.js';
+import { orderedAdjacencies, sampleRooms, slotRows } from './rooms.js';
+import { sectionLimits } from '../constraints/helpers/sectionLimits.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -110,10 +111,35 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
 
 /** Work only in the external sample/solver format here. Its border slots
  * enumerate horizontal pairs before vertical pairs. No Kit IDs enter it. */
-export function digitLimits(spec: NumberSpec, { h, w, borders }: { h: number; w: number; borders?: number[] }): number[] {
+export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
+  h: number; w: number; borders?: number[]; cells?: readonly unknown[];
+}): number[] {
   const size = h * w;
-  if (spec.limit !== 'roomSize') return Array(size).fill(spec.max ?? Math.max(h, w));
+  if (spec.limit === 'sectionLength') {
+    const rows = slotRows(h, w);
+    const pairs = orderedAdjacencies(rows);
+    if (!borders || borders.length !== pairs.length) throw Error('Missing section walls');
+    // The lookup and the scan both run from left to right and top to bottom.
+    const slots = rows.flat();
+    const walls = slots.map(() => new Set<number>());
+    pairs.forEach(([a, b], i) => {
+      if (borders[i] === 1) walls[a].add(b);
+      else if (borders[i] !== 0) throw Error('Invalid section wall');
+    });
+    const limits = sectionLimits(rows, (a, b) => walls[a].has(b));
+    return slots.map(slot => limits.get(slot)!);
+  }
+  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
+    return Array(size).fill(spec.max ?? Math.max(h, w));
+  let excluded: Set<number> | undefined;
+  if (spec.limit === 'activeRoomSize') {
+    if (cells?.length !== size) throw Error('Missing room cells');
+    excluded = new Set(cells.flatMap((c, i) => c === 'unused' ? [i] : []));
+  }
   const limits = Array<number>(size).fill(0);
-  for (const room of sampleRooms(h, w, borders)) for (const slot of room) limits[slot] = room.length;
+  for (const room of sampleRooms(h, w, borders, false, excluded)) {
+    const max = spec.limit === 'districtRank' ? districtRankLimit(room.length) : room.length;
+    for (const slot of room) limits[slot] = max;
+  }
   return limits;
 }

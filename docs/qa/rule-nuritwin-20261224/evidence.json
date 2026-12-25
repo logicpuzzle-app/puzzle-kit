@@ -1,0 +1,592 @@
+{
+  "stage": 157,
+  "title": "ぬりツインの数字と未確定のヒント",
+  "description": "部屋の境界、数字、？を作問に使える。数字のマスも白と黒の両方を選べる。",
+  "before": "029292e086fa74edad6709fe273d217876f12ba6",
+  "after": "4b48dc114493f591307b86d43f124d8b88cec680",
+  "unit": {
+    "revision": "4b48dc114493f591307b86d43f124d8b88cec680",
+    "node": "v24.22.1",
+    "files": 284,
+    "tests": 1786,
+    "initial": {
+      "files": {
+        "total": 284,
+        "failed": 17,
+        "ok": 267
+      },
+      "tests": {
+        "total": 1786,
+        "failed": 25,
+        "ok": 1761
+      },
+      "failures": [
+        {
+          "file": "src/test/annotationOrder.test.tsx",
+          "test": "numbers symbols from real positions through record renames, moves and board rotation"
+        },
+        {
+          "file": "src/test/clipboardFallback.test.tsx",
+          "test": "replaces the previous export or copy message with the result of each attempt"
+        },
+        {
+          "file": "src/test/dialogDrafts.test.tsx",
+          "test": "handles Escape once even when the numeric input loses focus"
+        },
+        {
+          "file": "src/test/dialogDrafts.test.tsx",
+          "test": "forgets obsolete numeric drafts and rejects malformed or non-finite input"
+        },
+        {
+          "file": "src/test/dialogDrafts.test.tsx",
+          "test": "reinitializes equal-valued text on a new target and on reopen, including IME state"
+        },
+        {
+          "file": "src/test/dialogDrafts.test.tsx",
+          "test": "retains grid edits only during the current open session"
+        },
+        {
+          "file": "src/test/directionPanelIdentity.test.tsx",
+          "test": "edits just the cell arrow and preserves its record on color"
+        },
+        {
+          "file": "src/test/gridControlDrafts.test.tsx",
+          "test": "preserves an uncommitted rotation across unrelated edits, resets on undo and new documents"
+        },
+        {
+          "file": "src/test/kakuroIdentity.test.tsx",
+          "test": "edits the selected opaque cell and draws independent clues using logical corners, with undo and native reload"
+        },
+        {
+          "file": "src/test/lineSelectionAnchor.test.tsx",
+          "test": "extends a line selection from the same record after reversing the sort"
+        },
+        {
+          "file": "src/test/npgenGridEditor.test.tsx",
+          "test": "NPGenerator grid editor > moves focus from an input to the clicked cell"
+        },
+        {
+          "file": "src/test/npgenGridEditor.test.tsx",
+          "test": "NPGenerator grid editor > enters and clears numbers with keyboard navigation"
+        },
+        {
+          "file": "src/test/npgenGridEditor.test.tsx",
+          "test": "NPGenerator grid editor > toggles hint pattern cells by clicking the board"
+        },
+        {
+          "file": "src/test/numberPadHistory.test.tsx",
+          "test": "number pad history > targets center, corner and side entries independently and restores an edit from another layer"
+        },
+        {
+          "file": "src/test/numberSelectionIdentity.test.tsx",
+          "test": "keeps keyboard, pad and cursor on the actual indexless cells through native save and history"
+        },
+        {
+          "file": "src/test/ruleClues.test.tsx",
+          "test": "preserves a ? in nurikabe through edits, undo and native reload"
+        },
+        {
+          "file": "src/test/ruleClues.test.tsx",
+          "test": "preserves a ? in numlin through edits, undo and native reload"
+        },
+        {
+          "file": "src/test/ruleClues.test.tsx",
+          "test": "preserves a ? in nurimisaki through edits, undo and native reload"
+        },
+        {
+          "file": "src/test/ruleHexRooms.test.ts",
+          "test": "maps exactly the 42 shared sides between the 19 playable cells and keeps all three directions editable"
+        },
+        {
+          "file": "src/test/rulePerimeterSymbols.test.ts",
+          "test": "matches every possible arithmetic result against independent fully drawn lines"
+        },
+        {
+          "file": "src/test/ruleSession.test.tsx",
+          "test": "neither restores nor overwrites the normal board, input settings or autosave"
+        },
+        {
+          "file": "src/test/ruleSession.test.tsx",
+          "test": "still restores the local puzzle and preset in a standalone player"
+        },
+        {
+          "file": "src/test/standalonePuzzle.test.tsx",
+          "test": "compresses a large native draft without changing the graph or referenced records"
+        },
+        {
+          "file": "src/test/svgExport.test.ts",
+          "test": "writes a named Form XObject per visible layer and embeds only the relevant text"
+        },
+        {
+          "file": "src/test/textInputDialog.test.tsx",
+          "test": "text dialog composition > keeps alphabet drafts during composition and permits explicit submit afterwards"
+        }
+      ]
+    },
+    "rechecks": [
+      {
+        "files": {
+          "total": 17,
+          "failed": 0,
+          "ok": 17
+        },
+        "tests": {
+          "total": 148,
+          "failed": 0,
+          "ok": 148
+        },
+        "failures": []
+      }
+    ],
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "ぬりツイン 第1問・変更前",
+      "language": "ja",
+      "sha": "029292e086fa74edad6709fe273d217876f12ba6",
+      "width": 390,
+      "height": 855,
+      "sha256": "5c42d75a8ab299b76f1da6956d9484cc35ee13af3e022be5a2f24b033ae75ba9",
+      "route": "/rules/?rule=nuritwin",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "ぬりツイン 第1問・変更後",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "651ac7b50d0c6e5f1f3ba56d2f1c98831bb6a57cb4cea7efb3da156b96094b2f",
+      "route": "/rules/?rule=nuritwin",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit.png",
+      "caption": "ぬりツイン 第4問・ヒントを編集",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "4745a6b9be071b2cc9d0c495589cb991d38898f108dc18e80d14369c1b0f6b7c",
+      "route": "/rules/?rule=nuritwin",
+      "number": 4,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve.png",
+      "caption": "ぬりツイン 第4問・解析",
+      "language": "ja",
+      "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+      "width": 390,
+      "height": 855,
+      "sha256": "41db43691dc04538f7313b6f687b1be98f1843ee82a2fe53183f55b49bbc70bd",
+      "route": "/rules/?rule=nuritwin",
+      "number": 4,
+      "browser": "chromium"
+    }
+  ],
+  "playwright": {
+    "total": 24,
+    "ok": 24,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-region-readings",
+      "rule-room-numbers",
+      "rule-room-totals"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "029292e086fa74edad6709fe273d217876f12ba6"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "029292e086fa74edad6709fe273d217876f12ba6"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "029292e086fa74edad6709fe273d217876f12ba6"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "029292e086fa74edad6709fe273d217876f12ba6"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=nuritwin",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "4b48dc114493f591307b86d43f124d8b88cec680"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=nuritwin",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=nuritwin",
+        "number": 4,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=nuritwin",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "78ac5a163455539508511a4f0805f8d74ed0a3b868bdc9f1ca2bf03f7aa3e8a6",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 239,
+        "embedded": 437,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 239,
+        "solver": 676,
+        "changes": 1085,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 26,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 120
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 73,
+          "examples": 3047
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "78ac5a163455539508511a4f0805f8d74ed0a3b868bdc9f1ca2bf03f7aa3e8a6",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 239,
+        "embedded": 437,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 239,
+        "solver": 676,
+        "changes": 437,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 26,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 120
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 73,
+          "examples": 3047
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "4b48dc114493f591307b86d43f124d8b88cec680",
+    "manifest": "78ac5a163455539508511a4f0805f8d74ed0a3b868bdc9f1ca2bf03f7aa3e8a6",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 50,
+    "responses": 251,
+    "programs": [
+      {
+        "id": "nuritwin",
+        "examples": 50,
+        "responses": 251,
+        "data": "0cd5b7561d80da0277e18360a714734d806309f1b2f2c56426506b6d00bb4a0c",
+        "requests": "ff816640f444491588d393f4ad63b302efc84ee3872f29acdb613fa8c2861608",
+        "results": "80633656dfb587abc4eab4d85f8cc477e1732520aeb08814d75b07ed045ac4c7"
+      }
+    ],
+    "changes": {
+      "previousDigest": "3bd26c010b52b779f2b18358c0dce8f5966ec9fbc234784dbf947c70fd6993ee",
+      "version": "78ac5a163455539508511a4f0805f8d74ed0a3b868bdc9f1ca2bf03f7aa3e8a6",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "nuritwin",
+          "examples": 50,
+          "data": "0cd5b7561d80da0277e18360a714734d806309f1b2f2c56426506b6d00bb4a0c",
+          "preview": "40d6772bd3f02bf408a6b6a83f087d964b7279fb6f2cd63c669cb606b15517f1"
+        }
+      ]
+    }
+  },
+  "entered": [
+    {
+      "screen": "390",
+      "touched": [
+        {
+          "label": "nuritwin-4",
+          "edit": "4745a6b9be071b2cc9d0c495589cb991d38898f108dc18e80d14369c1b0f6b7c"
+        }
+      ]
+    },
+    {
+      "screen": "390-en",
+      "touched": [
+        {
+          "label": "nuritwin-4",
+          "edit": "e5510ac844366be8ada0afa14987f0f58af85897e2e106635f0c4f0ac0adab97"
+        }
+      ]
+    },
+    {
+      "screen": "1220",
+      "touched": [
+        {
+          "label": "nuritwin-4",
+          "edit": "9a1dbd800b6711fbbec59e88893c60762efc3eb57326772e2b242e8d246f4fa6"
+        }
+      ]
+    },
+    {
+      "screen": "1220-en",
+      "touched": [
+        {
+          "label": "nuritwin-4",
+          "edit": "36671030fd6305d12ab2617103406778c8b8f481d2b3c873dcf161db3608463f"
+        }
+      ]
+    }
+  ]
+}

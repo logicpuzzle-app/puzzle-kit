@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { positiveRooms, regionReading, roomTotal } from '../../e2e/fixtures/region-readings';
+import { positiveRooms, regionReading, roomTotal, twinRooms } from '../../e2e/fixtures/region-readings';
 import { readBoardFile, writeBoardFile } from '../rule-kit/boardFile';
 import { programInput } from '../rule-kit/branchExamples';
 import { puzzleKitHost } from '../rule-kit/host';
@@ -131,18 +131,38 @@ for (const stone of [false, true]) {
   });
 }
 
-for (const tetromino of [false, true]) {
-  const [item] = roomTotal(tetromino).records;
-  const solution = tetromino ? [1, 1, 1, 0, 1, 0] : [0, 0, 0, 1, 1, 1];
-  it('allows independent marks on numbered room totals for ' + (tetromino ? 'tetrominoes' : 'connected groups'), () => {
+it('requires positive twin group sizes and the exact number and question tools', () => {
+  const [item] = twinRooms().records;
+  const { boardSample, editor, solver } = item;
+  const [installed] = load(item).programs;
+  expect(installed.board).toMatchObject({ region: true, number: 'number', marks: ['question'], sample: boardSample });
+  for (const value of [0, -1, '?']) {
+    const cells = [value, ...boardSample.cells.slice(1)];
+    expect(load({ ...item, boardSample: { ...boardSample, cells } }).programs[0].board).toBeUndefined();
+  }
+  for (const tools of [['region', 'number'], ['region', 'number-zero', 'question']]) {
+    const constraints = [...tools.map(tool => ({ type: 'tool', tool })), ...solver.constraints.slice(3)];
+    const other = { ...item, editor: { ...editor, tools }, solver: { ...solver, constraints } };
+    if (tools.length !== editor.tools.length) expect(() => load(other)).toThrow('constraintRefs.key');
+    // The changed set has no sentence mapping. Check the board interface independently.
+    expect(load({ ...other, constraintRefs: undefined }).programs[0].board).toBeUndefined();
+  }
+});
+
+for (const { name, item, min, solution } of [
+  { name: 'connected groups', item: roomTotal().records[0], min: 0, solution: [0, 0, 0, 1, 1, 1] },
+  { name: 'tetrominoes', item: roomTotal(true).records[0], min: 0, solution: [1, 1, 1, 0, 1, 0] },
+  { name: 'twin groups', item: twinRooms().records[0], min: 1, solution: [0, 1, 1, 1, 1, 0, 0, 0, 0] },
+]) {
+  it('allows independent marks on numbered room clues for ' + name, () => {
     const runtime = load(item);
     const [installed] = runtime.programs;
     expect(installed.board?.numberClues).toBeUndefined();
-    expect(installed.board?.numeric).toMatchObject({ min: 0, marks: ['?'], shadeable: true });
+    expect(installed.board?.numeric).toMatchObject({ min, marks: ['?'], shadeable: true });
     const session = createProgramSession(installed, 'Totals', true);
     const state = session.store.getState();
     const initial = programRequest(installed, state, 'check');
-    expect(initial.state.shade).toEqual([null, null, null, null, null, null]);
+    expect(initial.state.shade).toEqual(solution.map(() => null));
     expect(initial.puzzle).toEqual(item.boardSample);
     const view = solverBoard(state, installed);
     const prepared = prepareRuleBoard(installed, view.grid, view.problem);

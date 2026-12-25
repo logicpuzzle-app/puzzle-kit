@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { ruleKitChanges } from '../rule-kit/changes';
-import { engineOrigin, fetchRules, filters, importRows, localPresets, searchIndex, searchable } from '../rules/database';
+import { createRuleSearch, engineOrigin, fetchRules, filters, importRows, localPresets, searchIndex, searchable } from '../rules/database';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -23,6 +23,38 @@ it('uses the live constraint catalog for offline work without creating accepted 
   for (const key of ['マシュ', 'mashu', 'MASYU', 'rule-0004', 'mashu.black-turn']) {
     expect(index).toContain(searchable(key));
   }
+});
+
+it('does no indexing for an empty search or for rows outside the current filter', () => {
+  const { rows } = localPresets();
+  const translate = vi.fn((key: string) => key);
+  const search = createRuleSearch(rows, translate);
+  expect(search('', 'all', '')).toEqual(rows);
+  expect(search('　 \n ', 'solver', '')).toEqual(rows.filter(filters.solver));
+  expect(search('マシュ', 'tapa', '')).toEqual([]);
+  expect(translate).not.toHaveBeenCalled();
+  expect(search('  ＭＡＳＹＵ　rule-0004 ', 'kit', '').map(r => r.id)).toEqual(['masyu']);
+  expect(translate).toHaveBeenCalled();
+  const keys = translate.mock.calls.map(([key]) => key);
+  expect(new Set(keys).size).toBe(keys.length);
+  translate.mockClear();
+  expect(search('mashu.black-turn', 'kit', '').map(r => r.id)).toEqual(['masyu']);
+  expect(translate).not.toHaveBeenCalled();
+});
+
+it('keeps localized search terms with their own catalog and preserves result order', () => {
+  const { rows } = localPresets();
+  const selected = rows.filter(r => r.id === 'masyu' || r.id === 'nurikabe').reverse();
+  expect(selected).toHaveLength(2);
+  const ja = createRuleSearch(selected, () => '検索テスト');
+  const en = createRuleSearch(selected, () => 'English only');
+  expect(ja('検索てすと', 'all', '')).toEqual(selected);
+  expect(en('検索てすと', 'all', '')).toEqual([]);
+  expect(en('English ONLY', 'all', '')).toEqual(selected);
+  expect(ja('English ONLY', 'all', '')).toEqual([]);
+  const edited = { ...selected[0], id: 'replaced-id' };
+  expect(createRuleSearch([edited], () => '')('replaced-id', 'all', '')).toEqual([edited]);
+  expect(ja('replaced-id', 'all', '')).toEqual([]);
 });
 
 it('loads only rule mappings and handles missing snapshots without exposing credentials', async () => {

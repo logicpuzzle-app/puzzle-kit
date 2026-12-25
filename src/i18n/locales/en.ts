@@ -369,6 +369,7 @@ export const en = {
   'ruleDb.starQuota': 'Stars per group {{count}}',
   'ruleDb.noStar': 'No star',
   'ruleDb.fillNumbers': 'Fill the empty cells. Given numbers are fixed.',
+  'ruleDb.fillSectionNumbers': 'Use 1 to N once each in every N-cell stretch between walls.',
   'ruleDb.blankStar': 'Unmarked cells count as empty on submission.',
   'ruleDb.pickFixed': 'Select a cell to place or remove the clue.',
   'ruleDb.background': 'Gray cell',

@@ -40,7 +40,7 @@ import {
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
-import shadingProfiles from './shadingProfiles.json' with { type: 'json' };
+import relationProfiles from './relationProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
   ['number', [1]], ['number-zero', [0]], ['area-total', [0]], ['neighbor-count', [0, 8]], ['side-count', [0, 4]],
@@ -138,18 +138,37 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   sample?: CellSample;
 }
 
-export function shadingEditor(operator: string) {
-  const tools = shadingProfiles.find(p => p.operators.includes(operator))?.tools ?? ['region'];
+export function relationEditor(operator: string) {
+  const tools = relationProfiles.find(p => p.operators.includes(operator))?.tools ?? ['region'];
   return { tools, profile: tools.includes('region') ? { regions: true } : {} };
 }
 
 /** The provider evaluates the complete relation. An input profile only
  * describes how to draw and preserve the clues on a Kit board. */
-export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
+export function boardForRelation(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
   const relation = constraints.find(c => c.type === 'relation');
-  if (!relation || !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
+  if (!relation) return;
   const tools = constraints.flatMap(c => c.type === 'tool' ? [c.tool] : []);
-  const profile = shadingProfiles.find(p => p.operators.includes(relation.operator));
+  const profile = relationProfiles.find(p => p.operators.includes(relation.operator));
+  const layer = profile?.layer ?? 'shade';
+  if (!constraints.some(c => c.type === 'output' && c.layer === layer)) return;
+  if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
+      !profile.tools.every(tool => tools.includes(tool)))) return;
+  if (layer === 'value') {
+    if (condition !== undefined) return;
+    const limit = profile?.style === 'roomDigits' ? 'activeRoomSize' : profile?.style === 'districtRanks' ? 'districtRank' :
+      profile?.style === 'sectionDigits' ? 'sectionLength' : undefined;
+    if (!limit) return;
+    const digits: NumberSpec = { min: 1, limit, marks: [] };
+    const plan: ProgramBoardPlan = {
+      answer: 'number', digits, relation: relation.operator, bounds: rectangularBounds,
+      ...(tools.includes('number') && { number: 'number', numeric: digits, numberClues: 'fixed' }),
+      marks: [], fixed: tools.filter(fixedClue), region: true,
+      clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
+    };
+    return { ...plan, sample: readSample(plan, sample) };
+  }
+  if (layer !== 'shade') return;
   const hexRooms = condition === 'hex';
   const sight = condition === 'kurodoko';
   if (sight && relation.operator !== 'kurotto::Kurotto') return;
@@ -157,8 +176,7 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
     const { style } = profile;
-    if (hexRooms || constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
-        !profile.tools.every(tool => tools.includes(tool))) return;
+    if (hexRooms) return;
     const region = tools.includes('region');
     const fixed = tools.filter(fixedClue);
     if (style === 'fixed') {

@@ -1,5 +1,27 @@
 [
   {
+    "tools": ["region"],
+    "layer": "value",
+    "style": "sectionDigits",
+    "operators": ["one_up::OneUp"]
+  },
+  {
+    "tools": ["number", "region"],
+    "layer": "value",
+    "style": "districtRanks",
+    "operators": ["number_rooms::Numbers::NumberCity"]
+  },
+  {
+    "tools": ["number", "region", "unused"],
+    "layer": "value",
+    "style": "roomDigits",
+    "operators": [
+      "number_rooms::Numbers::Cojun",
+      "number_rooms::Numbers::Meander",
+      "number_rooms::Numbers::Ripple"
+    ]
+  },
+  {
     "tools": ["number", "question"],
     "style": "white",
     "operators": [
@@ -34,6 +56,11 @@
     "tools": ["region", "number-zero", "question"],
     "style": "shadeable",
     "operators": ["island_chains::Kind::Cocktail", "island_chains::Kind::TetroCtb"]
+  },
+  {
+    "tools": ["region", "number", "question"],
+    "style": "shadeable",
+    "operators": ["island_chains::Kind::Twin"]
   },
   {
     "tools": ["region", "number"],

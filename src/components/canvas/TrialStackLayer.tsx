@@ -11,6 +11,7 @@
 import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { useSolverNumbers } from './useSolverNumbers';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { PuzzleElements, SurfaceElement, SymbolElement, NumberElement } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
@@ -25,12 +26,13 @@ interface TrialStackLayerProps {
   opacity: number;
   /** Layer index for key generation */
   layerIndex: number;
+  covered?: ReadonlySet<string>;
 }
 
 /**
  * Renders a single trial layer with all its elements
  */
-const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIndex }) => {
+const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIndex, covered }) => {
   const { grid, showAnswerLayer, useTopology, topology } = useCanvasRenderState();
   const { cellSize } = grid;
 
@@ -132,7 +134,7 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
 
       {/* Numbers */}
       {Object.values(elements.numbers)
-        .filter((num) => !isDirectionalNumber(num))
+        .filter(num => !isDirectionalNumber(num) && !(num.position === 'center' && covered?.has(num.cellId)))
         .map((num: NumberElement) => {
         const center = (() => {
           if (useTopology && topology) {
@@ -166,7 +168,9 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
  * Renders all trial stack layers with graduated opacity
  */
 export const TrialStackLayer: React.FC = () => {
-  const { trialStack, trialStage } = useCanvasRenderState();
+  const state = useCanvasRenderState();
+  const { trialStack, trialStage } = state;
+  const covered = useSolverNumbers(state, trialStage > 0)?.centers;
 
   // Only render if in trial mode
   if (trialStage === 0 || trialStack.length === 0) {
@@ -194,6 +198,7 @@ export const TrialStackLayer: React.FC = () => {
             elements={elements}
             opacity={opacity}
             layerIndex={index}
+            covered={covered}
           />
         );
       })}

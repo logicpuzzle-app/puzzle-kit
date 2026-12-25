@@ -1,4 +1,4 @@
-import { boardPlan, shadingEditor, shadingRelationPlan, type ProgramBoardPlan } from './boardPlan.js';
+import { boardPlan, relationEditor, boardForRelation, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
@@ -93,11 +93,11 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // Never read a board preview from a file selected in the database view.
     const preview = family === 'engine' && doc.examples.base > 0 ? records[index].boardSample : undefined;
     let board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
-    if (doc.source === 'native' && preview &&
-        structuralKey(records[index].player) === structuralKey({ layers: ['shade'] })) {
-      const candidate = shadingRelationPlan(constraints, preview);
+    if (doc.source === 'native' && preview) {
+      const candidate = boardForRelation(constraints, preview);
       if (candidate?.sample && candidate.relation &&
-          structuralKey(records[index].editor) === structuralKey(shadingEditor(candidate.relation))) board = candidate;
+          structuralKey(records[index].player) === structuralKey({ layers: [candidate.answer === 'number' ? 'value' : 'shade'] }) &&
+          structuralKey(records[index].editor) === structuralKey(relationEditor(candidate.relation))) board = candidate;
     }
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];

@@ -1,0 +1,509 @@
+{
+  "stage": 162,
+  "title": "解析中の数字の重なりを解消",
+  "description": "解答や仮置きの数字に解析結果が重なっていた。解析で数字が決まったマスではその結果を表示し、解析を閉じると元の数字が再び見える。",
+  "before": "41c3d53dee216c61b8552a21c2cfc1e9c616c5fa",
+  "after": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+  "unit": {
+    "revision": "07c5d84b455b465e7e1dbcc98d70f46f14881883",
+    "node": "v24.22.1",
+    "files": 286,
+    "tests": 1800,
+    "packageFiles": 1728,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "コージュンの第1問・変更前",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 855,
+      "sha256": "62ad4137f4f28d508ecd0ca06748273244b04592aeb93e7290e7e621be46a8b4",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "コージュンの第1問・変更後",
+      "language": "ja",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 390,
+      "height": 855,
+      "sha256": "643561a0791f1d2c1b541d9d0d6f3af60d0ce534900084ac7ae17397cb791bf8",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-meander.png",
+      "caption": "にょろにょろナンバーの第1問・変更前",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 855,
+      "sha256": "e9a9739c25671470562709cb3984f2b668dc3266b0243f59fdb66d05b8e18122",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after-meander.png",
+      "caption": "にょろにょろナンバーの第1問・変更後",
+      "language": "ja",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 390,
+      "height": 855,
+      "sha256": "95f8e219d4d58481cf718ec065f8190d0da485456b61530c4c67c69d8e21e720",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-ripple.png",
+      "caption": "波及効果の第1問・変更前",
+      "language": "ja",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 390,
+      "height": 855,
+      "sha256": "d71d547aa2a3061f9d34bbb2c134969f866c9dff2e503d7151eb2c99784be6cc",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after-ripple.png",
+      "caption": "波及効果の第1問・変更後",
+      "language": "ja",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 390,
+      "height": 855,
+      "sha256": "541a3d8635646f8cd447bf93e447204ecd986a0297a51c013c512a6cfdd47133",
+      "route": "/rules/?rule=rule-0230",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "before-wide.png",
+      "caption": "波及効果の第50問・変更前の解析",
+      "language": "en",
+      "sha": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+      "width": 1220,
+      "height": 920,
+      "sha256": "9b48ec262453c681e3b80887fce204cdfcf0566efb4d852a7f6304013dba87cf",
+      "route": "/rules/?rule=rule-0230",
+      "number": 50,
+      "browser": "webkit"
+    },
+    {
+      "file": "after-wide.png",
+      "caption": "波及効果の第50問・変更後の解析",
+      "language": "en",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "9c2681dfe30b8b2ae94f56d851bccd22fff8ffe605201e39653116c819ec9369",
+      "route": "/rules/?rule=rule-0230",
+      "number": 50,
+      "browser": "webkit"
+    },
+    {
+      "file": "restored-wide.png",
+      "caption": "波及効果の第50問・解析を閉じた後",
+      "language": "en",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "8aa4636e29d9b98f968392a3d47cac6bba39f7602a9e6c0044652fc53b1a636a",
+      "route": "/rules/?rule=rule-0230",
+      "number": 50,
+      "browser": "webkit"
+    },
+    {
+      "file": "restored-cojun.png",
+      "caption": "コージュンの第50問・解析を閉じた後",
+      "language": "en",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "df4e87ff4aced0f4be4530ef5efe723c0443c07ceb050309bae2531b4210a860",
+      "route": "/rules/?rule=rule-0230",
+      "number": 50,
+      "browser": "webkit"
+    }
+  ],
+  "playwright": {
+    "total": 40,
+    "ok": 40,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-letter-lists",
+      "rule-number-rooms",
+      "rule-numbered-wall"
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "overlay": {
+    "before": "7b5e277ee7b28dc6c94e4df9d1967cfa4f17eb94",
+    "after": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+    "inputs": "8b9595831fe69de42e8e61bc3f368f2ce995c12c",
+    "focused": 21,
+    "resized": 5,
+    "screens": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "series": [
+          {
+            "id": "cojun",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0230",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "e777d6b99b6ed3a20fef4c702b9565d0eccf0dceed37eacec81ee1dfa6f893f8",
+            "given": "702861477272f2c4e8acb2cfb90f0037735cc77d1e9aaeea525bf37d452e2806",
+            "entered": 17,
+            "solver": 17,
+            "answer": "3457dfe0a426577d2cb84a3cfbd8b37a499a4874f1fef330e3ac34454ee9c5af",
+            "result": "3b228be24775891f25d8736e4dafcaf3ed327bb7a5a75f5cf72febf1a5300ad7",
+            "duplicates": [
+              17,
+              0
+            ],
+            "reexport": "1650a6ef7a05414d553676b96fb81dd21e5783a76234a5bae96b1ca82964bc4a",
+            "solved": [
+              "62ad4137f4f28d508ecd0ca06748273244b04592aeb93e7290e7e621be46a8b4",
+              "643561a0791f1d2c1b541d9d0d6f3af60d0ce534900084ac7ae17397cb791bf8"
+            ],
+            "restored": [
+              "b47e973f0d64dbb75e2494856efc7ec40eaf21996b0b248e3974a824f8ac7d40",
+              "b47e973f0d64dbb75e2494856efc7ec40eaf21996b0b248e3974a824f8ac7d40"
+            ]
+          },
+          {
+            "id": "meandering-numbers",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0190",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "d77ce72c5d935a4a3866a213cab20a3caf47d370407bddfbed6b8c7327183ebf",
+            "given": "143e56cec8b0e1566853f59f5848d670d4afc9853f0de8a0fb66a91aba636cf5",
+            "entered": 19,
+            "solver": 19,
+            "answer": "77a203cb69a3b26f56eceb928c8c1ed25b39d139b388e4e66a9ff0872afd8982",
+            "result": "b3745b7af4af0fc4636c6b9cb3428234ea19966816bad3b0d13a3df9619eebc2",
+            "duplicates": [
+              19,
+              0
+            ],
+            "reexport": "b4008cb0e452a95ff78e6fdbc984f404de0af544c47b11a663554e1a1426b5f3",
+            "solved": [
+              "e9a9739c25671470562709cb3984f2b668dc3266b0243f59fdb66d05b8e18122",
+              "95f8e219d4d58481cf718ec065f8190d0da485456b61530c4c67c69d8e21e720"
+            ],
+            "restored": [
+              "cfc6e9bb8df2d1f9e0f002c92920521b9f0cf5bfc76d09b31c2c06e37936faa9",
+              "cfc6e9bb8df2d1f9e0f002c92920521b9f0cf5bfc76d09b31c2c06e37936faa9"
+            ]
+          },
+          {
+            "id": "ripple-effect",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0024",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "a6054d37f97f04803c2474a0953b8054ec40b84423081f6b7dc361e3940a63e4",
+            "given": "c0d01aff9535a7bc8f442aad2d862b755fc45595690c771ddd8debdd8d15fb8e",
+            "entered": 14,
+            "solver": 14,
+            "answer": "68265563580422f676a8c11d2cacfc73967e2b38cba3e5d99a91baf1e06fe5a5",
+            "result": "b4febd6748bd75f6900882651248e64c8ca9e1b8a96b5a54a4f4e4b4903dd48c",
+            "duplicates": [
+              14,
+              0
+            ],
+            "reexport": "dde7443cb23cae4df691b765b7673cc2262e35beb2084353d3c428f9a3e98fa4",
+            "solved": [
+              "d71d547aa2a3061f9d34bbb2c134969f866c9dff2e503d7151eb2c99784be6cc",
+              "541a3d8635646f8cd447bf93e447204ecd986a0297a51c013c512a6cfdd47133"
+            ],
+            "restored": [
+              "875ca8c93802dfbbaf337c7eb460f5018fcb270322cb6ab424c7557285b0a9e8",
+              "e325c7f005e04af8159ea46e7393e1e4eb82b375787ededd265a4d74f76d4720"
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "series": [
+          {
+            "id": "cojun",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0230",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "c607fcdc0ffaab530b893ae875466d4544749c79a80a44184348dbaa4c3a2c57",
+            "given": "b713801834b32a7bf8f0babfc251b788aa5f61fdc1dad33bf841b3799aeffa76",
+            "entered": 53,
+            "solver": 53,
+            "answer": "b51ad96107acac7afc2ec02bd8aa8b42f6c2181c2f5983d69258f9749ed837de",
+            "result": "b5b42665a5a2f3ee3509d60d026fd6e8a252e54eb21cbeed453f295e69b1b8f9",
+            "duplicates": [
+              53,
+              0
+            ],
+            "reexport": "d519e4d5b78aaa19d890bad8d4541f0e66e8f9e36f1264f10ff07c2b411510d0",
+            "solved": [
+              "a541ffc70d13e7bb19a8280b43fe30a61bb302cff2bc44ec68b27e33e51ad946",
+              "8935455832a235998acf47686f1594cbb3ff88a0cfcf8e3e057e1a27b242972e"
+            ],
+            "restored": [
+              "fc1f03fc3cb64413f56a364108d41f852727a8328e153d7444cfb3e6ad712b7a",
+              "ee44e6cc4460c4ff6b4ef3e88c066fec3252ec11559857234342e7ac2497f5b0"
+            ]
+          },
+          {
+            "id": "meandering-numbers",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0190",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "603ad2ed27d2ff418dba02f265754c707b1916b96de3e6d53f095348712cabca",
+            "given": "3150711482c1a6c8aa9c3542a786b62836c84422af6c215d3bf8d49bfedd42ed",
+            "entered": 85,
+            "solver": 85,
+            "answer": "d9d08f7adca5cbb25b6a91126472633fe6614acd6ab242fe762b14eb91108978",
+            "result": "128defcaf85ab1be41129776082119924b5a1dcf88724c1a065204fb467d3b29",
+            "duplicates": [
+              85,
+              0
+            ],
+            "reexport": "1d854fd914f6bce12be5195f51482d4b7a4d13905bf1fc48c8594a3afda389ec",
+            "solved": [
+              "457f9abbdde5d63c195f0545e495a9d81a61174a4a79b6730fd8935d865e71a0",
+              "9a760bff5214e15128e35659e0658d51649a181082a8c08562ae66c831eedb7a"
+            ],
+            "restored": [
+              "580e4e2c6be62ac537bac4e111e88c81f8b592204ae6bde587990b546f267325",
+              "12c66d93e67171710374d3eab3c766a48700c13bcc0590f394a87cd81b6f6beb"
+            ]
+          },
+          {
+            "id": "ripple-effect",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0024",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "ddd3c29508f423771d10bcfe0e371d63ee04adc36c739c0fb88aa2dda8e0f5ab",
+            "given": "f4267359394146411e53c254ba042d3406e719b1f57f3becb36e3e935be9c5f5",
+            "entered": 83,
+            "solver": 83,
+            "answer": "72afa7b8ec8bea0eefe7940b205874b1a6b603e5a1893e439e55d77dbfb4423c",
+            "result": "ce2adaf3ea2170ce3335c03819c09100b99abe09b8ff1e4582c32624e3e3f4d0",
+            "duplicates": [
+              83,
+              0
+            ],
+            "reexport": "d1786e8169d9fab4cbf3472099dc5ec9f29fa4dcf409a118043f56d738bacdd5",
+            "solved": [
+              "391d60c3e8b29dc30308d9589a87e8cf049446913074c7cc441b4674fda9f2dc",
+              "6bc7c5841d8ef7c4629656a343d6cc269daf9f7a54b98772c2ad3b28897f437e"
+            ],
+            "restored": [
+              "3ff7360a1fc850dfcae9fba2bbad97c2c7f2ceac5067b5a0d2153209549f9a33",
+              "e74a277a0f355acaf9114f96a907c3074dd0c4c0dad49f55ddc2dbd87098010f"
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "series": [
+          {
+            "id": "cojun",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0230",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "e777d6b99b6ed3a20fef4c702b9565d0eccf0dceed37eacec81ee1dfa6f893f8",
+            "given": "702861477272f2c4e8acb2cfb90f0037735cc77d1e9aaeea525bf37d452e2806",
+            "entered": 17,
+            "solver": 17,
+            "answer": "3457dfe0a426577d2cb84a3cfbd8b37a499a4874f1fef330e3ac34454ee9c5af",
+            "result": "3b228be24775891f25d8736e4dafcaf3ed327bb7a5a75f5cf72febf1a5300ad7",
+            "duplicates": [
+              17,
+              0
+            ],
+            "reexport": "1650a6ef7a05414d553676b96fb81dd21e5783a76234a5bae96b1ca82964bc4a",
+            "solved": [
+              "b1f3eea27472d3d3c9e1364197f419043eb173e426e2236881430829223a3bc0",
+              "204c6d6ce84ff460e5519887c5211feb126f98c11d81bdf6c64cd7d82a47163c"
+            ],
+            "restored": [
+              "4b908163bd48e673c692124abcd299dd89d4fc8016832ad58dfad228dac46f39",
+              "4b908163bd48e673c692124abcd299dd89d4fc8016832ad58dfad228dac46f39"
+            ]
+          },
+          {
+            "id": "meandering-numbers",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0190",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "d77ce72c5d935a4a3866a213cab20a3caf47d370407bddfbed6b8c7327183ebf",
+            "given": "143e56cec8b0e1566853f59f5848d670d4afc9853f0de8a0fb66a91aba636cf5",
+            "entered": 19,
+            "solver": 19,
+            "answer": "77a203cb69a3b26f56eceb928c8c1ed25b39d139b388e4e66a9ff0872afd8982",
+            "result": "b3745b7af4af0fc4636c6b9cb3428234ea19966816bad3b0d13a3df9619eebc2",
+            "duplicates": [
+              19,
+              0
+            ],
+            "reexport": "b4008cb0e452a95ff78e6fdbc984f404de0af544c47b11a663554e1a1426b5f3",
+            "solved": [
+              "5f0fc531239c3e90293073a498da90829fcc4018736968ab681cf0195df232ee",
+              "50316feb0d5eae09cf83bc62c4c72c537d22a1b3fd061f32e3d782d8e35faa71"
+            ],
+            "restored": [
+              "45a5ab76c9a355e3064f4f72944a8b2e5664f4684c270da634a1c4ff71f3bc4b",
+              "45a5ab76c9a355e3064f4f72944a8b2e5664f4684c270da634a1c4ff71f3bc4b"
+            ]
+          },
+          {
+            "id": "ripple-effect",
+            "number": 1,
+            "originalRoute": "/rules/?rule=rule-0024",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "a6054d37f97f04803c2474a0953b8054ec40b84423081f6b7dc361e3940a63e4",
+            "given": "c0d01aff9535a7bc8f442aad2d862b755fc45595690c771ddd8debdd8d15fb8e",
+            "entered": 14,
+            "solver": 14,
+            "answer": "68265563580422f676a8c11d2cacfc73967e2b38cba3e5d99a91baf1e06fe5a5",
+            "result": "b4febd6748bd75f6900882651248e64c8ca9e1b8a96b5a54a4f4e4b4903dd48c",
+            "duplicates": [
+              14,
+              0
+            ],
+            "reexport": "dde7443cb23cae4df691b765b7673cc2262e35beb2084353d3c428f9a3e98fa4",
+            "solved": [
+              "f1b744d8062896b0176f6b1f6dcaab3b5e2217af4dcd4401df3111093c76523d",
+              "13c8dfc0ab202b779283e74e43415588282189827f340d6bc1426852f593a0d1"
+            ],
+            "restored": [
+              "43eed94c8db1545559870aa49bb615ec6ffeeb201ff272220d53e19b8df5d83d",
+              "43eed94c8db1545559870aa49bb615ec6ffeeb201ff272220d53e19b8df5d83d"
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "series": [
+          {
+            "id": "cojun",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0230",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "c607fcdc0ffaab530b893ae875466d4544749c79a80a44184348dbaa4c3a2c57",
+            "given": "b713801834b32a7bf8f0babfc251b788aa5f61fdc1dad33bf841b3799aeffa76",
+            "entered": 53,
+            "solver": 53,
+            "answer": "b51ad96107acac7afc2ec02bd8aa8b42f6c2181c2f5983d69258f9749ed837de",
+            "result": "b5b42665a5a2f3ee3509d60d026fd6e8a252e54eb21cbeed453f295e69b1b8f9",
+            "duplicates": [
+              53,
+              0
+            ],
+            "reexport": "d519e4d5b78aaa19d890bad8d4541f0e66e8f9e36f1264f10ff07c2b411510d0",
+            "solved": [
+              "fa234005b489fc570e75ff6e5a4347b874e003bcd0eff3420cfd1a89f6004d21",
+              "d81cf84231136fac385d651b81953f13eab6f569b2eaf6ab8d9efb6457e2b294"
+            ],
+            "restored": [
+              "df4e87ff4aced0f4be4530ef5efe723c0443c07ceb050309bae2531b4210a860",
+              "df4e87ff4aced0f4be4530ef5efe723c0443c07ceb050309bae2531b4210a860"
+            ]
+          },
+          {
+            "id": "meandering-numbers",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0190",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "603ad2ed27d2ff418dba02f265754c707b1916b96de3e6d53f095348712cabca",
+            "given": "3150711482c1a6c8aa9c3542a786b62836c84422af6c215d3bf8d49bfedd42ed",
+            "entered": 85,
+            "solver": 85,
+            "answer": "d9d08f7adca5cbb25b6a91126472633fe6614acd6ab242fe762b14eb91108978",
+            "result": "128defcaf85ab1be41129776082119924b5a1dcf88724c1a065204fb467d3b29",
+            "duplicates": [
+              85,
+              0
+            ],
+            "reexport": "1d854fd914f6bce12be5195f51482d4b7a4d13905bf1fc48c8594a3afda389ec",
+            "solved": [
+              "30fcad73987b4f0d16bee9f247020599e653c2f1c6dbac2380516c9e2b0913fc",
+              "9313a07bb642573699d9f6ee02ef77426d6fb6fb0d8b4c0dbbd60517dac586cb"
+            ],
+            "restored": [
+              "81231e1951fe13673ce1332cb7fc68d1d6e0f4fba2e52f1aed24d53f93052eb5",
+              "81231e1951fe13673ce1332cb7fc68d1d6e0f4fba2e52f1aed24d53f93052eb5"
+            ]
+          },
+          {
+            "id": "ripple-effect",
+            "number": 50,
+            "originalRoute": "/rules/?rule=rule-0024",
+            "openFrom": "/rules/?rule=rule-0230",
+            "input": "ddd3c29508f423771d10bcfe0e371d63ee04adc36c739c0fb88aa2dda8e0f5ab",
+            "given": "f4267359394146411e53c254ba042d3406e719b1f57f3becb36e3e935be9c5f5",
+            "entered": 83,
+            "solver": 83,
+            "answer": "72afa7b8ec8bea0eefe7940b205874b1a6b603e5a1893e439e55d77dbfb4423c",
+            "result": "ce2adaf3ea2170ce3335c03819c09100b99abe09b8ff1e4582c32624e3e3f4d0",
+            "duplicates": [
+              83,
+              0
+            ],
+            "reexport": "d1786e8169d9fab4cbf3472099dc5ec9f29fa4dcf409a118043f56d738bacdd5",
+            "solved": [
+              "9b48ec262453c681e3b80887fce204cdfcf0566efb4d852a7f6304013dba87cf",
+              "9c2681dfe30b8b2ae94f56d851bccd22fff8ffe605201e39653116c819ec9369"
+            ],
+            "restored": [
+              "8aa4636e29d9b98f968392a3d47cac6bba39f7602a9e6c0044652fc53b1a636a",
+              "8aa4636e29d9b98f968392a3d47cac6bba39f7602a9e6c0044652fc53b1a636a"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

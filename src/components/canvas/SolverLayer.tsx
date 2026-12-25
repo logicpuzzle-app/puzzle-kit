@@ -14,6 +14,7 @@ import { resolveSymbolSize } from '../../utils/symbolSize';
 
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { useSolverNumbers } from './useSolverNumbers';
 import { PointMarks } from './PointMarks';
 import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
@@ -46,7 +47,9 @@ const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): numb
 };
 
 export const SolverLayer: React.FC = () => {
-  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspacePointCells, currentSchemaId, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = useCanvasRenderState();
+  const state = useCanvasRenderState();
+  const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspacePointCells, currentSchemaId, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = state;
+  const digits = useSolverNumbers(state)?.numbers;
 
   const pointsOnly = currentSchemaId === null && workspacePointCells;
   const activeTopology = useTopology ? topology : null;
@@ -153,12 +156,12 @@ export const SolverLayer: React.FC = () => {
 
   // Render numbers
   const numbers = useMemo(() => {
-    if (!isSolverMode || !solverResult) return null;
+    if (!digits) return null;
 
     const elements: React.ReactElement[] = [];
 
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
-    Object.values(solverResult.numbers || {}).forEach((num: NumberElement) => {
+    digits.forEach((num: NumberElement) => {
       let center: Point;
       let corners: Point[];
 
@@ -276,7 +279,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
+  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 
