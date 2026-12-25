@@ -22,7 +22,8 @@ export async function solveProgram(source: ProgramSource, grid: GridConfig, prob
   }
 }
 
-class ProgramTimeout extends Error {}
+export class ProgramTimeout extends Error {}
+export const EXAMPLE_TIMEOUT_MS = 30_000;
 
 interface ProgramRequest {
   op: string;
@@ -56,7 +57,7 @@ export async function loadProgramExample(program: InstalledProgram, number: numb
   if (!program.exampleDigest || program.branch || !program.board?.sample ||
       !Number.isSafeInteger(number) || number < 1 || number > program.examples.base)
     throw Error('Missing program example');
-  const description = await send({ op: 'describe', constraints: program.constraints, puzzle: {} }, signal, 30000, false);
+  const description = await send({ op: 'describe', constraints: program.constraints, puzzle: {} }, signal, EXAMPLE_TIMEOUT_MS, false);
   signal.throwIfAborted();
   const bytes = await readExamples(engineExampleFile(program, description), signal);
   const ready = await engineExample(program, number, bytes);
@@ -68,7 +69,7 @@ export async function loadCollectionExample(program: InstalledProgram, number: n
   const { constraints, board, examples } = program;
   if (!program.collection || !board?.ring || !Number.isSafeInteger(number) || number < 1 || number > examples.base)
     throw Error('Missing collection example');
-  const description = await send({ op: 'describe', constraints }, signal, 30000, true);
+  const description = await send({ op: 'describe', constraints }, signal, EXAMPLE_TIMEOUT_MS, true);
   signal.throwIfAborted();
   const path = exampleFile(program, description);
   const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await readExamples(path, signal)));

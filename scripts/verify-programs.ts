@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { createHash, webcrypto } from 'node:crypto';
+import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { afterAll, afterEach, it, vi } from 'vitest';
 import { readBoardFile, writeBoardFile } from '../src/rule-kit/boardFile';
 import { branchProgram } from '../src/rule-kit/branchExamples';
@@ -12,12 +13,13 @@ import { prepareRuleBoard } from '../src/rule-kit/nativeProgram';
 import { checkProgram, programRequest } from '../src/rule-kit/programCheck';
 import { engineExampleFile } from '../src/rule-kit/engineExamples';
 import { exampleFile } from '../src/rule-kit/ringProblem';
-import { readRuleRuntime, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../src/rule-kit/runtime';
+import type { InstalledProgram, RuleRuntime, RuntimeFamily } from '../src/rule-kit/runtime';
 import { createProgramSession } from '../src/rule-kit/session';
 import { solverBoard } from '../src/rule-kit/solverBoard';
 import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
-const digest = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
+import { digest, loadManifest } from './pack-input';
+
 const report = (row: object) => console.log(JSON.stringify(row));
 const local = createRequire(import.meta.url);
 type Request = { op: string; constraints: InstalledProgram['constraints'] };
@@ -95,7 +97,8 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
   assert(answer);
   assert.equal(await checkProgram(mounted, state, 'check', signal), true);
 
-  const clue = Object.values(state.puzzle.problem.numbers)[0];
+  const numbers = Object.values(state.puzzle.problem.numbers);
+  const clue = numbers.find(n => n.position === 'center');
   if (program.collection && clue) {
     assert(state.setRingClue(clue.cellId, ''));
     state.undo();
@@ -110,6 +113,17 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     state.redo();
     assert.deepEqual(programRequest(mounted, session.store.getState(), 'check').puzzle, edited.puzzle);
     state.undo();
+  }
+
+  if (prepared.request.puzzle.bounds?.length) {
+    const corner = numbers.find(n => n.position === 'corner');
+    assert(corner);
+    state.removeNumber(corner.id);
+    const edited = programRequest(mounted, session.store.getState(), 'check');
+    assert.deepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
+    assert.notDeepEqual(edited.puzzle.bounds, prepared.request.puzzle.bounds);
+    state.undo();
+    assert.deepEqual(programRequest(mounted, session.store.getState(), 'check').puzzle, prepared.request.puzzle);
   }
 
   const [divider] = Object.values(state.puzzle.problem.lines);
@@ -140,6 +154,19 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     const wrong = { ...state, puzzle: { ...solved, answer: { ...answer, surfaces } } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
+  } else if (mounted.board?.answer === 'shade' && original.state.shade &&
+    isDeepStrictEqual(programRequest(mounted, state, 'judge'), original)) {
+    // Numbers and symbols can encode shading without any surface marks.
+    // Add a black cell only when the givens already submit the solved state.
+    const shade = [...original.state.shade];
+    const slot = shade.findIndex((color, i) => color === 0 && prepared.answerCells[i] === null);
+    assert(slot >= 0, 'Expected an editable white cell in a solution with no player marks');
+    shade[slot] = 1;
+    const changed = view.result(prepared.result({ status: 'unique', facts: { shade } })).answer;
+    assert(changed);
+    const wrong = { ...state, puzzle: { ...solved, answer: changed } };
+    assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
+    assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else {
     assert.equal(await checkProgram(mounted, state, 'judge', signal), false);
   }
@@ -151,17 +178,11 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
   assert(!branches || engine);
   const suffix = family.toUpperCase();
   const variable = 'RULE_KIT_' + suffix;
-  const dir = resolve(process.env[variable + '_DIR'] ?? 'public/rule-' + family);
   const native = process.env['RULE_KIT_TEST_' + suffix];
   const cli = native && resolve(native);
   const selection = branches ? 'branches' : process.env[variable + '_CASES'] ?? 'sample';
   assert(branches || ['sample', 'all'].includes(selection), variable + '_CASES must be sample or all');
-  const manifest = readFileSync(join(dir, 'manifest.json'));
-  const version = digest(manifest);
-  const expected = process.env[variable + '_SHA256'];
-  if (expected !== undefined) assert.equal(version, expected, 'Wrong ' + family + ' manifest');
-  const data = JSON.parse(manifest.toString());
-  const runtime = readRuleRuntime(data, puzzleKitHost, family);
+  const { dir, data, version, runtime } = loadManifest(family);
   const programs = branches ? runtime.programs.filter(p => p.branchExamples?.length) :
     engine ? runtime.programs.filter(p => p.board?.sample &&
     p.examples.base > 1 && !runtime.adapters.resolve(p.constraints, puzzleKitHost, p.doc)) : runtime.programs;

@@ -132,8 +132,8 @@ async function includeBoardSamples(directory) {
     if (!row.examples?.base) continue;
     const shading = row.source === 'native' && isDeepStrictEqual(row.player, { layers: ['shade'] });
     const rooms = shading && isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } });
-    const numbered = shading && shadingProfiles.some(({ number, operators }) =>
-      isDeepStrictEqual(row.editor, { tools: [number, 'question'], profile: {} }) &&
+    const numbered = shading && shadingProfiles.some(({ tools, operators }) =>
+      isDeepStrictEqual(row.editor, { tools, profile: tools.includes('region') ? { regions: true } : {} }) &&
       row.solver.constraints.some(c => c.type === 'relation' && operators.includes(c.operator)));
     if (!rooms && !numbered && row.source !== 'elements') continue;
     const matches = catalog.filter(g => g?.id === row.id &&
@@ -143,7 +143,7 @@ async function includeBoardSamples(directory) {
     if (rooms || numbered) {
       const [entry] = matches;
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
-      const fields = rooms ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
+      const fields = row.editor.profile.regions ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
       if (genre !== entry.id || entry.count !== row.examples.base ||
           !Object.keys(sample).every(key => fields.includes(key))) continue;
       row.boardSample = sample;

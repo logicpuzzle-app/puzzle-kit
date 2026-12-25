@@ -15,6 +15,7 @@ import { databaseUrl } from './useVariantPreview';
 import { variantParents } from './variantStore';
 
 interface Props {
+  catalogVisible: boolean;
   branch?: string;
   row: RuleRow;
   trees: ReturnType<typeof useVariantTrees>;
@@ -31,7 +32,7 @@ function ancestry(nodes: RuleVariant[], id?: string) {
   return expanded;
 }
 
-export function VariantPanel({ row, trees, branch, title, visit, start, startBoard }: Props) {
+export function VariantPanel({ row, trees, branch, title, visit, start, startBoard, catalogVisible }: Props) {
   const { t, i18n } = useTranslation();
   const english = i18n.language.startsWith('en');
   const { rows, records } = trees;
@@ -240,7 +241,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
                 {collection && program && example && <CollectionExample inTree key={selected.id}
-                  program={program} number={example} select={setNumber} open={startBoard} />}
+                  program={program} number={example} select={setNumber} open={startBoard} catalogVisible={catalogVisible} />}
                 {direct && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>

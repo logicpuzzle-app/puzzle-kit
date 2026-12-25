@@ -3,6 +3,42 @@ import { combinationSeries, engineSeries } from './fixtures/engine-examples';
 
 requireRulePack('engine');
 
+test('leaving the catalog cancels a pending example even after returning to the same rule', async ({ page }) => {
+  const { pack, body } = engineSeries();
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', route => {
+    installed = true;
+    return route.fulfill({ json: pack });
+  });
+  let release!: () => void;
+  let requests = 0;
+  const hold = new Promise<void>(next => { release = next; });
+  await page.route('**/rule-engine/data/lots.json', async route => {
+    if (++requests === 1) await hold;
+    await route.fulfill({ contentType: 'application/json', body });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=lots');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const launch = page.locator('.rule-builtin');
+  const play = launch.getByRole('button', { name: 'Play example' });
+  await launch.getByRole('combobox').selectOption('2');
+  try {
+    await play.click();
+    await expect.poll(() => requests).toBe(1);
+    await launch.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('button', { name: 'Back to rules' }).click();
+    await expect(play).toBeEnabled({ timeout: 5000 });
+    await expect(launch.getByRole('combobox')).toHaveValue('2');
+    await play.click();
+    await expect.poll(() => requests).toBe(2);
+    await expect(page.locator('.rule-workspace-bar strong')).toContainText('Rooms #2');
+  } finally {
+    release();
+  }
+});
+
 test('numbered combinations use the installed series and submit the selected room totals', async ({ page }, info) => {
   const { record, pack, body } = combinationSeries();
   let installed = false;
