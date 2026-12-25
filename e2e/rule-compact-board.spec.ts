@@ -52,12 +52,14 @@ test('a short landscape screen keeps both the clue and its editing controls reac
   await expect(page.locator('[data-wall-marker="hole"]')).toHaveCount(1);
   await key('Editor');
   await panel.getByRole('combobox', { name: 'Cells counted per black hole' }).selectOption('3');
+  await expect(field).toBeEditable();
   await page.setViewportSize({ width: 568, height: 320 });
   await key('Solve');
   await expect(page.locator('.solver-layer [data-wall-marker="hole"]')).toHaveCount(4);
   await checkGrid(page);
   await key('Exit');
   await expect(field).toBeVisible();
+  await expect(field).toBeEditable();
   await checkGrid(page);
 });
 

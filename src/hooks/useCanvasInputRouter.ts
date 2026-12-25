@@ -99,11 +99,14 @@ export function useCanvasInputRouter({
     exportPaddingTop,
   });
 
+  const store = usePuzzleStoreApi();
   useEffect(() => {
+    // On mount the editor can restore its tool before React replays this effect.
+    if (store.getState().toolSettings.currentTool !== toolSettings.currentTool) return;
     if (!toolSettings.currentTool.startsWith('number')) {
       setNumberSelection(null);
     }
-  }, [toolSettings.currentTool, setNumberSelection]);
+  }, [store, toolSettings.currentTool, setNumberSelection]);
 
   const {
     handleWheel,
@@ -173,7 +176,6 @@ export function useCanvasInputRouter({
   });
 
   // Pending constraint line/shade input. Directional numbers use directionalGesture.
-  const store = usePuzzleStoreApi();
   const flickStateRef = useRef<FlickState>({ ...INITIAL_FLICK_STATE });
   useEffect(() => {
     const unsubscribe = store.subscribe((state, previous) => {
