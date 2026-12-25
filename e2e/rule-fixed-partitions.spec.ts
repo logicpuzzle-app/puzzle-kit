@@ -5,7 +5,7 @@ requireRulePack('tapa');
 
 test('fixed regions follow valid resizes and reject a misleading saved grid', async ({ page }, info) => {
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   if (info.project.use.hasTouch) await page.setViewportSize({ width: 320, height: 666 });
   await page.goto('/rules/?rule=tapa-progressive');

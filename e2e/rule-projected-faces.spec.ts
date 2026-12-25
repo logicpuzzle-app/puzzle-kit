@@ -230,3 +230,43 @@ test('a numbered diamond accepts both marks and leaves its clue visible at each 
   await expect(face).toHaveAttribute('data-mark', 'ink');
   await expect(face.locator('text')).toHaveAttribute('fill', '#141820');
 });
+
+test('a short canvas keeps the area key and zoom controls outside the playable squares', async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 390, height: 855 });
+  const { key } = await playCellBoard(page, 'fractional', 14, isMobile, 100);
+  await key('Editor');
+  await faces(page).first().focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.manual-review summary').click();
+  const layout = () => page.locator('.rule-faces').evaluate(frame => {
+    const box = (selector: string) => frame.querySelector(selector)!.getBoundingClientRect();
+    const grid = box('[data-face-board]'), legend = box('.rule-area-key'), zoom = box('[data-canvas-zoom]');
+    const buttons = [...frame.querySelectorAll('[data-canvas-zoom] button')].every(button => {
+      const rect = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    });
+    const list = frame.querySelector('.rule-area-key')!;
+    const tools = document.querySelector('.rule-board-tools')!.getBoundingClientRect();
+    const controls = [...document.querySelectorAll('[data-area-entry] :is(button, input)')];
+    const visible = controls.length === 5 && controls.every(control => {
+      const rect = control.getBoundingClientRect();
+      return rect.top >= tools.top - 1 && rect.bottom <= tools.bottom + 1 &&
+        rect.left >= tools.left - 1 && rect.right <= tools.right + 1;
+    });
+    return buttons && visible && list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight &&
+      grid.bottom <= legend.top + 1 && grid.width >= 70 && grid.height >= 70 &&
+      (grid.bottom < zoom.top || grid.right < zoom.left) && document.documentElement.scrollWidth <= window.innerWidth;
+  });
+  for (const [width, height] of [[480, 320], [500, 350], [568, 320], [320, 444], [390, 855]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(layout).toBe(true);
+  }
+  await page.setViewportSize({ width: 480, height: 320 });
+  const size = async () => (await board(page).boundingBox())!.width;
+  await expect.poll(size).toBeGreaterThan(90);
+  const first = await size();
+  await key('Zoom In');
+  await expect.poll(size).toBeGreaterThan(first);
+  await key('Actual Size (100%)');
+  await expect.poll(size).toBeCloseTo(first, 1);
+});

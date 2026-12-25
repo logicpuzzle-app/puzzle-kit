@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const file = readFileSync(new URL('./fixtures/unknown-relation.json', import.meta.url));
 
-test('a familiar name and tools cannot choose a different validation rule', async ({ page }) => {
+test('a familiar name and tools cannot choose a different validation rule', async ({ page, isMobile }) => {
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=rule-0012');
   const catalog = page.locator('.rule-catalog');
@@ -24,6 +24,18 @@ test('a familiar name and tools cannot choose a different validation rule', asyn
   await page.getByRole('button', { name: 'Open drawing board', exact: true }).click();
   await expect(page.locator('#puzzle-canvas')).toBeVisible();
   await page.locator('.manual-review summary').click();
-  await page.getByLabel('Shade two cells in each outlined region.').check();
+  const checkbox = page.getByLabel('Shade two cells in each outlined region.');
+  await expect(checkbox).toBeVisible();
+  const center = await checkbox.evaluate(input => {
+    const rect = input.getBoundingClientRect();
+    const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+    return { x, y, hit: document.elementFromPoint(x, y) === input };
+  });
+  expect(center.hit).toBe(true);
+  if (isMobile) await page.touchscreen.tap(center.x, center.y);
+  else await page.mouse.click(center.x, center.y);
+  await expect(checkbox).toBeChecked();
   await expect(page.locator('.manual-review summary')).toContainText('1 / 1');
+  await checkbox.press('Space');
+  await expect(page.locator('.manual-review summary')).toContainText('0 / 1');
 });
