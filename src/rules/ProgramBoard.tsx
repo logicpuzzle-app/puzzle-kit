@@ -1,3 +1,5 @@
+import { useRelationKeys } from './useRelationKeys';
+import { ArrowBSymbol } from '../components/canvas/symbols/ArrowSymbols';
 import { SegmentLegend } from '../components/panels/properties/SegmentEntry';
 import { distanceCityCount } from '../constraints/helpers/stationDistances';
 import { BoundaryRunTools } from './BoundaryRunTools';
@@ -226,7 +228,8 @@ function ClueTools({ session }: Props) {
   const { t } = useTranslation();
   const { store: useBoard, plan } = session;
   const cursor = useBoard(s => s.numberSelection);
-  const number = useBoard(s => s.toolSettings.currentTool === 'number-normal');
+  const route = useBoard(s => plan.symbolReading === 'bend-arrows' && s.puzzle.problem.ruleParameters?.shape === 'l-route');
+  const number = useBoard(s => s.toolSettings.currentTool === 'number-normal') && !route;
   const corner = useBoard(s => s.toolSettings.numberPosition === 'corner');
   const sight = plan.numeric?.sight && number && corner;
   const guideTool = plan.guide === 'thermo' ? 'special-thermo' : 'special-path';
@@ -331,7 +334,7 @@ function ClueTools({ session }: Props) {
     {hasCellClues(plan.ring) && (plan.vertices.length > 0 || plan.typedEdges || plan.region || plan.outlines || plan.guide || plan.background || plan.symbolReading) && <button type="button" className="btn-office" aria-pressed={number} onClick={select}>
       {t(plan.ring === 'printed-runs' ? 'ruleDb.plateClue' : clueLabel(plan.fold ? 'tapa:panel' : 'ring-runs', plan))}
     </button>}
-    {plan.number && <button type="button" className="btn-office" aria-pressed={number && !sight} onClick={select}>
+    {plan.number && !route && <button type="button" className="btn-office" aria-pressed={number && !sight} onClick={select}>
       {t(clueLabel(plan.number, plan))}
     </button>}
     {plan.numeric?.sight && <button type="button" className="btn-office" aria-pressed={sight} onClick={selectSight}>
@@ -378,6 +381,8 @@ type Choice = ProgramSession['controls']['choices'][number];
 function selectedAnswer(session: ProgramSession, settings: ReturnType<ProgramSession['store']['getState']>['toolSettings']) {
   return session.controls.choices.find(choice => answerTools[choice.kind][0] === settings.currentTool &&
     (choice.kind !== 'circle' || settings.overrideSymbolType === choice.settings.overrideSymbolType) &&
+    (choice.kind !== 'direction' || settings.overrideSymbolType === choice.settings.overrideSymbolType &&
+      settings.symbolRotation === choice.settings.symbolRotation) &&
     (!session.plan.valueReading || choice.kind !== 'shade' || settings.color === choice.settings.color));
 }
 
@@ -460,6 +465,9 @@ function AnswerTools({ session }: Props) {
       ? <NumberInputPanel inline key={choice.label} />
       : <button type="button" key={choice.label} className="btn-office"
         aria-pressed={current === choice} onClick={() => chooseAnswer(useBoard, choice)}>
+        {choice.kind === 'direction' && <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <ArrowBSymbol x={12} y={12} size={22} color="currentColor" rotation={choice.settings.symbolRotation ?? 0} />
+        </svg>}
         {choice.kind === 'square' && <Square size={13} fill="#171717" />}
         {choice.kind === 'circle' && <Circle size={14} stroke="#171717"
           fill={choice.settings.overrideSymbolType === 'circle-filled' ? '#171717' : '#ffffff'} />}
@@ -495,6 +503,7 @@ function AnswerTools({ session }: Props) {
 }
 
 export function ProgramTools({ session }: Props) {
+  useRelationKeys(session);
   const { t } = useTranslation();
   const useBoard = session.store;
   const layer = useBoard(state => state.activeLayer);

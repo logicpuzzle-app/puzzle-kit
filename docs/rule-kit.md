@@ -126,6 +126,14 @@ A blank edge stays open during a progress check and counts as absent on submissi
 
 In Family Photo, **Circle** and the number or question mark in the same cell are independent. In Double Choco, use **Gray cell** to toggle the background without losing the digit. A Family Photo count can be zero. A Double Choco size must be positive. When reading or writing a provider example, Kit combines the two parts only for the declared input pair, such as `circle:0` or `gray:?`.
 
+**Toichika** uses a room border and a four-way arrow palette for the problem. A question mark leaves a printed direction unfinished. In the player, place arrows on empty cells. **No arrow** rules out a cell even during a progress check. An empty cell remains open until submission. Printed arrows stay fixed. Use the arrow keys to move, Shift plus an arrow key to set a direction, and X for **No arrow**.
+
+**Makaro** combines room borders and digits with solid black cells. A direction replaces a plain black cell and points to a neighboring digit. In the player, select an empty white cell to enter a digit from 1 through the size of its room. Both kinds of black cells are excluded.
+
+**Sashigane** accepts arrows, circles and circled numbers. To work on **L-Route**, replace or remove all circled numbers and enable **L-Route (no numbers)**. Saving and undoing edits preserve this setting. In both modes, draw interior borders to divide the board into L shapes.
+
+**NIKOJI** uses case-sensitive letters. Choose one of the 52 letters, or select a cell with the arrow keys and type A–Z or a–z. Use **Excluded cell** for cells outside the puzzle. The player draws borders.
+
 The following profiles use the `shade` layer.
 
 | Clue behavior | Examples | Player input |

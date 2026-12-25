@@ -1,5 +1,6 @@
 import { cellAlphabet, pairSymbols, type CellAlphabet } from './valueReadings.js';
 import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
+import { arrowSymbol, cardinalArrows, givenArrow } from '../constraints/helpers/relationMarks.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { lineMarker, wallCircles, wallColors, wallDigitMax } from '../constraints/helpers/wallColors';
 import { readCellHint } from '../constraints/helpers/cellHints.js';
@@ -48,6 +49,11 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
       throw new InvalidSolution('Invalid solution value');
     if (routes) return n;
     const clue = cells[i];
+    if (layer === 'value' && plan?.answer === 'arrows') {
+      const fixed = givenArrow(clue);
+      if (n > 4 || clue === 'question' || fixed !== undefined && n !== fixed)
+        throw new InvalidSolution('Invalid arrow in solution');
+    }
     if (layer === 'value' && limits) {
       if (clue === 'unused' && limits[i] === 0 && n === 0) return n;
       if (n < 1 || n > limits[i] || clue !== null && n !== clue)
@@ -158,6 +164,14 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
     }
     if (walls && layer === 'value') continue;
     for (const [i, n] of values.entries()) {
+      if (layer === 'value' && board.plan?.answer === 'arrows') {
+        if (n === null || board.cells[i] !== null) continue;
+        const arrow = cardinalArrows.find(a => a.value === n);
+        const id = generateId('y');
+        answer.symbols[id] = { id, cellId: board.keys[i], pointType: 'cell', symbolType: arrow ? arrowSymbol : 'cross',
+          rotation: arrow?.rotation ?? 0, size: arrow ? 'large' : 'medium', layer: 'answer', color: '#00a000' };
+        continue;
+      }
       if (n === 0 && routes && board.plan?.edgeCrosses) {
         for (const { placement } of routes[i]) {
           const id = generateId('y');

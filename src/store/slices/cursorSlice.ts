@@ -9,6 +9,7 @@
 
 import type { SliceCreator } from './types';
 import type { ToolType } from '../../types';
+import { isRelationReading } from '../../constraints/helpers/relationMarks';
 import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 
@@ -444,6 +445,9 @@ export const createCursorSlice: SliceCreator<CursorSlice> = (_set, get) => ({
     // Normal editing mode - use tool cursor
     const toolConfig = getToolCursorConfig(toolSettings.currentTool);
     config = mergeCursorConfig(config, toolConfig);
+    if (currentSchemaId === null && isRelationReading(get().workspaceSymbolReading) &&
+        toolSettings.currentCategory === 'symbol' && toolSettings.symbolGridPoints.includes('cell'))
+      config = { ...config, overlay: { ...config.overlay, showCursorCellHighlight: true } };
 
     return config;
   },

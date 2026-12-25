@@ -27,7 +27,13 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
   else if (plan.typedEdges) allowed.push('lines');
   else if (plan.region) allowed.push('lines', 'walls', 'roomMap');
   const params = problem.ruleParameters;
-  if (plan.sheets) {
+  if (plan.symbolReading === 'bend-arrows' && params !== undefined) {
+    allowed.push('ruleParameters');
+    if (!params || typeof params !== 'object' || Array.isArray(params) || Object.keys(params).length !== 1 ||
+        !Object.hasOwn(params, 'shape') || (params.shape !== 'sashigane' && params.shape !== 'l-route') ||
+        params.shape === 'l-route' && Object.keys(problem.numbers).length)
+      throw Error('Invalid bend setting');
+  } else if (plan.sheets) {
     allowed.push('ruleParameters');
     if (!params || typeof params !== 'object' || Array.isArray(params) || Object.keys(params).length !== 1 ||
         !Object.hasOwn(params, 'sheets') || !validSheets(plan.sheets, params.sheets, Math.sqrt(area)))

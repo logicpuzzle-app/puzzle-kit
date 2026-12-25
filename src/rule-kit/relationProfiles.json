@@ -24,6 +24,30 @@
     "operators": ["boundary_rooms::Division::Chocolate"]
   },
   {
+    "tools": ["number", "region", "wall", "up", "right", "down", "left"],
+    "layer": "value",
+    "style": "wall-arrows",
+    "operators": ["number_rooms::Numbers::Makaro"]
+  },
+  {
+    "tools": ["up", "right", "down", "left", "question", "region"],
+    "layer": "value",
+    "style": "room-arrows",
+    "operators": ["symbol_rooms::Symbols::Toichika"]
+  },
+  {
+    "tools": ["circle", "up", "right", "down", "left", "number", "question"],
+    "layer": "border",
+    "style": "bend-arrows",
+    "operators": ["area_division::Division::Sashigane"]
+  },
+  {
+    "tools": ["letter", "unused"],
+    "layer": "border",
+    "style": "region-letters",
+    "operators": ["nikoji::Nikoji"]
+  },
+  {
     "tools": ["region"],
     "layer": "value",
     "style": "sectionDigits",

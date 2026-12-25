@@ -1,3 +1,4 @@
+import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
 import { readCount } from './boardCounts.js';
@@ -12,6 +13,7 @@ export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec }
 
 type Board = LitsContext & {
   currentSchemaId: string | null;
+  workspaceSymbolReading?: SymbolReading;
   workspaceNumbers?: Partial<Record<DataLayerType, NumberSpec>>;
 };
 
@@ -21,7 +23,10 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
   if (!part || label === undefined) return 0;
   const excluded = new Set<string>();
   for (const mark of Object.values(board.puzzle.problem.symbols)) {
-    if (mark.pointType !== 'cell' || mark.symbolType !== 'line-d2' || mark.rotation !== 0 ||
+    const blocked = board.workspaceSymbolReading === 'wall-arrows'
+      ? !!placedCellHint(mark, board.workspaceSymbolReading)
+      : mark.symbolType === 'line-d2' && mark.rotation === 0;
+    if (mark.pointType !== 'cell' || !blocked ||
         mark.layer !== 'problem' || !part.b.cells.has(mark.cellId) || excluded.has(mark.cellId)) return 0;
     excluded.add(mark.cellId);
   }
@@ -39,6 +44,8 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (!spec) return;
   const { rows, cols } = board.grid;
   if (spec.sight && position === 'corner') return { ...spec, min: 1, max: rows * cols, marks: [] };
+  if (layer === 'problem' && spec.clueFrame === 'bend' && board.puzzle.problem.ruleParameters?.shape === 'l-route')
+    return { ...spec, max: 0 };
   const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
     .some(n => n.position === 'center' && n.cellId === cellId);
   if (usesWhiteDigits(spec.limit)) {

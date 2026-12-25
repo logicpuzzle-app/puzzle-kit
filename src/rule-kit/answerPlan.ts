@@ -6,14 +6,14 @@ import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numbe
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
-  | { answer: 'shade' | 'star' }
+  | { answer: 'shade' | 'star' | 'arrows' }
   | { answer: 'number'; digits: NumberSpec }
   | { answer: 'path'; path: Exclude<PathLayer, 'line'>; shade?: never }
   | { answer: 'path'; path: 'line'; shade?: true };
 
 export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
 
-const cellMarks = { shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
+const cellMarks = { arrows: 'symbols', shade: 'surfaces', star: 'symbols', number: 'numbers' } as const;
 export type CellMarks = typeof cellMarks[keyof typeof cellMarks];
 type AnswerInputs =
   | { cells: CellMarks; path?: never }

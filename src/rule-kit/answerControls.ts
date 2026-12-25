@@ -1,3 +1,4 @@
+import { arrowSymbol, cardinalArrows } from '../constraints/helpers/relationMarks.js';
 import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide } from './valueReadings.js';
@@ -17,7 +18,7 @@ import type { ToolSettings } from '../types';
 import type { ProgramBoardPlan } from './boardPlan';
 import { drawingTools } from './manual.js';
 
-export const answerTools = { ...drawingTools, square: ['symbol-square', 'symbol'] } as const;
+export const answerTools = { ...drawingTools, direction: ['symbol-circle', 'symbol'], square: ['symbol-square', 'symbol'] } as const;
 
 interface Control {
   action: string;
@@ -62,6 +63,17 @@ function cellControls(marks: CellMarks, region: boolean, points = false, hint?: 
  * refer to the same controls for the installed set. */
 export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   const { cells, path: layer } = answerInputs(plan);
+  if (plan.answer === 'arrows') {
+    const common: Partial<ToolSettings> = { color: blue, symbolGridPoints: ['cell'], symbolSize: 'large' };
+    const choices = cardinalArrows.map(({ token, rotation }): Control => ({
+      action: 'cellValue', kind: 'direction', label: 'direction.' + token, hint: 'ruleDb.arrowAnswer',
+      settings: { ...common, overrideSymbolType: arrowSymbol, symbolRotation: rotation },
+    }));
+    return { choices: [choices[0], ...choices.slice(1), {
+      action: 'cellValue', kind: 'cross', label: 'ruleDb.noArrow', hint: 'ruleDb.arrowAnswer',
+      settings: { ...common, overrideSymbolType: 'cross', symbolSize: 'medium', symbolRotation: 0 },
+    }] };
+  }
   const letters = letterSide(plan.valueReading);
   const white = usesWhiteDigits(plan.count);
   const poles = plan.valueReading === 'poles';
@@ -270,6 +282,11 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.symbolReading && cardinalArrows.some(a => a.token === tool)) return 'direction.' + tool;
+  if (plan?.symbolReading === 'region-letters' && tool === 'letter') return 'ruleDb.letter';
+  if (plan?.symbolReading === 'wall-arrows' && tool === 'wall') return 'ruleDb.blackCell';
+  if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
+  if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';
   if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
   if (plan?.numeric?.clueFrame === 'circle') {
     if (tool === 'question') return 'ruleDb.unnumberedCircle';

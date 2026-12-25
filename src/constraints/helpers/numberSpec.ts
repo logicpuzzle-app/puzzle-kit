@@ -1,7 +1,7 @@
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
-  clueFrame?: 'circle' | 'black' | 'corner';
+  clueFrame?: 'circle' | 'black' | 'corner' | 'bend';
   /** A separately editable mark below a number or a question mark. */
   overlay?: 'gray' | 'circle';
   /** A room clue may carry either answer mark, including a white dot. */

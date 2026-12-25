@@ -16,6 +16,7 @@ import { outlineSlots } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues';
 import { validSteps } from '../constraints/helpers/stepHints';
+import { isRelationReading } from '../constraints/helpers/relationMarks.js';
 import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
 import { isRingInput, writtenTool } from './ringPlan';
@@ -37,7 +38,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { grayClueColor, boardPlan, fixedAppearance, boardForRelation, whiteSymbol } from './boardPlan.js';
+import { grayClueColor, boardPlan, fixedAppearance, boardForRelation, digitCells, whiteSymbol } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
@@ -79,6 +80,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
   // when the missing input was the only one that carried a scalar clue.
   const needsRing = constraints.some(c => c.type === 'rule' && c.rule.type === 'tapaBoard');
   const plan = needsRing ? boardPlan(constraints) : undefined;
+  const relation = constraints.some(c => c.type === 'relation') ? boardForRelation(constraints) : undefined;
   if (needsRing && !plan?.ring) return null;
   for (const c of constraints) {
     if (c.type === 'tool') {
@@ -102,8 +104,9 @@ export function nativeShape(constraints: readonly Constraint[]) {
         continue;
       }
       if (c.tool === 'star') {
-        if (!boardForRelation(constraints)?.fixed.includes('star')) return null;
-      } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
+        if (!relation?.fixed.includes('star')) return null;
+      } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool) &&
+          !isRelationReading(relation?.symbolReading)) return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
       actions.push(c.action);
@@ -240,7 +243,9 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const puzzle: ProgramProblem = { h, w, cells: keys.map(id => marks.get(id) ?? null) };
   // Sight clues stay separate in the provider input. Only the answer
   // projection needs their fixed color, including cells without circles.
-  const answerCells = bounds ? puzzle.cells.slice() : puzzle.cells;
+  if (plan?.symbolReading === 'bend-arrows' && problem.ruleParameters?.shape)
+    puzzle.shape = problem.ruleParameters.shape;
+  const answerCells = bounds ? puzzle.cells.slice() : digitCells(plan, puzzle.cells);
   if (bounds) {
     puzzle.bounds = bounds;
     for (const { cell } of bounds) answerCells[cell] ??= 'white';
@@ -316,7 +321,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     }
     puzzle.outside = rim;
   }
-  const limits = plan?.answer === 'number' ? digitLimits(plan.digits, puzzle) : undefined;
+  const limits = plan?.answer === 'number' ? digitLimits(plan.digits, { ...puzzle, cells: answerCells }) : undefined;
   if (limits && puzzle.cells.some((clue, i) => typeof clue === 'number' && clue > limits[i]))
     throw Error('Given exceeds its range');
 

@@ -10,6 +10,7 @@ import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDig
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
+import { arrowValue, isRelationReading } from '../../constraints/helpers/relationMarks';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
@@ -551,6 +552,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return updateParameters({ sheets: copySheets(sheets) });
   },
 
+  setRuleShape: shape => {
+    const state = get();
+    if (state.workspaceSymbolReading !== 'bend-arrows' || state.currentSchemaId !== null ||
+        state.isSolverMode || state.isSolving || (shape !== 'sashigane' && shape !== 'l-route') ||
+        getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    const { numbers, ruleParameters } = state.puzzle.problem;
+    if (shape === 'l-route' && Object.keys(numbers).length) return false;
+    return ruleParameters?.shape === shape || updateParameters({ shape });
+  },
+
   setRuleList: entries => {
     const state = get();
     if (!state.workspaceList || state.currentSchemaId !== null ||
@@ -702,6 +713,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Number operations
   addNumber: (element) => {
     if (ruleWorkspace() && get().workspaceEdgeChoice && (element.layer === 'answer' || !liveCell(element.cellId))) return '';
+    if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
+        (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
@@ -899,6 +912,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (element.layer === 'problem' && overlay() && element.pointType !== 'cell') return '';
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
+    if (isRelationReading(reading) && element.layer === 'answer') {
+      if (reading === 'room-arrows') {
+        if (element.pointType !== 'cell' || arrowValue(element) === undefined) return '';
+      } else if (!get().workspaceEdgeChoice) return '';
+    }
     const clue = reading && element.layer === 'problem' ? placedCellHint(element, reading) : undefined;
     if (reading && element.layer === 'problem') {
       if (element.pointType !== 'cell' || !clue || !resolveBoardPoint(element.cellId, 'cell', get())) return '';

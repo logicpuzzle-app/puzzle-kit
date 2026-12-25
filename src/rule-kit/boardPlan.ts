@@ -40,6 +40,7 @@ import {
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
+import { isRelationReading } from '../constraints/helpers/relationMarks.js';
 import relationProfiles from './relationProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
@@ -156,6 +157,28 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   if (!constraints.some(c => c.type === 'output' && c.layer === layer)) return;
   if (profile && (constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
       !profile.tools.every(tool => tools.includes(tool)))) return;
+  const reading = profile?.style;
+  if (isRelationReading(reading)) {
+    if (condition !== undefined) return;
+    const base = {
+      relation: relation.operator, symbolReading: reading, bounds: rectangularBounds,
+      region: tools.includes('region'), fixed: [], marks: [], clusterSize: false, typedEdges: false,
+      areaArrow: false, outside: false, vertices: [],
+    };
+    let plan: ProgramBoardPlan;
+    if (reading === 'wall-arrows' && layer === 'value') {
+      const digits: NumberSpec = { min: 1, limit: 'activeRoomSize', marks: [] };
+      plan = { ...base, answer: 'number', digits, number: 'number', numeric: digits, numberClues: 'fixed' };
+    } else if (reading === 'room-arrows' && layer === 'value') {
+      plan = { ...base, answer: 'arrows' };
+    } else if (reading === 'region-letters' && layer === 'border') {
+      plan = { ...base, answer: 'path', path: layer, edgeCrosses: true };
+    } else if (reading === 'bend-arrows' && layer === 'border') {
+      plan = { ...base, answer: 'path', path: layer, edgeCrosses: true, numberClues: 'fixed',
+        number: 'number', numeric: { min: 1, marks: [], clueFrame: 'bend' } };
+    } else return;
+    return { ...plan, sample: readSample(plan, sample) };
+  }
   if ((profile?.style === 'roomTours' && layer === 'line') || (profile?.style === 'division' && layer === 'border')) {
     if (condition !== undefined) return;
     const clues = numericClues(tools.find(t => ranges.has(t)), tools.filter(t => tokens.has(t)));
@@ -328,6 +351,7 @@ export function splitClue(spec: NumberSpec | undefined, area: number, value: unk
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   if (splitClue(plan.numeric, area, value)) return true;
+  if (isRelationReading(plan.symbolReading) && readCellHint(value, plan.symbolReading)) return true;
   if (plan.ring === 'one-more-hint') return value === 'unused';
   if ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && value === 'unused') return true;
   if (plan.ring) return !!readCellHint(value, plan.symbolReading) || !!ringValues(value, plan.ring);
@@ -337,12 +361,20 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
   return typeof value === 'number' && !!plan.numeric && inDomain(numberDomain(plan.numeric, area), String(value));
 }
 
+/** A marked black cell has no digit. Its direction stays in the problem
+ * sent to the provider, while the digit projection excludes that site. */
+export function digitCells(plan: ProgramBoardPlan | undefined, cells: CellSample['cells']) {
+  return plan?.symbolReading === 'wall-arrows'
+    ? cells.map(c => readCellHint(c, 'wall-arrows') ? 'unused' : c) : cells;
+}
+
 function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
   if (!input || typeof input !== 'object') return;
   const { h, w, cells, borders, outlines, edgeClues, outside, vertexClues } = input as Partial<CellSample>;
   const fields = new Set(['h', 'w', 'cells']);
   if (plan.numeric?.sight) fields.add('bounds');
   if (plan.background) fields.add('background');
+  if (plan.symbolReading === 'bend-arrows') fields.add('shape');
   if (plan.guide) fields.add('guides');
   if (plan.outlines) fields.add('outlines');
   if (plan.list) fields.add('list');
@@ -366,6 +398,12 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (Object.hasOwn(input, 'shape')) {
+    const { shape } = input as Partial<CellSample>;
+    if (shape !== 'l-route' && shape !== 'sashigane') return;
+    if (shape === 'l-route' && cells.some(c => typeof c === 'number')) return;
+    sample.shape = shape;
+  }
   if (plan.numeric?.sight) {
     const bounds = readSightClues((input as Partial<CellSample>).bounds, h*w);
     if (!bounds?.length) return;
@@ -442,7 +480,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     sample.vertexClues = [...vertexClues];
   }
   if (plan.answer === 'number') {
-    const limits = digitLimits(plan.digits, sample);
+    const limits = digitLimits(plan.digits, { ...sample, cells: digitCells(plan, sample.cells) });
     if (cells.some((n, i) => typeof n === 'number' && n > limits[i])) return;
   }
   return sample;

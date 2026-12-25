@@ -1,4 +1,5 @@
 import type { CellAlphabet } from './valueReadings.js';
+import { arrowValue, givenArrow } from '../constraints/helpers/relationMarks.js';
 import { letterValue } from '../constraints/helpers/cellLetters';
 import { readCellHint, type SymbolReading } from '../constraints/helpers/cellHints';
 import { inDomain } from '../constraints/helpers/numberSpec';
@@ -41,6 +42,18 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
     values.set(cellId, value);
   }
 
+  if (relationPlan?.answer === 'arrows') {
+    for (const entry of Object.values(answer.symbols)) {
+      const n = arrowValue(entry);
+      if (entry.pointType !== 'cell' || n === undefined) throw Error('Invalid arrow answer');
+      set(entry, n);
+    }
+    return { value: board.rows.flat().map((id, slot) => {
+      const clue = clues[slot];
+      if (clue !== null && values.has(id)) throw Error('Arrow overlaps a clue');
+      return givenArrow(clue) ?? values.get(id) ?? blank;
+    }) };
+  }
   if (alphabet) {
     const { symbols, side, onClue } = alphabet;
     for (const entry of Object.values(answer.numbers)) {

@@ -1,5 +1,6 @@
 import { cardinalSteps } from '../../constraints/helpers/stepHints';
 import { placedCellHint } from '../../constraints/helpers/cellHints';
+import { isRelationReading } from '../../constraints/helpers/relationMarks';
 import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides';
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
@@ -289,8 +290,15 @@ export function useElementToolHandler({
       // One clue per cell, regardless of ink or orientation. addSymbol
       // validates and replaces the old clue in one history entry.
       const reading = store.getState().workspaceSymbolReading;
-      if (dataLayer === 'problem' && currentSchemaId === null && reading) {
+      if (currentSchemaId === null && reading && (dataLayer === 'problem' || reading === 'room-arrows')) {
         if (target.type !== 'cell') return;
+        if (isRelationReading(reading)) {
+          // Touch input may dispatch the tool without the mouse-down cursor update.
+          const state = store.getState();
+          if (state.grid !== grid || state.topology !== topology || state.useTopology !== useTopology ||
+              state.activeLayer !== activeLayer || state.puzzle[dataLayer] !== layerData) return;
+          state.setCursorCell(targetId);
+        }
         const previous = Object.values(layerData.symbols).find(sameTarget);
         if (reading === 'toward-star' && symbolType === 'arrow_cross' && !isRightClick) {
           const index = cardinalSteps.findIndex(({ v }) => v * 45 === rotation);
@@ -311,7 +319,7 @@ export function useElementToolHandler({
           if (previous) removeSymbol(previous.id);
         } else if (!same) {
           addSymbol({ cellId: targetId, pointType: 'cell', layer: dataLayer, symbolType, objectKey,
-            rotation, size: toolSettings.symbolSize, color: '#000000' });
+            rotation, size: toolSettings.symbolSize, color: dataLayer === 'problem' ? '#000000' : color });
         }
         return;
       }

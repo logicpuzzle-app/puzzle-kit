@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { arrowDirections, pieces, symbolSet, type CellHint, type SymbolReading } from '../constraints/helpers/cellHints';
+import { isRelationReading } from '../constraints/helpers/relationMarks';
 import { cardinalSteps, goalMark } from '../constraints/helpers/stepHints';
 import { ArrowBSymbol } from '../components/canvas/symbols/ArrowSymbols';
 import type { ProgramSession } from '../rule-kit/session';
@@ -16,6 +17,23 @@ function select(useBoard: ProgramSession['store'], hint: CellHint) {
   state.setToolSettings({ color: '#000000', overrideSymbolType: hint.symbolType, symbolGridPoints: ['cell'],
     symbolSize: 'large', symbolRotation: hint.rotation });
   state.setTool('symbol-circle', 'symbol');
+}
+
+function BendSetting({ session }: { session: ProgramSession }) {
+  const { t } = useTranslation();
+  const useBoard = session.store;
+  const route = useBoard(s => s.puzzle.problem.ruleParameters?.shape === 'l-route');
+  const numbered = useBoard(s => Object.keys(s.puzzle.problem.numbers).length > 0);
+  useEffect(() => {
+    const { activeLayer, toolSettings } = useBoard.getState();
+    if (route && activeLayer === 'problem' && toolSettings.currentTool === 'number-normal')
+      select(useBoard, symbolSet('bend-arrows').marks.find(mark => mark.token === 'circle')!);
+  }, [route, useBoard]);
+  return <label className="inline-flex items-center gap-1" title={numbered ? t('ruleDb.eraseBendDigits') : undefined}>
+    <input type="checkbox" checked={route} disabled={numbered} onChange={e =>
+      useBoard.getState().setRuleShape(e.target.checked ? 'l-route' : 'sashigane')} />
+    {t('ruleDb.lRoute')}
+  </label>;
 }
 
 export function CellSymbolTools({ session, reading }: { session: ProgramSession; reading: SymbolReading }) {
@@ -34,6 +52,25 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
     if (state.activeLayer === 'problem' && state.toolSettings.currentTool === 'symbol-circle' && !active)
       select(useBoard, marks[0]);
   }, [useBoard, marks, active]);
+
+  if (isRelationReading(reading) && tool === 'arrow') return <>
+    {reading === 'bend-arrows' && <BendSetting session={session} />}
+    <div className="inline-flex gap-0.5" role="group" aria-label={t('ruleDb.arrowHeading')}>
+      {marks.filter(m => m.item.k === 'arrow').map(mark =>
+        <button type="button" key={mark.token} className="btn-office" aria-pressed={active === mark}
+          aria-label={t('direction.' + mark.token)} title={t('direction.' + mark.token)} onClick={() => select(useBoard, mark)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <ArrowBSymbol x={12} y={12} size={23} color="currentColor" rotation={mark.rotation} />
+          </svg>
+        </button>)}
+    </div>
+    {marks.filter(m => m.item.k !== 'arrow').map(mark =>
+      <button type="button" className="btn-office" key={mark.token} aria-pressed={active === mark}
+        onClick={() => select(useBoard, mark)}>
+        {mark.token === 'question' ? '?' : t(mark.token === 'wall' ? 'ruleDb.blackCell' : 'ruleDb.tool.circle')}
+      </button>)}
+    {active && <span className="text-xs">{t(active.token === 'question' && reading === 'room-arrows' ? 'ruleDb.pendingArrow' : 'ruleDb.arrowKeys')}</span>}
+  </>;
 
   if (tool === 'station') return <button type="button" className="btn-office" aria-pressed={!!active}
     onClick={() => select(useBoard, symbols[0])}>{t('ruleDb.station')}</button>;
@@ -68,10 +105,11 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
   </>;
 
   if (tool === 'piece' || tool === 'letter') {
-    const chosen = active ?? marks[0];
+    const excluded = marks.find(m => m.token === 'unused');
+    const chosen = active && active !== excluded ? active : marks[0];
     const chess = tool === 'piece';
-    return <div className="inline-flex items-center gap-1">
-      <button type="button" className="btn-office" aria-pressed={!!active} onClick={() => select(useBoard, chosen)}>
+    return <div className="inline-flex flex-wrap items-center justify-center gap-1">
+      <button type="button" className="btn-office" aria-pressed={active === chosen} onClick={() => select(useBoard, chosen)}>
         {t(chess ? 'ruleDb.chessPiece' : symbolSet(reading).given ? 'ruleDb.givenLetter' : 'ruleDb.letter')}
       </button>
       <select className="input-office min-h-8" aria-label={t(chess ? 'ruleDb.choosePiece' : 'ruleDb.chooseLetter')}
@@ -79,13 +117,16 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
           const next = marks.find(mark => mark.item.t === event.target.value);
           if (next) select(useBoard, next);
         }}>
-        {marks.map(mark => {
+        {marks.filter(mark => mark !== excluded).map(mark => {
           const kind = chess && pieces.find(([c]) => c === mark.item.t)?.[1];
           return <option key={mark.token} value={mark.item.t}>
             {kind ? mark.item.t + ' ' + t('ruleDb.piece.' + kind) : mark.item.t}
           </option>;
         })}
       </select>
+      {excluded && <button type="button" className="btn-office" aria-pressed={active === excluded}
+        onClick={() => select(useBoard, excluded)}>{t('ruleDb.tool.unused')}</button>}
+      {excluded && active && <span className="text-xs">{t('ruleDb.caseLetters')}</span>}
     </div>;
   }
 
