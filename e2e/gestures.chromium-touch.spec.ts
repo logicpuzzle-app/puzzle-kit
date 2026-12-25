@@ -1,5 +1,8 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import type { PuzzleExport } from '../src/types';
+import { openPuzzleFile } from './puzzle-file';
 
 // Native events distinguish a missed tap from an application/history failure.
 // Keep this bounded and local to the deterministic gesture harness.
@@ -57,6 +60,48 @@ async function gesture(page: Page, start: {x:number;y:number}, end: {x:number;y:
     await cdp.send('Input.dispatchTouchEvent', { type: cancel ? 'touchCancel' : 'touchEnd', touchPoints: [] });
   } finally { await cdp.detach(); }
 }
+
+test('a touch interrupted by File Open cannot pan the replacement board', { tag: '@production' }, async ({ page }) => {
+  const file = readFileSync(new URL('./fixtures/line-opaque-board.json', import.meta.url));
+  const board = JSON.parse(file.toString()) as PuzzleExport;
+  const cells = board.topologySettings!.topology!.cells;
+  const position = (col: number) => {
+    const center = cells.find(([, c]) => c.index?.[0] === 0 && c.index?.[1] === col)![1].center;
+    return point(page, center.x, center.y);
+  };
+  await page.goto('/master');
+  await openPuzzleFile(page, file);
+  await expect(page.getByText('3 × 3', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Problem', exact: true }).click();
+  await page.getByRole('button', { name: 'Line', exact: true }).click();
+  const close = page.getByTitle('Close', { exact: true });
+  if (await close.isVisible()) await close.click();
+  const lines = page.locator('.line-layer-problem path:not([stroke-opacity])');
+  const left = await position(0), right = await position(1);
+  await gesture(page, left, right);
+  await expect(lines).toHaveCount(1);
+
+  // Finish opening the empty file between touchStart and the first move.
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  const pending = page.waitForEvent('filechooser');
+  await page.getByText('Open', { exact: true }).click();
+  const chooser = await pending;
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...right, id: 1 }] });
+    await chooser.setFiles({ name: 'empty.json', mimeType: 'application/json', buffer: file });
+    await expect(lines).toHaveCount(0);
+    const before = await position(0);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ ...left, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    expect(await position(0)).toEqual(before);
+  } finally { await cdp.detach(); }
+  await expect(page.getByTitle(/Undo \(Ctrl\+Z\)/).first()).toBeDisabled();
+  await gesture(page, left, right);
+  await expect(lines).toHaveCount(1);
+  await page.getByTitle(/Undo \(Ctrl\+Z\)/).first().click();
+  await expect(lines).toHaveCount(0);
+});
 
 test('touch orthogonal draws an undoable line', async ({ page }) => {
   await page.goto('/harness.html?scenario=orthogonal');

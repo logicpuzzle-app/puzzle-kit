@@ -388,7 +388,7 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
   }, [executeAction]);
 
   // Touch handlers
-  const { handlePointerDown, handlePointerMove, handlePointerUp } = useTouchHandlers({
+  const { handlePointerDown, handlePointerMove, handlePointerUp, resetTouches } = useTouchHandlers({
     svgRef,
     allowMultiTouchPanZoom,
     onTextClick,
@@ -411,6 +411,14 @@ export function useCanvasInteraction({ svgRef, allowMultiTouchPanZoom, onTextCli
     setCurrentStrokeId,
     setSpecialPath,
   });
+
+  // A file can finish loading between pointer events, before the next render.
+  // Drop the old contacts and preview without committing to the new history.
+  useEffect(() => store.subscribe((state, previous) => {
+    if (state.documentToken === previous.documentToken) return;
+    resetTouches();
+    cancelGridEdit();
+  }), [store, resetTouches, cancelGridEdit]);
 
   // Mouse down handler (state machine based)
   const handleMouseDown = useCallback(

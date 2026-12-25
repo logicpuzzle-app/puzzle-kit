@@ -28,6 +28,19 @@ interface TouchState {
 
 type PointerInfo = { clientX: number; clientY: number; startX: number; startY: number };
 
+const idleTouch: Readonly<TouchState> = {
+  isPinching: false,
+  isPanning: false,
+  initialPinchDistance: 0,
+  initialZoom: 1,
+  lastTouchPoint: null,
+  touchStartTime: 0,
+  tapPoint: null,
+  initialTouchCount: 0,
+  isDragging: false,
+  directional: false,
+};
+
 interface UseTouchHandlersOptions {
   svgRef: React.RefObject<SVGSVGElement | null>;
   allowMultiTouchPanZoom?: boolean;
@@ -98,19 +111,17 @@ export function useTouchHandlers({
   const store = usePuzzleStoreApi();
   const { findCellAtPoint } = useCellFinder();
 
-  const touchStateRef = useRef<TouchState>({
-    isPinching: false,
-    isPanning: false,
-    initialPinchDistance: 0,
-    initialZoom: 1,
-    lastTouchPoint: null,
-    touchStartTime: 0,
-    tapPoint: null,
-    initialTouchCount: 0,
-    isDragging: false,
-    directional: false,
-  });
+  const touchStateRef = useRef<TouchState>({ ...idleTouch });
   const activePointersRef = useRef<Map<number, PointerInfo>>(new Map());
+  const resetTouches = useCallback(() => {
+    const svg = svgRef.current;
+    const pointers = activePointersRef.current;
+    for (const id of pointers.keys()) {
+      if (svg?.hasPointerCapture?.(id)) svg.releasePointerCapture(id);
+    }
+    pointers.clear();
+    touchStateRef.current = { ...idleTouch };
+  }, [svgRef]);
 
   const getCanvasPoint = useCanvasPoint({
     svgRef,
@@ -451,21 +462,9 @@ export function useTouchHandlers({
       if (cancelled || initialTouches > 1 || touchState.isPanning) cancelLineSelection();
       else finalizeLineSelection();
       if (!touchState.isPanning) endHistoryGroup();
-      if (cancelled) {
-        for (const id of pointers.keys()) {
-          if (e.currentTarget.hasPointerCapture?.(id)) e.currentTarget.releasePointerCapture(id);
-        }
-        pointers.clear();
-      }
+      resetTouches();
       resetFillModes();
 
-      touchState.directional = false;
-      touchState.isPinching = false;
-      touchState.lastTouchPoint = null;
-      touchState.initialTouchCount = 0;
-      touchState.tapPoint = null;
-      touchState.isPanning = false;
-      touchState.isDragging = false;
       setCanvasState({ isDrawing: false, isDragging: false });
       setDrawStartPoint(null);
       setDrawStartPosition(null);
@@ -492,6 +491,7 @@ export function useTouchHandlers({
       handleStraightLineEnd,
       setCanvasState,
       endHistoryGroup,
+      resetTouches,
       resetFillModes,
       setDrawStartPoint,
       setDrawStartPosition,
@@ -506,5 +506,6 @@ export function useTouchHandlers({
     handlePointerMove,
     handlePointerUp,
     touchStateRef,
+    resetTouches,
   };
 }

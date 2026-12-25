@@ -51,6 +51,80 @@ function setup(allowMultiTouchPanZoom = true) {
   return { useStore, result, event };
 }
 
+describe('replacing the document during touch input', () => {
+  it('discards the previous stroke before a move or release on the imported board', () => {
+    const { useStore, result, event } = setup();
+    const saved = useStore.getState().exportPuzzle();
+    const target = event(80).currentTarget;
+    const captured = new Set<number>();
+    target.setPointerCapture = id => { captured.add(id); };
+    target.releasePointerCapture = id => { captured.delete(id); };
+    target.hasPointerCapture = id => captured.has(id);
+    act(() => result.current.handlePointerDown(event(80, 'pointerdown')));
+    expect(captured.has(1)).toBe(true);
+    act(() => {
+      expect(useStore.getState().importPuzzle(saved)).toBe(true);
+      // A move can reach the same handler before React renders the new file.
+      result.current.handlePointerMove(event(160, 'pointermove'));
+    });
+    expect(useStore.getState().canvas.panX).toBe(0);
+    expect(captured.size).toBe(0);
+    act(() => result.current.handlePointerDown(event(80, 'pointerdown', 2)));
+    act(() => result.current.handlePointerUp(event(160, 'pointerup', 1)));
+    expect(useStore.getState().historyManager.isInGroup()).toBe(true);
+    act(() => result.current.handlePointerMove(event(160, 'pointermove', 2)));
+    act(() => result.current.handlePointerUp(event(160, 'pointerup', 2)));
+    expect(Object.keys(useStore.getState().puzzle.problem.lines)).toHaveLength(1);
+    act(() => useStore.getState().undo());
+    expect(useStore.getState().puzzle.problem.lines).toEqual({});
+  });
+
+  it('forgets all fingers on New, including the pending two-finger tap', () => {
+    const { useStore, result, event } = setup();
+    act(() => result.current.handlePointerDown(event(80, 'pointerdown', 1)));
+    act(() => result.current.handlePointerDown(event(120, 'pointerdown', 2)));
+    act(() => useStore.getState().newPuzzle({ rows: 6, cols: 6 }));
+    const next = useStore.getState();
+    act(() => result.current.handlePointerMove(event(160, 'pointermove', 2)));
+    act(() => result.current.handlePointerUp(event(80, 'pointerup', 1)));
+    act(() => result.current.handlePointerUp(event(160, 'pointerup', 2)));
+    expect(useStore.getState().canvas).toEqual(next.canvas);
+    expect(useStore.getState().puzzle).toEqual(next.puzzle);
+    expect(useStore.getState().historyManager.isInGroup()).toBe(false);
+  });
+
+  it.each(['merge', 'split'] as const)('drops the pending %s on a copy with the same IDs', mode => {
+    const { useStore, result, event } = setup();
+    act(() => {
+      useStore.getState().setActiveLayer('grid');
+      useStore.getState().setGridEditMode(mode);
+    });
+    const saved = useStore.getState().exportPuzzle();
+    const [x, y, endX, endY] = mode === 'merge' ? [80, 80, 120, 80] : [60, 60, 100, 100];
+    act(() => result.current.handlePointerDown(event(x, 'pointerdown', 1, y)));
+    act(() => result.current.handlePointerMove(event(endX, 'pointermove', 1, endY)));
+    if (mode === 'merge') expect(result.current.mergingCells).toHaveLength(2);
+    else expect(result.current.splitStartVertex).not.toBeNull();
+    act(() => { expect(useStore.getState().importPuzzle(saved)).toBe(true); });
+    expect(result.current.mergingCells).toEqual([]);
+    expect(result.current.splitStartVertex).toBeNull();
+    act(() => result.current.handlePointerUp(event(endX, 'pointerup', 1, endY)));
+    expect(useStore.getState().grid.mergedCells ?? []).toEqual([]);
+    expect(useStore.getState().grid.splitLines ?? []).toEqual([]);
+  });
+
+  it('leaves the ongoing stroke usable when a file is rejected', () => {
+    const { useStore, result, event } = setup();
+    act(() => result.current.handlePointerDown(event(80, 'pointerdown')));
+    act(() => { expect(useStore.getState().importPuzzle('{}')).toBe(false); });
+    act(() => result.current.handlePointerMove(event(160, 'pointermove')));
+    act(() => result.current.handlePointerUp(event(160)));
+    expect(Object.keys(useStore.getState().puzzle.problem.lines)).toHaveLength(1);
+    act(() => useStore.getState().undo());
+    expect(useStore.getState().puzzle.problem.lines).toEqual({});
+  });
+});
+
 describe('multi-pointer lifetime', () => {
   it('keeps the remaining finger panning until the last release', () => {
     const { useStore, result, event } = setup();
