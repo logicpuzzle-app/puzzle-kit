@@ -1,3 +1,4 @@
+import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { validBoundaryRuns, type BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { dotSizes } from '../constraints/helpers/dotPatterns.js';
 import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
@@ -241,6 +242,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.list) {
     const { list } = input as RuleParameters;
     if (!validList(plan.list, list, h * w)) return;
+    if (plan.list === 'stationDistances' && !enoughStations(list, cells.filter(c => c === stationToken).length)) return;
     sample.list = [...list];
   }
   if (plan.background) {

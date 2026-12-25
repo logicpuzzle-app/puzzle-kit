@@ -1,3 +1,4 @@
+import { distanceCityCount, isDistance, parseDistance } from './stationDistances.js';
 import { dotNames, dotSizes, isDotName } from './dotPatterns.js';
 import { readRuns } from './runValues.js';
 import { isShipLength } from './illustratedLists.js';
@@ -12,6 +13,13 @@ const pieceNames = {
 /** An ordered list is one board clue. Duplicate entries can represent
  * distinct pieces, so neither the editor nor the wire format deduplicates. */
 export const boardLists = {
+  stationDistances: {
+    sizes: Object.freeze([5, 6, 7]),
+    initial: [] as string[],
+    input: 'ruleDb.stationList', summary: 'ruleDb.stationLabel',
+    error: 'ruleDb.stationFormat', hint: 'ruleDb.stationHint',
+    parse: parseDistance, accepts: isDistance,
+  },
   dotPatterns: {
     sizes: Object.freeze(dotSizes.map(size => size.cols)),
     initial: ['L', 'R'],
@@ -69,13 +77,13 @@ export const boardLists = {
 export type BoardList = keyof typeof boardLists;
 
 export function listIssue(key: BoardList, entries: unknown, area: number) {
-  if (!Array.isArray(entries) || !entries.length || !Number.isInteger(area) || area < 1)
+  if (!Array.isArray(entries) || (!entries.length && key !== 'stationDistances') || !Number.isInteger(area) || area < 1)
     return { message: 'grid.invalidList' } as const;
   // Each side takes half the pieces and needs at least one black cell.
   if (key === 'pairedPieces' && (entries.length % 2 || area % 2)) return { message: 'grid.invalidList' } as const;
   // A pattern is available for every block. Repeating its name adds no choices.
   if (key === 'dotPatterns' && new Set(entries).size !== entries.length) return { message: 'grid.invalidList' } as const;
-  const max = key === 'dotPatterns' ? dotNames.length : key === 'pairedPieces' ? 2 * Math.floor((area / 2 - 1) / 5) :
+  const max = key === 'stationDistances' ? area * (area - 1) / 2 : key === 'dotPatterns' ? dotNames.length : key === 'pairedPieces' ? 2 * Math.floor((area / 2 - 1) / 5) :
     key === 'pentominoes' ? Math.floor(area / 5) : key === 'surrounding' ? area - 1 : area;
   if (entries.length > max) return { message: 'grid.listCount', actual: entries.length, max } as const;
   let occupied = 0;
@@ -86,6 +94,10 @@ export function listIssue(key: BoardList, entries: unknown, area: number) {
       return { message: 'grid.invalidList' } as const;
     if (key === 'fleet') occupied += Number(entry);
   }
+  if (key === 'stationDistances') {
+    const cities = distanceCityCount(entries);
+    if (cities === undefined || cities > area) return { message: 'grid.invalidList' } as const;
+  }
   if (occupied > area) return { message: 'grid.fleetArea', actual: occupied, max: area } as const;
 }
 
@@ -95,6 +107,8 @@ export function validList(key: BoardList, entries: unknown, area: number): entri
 
 export function readListInput(key: BoardList, text: string, area: number) {
   const spec = boardLists[key];
-  const entries = text.normalize('NFKC').split(/[,、\n]/u).map(s => spec.parse(s.trim()));
+  const entries = key === 'stationDistances'
+    ? text.trim() ? text.trim().split(/[,，、\n]/u).map(s => spec.parse(s.trim())) : []
+    : text.normalize('NFKC').split(/[,、\n]/u).map(s => spec.parse(s.trim()));
   return validList(key, entries, area) ? entries : undefined;
 }
