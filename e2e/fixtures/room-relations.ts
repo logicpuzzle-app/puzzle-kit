@@ -18,6 +18,31 @@ export function roomPack(record: unknown = roomProgram()) {
   return { format: 'puzzle-engine/rule-kit', version: 1, examples: 1, records: [record] };
 }
 
+// The short room can stay empty only in the plus variant. These examples
+// include impossible boards so the base preset cannot answer in their place.
+export function quotaRooms() {
+  const item = roomProgram('lits::Lits::Classic');
+  const recordId = 'rule-0012';
+  const sample = { h: 2, w: 4, cells: Array(8).fill(null), borders: [0, 0, 1, 0, 0, 1, 0, 0, 0, 0] };
+  // A preset row keeps the built-in genre ID when it gains a provider.
+  // Its record key is shared by the local menu and the installed document.
+  const nodes = [
+    { id: 'rv-a', target: recordId, name: 'First', examples: [2, 4] },
+    { id: 'rv-b', target: recordId, name: 'Second', examples: [3] },
+    { id: 'rv-c', target: recordId, name: 'Third', examples: [5] },
+    { id: 'rv-d', target: recordId, name: 'Fourth', examples: [6] },
+  ];
+  const variantSamples = [
+    { nodeId: 'rv-a', number: 4, condition: 'triple', sample },
+    { nodeId: 'rv-a', number: 2, condition: 'triple', sample },
+    { nodeId: 'rv-b', number: 3, condition: 'plus', sample },
+    { nodeId: 'rv-c', number: 5, condition: 'double', sample },
+    { nodeId: 'rv-d', number: 6, condition: 'quadruple', sample },
+  ];
+  const record = { ...item, recordId, variantSamples, boardSample: sample, examples: { base: 1, variants: 5 } };
+  return { ...roomPack(), examples: 6, records: [record], variantTrees: [{ root: recordId, nodes }] };
+}
+
 export function roomVariants() {
   const item = roomProgram();
   const sample = { h: 2, w: 3, cells: Array(6).fill(null), borders: [0, 1, 0, 1, 0, 0, 0] };

@@ -1,0 +1,31 @@
+{
+  "stage": 149,
+  "title": "URLコピーの再試行を確かめるテスト",
+  "description": "書き出しとコピーのボタンだけを本文で特定し、それぞれの役割、読み上げ名、表示を確認する。成功・失敗の切り替えと、遅れて完了した処理を無視する検査を維持した。",
+  "before": "6ee88e01452f417ed74088e26bd05d35ce38cf9c",
+  "after": "3eee652a38e20ca1d81971042f6afe815c5585ed",
+  "unit": {
+    "revision": "3eee652a38e20ca1d81971042f6afe815c5585ed",
+    "node": "v24.22.1",
+    "files": 281,
+    "tests": 1770,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "dialog": {
+    "before": {
+      "export": 2340.26,
+      "copy": 1964.87
+    },
+    "timeout": 5000,
+    "after": [
+      2454,
+      3432,
+      2984
+    ]
+  }
+}

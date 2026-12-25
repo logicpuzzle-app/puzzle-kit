@@ -17,6 +17,15 @@ export function engineSeries() {
   return { record, entries, body, pack };
 }
 
+export function linkedSeries() {
+  const { record, body, pack } = engineSeries();
+  const source = roomProgram('lits::Lits::Norino');
+  const parent = { ...source, id: 'room-index', name: 'Parent', enName: 'Parent',
+    solver: { ...source.solver, genre: 'room-index' } };
+  const nodes = [{ id: 'rv-linked', name: 'Link to rooms', target: record.id, examples: [1, 2] }];
+  return { body, pack: { ...pack, examples: 4, records: [record, parent], variantTrees: [{ root: parent.id, nodes }] } };
+}
+
 export function combinationSeries() {
   const [source] = roomTotals.records;
   const { ruleSet, recordId, boardSample } = source;

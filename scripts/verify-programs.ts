@@ -11,7 +11,7 @@ import { branchProgram } from '../src/rule-kit/branchExamples';
 import { puzzleKitHost } from '../src/rule-kit/host';
 import { prepareRuleBoard } from '../src/rule-kit/nativeProgram';
 import { checkProgram, programRequest } from '../src/rule-kit/programCheck';
-import { engineExampleFile } from '../src/rule-kit/engineExamples';
+import { engineExampleFile, engineVariantFile } from '../src/rule-kit/engineExamples';
 import { exampleFile } from '../src/rule-kit/ringProblem';
 import type { InstalledProgram, RuleRuntime, RuntimeFamily } from '../src/rule-kit/runtime';
 import { createProgramSession } from '../src/rule-kit/session';
@@ -19,11 +19,12 @@ import { solverBoard } from '../src/rule-kit/solverBoard';
 import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
 import { digest, loadManifest } from './pack-input';
+import { checkEngineInput } from './engine-input';
 import { packReport, savePackReport, type PackHeader, type PackSeries } from './pack-report';
 
 const report = (row: object) => console.log(JSON.stringify(row));
 const local = createRequire(import.meta.url);
-type Request = { op: string; constraints: InstalledProgram['constraints'] };
+type Request = { op: string; constraints: InstalledProgram['constraints']; puzzle?: unknown };
 type Invoke = (request: Request) => unknown;
 
 interface EngineAPI {
@@ -84,14 +85,13 @@ function compare(exchanges: Exchange[], cli: string, family: RuntimeFamily) {
     assert.deepEqual(JSON.parse(lines[i]), result, 'CLI mismatch #' + number + ' ' + request.op));
 }
 
-async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number, expected?: unknown) {
+async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number) {
   const signal = new AbortController().signal;
   const mounted = program.branch ? program : await loadProgramExample(program, number, signal);
   const session = createProgramSession(mounted, program.name, true);
   const state = session.store.getState();
   const view = solverBoard(state);
   const prepared = prepareRuleBoard(mounted, view.grid, view.problem);
-  if (mounted.branch) assert.deepEqual(prepared.request.puzzle, expected, 'Wrong variant or board input');
   const data = await requestProgram(prepared.request, signal);
   assert(data && typeof data === 'object' && 'status' in data && data.status === 'unique');
   const { answer } = view.result(prepared.result(data));
@@ -105,8 +105,10 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     state.undo();
     assert.deepEqual(programRequest(mounted, session.store.getState(), 'judge').puzzle, prepared.request.puzzle);
   }
-  if (mounted.board?.relation && mounted.board.number && clue) {
-    state.removeNumber(clue.id);
+  const symbol = Object.values(state.puzzle.problem.symbols)[0];
+  if (mounted.board?.relation && (clue || symbol)) {
+    if (clue) state.removeNumber(clue.id);
+    else state.removeSymbol(symbol.id);
     const edited = programRequest(mounted, session.store.getState(), 'check');
     assert.notDeepEqual(edited.puzzle.cells, prepared.request.puzzle.cells);
     state.undo();
@@ -225,12 +227,9 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
       outcomes.set(id, null);
       const request = { op: 'describe', constraints: program.constraints, ...(engine && { puzzle: {} }) };
       const description = invoke(request);
-      const basePath = (engine ? engineExampleFile : exampleFile)(program, description);
-      if (branches) assert.equal(basePath, '/rule-engine/data/' + id + '.json');
-      const path = branches ? '/rule-engine/data/variants/' + id + '.json' : basePath;
+      const path = (branches ? engineVariantFile : engine ? engineExampleFile : exampleFile)(program, description);
       const bytes = readFileSync(join(dir, path.slice(('/rule-' + family + '/').length)));
-      const variants = branches ? JSON.parse(bytes.toString()) : undefined;
-      if (branches) assert(Array.isArray(variants) && variants.length === program.examples.variants);
+      const checkInput = engine ? checkEngineInput(program, JSON.parse(bytes.toString()), branches) : undefined;
       const count = program.examples.base;
       assert(count > 0);
       const cases = branches ? program.branchExamples!.map(e => e.number) :
@@ -250,6 +249,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
         postMessage(input: Request | { id: number; request: Request }) {
           assert.equal('request' in input, !engine);
           const request = 'request' in input ? input.request : input;
+          if (request.op !== 'describe') checkInput?.(current, request.puzzle);
           const result = invoke(request);
           if (request.op === 'describe') assert.deepEqual(result, description);
           else {
@@ -271,12 +271,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
             const entry = program.branchExamples!.find(e => e.number === number)!;
             const mounted = branchProgram(program, entry.node, number);
             assert(mounted?.branch);
-            // The catalog number indexes the series, not the provider's puzzle serial.
-            const record = variants[number - count - 1];
-            assert.equal(record.genre, id);
-            const expected = Object.fromEntries(Object.entries(record).filter(([field]) =>
-              !['genre', 'n', 'hash'].includes(field)));
-            await verify(runtime, mounted, number, expected);
+            await verify(runtime, mounted, number);
           } else await verify(runtime, program, number);
         }
         catch (cause) { throw Error(id + ' #' + number, { cause }); }

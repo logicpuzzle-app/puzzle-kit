@@ -19,14 +19,14 @@ it('counts only reachable branch links after the accepted source replaces a defa
   expect(plain.menu).toEqual({ total: 1, kit: 1, embedded: 0, manual: 0 });
   expect(plain.filters.withVariants).toBe(1);
   expect(plain.branches).toEqual({
-    installedExamples: 2, reachableLinks: 2, byCondition: { 'cell-to-block': 1, 'cell-or-block': 1 },
+    installedExamples: 2, reachableExamples: 2, reachableLinks: 2, byCondition: { 'cell-to-block': 1, 'cell-or-block': 1 },
   });
   const ruleVariants = pack.variantTrees[0].nodes.slice(0, 1);
   const accepted = importRows({ ...source, record: { ...record, ruleVariants } });
   const updated = catalogSummary(snapshot(accepted));
-  expect(updated.branches).toEqual({ installedExamples: 2, reachableLinks: 1, byCondition: { 'cell-to-block': 1 } });
+  expect(updated.branches).toEqual({ installedExamples: 2, reachableExamples: 1, reachableLinks: 1, byCondition: { 'cell-to-block': 1 } });
   const imported = catalogSummary({ ...snapshot(accepted), source: 'file' });
-  expect(imported.branches).toEqual({ installedExamples: 2, reachableLinks: 0, byCondition: {} });
+  expect(imported.branches).toEqual({ installedExamples: 2, reachableExamples: 0, reachableLinks: 0, byCondition: {} });
   expect(JSON.stringify(updated)).not.toContain('Private');
   expect(JSON.stringify(updated)).not.toContain(record.id);
 });

@@ -257,18 +257,19 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const view = solverBoard(state);
     const { request, result } = prepareRuleBoard(program, view.grid, view.problem);
     expect(request.puzzle, name).toEqual(program.board.sample);
-    expect(run(programRequest(program, state, 'check')), name).toMatchObject({ ok: true });
+    const initial = programRequest(program, state, 'check');
+    expect(run(initial), name).toMatchObject({ ok: true });
     const solution = view.result(result(run(request)));
     expect(solution.status, name).toBe('solved');
     const answer = solution.answer!;
     const answered = { ...state, puzzle: { ...state.puzzle, answer } };
     expect(run(programRequest(program, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    const clues = program.board.relation && program.board.number ?
-      Object.values(state.puzzle.problem.numbers).map(n => n.cellId) : [];
+    const ids = board!.rows.flat();
+    const clues = program.board.relation ? ids.filter((_, i) => initial.state.shade![i] !== null) : [];
     // An imported mark on a locked clue is rejected before the provider
     // sees it. Also submit a genuine wrong answer on an editable cell.
-    const cellId = board!.rows.flat().find(id => !clues.includes(id))!;
+    const cellId = ids.find(id => !clues.includes(id))!;
     expect(cellId, name).toBeDefined();
     if (clues.length) {
       const overlap = structuredClone(answer);

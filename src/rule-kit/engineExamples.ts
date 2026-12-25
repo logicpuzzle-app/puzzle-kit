@@ -23,21 +23,35 @@ function matchesCombination(program: InstalledProgram, ruleSet: unknown) {
 
 /** Only the installed engine can select a data file. A catalog may use a
  * different name and ID even for a matching program. */
-export function engineExampleFile(program: InstalledProgram, description: unknown) {
-  const { board, collection, branch, constraints, doc, exampleDigest } = program;
-  if (!board?.sample || branch || collection || !exampleDigest || !object(description) ||
+function installedSeries(program: InstalledProgram, description: unknown) {
+  const { collection, branch, constraints, doc } = program;
+  if (branch || collection || !object(description) ||
       'error' in description || description.composite !== false ||
       typeof description.id !== 'string' || description.id !== doc.id ||
       !/^[a-z0-9][a-z0-9-]*$/.test(description.id) ||
       !sameFields(description.tools, doc.editor?.tools) || !sameFields(description.layers, doc.player?.layers) ||
       constraintSetKey(readConstraints(description.constraints)) !== constraintSetKey(constraints))
     throw Error('Incompatible example data');
-  if (description.id === 'custom') {
-    if (!matchesCombination(program, description.ruleSet) || !/^[a-f0-9]{64}$/.test(exampleDigest))
+  return { id: description.id, ruleSet: description.ruleSet };
+}
+
+/** Branch previews are installed even when a preset owns the base board. */
+export function engineVariantFile(program: InstalledProgram, description: unknown) {
+  const { id } = installedSeries(program, description);
+  if (!program.branchExamples?.length || id === 'custom') throw Error('Incompatible variant data');
+  return '/rule-engine/data/variants/' + id + '.json';
+}
+
+export function engineExampleFile(program: InstalledProgram, description: unknown) {
+  const { board, exampleDigest } = program;
+  if (!board?.sample || !exampleDigest) throw Error('Incompatible example data');
+  const { id, ruleSet } = installedSeries(program, description);
+  if (id === 'custom') {
+    if (!matchesCombination(program, ruleSet) || !/^[a-f0-9]{64}$/.test(exampleDigest))
       throw Error('Incompatible example collection');
     return '/rule-engine/data/kit/' + exampleDigest + '.json';
   }
-  return '/rule-engine/data/' + description.id + '.json';
+  return '/rule-engine/data/' + id + '.json';
 }
 
 export async function engineExample(program: InstalledProgram, number: number, bytes: ArrayBuffer) {

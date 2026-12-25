@@ -18,7 +18,7 @@ export function ExampleGroup({ children }: { children: ReactNode }) {
 interface Props {
   program: InstalledProgram;
   number: number;
-  select: (number: number) => void;
+  select: ((number: number) => void) | undefined;
   open: OpenExample;
   catalogVisible: boolean;
   inTree?: boolean;
@@ -77,14 +77,14 @@ export function CollectionExample({ program, number, select, open, catalogVisibl
     }
   }
 
-  if (program.collection?.examplesFile && !globalThis.crypto?.subtle)
+  if ((program.collection?.examplesFile || program.exampleDigest) && !globalThis.crypto?.subtle)
     return <span className="rule-note">{t('ruleDb.exampleNeedsCrypto')}</span>;
 
   return <>
-    <select className="select-office" aria-label={t('ruleDb.problemNo')} value={number}
+    {select && <select className="select-office" aria-label={t('ruleDb.problemNo')} value={number}
       onChange={event => select(Number(event.target.value))}>
       {Array.from({ length: program.examples.base }, (_, i) => <option key={i + 1} value={i + 1}>#{i + 1}</option>)}
-    </select>
+    </select>}
     <button ref={trigger} type="button" className="btn-office" aria-busy={status === 'loading'} aria-disabled={status === 'loading'}
       onClick={() => void launch()}>
       {t(status === 'loading' ? 'ruleDb.exampleLoading' : inTree ? 'ruleDb.branchBoard' : 'ruleDb.example')}

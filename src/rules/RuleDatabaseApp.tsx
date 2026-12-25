@@ -165,7 +165,10 @@ export default function RuleDatabaseApp() {
   }
   function openExample(program: InstalledProgram, number?: number) {
     const { branch, doc } = program;
-    const series = program.exampleDigest && selected?.program?.doc === doc ? selected : undefined;
+    // Links can start on another row. Use the target's title and cache key
+    // only when it still belongs to the same installed program.
+    const series = program.exampleDigest && !branch ? (selected?.program?.doc === doc ? selected :
+      rows.find(row => row.key === doc.key && row.program?.doc === doc)) : undefined;
     if (!branch && (!(program.collection || series) || !number || !program.board?.sample)) return;
     const key = structuralKey(branch ? ['variant', doc.key, branch.signature] :
       ['collection', series?.key ?? doc.key, number, constraintSetKey(program.constraints), program.board?.sample]);
