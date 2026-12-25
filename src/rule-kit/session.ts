@@ -1,3 +1,4 @@
+import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
 import { boundarySlots } from './boundarySlots';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
@@ -170,7 +171,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const initialSize = sizes?.find(size => size.rows === 8 && size.cols === 8) ?? sizes?.[0];
   const rows = sample?.h ?? initialSize?.rows ?? 8, cols = sample?.w ?? initialSize?.cols ?? 8;
   if (sizeIssue(plan.bounds, rows, cols)) throw Error('Invalid sample size');
-  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition, workspaceGrids: !!plan.grids,
+  store.setState({ workspaceBounds: plan.bounds, workspacePartition: plan.partition, workspaceGrids: !!plan.grids || plan.ring === 'inner-board-runs',
     workspaceSheets: plan.sheets, workspaceList: plan.list, workspaceCount: plan.count, workspaceClusterSize: plan.clusterSize });
   if (plan.outside) store.setState({ workspaceOutside: perimeterReading(plan) ?? 'outside-number-zero' });
   store.getState().newPuzzle({ rows, cols, gridType: plan.bounds.gridType });
@@ -206,7 +207,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
     if (plan.sheets && !plan.background) state.setSavedNormalToolSettings('problem', 'select', 'select');
     else if (plan.grids?.sheets === 'distribute-hints' || plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
-    else if (plan.ring === 'node-only' || plan.ring === 'boundary-runs') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+    else if (plan.ring === 'one-more-hint' || plan.ring === 'node-only' || plan.ring === 'boundary-runs') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
@@ -297,7 +298,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
         throw Error('Invalid sample perimeter clue');
     });
     sample.cells.forEach((clue, slot) => {
-      if (clue === null) return;
+      if (clue === null || ((isFaceFormat(plan.ring) || plan.ring === 'inner-board-runs') && clue === 'unused')) return;
       const cell = board.cell(Math.floor(slot / sample.w), slot % sample.w);
       if (!cell) throw Error('Unresolved sample cell');
       const symbol = readCellHint(clue, plan.symbolReading);
@@ -308,7 +309,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
           pointType: 'cell', layer: 'problem', size: 'large', color: '#000000' })) throw Error('Invalid clue symbol');
         return;
       }
-      if (plan.ring) {
+      if (plan.ring && !(clue === 'unused' && plan.fixed.includes(clue))) {
         const values = ringValues(clue, plan.ring);
         if (!values || !state.setRingClue(cell.id, values.join(','))) throw Error('Invalid sample ring');
         return;

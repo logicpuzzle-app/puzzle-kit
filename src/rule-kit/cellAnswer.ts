@@ -31,9 +31,9 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { whiteSites, walls, markers, maxDigit, alphabet, symbolReading }: {
+  { excludeUnused, whiteSites, walls, markers, maxDigit, alphabet, symbolReading }: {
     alphabet?: CellAlphabet; symbolReading?: SymbolReading;
-    whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
+    excludeUnused?: boolean; whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
   function set({ cellId, layer }: PuzzleElements[CellMarks][string], value: number | null) {
@@ -117,6 +117,10 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   }
   return { shade: board.rows.flat().map((id, slot) => {
     const value = values.get(id);
+    if (excludeUnused && clues[slot] === 'unused') {
+      if (values.has(id)) throw Error('Answer outside the shape');
+      return 0;
+    }
     // Imported answers can bypass the editor's fixed-cell check.
     if (whiteSites?.[slot] && value === 1) throw Error('Black answer on a fixed white cell');
     return value ?? fixedShade(clues[slot]) ?? (whiteSites?.[slot] ? 0 : blank);

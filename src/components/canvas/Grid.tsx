@@ -1,3 +1,4 @@
+import { WindowLines } from './grid/WindowLines';
 import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { HexGrid, TriangleGrid, PyramidGrid } from './HexGrid';
@@ -19,7 +20,7 @@ interface GridBackgroundProps {
  * Used to render surfaces between background and grid lines
  */
 export const GridBackground: React.FC<GridBackgroundProps> = ({ children }) => {
-  const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
+  const { grid, useTopology, topology, previewTopology, previewGrid, workspaceRing, currentSchemaId } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
@@ -30,6 +31,12 @@ export const GridBackground: React.FC<GridBackgroundProps> = ({ children }) => {
   const topologyPreferred =
     useTopology || gridType === 'pyramid' || gridType === 'iso' || gridType === 'penrose_P3';
 
+  if (currentSchemaId === null && workspaceRing === 'inner-board-runs') {
+    return <g opacity={isPreview ? PREVIEW_OPACITY : undefined}>
+      <WindowLines grid={effectiveGrid} topology={topologyPreferred ? effectiveTopology : null} background />
+      {children}
+    </g>;
+  }
   // Use topology-based background when enabled and topology available
   if (topologyPreferred && effectiveTopology) {
     const content = <TopologyGridBackground topology={effectiveTopology}>{children}</TopologyGridBackground>;
@@ -49,7 +56,7 @@ export const GridBackground: React.FC<GridBackgroundProps> = ({ children }) => {
  * GridLines - Renders grid lines and frame (without background)
  */
 export const GridLines: React.FC = () => {
-  const { grid, useTopology, topology, previewTopology, previewGrid } = useCanvasRenderState();
+  const { grid, useTopology, topology, previewTopology, previewGrid, workspaceRing, currentSchemaId } = useCanvasRenderState();
   // Use preview topology/grid if available
   const effectiveTopology = previewTopology ?? topology;
   const effectiveGrid = previewGrid ?? grid;
@@ -60,6 +67,10 @@ export const GridLines: React.FC = () => {
   const topologyPreferred =
     useTopology || gridType === 'pyramid' || gridType === 'iso' || gridType === 'penrose_P3';
 
+  if (currentSchemaId === null && workspaceRing === 'inner-board-runs') {
+    const lines = <WindowLines grid={effectiveGrid} topology={topologyPreferred ? effectiveTopology : null} />;
+    return isPreview ? <g opacity={PREVIEW_OPACITY}>{lines}</g> : lines;
+  }
   // Use topology-based lines when enabled and topology available
   if (topologyPreferred && effectiveTopology) {
     const content = <TopologyGridLines topology={effectiveTopology} grid={effectiveGrid} />;

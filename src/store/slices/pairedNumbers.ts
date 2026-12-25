@@ -1,3 +1,4 @@
+import { windowProjection } from '../../constraints/helpers/gridWindows.js';
 import { otherClue, type CluePair } from '../../constraints/helpers/cluePairs';
 import { lattice, type Lattice } from '../../constraints/helpers/lattice';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
@@ -36,6 +37,7 @@ export function relatedNumbers(state: PuzzleStore, clue: NumberElement) {
 /** Preserve row and column within each grid. A smaller grid loses cells
  * at its own edges, before surviving positions move with the separator. */
 function gridProjection(state: PuzzleStore, before: Lattice, after: Lattice) {
+  if (state.workspaceRing === 'inner-board-runs') return windowProjection(before, after);
   const layout = state.workspacePartition;
   if (!layout || !('down' in layout) || !state.workspaceGrids) return;
   const rows = before.h / layout.down, cols = before.w / layout.across;

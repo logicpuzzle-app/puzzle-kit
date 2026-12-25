@@ -1,3 +1,5 @@
+import { stripPositions } from '../constraints/helpers/gridWindows.js';
+import { shadeOrder } from './shadeOrder.js';
 import { transferPairs, type GridTransfer } from '../constraints/helpers/gridTransfer.js';
 import { boardLists } from '../constraints/helpers/boardLists.js';
 import { readBackground } from './background.js';
@@ -68,17 +70,11 @@ export function gridOrder(group: GridGroup, side: number) {
   if (!group.sides.includes(side)) throw Error('Unsupported grid size');
   const { down, across } = group.partition;
   const h = down * side, w = across * side;
-  const pos: [number, number][] = [];
-  const local: number[] = [], provider: number[] = [];
-  for (let panel = 0; panel < down * across; panel++) {
-    const top = Math.floor(panel / across) * side, left = (panel % across) * side;
-    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-      const slot = (top + y) * w + left + x;
-      provider[slot] = pos.length;
-      local.push(slot);
-      pos.push([y, panel * (side + 1) + x]);
-    }
-  }
+  const windows = Array.from({ length: down * across }, (_, panel) => ({
+    top: Math.floor(panel / across) * side, left: (panel % across) * side, width: side, height: side,
+  }));
+  const { local, pos } = stripPositions(windows, w);
+  const { provider, state, result } = shadeOrder(h * w, local);
   const frame = { topo: 'cells', size: side, h: side, w: stripSize(group, side), pos };
   function transferredItems(kind: GridTransfer, mask?: readonly boolean[]) {
     const pairs = mask && transferPairs(kind, h, w, mask);
@@ -160,17 +156,6 @@ export function gridOrder(group: GridGroup, side: number) {
     const items = group.list ? sharedStock(background, list) :
       group.transfer ? transferredItems(group.transfer, background) : [];
     return { ...frame, clues, items, m: 'shade', params: [] };
-  }
-  function reorder(layer: unknown, order: number[]) {
-    if (!layer || typeof layer !== 'object' || !('shade' in layer)) return layer;
-    const values = layer.shade;
-    if (!Array.isArray(values) || values.length !== order.length) throw Error('Unexpected grid answer size');
-    return { ...layer, shade: order.map(i => values[i]) };
-  }
-  function state(value: unknown) { return reorder(value, local); }
-  function result(value: unknown) {
-    if (!value || typeof value !== 'object' || !('facts' in value)) return value;
-    return { ...value, facts: reorder(value.facts, provider) };
   }
   return { read, write, writeDiagrams, state, result };
 }

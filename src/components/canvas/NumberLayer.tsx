@@ -1,3 +1,5 @@
+import { SegmentDigit } from './SegmentDigit';
+import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
@@ -174,9 +176,25 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
             inner={pair.inner} outer={pair.outer} ink={textColor(num.cellId, num.color)} />);
           return;
         }
+        if (collection === 'missing-segments') {
+          const masks = readSegmentGroup(num.value);
+          if (masks) {
+            hints.push(<g key={num.id} data-segment-clue={num.value} color={textColor(num.cellId, num.color)}>
+              {masks.map((mask, i) => {
+                const [dx, dy] = hintPosition(masks.length, i);
+                const height = cellSize * (masks.length === 1 ? 0.64 : masks.length === 2 ? 0.37 : 0.32);
+                return <SegmentDigit key={i} mask={mask} height={height}
+                  x={center.x + dx * cellSize} y={center.y + dy * cellSize} />;
+              })}
+            </g>);
+            return;
+          }
+        }
         const hint = readRingInput(num.value, collection) ?? ['!'];
         const paired = collection === 'paired-walls';
-        const values = paired ? String(hint[0]).split(',') : hint;
+        const quadrant = collection === 'quadrant-hints';
+        const values = quadrant && /^[OAPC]+$/.test(String(hint[0])) ? [...String(hint[0])] :
+          paired || quadrant ? String(hint[0]).split(',') : hint;
         const digits = Math.max(...values.map(v => String(v).length));
         const size = values.length === 1 ? Math.min(0.56, 1.3 / digits) :
           values.length <= 4 ? Math.min(0.42, 0.57 / digits) : Math.min(0.28, 0.43 / digits);

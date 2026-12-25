@@ -1,12 +1,15 @@
+import { isPolygon, polygonRuns, type PolygonFormat } from './polygonBoards.js';
+import { readQuadrantText } from './quadrantHints.js';
+import { readSegmentGroup } from './segmentClues.js';
 import { isOutsideCount, outsideMinimum, type OutsideCount } from './perimeter.js';
 import { wallDigitMax } from './wallColors.js';
 import { isWritten, readWritten, type WrittenReading } from './writtenClues.js';
 
 export type Run = number | '?';
-export type RingFormat = 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
+export type RingFormat = PolygonFormat | 'hex-runs' | 'sheet-runs' | 'assigned-runs' | 'listed-runs' | 'concentric-runs' | 'runs' | 'printed-runs' | 'circle-lengths' | 'weighted-holes' | 'line-digits' | 'domino-values' | 'weighted-shades' | 'paired-walls' | 'circle-counts' | 'perimeter-only' | 'node-only' | 'boundary-runs' | 'missing-segments' | 'quadrant-hints' | 'one-more-hint' | 'inner-board-runs' | 'optional-runs' | 'digits' | 'candidates' | DirectionFormat | WrittenReading;
 export type RingValue = Run | '+';
 
-export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs';
+export const hasCellClues = (format?: RingFormat) => !!format && format !== 'sheet-runs' && format !== 'assigned-runs' && format !== 'listed-runs' && format !== 'perimeter-only' && format !== 'node-only' && format !== 'boundary-runs' && format !== 'one-more-hint';
 
 const arrows = '↑→↓←';
 
@@ -27,7 +30,7 @@ export type DirectionFormat = keyof typeof directionFormats;
 export const isDirectionFormat = (value: unknown): value is DirectionFormat =>
   typeof value === 'string' && Object.hasOwn(directionFormats, value);
 
-export const isTextRing = (format: RingFormat) => format === 'concentric-runs' || format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
+export const isTextRing = (format: RingFormat) => format === 'quadrant-hints' || format === 'concentric-runs' || format === 'circle-lengths' || isWritten(format) || isDirectionFormat(format) || format === 'paired-walls';
 
 // Normalize only the ordinary digits. NFKC would turn e.g. ① into 1
 // and change which wall the author asked the solver to count.
@@ -74,6 +77,9 @@ function readDirections(raw: string, format: DirectionFormat): string | null {
  * The provider accepts one to eight signed bytes with -1 and -2 reserved. */
 export function readRingInput(raw: string, format: RingFormat = 'runs'): RingValue[] | [string] | null {
   if (!hasCellClues(format)) return null;
+  if (isPolygon(format)) return polygonRuns(format, raw);
+  if (format === 'missing-segments') return readSegmentGroup(raw);
+  if (format === 'quadrant-hints') return readQuadrantText(raw);
   if (format === 'concentric-runs') {
     const pair = concentricClue(raw);
     return pair && [pair.text];
@@ -121,8 +127,10 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
     const text = readWritten(raw, format);
     return text ? [text] : null;
   }
-  if (format === 'runs' || format === 'printed-runs' || format === 'optional-runs') {
-    const runs = readRuns(format !== 'runs' ? raw.replaceAll('·', ',') : raw, 'ring-runs', 8);
+  if (format === 'hex-runs' || format === 'runs' || format === 'inner-board-runs' || format === 'printed-runs' || format === 'optional-runs') {
+    // Compatibility normalization would split e.g. ⑫ into two printed groups.
+    if ((format === 'hex-runs' || format === 'inner-board-runs') && /[^0-9０-９,，、·\s]/u.test(raw)) return null;
+    const runs = readRuns(format !== 'runs' ? raw.replaceAll('·', ',') : raw, 'ring-runs', format === 'hex-runs' ? 6 : 8);
     return format !== 'runs' && runs?.includes('?') ? null : runs;
   }
   const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
@@ -151,6 +159,7 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
 // be canonical so that exports and subsequent edits agree with the display.
 export function validStoredRing(value: string, format: RingFormat) {
   const values = readRingInput(value, format);
+  if (isPolygon(format)) return values?.join(',') === value;
   return !!values && (!isTextRing(format) || values[0] === value);
 }
 

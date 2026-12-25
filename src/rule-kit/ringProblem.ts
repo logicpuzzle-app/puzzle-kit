@@ -1,3 +1,10 @@
+import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
+import { isPolygon, polygonBoards } from '../constraints/helpers/polygonBoards.js';
+import { faceLayout, faceSample } from './faceMesh.js';
+import { embeddedLayout, embeddedSample } from './embeddedPair.js';
+import { shapeLayout, shapeSample } from './cellLayout.js';
+import { readQuadrantSample, writeQuadrantSample } from './quadrantHints.js';
+import { segmentKey, segmentProblem } from './segmentClues.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import { boundaryRunItems, sampleBoundaryRuns } from './boundaryRuns.js';
 import { dotPanel, readDotPanel } from './dotPanels.js';
@@ -49,6 +56,12 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   // The worker flag concerns the numeric clue array, which is empty for
   // written clues and circle diagrams. Their rules keep marked cells white.
   if (paint !== (!!board.fold || isWritten(board.ring) || board.ring === 'printed-runs' || usesWhiteDigits(board.count) || paintClues(board))) return false;
+  if (board.ring === 'hex-runs') return empty(shapes);
+  if (isPolygon(board.ring)) {
+    const diagrams = polygonBoards(board.ring);
+    return Array.isArray(shapes) && shapes.length === diagrams.length && diagrams.every(({ size, h, w }) =>
+      shapes.some(row => Array.isArray(row) && row.length === 3 && row[0] === size && row[1] === h && row[2] === w));
+  }
   const grids = board.grids;
   if (grids) return Array.isArray(shapes) && shapes.length === grids.sides.length &&
     grids.sides.every(side => shapes.some(row => Array.isArray(row) && row.length === 3 &&
@@ -56,7 +69,7 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
   const rectangles = board.bounds.sizes;
   if (rectangles) return Array.isArray(shapes) && shapes.length === rectangles.length &&
     rectangles.every(({ rows, cols }) => shapes.some(row => Array.isArray(row) && row.length === 3 &&
-      row[0] === cols && row[1] === rows && row[2] === cols));
+      row[0] === (board.ring === 'inner-board-runs' ? rows : cols) && row[1] === rows && row[2] === cols));
   const sizes = board.bounds.squareSides;
   if (!sizes) return empty(shapes);
   return Array.isArray(shapes) && shapes.length === sizes.length &&
@@ -101,6 +114,9 @@ function lineItems(field: BoardCount, [count, weight]: number[]) {
 /** Convert numbered slots in the provider's file to the common rectangular
  * sample. Only createProgramSession resolves the sample onto a Kit board. */
 export function ringSample(input: unknown, board: RingBoard): CellSample {
+  if (isFaceFormat(board.ring)) return faceSample(board.ring, input);
+  if (board.ring === 'inner-board-runs') return embeddedSample(input);
+  if (board.ring === 'one-more-hint') return shapeSample(input);
   if (board.grids && input && typeof input === 'object') {
     const source = input as Record<string, unknown>;
     if (typeof source.size !== 'number') throw Error('Missing grid size');
@@ -114,7 +130,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   const written = isWritten(board.ring) ? writtenReadings[board.ring] : undefined;
   const directed = isDirectionFormat(board.ring) ? directionFormats[board.ring] : undefined;
   const group = isHintGroup(board.outsideSymbol) ? hintGroups[board.outsideSymbol] : undefined;
-  const layout = written ?? directed ?? group ?? nodeLayout(board.nodeMode);
+  const layout = board.ring === 'quadrant-hints' ? { style: 'letters' } : written ?? directed ?? group ?? nodeLayout(board.nodeMode);
   const optional = board.ring === 'optional-runs';
   const extra = board.ring === 'boundary-runs' || board.sheets || board.fold || board.ring === 'concentric-runs' || board.list || board.count || board.guide || layout || optional || board.pairMode || board.symbolReading || board.background ||
     perimeterReading(board) || board.region || board.partition || board.outlines;
@@ -124,10 +140,11 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
   if (!board.ring || !matches || topo !== (board.ringGrid ?? 'square') || m !== ringMode(board) ||
       size !== (board.list === 'dotPatterns' ? w : h) ||
       typeof h !== 'number' || typeof w !== 'number' || sizeIssue(board.bounds, h, w) ||
-      cs !== layout?.style || !Array.isArray(items) ||
-      (!extra && items.length !== 0) || (board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
+      cs !== (board.ring === 'missing-segments' ? 'digital' : layout?.style) || !Array.isArray(items) ||
+      (!extra && items.length !== 0) || (board.list === 'segmentMasks' || board.list === 'dominoes' || lineSettings(board.count) || usesWhiteDigits(board.count) ? !Array.isArray(params) : !empty(params)) ||
       !Array.isArray(clues))
     throw Error('Unexpected puzzle format');
+  if (board.ring === 'quadrant-hints') return readQuadrantSample(h, w, clues, items);
   if (board.sheets) {
     if (clues.length) throw Error('Clues must be in the diagrams');
     const cells = Array(h * w).fill(null);
@@ -190,8 +207,9 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     }
     return sample;
   }
-  const legend = board.ring === 'visible-wall' ? directionLabels(h, w, items) :
-    board.ring === 'directional-runs' ? sideClues(cells, items) : undefined;
+  const segments = board.ring === 'missing-segments' ? segmentKey(params, items) : undefined;
+  const legend = segments?.read ?? (board.ring === 'visible-wall' ? directionLabels(h, w, items) :
+    board.ring === 'directional-runs' ? sideClues(cells, items) : undefined);
   for (const entry of clues) {
     if (!Array.isArray(entry) || entry.length !== 2) throw Error('Unexpected clue');
     const [slot, values] = entry;
@@ -203,6 +221,7 @@ export function ringSample(input: unknown, board: RingBoard): CellSample {
     if (!ringValues(mark, board.ring)) throw Error('Invalid ring clue');
     cells[slot] = mark;
   }
+  if (segments) return { h, w, cells, list: segments.list };
   if (board.grids && !board.background && !perimeterReading(board)) return { h, w, cells };
   if (board.list === 'fleet' || board.list === 'pairedPieces') {
     const panels = items.filter(item => item?.k === 'panel');
@@ -374,8 +393,12 @@ export function collectionExchange(request: {
 }) {
   const plan = boardPlan(request.constraints, request.puzzle);
   if (!plan?.ring || !plan.sample) throw Error('Unsupported ring puzzle');
-  const order = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
-  const puzzle = writePuzzle(plan, order);
+  const grids = plan.grids && gridOrder(plan.grids, plan.sample.h / plan.grids.partition.down);
+  const shape = isFaceFormat(plan.ring) ? faceLayout(plan.ring, plan.sample) :
+    plan.ring === 'inner-board-runs' ? embeddedLayout(plan.sample) :
+    plan.ring === 'one-more-hint' && shapeLayout(plan.sample);
+  const order = shape || grids;
+  const puzzle = shape ? shape.puzzle : writePuzzle(plan, grids);
   const payload = order && 'state' in request
     ? { ...request, puzzle, state: order.state(request.state) } : { ...request, puzzle };
   return { payload, receive: order?.result ?? ((value: unknown) => value) };
@@ -387,6 +410,7 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
   const { h, w, cells } = plan.sample;
   const clues: [number, number[]][] = [];
   const wire = { topo: plan.ringGrid ?? 'square', size: h, h, w, m: ringMode(plan), clues, params: [] };
+  if (ring === 'quadrant-hints') return { ...wire, ...writeQuadrantSample(h, w, cells) };
   if (plan.ring === 'boundary-runs' && plan.sample.boundaryRuns)
     return { ...wire, items: boundaryRunItems(h, w, plan.sample.boundaryRuns) };
   if (plan.sheets) {
@@ -444,6 +468,10 @@ function writePuzzle(plan: ProgramBoardPlan, order?: ReturnType<typeof gridOrder
       return n;
     })]);
   });
+  if (ring === 'missing-segments') {
+    if (!validList('segmentMasks', plan.sample.list, h * w)) throw Error('Missing segment key');
+    return { ...wire, ...segmentProblem(clues, plan.sample.list) };
+  }
   if (order && !perimeterReading(plan)) return order.write(clues, plan.sample.background, plan.sample.list);
   if (plan.nodeMode && plan.sample.vertexClues) {
     const items = nodeItems(w, plan.sample.vertexClues, plan.nodeMode);

@@ -43,6 +43,27 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
   ['borderline', 'tapa:node', 'Intersection clues', 'assign-side-hints', [2, 3, 6, 8], [2, 3, 6, 7, 8]],
   ['tapatapa', 'tapa:ctext', 'Stations', 'station-network', [7, 8, 9], [7, 8, 9]],
   ['tapatapa', 'tapa:label', 'Distances between cities', 'station-network', [8, 9], [7, 8, 9]],
+  ['digital', 'tapa:panel', 'Original digits', 'missing-segments', [7, 8], [2, 3, 7, 8]],
+  ['digital', 'param:segments', 'Visible segments', 'missing-segments', [7, 8], [2, 3, 7, 8]],
+  ['combined', 'tapa:ctext', 'Arithmetic and letters', 'quadrant-hints', [2, 5, 6, 9, 10], [5, 6, 7, 8, 9, 10]],
+  ['combined', 'ring-runs', 'Upper-right and lower-left digits', 'quadrant-hints', [2, 5, 7, 8, 10], [5, 6, 7, 8, 9, 10]],
+  ['combined', 'tapa:region', 'Four quadrants (automatic)', 'quadrant-regions', [5, 6, 7, 8, 9, 10], [5, 6, 7, 8, 9, 10]],
+  ['telescopic', 'tapa:grey', 'Gray cells to overlay', 'embed-boards', [7, 8, 9, 10], [1, 2, 7, 8, 9, 10]],
+  ['telescopic', 'ring-runs', 'Digits to overlay', 'inner-board-runs', [3, 4, 5, 8, 9, 10], [3, 4, 7, 8, 9, 10]],
+  ['hexa', 'ring-runs', 'Runs around six cells', 'ringRuns', [2, 3, 4], [2, 3]],
+  ['irregular', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['cubic', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['quad', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['perspective', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['taparch', 'ring-runs', 'Shaded runs around the outline', 'ringRuns', [3, 4, 5], [3, 4]],
+  ['taparch', 'tapa:cut', 'Connections between boards', 'tapaBoard', [2], [1, 2, 3, 4]],
+  ['fractional', 'ring-runs', 'Area of each shaded run', 'subdivided-runs', [2, 5, 6], [5, 6]],
+  ['fractional', 'tapa:ctext', 'Decimal clues', 'subdivided-runs', [5, 6], [5, 6]],
+  ['fractional', 'tapa:label', 'Clue letters and areas', 'subdivided-cells', [5, 6], [5, 6]],
+  ['3dtapa', 'ring-runs', 'Sizes of face-connected groups', 'face-components', [2, 5, 6, 7], [5, 6, 7]],
+  ['ugly', 'ring-runs', 'Group sizes among touching cells', 'touching-groups', [2, 5, 6], [5, 6]],
+  ['ugly', 'tapa:node', 'Vertices of the underlying grid', 'merged-cells', [5, 6], [5, 6]],
+  ['rhombileloop', 'ring-runs', 'Group sizes including the clue cell', 'rhombus-contacts', [4, 5, 6], [4, 5, 6]],
   ['phototapa', 'tapa:panel', 'Four photos', 'restore-photo', [6], [2, 3, 6]],
   ['threequarters', 'tapa:panel', 'Overlapping diagrams', 'overlay-three', [6], [2, 3, 6]],
   ['manipulative', 'tapa:panel', 'Rotating pieces', 'assemble-pieces', [6], [2, 3, 6]],
@@ -102,9 +123,20 @@ for (const [id, tool, label, operator, toolLines, ruleLines] of [
         if (toolLines.some(line => line === n)) await expect(input).toHaveClass(/is-linked/);
         else await expect(input).not.toHaveClass(/is-linked/);
       }
-      // A second click on the active sentence would clear the selection.
-      if (ruleLines.at(-1) !== toolLines[0])
-        await page.locator('.rule-lines li').nth(toolLines[0] - 1).locator('button').first().click();
+      // A tool may also refer to a separate condition, such as keeping
+      // clue cells white. Check those links independently of this reading.
+      const readingLines = new Set<number>(ruleLines);
+      let active: number | undefined = ruleLines.at(-1);
+      for (const n of toolLines.filter(line => !readingLines.has(line))) {
+        await page.locator('.rule-lines li').nth(n - 1).locator('button').first().click();
+        await expect(input).toHaveClass(/is-linked/);
+        await expect(reading).not.toHaveClass(/is-linked/);
+        active = n;
+      }
+      const shared = toolLines.find(line => readingLines.has(line));
+      expect(shared).toBeDefined();
+      if (active !== shared)
+        await page.locator('.rule-lines li').nth(shared! - 1).locator('button').first().click();
     } else {
       expect(highlighted).toEqual(expect.arrayContaining(selected));
       await lines.first().click();
