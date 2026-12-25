@@ -8,9 +8,22 @@ const board = readFileSync(new URL('./fixtures/opaque-board-ids.json', import.me
 const { grid, state: puzzle } = JSON.parse(board.toString()) as PuzzleExport;
 const legacy = 'gzip:' + gzipSync(JSON.stringify({ version: '1.0.0', grid, puzzle })).toString('base64');
 
+// Seed the origin without loading /rules/ first. A page init script would
+// overwrite the editor's own autosave on the reload below.
+test.use({
+  storageState: async ({ baseURL }, provide) => {
+    if (!baseURL) throw new Error('The autosave test needs an editor origin');
+    await provide({
+      cookies: [],
+      origins: [{
+        origin: new URL(baseURL).origin,
+        localStorage: [{ name: 'puzzlekit_autosave', value: legacy }],
+      }],
+    });
+  },
+});
+
 test('opening the editor preserves an existing legacy store autosave @production', async ({ page }) => {
-  await page.goto('/rules/');
-  await page.evaluate(value => localStorage.setItem('puzzlekit_autosave', value), legacy);
   await page.goto('/master');
   await openPuzzleFile(page, board);
   const mark = page.locator('.surface-layer-problem polygon');
