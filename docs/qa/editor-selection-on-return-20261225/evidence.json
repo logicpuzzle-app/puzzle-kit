@@ -1,0 +1,278 @@
+{
+  "issue": "https://github.com/logicpuzzle-app/puzzle-kit/issues/520",
+  "rule": "tapa-blackhole",
+  "example": 1,
+  "tapaManifest": "2d5bf891494002ee125d0add9f4033bf3aa21f82b7b6ea0c8fdc69206f9d691d",
+  "captures": {
+    "before": {
+      "revision": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "routerSHA256": "bfc17432059f0c32465e11c7103fbe404c88f9ce17ac627ed667af09867462e8",
+      "server": "vite.qa.config.ts",
+      "screens": [
+        {
+          "shot": "before-ja-desktop.png",
+          "mode": "before",
+          "lang": "ja",
+          "project": "chromium",
+          "viewport": {
+            "width": 1200,
+            "height": 830
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 0,
+            "prompt": 1
+          },
+          "afterExit": {
+            "inputValue": null,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "a6633b775b93f1c7bfd302a33794a8e94146895a2a8c1c7d92066fcb02918510"
+        },
+        {
+          "shot": "before-en-desktop.png",
+          "mode": "before",
+          "lang": "en",
+          "project": "chromium",
+          "viewport": {
+            "width": 1200,
+            "height": 830
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 0,
+            "prompt": 1
+          },
+          "afterExit": {
+            "inputValue": null,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "06c055a3729adc24c1e79027a58d09aaaa6a56c81c2324c0b722c6a5c1d1ef8e"
+        },
+        {
+          "shot": "before-ja-mobile.png",
+          "mode": "before",
+          "lang": "ja",
+          "project": "mobile-webkit",
+          "viewport": {
+            "width": 568,
+            "height": 320
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 0,
+            "prompt": 1
+          },
+          "afterExit": {
+            "inputValue": null,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "d33f6359070bf16f73880a177bbf09550478440e1cd49b14493147e061acdf1c"
+        },
+        {
+          "shot": "before-en-mobile.png",
+          "mode": "before",
+          "lang": "en",
+          "project": "mobile-webkit",
+          "viewport": {
+            "width": 568,
+            "height": 320
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 0,
+            "prompt": 1
+          },
+          "afterExit": {
+            "inputValue": null,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "c114181dea65ea6a64fd48d57674c4fae43185b27db3ed3179a19d8cb6be1c3f"
+        }
+      ]
+    },
+    "after": {
+      "revision": "dfc9ba7f288cd05e33cfe8561bfa817431a2e922",
+      "routerSHA256": "636d04d8aef637689e8a0c0d0a89cfc2895a2ea37ab3c085cd64d36b7bac2155",
+      "server": "vite.qa.config.ts",
+      "screens": [
+        {
+          "shot": "after-ja-desktop.png",
+          "mode": "after",
+          "lang": "ja",
+          "project": "chromium",
+          "viewport": {
+            "width": 1200,
+            "height": 830
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 1,
+            "prompt": 0
+          },
+          "afterExit": {
+            "inputValue": "",
+            "appliedAndUndone": true,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "706651959d46d650c6da64a54e6be15578ec62372b3ffd31f98f6e3d6d344cb6"
+        },
+        {
+          "shot": "after-en-desktop.png",
+          "mode": "after",
+          "lang": "en",
+          "project": "chromium",
+          "viewport": {
+            "width": 1200,
+            "height": 830
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 1,
+            "prompt": 0
+          },
+          "afterExit": {
+            "inputValue": "",
+            "appliedAndUndone": true,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "a52c94c17955e92622de63cbad6f42dc6de629c455c4a361f0edf55092e75074"
+        },
+        {
+          "shot": "after-ja-mobile.png",
+          "mode": "after",
+          "lang": "ja",
+          "project": "mobile-webkit",
+          "viewport": {
+            "width": 568,
+            "height": 320
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 1,
+            "prompt": 0
+          },
+          "afterExit": {
+            "inputValue": "",
+            "appliedAndUndone": true,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "5205c2d21542251b4dee31b6bcdb21f7c288174e38cb9ebcfe7ec4d5e3033b07"
+        },
+        {
+          "shot": "after-en-mobile.png",
+          "mode": "after",
+          "lang": "en",
+          "project": "mobile-webkit",
+          "viewport": {
+            "width": 568,
+            "height": 320
+          },
+          "selectedClueBeforePlayer": "12",
+          "beforeSolve": {
+            "field": 1,
+            "prompt": 0
+          },
+          "afterExit": {
+            "inputValue": "",
+            "appliedAndUndone": true,
+            "oldClueDisplayed": true,
+            "blackHoles": 1
+          },
+          "status": {
+            "visibleImages": 0,
+            "fonts": "loaded",
+            "overflow": 0
+          },
+          "sha256": "5cc342971778dea6088133ff2cc8877f932f08ae4734172ee577f620e8ca6ea4"
+        }
+      ]
+    }
+  },
+  "testRuns": [
+    {
+      "spec": "e2e/rule-compact-board.spec.ts",
+      "mode": "dev",
+      "projects": [
+        "chromium",
+        "mobile-chrome",
+        "webkit",
+        "mobile-webkit"
+      ],
+      "passes": 16,
+      "repeat": 2,
+      "skips": 0,
+      "retries": 0
+    },
+    {
+      "spec": "e2e/rule-compact-board.spec.ts",
+      "mode": "build",
+      "projects": [
+        "chromium",
+        "mobile-chrome",
+        "webkit",
+        "mobile-webkit"
+      ],
+      "passes": 8,
+      "repeat": 1,
+      "skips": 0,
+      "retries": 0
+    },
+    {
+      "spec": "e2e/rule-compact-board.spec.ts",
+      "mode": "dev",
+      "projects": [
+        "chromium",
+        "mobile-chrome",
+        "webkit",
+        "mobile-webkit"
+      ],
+      "passes": 8,
+      "repeat": 1,
+      "skips": 0,
+      "retries": 0
+    }
+  ]
+}
