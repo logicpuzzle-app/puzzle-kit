@@ -1,4 +1,3 @@
-import type { Lattice } from '../constraints/helpers/lattice';
 import { cellGroupSlots } from '../constraints/helpers/cellGroupSlots.js';
 
 // Room borders and most line solvers group neighbours by axis. A second
@@ -32,6 +31,14 @@ export class IncompleteRoomBoundary extends Error {
   constructor() { super('Complete the region borders or remove loose segments.'); }
 }
 
+// Keep the portable rule library independent of the editor's lattice types.
+interface RoomDigitBoard {
+  readonly top: number;
+  readonly left: number;
+  readonly cells: ReadonlyMap<string, { row: number; col: number }>;
+  cell(row: number, col: number): { id: string } | undefined;
+}
+
 /** An input error, before a solver request. Carry display coordinates only:
  * a projected Grid key must never be used to select a Topology cell. */
 export class RoomDigitOverflow extends Error {
@@ -43,7 +50,7 @@ export class RoomDigitOverflow extends Error {
     return this.layer === 'problem' ? 'ruleDb.roomClueOverflow' : 'ruleDb.roomAnswerOverflow';
   }
 
-  constructor(board: Lattice, id: string, layer: 'problem' | 'answer', value: number, max: number) {
+  constructor(board: RoomDigitBoard, id: string, layer: 'problem' | 'answer', value: number, max: number) {
     super(layer === 'problem' ? 'Given exceeds its range' : 'Conflicting digit');
     const cell = board.cells.get(id);
     if (!cell || max < 1 || value <= max) throw Error('Invalid room digit');
