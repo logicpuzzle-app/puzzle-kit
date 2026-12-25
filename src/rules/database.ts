@@ -28,11 +28,12 @@ export function localPresets(): RuleSnapshot {
     ({ key: recordId, id, binding, doc: null, changes: ruleKitChanges(recordId, id, binding) })) };
 }
 
-/** The full series selector needs digest verification for Engine data.
- * A single board preview may still be available without it. */
+/** Older Tapa exports can only check the description, count and puzzle format. */
 export function numberedExamples({ board, program }: RuleRow, canVerify: boolean) {
   if (!board || !program || !program.examples.base) return 0;
-  return (board.ring && program.collection || program.exampleDigest && canVerify) ? program.examples.base : 0;
+  if (board.ring && program.collection)
+    return canVerify || !program.collection.examplesFile ? program.examples.base : 0;
+  return program.exampleDigest && canVerify ? program.examples.base : 0;
 }
 
 export function importRows(input: unknown): RuleRow[] {

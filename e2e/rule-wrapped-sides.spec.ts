@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 import { playCellBoard } from './rule-cell-board';
 
 requireRulePack('tapa');
@@ -8,7 +9,7 @@ requireRulePack('tapa');
 async function prepared(page: Page, wrap: boolean, h: number, w: number, clues: (number | number[])[][] = []) {
   const puzzle = { topo: wrap ? 'torus' : 'square', size: h, h, w, m: 'shade', params: [], items: [], clues };
   const name = wrap ? 'toroidal' : 'tapa';
-  await page.route('**/rule-tapa/data/' + name + '.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, name, puzzle);
   return name;
 }
 

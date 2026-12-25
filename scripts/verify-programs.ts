@@ -19,6 +19,7 @@ import { solverBoard } from '../src/rule-kit/solverBoard';
 import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
 import { digest, loadManifest } from './pack-input';
+import { packReport, savePackReport, type PackHeader, type PackSeries } from './pack-report';
 
 const report = (row: object) => console.log(JSON.stringify(row));
 const local = createRequire(import.meta.url);
@@ -181,7 +182,8 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
   const native = process.env['RULE_KIT_TEST_' + suffix];
   const cli = native && resolve(native);
   const selection = branches ? 'branches' : process.env[variable + '_CASES'] ?? 'sample';
-  assert(branches || ['sample', 'all'].includes(selection), variable + '_CASES must be sample or all');
+  assert(selection === 'sample' || selection === 'all' || (branches && selection === 'branches'),
+    variable + '_CASES must be sample or all');
   const { dir, data, version, runtime } = loadManifest(family);
   const programs = branches ? runtime.programs.filter(p => p.branchExamples?.length) :
     engine ? runtime.programs.filter(p => p.board?.sample &&
@@ -193,18 +195,34 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
   assert(programs.length, 'No compatible examples. Resync the installed pack.');
   const name = engine ? 'kgen' : 'tapagen';
   const wasm = readFileSync(join(dir, 'js/wasm', name + '.wasm'));
-  report({ selection, programs: programs.length, manifest: version, wasm: digest(wasm),
-    cli: cli ? digest(readFileSync(cli)) : null });
+  const header: PackHeader = { family, selection, programs: programs.length,
+    manifest: version, wasm: digest(wasm), cli: cli ? digest(readFileSync(cli)) : null };
+  report(header);
   const invoke = await loadWasm(dir, family, name, wasm);
 
-  const passed = { programs: 0, examples: 0, responses: 0 };
+  const outcomes = new Map<string, PackSeries | null>();
   afterEach(() => { vi.unstubAllGlobals(); });
-  afterAll(() => report({ passed, comparedWithCli: !!cli }));
+  afterAll(() => {
+    const series: PackSeries[] = [];
+    const failed: string[] = [];
+    for (const [id, row] of outcomes) {
+      if (row) series.push(row);
+      else failed.push(id);
+    }
+    const result = packReport(header, series, failed);
+    const file = process.env.RULE_KIT_PACK_REPORT;
+    if (file !== undefined) savePackReport(file, result);
+    report({ passed: result.passed, comparedWithCli: result.comparedWithCli, status: result.status, failed });
+  });
 
+  const ids = new Set<string>();
   for (const program of programs) {
     assert(program.doc.id, 'Missing program ID');
     const id = program.doc.id === 'custom' ? program.doc.key : program.doc.id;
-    it(id, async () => {
+    assert(id && !ids.has(id), 'Missing or duplicate program ID');
+    ids.add(id);
+    it(id, async ({ onTestFinished }) => {
+      outcomes.set(id, null);
       const request = { op: 'describe', constraints: program.constraints, ...(engine && { puzzle: {} }) };
       const description = invoke(request);
       const basePath = (engine ? engineExampleFile : exampleFile)(program, description);
@@ -219,7 +237,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
         selection === 'all' ? Array.from({ length: count }, (_, i) => i + 1) : [...new Set([1, count])];
       const exchanges: Exchange[] = [{ number: 0, request, result: description }];
       let current = 0;
-      if (engine) vi.stubGlobal('crypto', webcrypto);
+      vi.stubGlobal('crypto', webcrypto);
       vi.stubGlobal('fetch', async (url: string) => {
         assert.equal(url, path);
         return new Response(bytes);
@@ -264,11 +282,15 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
         catch (cause) { throw Error(id + ' #' + number, { cause }); }
       }
       if (cli) compare(exchanges, cli, family);
-      passed.programs++;
-      passed.examples += cases.length;
-      passed.responses += exchanges.length;
-      report({ id, examples: cases.length, responses: exchanges.length,
-        data: digest(bytes), results: digest(JSON.stringify(exchanges.map(entry => entry.result))) });
+      const row = { id, examples: cases.length, responses: exchanges.length, data: digest(bytes),
+        requests: digest(JSON.stringify(exchanges.map(({ number, request }) => ({ number, request })))),
+        results: digest(JSON.stringify(exchanges.map(entry => entry.result))) };
+      onTestFinished(({ task }) => {
+        if (task.result?.state === 'pass') {
+          outcomes.set(id, row);
+          report(row);
+        }
+      });
     });
   }
 }

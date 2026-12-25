@@ -5,7 +5,7 @@ import {
   putVariant, readRuleVariants, readVariantFile, readVariantTrees, removeVariant, variantBranches,
   variantDraft, variantFile, variantSubtree, type RuleVariant,
 } from '../rule-kit/variants';
-import { checkVariantLinks, variantParents, variantRecords } from '../rules/variantStore';
+import { checkVariantLinks, readStoredDrafts, variantParents, variantRecords } from '../rules/variantStore';
 import type { RuleRow, RuleSnapshot } from '../rules/database';
 
 const root = 'rule-0008';
@@ -74,6 +74,24 @@ it('an alias and a DB record have one editable tree, including intentional remov
   expect(conflict.draft).toEqual(draft);
 });
 
+it('isolates unknown or broken local formats by root without exposing their nodes', () => {
+  const good = variantFile({ root: 'rule-0009', nodes: [group] }, []);
+  const original = variantFile(tree, []);
+  for (const invalid of [
+    { ...original, version: 2 }, { ...original, nodes: [a] }, { ...original, base: 1 },
+    { ...original, format: 'other' }, { ...original, unexpected: true },
+  ]) {
+    const entries = readStoredDrafts([invalid, good, { root: 123 }, null]);
+    expect(entries).toEqual([{ root, unreadable: true }, good]);
+    const { records, rows } = variantRecords(snapshot(), entries);
+    expect(records.get(root)).toMatchObject({ unreadable: true, origin: 'catalog', nodes: tree.nodes });
+    expect(records.get(root)?.draft).toBeUndefined();
+    expect(rows[0].variantRoot).toBe(root);
+    expect(records.get(good.root)).toMatchObject({ origin: 'draft', draft: good, nodes: good.nodes });
+    expect(() => readVariantFile(invalid, root)).toThrow();
+  }
+});
+
 it('rejects cycles through aliases and out-of-range examples while allowing external packs', () => {
   const { rows, records } = variantRecords(snapshot(), []);
   const n = { id: 'rv-next', name: 'other' };
@@ -83,6 +101,49 @@ it('rejects cycles through aliases and out-of-range examples while allowing exte
     { root, nodes: [{ ...n, target: 'kit', examples: [4] }] })).toThrow('examples');
   expect(() => checkVariantLinks(records, rows,
     { root, nodes: [{ ...n, target: 'uninstalled' }] })).not.toThrow();
+});
+
+it('keeps saved cycles out of the catalog independently of draft order, including aliases', () => {
+  const source = snapshot([]);
+  source.rows.push(row('other', 'other'));
+  const stored = [
+    variantFile({ root, nodes: [{ id: 'rv-first', name: 'First', target: 'kit' }] }, []),
+    variantFile({ root: 'rule-0009', nodes: [{ id: 'rv-back', name: 'Back', target: 'alias' }] }, []),
+    variantFile({ root: 'other', nodes: [{ id: 'rv-safe', name: 'Safe', target: root }] }, []),
+  ];
+  for (const files of [stored, [...stored].reverse()]) {
+    const { records, rows } = variantRecords(source, files);
+    for (const draft of stored.slice(0, 2)) {
+      expect(records.get(draft.root)).toMatchObject({ draft, stale: true, invalidLink: 'cycle', nodes: [] });
+    }
+    expect(rows.map(r => r.variantCount)).toEqual([0, 0, 0, 1]);
+    expect(records.get('other')?.origin).toBe('draft');
+    expect(variantParents(records, rows[1])).toEqual([{ root: 'other', node: stored[2].nodes[0] }]);
+  }
+  expect(variantRecords(source, stored.slice(0, 1)).records.get(root)?.nodes).toEqual(stored[0].nodes);
+});
+
+it('quarantines only broken links, then rechecks drafts against the restored default tree', () => {
+  const tooLarge = variantFile({ root, nodes: [{ ...a, parentId: undefined, examples: [4] }] }, []);
+  const reverse = variantFile({ root: 'rule-0009', nodes: [{ id: 'rv-back', name: 'Back', target: root }] }, []);
+  const { records, rows } = variantRecords(snapshot(), [tooLarge, reverse]);
+  expect(records.get(root)).toMatchObject({
+    origin: 'catalog', nodes: tree.nodes, stale: true, invalidLink: 'examples', draft: tooLarge,
+  });
+  expect(records.get('rule-0009')).toMatchObject({ nodes: [], stale: true, invalidLink: 'cycle', draft: reverse });
+  expect(rows.map(r => r.variantCount)).toEqual([2, 2, 0]);
+  const updated = snapshot();
+  updated.rows[2] = row('rule-0009', 'kit');
+  expect(variantRecords(updated, [tooLarge]).records.get(root)?.origin).toBe('draft');
+});
+
+it('keeps unresolved targets and numbered links to the same tree editable', () => {
+  const source = snapshot([]);
+  const file = variantFile({ root, nodes: [
+    { id: 'rv-other', name: 'External', target: 'elsewhere' },
+    { id: 'rv-local', name: 'Number', target: root, examples: [1] },
+  ] }, []);
+  expect(variantRecords(source, [file]).records.get(root)).toMatchObject({ origin: 'draft', nodes: file.nodes });
 });
 
 it('keeps the common implementation out of reverse links to specific database records', () => {

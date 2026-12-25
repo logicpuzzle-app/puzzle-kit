@@ -82,6 +82,7 @@ function layoutMatches(board: ProgramBoardPlan, shapes: unknown, paint: unknown)
 export function exampleFile(program: InstalledProgram, description: unknown) {
   const d = description as Record<string, unknown> | null;
   if (!program.collection || !program.board?.ring || !d || 'error' in d || d.id !== program.doc.id ||
+      (program.collection.examplesFile && d.key !== program.collection.examplesFile.key) ||
       typeof d.key !== 'string' || !/^[a-z0-9_-]+$/.test(d.key) || d.modes !== ringMode(program.board) ||
       !layoutMatches(program.board, d.shapes, d.paintClues) || d.composite !== false ||
       !Array.isArray(d.constraints) || constraintSetKey(d.constraints) !== constraintSetKey(program.constraints))
