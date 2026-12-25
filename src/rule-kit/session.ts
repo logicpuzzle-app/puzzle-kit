@@ -1,3 +1,5 @@
+import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
+import { boundarySlots } from './boundarySlots';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide, pairSymbols } from './valueReadings.js';
 import { letterSpec } from '../constraints/helpers/cellLetters.js';
@@ -204,7 +206,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
     if (plan.sheets && !plan.background) state.setSavedNormalToolSettings('problem', 'select', 'select');
     else if (plan.grids?.sheets === 'distribute-hints' || plan.ring === 'listed-runs' || plan.ring === 'assigned-runs') state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
-    else if (plan.ring === 'node-only') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+    else if (plan.ring === 'node-only' || plan.ring === 'boundary-runs') state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
     else state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.areaArrow) {
     store.setState({ workspaceAreaArrows: true, workspaceInlineNumbers: true });
@@ -262,6 +264,20 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       });
       for (const { placement, clue } of segments) {
         state.addLine({ ...placement, layer: 'problem', ...boundaryAppearance(clue) });
+      }
+    }
+    if (sample.boundaryRuns) {
+      const walls = borders({ ...state, referenceMode }, board, state.puzzle.problem);
+      if (!walls) throw Error('Invalid boundary geometry');
+      const keys = boundarySlots(state.grid, board.rows, walls, state);
+      for (const pointType of ['edge', 'vertex'] as const) {
+        sample.boundaryRuns[pointType].forEach((label, slot) => {
+          if (label === null) return;
+          const cellId = keys[pointType][slot];
+          if (cellId === undefined || !state.addSymbol({ layer: 'problem', pointType, cellId,
+            objectKey: boundaryRunSlot, symbolType: boundaryRunSymbol(label), rotation: 0, size: 'large', color: '#000000' }))
+            throw Error('Unresolved sample boundary hint');
+        });
       }
     }
     if (sample.vertexClues) {

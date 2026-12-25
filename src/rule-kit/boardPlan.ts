@@ -1,3 +1,4 @@
+import { validBoundaryRuns, type BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
 import { dotSizes } from '../constraints/helpers/dotPatterns.js';
 import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import { transferPairs } from '../constraints/helpers/gridTransfer.js';
@@ -66,6 +67,7 @@ export interface CellSample extends RuleParameters {
   guides?: number[][];
   edgeClues?: (BoundaryClue | null)[];
   background?: boolean[];
+  boundaryRuns?: BoundaryRuns;
   vertexClues?: (VertexClue | null)[];
   outside?: (number | string | null)[];
 }
@@ -134,7 +136,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     const { grids } = ring;
     const sizes = grids ? Object.freeze(grids.sides.map(side => side * grids.partition.down)) :
       ring.sheets ? sheetModes[ring.sheets].sizes :
-      ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' ? Object.freeze([6, 8, 10]) :
+      ring.fold ? Object.freeze([5, 6, 7]) : ring.ring === 'concentric-runs' || ring.ring === 'boundary-runs' ? Object.freeze([6, 8, 10]) :
       isDirectionFormat(ring.ring) ? directionFormats[ring.ring].sizes :
       ring.ring === 'assigned-runs' && ring.list ? Object.freeze([6, 8, 10]) :
       ring.list === 'pentominoes' && ring.region ? Object.freeze([5, 6, 8]) :
@@ -213,6 +215,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.list) fields.add('list');
   if (plan.sheets) fields.add('sheets');
   for (const field of countKeys(plan.count)) fields.add(field);
+  if (plan.ring === 'boundary-runs') fields.add('boundaryRuns');
   if (plan.typedEdges) fields.add('edgeClues');
   else if (plan.region) fields.add('borders');
   if (plan.vertices.length) fields.add('vertexClues');
@@ -224,6 +227,11 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
   const sample: CellSample = { h, w, cells: [...cells] };
+  if (plan.ring === 'boundary-runs') {
+    const { boundaryRuns } = input as Partial<CellSample>;
+    if (cells.some(cell => cell !== null) || !validBoundaryRuns(h, w, boundaryRuns)) return;
+    sample.boundaryRuns = { edge: [...boundaryRuns.edge], vertex: [...boundaryRuns.vertex] };
+  }
   if (plan.cluePair && !pairedHintsMatch(plan.cluePair, h, w, cells)) return;
   if (plan.sheets) {
     const { sheets } = input as RuleParameters;

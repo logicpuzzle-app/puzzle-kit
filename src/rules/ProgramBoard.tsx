@@ -1,3 +1,4 @@
+import { BoundaryRunTools } from './BoundaryRunTools';
 import type { ja } from '../i18n/locales/ja';
 import type { en } from '../i18n/locales/en';
 import { isIllustrated } from '../constraints/helpers/illustratedLists';
@@ -235,6 +236,7 @@ function ClueTools({ session }: Props) {
     plan.ring === 'node-only' ? 'ruleDb.placeGroups' :
     plan.vertices.length && !number ? plan.vertices.every(interiorMark) ? 'ruleDb.pickInterior' : 'ruleDb.pickVertex' : undefined;
   return <div className="rule-board-tools" role="group" aria-label={t('ruleDb.problem')}>
+    {plan.ring === 'boundary-runs' && <BoundaryRunTools session={session} />}
     {plan.typedEdges && boundaryClues.map(clue =>
       <button type="button" className="btn-office" key={clue}
         aria-pressed={edge && boundary === clue} onClick={() => drawBorders(clue)}>

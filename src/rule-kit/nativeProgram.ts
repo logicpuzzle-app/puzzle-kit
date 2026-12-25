@@ -1,3 +1,5 @@
+import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
+import { projectBoundaryRuns } from './boundarySlots';
 import { copySheets, validDestinations } from '../constraints/helpers/clueSheets.js';
 import { withTargets } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch } from '../constraints/helpers/cluePairs.js';
@@ -48,6 +50,7 @@ export type ProgramProblem = RuleParameters & {
   guides?: number[][];
   background?: boolean[];
   borders?: number[]; outside?: Clue[]; vertexClues?: Clue[];
+  boundaryRuns?: BoundaryRuns;
   edgeClues?: (BoundaryClue | null)[];
 };
 const layers = new Set(['shade', 'value', ...Object.keys(pathActions)]);
@@ -74,7 +77,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
     if (c.type === 'tool') {
       if (isRingInput(c.tool)) {
         if (!plan?.ring) return null;
-        if (plan.nodeMode) tools.add(c.tool);
+        if (plan.nodeMode || plan.ring === 'boundary-runs') tools.add(c.tool);
         if (plan.pairMode) for (const mark of boundaryChoices(plan.pairMode)) tools.add('edge-' + mark);
         if (plan.symbolReading) tools.add(symbolSet(plan.symbolReading).tool);
         if (plan.symbolReading === 'toward-star') tools.add('star');
@@ -158,7 +161,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     }
   }
   for (const symbol of Object.values(problem.symbols)) {
-    if (symbol.pointType === 'vertex' && plan?.vertices.length) continue;
+    if (plan?.ring === 'boundary-runs' || (symbol.pointType === 'vertex' && plan?.vertices.length)) continue;
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
     if (plan?.symbolReading) {
       const hint = placedCellHint(symbol, plan.symbolReading);
@@ -210,6 +213,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const field of countKeys(plan?.count)) puzzle[field] = problem.ruleParameters?.[field] ?? boardCounts[field].initial;
   if (plan?.background === 'reserved' && puzzle.cells.some((value, i) => value !== null && !puzzle.background?.[i]))
     throw Error('Missing reserved clue cell');
+  if (plan?.ring === 'boundary-runs') puzzle.boundaryRuns = projectBoundaryRuns(grid, problem, rows, edges);
   if (plan?.vertices.length) puzzle.vertexClues = projectVertexClues(grid, problem, plan.vertices);
   else if ([...tools].some(isVertexTool)) throw Error('Unsupported vertex tools');
   if (plan?.guide) puzzle.guides = projectGuides(plan.guide, rows, problem.specials);
