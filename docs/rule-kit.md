@@ -299,6 +299,23 @@ Run `RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:branches` to check every b
 
 For each number the loader checks the installed file, the program returned by the solver and the requested position in the series. It rejects mismatched bytes, reordered numbers and unrepresentable fields. The check solves the board, checks empty progress, tests undo and redo of a room divider when present, then saves, reopens and submits the answer. It checks an incorrect submission and compares the previous operator's responses when the installation advertises one. The optional native CLI receives the same requests as Wasm. The summary records one description per program, the number of puzzles and the number of responses compared.
 
+### Checking rule feedback
+
+On Star Battle and One Up boards, select the underlined explanation of a failed check to open the matching rules. The numbers beside **View rules** refer to the displayed language. Two sentences can refer to the same condition. Kit only links the installed text with its original constraint references.
+
+Kit keeps the original verdict if the Engine cannot explain it. The separate request preserves blank cells even on submission, so a blank in Star Battle is distinct from an explicit cross. A concrete conflict takes priority over an incomplete answer. A shortage with no reported locations highlights the rule alone.
+
+The response uses numbered slots. Kit resolves each slot through the cell table built for that request and checks the marks against the current section or star group. An invalid place discards the whole explanation. Changing the problem, modifying the answer or leaving the player clears the feedback. It stays out of history and saved files.
+
+Use the same trusted local Engine export as above. The default check exercises the first and last puzzle of both series in Wasm. Set `RULE_KIT_TEST_ENGINE` to compare every response with the matching native build. Use `RULE_KIT_ENGINE_SHA256` to require a specific manifest digest.
+
+```sh
+npm run check:violations
+RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:violations
+```
+
+The verifier checks blanks, complete solutions, single omissions, repeated digits, touching stars, excess stars and blocked placements during progress checks and submission. It sends an out-of-range digit directly to the provider because the player prevents that input. Each result line reports the number of diagnostic requests separately from the total, which also includes one description per series and one solve per puzzle.
+
 ### Checking an installed Tapa collection
 
 Use Node 24 and a trusted local export. The check executes the pack's JavaScript and Wasm. An optional native `tapagen` executable must come from a trusted build of the same provider. No browser, hosted catalog or database connection is needed.

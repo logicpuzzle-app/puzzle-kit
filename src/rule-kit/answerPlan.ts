@@ -109,25 +109,28 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
       !rules.some(r => ['numberRange', 'allDifferent', 'differentNeighbors'].includes(r.type))) return { answer };
 }
 
-/** Work only in the external sample/solver format here. Its border slots
- * enumerate horizontal pairs before vertical pairs. No Kit IDs enter it. */
+/** Solver slots only. Borders enumerate horizontal pairs before vertical pairs. */
+export function sectionGrid({ h, w, borders }: { h: number; w: number; borders?: number[] }) {
+  const rows = slotRows(h, w);
+  const pairs = orderedAdjacencies(rows);
+  if (!borders || borders.length !== pairs.length) throw Error('Missing section walls');
+  // Both the lookup and the scan run from left to right and top to bottom.
+  const walls = rows.flat().map(() => new Set<number>());
+  pairs.forEach(([a, b], i) => {
+    if (borders[i] === 1) walls[a].add(b);
+    else if (borders[i] !== 0) throw Error('Invalid section wall');
+  });
+  return { rows, blocked: (a: number, b: number) => walls[a].has(b) };
+}
+
 export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   h: number; w: number; borders?: number[]; cells?: readonly unknown[];
 }): number[] {
   const size = h * w;
   if (spec.limit === 'sectionLength') {
-    const rows = slotRows(h, w);
-    const pairs = orderedAdjacencies(rows);
-    if (!borders || borders.length !== pairs.length) throw Error('Missing section walls');
-    // The lookup and the scan both run from left to right and top to bottom.
-    const slots = rows.flat();
-    const walls = slots.map(() => new Set<number>());
-    pairs.forEach(([a, b], i) => {
-      if (borders[i] === 1) walls[a].add(b);
-      else if (borders[i] !== 0) throw Error('Invalid section wall');
-    });
-    const limits = sectionLimits(rows, (a, b) => walls[a].has(b));
-    return slots.map(slot => limits.get(slot)!);
+    const { rows, blocked } = sectionGrid({ h, w, borders });
+    const limits = sectionLimits(rows, blocked);
+    return rows.flat().map(slot => limits.get(slot)!);
   }
   if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
     return Array(size).fill(spec.max ?? Math.max(h, w));

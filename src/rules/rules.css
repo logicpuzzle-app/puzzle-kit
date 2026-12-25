@@ -369,6 +369,17 @@
 }
 
 .manual-review summary span { @apply ml-3 text-xs font-normal text-office-text-secondary; }
+.manual-review li mark { @apply bg-amber-100 text-amber-950; }
+.rule-canvas-workspace[data-program] .rule-board-tools .rule-answer-feedback [role=status] button {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .manual-review p { @apply px-4 text-xs text-office-text-secondary; }
 .manual-review ol { @apply mx-auto max-w-5xl list-decimal py-3 pl-8 pr-4; }
 /* WebKit can otherwise hit the list marker over the first checkbox. */

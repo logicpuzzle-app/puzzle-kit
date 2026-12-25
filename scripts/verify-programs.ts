@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { webcrypto } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { afterAll, afterEach, it, vi } from 'vitest';
@@ -18,72 +16,12 @@ import { createProgramSession } from '../src/rule-kit/session';
 import { solverBoard } from '../src/rule-kit/solverBoard';
 import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
+import { compare, loadWasm, type Exchange, type Request } from './pack-provider';
 import { digest, loadManifest } from './pack-input';
 import { checkEngineInput } from './engine-input';
 import { packReport, savePackReport, type PackHeader, type PackSeries } from './pack-report';
 
 const report = (row: object) => console.log(JSON.stringify(row));
-const local = createRequire(import.meta.url);
-type Request = { op: string; constraints: InstalledProgram['constraints']; puzzle?: unknown };
-type Invoke = (request: Request) => unknown;
-
-interface EngineAPI {
-  _malloc(size: number): number;
-  _free(ptr: number): void;
-  _kgen_call(ptr: number, length: number): number;
-  HEAPU8: Uint8Array;
-}
-
-// Exercise the same length-prefixed buffer contract as solver.worker.js.
-// The provider owns the result and may grow the heap during the call.
-function engineInvoke(api: EngineAPI): Invoke {
-  return request => {
-    const bytes = new TextEncoder().encode(JSON.stringify(request));
-    const ptr = api._malloc(bytes.byteLength);
-    let out: number;
-    try {
-      api.HEAPU8.set(bytes, ptr);
-      out = api._kgen_call(ptr, bytes.byteLength);
-    } finally {
-      api._free(ptr);
-    }
-    const heap = api.HEAPU8;
-    const length = new DataView(heap.buffer).getUint32(out, true);
-    assert(out + 4 + length <= heap.length, 'Invalid engine reply');
-    return JSON.parse(new TextDecoder().decode(heap.subarray(out + 4, out + 4 + length)));
-  };
-}
-
-async function loadWasm(dir: string, family: RuntimeFamily, name: string, bytes: Buffer<ArrayBuffer>): Promise<Invoke> {
-  const { default: make } = local(join(dir, 'js/wasm', name + '.js'));
-  const module = await WebAssembly.compile(bytes);
-  const api = await make({
-    instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance) => void) {
-      const instance = new WebAssembly.Instance(module, imports);
-      done(instance);
-      return instance.exports;
-    },
-  });
-  if (family === 'engine') return engineInvoke(api);
-  const { invokeWasm } = local(join(dir, 'js/kit/wasm.js'));
-  return request => invokeWasm(api, request);
-}
-
-interface Exchange {
-  number: number;
-  request: Request;
-  result: unknown;
-}
-
-function compare(exchanges: Exchange[], cli: string, family: RuntimeFamily) {
-  const lines = execFileSync(cli, [family === 'engine' ? 'request' : 'call'], {
-    input: exchanges.map(entry => JSON.stringify(entry.request)).join('\n') + '\n',
-    encoding: 'utf8', timeout: 300_000, maxBuffer: 64 * 1024 * 1024,
-  }).trim().split('\n');
-  assert.equal(lines.length, exchanges.length, 'Unexpected CLI response count');
-  exchanges.forEach(({ number, request, result }, i) =>
-    assert.deepEqual(JSON.parse(lines[i]), result, 'CLI mismatch #' + number + ' ' + request.op));
-}
 
 async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number) {
   const signal = new AbortController().signal;

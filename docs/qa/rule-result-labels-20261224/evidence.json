@@ -1,0 +1,443 @@
+{
+  "stage": 169,
+  "title": "ルール一覧のキー操作を軽くする",
+  "description": "選択を動かすときに同じルール名や種別を翻訳し直さず、変わった行を更新する。言語やルールの資料を変更した場合は表示を作り直す。",
+  "before": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+  "after": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+  "unit": {
+    "revision": "a99dfc7d01ca8e88eec520ceb0ad629102d83324",
+    "node": "v24.22.1",
+    "files": 290,
+    "tests": 1840,
+    "packageFiles": 1746,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "labels-ja.png",
+      "caption": "ワンナップ・前後で一致",
+      "language": "ja",
+      "sha": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+      "width": 390,
+      "height": 855,
+      "sha256": "90ca43250c5d11d2a63d44f90825540da94cac157fe1dd3819d76093c7554abd",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up"
+    },
+    {
+      "file": "labels-en.png",
+      "caption": "Star Battle・前後で一致",
+      "language": "en",
+      "sha": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+      "width": 1220,
+      "height": 920,
+      "sha256": "33c9d4352df522b49da434b9a8aca041ba7b671d7985b144a3adf23766fc20c9",
+      "browser": "webkit",
+      "route": "/rules/?rule=rule-0067"
+    }
+  ],
+  "playwright": {
+    "total": 24,
+    "ok": 24,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-database"
+    ]
+  },
+  "navigation": {
+    "cases": [
+      {
+        "size": 676,
+        "checks": 11,
+        "before": [
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450
+        ],
+        "after": [
+          60,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "db": false,
+            "step": "first",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 4,
+            "heading": "ぬりかべ"
+          },
+          {
+            "db": false,
+            "step": "toggle",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 4,
+            "heading": "ぬりかべ"
+          },
+          {
+            "db": false,
+            "step": "Home",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 0,
+            "heading": "スリザーリンク"
+          },
+          {
+            "db": false,
+            "step": "ArrowDown",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 1,
+            "heading": "ましゅ"
+          },
+          {
+            "db": false,
+            "step": "ArrowDown",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 2,
+            "heading": "ヤジリン"
+          },
+          {
+            "db": false,
+            "step": "ArrowUp",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 1,
+            "heading": "ましゅ"
+          },
+          {
+            "db": false,
+            "step": "End",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 675,
+            "heading": "Tapa (Palindromes)"
+          },
+          {
+            "db": false,
+            "step": "ArrowUp",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 674,
+            "heading": "Rhombile Transparent Tapa Loop"
+          },
+          {
+            "db": false,
+            "step": "ArrowUp",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 673,
+            "heading": "Lonely Tapa"
+          },
+          {
+            "db": false,
+            "step": "Home",
+            "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+            "rows": 676,
+            "active": 0,
+            "heading": "スリザーリンク"
+          },
+          {
+            "db": false,
+            "step": "english",
+            "labels": "46c7b02898e833e729b1cfddf80cc74137c77aca9f138a40471a9d9966946539",
+            "rows": 676,
+            "active": 1,
+            "heading": "Masyu"
+          }
+        ]
+      },
+      {
+        "size": 1324,
+        "checks": 11,
+        "before": [
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450,
+          450
+        ],
+        "after": [
+          60,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "events": [
+          {
+            "db": true,
+            "step": "first",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 6,
+            "heading": "ぬりかべ"
+          },
+          {
+            "db": true,
+            "step": "toggle",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 6,
+            "heading": "ぬりかべ"
+          },
+          {
+            "db": true,
+            "step": "Home",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 0,
+            "heading": "Instructionless"
+          },
+          {
+            "db": true,
+            "step": "ArrowDown",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 1,
+            "heading": "スリザーリンク / Fences"
+          },
+          {
+            "db": true,
+            "step": "ArrowDown",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 2,
+            "heading": "ましゅ"
+          },
+          {
+            "db": true,
+            "step": "ArrowUp",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 1,
+            "heading": "スリザーリンク / Fences"
+          },
+          {
+            "db": true,
+            "step": "End",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 1323,
+            "heading": "Tapa (Palindromes)"
+          },
+          {
+            "db": true,
+            "step": "ArrowUp",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 1322,
+            "heading": "Rhombile Transparent Tapa Loop"
+          },
+          {
+            "db": true,
+            "step": "ArrowUp",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 1321,
+            "heading": "Lonely Tapa"
+          },
+          {
+            "db": true,
+            "step": "Home",
+            "labels": "e46f669be72225a20fa16067f091b48dc3eea0045e7d69a4321f838126193b58",
+            "rows": 1324,
+            "active": 0,
+            "heading": "Instructionless"
+          },
+          {
+            "db": true,
+            "step": "english",
+            "labels": "116251f10970c6aca1f7b5cd9933eb457851dec667329005df41252ec49e79b6",
+            "rows": 1324,
+            "active": 1,
+            "heading": "Slitherlink"
+          }
+        ]
+      }
+    ],
+    "initial": {
+      "total": 6,
+      "ok": 5,
+      "failed": 1,
+      "issues": [
+        "[chromium] › e2e/rule-database.spec.ts:197:1 › rule names and badges change language without losing the current result"
+      ]
+    },
+    "bare": {
+      "total": 24,
+      "ok": 24,
+      "failed": 0,
+      "issues": []
+    },
+    "installed": {
+      "total": 24,
+      "ok": 24,
+      "failed": 0,
+      "issues": []
+    },
+    "views": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "browser": "151.0.7922.34",
+        "route": "/rules/?rule=one-up",
+        "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+        "times": [
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "samples": 6,
+            "frame": "90ca43250c5d11d2a63d44f90825540da94cac157fe1dd3819d76093c7554abd",
+            "paintMs": 1065.3,
+            "loadScriptMs": 112.243,
+            "browseScriptMs": 79.934,
+            "selectionMs": 21
+          },
+          {
+            "revision": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+            "samples": 6,
+            "frame": "90ca43250c5d11d2a63d44f90825540da94cac157fe1dd3819d76093c7554abd",
+            "paintMs": 1074.65,
+            "loadScriptMs": 109.344,
+            "browseScriptMs": 41.312,
+            "selectionMs": 10.65
+          }
+        ]
+      },
+      {
+        "driver": "chromium",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "browser": "151.0.7922.34",
+        "route": "/rules/?rule=rule-0067",
+        "labels": "46c7b02898e833e729b1cfddf80cc74137c77aca9f138a40471a9d9966946539",
+        "times": [
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "samples": 6,
+            "frame": "18ebddca11018ed0a2b7406faa003e057fe458e9d1f2f7c3de6a799a914f605f",
+            "paintMs": 1292.7,
+            "loadScriptMs": 120.429,
+            "browseScriptMs": 82.833,
+            "selectionMs": 24.45
+          },
+          {
+            "revision": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+            "samples": 6,
+            "frame": "18ebddca11018ed0a2b7406faa003e057fe458e9d1f2f7c3de6a799a914f605f",
+            "paintMs": 1000.3,
+            "loadScriptMs": 115.29,
+            "browseScriptMs": 43.516,
+            "selectionMs": 15.4
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "browser": "26.5",
+        "route": "/rules/?rule=rule-0067",
+        "labels": "46c7b02898e833e729b1cfddf80cc74137c77aca9f138a40471a9d9966946539",
+        "times": [
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "samples": 1,
+            "frame": "33c9d4352df522b49da434b9a8aca041ba7b671d7985b144a3adf23766fc20c9",
+            "paintMs": 987
+          },
+          {
+            "revision": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+            "samples": 1,
+            "frame": "33c9d4352df522b49da434b9a8aca041ba7b671d7985b144a3adf23766fc20c9",
+            "paintMs": 1098
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "browser": "26.5",
+        "route": "/rules/?rule=one-up",
+        "labels": "6869867fa7977c5798c67e89654f97758ea0ffab543333335185fab338aac074",
+        "times": [
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "samples": 1,
+            "frame": "3122f99c595cb4ef3ab96c24ba9a27375a14c2b612a5181c21a79a4df48500c2",
+            "paintMs": 986
+          },
+          {
+            "revision": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+            "samples": 1,
+            "frame": "3122f99c595cb4ef3ab96c24ba9a27375a14c2b612a5181c21a79a4df48500c2",
+            "paintMs": 922
+          }
+        ]
+      }
+    ],
+    "build": {
+      "revision": "77f38ea06fa8b2a4d2f483aedf64a41ed927eca9",
+      "files": 1822,
+      "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+      "entry": "deca7924a3f0e187752dd560d4fd1a91f434416d4d7986da50a66eddcc9ba788",
+      "sha256": "3a66991de5770d63eea68a90e194b66c8367d9d3ad5e6f1efc7e4866bed37d5a"
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
@@ -25,6 +25,24 @@ function workspaceCache() {
   };
 }
 
+interface ResultProps {
+  row: RuleRow;
+  active: boolean;
+  focusable: boolean;
+  children: ReactNode;
+  select: (row: RuleRow) => void;
+  browse: (event: KeyboardEvent, row: RuleRow) => void;
+}
+
+const RuleResult = memo(function RuleResult({ row, active, focusable, children, select, browse }: ResultProps) {
+  return <li>
+    <button type="button" aria-current={active || undefined} tabIndex={focusable ? 0 : -1}
+      onKeyDown={event => browse(event, row)} onClick={() => select(row)}>
+      {children}
+    </button>
+  </li>;
+});
+
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
@@ -45,6 +63,7 @@ export default function RuleDatabaseApp() {
   const { drafts, sessions } = useMemo(() =>
     snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
+  const searchField = useRef<HTMLInputElement>(null);
   const indexToggle = useRef<HTMLButtonElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
@@ -69,15 +88,34 @@ export default function RuleDatabaseApp() {
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
   const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
   const cited = citation && citation.target === selected && rows.includes(citation.source) ? citation : undefined;
+  const title = useCallback(({ doc, binding, key }: RuleRow) => {
+    if (lang === 'en' && doc?.enName) return doc.enName;
+    return doc?.record?.name ?? doc?.name ?? (binding ? t(binding.schema.nameKey, binding.schema.name) : null) ?? key;
+  }, [lang, t]);
+  // Keep each label stable while the active button moves through the results.
+  const resultsWithLabels = useMemo(() => {
+    if (report) return [];
+    const setBadge = t('ruleDb.setBadge');
+    function badge(row: RuleRow) {
+      if (row.variantCount) return t('ruleDb.branchBadge', { count: row.variantCount });
+      return filters.builtin(row) ? 'Puzzle Kit' : setBadge;
+    }
+    return hits.map(row => ({ row, label: <>
+      <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
+      {(row.binding || row.program) && <small>{badge(row)}</small>}
+      <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
+    </> }));
+  }, [hits, report, t, title]);
 
   useEffect(() => {
     document.title = t('ruleDb.title') + ' · Puzzle Kit';
     document.documentElement.lang = lang;
   }, [lang, t]);
   useEffect(() => {
+    // Restoring the full list can move the same selected row far below the fold.
     const active = results.current?.querySelector('button[aria-current="true"]');
     active?.scrollIntoView?.({ block: 'nearest' });
-  }, [selected, expanded, board, report, program]);
+  }, [hits, selected, lang, expanded, board, report, program]);
 
   function showReport(next: boolean) {
     setReport(next);
@@ -88,30 +126,13 @@ export default function RuleDatabaseApp() {
     history.replaceState(null, '', url);
   }
 
-  function title(row: RuleRow) {
-    const { doc, binding } = row;
-    const preset = binding ? t(binding.schema.nameKey, binding.schema.name) : null;
-    if (lang === 'en' && doc?.enName) return doc.enName;
-    return doc?.record?.name ?? doc?.name ?? preset ?? row.key;
-  }
   function visit(key: string, branch?: string) {
     const row = rows.find(r => r.key === key) ?? rows.find(r => r.variantRoot === key);
     if (!row) return;
     clear();
     select(row, branch);
   }
-  function select(row: RuleRow, branch?: string) {
-    if (expanded) {
-      indexToggle.current?.focus();
-      setExpanded(false);
-    }
-    setCurrentRule(row, branch);
-  }
-  function setCurrentRule(row: RuleRow, branch?: string) {
-    if (report) {
-      clear();
-      showReport(false);
-    }
+  const setCurrentRule = useCallback((row: RuleRow, branch?: string) => {
     setSelection(row.key);
     setCitation(undefined);
     const url = new URL(window.location.href);
@@ -119,6 +140,20 @@ export default function RuleDatabaseApp() {
     if (branch === undefined) url.searchParams.delete('branch');
     else url.searchParams.set('branch', branch);
     history.replaceState(null, '', url);
+  }, []);
+  const select = useCallback((row: RuleRow, branch?: string) => {
+    if (expanded) {
+      indexToggle.current?.focus();
+      setExpanded(false);
+    }
+    setCurrentRule(row, branch);
+  }, [expanded, setCurrentRule]);
+  function selectFromReport(row: RuleRow) {
+    // Only the Back button restores the previous filter. This row can come
+    // from outside the collection, so clear its view in state and in the URL.
+    setReport(false);
+    clear();
+    select(row);
   }
   function compare(key: string, language: RuleLanguage, line: number) {
     const target = rows.find(row => row.key === key);
@@ -139,7 +174,13 @@ export default function RuleDatabaseApp() {
     setQuery('');
     changeFilter('all');
   }
-  function browse(event: KeyboardEvent, row: RuleRow) {
+  function clearSearch() {
+    clear();
+    // The clear button disappears. The search field may be collapsed on mobile.
+    searchField.current?.focus();
+    if (document.activeElement !== searchField.current) indexToggle.current?.focus();
+  }
+  const browse = useCallback((event: KeyboardEvent, row: RuleRow) => {
     if (!(event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) return;
     event.preventDefault();
     const i = hits.indexOf(row);
@@ -148,7 +189,7 @@ export default function RuleDatabaseApp() {
       results.current?.querySelectorAll('button')[next].focus();
       setCurrentRule(hits[next]);
     }
-  }
+  }, [hits, setCurrentRule]);
   function openBoard(mode: BoardMode, example = false) {
     if (!selected) return;
     const { binding, doc } = selected;
@@ -269,7 +310,7 @@ export default function RuleDatabaseApp() {
         <button className="btn-office" onClick={trees.discard}>{t('ruleDb.closePreview')}</button>
       </p>}
       {!!error && <p className="rule-db-error" role="alert">{t('ruleDb.' + error)}</p>}
-      {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={select} /> :
+      {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={selectFromReport} /> :
       <main className="rule-catalog" aria-busy={busy} inert={openingFile}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
           <button ref={indexToggle} type="button" className="rule-index-toggle" aria-expanded={expanded}
@@ -282,7 +323,7 @@ export default function RuleDatabaseApp() {
             <div className="rule-filters">
               <label className="relative">
                 <Search aria-hidden size={16} />
-                <input className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
+                <input ref={searchField} className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
                   value={query} onChange={e => setQuery(e.target.value)}
                   onKeyDown={e => {
                     if (e.key !== 'Enter' || e.nativeEvent.isComposing || !hits.length) return;
@@ -305,21 +346,13 @@ export default function RuleDatabaseApp() {
               </select>}
               <div className="rule-count">
                 <span aria-live="polite">{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
-                {(query || filter !== 'all') && <button onClick={clear}>{t('ruleDb.clear')}</button>}
+                {(query || filter !== 'all') && <button onClick={clearSearch}>{t('ruleDb.clear')}</button>}
               </div>
             </div>
             <ul className="rule-results" ref={results}>
-              {hits.map(row => {
-                const active = row === selected;
-                return <li key={row.key}>
-                  <button type="button" aria-current={active || undefined} tabIndex={active || (!selected && row === hits[0]) ? 0 : -1}
-                    onKeyDown={e => browse(e, row)} onClick={() => select(row)}>
-                    <span>{row.program?.collection && '#' + row.program.collection.no + ' · '}{title(row)}</span>
-                    {(row.binding || row.program) && <small>{row.variantCount ? t('ruleDb.branchBadge', { count: row.variantCount }) : filters.builtin(row) ? 'Puzzle Kit' : t('ruleDb.setBadge')}</small>}
-                    <code>{row.key}{row.id && row.id !== row.key && ' · ' + row.id}</code>
-                  </button>
-                </li>;
-              })}
+              {resultsWithLabels.map(({ row, label }) =>
+                <RuleResult key={row.key} row={row} active={row === selected} focusable={row === (selected ?? hits[0])}
+                  browse={browse} select={select}>{label}</RuleResult>)}
             </ul>
           </div>
         </nav>
@@ -336,7 +369,7 @@ export default function RuleDatabaseApp() {
           : <div className="rule-empty">
             {missing ? (!busy && <p role="alert">{t('ruleDb.missing')}</p>) : <>
               <p>{t(rows.length ? 'ruleDb.empty' : 'ruleDb.emptyFile')}</p>
-              {!!rows.length && <button type="button" className="btn-office" onClick={clear}>{t('ruleDb.clear')}</button>}
+              {!!rows.length && <button type="button" className="btn-office" onClick={clearSearch}>{t('ruleDb.clear')}</button>}
             </>}
           </div>}
       </main>}
