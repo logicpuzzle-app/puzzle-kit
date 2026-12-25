@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
+import { installTapaExample } from './tapa-examples';
 import { playCellBoard } from './rule-cell-board';
 
 requireRulePack('tapa');
@@ -78,7 +79,7 @@ for (const { example, tool, kind, count, start, end, shade } of cases) {
 test('only the bulb end can be black on a partially filled thermometer', async ({ page }, info) => {
   const puzzle = { topo: 'square', h: 6, w: 6, size: 6, m: 'shade', params: [], clues: [],
     items: [{ k: 'thermo', c: [8, 7], v: 0 }] };
-  await page.route('**/rule-tapa/data/thermometer.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
+  await installTapaExample(page, 'thermometer', puzzle);
   const { key, mark, verify } = await playCellBoard(page, 'thermometer', 6, !!info.project.use.hasTouch);
   await key('Black');
   await mark(8);

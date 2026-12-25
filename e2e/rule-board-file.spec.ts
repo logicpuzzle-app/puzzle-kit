@@ -5,6 +5,79 @@ import { ruleBoardFile } from './fixtures/rule-board';
 
 requireRulePack('engine');
 
+test('cancelling a file opened during startup restores the installed catalog', async ({ page }) => {
+  const pack = roomBranches();
+  const manifest = '**/rule-engine/manifest.json';
+  let release!: () => void;
+  const hold = new Promise<void>(next => { release = next; });
+  let installed = false;
+  let waiting = true;
+  await page.route(manifest, async route => {
+    installed = true;
+    if (waiting) await hold;
+    await route.fulfill({ json: pack });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  const catalog = page.locator('.rule-catalog');
+  try {
+    await page.goto('/rules?rule=' + pack.records[0].recordId);
+    await expect.poll(async () => installed || (await catalog.getAttribute('aria-busy')) === 'false').toBeTruthy();
+    test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+    await Promise.all([
+      page.waitForRequest(manifest),
+      page.locator('.rule-db-bar input[type=file]').setInputFiles({
+        name: 'board.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ruleBoardFile())),
+      }),
+    ]);
+    waiting = false;
+    await page.locator('.rule-db-status').getByRole('button', { name: 'Cancel loading' }).click();
+    await expect(catalog).toHaveAttribute('aria-busy', 'false');
+  } finally {
+    release();
+  }
+  await expect(page.locator('.rule-builtin')).toBeVisible();
+  await expect(page.locator('.rule-workspace')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('a second file can replace a pending import without opening two workspaces', async ({ page }) => {
+  const pack = roomBranches();
+  const manifest = '**/rule-engine/manifest.json';
+  let installed = false;
+  await page.route(manifest, async route => {
+    installed = true;
+    await route.fulfill({ json: pack });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=' + pack.records[0].recordId);
+  const catalog = page.locator('.rule-catalog');
+  await expect(catalog).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const load = (mode: 'play' | 'edit') => page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: mode + '.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...ruleBoardFile(), mode })),
+  });
+  let release!: () => void;
+  const hold = new Promise<void>(next => { release = next; });
+  await page.route(manifest, async route => { await hold; await route.fallback(); }, { times: 1 });
+  const workspace = page.locator('.rule-workspace-bar');
+  try {
+    await Promise.all([page.waitForRequest(manifest), load('play')]);
+    await expect(catalog).toHaveJSProperty('inert', true, { timeout: 5000 });
+    await expect(page.getByRole('button', { name: 'Open JSON' })).toBeEnabled();
+    await load('edit');
+    await expect(workspace.getByRole('button', { name: 'Editor' })).toHaveAttribute('aria-pressed', 'true');
+  } finally {
+    release();
+  }
+  await expect(workspace).toHaveCount(1);
+  await expect(workspace).toContainText('Knight adjacency #2');
+  await workspace.getByRole('button', { name: 'Back to rules' }).click();
+  await expect(catalog).toHaveJSProperty('inert', false);
+  await page.getByRole('button', { name: 'Resume imported board' }).click();
+  await expect(workspace.getByRole('button', { name: 'Editor' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('a rule file restores the edited board, additional condition and player marks without replacing the catalog', async ({ page }) => {
   const pack = roomBranches();
   let installed = false;

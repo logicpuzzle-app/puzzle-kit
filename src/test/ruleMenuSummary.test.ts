@@ -25,6 +25,8 @@ it('counts only reachable branch links after the accepted source replaces a defa
   const accepted = importRows({ ...source, record: { ...record, ruleVariants } });
   const updated = catalogSummary(snapshot(accepted));
   expect(updated.branches).toEqual({ installedExamples: 2, reachableLinks: 1, byCondition: { 'cell-to-block': 1 } });
+  const imported = catalogSummary({ ...snapshot(accepted), source: 'file' });
+  expect(imported.branches).toEqual({ installedExamples: 2, reachableLinks: 0, byCondition: {} });
   expect(JSON.stringify(updated)).not.toContain('Private');
   expect(JSON.stringify(updated)).not.toContain(record.id);
 });

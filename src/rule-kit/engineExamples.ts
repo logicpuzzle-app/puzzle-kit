@@ -1,4 +1,5 @@
 import { boardPlan, shadingRelationPlan } from './boardPlan';
+import { verifyExampleFile } from './exampleData';
 import type { InstalledProgram } from './runtime';
 import { constraintSetKey, readConstraints, structuralKey } from './sets';
 
@@ -42,9 +43,8 @@ export function engineExampleFile(program: InstalledProgram, description: unknow
 export async function engineExample(program: InstalledProgram, number: number, bytes: ArrayBuffer) {
   const { board, constraints, doc, examples } = program;
   if (!Number.isSafeInteger(number) || number < 1 || number > examples.base) throw Error('Missing program example');
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-  if (!board?.sample || hex !== program.exampleDigest) throw Error('Mismatched example file');
+  if (!board?.sample || !program.exampleDigest) throw Error('Mismatched example file');
+  await verifyExampleFile(bytes, program.exampleDigest);
   let data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   if (doc.id === 'custom') {
     if (!object(data) || Object.keys(data).length !== 3 || data.recordId !== doc.recordId ||

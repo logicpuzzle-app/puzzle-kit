@@ -15,7 +15,7 @@ const installed = families.length > 0;
 
 export function useRuleDatabase() {
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
-  const [busy, setBusy] = useState(hasCatalog || installed);
+  const [loading, setLoading] = useState<'catalog' | 'file' | null>(hasCatalog || installed ? 'catalog' : null);
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
 
@@ -24,7 +24,7 @@ export function useRuleDatabase() {
     const controller = new AbortController();
     current.current = controller;
     setError(null);
-    setBusy(true);
+    setLoading(file ? 'file' : 'catalog');
     let runtime: Awaited<ReturnType<typeof fetchRuntime>> | undefined;
     try {
       if (installed) {
@@ -77,7 +77,10 @@ export function useRuleDatabase() {
       else if (reason === 'size' || reason === 'noSnapshot') setError(reason);
       else setError(file || err instanceof SyntaxError || reason.startsWith('Invalid rule data') ? 'invalid' : 'connection');
     } finally {
-      if (!controller.signal.aborted) setBusy(false);
+      if (!controller.signal.aborted) {
+        current.current = null;
+        setLoading(null);
+      }
     }
   }, []);
 
@@ -86,5 +89,15 @@ export function useRuleDatabase() {
     return () => current.current?.abort();
   }, [load]);
 
-  return { origin, hasCatalog, snapshot, revision, busy, error, load };
+  function cancelFile() {
+    if (loading !== 'file') return;
+    current.current?.abort();
+    current.current = null;
+    setLoading(null);
+    setError(null);
+    // A file can be picked before the initial catalog finishes loading.
+    if (revision === 0 && (hasCatalog || installed)) void load();
+  }
+
+  return { origin, hasCatalog, snapshot, revision, busy: loading !== null, openingFile: loading === 'file', cancelFile, error, load };
 }

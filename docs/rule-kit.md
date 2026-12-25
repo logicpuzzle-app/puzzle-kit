@@ -18,7 +18,26 @@ On square boards with a single `ring-runs` input and a shade output, Kit can han
 
 A `readClue` set without `whiteClues` allows the player to shade a clue. Try **Twilight Tapa**. A shaded clue counts white groups and an unshaded clue counts black groups. Editing the clue preserves the player's mark. Kit verifies the collection's shading flag against the constraints before showing the example.
 
-Kit verifies the collection before opening an example. It asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. A branch with additional tools or another geometry keeps the embedded controls.
+Kit asks the local collection worker for a matching definition and reads examples only from that collection. Partial checks leave unmarked cells undecided. Submission treats them as white. Analysis uses every predicate in the set, including extra placement rules. The provider's editor and player remain available for other combinations of tools, shapes and answer layers.
+
+### Opening examples and editing faces
+
+Select an **Example number** and choose **Play example** on the Kit board or **Open in Kit** in the variant tree. **Cancel loading** stops a pending request. Changing the number or opening a different board also cancels it. If loading takes more than 30 seconds, retry the selected number. A failed load leaves the current session intact.
+
+For **Hexa Tapa** and the polygon boards, select the visible face with the pointer or use the arrow keys. On stacked cubes, Page Up and Page Down change the level. Enter or Space applies the current tool. Check the guide for the clue reading. For example, **Fractional Tapa** supports area clues on subdivided cells. In **Rhombile Transparent Tapa Loop**, a clue can also take an answer mark.
+
+Kit checks the example against a finite set of layouts. These are the collection's `size` values. The storage grid can be larger than the visible board.
+
+| Collection geometry | Supported sizes |
+| --- | --- |
+| Hexagons | 4, 5 |
+| Outlined cells | 6, 8, 10 |
+| Cube faces, perspective projection, arched strips, stacked cubes | 3, 4 |
+| Merged squares, irregular tiling | 5, 7 |
+| Subdivided squares | 4, 5, 7 |
+| Rhombuses | 2, 3 |
+
+Changing size keeps marks on surviving faces. Splitting a face or joining it to another can remove its clues and marks. Use **Undo** to return to the previous board. For worked examples of how the references survive a resize, see the [board migration notes](board-id-migration.md).
 
 The report is calculated from the active catalog. An embedded puzzle can have several clues with no equivalent Kit input. Searching by tool shows the affected puzzles. Text-only entries are counted separately because the text alone does not identify a reliable input profile. The report also checks restrictions on clues and solver support for mapped boards.
 
@@ -93,6 +112,19 @@ Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black`
 
 The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. For region samples, the first block of border flags corresponds to horizontally adjacent cells and the second to vertically adjacent cells, each in row-major order. Resolve the shared edge of the pair on this board. The two endpoints, when present, must match that edge in either order. An unresolved, duplicate or ambiguous placement fails the request.
 
+### Numbered clues in shading programs
+
+For a native relation, Kit matches the installed operator, editor tools and profile, constraints and output layer. The [input profiles](../src/rule-kit/shadingProfiles.json) determine the tools, valid numbers and clue appearance. Two programs can share all three and give different answers. The worker still evaluates the complete installed relation.
+
+| Clue behavior | Examples | Player input |
+| --- | --- | --- |
+| White clue or white circle | Kuromenbun, Kurotto | A clue fixes the cell to white. In Kuromenbun the editor also sets region borders. |
+| Black number | Chained Block, Aquapelago, Archipelago | A numbered cell stays black. Aquapelago and Archipelago also accept a **Given black cell** without a number. |
+| Room totals from zero, including `?` | Cocktail Lamp, Tetro Chain-CTB | Shade a clue or place a white dot below the text. |
+| Positive room clues | Firewall, Stostone | The clue may be black or white. The installed rule determines what the number counts. |
+
+**Check progress** includes the givens. **Submit answer** can accept a solution consisting entirely of given black cells. Saving and reopening such a board leaves the player's answer layer empty.
+
 ### Opening a variant example
 
 Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
@@ -101,6 +133,7 @@ The local installer can supply `variantSamples` for a branch when the provider c
 
 - For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
 - For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
+- For Kurotto, **Count groups** counts each adjacent black group once. **Area or group count** lets each number use either reading. The Kurodoko combination also has an upper-right number that measures white cells in sight. This corner clue and the center circle remain separate when edited or saved.
 - For LOTS, one square-grid branch allows empty rooms and requires a shaded cell in every 2×2 block. The other requires two separate pieces per room. Each guide gives the complete room rule so that the base quota cannot contradict the branch.
 - The hexagonal LOTS branch has 19 playable cells. In the editor, select a shared side to toggle a room border. Keyboard users can focus a side and press Space or Enter. The player draws only cell marks. Changing layers, checking and saving retain the selected shape.
 
@@ -148,6 +181,8 @@ VITE_RULE_ENGINE_ORIGIN=http://127.0.0.1:5036 npm run dev -- --host 127.0.0.1 --
 Use `http://127.0.0.1:5038/rules`. Kit requests `GET /api/rules?view=catalog` from the configured loopback server without credentials. Origin mismatches, unavailable servers and invalid records do not grant solver support. Keep database credentials and the source snapshot outside the app.
 
 For the variant editor preview, also set `VITE_RULE_DATABASE_ORIGIN` to the exact origin of the database UI when starting Kit. Configure that UI to open the Kit origin. A preview accepts a tree only from its opener at the expected origin and with a matching token. Open `/rules?rule=rule-0026&branch=rv-tapa-double` with the collection installed to check a direct branch link. Saving a set in Kit stores it on this device. Updating a shared tree is a separate operation in the database UI.
+
+Kit checks saved drafts one tree at a time. If a draft has an unsupported format, Kit shows the original tree as read-only and leaves the stored data untouched. Other drafts can still be opened, edited and saved. An export from the read-only tree contains the visible original tree. A valid draft with conflicting links can still be exported using **Export draft**. The save operation also checks for changes made in another tab, including changes to the stored format.
 
 ## Publishing the catalog on Firebase Hosting
 
@@ -235,8 +270,9 @@ The command reads local files without starting a server or reading browser draft
 
 - `menu` separates direct Kit boards (including presets), embedded programs and manual review. Their counts add up to the number of menu rows. A single embedded program may contribute to several `embeddedNeeds` categories.
 - `manualReferences` counts accepted lines matching the same text in the same language and corpus. Different readings are flagged for review. A match never supplies an executable rule.
-- `numbered` counts selectable base examples with file verification available and records how many Engine series remain without it. Single previews and presets are excluded.
-- `branches` counts installed branch examples separately from links in the active tree that resolve to those examples. A record can replace its default tree. Several links can point to one example. Run the browser and solver checks separately to exercise the actual files.
+- `numbered` counts selectable base examples with file verification available. The `engineWithoutDigest` and `tapaWithoutDigest` counts show which series remain selectable without browser digest support. Single previews and presets are excluded.
+- `branches` counts installed Engine branch examples separately from active links to individual examples. A record can replace its default tree.
+- `tapaBranches` counts links to whole Tapa series. Its `series` and `examples` totals count each linked series once, including when several nodes point to it. The base puzzle can be in the menu without appearing as a branch. Run the browser and solver checks separately to exercise the actual files.
 
 ### Checking numbered Engine examples
 
@@ -268,9 +304,25 @@ RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
 
 The default directory is `public/rule-tapa`. The first and last example of each installed program run by default. Use `RULE_KIT_TAPA_CASES=all` to check every base example. A missing board, unknown example format or unrecognized selection fails the command. The regular unit suite remains independent of these optional files.
 
+Run `npm run rules:tapa -- /path/to/logicpuzzle-gym/tapa` to record the file key and SHA-256 digest for each set. The sync step joins the two catalogs by the provider's variant number, checks the document and example count, and fingerprints the exported bytes. During play the worker must supply the same file key. Kit checks the bytes before selecting a puzzle by number. Use HTTPS or localhost so Web Crypto is available. Existing installations without file metadata still check the worker description, board shape and example count, but cannot detect reordering within a file. An incomplete file index is rejected.
+
 The check opens each selected example through Kit, solves it, checks the empty board, removes and undoes a number clue when present, and saves and reopens the answer. It verifies the restored submission and an incorrect answer. For shaded answers it also checks that a contradictory dot fails partial checking. The optional CLI receives the same description and solver queries as Wasm, grouped by program.
 
 The log includes SHA-256 hashes for the manifest, Wasm, optional CLI, each example file and each group of responses. Set `RULE_KIT_TAPA_SHA256` to the expected manifest digest to reject a different catalog before loading its modules. The final count covers the selected programs and includes one description per program. This check exercises Kit's request conversion in process. Browser tests cover the actual worker transport and controls.
+
+### Comparing local pack checks
+
+With Node 24, set `RULE_KIT_PACK_REPORT` to a new file in an existing directory when running `check:engine`, `check:branches` or `check:tapa`. For example, run the first command before a change and the second after it.
+
+```sh
+RULE_KIT_PACK_REPORT=before.json RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
+RULE_KIT_PACK_REPORT=after.json RULE_KIT_TAPA_CASES=all RULE_KIT_TEST_TAPA=/path/to/tapagen npm run check:tapa
+npm run compare:packs -- before.json after.json
+```
+
+Check the exit code of each run. The report records program IDs, counts and hashes. Its `selection` distinguishes the first and last examples (`sample`), every base example (`all`) and the Engine variants (`branches`). The `status` is `complete` when every eligible program passed for that selection. Running only some programs produces `partial`, and a failed program produces `failed` with its ID. A failure during setup can leave no report. Existing files are never overwritten.
+
+The comparison requires two complete checks with the same provider, selection and native CLI coverage. It matches programs by key and compares example and response counts, file bytes (`data`), ordered numbered requests (`requests`) and ordered replies (`results`). A changed or missing series makes the command exit with a failure. New series and changes to the manifest or solver binaries appear separately in `added` and `inputsChanged`. Review those fields when comparing exports.
 
 ### Running browser checks against a local build
 

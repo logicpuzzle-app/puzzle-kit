@@ -384,6 +384,17 @@
 .variant-body { @apply py-2; }
 .variant-body > .rule-buttons { @apply gap-1.5; }
 .variant-body > .rule-buttons input { @apply min-w-0 max-w-52; }
+.variant-diff { @apply mt-1 text-sm; }
+.variant-diff summary { @apply cursor-pointer py-1.5 text-office-accent-hover; }
+.variant-diff > div { @apply overflow-auto; max-height: min(46vh, 28rem); }
+.variant-diff table { @apply w-full table-fixed border-collapse text-left text-xs leading-relaxed; overflow-wrap: anywhere; }
+.variant-diff :is(th, td) { @apply border-b border-office-border px-2 py-1.5 align-top; }
+.variant-diff thead th { @apply sticky top-0 bg-white font-semibold; }
+.variant-diff thead th:first-child { width: 26%; }
+.variant-diff th[scope=rowgroup] { @apply bg-office-ribbon font-semibold; }
+.variant-diff th[scope=rowgroup] span { @apply mr-2 font-normal text-office-text-secondary; }
+.variant-diff th[scope=row] { @apply font-normal text-office-text-secondary; }
+.variant-diff td { white-space: pre-wrap; }
 .variant-grid { @apply mt-3 grid gap-4 border-t border-office-border pt-3; grid-template-columns:minmax(0,35fr) minmax(0,65fr); }
 .variant-grid > * { min-width:0 }
 .variant-nodes { @apply overflow-auto border-r border-office-border pr-3 text-sm; max-height:min(420px,54vh); }

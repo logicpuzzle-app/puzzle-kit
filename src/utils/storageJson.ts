@@ -1,4 +1,5 @@
 import LZString from 'lz-string';
+import { compressStorageText } from './storageCompression';
 
 const ENCODING = 'puzzle-kit-storage-json-lz-utf16-v1';
 
@@ -6,7 +7,7 @@ const ENCODING = 'puzzle-kit-storage-json-lz-utf16-v1';
 export function encodeStorageJson(value: unknown): string {
   const json = JSON.stringify(value);
   if (json.length <= 256 * 1024) return json;
-  const compressed = JSON.stringify({ encoding: ENCODING, data: LZString.compressToUTF16(json) });
+  const compressed = JSON.stringify({ encoding: ENCODING, data: compressStorageText(json) });
   return compressed.length < json.length ? compressed : json;
 }
 

@@ -10,6 +10,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import conditions from '../src/rule-kit/branchConditions.json' with { type: 'json' };
 import shadingProfiles from '../src/rule-kit/shadingProfiles.json' with { type: 'json' };
+import { indexTapaExamples } from './tapa-examples.mjs';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const tapa = process.argv[2] === '--tapa';
@@ -167,7 +168,14 @@ const previous = path.join(staging, 'previous');
 try {
   execFileSync(process.execPath, [exporter, next], { stdio: 'inherit' });
   verify(next);
-  if (!tapa) await includeBoardSamples(next);
+  if (tapa) {
+    const file = path.join(next, marker);
+    const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const variants = JSON.parse(fs.readFileSync(path.join(next, 'data/variants.json'), 'utf8'));
+    manifest.collection = indexTapaExamples(manifest, variants, key =>
+      fs.readFileSync(path.join(next, 'data', key + '.json')));
+    fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
+  } else await includeBoardSamples(next);
   if (exists) fs.renameSync(target, previous);
   try {
     fs.renameSync(next, target);
