@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 for (const [rule, gray, frames, answer] of [
   ['chain', [18, 13, 40], [22, 41, 44], [3, 10, 11, 21, 29, 46, 49, 51, 53, 54, 55, 57, 58, 59, 62]],

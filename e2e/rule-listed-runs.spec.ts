@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const gray = (p: Page) => p.locator('.surface-layer-problem [fill="#d4d4d4"]');
 const groups = (p: Page) => p.locator('[data-hint-counts] [data-hint]');

@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('white circles belong to the wall and a number selects the counted color by its background', async ({ page }, info) => {
   const { key, mark, verify } = await playCellBoard(page, 'circled', 5, !!info.project.use.hasTouch, 2);

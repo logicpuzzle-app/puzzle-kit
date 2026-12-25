@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('a run can reach more than one side, but not the opposite side', async ({ page }, info) => {
   const { key, mark, verify, paint } = await playCellBoard(page, 'radar', 6, !!info.project.use.hasTouch);

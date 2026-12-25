@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('broken checks a complete tiling and reopens an answer with a different order of pieces', async ({ page, isMobile }) => {
   const { mark, key, verify } = await playCellBoard(page, 'broken', 4, isMobile);

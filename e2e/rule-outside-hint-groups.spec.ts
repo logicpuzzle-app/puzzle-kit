@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('line lengths and the first white cell use different budgets at the two ends', async ({ page }, info) => {
   const { key, mark, verify } = await playCellBoard(page, 'taca', 4, !!info.project.use.hasTouch);

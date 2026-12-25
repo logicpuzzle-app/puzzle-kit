@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Piece list', exact: true });
 const tiles = (page: Page) => page.locator('[data-piece-stock] [data-piece]');

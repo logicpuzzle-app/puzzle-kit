@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const marks = (page: Page) => page.locator('.symbol-layer-problem [data-vertex-clue]');
 const values = (page: Page) => page.getByRole('group', { name: 'Dots in each group', exact: true });

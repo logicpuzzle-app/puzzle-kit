@@ -1,7 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const clue = (page: Page, value: string) => page.locator('.ring-hints > g[aria-label="' + value + '"]');
 const entry = (page: Page) => page.getByRole('textbox', { name: 'Shaded runs around this cell' });

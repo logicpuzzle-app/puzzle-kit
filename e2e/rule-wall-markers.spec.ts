@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 for (const item of [
   { id: 'star', name: 'Star', mark: 'star', clue: 0, marked: [1, 7, 8, 14], plain: [2, 6, 9, 10] },

@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('phototapa matches four photos to the corners and saves the answer independently', async ({ page, isMobile }) => {
   const { mark, key, verify, paint } = await playCellBoard(page, 'phototapa', 4, isMobile);

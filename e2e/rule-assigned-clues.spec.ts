@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 for (const [keyName, gray, black] of [
   ['place', [0, 5, 8, 10, 15, 19, 20, 21, 22, 23, 28, 29, 30, 32, 34, 35],

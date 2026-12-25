@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 const blocks = '.topology-grid-lines line[stroke-width="3"]';
 const diagrams = '[data-board-list="dotPatterns"] [data-piece]';

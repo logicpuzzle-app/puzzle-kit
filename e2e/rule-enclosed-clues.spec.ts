@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test } from './fixtures';
+import { expect, requireRulePack, test } from './fixtures';
 import { playCellBoard } from './rule-cell-board';
+
+requireRulePack('tapa');
 
 test('a clue can change its connection to the rim without changing the surrounding runs', async ({ page }, info) => {
   const { key, mark, verify, paint } = await playCellBoard(page, 'castle', 6, !!info.project.use.hasTouch);
