@@ -1,6 +1,6 @@
 import type { ProgramBoardPlan } from '../rule-kit/boardPlan';
 import { nativeShape } from '../rule-kit/nativeProgram';
-import { runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
+import { combineRuleRuntimes, runtimeFamily, readRuleRuntime, structuralKey, type InstalledProgram, type RuleRuntime, type RuntimeFamily } from '../lib/rule-kit';
 import { listRulePresets, parseRuleCatalog, resolveRule, ruleKitChanges, type RuleBinding, type RuleDocument, type RuleKitChange } from '../lib/rule-kit';
 import { puzzleKitHost } from '../rule-kit/host';
 
@@ -44,13 +44,44 @@ export function importRows(input: unknown): RuleRow[] {
   });
 }
 
-export async function fetchRuntime(signal: AbortSignal, family: RuntimeFamily = 'engine') {
+async function fetchManifest(signal: AbortSignal, family: RuntimeFamily) {
   const response = await fetch(family === 'tapa' ? '/rule-tapa/manifest.json' : '/rule-engine/manifest.json', {
     signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
   });
   if (!response.ok) throw Error('runtime');
   if (Number(response.headers.get('content-length')) > maxBytes) throw Error('size');
-  return readRuleRuntime(await response.json(), puzzleKitHost, family);
+  return response.text();
+}
+
+/** Recheck the installation on every open. Only identical, complete responses
+ * in this view can share an index. A file never supplies an executable pack. */
+export function createRuntimeLoader(providers: readonly RuntimeFamily[]) {
+  const families = [...providers];
+  let cached: { sources: string[]; runtime: RuleRuntime } | undefined;
+  return async (signal: AbortSignal) => {
+    const results = await Promise.allSettled(families.map(family => fetchManifest(signal, family)));
+    signal.throwIfAborted();
+    const last = cached;
+    if (last && results.every((r, i) => r.status === 'fulfilled' && r.value === last.sources[i])) {
+      return { runtime: last.runtime, complete: true };
+    }
+    cached = undefined;
+    const parts: RuleRuntime[] = [], sources: string[] = [];
+    for (const [i, result] of results.entries()) {
+      if (result.status !== 'fulfilled') continue;
+      try {
+        parts.push(readRuleRuntime(JSON.parse(result.value), puzzleKitHost, families[i]));
+        sources.push(result.value);
+      } catch {
+        // A bad optional pack must not hide a valid one.
+        continue;
+      }
+    }
+    const complete = parts.length === families.length;
+    const runtime = parts.length ? combineRuleRuntimes(parts, puzzleKitHost) : undefined;
+    if (complete && runtime && sources.every(s => s.length <= maxBytes)) cached = { sources, runtime };
+    return { runtime, complete };
+  };
 }
 
 function installedBoard(doc: RuleDocument, program: InstalledProgram, runtime: RuleRuntime) {

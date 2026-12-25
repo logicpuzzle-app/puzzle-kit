@@ -264,6 +264,12 @@
 .rule-board-tools [data-result="correct"], .rule-board-tools [data-result="possible"] { @apply font-semibold text-emerald-800; }
 .rule-board-tools [data-result="incompleteBorder"],
 .rule-board-tools [data-result="checkError"], .rule-board-tools [data-result="conflict"], .rule-board-tools [data-result="incorrect"] { @apply font-semibold text-red-800; }
+/* Size one grid cell to the localized hints and verdicts. A shorter
+ * verdict must not rewrap the controls and move the board under a tap. */
+.rule-answer-feedback { display: grid; min-width: 0; max-width: 100%; align-items: center; text-align: center; }
+.rule-answer-feedback > span { grid-area: 1 / 1; overflow-wrap: anywhere; }
+.rule-answer-feedback [data-measure] { @apply invisible font-semibold; }
+.rule-answer-feedback [data-measure]::before { content: attr(data-measure); }
 .manual-review { @apply overflow-auto border-b border-office-border bg-white text-sm; max-height: 34dvh; }
 .manual-review summary { @apply cursor-pointer px-4 py-2 font-semibold text-office-accent-hover; }
 .rule-canvas-workspace[data-outlines] .special-layer-problem line { stroke-width: 2.5; }
