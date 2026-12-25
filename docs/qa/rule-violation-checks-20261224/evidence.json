@@ -1,0 +1,141 @@
+{
+  "stage": 166,
+  "title": "判定の説明とマスを検算するコマンド",
+  "description": "ワンナップとスターバトルで、途中と提出の判定を別々に確認する。配布版のWasmと同じ入力をCLIにも渡し、判定が示すマスをKitの盤面と照合する。",
+  "before": "5b23ca1681cbf36c70a0b150060138e88aa81e6c",
+  "after": "5d21e3cd96d517f2f0125c3c53c602d9985e8ae8",
+  "unit": {
+    "revision": "5d21e3cd96d517f2f0125c3c53c602d9985e8ae8",
+    "node": "v24.22.1",
+    "files": 290,
+    "tests": 1834,
+    "packageFiles": 1746,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [],
+  "playwright": {
+    "total": 12,
+    "ok": 12,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-violations"
+    ]
+  },
+  "diagnostics": {
+    "wasmOnly": {
+      "selection": "sample",
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": null,
+      "examples": 4,
+      "diagnostics": 44,
+      "responses": 50,
+      "series": [
+        {
+          "id": "star-battle",
+          "examples": 2,
+          "diagnostics": 24,
+          "responses": 27,
+          "comparedWithCli": false,
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "requests": "351e0edf23431ea8981243a9a51be6cde6605dc279587d22816203dce6b8c1f0",
+          "results": "6908055ecc283bbbbfba641ebbdc419c7dc68531a970ddf6d851bf06cabb36dc"
+        },
+        {
+          "id": "one-up",
+          "examples": 2,
+          "diagnostics": 20,
+          "responses": 23,
+          "comparedWithCli": false,
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "requests": "f87f24bc1f5f13cc72fd8bfa0072fe1071f1818c50b49e4919e32595d1287499",
+          "results": "9fa9b34dccee12accfea4eb7988436323ff55d3a2af72d6b47e9f8586256b6bb"
+        }
+      ]
+    },
+    "paired": {
+      "selection": "sample",
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "examples": 4,
+      "diagnostics": 44,
+      "responses": 50,
+      "series": [
+        {
+          "id": "star-battle",
+          "examples": 2,
+          "diagnostics": 24,
+          "responses": 27,
+          "comparedWithCli": true,
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "requests": "351e0edf23431ea8981243a9a51be6cde6605dc279587d22816203dce6b8c1f0",
+          "results": "6908055ecc283bbbbfba641ebbdc419c7dc68531a970ddf6d851bf06cabb36dc"
+        },
+        {
+          "id": "one-up",
+          "examples": 2,
+          "diagnostics": 20,
+          "responses": 23,
+          "comparedWithCli": true,
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "requests": "f87f24bc1f5f13cc72fd8bfa0072fe1071f1818c50b49e4919e32595d1287499",
+          "results": "9fa9b34dccee12accfea4eb7988436323ff55d3a2af72d6b47e9f8586256b6bb"
+        }
+      ]
+    },
+    "all": {
+      "selection": "all",
+      "manifest": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "examples": 100,
+      "diagnostics": 1100,
+      "responses": 1202,
+      "series": [
+        {
+          "id": "star-battle",
+          "examples": 50,
+          "diagnostics": 600,
+          "responses": 651,
+          "comparedWithCli": true,
+          "data": "77157235e83149ff3ec35b1dcf93dc51526ad27679aa4f4bb97530c5a7e18d29",
+          "requests": "fb713381b11e30913c99a2e53d9d32cc272d10b492a2a59da7161ae8b358560d",
+          "results": "a8046aeb8453cb7e2b203dfc7883c96f1cc43e75f0716c80baff5fce5f6735d3"
+        },
+        {
+          "id": "one-up",
+          "examples": 50,
+          "diagnostics": 500,
+          "responses": 551,
+          "comparedWithCli": true,
+          "data": "4aaf040c7af47b9a83de2117bd7d54b53de5d5db8f610d43adbdf06359df2a47",
+          "requests": "001dfea1a0b2c09089447459e6981cd7b0cbd70d1e19d5297db10d9559a98717",
+          "results": "530b5f1f705ff4f7ce5d858ac246e256b74b052e6c4540b391a0b75e3a39e1ff"
+        }
+      ]
+    },
+    "refused": [
+      "cases",
+      "manifest"
+    ],
+    "build": {
+      "files": 1822,
+      "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+      "entry": "58112eea0afd64cddb3eb01275e527991fc7b298c0a16e5d1c289b080c817ed0",
+      "sha256": "ac5a18bf3e3110d0bb14699431ea58e357ee769963873a02d2379025fb476d62"
+    },
+    "identicalTo": "5b23ca1681cbf36c70a0b150060138e88aa81e6c"
+  }
+}

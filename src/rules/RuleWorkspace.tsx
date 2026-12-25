@@ -12,7 +12,7 @@ import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { ModalStoreProvider } from '../store/modalStoreContext';
 import { ManualTools, ManualReview } from './ManualBoard';
 import type { BoardSession } from '../rule-kit/session';
-import { ProgramGuide, ProgramTools } from './ProgramBoard';
+import { ProgramFeedback, ProgramGuide, ProgramTools } from './ProgramBoard';
 
 export type BoardMode = 'edit' | 'play';
 
@@ -95,14 +95,16 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
         {saveError && <span className="text-red-800 text-xs" role="alert">{t('ruleDb.boardSaveError')}</span>}
       </div>
       {'manual' in session && <ManualReview session={session} />}
-      {'plan' in session && <ProgramGuide session={session} />}
-      <PuzzleStoreProvider store={useBoard}>
-        <ModalStoreProvider store={modals}>
-          <RuleSolverContext.Provider value={active}>
-            {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={'plan' in session && shortScreen} /> : <PlayerApp temporary drawingTools={drawingTools} />}
-          </RuleSolverContext.Provider>
-        </ModalStoreProvider>
-      </PuzzleStoreProvider>
+      <ProgramFeedback>
+        {'plan' in session && <ProgramGuide session={session} />}
+        <PuzzleStoreProvider store={useBoard}>
+          <ModalStoreProvider store={modals}>
+            <RuleSolverContext.Provider value={active}>
+              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={'plan' in session && shortScreen} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+            </RuleSolverContext.Provider>
+          </ModalStoreProvider>
+        </PuzzleStoreProvider>
+      </ProgramFeedback>
     </div>
   );
 }

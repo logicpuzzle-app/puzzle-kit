@@ -1,0 +1,768 @@
+{
+  "stage": 168,
+  "title": "検索を解除した後も選択行を表示",
+  "description": "検索欄を空にしたときと、クリアボタンで全件に戻したときに選択行を表示する。ボタンが消えたら検索欄に戻り、スマホで一覧を閉じている場合は開閉ボタンに戻る。",
+  "before": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+  "after": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+  "unit": {
+    "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+    "node": "v24.22.1",
+    "files": 290,
+    "tests": 1840,
+    "packageFiles": 1746,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before-ja.png",
+      "caption": "検索を消した直後・変更前",
+      "language": "ja",
+      "sha": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+      "width": 390,
+      "height": 855,
+      "sha256": "ce8a7c8ad4665faaf95b76f223b2b377126359bd2c35cc23479f3a6e70dbfc30",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up"
+    },
+    {
+      "file": "after-ja.png",
+      "caption": "検索を消した直後・変更後",
+      "language": "ja",
+      "sha": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+      "width": 390,
+      "height": 855,
+      "sha256": "cabfc726e01062c9bd2c1b558c9710b2d41741829802b2e4b194284cb7444428",
+      "browser": "chromium",
+      "route": "/rules/?rule=one-up"
+    },
+    {
+      "file": "before-en.png",
+      "caption": "検索を消した直後・変更前",
+      "language": "en",
+      "sha": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+      "width": 1220,
+      "height": 920,
+      "sha256": "aae2adad2a5d69560abe3eae7a47892a5ed0461ed7be966d28818b21af8e54b1",
+      "browser": "webkit",
+      "route": "/rules/?rule=one-up"
+    },
+    {
+      "file": "after-en.png",
+      "caption": "検索を消した直後・変更後",
+      "language": "en",
+      "sha": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+      "width": 1220,
+      "height": 920,
+      "sha256": "db9b88278806a4a86a4b2a432749217e4a6ce8aa71a892eb603e08709a392779",
+      "browser": "webkit",
+      "route": "/rules/?rule=one-up"
+    }
+  ],
+  "playwright": {
+    "total": 20,
+    "ok": 20,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-database"
+    ]
+  },
+  "visibility": {
+    "runs": [
+      {
+        "driver": "chromium",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 855
+        },
+        "route": "/rules/?rule=one-up",
+        "pair": [
+          {
+            "revision": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 794,
+                "bottom": 854,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "BUTTON"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 307,
+                "bottom": 367,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "search",
+                "sha256": "097713113039b9276c347de9974ff5ad7703fb0383c2a71961c52684c7e5ced0"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31966,
+                "bottom": 32026,
+                "from": 307,
+                "end": 854,
+                "visible": false,
+                "focus": "search",
+                "sha256": "ce8a7c8ad4665faaf95b76f223b2b377126359bd2c35cc23479f3a6e70dbfc30"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31966,
+                "bottom": 32026,
+                "from": 307,
+                "end": 854,
+                "visible": false,
+                "focus": "BODY"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 611,
+                "bottom": 671,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 550,
+                "bottom": 610,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          },
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 794,
+                "bottom": 854,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "BUTTON"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 307,
+                "bottom": 367,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "search",
+                "sha256": "097713113039b9276c347de9974ff5ad7703fb0383c2a71961c52684c7e5ced0"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 794,
+                "bottom": 854,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "search",
+                "sha256": "cabfc726e01062c9bd2c1b558c9710b2d41741829802b2e4b194284cb7444428"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 794,
+                "bottom": 854,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "search"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 550,
+                "bottom": 610,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 489,
+                "bottom": 549,
+                "from": 307,
+                "end": 854,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "route": "/rules/?rule=one-up",
+        "pair": [
+          {
+            "revision": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 219,
+                "bottom": 279,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "4050d61b038be40f8c3c8e9ba4984bc40bab68a61ff4d359b80306dc0fd4de6c"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31910,
+                "bottom": 31970,
+                "from": 219,
+                "end": 920,
+                "visible": false,
+                "focus": "search",
+                "sha256": "aae2adad2a5d69560abe3eae7a47892a5ed0461ed7be966d28818b21af8e54b1"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31910,
+                "bottom": 31970,
+                "from": 219,
+                "end": 920,
+                "visible": false,
+                "focus": "BODY"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 600,
+                "bottom": 660,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 539,
+                "bottom": 599,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          },
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 219,
+                "bottom": 279,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "4050d61b038be40f8c3c8e9ba4984bc40bab68a61ff4d359b80306dc0fd4de6c"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "db9b88278806a4a86a4b2a432749217e4a6ce8aa71a892eb603e08709a392779"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "search"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 860,
+                "bottom": 920,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 799,
+                "bottom": 859,
+                "from": 219,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "chromium",
+        "lang": "en",
+        "viewport": {
+          "width": 1220,
+          "height": 920
+        },
+        "route": "/rules/?rule=one-up",
+        "pair": [
+          {
+            "revision": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 231,
+                "bottom": 291,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "f612a096f7e18c412d4d5101d4dcde7794b89bbb9885e9e61c67f8b2d6eb08dc"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31890,
+                "bottom": 31950,
+                "from": 231,
+                "end": 920,
+                "visible": false,
+                "focus": "search",
+                "sha256": "45c3b148099dc185f802ba9165c88a1b0ead175e8e30ecfa02943fb50baf3836"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31890,
+                "bottom": 31950,
+                "from": 231,
+                "end": 920,
+                "visible": false,
+                "focus": "BODY"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 606,
+                "bottom": 666,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 545,
+                "bottom": 605,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          },
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 231,
+                "bottom": 291,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "f612a096f7e18c412d4d5101d4dcde7794b89bbb9885e9e61c67f8b2d6eb08dc"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "search",
+                "sha256": "39ec1a0cb8184055208887743827f886af1830633ea469d6a3ff3de4cf2e41fc"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 860,
+                "bottom": 920,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "search"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 545,
+                "bottom": 605,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 484,
+                "bottom": 544,
+                "from": 231,
+                "end": 920,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "driver": "webkit",
+        "lang": "ja",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "route": "/rules/?rule=one-up",
+        "pair": [
+          {
+            "revision": "3308cc63fcdf600b3c33d83af80ff14c9c7fad6c",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 783,
+                "bottom": 843,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 296,
+                "bottom": 356,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "search",
+                "sha256": "d2c9d1d9d9ee3cdfb6532a387f8394238c1b911550e0db554992c09058c0bd28"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31955,
+                "bottom": 32015,
+                "from": 296,
+                "end": 842.984375,
+                "visible": false,
+                "focus": "search",
+                "sha256": "d6f24734bdc2c1e68768d39f09260636f7f89afecd37c1a4b3c5ea75c3bfd21d"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 31955,
+                "bottom": 32015,
+                "from": 296,
+                "end": 842.984375,
+                "visible": false,
+                "focus": "BODY"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 600,
+                "bottom": 660,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 539,
+                "bottom": 599,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          },
+          {
+            "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+            "steps": [
+              {
+                "key": "initial",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 783,
+                "bottom": 843,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "BODY"
+              },
+              {
+                "key": "narrow",
+                "total": 1,
+                "index": 0,
+                "identity": "one-up",
+                "top": 296,
+                "bottom": 356,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "search",
+                "sha256": "d2c9d1d9d9ee3cdfb6532a387f8394238c1b911550e0db554992c09058c0bd28"
+              },
+              {
+                "key": "restore",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 783,
+                "bottom": 843,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "search",
+                "sha256": "e77e6321797db3e878554039c85e00e5ab8ece0c14c1c0ca244ef49cd53bdf56"
+              },
+              {
+                "key": "clear",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 783,
+                "bottom": 843,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "search"
+              },
+              {
+                "key": "down",
+                "total": 676,
+                "index": 520,
+                "identity": "pento-loop",
+                "top": 783,
+                "bottom": 843,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "selected"
+              },
+              {
+                "key": "up",
+                "total": 676,
+                "index": 519,
+                "identity": "one-up",
+                "top": 722,
+                "bottom": 782,
+                "from": 296,
+                "end": 842.984375,
+                "visible": true,
+                "focus": "selected"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "build": {
+      "revision": "fc30dc6ff21a5b50503230b180887f4b6a8a479e",
+      "files": 1822,
+      "engine": "8e0dbb0389670570e283829a71b90780674908309008a52b19aa1f2db70db023",
+      "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+      "entry": "9adbf5ef5aae7ca1c02fa250f461fdf6d13322501b5a261dd1e6ec279377aa71",
+      "sha256": "a04180ad056fc6bf7994681275c03438c24ac7c5950a80551284fa742baf514b"
+    },
+    "initialFailures": 2
+  }
+}

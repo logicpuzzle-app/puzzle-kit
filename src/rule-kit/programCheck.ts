@@ -20,6 +20,11 @@ export type CheckMode = 'check' | 'judge';
 /** Only the worker sees the external row-major numbering. Derive it from
  * the same rectangular board as the clues, including any display margins. */
 export function programRequest(source: ProgramSource, board: Board, op: CheckMode) {
+  return checkProjection(source, board, op).request;
+}
+
+/** The slot table is local to this request. Only the request crosses the worker boundary. */
+export function checkProjection(source: ProgramSource, board: Board, op: CheckMode) {
   if (board.currentSchemaId !== null) throw Error('Wrong board');
   const view = solverBoard(board, source);
   const { plan, request, limits, answerCells } = prepareRuleBoard(source, view.grid, view.problem);
@@ -37,7 +42,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
   // Partial checks leave missing marks open. Only submission fills them in.
   const blank = op === 'check' ? null : 0;
   const lines = path ? readLineAnswer(path, context, b, blank, plan.cellOrder) : {};
-  if (!cells) return { ...request, op, state: lines };
+  if (!cells) return { rows: b.rows, request: { ...request, op, state: lines } };
   const markedSites = withTargets(plan.background, b.h, b.w, request.puzzle.background);
   const whiteSites = markedSites?.map(marked => lockedByBackground(plan.background, marked));
   const values = readCellAnswer(cells, answer, b, answerCells, limits, blank, {
@@ -47,7 +52,7 @@ export function programRequest(source: ProgramSource, board: Board, op: CheckMod
     walls: !!plan.valueReading, markers: lineMarker(plan.count)?.symbols,
     maxDigit: wallDigitMax(plan.ring, request.puzzle.lineDigits),
   });
-  return { ...request, op, state: { ...lines, ...values } };
+  return { rows: b.rows, request: { ...request, op, state: { ...lines, ...values } } };
 }
 
 export async function checkProgram(source: ProgramSource, state: PuzzleStore,

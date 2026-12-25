@@ -29,22 +29,43 @@ export function scopeOf(c: Constraint): ConstraintScope {
   return 'validation';
 }
 
+// Both map and flat skip holes, making a single missing item look like [].
+function requiredItem<T>(items: readonly T[], i: number) {
+  if (!Object.hasOwn(items, i)) throw new Error('Invalid rule data (parameter)');
+  return items[i];
+}
+
+function orderedKeys(items: readonly unknown[]) {
+  const keys: string[] = [];
+  for (let i = 0; i < items.length; i++) keys.push(structuralKey(requiredItem(items, i)));
+  return keys;
+}
+
 // Retain order inside operator parameters (notably sequences), never use
 // JSON property order, the display label or an unchecked hash as identity.
 export function structuralKey(value: unknown): string {
-  if (Array.isArray(value)) return '[' + value.map(structuralKey).join(',') + ']';
-  if (value && typeof value === 'object') {
-    return '{' + Object.entries(value).filter(([, field]) => field !== undefined)
-      .sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1)
-      .map(([name, field]) => JSON.stringify(name) + ':' + structuralKey(field)).join(',') + '}';
+  if (Array.isArray(value)) return '[' + orderedKeys(value).join(',') + ']';
+  if (object(value)) {
+    let key = '{';
+    for (const name of Object.keys(value).sort()) {
+      const field = value[name];
+      if (field === undefined) continue;
+      if (key.length > 1) key += ',';
+      key += JSON.stringify(name) + ':' + structuralKey(field);
+    }
+    return key + '}';
   }
-  if (typeof value === 'number' && !Number.isFinite(value) || value === undefined)
+  if (value !== null && typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value))
     throw new Error('Invalid rule data (parameter)');
   return JSON.stringify(value);
 }
 
+function setKey(members: string[]) {
+  return JSON.stringify(members.sort());
+}
+
 export function constraintSetKey(constraints: readonly Constraint[]): string {
-  return JSON.stringify(constraints.map(structuralKey).sort());
+  return setKey(orderedKeys(constraints));
 }
 
 const unit = (value: unknown): value is Unit => value === 'row' || value === 'column' || value === 'room';
@@ -82,13 +103,14 @@ function valid(c: unknown): c is Constraint {
 
 /** Validate transport shape and closure. The engine validates the full
  * semantics and compiled operator allowlist before creating a board. */
-export function readConstraints(input: unknown): Constraint[] {
+function validateConstraints(input: unknown) {
   function check(ok: unknown, field: string): asserts ok {
     if (!ok) throw new Error('Invalid rule data (constraints.' + field + ')');
   }
   check(Array.isArray(input) && input.length > 0 && input.length <= 512 && input.every(valid), 'shape');
   const cs: Constraint[] = input;
-  check(new Set(cs.map(structuralKey)).size === cs.length, 'duplicate');
+  const members = orderedKeys(cs);
+  check(new Set(members).size === cs.length, 'duplicate');
   const outputs = new Set(cs.flatMap(c => c.type === 'output' ? [c.layer] : []));
   const actions = cs.filter(c => c.type === 'action');
   check(outputs.size && (actions.length || cs.some(c => c.type === 'relation')), 'outputs');
@@ -98,7 +120,11 @@ export function readConstraints(input: unknown): Constraint[] {
     if (c.type === 'distinct') check(outputs.has('value'), 'distinct');
     if (c.type === 'shading') check(outputs.has('shade'), 'shading');
   }
-  return structuredClone(cs);
+  return { constraints: cs, members };
+}
+
+export function readConstraints(input: unknown): Constraint[] {
+  return structuredClone(validateConstraints(input).constraints);
 }
 
 export function namedSet(name: string, constraints: unknown): NamedConstraintSet {
@@ -108,7 +134,14 @@ export function namedSet(name: string, constraints: unknown): NamedConstraintSet
 }
 
 export function combineConstraints(...sets: (readonly Constraint[])[]): Constraint[] {
-  return readConstraints([...new Map(sets.flat().map(c => [structuralKey(c), c])).values()]);
+  const members = new Map<string, Constraint>();
+  for (const set of sets) {
+    for (let i = 0; i < set.length; i++) {
+      const member = requiredItem(set, i);
+      members.set(structuralKey(member), member);
+    }
+  }
+  return readConstraints([...members.values()]);
 }
 
 /** A registration indexes handlers by content. A renamed, reordered copy
@@ -116,7 +149,8 @@ export function combineConstraints(...sets: (readonly Constraint[])[]): Constrai
 export class ConstraintIndex<T> {
   private readonly entries = new Map<string, T>();
   register(constraints: readonly Constraint[], adapter: T) {
-    const key = constraintSetKey(readConstraints(constraints));
+    // The index owns the serialized key, never the caller's mutable array.
+    const key = setKey(validateConstraints(constraints).members);
     if (this.entries.has(key)) throw new Error('Duplicate constraint set');
     this.entries.set(key, adapter);
     return this;
