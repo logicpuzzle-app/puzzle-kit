@@ -4,6 +4,10 @@
 
 import { useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
+import type { PuzzleStore } from '../store/slices/types';
+import { getEditableDataLayer } from '../utils/editPolicy';
+import { resolveCellSelection } from '../utils/cellSelection';
+import { usesVertexSurface } from '../utils/vertexSurfaces';
 import { useCellFinder } from './useCellFinder';
 import { useCanvasPoint } from './useCanvasPoint';
 import { shouldAllowOutboardForTool } from '../utils/outboardPolicy';
@@ -11,6 +15,38 @@ import { createToolDispatchers, type ToolDispatchHandlers } from './toolDispatch
 import type { DirectionalNumberGesture } from './useDirectionalNumberGesture';
 import type { Point } from '../types';
 import type { TextClickInfo } from '../types/canvasInput';
+
+interface SurfaceTap {
+  board: PuzzleStore;
+  cellId: string;
+}
+
+// Painting happens on pointer down. Keep the cell actually edited (including an
+// erase or color replacement), without dispatching a second stroke or hit test.
+function paintedCell(before: PuzzleStore, after: PuzzleStore): SurfaceTap | undefined {
+  const { currentTool } = before.toolSettings;
+  if (currentTool !== 'surface-fill' && currentTool !== 'surface-dot') return;
+  if (usesVertexSurface(before.toolSettings) || before.documentToken !== after.documentToken) return;
+  const layer = getEditableDataLayer(before.activeLayer, before.isPlayerMode);
+  if (!layer) return;
+  const previous = before.puzzle[layer].surfaces, current = after.puzzle[layer].surfaces;
+  if (previous === current) return;
+  const changed = new Set<string>();
+  for (const mark of Object.values(previous)) if (current[mark.id] !== mark) changed.add(mark.cellId);
+  for (const mark of Object.values(current)) if (previous[mark.id] !== mark) changed.add(mark.cellId);
+  if (changed.size !== 1) return;
+  const [cellId] = changed;
+  return { board: after, cellId };
+}
+
+function selectPaintedCell({ board, cellId }: SurfaceTap, state: PuzzleStore) {
+  if (board.documentToken !== state.documentToken || board.puzzle !== state.puzzle ||
+      board.grid !== state.grid || board.topology !== state.topology || board.useTopology !== state.useTopology ||
+      board.activeLayer !== state.activeLayer || board.isPlayerMode !== state.isPlayerMode ||
+      board.toolSettings.currentTool !== state.toolSettings.currentTool || usesVertexSurface(state.toolSettings) ||
+      state.canvas.panMode || !resolveCellSelection(state, { cellId })) return;
+  state.setCursorCell(cellId);
+}
 
 interface TouchState {
   isPinching: boolean;
@@ -26,7 +62,13 @@ interface TouchState {
   directional: boolean;
 }
 
-type PointerInfo = { clientX: number; clientY: number; startX: number; startY: number };
+interface PointerInfo {
+  clientX: number;
+  clientY: number;
+  startX: number;
+  startY: number;
+  surfaceTap?: SurfaceTap;
+}
 
 interface UseTouchHandlersOptions {
   svgRef: React.RefObject<SVGSVGElement | null>;
@@ -177,7 +219,8 @@ export function useTouchHandlers({
       const touchState = touchStateRef.current;
       const pointers = activePointersRef.current;
       if (pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY, startX: e.clientX, startY: e.clientY });
+      const pointer: PointerInfo = { clientX: e.clientX, clientY: e.clientY, startX: e.clientX, startY: e.clientY };
+      pointers.set(e.pointerId, pointer);
       e.currentTarget.setPointerCapture(e.pointerId);
       const points = Array.from(pointers.values());
 
@@ -229,7 +272,9 @@ export function useTouchHandlers({
         if (activeLayer === 'grid') {
           gridHandlers?.down(point);
         } else {
+          const before = store.getState();
           toolDispatchers.dispatchStart(tool, point, false, false);
+          pointer.surfaceTap = paintedCell(before, store.getState());
         }
       }
     },
@@ -422,9 +467,10 @@ export function useTouchHandlers({
           resetFillModes();
           toolDispatchers.dispatchTap(tool, point, isSecondaryColor, isDeleteMode);
         }
-        // Single-finger tap for click-style input (number/text/select)
+        // Single-finger tap for selection or click-style input.
         else if (touchDuration < 300 && !touchState.isDragging && initialTouches === 1) {
-          handleTapInput(point);
+          if (pointInfo.surfaceTap) selectPaintedCell(pointInfo.surfaceTap, store.getState());
+          else handleTapInput(point);
         }
         // Long press for deletion
         else if (touchDuration > 500 && !touchState.isDragging && initialTouches === 1) {
