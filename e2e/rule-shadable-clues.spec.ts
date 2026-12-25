@@ -6,7 +6,7 @@ test('a clue that counts the opposite color stays legible and can complete the a
   const puzzle = { topo: 'square', size: 3, h: 3, w: 3, clues: [[0, [3]], [1, [1]], [3, [1]], [4, [1]], [8, [0]]],
     items: [], params: [], m: 'shade', pc: 1 };
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.route('**/rule-tapa/data/twilight.json', route => route.fulfill({ json: Array(100).fill(puzzle) }));
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules?rule=tapa-twilight');

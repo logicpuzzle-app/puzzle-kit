@@ -112,7 +112,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
     return t('ruleDb.faceSite', { row: line, col: position });
   };
   return <div className="rule-faces flex-1 flex flex-col">
-    <div className="relative flex-1 min-h-0">
+    <div className="rule-face-viewport relative flex-1 min-h-0">
       <div className="rule-face-scroll">
         <svg ref={svgRef} id="puzzle-canvas" data-face-mesh={format} viewBox={board.viewBox}
           width={scale + '%'} height={scale + '%'} onContextMenu={e => e.preventDefault()}
@@ -193,7 +193,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
           onClick={() => setScale(scale + 25)}><Plus size={14} /></button>
       </div>
     </div>
-    {!!areas?.legend.length && <ul className="rule-area-key" aria-label={t('ruleDb.areaKey')}>
+    {!!areas?.legend.length && <ul className="rule-area-key" tabIndex={0} aria-label={t('ruleDb.areaKey')}>
       {areas.legend.map(entry => <li key={entry}>{entry}</li>)}
     </ul>}
   </div>;

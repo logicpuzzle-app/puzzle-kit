@@ -4,7 +4,7 @@ requireRulePack('engine', 'Requires the optional catalogue');
 
 test('grid settings fit on short and narrow screens and preserve cancel and apply', async ({ page }) => {
   let installed = false;
-  await page.route('**/rule-engine/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-engine/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules/?rule=rule-0021');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

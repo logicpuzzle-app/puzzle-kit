@@ -4,7 +4,7 @@ requireRulePack('tapa');
 
 test('the rule workspace checks total area and accepts a long rectangular board', async ({ page }) => {
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules/?rule=tapa-tapa');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

@@ -5,7 +5,7 @@ requireRulePack('tapa');
 
 test('a written hint stays white and editable across Kit modes, resizing and local files', async ({ page }, info) => {
   let installed = false;
-  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.continue(); });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
   await page.goto('/rules/?rule=tapa-mathtapa');
   const ready = () => expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');

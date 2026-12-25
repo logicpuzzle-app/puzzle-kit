@@ -47,3 +47,29 @@ it('ignores hidden or incomplete geometry and fits a new board even after manual
   }
   expect(viewAfterResize({ zoom: 3, panX: -100, panY: 128 }, first)).toEqual(first.fit);
 });
+
+it('uses spare room for a small rule board but leaves other workspace scales alone', () => {
+  const space = { width: 1024, height: 586 };
+  const diagram = { width: 400, height: 240 };
+  const controls = { left: 905, top: 540 };
+  const enlarged = boardFrame(space, diagram, controls, 1.5)!;
+  expect(enlarged.fit).toEqual({ zoom: 1.5, panX: 212, panY: 113 });
+  expect(boardFrame(space, diagram, controls)!.fit.zoom).toBe(1);
+  const compact = boardFrame({ width: 320, height: 123 }, diagram, { left: 202, top: 85 }, 1.5)!;
+  expect(compact.fit.zoom).toBeLessThan(1);
+  expect(viewAfterResize(enlarged.fit, compact, enlarged)).toEqual(compact.fit);
+  const actual = { zoom: 1, panX: 312, panY: 173 };
+  expect(viewAfterResize(actual, compact, enlarged).zoom).toBe(1);
+  expect(viewAfterResize(viewAfterResize(actual, compact, enlarged), enlarged, compact)).toEqual(actual);
+});
+
+it('never shrinks a board that fits at actual size beside the zoom buttons', () => {
+  const space = { width: 370, height: 208 };
+  const controls = { left: 255, top: 166 };
+  const diagram = { width: 240, height: 180 };
+  const { fit } = boardFrame(space, diagram, controls, 1.5)!;
+  expect(fit.zoom).toBeCloseTo(251 / 240);
+  expect(fit.panX).toBeCloseTo(0);
+  expect(fit.panX + diagram.width * fit.zoom).toBeLessThan(controls.left);
+  expect(fit.panY).toBeGreaterThan(0);
+});
