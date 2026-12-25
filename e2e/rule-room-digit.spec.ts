@@ -39,6 +39,10 @@ for (const language of ['ja', 'en'] as const) {
     await mode(text('作問', 'Editor'));
     await button(text('上', 'Up')).click();
     await cell(1, 0);
+    await button(text('解く', 'Solve')).click();
+    await expect(page.locator('p').filter({ hasText: given })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await button(text('終了', 'Dismiss')).click();
     await invalid(given);
 
     await mode(text('解答', 'Player'));

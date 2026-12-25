@@ -14,7 +14,7 @@ import { letterSet, requiredLetters } from '../constraints/helpers/cellLetters.j
 import { boardLists, readListInput, type BoardList } from '../constraints/helpers/boardLists';
 import { boardCounts, countKeys, type BoardCount } from '../constraints/helpers/boardCounts';
 import { CellSymbolTools } from './CellSymbolTools';
-import { IncompleteRoomBoundary } from '../rule-kit/rooms';
+import { IncompleteRoomBoundary, RoomDigitOverflow } from '../rule-kit/rooms';
 import { RunCluePanel } from '../components/panels/properties/RunCluePanel';
 import { answerTools, clueLabel } from '../rule-kit/answerControls';
 import { NumberInputPanel } from '../components/panels/properties/NumberInputPanel';
@@ -410,7 +410,8 @@ function AnswerTools({ session }: Props) {
   const lastButton = useRef<HTMLButtonElement | null>(null);
   const { choices } = session.controls;
   const current = useBoard(s => selectedAnswer(session, s.toolSettings));
-  const [message, setMessage] = useState<Result>();
+  const [feedback, setMessage] = useState<Result | RoomDigitOverflow>();
+  const message = feedback instanceof RoomDigitOverflow ? 'checkError' : feedback;
   const panel = useRef<HTMLDivElement>(null);
   // The verdict follows the buttons. Reveal it inside the tool pane,
   // without scrolling the workspace or moving keyboard focus.
@@ -465,13 +466,15 @@ function AnswerTools({ session }: Props) {
         setIssue({ ...violation, program, source: { grid, puzzle, topology, useTopology } });
       }
     } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
+      if (!controller.signal.aborted) setMessage(error instanceof RoomDigitOverflow ? error :
+        error instanceof IncompleteRoomBoundary ? 'incompleteBorder' : 'checkError');
     } finally {
       if (controller === pending.current) pending.current = null;
     }
   }
 
-  const label = t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
+  const label = feedback instanceof RoomDigitOverflow ? t(feedback.messageKey, feedback.values) :
+    t(issue ? 'ruleDb.violation.' + issue.reason : message ? 'ruleDb.' + message : hint);
   return <div ref={panel} className="rule-board-tools" role="group" aria-label={t('ruleDb.answer')}>
     {session.plan.ring === 'one-more-hint' && <span>{t('ruleDb.inferHint')}</span>}
     {session.plan.sheets && <ClueSheets session={session} mode={session.plan.sheets} />}

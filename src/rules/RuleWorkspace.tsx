@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { sameSolverInput } from '../store/slices/solverSlice';
+import { RoomDigitOverflow } from '../rule-kit/rooms';
 import { cancelBoardSolve, RuleSolverContext } from '../rule-kit/useBoardSolver';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Download } from 'lucide-react';
@@ -39,7 +41,16 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
   }, [useBoard]);
   const solving = useBoard(s => s.isSolving);
   const preview = useBoard(s => s.isSolverMode);
-  const [saveError, setSaveError] = useState(false);
+  const [failure, setSaveError] = useState<{ source: BoardSession; reason: RoomDigitOverflow | 'other' }>();
+  const saveError = failure?.source === session ? failure.reason : undefined;
+  useLayoutEffect(() => {
+    if (!saveError) return;
+    const unsubscribe = useBoard.subscribe((next, prev) => {
+      if (!sameSolverInput(next, prev) || next.puzzle.answer !== prev.puzzle.answer)
+        setSaveError(undefined);
+    });
+    return unsubscribe;
+  }, [useBoard, saveError]);
   function save() {
     if (!('plan' in session)) return;
     try {
@@ -53,15 +64,16 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
       } finally {
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       }
-      setSaveError(false);
-    } catch {
-      setSaveError(true);
+      setSaveError(undefined);
+    } catch (error) {
+      setSaveError({ source: session, reason: error instanceof RoomDigitOverflow ? error : 'other' });
     }
   }
   const current = useBoard(s => s.currentSchemaId);
   function switchMode(next?: BoardMode) {
     const state = useBoard.getState();
     if (state.isSolverMode) state.exitSolverMode();
+    setSaveError(undefined);
     if (next) setMode(next);
     else onClose();
   }
@@ -92,7 +104,9 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
             </button>
           ))}
         </div>
-        {saveError && <span className="text-red-800 text-xs" role="alert">{t('ruleDb.boardSaveError')}</span>}
+        {saveError && <span className="text-red-800 text-xs" role="alert">{saveError === 'other'
+          ? t('ruleDb.boardSaveError')
+          : t('ruleDb.roomSaveError', { reason: t(saveError.messageKey, saveError.values) })}</span>}
       </div>
       {'manual' in session && <ManualReview session={session} />}
       <ProgramFeedback>
