@@ -1,0 +1,493 @@
+{
+  "issue": 505,
+  "base": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+  "fix": "54d26c2fed944f5461216609c6a731e79c48ebda",
+  "tests": {
+    "before": {
+      "multiTouch": "3 failed | 15 passed",
+      "mobile": {
+        "passed": 2,
+        "skipped": 0,
+        "failed": 1
+      }
+    },
+    "after": {
+      "targeted": "83 passed (83)",
+      "all": "1608 passed | 2 skipped",
+      "mobile": {
+        "passed": 9,
+        "skipped": 0,
+        "failed": 0
+      },
+      "browsers": {
+        "passed": 182,
+        "skipped": 1,
+        "failed": 0
+      }
+    }
+  },
+  "method": "Playwright Chromium, Pixel 7 emulation, local production build. Five file/touch timings per run. No physical devices.",
+  "images": {
+    "before-en.png": {
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "sha256": "6edc6a392f89383220563989097cdce93e098b92f3026348ab1973404718d7a4",
+      "width": 412,
+      "height": 839,
+      "shift": -35,
+      "before": {
+        "x": 40,
+        "y": 199
+      },
+      "after": {
+        "x": 5,
+        "y": 199
+      }
+    },
+    "before-ja.png": {
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "sha256": "7a4463988bc6f02447f373ac674066516458ba2b36bb07adc8f04dfaa6ee8a5c",
+      "width": 412,
+      "height": 839,
+      "shift": -35,
+      "before": {
+        "x": 40,
+        "y": 199
+      },
+      "after": {
+        "x": 5,
+        "y": 199
+      }
+    },
+    "after-ja.png": {
+      "commit": "54d26c2fed944f5461216609c6a731e79c48ebda",
+      "sha256": "b4f7bd7615c8884b7ec3f762b84df755e7a86c10c8ebf9c8ceea8270a46a90f5",
+      "width": 412,
+      "height": 839,
+      "shift": 0,
+      "before": {
+        "x": 40,
+        "y": 199
+      },
+      "after": {
+        "x": 40,
+        "y": 199
+      }
+    },
+    "after-en.png": {
+      "commit": "54d26c2fed944f5461216609c6a731e79c48ebda",
+      "sha256": "8c29e6ebf45686dd8924400cd1a77e4e83595b58100b5b6b91180c61865ab9b6",
+      "width": 412,
+      "height": 839,
+      "shift": 0,
+      "before": {
+        "x": 40,
+        "y": 199
+      },
+      "after": {
+        "x": 40,
+        "y": 199
+      }
+    }
+  },
+  "runs": [
+    {
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "fixed": false,
+      "lang": "en",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "3a86e3b29eee52905c17369449986f426770c18d9e8d4d9b7352a306aa85fab3",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": -40,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": -35,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 7,
+          "horizontalShift": -5,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "fixed": false,
+      "lang": "ja",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "3a86e3b29eee52905c17369449986f426770c18d9e8d4d9b7352a306aa85fab3",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": -40,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": -35,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 7,
+          "horizontalShift": -5,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "8b83cf1f3c735de30e2eda36cf6e5a2067f643c7",
+      "fixed": false,
+      "lang": "en",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "d0544e6c90c2fcb099708c8d9858f153a7688a0c68734262fd2fdd09aa251b16",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": -40,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": -35,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 7,
+          "horizontalShift": -5,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "54d26c2fed944f5461216609c6a731e79c48ebda",
+      "fixed": true,
+      "lang": "ja",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "5acbc45208407e98057af1797609520226c4079ddafb53c7b7dfa992d410e94c",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 7,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "949c4e76778290a44d97268192a067931a28e1bf",
+      "fixed": true,
+      "lang": "ja",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "a9fa6d1b8e7c73433b024a254896ec3d5d5aa19fab6cca3ce3e944da757c20ca",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 8,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "54d26c2fed944f5461216609c6a731e79c48ebda",
+      "fixed": true,
+      "lang": "en",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "5acbc45208407e98057af1797609520226c4079ddafb53c7b7dfa992d410e94c",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 8,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    },
+    {
+      "commit": "949c4e76778290a44d97268192a067931a28e1bf",
+      "fixed": true,
+      "lang": "en",
+      "chromium": "151.0.7922.34",
+      "indexSha256": "a9fa6d1b8e7c73433b024a254896ec3d5d5aa19fab6cca3ce3e944da757c20ca",
+      "result": [
+        {
+          "timing": "ready",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        },
+        {
+          "timing": "between",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "half",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 1,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "end",
+          "completeBeforeTouch": false,
+          "movesBeforeComplete": 7,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 1,
+          "undoAvailable": false,
+          "nextDragLines": 0
+        },
+        {
+          "timing": "race",
+          "completeBeforeTouch": true,
+          "movesBeforeComplete": 0,
+          "horizontalShift": 0,
+          "verticalShift": 0,
+          "lines": 0,
+          "undoAvailable": true
+        }
+      ]
+    }
+  ]
+}
