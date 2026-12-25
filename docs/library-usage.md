@@ -82,5 +82,6 @@ See:
 - Modal state can be isolated per embed with `ModalStoreProvider`.
 - Build the library with `npm run build:lib`. Its output is now `dist-lib/`. The application uses `dist/` and can be built independently.
 - Import through the package exports, for example `puzzle-kit/rule-kit`. If a local script reads generated files by path, change its library root from `dist/` to `dist-lib/`.
-- Run `npm run check:package` after the library build. It uses an offline dry run to check the package contents, including both JavaScript and declarations. No archive is uploaded. Local Engine and Tapa packs belong to the application.
+- Run `npm run check:package` after the library build. The check creates a temporary archive with `npm pack --offline --ignore-scripts`, verifies the file list and extracts it with `tar`. An isolated consumer loads `puzzle-kit/rule-kit` in Node.js and checks its types with TypeScript in NodeNext mode. The temporary directory is removed after the check. Nothing is published.
+- Keep both rule data files (`branchConditions.json` and `relationProfiles.json`) in the library. The local Engine and Tapa packs belong to the application.
 - A future step can split these entrypoints into separate npm packages.

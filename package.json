@@ -34,6 +34,7 @@
     "dist-lib/**/*.d.ts",
     "dist-lib/**/*.d.ts.map",
     "dist-lib/rule-kit/branchConditions.json",
+    "dist-lib/rule-kit/relationProfiles.json",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/rule-kit.md",

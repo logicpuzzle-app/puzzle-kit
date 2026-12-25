@@ -1,0 +1,187 @@
+{
+  "source": "#504",
+  "tool": {
+    "node": "v24.22.1",
+    "npm": "11.19.1"
+  },
+  "missing": "dist-lib/rule-kit/relationProfiles.json",
+  "guard": {
+    "before": "ERR_MODULE_NOT_FOUND",
+    "after": "checks the file list, extracts, loads and compiles in a fresh directory"
+  },
+  "variants": [
+    {
+      "name": "base",
+      "before": "e654fc2b9506eb7dc0e0b2d5b360864e263c1cff",
+      "oldFiles": 1746,
+      "changed": [
+        "docs/library-usage.md",
+        "package.json"
+      ],
+      "added": "dist-lib/rule-kit/relationProfiles.json",
+      "profiles": "7cc70b908cb0e8b71af6cde11e190f3cca8b9062f502616d4703abb9d2d5c19d",
+      "checked": {
+        "commit": "8ad3f3bb62dddd4fb70be7b77d58e35a50f64655",
+        "file": "puzzle-kit-0.0.0.tgz",
+        "bytes": 1114234,
+        "sha256": "0b0a47154fbc405cb71336d443f3dbbd70d83425a292c4f56a3665595e61ab4a",
+        "files": 1747,
+        "esm": "./dist-lib/lib/rule-kit.js",
+        "types": "./dist-lib/lib/rule-kit.d.ts",
+        "project": "outside",
+        "node": "v24.22.1",
+        "typecheck": "strict NodeNext",
+        "passed": true
+      },
+      "families": {
+        "engine": {
+          "manifest": "74e1c95f4a181125d0e7349daf2716c5873db95d2a40ed6f52a2428d0ed36ef5",
+          "programs": 535,
+          "boardPlans": 88
+        },
+        "tapa": {
+          "manifest": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+          "programs": 141,
+          "boardPlans": 141
+        }
+      },
+      "loaded": 676
+    },
+    {
+      "name": "combined",
+      "before": "8b83cf1f3c735de30e2eda36cf6e5a2067f643c7",
+      "oldFiles": 1800,
+      "changed": [
+        "docs/library-usage.md",
+        "package.json"
+      ],
+      "added": "dist-lib/rule-kit/relationProfiles.json",
+      "profiles": "512c0783aaab89097c7e853bb17526b6757bc0cf808e58899e3021520f3a032c",
+      "checked": {
+        "commit": "ea237458d7d67b5b9f4b2db1c4c8f840e0aa880d",
+        "file": "puzzle-kit-0.0.0.tgz",
+        "bytes": 1154574,
+        "sha256": "1cc1bee2dacab29fa0c43726735dff6dca26a0dcaac862d5e3460146a05869d0",
+        "files": 1801,
+        "esm": "./dist-lib/lib/rule-kit.js",
+        "types": "./dist-lib/lib/rule-kit.d.ts",
+        "project": "outside",
+        "node": "v24.22.1",
+        "typecheck": "strict NodeNext",
+        "passed": true
+      },
+      "families": {
+        "engine": {
+          "manifest": "74e1c95f4a181125d0e7349daf2716c5873db95d2a40ed6f52a2428d0ed36ef5",
+          "programs": 535,
+          "boardPlans": 101
+        },
+        "tapa": {
+          "manifest": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+          "programs": 141,
+          "boardPlans": 141
+        }
+      },
+      "loaded": 676
+    }
+  ],
+  "comparisons": [
+    {
+      "key": "rule-0093",
+      "id": "angle-loop",
+      "relation": "marked_polygons::Polygon::Angle",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0052",
+      "id": "country-road",
+      "relation": "room_tours::Kind::Country",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0219",
+      "id": "detour",
+      "relation": "room_tours::Kind::Detour",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0065",
+      "id": "double-choco",
+      "relation": "boundary_rooms::Division::Chocolate",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0238",
+      "id": "family-photo",
+      "relation": "area_division::Division::Family",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0050",
+      "id": "makaro",
+      "relation": "number_rooms::Numbers::Makaro",
+      "answer": "number",
+      "examples": 50
+    },
+    {
+      "key": "rule-0092",
+      "id": "nagenawa",
+      "relation": "measured_circuits::Kind::Lasso",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0135",
+      "id": "nikoji",
+      "relation": "nikoji::Nikoji",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0040",
+      "id": "sashigane",
+      "relation": "area_division::Division::Sashigane",
+      "answer": "path",
+      "examples": 50
+    },
+    {
+      "key": "rule-0013",
+      "id": "shakashaka",
+      "relation": "split_grid::Shakashaka",
+      "answer": "tiles",
+      "examples": 50
+    },
+    {
+      "key": "rule-0113",
+      "id": "slant",
+      "relation": "split_grid::Slant",
+      "answer": "tiles",
+      "examples": 50
+    },
+    {
+      "key": "rule-0102",
+      "id": "toichika",
+      "relation": "symbol_rooms::Symbols::Toichika",
+      "answer": "arrows",
+      "examples": 50
+    },
+    {
+      "key": "rule-0210",
+      "id": "uso-tatami",
+      "relation": "area_division::Division::Uso",
+      "answer": "path",
+      "examples": 50
+    }
+  ],
+  "compatibility": {
+    "matched": 676,
+    "plansAdded": 13,
+    "exampleCount": 650,
+    "otherPlansStable": 663
+  }
+}
