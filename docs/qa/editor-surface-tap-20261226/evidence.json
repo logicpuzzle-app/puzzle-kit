@@ -1,0 +1,262 @@
+{
+  "issue": 522,
+  "path": "/master",
+  "selection": {
+    "color": "#00717e",
+    "widthCssPx": 6
+  },
+  "checks": [
+    {
+      "build": "before",
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "language": "ja",
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "viewport": {
+        "width": 1180,
+        "height": 790
+      },
+      "timestamp": "2026-12-25T16:22:38.137Z",
+      "sequences": [
+        {
+          "input": "touch",
+          "selected": [
+            "missing",
+            "missing",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            228
+          ],
+          "secondCell": [
+            120,
+            228
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": null,
+          "image": "before-ja-touch.png",
+          "sha256": "c9851dc0972c5262cbe67b7c312f3c275544c3d4fcb4a7578238feb0dd73227c"
+        },
+        {
+          "input": "mixed",
+          "selected": [
+            "current",
+            "elsewhere",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            228
+          ],
+          "secondCell": [
+            120,
+            228
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 60,
+            "y": 208,
+            "width": 40,
+            "height": 40,
+            "target": false
+          },
+          "image": "before-ja-mixed.png",
+          "sha256": "f3292e8ac3accc8c5fa4d899a559be8cc7ff12219a44f6e303ed221a0ffa97a8"
+        }
+      ]
+    },
+    {
+      "build": "before",
+      "commit": "1ce07a7b4a6d9b3e02e8f3df35467b98919d2867",
+      "language": "en",
+      "browser": "webkit",
+      "version": "26.5",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "timestamp": "2026-12-25T16:22:40.859Z",
+      "sequences": [
+        {
+          "input": "touch",
+          "selected": [
+            "missing",
+            "missing",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            236
+          ],
+          "secondCell": [
+            120,
+            236
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": null,
+          "image": "before-en-touch.png",
+          "sha256": "d4200d5c01ad43790cca7a63ded18a0f7c041c7524f4e616db42c8b99a76a55b"
+        },
+        {
+          "input": "mixed",
+          "selected": [
+            "current",
+            "elsewhere",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            236
+          ],
+          "secondCell": [
+            120,
+            236
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 60,
+            "y": 216,
+            "width": 40,
+            "height": 40,
+            "target": false
+          },
+          "image": "before-en-mixed.png",
+          "sha256": "fe4a3f77248f41b98b1b3c1842cd0c3b5d446b9326aca70e003d68d250c0cf0e"
+        }
+      ]
+    },
+    {
+      "build": "after",
+      "commit": "4af27b7af428fc8031247d73b39768409ae6ee19",
+      "language": "ja",
+      "browser": "chromium",
+      "version": "151.0.7922.34",
+      "viewport": {
+        "width": 1180,
+        "height": 790
+      },
+      "timestamp": "2026-12-25T16:26:33.231Z",
+      "sequences": [
+        {
+          "input": "touch",
+          "selected": [
+            "current",
+            "current",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            228
+          ],
+          "secondCell": [
+            120,
+            228
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 100,
+            "y": 208,
+            "width": 40,
+            "height": 40,
+            "target": true
+          },
+          "image": "after-ja.png",
+          "sha256": "047cae70b8b24a1388d1474954059cc152073e5a6431201291c9d60125f76aa2"
+        },
+        {
+          "input": "mixed",
+          "selected": [
+            "current",
+            "current",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            228
+          ],
+          "secondCell": [
+            120,
+            228
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 100,
+            "y": 208,
+            "width": 40,
+            "height": 40,
+            "target": true
+          },
+          "image": "after-ja.png",
+          "sha256": "047cae70b8b24a1388d1474954059cc152073e5a6431201291c9d60125f76aa2"
+        }
+      ]
+    },
+    {
+      "build": "after",
+      "commit": "4af27b7af428fc8031247d73b39768409ae6ee19",
+      "language": "en",
+      "browser": "webkit",
+      "version": "26.5",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "timestamp": "2026-12-25T16:26:37.266Z",
+      "sequences": [
+        {
+          "input": "touch",
+          "selected": [
+            "current",
+            "current",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            236
+          ],
+          "secondCell": [
+            120,
+            236
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 100,
+            "y": 216,
+            "width": 40,
+            "height": 40,
+            "target": true
+          },
+          "image": "after-en.png",
+          "sha256": "0e459a8f3c13f51bf99ca44a25d38029c972907701567142d08d12bdf5432bc1"
+        },
+        {
+          "input": "mixed",
+          "selected": [
+            "current",
+            "current",
+            "current"
+          ],
+          "firstCell": [
+            80,
+            236
+          ],
+          "secondCell": [
+            120,
+            236
+          ],
+          "paintedCells": 2,
+          "selectionAfterSecond": {
+            "x": 100,
+            "y": 216,
+            "width": 40,
+            "height": 40,
+            "target": true
+          },
+          "image": "after-en.png",
+          "sha256": "0e459a8f3c13f51bf99ca44a25d38029c972907701567142d08d12bdf5432bc1"
+        }
+      ]
+    }
+  ]
+}
