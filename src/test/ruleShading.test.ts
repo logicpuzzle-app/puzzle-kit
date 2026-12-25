@@ -6,6 +6,7 @@ import neighbors from '../../e2e/fixtures/cell-visits.json';
 import turns from '../../e2e/fixtures/vertex-turns.json';
 import rectangles from '../../e2e/fixtures/rectangle-sides.json';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
+import { roomPack } from '../../e2e/fixtures/room-relations';
 import { puzzleKitHost } from '../rule-kit/host';
 import { prepareRuleBoard } from '../rule-kit/nativeProgram';
 import { programRequest } from '../rule-kit/programCheck';
@@ -204,6 +205,20 @@ it('uses the current board and kind when a cell, vertex and edge share a key', (
   };
   expect(divider(state)).toEqual({ border: [1, 0, 0, 0] });
   expect(divider({ ...state, topology: moved })).toEqual({ border: [0, 1, 0, 0] });
+  const rooms = readRuleRuntime(roomPack(), puzzleKitHost).programs[0];
+  const marks = createEmptyElements();
+  const edge = { id: 'same', layer: 'problem', lineTarget: 'edge', edgeId: 'border / 1',
+    from: 'c', fromType: 'vertex', to: 'a', toType: 'vertex', style: 'solid', thickness: 'normal', color: '#000' } as const;
+  marks.lines.same = edge;
+  const inspect = (source: typeof state) => programRequest(rooms, { ...source, puzzle: { problem: marks, answer } }, 'check');
+  expect(inspect(state).puzzle.borders).toEqual([1, 0, 0, 0]);
+  expect(inspect(state).state.shade).toEqual([1, null, 0, null]);
+  expect(inspect({ ...state, topology: moved }).puzzle.borders).toEqual([0, 1, 0, 0]);
+  expect(inspect({ ...state, topology: moved }).state.shade).toEqual([0, null, 1, null]);
+  for (const bad of [{ edgeId: 'edge-0-1' }, { from: 'vertex-0-1' }, { to: 'a|b' }, { fromType: 'cell' as const }]) {
+    marks.lines.same = { ...edge, ...bad };
+    expect(() => inspect(state)).toThrow();
+  }
   const loop = readRuleRuntime(turns, puzzleKitHost).programs[0].constraints;
   const turnLine = (source: typeof state) => {
     const marks = createEmptyElements();
@@ -240,14 +255,14 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const { constraints: cs, name } = program;
     const state = createProgramSession(program, name, true).store.getState();
     const view = solverBoard(state);
-    const { request, result } = prepareRuleBoard(cs, view.grid, view.problem);
+    const { request, result } = prepareRuleBoard(program, view.grid, view.problem);
     expect(request.puzzle, name).toEqual(program.board.sample);
-    expect(run(programRequest(cs, state, 'check')), name).toMatchObject({ ok: true });
+    expect(run(programRequest(program, state, 'check')), name).toMatchObject({ ok: true });
     const solution = view.result(result(run(request)));
     expect(solution.status, name).toBe('solved');
     const answer = solution.answer!;
     const answered = { ...state, puzzle: { ...state.puzzle, answer } };
-    expect(run(programRequest(cs, answered, 'judge')), name).toMatchObject({ solved: true });
+    expect(run(programRequest(program, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
     const cellId = board!.cell(0, 0)!.id;
     const changedAnswer = structuredClone(answer);
@@ -284,7 +299,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       else changedAnswer.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId };
     }
     const changed = { ...state, puzzle: { ...state.puzzle, answer: changedAnswer } };
-    expect(run(programRequest(cs, changed, 'judge')), name).toMatchObject({ solved: false });
+    expect(run(programRequest(program, changed, 'judge')), name).toMatchObject({ solved: false });
     count++;
     if (program.board.region) rooms++;
     if (program.board.typedEdges) boundaries++;

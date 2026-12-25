@@ -1,10 +1,10 @@
-import { boardPlan, type ProgramBoardPlan } from './boardPlan.js';
+import { boardPlan, roomShadingPlan, type ProgramBoardPlan } from './boardPlan.js';
 import { refersToRule, ruleKeys } from './identity.js';
 import { readBranchExamples, type BranchExample } from './branchExamples.js';
 import { readVariantTrees, type VariantTree } from './variants.js';
 import { parseRuleCatalog, type RuleDocument, type RuleRefs } from './catalog.js';
-import { createRuleAdapters, type RuleAdapters, type RuleHost } from './bindings.js';
-import { ConstraintIndex, readConstraints, type Constraint, type NamedConstraintSet } from './sets.js';
+import { createRuleAdapters, resolveRule, type RuleAdapters, type RuleHost } from './bindings.js';
+import { ConstraintIndex, readConstraints, structuralKey, type Constraint, type NamedConstraintSet } from './sets.js';
 
 export const runtimePath = '/rule-engine/kit/index.html';
 const runtimeFiles = { engine: runtimePath, tapa: '/rule-tapa/kit/index.html' } as const;
@@ -28,7 +28,11 @@ export interface InstalledProgram extends NamedConstraintSet {
   examples: { base: number; variants: number };
   doc: RuleDocument;
   collection?: CollectionEntry;
+  /** Display-only information from the installed editor, outside the program signature. */
+  editorTopology?: string;
   board?: ProgramBoardPlan;
+  /** Digest of the base example file supplied by this installation. */
+  exampleDigest?: string;
   branchExamples?: readonly BranchExample[];
   branch?: BranchExample;
   /** A former operator published by this installation for the same inputs and outputs. */
@@ -75,7 +79,13 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
     // parseRuleCatalog validates these exact records without reordering them.
     // Never read a board preview from a file selected in the database view.
     const preview = family === 'engine' && doc.examples.base > 0 ? records[index].boardSample : undefined;
-    const board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
+    let board = doc.source === 'elements' ? boardPlan(constraints, preview) : undefined;
+    if (doc.source === 'native' && preview && !resolveRule(doc, host) &&
+        structuralKey(records[index].editor) === structuralKey({ tools: ['region'], profile: { regions: true } }) &&
+        structuralKey(records[index].player) === structuralKey({ layers: ['shade'] })) {
+      const candidate = roomShadingPlan(constraints, preview);
+      if (candidate?.sample) board = candidate;
+    }
     const operator: unknown = records[index].legacyOperator;
     let previous: InstalledProgram['previous'];
     if (operator !== undefined) {
@@ -86,7 +96,13 @@ export function readRuleRuntime(input: unknown, host: RuleHost, family: RuntimeF
         { type: 'relation', operator },
       ]) };
     }
-    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id), board, previous };
+    const topology: unknown = records[index].editor?.profile?.topology;
+    const editorTopology = typeof topology === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(topology) ? topology : undefined;
+    const digest: unknown = records[index].exampleDigest;
+    const exampleDigest = family === 'engine' && board?.sample && doc.examples.base > 1 &&
+      typeof digest === 'string' && /^[a-f0-9]{64}$/.test(digest) ? digest : undefined;
+    const program = { name: doc.name, constraints, examples: doc.examples, doc, collection: collection.get(doc.id),
+      board, previous, editorTopology, exampleDigest };
     total += doc.examples.base + doc.examples.variants;
     return program;
   });

@@ -411,6 +411,20 @@
 .rule-gap-tabs span { @apply ml-1 text-xs tabular-nums; }
 .rule-gap-search { @apply flex flex-wrap items-center gap-3 text-office-text-secondary; }
 .rule-gap-search input { @apply min-w-0 rounded border border-office-border bg-white px-3 py-2 text-office-text; width: min(100%, 30rem); }
+.rule-gap-search select { @apply max-w-full rounded border border-office-border bg-white px-2 py-2 text-office-text; }
+.rule-requirements { @apply flex flex-wrap items-center gap-x-6 gap-y-1 py-2 text-sm; }
+.rule-requirements > div { @apply flex min-w-0 flex-wrap items-baseline gap-x-2; }
+.rule-requirements span { @apply text-xs text-office-text-secondary; }
+.rule-requirements > div code { @apply mt-0 min-w-0 text-xs text-office-text; overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  .rule-report > div { @apply py-3; }
+  .rule-report h3 { @apply mt-3; }
+  .rule-gap-tabs { @apply gap-1 py-2; }
+  .rule-gap-tabs button { @apply px-2 py-1.5 text-xs; }
+  .rule-gap-search { @apply grid gap-2; grid-template-columns: minmax(0, 1fr) auto; }
+  .rule-gap-search select { @apply col-span-full min-w-0; }
+  .rule-gap-search input { font-size: 16px; }
+}
 .rule-gap-details { @apply flex min-w-0 flex-wrap items-center justify-between gap-1 py-2 text-sm; }
 .rule-gap-details span { @apply text-xs text-office-text-secondary; }
 .rule-gap-details code { @apply mr-2 max-w-full text-office-text; }

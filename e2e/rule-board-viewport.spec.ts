@@ -2,6 +2,31 @@ import { test, expect } from './fixtures';
 import { openBoardExample } from './rule-board-example';
 import { playCellBoard } from './rule-cell-board';
 
+test('a small room board uses available space without changing touch targets or manual zoom', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 855 });
+  const { cell, verify, mode, button, stroke } = await openBoardExample(page, info, 'room-shading-set.json', 'region');
+  const reset = button('Actual Size (100%)');
+  const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
+  await expect(reset).toHaveText('150%');
+  const width = async () => (await grid.boundingBox())!.width;
+  const original = await width();
+  for (const row of [0, 1, 2]) await cell(row, 0);
+  await verify('correct');
+  await reset.click();
+  await expect(reset).toHaveText('100%');
+  await page.locator('.manual-review summary').click();
+  await page.setViewportSize({ width: 820, height: 740 });
+  await expect.poll(width).toBeCloseTo(original / 1.5, 1);
+  await page.locator('.manual-review summary').click();
+  await mode('Editor');
+  await button('Region borders').click();
+  await stroke(1, 1, 2, 1);
+  await mode('Player');
+  await verify('incorrect');
+  await button('Undo').click();
+  await verify('correct');
+});
+
 test('resizing a rule guide preserves the center of a manually enlarged puzzle', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 855 });
   const { button } = await openBoardExample(page, info, 'room-values.json', 'number');

@@ -83,6 +83,8 @@ export interface CellSample extends RuleParameters {
  * compiles the input vocabulary; the worker compiles the complete rule set. */
 export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   bounds: BoardBounds;
+  /** A provider relation with an installed, verified board interface. */
+  relation?: string;
   count?: BoardCount;
   sheets?: SheetMode;
   list?: BoardList;
@@ -118,6 +120,19 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   outside: boolean;
   marks: string[];
   sample?: CellSample;
+}
+
+/** The provider evaluates the complete relation. Its name never chooses a
+ * shape, a local rule or a substitute predicate. */
+export function roomShadingPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {
+  const relation = constraints.find(c => c.type === 'relation');
+  if (constraints.length !== 3 || !relation ||
+      !constraints.some(c => c.type === 'tool' && c.tool === 'region') ||
+      !constraints.some(c => c.type === 'output' && c.layer === 'shade')) return;
+  const plan: ProgramBoardPlan = { answer: 'shade', bounds: rectangularBounds, relation: relation.operator,
+    region: true, clusterSize: false, typedEdges: false, areaArrow: false, outside: false,
+    fixed: [], vertices: [], marks: [] };
+  return { ...plan, sample: readSample(plan, sample) };
 }
 
 export function boardPlan(constraints: readonly Constraint[], sample?: unknown): ProgramBoardPlan | undefined {

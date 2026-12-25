@@ -2,6 +2,7 @@
 // Opt in with a trusted, local checkout of a provider. An ordinary build of
 // this public project never downloads or publishes another repository.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -59,15 +60,55 @@ function variantSamples(directory, genre, row, trees, describe) {
     // it with a condition. Node IDs and titles encode no program semantics.
     if (descriptions.length !== 1 || descriptions[0].id !== condition ||
         !node.ja || descriptions[0].description !== node.ja) continue;
-    const { layer, rule } = conditions[condition];
-    if (!genre.constraints.some(c => c.type === 'output' && c.layer === layer) ||
-        !genre.constraints.some(c => c.type === 'rule' && c.rule.type === rule)) continue;
+    const clause = conditions[condition];
+    if (!genre.constraints.some(c => c.type === 'output' && c.layer === clause.layer)) continue;
+    const matched = clause.operator
+      ? genre.constraints.some(c => c.type === 'relation' && c.operator === clause.operator)
+      : genre.constraints.some(c => c.type === 'rule' && c.rule.type === clause.rule);
+    if (!matched) continue;
     // Never strip an unfamiliar feature to make a board appear compatible.
     const { genre: _genre, variants: _variants, n: _serial, hash: _hash, ...sample } = puzzle;
     if (!Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
     samples.push({ nodeId: node.id, number, condition, sample });
   }
   return samples.length ? samples : undefined;
+}
+
+// The provider keeps the data-only sets together in a JS module. Export
+// only the matched examples. The shared genre has no unique data path.
+function combinationDigest(directory, entry, row) {
+  const { samples, ruleSet } = entry;
+  if (!row.recordId || !isDeepStrictEqual(row.solver.ruleSet, ruleSet) ||
+      !Array.isArray(samples) || samples.length !== entry.count || !isDeepStrictEqual(samples[0], entry.sample)) return;
+  const data = [];
+  for (const [offset, puzzle] of samples.entries()) {
+    if (puzzle?.genre !== entry.id || puzzle.n !== offset + 1 || !isDeepStrictEqual(puzzle.ruleSet, ruleSet)) return;
+    const { ruleSet: _set, hash: _hash, ...sample } = puzzle;
+    if (Object.keys(sample).some(key => !['genre', 'n'].includes(key) && !Object.hasOwn(row.boardSample, key))) return;
+    data.push(sample);
+  }
+  const bytes = Buffer.from(JSON.stringify({ recordId: row.recordId, ruleSet, data }) + '\n');
+  if (bytes.length > 2_000_000) return;
+  const digest = createHash('sha256').update(bytes).digest('hex');
+  const folder = path.join(directory, 'data', 'kit');
+  fs.mkdirSync(folder, { recursive: true });
+  fs.writeFileSync(path.join(folder, digest + '.json'), bytes, { flag: 'wx' });
+  return digest;
+}
+
+// Match the series to its preview before advertising a numbered selector.
+// Do not carry a provider's individual solution hashes into the manifest.
+function exampleDigest(directory, entry, row) {
+  if (row.examples.base <= 1 || entry.count !== row.examples.base || !/^[a-z0-9][a-z0-9-]*$/.test(entry.id)) return;
+  if (entry.id === 'custom') return combinationDigest(directory, entry, row);
+  const file = path.join(directory, 'data', entry.id + '.json');
+  if (!fs.existsSync(file) || fs.statSync(file).size > 2_000_000) return;
+  const bytes = fs.readFileSync(file);
+  const data = JSON.parse(bytes);
+  if (!Array.isArray(data) || data.length !== entry.count || !isDeepStrictEqual(data[0], entry.sample) ||
+      !data.every((sample, i) => sample?.genre === entry.id && sample.n === i + 1 &&
+        Object.keys(sample).every(key => ['n', 'genre', 'hash'].includes(key) || Object.hasOwn(row.boardSample, key)))) return;
+  return createHash('sha256').update(bytes).digest('hex');
 }
 
 // Add a small, data-only preview to this local installation. Some providers
@@ -86,14 +127,26 @@ async function includeBoardSamples(directory) {
   const source = path.join(directory, 'js/variants.js');
   const describe = fs.existsSync(source) ? (await import(pathToFileURL(source).href)).variantDescriptions : undefined;
   for (const row of manifest.records) {
-    if (row.source !== 'elements' || !row.examples?.base) continue;
+    const rooms = row.source === 'native' &&
+      isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } }) &&
+      isDeepStrictEqual(row.player, { layers: ['shade'] });
+    if ((!rooms && row.source !== 'elements') || !row.examples?.base) continue;
     const matches = catalog.filter(g => g?.id === row.id &&
       (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
       isDeepStrictEqual(g.constraints, row.solver.constraints));
     if (matches.length !== 1 || !matches[0].sample) continue;
-    const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
-    row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
+    if (rooms) {
+      const [entry] = matches;
+      const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
+      if (genre !== entry.id || entry.count !== row.examples.base ||
+          !Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+      row.boardSample = sample;
+    } else {
+      const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;
+      row.boardSample = { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize };
+    }
     row.variantSamples = variantSamples(directory, matches[0], row, manifest.variantTrees, describe);
+    row.exampleDigest = exampleDigest(directory, matches[0], row);
   }
   fs.writeFileSync(file, JSON.stringify(manifest) + '\n');
 }
