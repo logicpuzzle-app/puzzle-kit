@@ -103,6 +103,62 @@ it('recalculates digit bounds when a black cell or an arrow splits a white room'
   expect(boardForRelation(makaro.constraints, sample)?.sample).toBeUndefined();
 });
 
+it('reports the first excessive Makaro clue or answer without changing the board', () => {
+  for (const layer of ['problem', 'answer'] as const) {
+    const session = createProgramSession(makaro, 'White', true);
+    const { store } = session;
+    const initial = store.getState();
+    const b = lattice({ ...initial, referenceMode: 'topology' })!;
+    const given = layer === 'problem';
+    if (!given) expect(initial.addNumber({ ...number, layer, cellId: b.cell(1, 2)!.id, value: '2' })).toBeTruthy();
+    const before = programRequest(makaro, store.getState(), 'check');
+    const cellId = given ? b.cell(1, 0)!.id : b.cell(0, 2)!.id;
+    expect(initial.addSymbol({ ...symbol, cellId, symbolType: arrowSymbol })).toBeTruthy();
+    const original = store.getState().puzzle;
+    const problem = expect.objectContaining({
+      name: 'RoomDigitOverflow', layer,
+      values: { row: given ? 1 : 2, col: given ? 1 : 3, value: 2, max: 1 },
+    });
+    for (const op of ['check', 'judge'] as const)
+      expect(() => programRequest(makaro, store.getState(), op)).toThrow(problem);
+    expect(() => writeBoardFile(session, 'edit', runtime)).toThrow(problem);
+    expect(store.getState().puzzle).toBe(original);
+    initial.undo();
+    expect(programRequest(makaro, store.getState(), 'check')).toEqual(before);
+    const restored = readBoardFile(JSON.parse(writeBoardFile(session, 'play', runtime)), runtime, false);
+    expect(programRequest(makaro, restored.session.store.getState(), 'check')).toEqual(before);
+    initial.redo();
+    expect(() => programRequest(makaro, store.getState(), 'check')).toThrow(problem);
+  }
+});
+
+it('takes the displayed room digit location from the current board, including colliding IDs', () => {
+  const inspect = (file: string, cellId: string, row?: number) => {
+    const { store } = createProgramSession(makaro, 'Rooms');
+    expect(store.getState().importPuzzle(file)).toBe(true);
+    const { grid, useTopology, topology } = store.getState();
+    const problem = createEmptyElements(), answer = createEmptyElements();
+    expect(topology?.cells.has('a') && topology.vertices.has('a')).toBe(true);
+    problem.numbers.n = { ...number, cellId, id: 'n', value: '4' };
+    problem.symbols.s = { ...symbol, symbolType: 'square-filled', cellId: 'a', id: 's' };
+    const read = () => programRequest(makaro, { grid, useTopology, topology, currentSchemaId: null,
+      puzzle: { problem, answer } }, 'check');
+    if (row === undefined) {
+      expect(read).toThrow();
+      expect(read).not.toThrow(expect.objectContaining({ name: 'RoomDigitOverflow' }));
+    } else {
+      expect(read).toThrow(expect.objectContaining({
+        name: 'RoomDigitOverflow', layer: 'problem', values: { row, col: 1, value: 4, max: 3 },
+      }));
+    }
+  };
+  const file = JSON.stringify(opaque);
+  inspect(file, 'a|b', 1);
+  inspect(file.replaceAll('"a|b"', '"retired"'), 'retired', 1);
+  inspect(file.replaceAll('"a|b"', '"retired"').replaceAll('"A"', '"a|b"'), 'a|b', 2);
+  inspect(file, 'cell-92-99');
+});
+
 it('persists the L-Route setting, blocks numeric clues and accepts a plain question mark', () => {
   const base = bends.board!.sample!;
   const sample = { ...base, shape: 'l-route', cells: ['question', ...base.cells.slice(1)] };
