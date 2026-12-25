@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { roomTotal } from './fixtures/region-readings';
+import { roomTotal, twinRooms } from './fixtures/region-readings';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -55,6 +55,29 @@ test('a question mark can be part of a black tetromino crossing room dividers', 
   await verify('correct');
   await button('Undo').click();
   await expect(question).toHaveAttribute('fill', '#000000');
+  await verify('possible');
+  await button('Redo').click();
+  await verify('correct');
+});
+
+test('twin groups allow a white numbered cell and a black question mark', async ({ page }, info) => {
+  const { button, cell, verify } = await openBoardExample(page, info, twinRooms(), 'question');
+  const clues = page.locator('.number-layer-problem text');
+  const question = clues.filter({ hasText: /^\?$/ });
+  const number = clues.filter({ hasText: /^1$/ });
+  await button('White').click();
+  await cell(0, 0);
+  await verify('possible');
+  await button('Black').click();
+  await cell(1, 0);
+  await cell(1, 1);
+  await cell(0, 1);
+  await verify('incorrect');
+  await cell(0, 2);
+  await expect(question).toHaveAttribute('fill', '#ffffff');
+  await expect(number).toHaveAttribute('fill', '#000000');
+  await verify('correct');
+  await button('Undo').click();
   await verify('possible');
   await button('Redo').click();
   await verify('correct');

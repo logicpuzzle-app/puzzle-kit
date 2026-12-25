@@ -34,9 +34,9 @@ interface AnswerControls {
 
 const blue = '#1155aa';
 
-function cellControls(marks: CellMarks, region: boolean, points = false, shadeHint = 'ruleDb.blankWhite'): AnswerControls['choices'] {
+function cellControls(marks: CellMarks, region: boolean, points = false, hint?: string): AnswerControls['choices'] {
   if (marks === 'numbers') {
-    return [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: 'ruleDb.fillNumbers',
+    return [{ action: 'number', kind: 'number', label: 'ruleDb.draw.number', hint: hint ?? 'ruleDb.fillNumbers',
       settings: { color: blue, numberPosition: 'center', numberInputMode: 'number' } }];
   }
   if (marks === 'symbols') {
@@ -51,7 +51,7 @@ function cellControls(marks: CellMarks, region: boolean, points = false, shadeHi
   const settings: Partial<ToolSettings> = {
     surfaceTarget: 'cell', color: region ? '#444444' : '#000000', secondaryColor: '#CFCFCF',
   };
-  const mark = { action: 'shade', hint: points ? 'ruleDb.blankDot' : shadeHint, settings };
+  const mark = { action: 'shade', hint: points ? 'ruleDb.blankDot' : hint ?? 'ruleDb.blankWhite', settings };
   return [
     { ...mark, kind: 'shade', label: 'ruleDb.ink' },
     { ...mark, kind: 'dot', label: 'ruleDb.whiteDot' },
@@ -106,7 +106,10 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
     return { choices: cellControls(cells, plan.region, false, boardLists[plan.grids.list].hint) };
   if (!layer && plan.background === 'allowed')
     return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
-  if (!layer) return { choices: cellControls(cells, plan.region || !!plan.outlines) };
+  if (!layer) {
+    const hint = plan.answer === 'number' && plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' : undefined;
+    return { choices: cellControls(cells, plan.region || !!plan.outlines, false, hint) };
+  }
   const { action, point, tool, edges } = pathActions[layer];
   const centers = point === 'cell';
   const path: Control = {

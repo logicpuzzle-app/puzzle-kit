@@ -218,8 +218,10 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     const answer = plan.answer === 'number' ? plan.digits : undefined;
     store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric, answer } });
     state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
-  } else if (plan.region) state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
-  else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
+  } else if (plan.region) {
+    if (plan.answer === 'number') store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
+    state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
+  } else if (plan.vertices.length || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
   else state.setSavedNormalToolSettings('problem', 'select', 'select');
   const [initial, category] = answerTools[controls.choices[0].kind];

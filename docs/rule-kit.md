@@ -112,15 +112,20 @@ Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black`
 
 The installer can copy the dimensions and clues of a matching example into the local manifest. A preview from an imported catalog is ignored. Missing or invalid previews leave the blank editor available. Cell references use the active board and reference mode. Solver positions exist only during a request. For region samples, the first block of border flags corresponds to horizontally adjacent cells and the second to vertically adjacent cells, each in row-major order. Resolve the shared edge of the pair on this board. The two endpoints, when present, must match that edge in either order. An unresolved, duplicate or ambiguous placement fails the request.
 
-### Numbered clues in shading programs
+### Numbered clues in installed relations
 
-For a native relation, Kit matches the installed operator, editor tools and profile, constraints and output layer. The [input profiles](../src/rule-kit/shadingProfiles.json) determine the tools, valid numbers and clue appearance. Two programs can share all three and give different answers. The worker still evaluates the complete installed relation.
+For a native relation, Kit matches the installed operator, editor tools and profile, constraints and output layer. The [input profiles](../src/rule-kit/relationProfiles.json) determine the tools, valid numbers and clue appearance. Two programs can share all three and give different answers. The worker still evaluates the complete installed relation.
+
+**Cojun**, **Meandering Numbers** and **Ripple Effect** use the `value` layer. Mark an unused cell to exclude it from the room. A room consists of cells connected by unblocked sides, so an exclusion can split one room into two. Each room takes the digits 1 through its current size. Printed digits stay fixed. An unused cell always sends zero to the worker and receives no digit on the board. A missing digit in an active cell remains open during **Check progress** and counts as zero on **Submit answer**.
+
+The following profiles use the `shade` layer.
 
 | Clue behavior | Examples | Player input |
 | --- | --- | --- |
 | White clue or white circle | Kuromenbun, Kurotto | A clue fixes the cell to white. In Kuromenbun the editor also sets region borders. |
 | Black number | Chained Block, Aquapelago, Archipelago | A numbered cell stays black. Aquapelago and Archipelago also accept a **Given black cell** without a number. |
 | Room totals from zero, including `?` | Cocktail Lamp, Tetro Chain-CTB | Shade a clue or place a white dot below the text. |
+| Positive room clues or `?` | Nuritwin | A number gives the size of each of two equal black groups. A question mark leaves the size open. Either clue may be shaded. |
 | Positive room clues | Firewall, Stostone | The clue may be black or white. The installed rule determines what the number counts. |
 
 **Check progress** includes the givens. **Submit answer** can accept a solution consisting entirely of given black cells. Saving and reopening such a board leaves the player's answer layer empty.

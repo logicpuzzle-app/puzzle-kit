@@ -1,0 +1,515 @@
+{
+  "stage": 163,
+  "title": "Number City の地区番号",
+  "description": "都市ごとの面積から、広さの異なる地区をいくつ作れるか計算する。市境を引き直すと、その都市で入力できる地区番号が変わる。",
+  "before": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+  "after": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+  "unit": {
+    "revision": "7b0fd07c824c1d4d11530a32f9c960cc319b86f1",
+    "node": "v24.22.1",
+    "files": 287,
+    "tests": 1805,
+    "packageFiles": 1728,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before.png",
+      "caption": "Number City 第1問・変更前",
+      "language": "ja",
+      "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c",
+      "width": 390,
+      "height": 855,
+      "sha256": "a954cf6dd8c85737e58b48e59325cb60040582f14b15938efa852687bf300ab7",
+      "route": "/rules/?rule=number-city",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "after.png",
+      "caption": "Number City 第1問・変更後",
+      "language": "ja",
+      "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "width": 390,
+      "height": 855,
+      "sha256": "0574a0b75e12e5113ae26440f1b6789ccd40580c3e50c7814ab3aa457f7c8bab",
+      "route": "/rules/?rule=number-city",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "edit.png",
+      "caption": "Number City 第1問・ヒントを編集",
+      "language": "ja",
+      "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "width": 390,
+      "height": 855,
+      "sha256": "41328275c978f28a2ac0050da2ccb4479855a7362619389643666efd97f0046c",
+      "route": "/rules/?rule=number-city",
+      "number": 1,
+      "browser": "chromium"
+    },
+    {
+      "file": "solve.png",
+      "caption": "Number City 第1問・解析",
+      "language": "ja",
+      "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "width": 390,
+      "height": 855,
+      "sha256": "a648e339da608269f3d17de266655f31e8265008d5f05f526aebdca4b7e3d3b8",
+      "route": "/rules/?rule=number-city",
+      "number": 1,
+      "browser": "chromium"
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-number-city",
+      "rule-number-rooms"
+    ]
+  },
+  "prior": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "7c81e250434e1050222d1dc95a2f09ca991c3a7c"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=number-city",
+        "number": 1,
+        "checks": [
+          "embedded"
+        ]
+      }
+    ]
+  },
+  "actual": {
+    "revisions": [
+      {
+        "lang": "ja",
+        "width": 390,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "ja",
+        "width": 1220,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      },
+      {
+        "lang": "en",
+        "width": 1220,
+        "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1"
+      }
+    ],
+    "cases": [
+      {
+        "route": "/rules/?rule=number-city",
+        "number": 1,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      },
+      {
+        "route": "/rules/?rule=number-city",
+        "number": 50,
+        "checks": [
+          "direct",
+          "numbers",
+          "possible",
+          "incorrect",
+          "given",
+          "possible",
+          "correct",
+          "save",
+          "reopen",
+          "correct",
+          "correct",
+          "edited",
+          "undo",
+          "solved"
+        ]
+      }
+    ]
+  },
+  "catalog": {
+    "snapshot": {
+      "inputs": {
+        "engine": "c03c7b6e6eac4d336bd3eb8a5370a6be45746d21ed177a67db2bd0d4eb860a68",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": "1f10d18ba2d5639af3ed4b497ebd04b163298f9427386394fa28a192b5b5d61c",
+        "sourceRows": 922
+      },
+      "menu": {
+        "total": 1324,
+        "kit": 243,
+        "embedded": 433,
+        "manual": 648
+      },
+      "filters": {
+        "all": 1324,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 62,
+        "builtin": 243,
+        "solver": 676,
+        "changes": 1081,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 648
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 30,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 116
+      },
+      "manualDrawing": {
+        "boundaries": 105,
+        "letters": 32,
+        "lines": 234,
+        "numbers": 84,
+        "objects": 107,
+        "rule-or-answer": 5,
+        "shaded-cells": 81
+      },
+      "manualReferences": {
+        "different": 13,
+        "shared": 13,
+        "unmatched": 622,
+        "lines": {
+          "en": 3,
+          "ja": 28
+        }
+      },
+      "numbered": {
+        "engine": {
+          "rows": 77,
+          "examples": 3247
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 172,
+        "series": 5,
+        "examples": 172
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    },
+    "local": {
+      "inputs": {
+        "engine": "c03c7b6e6eac4d336bd3eb8a5370a6be45746d21ed177a67db2bd0d4eb860a68",
+        "tapa": "0459460a6e4f87a38e4c498c268711e5010d490f183d78e7bb1fb77c8a485a74",
+        "catalog": null,
+        "sourceRows": 24
+      },
+      "menu": {
+        "total": 676,
+        "kit": 243,
+        "embedded": 433,
+        "manual": 0
+      },
+      "filters": {
+        "all": 676,
+        "kit": 676,
+        "program": 676,
+        "tapa": 141,
+        "withVariants": 59,
+        "builtin": 243,
+        "solver": 676,
+        "changes": 433,
+        "engineOnly": 0,
+        "elements": 204,
+        "native": 472,
+        "manualFilter": 0
+      },
+      "kit": {
+        "elements": 48,
+        "preset": 24,
+        "relation": 30,
+        "tapa": 141
+      },
+      "embeddedNeeds": {
+        "inputs": 281,
+        "layers": 39,
+        "layout": 80,
+        "mapping": 116
+      },
+      "manualDrawing": {},
+      "manualReferences": {
+        "lines": {}
+      },
+      "numbered": {
+        "engine": {
+          "rows": 77,
+          "examples": 3247
+        },
+        "tapa": {
+          "rows": 141,
+          "examples": 14100
+        },
+        "engineWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        },
+        "tapaWithoutDigest": {
+          "rows": 0,
+          "examples": 0
+        }
+      },
+      "branches": {
+        "installedExamples": 160,
+        "reachableExamples": 160,
+        "reachableLinks": 210,
+        "byCondition": {
+          "adjacent-knight": 10,
+          "adjacent-ortho": 10,
+          "cell-or-block": 10,
+          "cell-to-block": 10,
+          "double": 50,
+          "full": 10,
+          "hex": 20,
+          "kurodoko": 10,
+          "plus": 50,
+          "quadruple": 10,
+          "triple": 10,
+          "unequal-lengths": 10
+        }
+      },
+      "linkedSeries": {
+        "reachableLinks": 122,
+        "series": 4,
+        "examples": 122
+      },
+      "tapaBranches": {
+        "reachableLinks": 140,
+        "series": 140,
+        "examples": 14000
+      }
+    }
+  },
+  "engineCheck": {
+    "sha": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+    "manifest": "c03c7b6e6eac4d336bd3eb8a5370a6be45746d21ed177a67db2bd0d4eb860a68",
+    "wasm": "725de8825380b5ad5a74a9b0972112c3eb2c433b7eb83dcabbe952c32188bbbb",
+    "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+    "examples": 50,
+    "responses": 201,
+    "programs": [
+      {
+        "id": "number-city",
+        "examples": 50,
+        "responses": 201,
+        "data": "5d7f510a78ed5c177cabb06ff3ac162eb4d9d1e06974abf74d6c837410b4b248",
+        "requests": "84fd2855308eead8531958295b61b292f7ad6d2db550491c77774ec6e473f396",
+        "results": "3912b490c1b3e2fc0165c0fecea4e73aac0b675eeb4e1cd530cb06e3d0f462bc"
+      }
+    ],
+    "changes": {
+      "previousDigest": "8126c86a5f77895097af714a939cf8aaaccfa2a9c1d3c3cba8af2be8936be160",
+      "version": "c03c7b6e6eac4d336bd3eb8a5370a6be45746d21ed177a67db2bd0d4eb860a68",
+      "records": 535,
+      "unchanged": 1566,
+      "added": [
+        {
+          "id": "number-city",
+          "examples": 50,
+          "data": "5d7f510a78ed5c177cabb06ff3ac162eb4d9d1e06974abf74d6c837410b4b248",
+          "preview": "37f70c435972caea2f057130e95907f48bd5e83f8325469e3a8546b057596c57"
+        }
+      ]
+    }
+  },
+  "sourceDigits": [
+    {
+      "key": "number-city",
+      "examples": 50,
+      "printed": 2271,
+      "empty": 469,
+      "inactive": 0,
+      "rooms": 114,
+      "largest": 50,
+      "maxGiven": 3,
+      "dimensions": [
+        "5×5",
+        "6×6",
+        "7×7",
+        "8×8",
+        "10×10"
+      ],
+      "walls": 492,
+      "loose": 0,
+      "runs": 0,
+      "min": 4,
+      "max": 9,
+      "multiDigit": 0,
+      "withdraw": 50,
+      "cli": "56546ff14eba3a2612583adae4426c1bdf28021a44f48cac78d989745fd1676e",
+      "data": "5d7f510a78ed5c177cabb06ff3ac162eb4d9d1e06974abf74d6c837410b4b248"
+    }
+  ],
+  "entered": [
+    {
+      "screen": "390",
+      "revision": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "touched": [
+        {
+          "label": "number-city-1",
+          "typed": 3,
+          "fixed": 22,
+          "saved": "7871fb7337344ed23dfe3262a52d684461ac72cd41952f5aa968155f89e1bd99"
+        },
+        {
+          "label": "number-city-50",
+          "typed": 26,
+          "fixed": 74,
+          "saved": "9903a501d6f48046259aa6d4eab3ca62084193d062106a3019c450e5cc42ed21"
+        }
+      ]
+    },
+    {
+      "screen": "390-en",
+      "revision": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "touched": [
+        {
+          "label": "number-city-1",
+          "typed": 3,
+          "fixed": 22,
+          "saved": "c90252d8064c4dbef440f5064185bc058a554c03a9182cbad94bcd3a5714d5d1"
+        },
+        {
+          "label": "number-city-50",
+          "typed": 26,
+          "fixed": 74,
+          "saved": "a5290440d5b78382a8e133fd9804c0d5e663637af4c219778449a74013b48909"
+        }
+      ]
+    },
+    {
+      "screen": "1220",
+      "revision": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "touched": [
+        {
+          "label": "number-city-1",
+          "typed": 3,
+          "fixed": 22,
+          "saved": "e9bfa14a731b344b904714afee04a62634740b58b43b0c38241a95525eb2a3a2"
+        },
+        {
+          "label": "number-city-50",
+          "typed": 26,
+          "fixed": 74,
+          "saved": "be53a8543ad7b81cb3ce442cd57e9584d4643645c3d54e7bd4d88ff54c8c560a"
+        }
+      ]
+    },
+    {
+      "screen": "1220-en",
+      "revision": "b119d3eddf4baf61c628de70e9578d9fad1b07a1",
+      "touched": [
+        {
+          "label": "number-city-1",
+          "typed": 3,
+          "fixed": 22,
+          "saved": "917b3135c3853f0cc09b3b8f55db6ad1a3dc331588ae32fb1dbb0e4321bf6194"
+        },
+        {
+          "label": "number-city-50",
+          "typed": 26,
+          "fixed": 74,
+          "saved": "e1fa8e682a58366145cb46550ccd4fbec498ac8586738bcf333764c527e74781"
+        }
+      ]
+    }
+  ]
+}

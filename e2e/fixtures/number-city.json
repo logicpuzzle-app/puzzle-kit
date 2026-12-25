@@ -1,0 +1,33 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 1,
+  "records": [{
+    "id": "districts",
+    "recordId": "rule-9838",
+    "source": "native",
+    "name": "地区番号",
+    "enName": "District numbers",
+    "ja": ["各都市の地区に面積の大きい順に1から番号を付けます。", "市境を挟んで隣り合う番号は異なります。"],
+    "en": ["Number the connected districts from 1 in decreasing order of area.", "Numbers on opposite sides of a city border must differ."],
+    "editor": { "tools": ["number", "region"], "profile": { "regions": true } },
+    "player": { "layers": ["value"] },
+    "solver": {
+      "genre": "districts",
+      "constraints": [
+        { "type": "tool", "tool": "number" },
+        { "type": "tool", "tool": "region" },
+        { "type": "output", "layer": "value" },
+        { "type": "relation", "operator": "number_rooms::Numbers::NumberCity" }
+      ]
+    },
+    "examples": { "base": 1, "variants": 0 },
+    "constraintRefs": {
+      "ja": [["/constraints/0", "/constraints/2", "/constraints/3"], ["/constraints/1", "/constraints/3"]],
+      "en": [["/constraints/0", "/constraints/2", "/constraints/3"], ["/constraints/1", "/constraints/3"]]
+    },
+    "boardSample": {
+      "h": 2, "w": 3, "cells": [1, null, 1, 2, null, 3], "borders": [0, 0, 0, 0, 0, 0, 0]
+    }
+  }]
+}

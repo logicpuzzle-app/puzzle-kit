@@ -1,11 +1,14 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import type { PointerEvent, ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPuzzleStore } from '../store/puzzleStore';
 import { PuzzleStoreProvider } from '../store/puzzleStoreContext';
 import { useCanvasInteraction } from '../hooks/useCanvasInteraction';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 function setupStore() {
   const { useStore } = createPuzzleStore();
@@ -161,7 +164,10 @@ describe('multi-pointer lifetime', () => {
     );
   });
 
-  it('applies a two-finger surface tap only after the last release and keeps it undoable', () => {
+  it.each([
+    { duration: 299, color: '#00ff00' },
+    { duration: 300, color: '#000000' },
+  ])('ends a two-finger surface gesture at $duration ms with $color in one undo group', ({ duration, color }) => {
     const { useStore, result, event } = setup();
     act(() => {
       useStore.getState().setTool('surface-fill', 'surface');
@@ -169,17 +175,23 @@ describe('multi-pointer lifetime', () => {
         .getState()
         .setToolSettings({ color: '#000000', secondaryColor: '#00ff00' });
     });
+    // The tap window runs from the first press to the last release.
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
     act(() => result.current.handlePointerDown(event(80, 'pointerdown')));
+    clock.mockReturnValue(start + 50);
     act(() => result.current.handlePointerDown(event(85, 'pointerdown', 2)));
     const before = structuredClone(useStore.getState().puzzle);
+    clock.mockReturnValue(start + 200);
     act(() => result.current.handlePointerUp(event(85, 'pointerup', 2)));
     expect(useStore.getState().puzzle).toEqual(before);
+    clock.mockReturnValue(start + duration);
     act(() => result.current.handlePointerUp(event(80)));
     expect(
       Object.values(useStore.getState().puzzle.problem.surfaces).map(
         (s) => s.color
       )
-    ).toEqual(['#00ff00']);
+    ).toEqual([color]);
     act(() => useStore.getState().undo());
     expect(
       Object.keys(useStore.getState().puzzle.problem.surfaces)

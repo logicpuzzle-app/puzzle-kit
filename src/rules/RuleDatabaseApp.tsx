@@ -3,7 +3,7 @@ import { refersToRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
-import { filters, searchable, searchIndex, type RuleFilter, type RuleRow } from './database';
+import { createRuleSearch, filters, type RuleFilter, type RuleRow } from './database';
 import { VariantPanel } from './VariantPanel';
 import { useVariantTrees } from './useVariantTrees';
 import { useRuleDatabase } from './useRuleDatabase';
@@ -45,6 +45,7 @@ export default function RuleDatabaseApp() {
   const { drafts, sessions } = useMemo(() =>
     snapshot.source === 'file' ? workspaceCache() : local, [snapshot, local]);
   const results = useRef<HTMLUListElement>(null);
+  const indexToggle = useRef<HTMLButtonElement>(null);
   const upload = useRef<HTMLInputElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -58,19 +59,12 @@ export default function RuleDatabaseApp() {
   const route = new URLSearchParams(location.search);
   const record = rows.find(row => row.doc?.record)?.doc?.record;
 
-  const index = useMemo(() => rows.map(row => ({
-    row, terms: searchIndex(row, key => t(key)),
-  })), [rows, t]);
+  const search = useMemo(() => createRuleSearch(rows, key => t(key)), [rows, t]);
   const counts = useMemo(() => (Object.keys(filters) as RuleFilter[]).map(key =>
     ({ key, count: rows.filter(filters[key]).length })), [rows]);
   const categories = useMemo(() => [...new Set(rows.flatMap(row =>
     row.program?.collection?.category ? [row.program.collection.category] : []))], [rows]);
-  const hits = useMemo(() => {
-    const words = searchable(query).split(/\s+/).filter(Boolean);
-    return index.filter(({ row, terms }) => filters[filter](row) &&
-      (filter !== 'tapa' || !category || row.program?.collection?.category === category) &&
-      words.every(word => terms.includes(word))).map(entry => entry.row);
-  }, [index, query, filter, category]);
+  const hits = useMemo(() => search(query, filter, category), [search, query, filter, category]);
   const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
   const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
@@ -107,13 +101,19 @@ export default function RuleDatabaseApp() {
     select(row, branch);
   }
   function select(row: RuleRow, branch?: string) {
+    if (expanded) {
+      indexToggle.current?.focus();
+      setExpanded(false);
+    }
+    setCurrentRule(row, branch);
+  }
+  function setCurrentRule(row: RuleRow, branch?: string) {
     if (report) {
       clear();
       showReport(false);
     }
     setSelection(row.key);
     setCitation(undefined);
-    setExpanded(false);
     const url = new URL(window.location.href);
     url.searchParams.set('rule', row.key);
     if (branch === undefined) url.searchParams.delete('branch');
@@ -146,7 +146,7 @@ export default function RuleDatabaseApp() {
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? hits.length - 1 : i + (event.key === 'ArrowDown' ? 1 : -1);
     if (hits[next]) {
       results.current?.querySelectorAll('button')[next].focus();
-      select(hits[next]);
+      setCurrentRule(hits[next]);
     }
   }
   function openBoard(mode: BoardMode, example = false) {
@@ -272,7 +272,7 @@ export default function RuleDatabaseApp() {
       {report ? <RuleChangeReport rows={rows} title={title} comparisons={comparisons} onSelect={select} /> :
       <main className="rule-catalog" aria-busy={busy} inert={openingFile}>
         <nav className={expanded ? 'rule-index expanded' : 'rule-index'} aria-label={t('ruleDb.results')}>
-          <button type="button" className="rule-index-toggle" aria-expanded={expanded}
+          <button ref={indexToggle} type="button" className="rule-index-toggle" aria-expanded={expanded}
             aria-controls="rule-index-body" onClick={() => setExpanded(value => !value)}>
             <Search size={16} aria-hidden />{t('ruleDb.search')}
             <span>{t('ruleDb.hits', { count: hits.length, total: rows.length })}</span>
@@ -285,7 +285,11 @@ export default function RuleDatabaseApp() {
                 <input className="input-office" type="search" placeholder={t('ruleDb.search')} aria-label={t('ruleDb.search')}
                   value={query} onChange={e => setQuery(e.target.value)}
                   onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && hits.length) select(hits[0]);
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing || !hits.length) return;
+                    // Focus moves to the toggle on narrow screens. The same
+                    // Enter must not activate it and reopen the list.
+                    e.preventDefault();
+                    select(hits[0]);
                   }} />
               </label>
               <select className="select-office" value={filter} aria-label={t('ruleDb.filter')}

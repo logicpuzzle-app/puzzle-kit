@@ -106,6 +106,7 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
       const n = values.get(id);
       const clue = clues[slot];
       if (n !== undefined && (n === null || clue !== null || n > limits[slot])) throw Error('Conflicting digit');
+      if (clue === 'unused' && limits[slot] === 0) return 0;
       return typeof clue === 'number' ? clue : n ?? blank;
     });
     return { value };

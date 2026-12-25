@@ -56,3 +56,21 @@ export function roomTotal(tetromino = false) {
     },
   }] };
 }
+
+export function twinRooms() {
+  const tools = ['region', 'number', 'question'];
+  const pack = regionReading('island_chains::Kind::Twin');
+  const [record] = pack.records;
+  return { ...pack, records: [{
+    ...record, editor: { ...record.editor, tools },
+    solver: { ...record.solver, constraints: [
+      ...tools.map(tool => ({ type: 'tool', tool })), ...record.solver.constraints.slice(3),
+    ] },
+    ja: ['部屋の数字は各かたまりの面積です。？は面積を指定しません。', '各部屋に同じ面積の黒いかたまりを二つ作ります。'],
+    en: ['A number gives the size of each group. A question mark leaves the size open.', 'Make two equal black groups in each room.'],
+    boardSample: {
+      h: 3, w: 3, cells: [1, null, 'question', null, null, null, null, null, null],
+      borders: [0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0],
+    },
+  }] };
+}

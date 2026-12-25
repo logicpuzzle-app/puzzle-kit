@@ -48,8 +48,11 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
       throw new InvalidSolution('Invalid solution value');
     if (routes) return n;
     const clue = cells[i];
-    if (layer === 'value' && limits && (n < 1 || n > limits[i] || clue !== null && n !== clue))
-      throw new InvalidSolution('Invalid digit in solution');
+    if (layer === 'value' && limits) {
+      if (clue === 'unused' && limits[i] === 0 && n === 0) return n;
+      if (n < 1 || n > limits[i] || clue !== null && n !== clue)
+        throw new InvalidSolution('Invalid digit in solution');
+    }
     if (layer === 'shade' && plan) {
       if (n && (requiresWhiteClue(plan, clue) || lockedByBackground(plan.background, !!board.background?.[i])))
         throw new InvalidSolution('Shaded white clue');
