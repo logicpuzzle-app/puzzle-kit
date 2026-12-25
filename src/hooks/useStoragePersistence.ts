@@ -43,7 +43,16 @@ function restorePreferences(store: Store, initialGrid: PuzzleStore['grid'], laye
   // A child may already have loaded a complete native document. Its input
   // modes and rule settings take precedence over independent preferences.
   const documentRestored = store.getState().grid !== initialGrid;
-  if (!documentRestored) {
+  if (documentRestored) {
+    // A document owns its input modes, but never stores the appearance of
+    // the selection cursor. Restore only these two independent preferences.
+    const { cursorCellColor, cursorCellThickness } = persistedToolSettings ?? {};
+    setToolSettings({
+      ...(typeof cursorCellColor === 'string' && /^#[\da-f]{6}$/i.test(cursorCellColor) && { cursorCellColor }),
+      ...(typeof cursorCellThickness === 'number' && Number.isFinite(cursorCellThickness)
+        && cursorCellThickness > 0 && { cursorCellThickness }),
+    });
+  } else {
     setToolSettings({ ...persistedToolSettings });
     // An external document may still be loading in the storage adapter.
     const query = new URLSearchParams(window.location.search);

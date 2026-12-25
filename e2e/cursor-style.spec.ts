@@ -40,12 +40,16 @@ test('Surface and Number selection styles survive a shared settings reload', { t
     await selectCell(page, tool);
     await expectStyle(page, tool);
   }
+  // A settings write can finish before the board autosave. Reload the edited
+  // document so this also exercises the child restoring it before preferences.
   await expect.poll(() => page.evaluate(() => {
     const data = JSON.parse(localStorage.getItem('puzzlekit_tool_settings') || '{}').data;
-    return [data?.cursorCellColor, data?.cursorCellThickness];
-  })).toEqual(['#0000ff', 8]);
+    const saved = JSON.parse(localStorage.getItem('puzzlekit_autosave') || '{}');
+    return [data?.cursorCellColor, data?.cursorCellThickness, Object.keys(saved.state?.problem?.surfaces ?? {}).length];
+  })).toEqual(['#0000ff', 8, 1]);
   await page.reload();
   await expect(page.locator('#puzzle-canvas')).toBeVisible();
+  await expect(page.locator('.surface-layer-problem > *')).toHaveCount(1);
   for (const tool of ['Surface', 'Number'] as const) {
     await selectCell(page, tool);
     await expectStyle(page, tool);
