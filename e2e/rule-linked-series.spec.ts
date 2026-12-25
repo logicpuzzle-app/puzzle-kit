@@ -1,0 +1,61 @@
+import { readFile } from 'node:fs/promises';
+import { expect, requireRulePack, test } from './fixtures';
+import { linkedSeries } from './fixtures/engine-examples';
+
+requireRulePack('engine');
+
+test('a series link checks the target file and shares the original numbered session', async ({ page }) => {
+  const { pack, body } = linkedSeries();
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', route => {
+    installed = true;
+    return route.fulfill({ json: pack });
+  });
+  let mismatch = true;
+  await page.route('**/rule-engine/data/lots.json', route =>
+    route.fulfill({ contentType: 'application/json', body: mismatch ? body + ' ' : body }));
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=room-index&branch=rv-linked');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const preview = page.locator('.variant-preview');
+  const select = preview.getByRole('combobox');
+  const open = preview.getByRole('button', { name: 'Open in Kit' });
+  const bar = page.locator('.rule-workspace-bar');
+  const back = bar.getByRole('button', { name: 'Back to rules' });
+  const lines = page.locator('#puzzle-canvas .line-layer-problem path:not([stroke-opacity])');
+  await expect(select).toHaveCount(1);
+  await expect(select.locator('option')).toHaveText(['#1', '#2']);
+  await select.selectOption('2');
+  await open.click();
+  await expect(preview.getByRole('alert')).toContainText('does not match the catalog');
+  await expect(bar).toHaveCount(0);
+  await expect(select).toHaveValue('2');
+  mismatch = false;
+  await open.click();
+  await expect(bar.locator('strong')).toContainText('Rooms #2');
+  await expect(lines).toHaveCount(2);
+  await page.getByRole('button', { name: 'Check progress' }).click();
+  await expect(page.locator('.rule-board-tools [role=status]')).toHaveAttribute('data-result', 'conflict');
+  const [file] = await Promise.all([page.waitForEvent('download'), bar.getByRole('button', { name: 'Save with rules' }).click()]);
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(data.branch).toBeNull();
+  expect(data.constraints).toEqual(pack.records[0].solver.constraints);
+  await back.click();
+  await select.selectOption('1');
+  await open.click();
+  await expect(bar.locator('strong')).toContainText('Rooms #1');
+  await expect(lines).toHaveCount(0);
+  const grid = page.locator('.topology-grid-lines,.square-grid-lines').first();
+  const box = (await grid.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 4, box.y + box.height / 4);
+  const undo = page.getByRole('button', { name: 'Undo', exact: true }).first();
+  await expect(undo).toBeEnabled();
+  await back.click();
+  await preview.getByRole('button', { name: 'Open rule', exact: true }).click();
+  const launch = page.locator('.rule-builtin');
+  await launch.getByRole('combobox', { name: 'Example number' }).selectOption('1');
+  await launch.getByRole('button', { name: 'Play example' }).click();
+  await expect(bar.locator('strong')).toContainText('Rooms #1');
+  await expect(undo).toBeEnabled();
+});

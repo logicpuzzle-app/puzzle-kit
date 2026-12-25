@@ -61,6 +61,16 @@ it('skips the legacy command when writeText works', async () => {
   expect(fallback).not.toHaveBeenCalled();
 });
 
+function dialogButton(name: 'Export' | 'Copy') {
+  // Limit the accessibility check to this action. Resolving the name of
+  // every format button twice can exhaust the test timeout in jsdom.
+  const button = screen.getByText(name, { selector: 'button' });
+  expect(button).toHaveRole('button');
+  expect(button).toHaveAccessibleName(name);
+  expect(button).toBeVisible();
+  return button;
+}
+
 function dialog() {
   const store = createPuzzleStore().useStore;
   const { puzzle, grid } = store.getState();
@@ -68,8 +78,8 @@ function dialog() {
     <ImportExportDialog mode="export" isOpen={isOpen} puzzleState={puzzle} gridConfig={grid} onClose={() => {}} />
   </PuzzleStoreProvider>;
   const { rerender } = render(view(true));
-  fireEvent.click(screen.getByRole('button', { name: 'Export' }));
-  return { button: screen.getByRole('button', { name: 'Copy' }), show: (open: boolean) => rerender(view(open)) };
+  fireEvent.click(dialogButton('Export'));
+  return { button: dialogButton('Copy'), show: (open: boolean) => rerender(view(open)) };
 }
 
 it('replaces the previous export or copy message with the result of each attempt', async () => {

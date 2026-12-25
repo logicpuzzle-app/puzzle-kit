@@ -64,8 +64,8 @@ function variantSamples(directory, genre, row, trees, describe) {
         !node.ja || descriptions[0].description !== node.ja) continue;
     const clause = conditions[condition];
     if (!genre.constraints.some(c => c.type === 'output' && c.layer === clause.layer)) continue;
-    const matched = clause.operator
-      ? genre.constraints.some(c => c.type === 'relation' && c.operator === clause.operator)
+    const matched = clause.readings
+      ? genre.constraints.some(c => c.type === 'relation' && clause.readings.some(r => r.operator === c.operator))
       : genre.constraints.some(c => c.type === 'rule' && c.rule.type === clause.rule);
     if (!matched) continue;
     // Never strip an unfamiliar feature to make a board appear compatible.

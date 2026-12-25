@@ -150,13 +150,20 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
     const { style } = profile;
-    if (hexRooms || (style !== 'white' && style !== 'circle' && style !== 'black' && style !== 'shadeable') ||
-        constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
+    if (hexRooms || constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
         !profile.tools.every(tool => tools.includes(tool))) return;
+    const region = tools.includes('region');
+    const fixed = tools.filter(fixedClue);
+    if (style === 'fixed') {
+      if (!fixed.length || fixed.length + Number(region) !== tools.length) return;
+      const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region, fixed, marks: [] };
+      return { ...plan, sample: readSample(plan, sample) };
+    }
+    if (style !== 'white' && style !== 'circle' && style !== 'black' && style !== 'shadeable') return;
     const clues = numericClues(profile.tools.find(tool => ranges.has(tool)), profile.tools.filter(tool => tokens.has(tool)));
     if (!clues.numeric) return;
     const plan: ProgramBoardPlan = {
-      ...common, bounds: rectangularBounds, region: tools.includes('region'), fixed: tools.filter(fixedClue), ...clues,
+      ...common, bounds: rectangularBounds, region, fixed, ...clues,
     };
     if (style === 'shadeable') {
       plan.numeric = { ...clues.numeric, shadeable: true };

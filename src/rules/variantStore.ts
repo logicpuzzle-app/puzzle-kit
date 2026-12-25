@@ -6,13 +6,55 @@ import { refersToRule, ruleKeys } from '../rule-kit/identity';
 import { branchProgram } from '../rule-kit/branchExamples';
 import type { RuleRow, RuleSnapshot } from './database';
 
+interface BranchRoute {
+  tree: VariantRecord;
+  records: ReadonlyMap<string, VariantRecord>;
+}
+
+function installedTree(tree: VariantRecord | undefined): tree is VariantRecord {
+  return tree?.origin === 'catalog' && !tree.draft && !tree.unreadable;
+}
+
+function completeBase(node: RuleVariant, count: number) {
+  // The variant reader already requires unique, positive integers.
+  return !node.parentId && !node.group && !node.constraints &&
+    node.examples?.length === count && node.examples.every(n => n <= count);
+}
+
+/** Some catalogs link to an entire base series and repeat its branches
+ * underneath. A local parent ID alone cannot establish that relationship. */
+function linkedBoard(target: RuleRow, node: RuleVariant, number: number, route: BranchRoute) {
+  const { tree, records } = route;
+  const { program, variantRoot } = target;
+  if (!program || !variantRoot || tree.root === variantRoot ||
+      !installedTree(tree) || records.get(tree.root) !== tree || !tree.nodes.includes(node)) return;
+  if (!node.parentId) {
+    if (target.board?.sample && program.exampleDigest && !program.collection &&
+        variantRoot === program.doc.key && refersToRule(program.doc, node.target) &&
+        completeBase(node, program.examples.base) && node.examples?.includes(number)) return program;
+    return;
+  }
+  const source = records.get(variantRoot);
+  if (!installedTree(source) || source.root !== program.doc.key) return;
+  const parent = tree.nodes.find(n => n.id === node.parentId);
+  if (!parent || parent.target !== node.target || !completeBase(parent, program.examples.base)) return;
+  // The installed target must still declare the same direct branch, including
+  // its public numbers and description. Reuse its signature and saved state.
+  const local = source.nodes.find(n => n.id === node.id);
+  if (!local || local.parentId || structuralKey({ ...local, parentId: parent.id }) !== structuralKey(node)) return;
+  return branchProgram(program, local, number);
+}
+
 /** Only installed, unmodified branches can use these routes. Engine links
  * name specific examples, while a collection target offers its base series. */
-export function variantBoard(target: RuleRow | undefined, node: RuleVariant, number: number) {
-  if (!target?.board || !target.program || !refersToRule(target, node.target) || node.constraints || node.group) return;
+export function variantBoard(target: RuleRow | undefined, node: RuleVariant, number: number, route?: BranchRoute) {
+  if (!target?.program || !refersToRule(target, node.target) || node.constraints || node.group) return;
   const { program } = target;
-  if (node.examples) return branchProgram(program, node, number);
-  if (target.board.ring && program.collection && Number.isSafeInteger(number) &&
+  if (node.examples) {
+    if (!target.board && target.binding?.solver !== 'rule-engine') return;
+    return branchProgram(program, node, number) ?? (route && linkedBoard(target, node, number, route));
+  }
+  if (target.board?.ring && program.collection && Number.isSafeInteger(number) &&
       number > 0 && number <= program.examples.base) return program;
 }
 

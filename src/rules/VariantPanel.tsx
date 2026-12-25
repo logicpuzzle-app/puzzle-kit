@@ -71,7 +71,7 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
   const constraints = selected?.constraints ?? program?.constraints;
   const example = number ?? selected?.examples?.[0] ?? (program?.examples.base ? 1 : undefined);
   const installed = !transfer && !record.draft && trees.status !== 'loading' && trees.status !== 'file';
-  const direct = installed && selected && example ? variantBoard(target, selected, example) : undefined;
+  const direct = installed && selected && example ? variantBoard(target, selected, example, { tree: record, records }) : undefined;
   const playable = constraints && (!program || !example || example <= program.examples.base + program.examples.variants) && rows.some(r => r.program && runtimeFamily(r.program.constraints) === runtimeFamily(constraints));
   const filtered = useMemo(() => {
     if (!query.trim()) return;
@@ -244,8 +244,9 @@ export function VariantPanel({ row, trees, branch, title, visit, start, startBoa
                   className="select-office" value={example} onChange={e => setNumber(Number(e.target.value))}>
                   {selected.examples.map(n => <option key={n} value={n}>#{n}</option>)}
                 </select>}
-                {direct?.collection && example && <CollectionExample inTree key={selected.id}
-                  program={direct} number={example} select={setNumber} open={startBoard} catalogVisible={catalogVisible} />}
+                {direct && !direct.branch && example && <CollectionExample inTree key={selected.id}
+                  program={direct} number={example} select={selected.examples ? undefined : setNumber}
+                  open={startBoard} catalogVisible={catalogVisible} />}
                 {direct?.branch && <button className="btn-office" onClick={() => startBoard(direct)}>{t('ruleDb.branchBoard')}</button>}
                 {playable && constraints && <button className="btn-office-primary" onClick={() =>
                   start({ set: { name: selected.name, constraints }, example, mode: 'answer' })}>

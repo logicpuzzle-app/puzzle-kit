@@ -27,13 +27,22 @@ function signatureFor(constraints: readonly Constraint[], branch: Omit<BranchExa
   return structuralKey([constraintSetKey(constraints), branch.condition, branch.node.id, branch.number, branch.sample]);
 }
 
+// Providers reuse a variant key for different relations. Bind the full
+// reading to the installed operator, never to a translated name or node ID.
+function relationReading(condition: Condition, operator: string) {
+  const clause = conditions[condition];
+  if ('readings' in clause) return clause.readings.find(r => r.operator === operator);
+}
+
 function ruleText(doc: RuleDocument, condition: Condition) {
   const clause = conditions[condition];
-  if ('operator' in clause) {
-    if (!doc.solver?.constraints?.some(c => c.type === 'relation' && c.operator === clause.operator)) return;
+  if ('readings' in clause) {
+    const relation = doc.solver?.constraints?.find(c => c.type === 'relation');
+    const reading = relation && relationReading(condition, relation.operator);
     // One provider sentence can combine the base reading with other
     // conditions. Appending a change would leave contradictory rules.
-    return { ja: clause.ja.slice(), en: clause.en.slice() };
+    if (reading) return { ja: reading.ja.slice(), en: reading.en.slice() };
+    return;
   }
   const matches = doc.elements.filter(e => e.group === 'rules' && typeof e.value !== 'string' && e.value.type === clause.rule);
   if (matches.length !== 1 || !doc.ja.length || doc.en.length !== doc.ja.length) return;
@@ -88,9 +97,9 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
 
 export function branchProgram(program: InstalledProgram, node: RuleVariant, number: number): InstalledProgram | undefined {
   const branch = program.branchExamples?.find(e => e.number === number && structuralKey(node) === structuralKey(e.node));
-  if (!branch || !program.board || branch.signature !== signatureFor(program.constraints, branch)) return;
-  const board = program.board.relation ? shadingRelationPlan(program.constraints, branch.sample, branch.condition) :
-    { ...program.board, sample: branch.sample };
+  if (!branch || branch.signature !== signatureFor(program.constraints, branch)) return;
+  const board = program.board && !program.board.relation ? { ...program.board, sample: branch.sample } :
+    shadingRelationPlan(program.constraints, branch.sample, branch.condition);
   if (board?.sample) return { ...program, branch, board };
 }
 
@@ -105,14 +114,13 @@ export function programInput(source: ProgramSource) {
   const { constraints, branch, board } = source;
   if (branch && (!known(branch.condition) || branch.signature !== signatureFor(constraints, branch)))
     throw Error('Incompatible variant conditions');
-  const clause = branch && conditions[branch.condition];
   if (board?.relation) {
     const relationPlan = shadingRelationPlan(constraints, undefined, branch?.condition);
-    if (!relationPlan || structuralKey(relationPlan) !== structuralKey({ ...board, sample: undefined }) || (clause &&
-        (!('operator' in clause) || clause.operator !== board.relation))) throw Error('Incompatible board relation');
+    if (!relationPlan || structuralKey(relationPlan) !== structuralKey({ ...board, sample: undefined }) ||
+        (branch && !relationReading(branch.condition, board.relation))) throw Error('Incompatible board relation');
     return { constraints, relationPlan, variants: branch ? [branch.condition] : undefined };
   }
   if (!branch) return { constraints };
-  if (clause && 'operator' in clause) throw Error('Missing board relation');
+  if ('readings' in conditions[branch.condition]) throw Error('Missing board relation');
   return { constraints, variants: [branch.condition] };
 }

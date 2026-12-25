@@ -31,8 +31,8 @@ function digit({ position, value }: PuzzleElements['numbers'][string]) {
 
 export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: Lattice,
   clues: ProgramProblem['cells'], limits: number[] | undefined, blank: null | 0,
-  { excludeUnused, whiteSites, numberPlan, walls, markers, maxDigit, alphabet, symbolReading }: {
-    alphabet?: CellAlphabet; symbolReading?: SymbolReading; numberPlan?: ProgramBoardPlan;
+  { excludeUnused, whiteSites, relationPlan, walls, markers, maxDigit, alphabet, symbolReading }: {
+    alphabet?: CellAlphabet; symbolReading?: SymbolReading; relationPlan?: ProgramBoardPlan;
     excludeUnused?: boolean; whiteSites?: readonly boolean[]; walls: boolean; markers?: readonly string[]; maxDigit?: number;
   }) {
   const values = new Map<string, number | null>();
@@ -122,8 +122,8 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
       return 0;
     }
     // Imported answers can bypass the editor's fixed-cell check.
-    const given = fixedShade(clues[slot], numberPlan);
-    if (numberPlan && given !== undefined && values.has(id)) throw Error('Answer overlaps a fixed clue');
+    const given = fixedShade(clues[slot], relationPlan);
+    if (relationPlan && given !== undefined && values.has(id)) throw Error('Answer overlaps a fixed clue');
     if (whiteSites?.[slot] && value === 1) throw Error('Black answer on a fixed white cell');
     return value ?? given ?? (whiteSites?.[slot] ? 0 : blank);
   }) };

@@ -44,5 +44,15 @@
     "tools": ["number", "sea"],
     "style": "black",
     "operators": ["shade_routes::Kind::Aqua", "island_chains::Kind::Archipelago"]
+  },
+  {
+    "tools": ["white", "black"],
+    "style": "fixed",
+    "operators": ["island_chains::Kind::Squares"]
+  },
+  {
+    "tools": ["region", "black"],
+    "style": "fixed",
+    "operators": ["anymino::Anymino"]
   }
 ]
