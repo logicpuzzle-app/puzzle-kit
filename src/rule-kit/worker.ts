@@ -3,6 +3,7 @@ import type { SolveResult } from '../solver/types';
 import { prepareRuleBoard, type ProgramProblem } from './nativeProgram';
 import { runtimeFamily, type InstalledProgram } from './runtime';
 import { collectionExchange, exampleFile, ringSample } from './ringProblem';
+import { engineExample, engineExampleFile } from './engineExamples';
 import type { Constraint } from './sets';
 import type { ProgramSource } from './branchExamples';
 
@@ -41,6 +42,28 @@ export async function requestProgram(request: ProgramRequest, signal: AbortSigna
   return data;
 }
 
+async function readExamples(path: string, signal: AbortSignal) {
+  const response = await fetch(path, { signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+  if (!response.ok || Number(response.headers.get('content-length')) > 2_000_000) throw Error('Cannot read collection');
+  const bytes = await response.arrayBuffer();
+  signal.throwIfAborted();
+  if (bytes.byteLength > 2_000_000) throw Error('Oversized example file');
+  return bytes;
+}
+
+export async function loadProgramExample(program: InstalledProgram, number: number, signal: AbortSignal) {
+  if (program.collection) return loadCollectionExample(program, number, signal);
+  if (!program.exampleDigest || program.branch || !program.board?.sample ||
+      !Number.isSafeInteger(number) || number < 1 || number > program.examples.base)
+    throw Error('Missing program example');
+  const description = await send({ op: 'describe', constraints: program.constraints, puzzle: {} }, signal, 30000, false);
+  signal.throwIfAborted();
+  const bytes = await readExamples(engineExampleFile(program, description), signal);
+  const ready = await engineExample(program, number, bytes);
+  signal.throwIfAborted();
+  return ready;
+}
+
 export async function loadCollectionExample(program: InstalledProgram, number: number, signal: AbortSignal) {
   const { constraints, board, examples } = program;
   if (!program.collection || !board?.ring || !Number.isSafeInteger(number) || number < 1 || number > examples.base)
@@ -48,10 +71,7 @@ export async function loadCollectionExample(program: InstalledProgram, number: n
   const description = await send({ op: 'describe', constraints }, signal, 30000, true);
   signal.throwIfAborted();
   const path = exampleFile(program, description);
-  const response = await fetch(path, { signal, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
-  if (!response.ok || Number(response.headers.get('content-length')) > 2_000_000) throw Error('Cannot read collection');
-  const data: unknown = await response.json();
-  signal.throwIfAborted();
+  const data: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await readExamples(path, signal)));
   if (!Array.isArray(data) || data.length !== examples.base) throw Error('Unexpected example count');
   const sample = ringSample(data[number - 1], board);
   return { ...program, board: { ...board, sample } };

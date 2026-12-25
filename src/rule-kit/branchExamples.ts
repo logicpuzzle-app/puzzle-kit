@@ -1,5 +1,5 @@
 import conditions from './branchConditions.json' with { type: 'json' };
-import { boardPlan, type CellSample } from './boardPlan.js';
+import { boardPlan, roomShadingPlan, type CellSample } from './boardPlan.js';
 import type { RuleDocument } from './catalog.js';
 import { refersToRule } from './identity.js';
 import type { InstalledProgram } from './runtime.js';
@@ -29,6 +29,12 @@ function signatureFor(constraints: readonly Constraint[], branch: Omit<BranchExa
 
 function ruleText(doc: RuleDocument, condition: Condition) {
   const clause = conditions[condition];
+  if ('operator' in clause) {
+    if (!doc.solver?.constraints?.some(c => c.type === 'relation' && c.operator === clause.operator)) return;
+    // The base sentence combines the room quota and global connectivity.
+    // A standalone delta would leave two contradictory quotas on screen.
+    return { ja: clause.ja.slice(), en: clause.en.slice() };
+  }
   const matches = doc.elements.filter(e => e.group === 'rules' && typeof e.value !== 'string' && e.value.type === clause.rule);
   if (matches.length !== 1 || !doc.ja.length || doc.en.length !== doc.ja.length) return;
   const [element] = matches;
@@ -69,7 +75,8 @@ export function readBranchExamples(program: InstalledProgram, trees: VariantTree
     if (matches.length !== 1 || !constraints.some(c => c.type === 'output' && c.layer === conditions[condition].layer)) return [];
     const [node] = matches;
     if (node.id !== item.nodeId) return [];
-    const sample = boardPlan(constraints, item.sample)?.sample;
+    const plan = program.board.relation ? roomShadingPlan(constraints, item.sample) : boardPlan(constraints, item.sample);
+    const sample = plan?.sample;
     const text = ruleText(doc, condition);
     if (!sample || !text || found.some(entry => entry.node === node && entry.condition !== condition)) return [];
     const branch = { condition, number, node, sample, text };
@@ -88,13 +95,21 @@ export function branchTitle(branch: BranchExample, english: boolean) {
   return (english ? conditions[branch.condition].enName : branch.node.name) + ' #' + branch.number;
 }
 
-export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch'>;
+export type ProgramSource = readonly Constraint[] | Pick<InstalledProgram, 'constraints' | 'branch' | 'board'>;
 
 export function programInput(source: ProgramSource) {
   if (!('constraints' in source)) return { constraints: source };
-  const { constraints, branch } = source;
-  if (!branch) return { constraints };
-  if (!known(branch.condition) || branch.signature !== signatureFor(constraints, branch))
+  const { constraints, branch, board } = source;
+  if (branch && (!known(branch.condition) || branch.signature !== signatureFor(constraints, branch)))
     throw Error('Incompatible variant conditions');
+  const clause = branch && conditions[branch.condition];
+  if (board?.relation) {
+    const relationPlan = roomShadingPlan(constraints);
+    if (relationPlan?.relation !== board.relation || (clause &&
+        (!('operator' in clause) || clause.operator !== board.relation))) throw Error('Incompatible board relation');
+    return { constraints, relationPlan, variants: branch ? [branch.condition] : undefined };
+  }
+  if (!branch) return { constraints };
+  if (clause && 'operator' in clause) throw Error('Missing board relation');
   return { constraints, variants: [branch.condition] };
 }

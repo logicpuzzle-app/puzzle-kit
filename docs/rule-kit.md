@@ -95,12 +95,13 @@ The installer can copy the dimensions and clues of a matching example into the l
 
 ### Opening a variant example
 
-Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Ordinary board files do not store the variant selection. Reopen the branch to work with its rules.
+Select a branch in the variant tree, choose its example number, then use **Open in Kit**. The player and editor share that example's board. **Check progress**, **Submit answer** and **Solve** use its extra condition even after clue edits. Switching to another example, another branch or the standard puzzle keeps the boards separate while the catalog stays open. Use **Save with rules** to keep the branch and its condition. Ordinary board files omit the variant selection.
 
 The local installer can supply `variantSamples` for a branch when the provider confirms its example numbers, condition and description. Each entry has a `nodeId`, public example `number`, one `condition` and a clue-only `sample`. The runtime checks the node, membership, complete constraint set, clue layout and rule references. Public example numbers are independent of record IDs. The display name never selects a solver.
 
 - For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
 - For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
+- For LOTS, one square-grid branch allows empty rooms and requires a shaded cell in every 2×2 block. The other requires two separate pieces per room. Each guide gives the complete room rule so that the base quota cannot contradict the branch.
 
 **Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
 
@@ -219,6 +220,24 @@ A name is a label. The index compares the entire set of constraints, ignoring me
 ## Verification
 
 Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts e2e/rule-shading-rooms.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.
+
+### Checking numbered Engine examples
+
+Use Node 24 and a trusted local Engine export. Run `npm run rules:sync -- /path/to/puzzle-engine` after updating Kit. The sync step records the digest of each supported example file after matching its full constraints, preview and base count. Older installations can still open the original preview. Installing the pack and running the checks execute local provider code.
+
+```sh
+npm run check:engine
+RULE_KIT_ENGINE_DIR=/path/to/rule-engine RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:engine -- -t '^nura-knight$'
+RULE_KIT_ENGINE_CASES=all RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:engine
+```
+
+This command checks base series opened on Kit's constraint boards. It excludes built-in presets, single previews and variant branches. The default checks the first and last example of each eligible set. `RULE_KIT_ENGINE_CASES=all` checks every base example. Use `RULE_KIT_ENGINE_SHA256` to pin the manifest and `RULE_KIT_TEST_ENGINE` for a trusted native build of the same version. The default pack location is `public/rule-engine`.
+
+Several collections share the provider ID `custom`. The sync step matches the source record and the full constraint set, verifies each item's rules and writes a data-only series under `data/kit/`. The loader checks the installed digest, source record, solver description and rule set before it uses the clues. Run `npm run check:engine -- -t '^rule-'` to check these combinations by record key.
+
+Run `RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:branches` to check every branch example offered in Kit by the installed Engine pack. The verifier compares the full request puzzle, including the condition, against its original entry in `data/variants/`. It then checks editing where borders are present, solving, saving with rules, reopening, and answer validation. The number follows the catalog order after the base examples. A provider's serial number is independent of this order.
+
+For each number the loader checks the installed file, the program returned by the solver and the requested position in the series. It rejects mismatched bytes, reordered numbers and unrepresentable fields. The check solves the board, checks empty progress, tests undo and redo of a room divider when present, then saves, reopens and submits the answer. It checks an incorrect submission and compares the previous operator's responses when the installation advertises one. The optional native CLI receives the same requests as Wasm. The summary records one description per program, the number of puzzles and the number of responses compared.
 
 ### Checking an installed Tapa collection
 

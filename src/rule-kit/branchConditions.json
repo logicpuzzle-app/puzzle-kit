@@ -1,4 +1,32 @@
 {
+  "plus": {
+    "layer": "shade",
+    "operator": "lots::Lots",
+    "ja": [
+      "各部屋では、縦横につながる4マスを黒く塗るか、すべてのマスを白にします。盤全体で少なくとも1マスを黒く塗り、黒マスを縦横にひと続きにします。",
+      "2×2のマスをすべて白にはできません。黒マスは縦にも横にも4マス連続できません。",
+      "部屋の境界を挟んで黒マスが辺で接するとき、両側の4マスは回転や裏返しで重ならない形にします。"
+    ],
+    "en": [
+      "In each room, shade four edge-connected cells or leave the room empty. Shade at least one cell and connect all shaded cells across the board by their edges.",
+      "Every 2×2 block must contain a shaded cell. No row or column may contain four consecutive shaded cells.",
+      "Pieces that touch across a room border must have different shapes, even after rotation or reflection."
+    ],
+    "enName": "No empty 2×2 blocks"
+  },
+  "double": {
+    "layer": "shade",
+    "operator": "lots::Lots",
+    "ja": [
+      "各部屋に、縦横につながる4マスの黒いかたまりを2つ作ります。同じ部屋の2つのかたまりは辺で接しません。盤全体の黒マスは縦横にひと続きにします。",
+      "黒マスは縦にも横にも4マス連続できません。部屋の境界を挟んで黒マスが辺で接するとき、両側の4マスは回転や裏返しで重ならない形にします。"
+    ],
+    "en": [
+      "Shade two groups of four edge-connected cells in each room. The two groups in a room cannot share an edge. Connect all shaded cells across the board by their edges.",
+      "No row or column may contain four consecutive shaded cells. Pieces that touch across a room border must have different shapes, even after rotation or reflection."
+    ],
+    "enName": "Two pieces per room"
+  },
   "adjacent-knight": {
     "layer": "value",
     "rule": "differentNeighbors",

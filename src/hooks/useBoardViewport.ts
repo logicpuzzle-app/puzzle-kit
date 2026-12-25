@@ -14,7 +14,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
   const tool = usePuzzleStore(s => temporary ? s.toolSettings.currentTool : undefined);
   const layer = usePuzzleStore(s => temporary ? s.activeLayer : undefined);
-  const zoomLimit = usePuzzleStore(s => temporary && s.workspaceRing && !isFaceFormat(s.workspaceRing) ? 1.5 : 1);
+  const zoomLimit = usePuzzleStore(s => temporary && s.workspaceBounds && !isFaceFormat(s.workspaceRing) ? 1.5 : 1);
   const refresh = useRef<() => void>(undefined);
   const { setPan, setZoom } = store.getState();
   const { centerBoard, getBoardDimensions } = useBoardCentering({
