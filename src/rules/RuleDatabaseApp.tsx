@@ -198,12 +198,13 @@ export default function RuleDatabaseApp() {
     requestAnimationFrame(() => opener.current?.focus());
   }
 
+  const catalogVisible = !board && !program;
   return <>
     {board && <RuleWorkspace session={board.session} initialMode={board.mode} imported={board === opened}
       runtime={board.runtime ?? snapshot.runtime} onClose={closeBoard} />}
     {program && snapshot.runtime && <ProgramWorkspace start={program} runtime={snapshot.runtime}
       drafts={drafts} onClose={closeBoard} />}
-    <div className="rule-db" hidden={!!board || !!program} lang={lang}>
+    <div className="rule-db" hidden={!catalogVisible} lang={lang}>
       <header className="rule-db-bar">
         <a href="/" className="rule-home" title={t('ruleDb.home')} aria-label={t('ruleDb.home')}>
           <Home size={17} aria-hidden /><span>Puzzle Kit</span>
@@ -305,11 +306,12 @@ export default function RuleDatabaseApp() {
         </nav>
         {selected ? <RuleDetails key={JSON.stringify([revision, selected.key, lang, cited?.language, cited?.line])}
           row={selected} title={title(selected)} lang={lang} onOpen={openBoard} onProgram={openProgram} onExample={openExample}
+          catalogVisible={catalogVisible}
           comparisons={comparisons.get(selected)} compare={compare}
           citation={cited && { name: title(cited.source), language: cited.language, line: cited.line,
             back: () => visit(cited.source.key) }}
           branches={<VariantPanel key={trees.status + (trees.transfer?.root ?? '')} row={selected} trees={trees} title={title} visit={visit} start={openProgram} startBoard={openExample}
-            branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
+            catalogVisible={catalogVisible} branch={refersToRule(selected, route.get('rule')) && route.has('branch') ? route.get('branch')! :
               route.get('view') === 'tree' || (filter === 'tapa' && !!selected.variantCount) ? '' : undefined} />}
           engine={snapshot.source === 'engine' ? origin : null} />
           : <div className="rule-empty">

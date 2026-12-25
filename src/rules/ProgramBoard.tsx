@@ -1,6 +1,7 @@
 import { SegmentLegend } from '../components/panels/properties/SegmentEntry';
 import { distanceCityCount } from '../constraints/helpers/stationDistances';
 import { BoundaryRunTools } from './BoundaryRunTools';
+import { guideLines } from './guideLines';
 import type { ja } from '../i18n/locales/ja';
 import type { en } from '../i18n/locales/en';
 import { isIllustrated } from '../constraints/helpers/illustratedLists';
@@ -39,7 +40,10 @@ export function ProgramGuide({ session }: Props) {
   const lang = (i18n.language.startsWith('ja') && doc.ja.length) || !doc.en.length ? 'ja' : 'en';
   return <details className="manual-review">
     <summary>{t('ruleDb.directRules')}<span>{t('ruleDb.directStatus')}</span></summary>
-    <ol lang={lang}>{doc[lang].map((line, index) => <li key={index}>{line}</li>)}</ol>
+    <ol lang={lang}>{guideLines(session, lang).map(({ text, numbers, refs }) =>
+      <li key={numbers[0]} value={numbers[0]} data-lines={numbers.join(' ')} data-refs={refs.join(' ') || undefined}>
+        {text}
+      </li>)}</ol>
   </details>;
 }
 

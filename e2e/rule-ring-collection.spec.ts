@@ -2,6 +2,43 @@ import { expect, requireRulePack, test } from './fixtures';
 
 requireRulePack('tapa');
 
+test('a slow example can be cancelled or retried after timing out without changing its number', async ({ page }) => {
+  let installed = false;
+  let requests = 0;
+  let release!: () => void;
+  const hold = new Promise<void>(next => { release = next; });
+  await page.route('**/rule-tapa/manifest.json', async route => { installed = true; await route.fallback(); });
+  await page.route('**/rule-tapa/data/islands.json', async route => {
+    if (++requests < 3) await hold;
+    await route.fallback();
+  });
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0026&branch=rv-tapa-islands');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires the optional collection');
+  const panel = page.locator('.variant-preview');
+  const start = panel.getByRole('button', { name: 'Open in Kit', exact: true });
+  await panel.locator('select').selectOption('73');
+  try {
+    await start.click();
+    await expect.poll(() => requests).toBe(1);
+    await panel.getByRole('button', { name: 'Cancel loading' }).click({ timeout: 5000 });
+    await expect(start).toBeFocused();
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await start.click();
+    await expect.poll(() => requests).toBe(2);
+    await page.clock.fastForward(31_000);
+    await expect(panel.getByRole('alert')).toContainText('too long');
+    await expect(panel.locator('select')).toHaveValue('73');
+    await expect(page.locator('.rule-workspace')).toHaveCount(0);
+    await start.click();
+    await expect(page.locator('.rule-workspace-bar strong')).toContainText('#73');
+  } finally {
+    release();
+  }
+});
+
 test('the installed collection edits multi-run clues and checks a hand-drawn answer in Kit', async ({ page }, info) => {
   const puzzle = { topo: 'square', size: 3, h: 3, w: 3, clues: [[4, [5]], [6, [1]], [7, [1, 1]], [8, [1]]],
     items: [], params: [], m: 'shade' };
@@ -67,9 +104,9 @@ test('the tree ignores late examples and lets the user retry an unreadable colle
   let release!: () => void;
   const hold = new Promise<void>(r => { release = r; });
   await page.route('**/rule-tapa/data/islands.json', async route => {
-    requests++;
-    if (requests === 1) await hold;
-    if (requests === 2) await route.fulfill({ json: [] });
+    const request = ++requests;
+    if (request === 1) await hold;
+    if (request === 2) await route.fulfill({ json: [] });
     else await route.fallback();
   });
   await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
@@ -83,7 +120,7 @@ test('the tree ignores late examples and lets the user retry an unreadable colle
   await panel.locator('select').selectOption('100');
   release();
   await start.click();
-  await expect(panel.getByRole('alert')).toBeVisible();
+  await expect(panel.getByRole('alert')).toHaveText('Unable to open this example. Try again.');
   await expect(page.locator('.rule-workspace')).toHaveCount(0);
   await start.click();
   await expect(page.locator('.rule-workspace-bar strong')).toContainText('#100');

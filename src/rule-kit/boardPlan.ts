@@ -131,6 +131,11 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   sample?: CellSample;
 }
 
+export function shadingEditor(operator: string) {
+  const tools = shadingProfiles.find(p => p.operators.includes(operator))?.tools ?? ['region'];
+  return { tools, profile: tools.includes('region') ? { regions: true } : {} };
+}
+
 /** The provider evaluates the complete relation. An input profile only
  * describes how to draw and preserve the clues on a Kit board. */
 export function shadingRelationPlan(constraints: readonly Constraint[], sample?: unknown, condition?: string): ProgramBoardPlan | undefined {
@@ -145,13 +150,20 @@ export function shadingRelationPlan(constraints: readonly Constraint[], sample?:
     areaArrow: false, outside: false, fixed: [], vertices: [] } satisfies Partial<ProgramBoardPlan>;
   if (profile) {
     const { style } = profile;
-    if (hexRooms || (style !== 'white' && style !== 'circle' && style !== 'black') || constraints.length !== 4 ||
-        !tools.includes(profile.number) || !tools.includes('question')) return;
-    const clues = numericClues(profile.number, ['question']);
+    if (hexRooms || (style !== 'white' && style !== 'circle' && style !== 'black' && style !== 'shadeable') ||
+        constraints.length !== profile.tools.length + 2 || tools.length !== profile.tools.length ||
+        !profile.tools.every(tool => tools.includes(tool))) return;
+    const clues = numericClues(profile.tools.find(tool => ranges.has(tool)), profile.tools.filter(tool => tokens.has(tool)));
     if (!clues.numeric) return;
-    const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region: false,
-      numberClues: style === 'black' ? 'black' : 'white', ...clues,
-      numeric: style === 'white' ? clues.numeric : { ...clues.numeric, clueFrame: style, ...(sight && { sight }) } };
+    const plan: ProgramBoardPlan = {
+      ...common, bounds: rectangularBounds, region: tools.includes('region'), fixed: tools.filter(fixedClue), ...clues,
+    };
+    if (style === 'shadeable') {
+      plan.numeric = { ...clues.numeric, shadeable: true };
+    } else {
+      plan.numberClues = style === 'black' ? 'black' : 'white';
+      if (style !== 'white') plan.numeric = { ...clues.numeric, clueFrame: style, ...(sight && { sight }) };
+    }
     return { ...plan, sample: readSample(plan, sample) };
   }
   if (constraints.length !== 3 || !tools.includes('region')) return;

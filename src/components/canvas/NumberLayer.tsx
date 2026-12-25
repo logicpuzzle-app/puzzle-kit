@@ -228,8 +228,17 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const frame = layer === 'problem' && currentSchemaId === null && num.position === 'center' &&
-        workspaceNumbers?.problem?.clueFrame;
+      const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
+        workspaceNumbers?.problem : undefined;
+      if (spec?.shadeable) {
+        // Keep the number steady when a white dot is placed below it.
+        elements.push(<text key={num.id} x={center.x} y={center.y - 0.075 * cellSize}
+          textAnchor="middle" dominantBaseline="central" fill={textColor(num.cellId, num.color)}
+          fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold"
+          fontSize={cellSize * Math.min(0.55, 1.32 / num.value.length)}>{num.value}</text>);
+        return;
+      }
+      const frame = spec?.clueFrame;
       if (frame) {
         const shared = sightCells?.has(num.cellId);
         const offset = shared ? cellSize * 0.17 : 0;

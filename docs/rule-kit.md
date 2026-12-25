@@ -222,6 +222,22 @@ A name is a label. The index compares the entire set of constraints, ignoring me
 
 Run `npm run test:run` and `npm run build:lib`. Use `npx playwright test e2e/rule-database.spec.ts` without packs to check the fallback path. With both packs installed, run `RULE_KIT_FULL_QA=1 npx playwright test e2e/rule-database.spec.ts e2e/rule-shading-rooms.spec.ts --project=chromium --project=mobile-chrome` to exercise the native examples, workers and navigation. Set `RULE_KIT_REQUIRE_DB=1` when testing a connected Engine to assert the source of the catalog. `RULE_KIT_TEST_ENGINE` can point to a local `kgen` binary for the optional native parity tests.
 
+### Counting Kit menu entries
+
+Run `npm run check:catalog` with both trusted packs installed. With no database snapshot it uses the same local presets as the offline menu. To include accepted records, supply a local copy of the catalog JSON returned by the Rules export.
+
+```sh
+RULE_KIT_CATALOG_FILE=/path/to/rule-catalog.json \
+RULE_KIT_CATALOG_REPORT=menu-counts.json npm run check:catalog
+```
+
+The command reads local files without starting a server or reading browser drafts. The optional report contains counts and input hashes only. It refuses to overwrite an existing file. To pin a comparison, set `RULE_KIT_ENGINE_SHA256` and `RULE_KIT_TAPA_SHA256` to the SHA-256 values of each manifest and `RULE_KIT_CATALOG_SHA256` to that of the snapshot. The same `RULE_KIT_ENGINE_DIR` and `RULE_KIT_TAPA_DIR` overrides work for the example checks below.
+
+- `menu` separates direct Kit boards (including presets), embedded programs and manual review. Their counts add up to the number of menu rows. A single embedded program may contribute to several `embeddedNeeds` categories.
+- `manualReferences` counts accepted lines matching the same text in the same language and corpus. Different readings are flagged for review. A match never supplies an executable rule.
+- `numbered` counts selectable base examples with file verification available and records how many Engine series remain without it. Single previews and presets are excluded.
+- `branches` counts installed branch examples separately from links in the active tree that resolve to those examples. A record can replace its default tree. Several links can point to one example. Run the browser and solver checks separately to exercise the actual files.
+
 ### Checking numbered Engine examples
 
 Use Node 24 and a trusted local Engine export. Run `npm run rules:sync -- /path/to/puzzle-engine` after updating Kit. The sync step records the digest of each supported example file after matching its full constraints, preview and base count. Older installations can still open the original preview. Installing the pack and running the checks execute local provider code.
@@ -236,7 +252,7 @@ This command checks base series opened on Kit's constraint boards. It excludes b
 
 Several collections share the provider ID `custom`. The sync step matches the source record and the full constraint set, verifies each item's rules and writes a data-only series under `data/kit/`. The loader checks the installed digest, source record, solver description and rule set before it uses the clues. Run `npm run check:engine -- -t '^rule-'` to check these combinations by record key.
 
-Run `RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:branches` to check every branch example offered in Kit by the installed Engine pack. The verifier compares the full request puzzle, including the condition, against its original entry in `data/variants/`. It then checks editing where borders are present, solving, saving with rules, reopening, and answer validation. The number follows the catalog order after the base examples. A provider's serial number is independent of this order.
+Run `RULE_KIT_TEST_ENGINE=/path/to/kgen npm run check:branches` to check every branch example offered in Kit by the installed Engine pack. The verifier compares the full request puzzle, including the condition, against its original entry in `data/variants/`. It then checks editing and undo for room borders, numbered shading clues and corner sight counts where present. It also checks solving, saving with rules, reopening and answer validation. The number follows the catalog order after the base examples. A provider's serial number is independent of this order.
 
 For each number the loader checks the installed file, the program returned by the solver and the requested position in the series. It rejects mismatched bytes, reordered numbers and unrepresentable fields. The check solves the board, checks empty progress, tests undo and redo of a room divider when present, then saves, reopens and submits the answer. It checks an incorrect submission and compares the previous operator's responses when the installation advertises one. The optional native CLI receives the same requests as Wasm. The summary records one description per program, the number of puzzles and the number of responses compared.
 
@@ -269,3 +285,16 @@ npm run test:rules:offline -- --project=mobile-webkit -g 'a short canvas'
 Use `QA_STATIC_DIR` to select an existing build instead of `dist`. If it was built with a static catalog, `RULE_KIT_HOSTING=1` also checks reloads and failures of the local `rule-catalog.json`. These tests never require a live database. Unset `QA_EXTERNAL_BASE_URL` and `RULE_KIT_REQUIRE_DB`.
 
 The rule suite uses `./fixtures`, a separate browser context for each test, and the reserved origin `https://puzzle-kit.invalid`. The context serves local client files, blocks service workers and rejects unexpected requests and WebSockets. Chromium also runs in offline mode. WebKit needs the context routes alone because its offline mode rejects local navigations. Use `route.fallback()` for a request that a test observes and wants to pass on to the local handler. Use `route.fulfill()` to provide a test response.
+
+### Comparing two local rule builds
+
+Use Node 24, Playwright Chromium and two trusted QA builds with both packs. Run the command from the newer checkout. The first two arguments select the earlier and later build directories.
+
+```sh
+npm run qa:rules -- ../before/dist dist --rule rule-0031 --number 50 --identical
+npm run qa:rules -- ../before/dist dist --rule rule-0026 --branch rv-tapa-fractional --number 100 --from embedded
+```
+
+By default both sides open a numbered example in Kit. `--from embedded` uses the earlier build's embedded player on the left. For an earlier tree without an example selector the command changes the number in the player's own form. The command checks the requested route and example and uses fresh offline contexts. It cannot establish that different versions of a pack carry identical clues at a given number. Check the input hashes and use the example verification commands above for that comparison.
+
+The default run captures Japanese and English at 390 × 855 and 1220 × 920. Use `--language ja` or `--language en` for one language. The report goes into a new directory under `artifacts/qa`, or use `--output` for a new directory elsewhere. Open `index.html` to compare the before and after screens with their pixel differences. Each changed pixel counts once. Darker red indicates a larger channel difference. `comparison.json` records the build index, manifest and image hashes, the selected example, board area and pixel counts. The optional `--identical` check fails on any changed pixel after writing the report.
