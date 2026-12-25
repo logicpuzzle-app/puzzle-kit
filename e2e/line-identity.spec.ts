@@ -57,6 +57,9 @@ test('line input uses actual adjacency when IDs look like other Grid coordinates
   const stored = Object.values(renamed.state.problem.lines)[0];
   renamed.state.problem.lines = { 'imported / line β': { ...stored, id: 'imported / line β' } };
   await openPuzzleFile(page, Buffer.from(JSON.stringify(renamed)));
+  // Choosing a file can finish before FileReader replaces the current document.
+  await expect.poll(async () => (await savePuzzleFile(page)).state.problem.lines)
+    .toEqual(renamed.state.problem.lines);
   await drag(true);
   expect(Object.values((await savePuzzleFile(page)).state.problem.lines)).toHaveLength(0);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('line-erased.png') });
