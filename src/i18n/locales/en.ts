@@ -124,6 +124,7 @@ export const en = {
   'ruleDb.arrowBlack': 'Black arrow',
   'ruleDb.arrowWhite': 'White arrow',
   'ruleDb.tool.circle': 'Circle',
+  'ruleDb.tool.star': 'Star',
   'ruleDb.changes': 'Reviewed gaps in Puzzle Kit',
   'ruleDb.engineOnly': 'puzzle-engine only',
   'ruleDb.change.solver': 'No registered solver',

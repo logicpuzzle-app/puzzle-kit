@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { combineRuleRuntimes, type RuntimeFamily } from '../lib/rule-kit';
+import type { RuleRuntime, RuntimeFamily } from '../lib/rule-kit';
 import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
-import { puzzleKitHost } from '../rule-kit/host';
-import { attachRuntime, fetchRuntime, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
+import { attachRuntime, createRuntimeLoader, engineOrigin, fetchRules, importRows, localPresets, maxBytes, type RuleSnapshot } from './database';
 
 const origin = import.meta.env.DEV
   ? engineOrigin(import.meta.env.VITE_RULE_ENGINE_ORIGIN, window.location.hostname) : null;
@@ -14,75 +13,90 @@ if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
 const installed = families.length > 0;
 
 export function useRuleDatabase() {
+  const [loadRuntime] = useState(() => createRuntimeLoader(families));
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
   const [loading, setLoading] = useState<'catalog' | 'file' | null>(hasCatalog || installed ? 'catalog' : null);
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
+  const needsCatalog = useRef(hasCatalog || installed);
 
   const load = useCallback(async (file?: File, english = false) => {
     current.current?.abort();
-    const controller = new AbortController();
-    current.current = controller;
+    current.current = new AbortController();
+    const { signal } = current.current;
     setError(null);
     setLoading(file ? 'file' : 'catalog');
-    let runtime: Awaited<ReturnType<typeof fetchRuntime>> | undefined;
-    try {
-      if (installed) {
-        try {
-          const results = await Promise.allSettled(families.map(family => fetchRuntime(controller.signal, family)));
-          if (controller.signal.aborted) return;
-          const parts = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
-          if (parts.length !== results.length) setError('runtimeError');
-          if (parts.length) runtime = combineRuleRuntimes(parts, puzzleKitHost);
-        } catch {
-          if (controller.signal.aborted) return;
-          setError('runtimeError');
-        }
-      }
-      if (controller.signal.aborted) return;
-      let next: RuleSnapshot;
-      if (file) {
-        if (file.size > maxBytes) throw new Error('size');
-        const text = await file.text();
-        if (controller.signal.aborted) return;
-        const data: unknown = JSON.parse(text);
-        if (isBoardFile(data)) {
-          try {
-            return { ...readBoardFile(data, runtime, english), runtime };
-          } catch {
-            setError('invalidBoardFile');
-            return;
-          }
-        }
-        next = { source: 'file', filename: file.name, rows: importRows(data) };
-      } else if (hasCatalog) {
-        next = await fetchRules(origin, controller.signal);
-      } else {
-        next = localPresets();
-      }
-      if (!controller.signal.aborted) {
-        const snapshot = attachRuntime(next, runtime);
-        setCatalog(previous => ({ snapshot, revision: previous.revision + 1 }));
-        if (file) return 'catalog' as const;
-      }
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      if (runtime && !file) {
-        setCatalog(previous => previous.snapshot.source === 'local'
-          ? { snapshot: attachRuntime(previous.snapshot, runtime), revision: previous.revision + 1 }
-          : previous);
-      }
-      const reason = err instanceof Error ? err.message : '';
-      if (!file && !origin && hasCatalog) setError('catalogError');
-      else if (reason === 'size' || reason === 'noSnapshot') setError(reason);
-      else setError(file || err instanceof SyntaxError || reason.startsWith('Invalid rule data') ? 'invalid' : 'connection');
-    } finally {
-      if (!controller.signal.aborted) {
-        current.current = null;
-        setLoading(null);
+    let runtime: RuleRuntime | undefined;
+    if (installed) {
+      try {
+        const result = await loadRuntime(signal);
+        if (signal.aborted) return;
+        if (!result.complete) setError('runtimeError');
+        runtime = result.runtime;
+      } catch {
+        if (signal.aborted) return;
+        setError('runtimeError');
       }
     }
-  }, []);
+
+    function publish(next: RuleSnapshot) {
+      const snapshot = attachRuntime(next, runtime);
+      setCatalog(previous => ({ snapshot, revision: previous.revision + 1 }));
+      needsCatalog.current = false;
+    }
+    function finish() {
+      if (signal.aborted) return;
+      needsCatalog.current = false;
+      current.current = null;
+      setLoading(null);
+    }
+    async function loadCatalog() {
+      try {
+        const next = hasCatalog ? await fetchRules(origin, signal) : localPresets();
+        if (!signal.aborted) publish(next);
+      } catch (err) {
+        if (signal.aborted) return;
+        if (runtime) {
+          setCatalog(previous => previous.snapshot.source === 'local'
+            ? { snapshot: attachRuntime(previous.snapshot, runtime), revision: previous.revision + 1 }
+            : previous);
+        }
+        const reason = err instanceof Error ? err.message : '';
+        const message = !origin && hasCatalog ? 'catalogError' :
+          reason === 'size' || reason === 'noSnapshot' ? reason :
+          err instanceof SyntaxError || reason.startsWith('Invalid rule data') ? 'invalid' : 'connection';
+        setError(previous => file && previous ? previous : message);
+      } finally {
+        finish();
+      }
+    }
+    if (!file) return loadCatalog();
+    try {
+      if (file.size > maxBytes) throw new Error('size');
+      const text = await file.text();
+      if (signal.aborted) return;
+      const data: unknown = JSON.parse(text);
+      if (isBoardFile(data)) {
+        try {
+          return { ...readBoardFile(data, runtime, english), runtime };
+        } catch {
+          setError('invalidBoardFile');
+          return;
+        }
+      }
+      publish({ source: 'file', filename: file.name, rows: importRows(data) });
+      return 'catalog' as const;
+    } catch (err) {
+      if (!signal.aborted) setError(err instanceof Error && err.message === 'size' ? 'size' : 'invalid');
+    } finally {
+      // A board or a failed import interrupted startup without replacing the
+      // catalog. Finish it using the packs just checked for this file.
+      if (!signal.aborted && needsCatalog.current) {
+        setLoading('catalog');
+        void loadCatalog();
+      } else finish();
+    }
+  }, [loadRuntime]);
 
   useEffect(() => {
     if (hasCatalog || installed) void load();
@@ -96,7 +110,7 @@ export function useRuleDatabase() {
     setLoading(null);
     setError(null);
     // A file can be picked before the initial catalog finishes loading.
-    if (revision === 0 && (hasCatalog || installed)) void load();
+    if (needsCatalog.current) void load();
   }
 
   return { origin, hasCatalog, snapshot, revision, busy: loading !== null, openingFile: loading === 'file', cancelFile, error, load };

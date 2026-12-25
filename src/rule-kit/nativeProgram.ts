@@ -37,7 +37,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { grayClueColor, boardPlan } from './boardPlan.js';
+import { grayClueColor, boardPlan, fixedAppearance, shadingRelationPlan, whiteSymbol } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
@@ -101,7 +101,9 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.outlines) tools.add('cage');
         continue;
       }
-      if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
+      if (c.tool === 'star') {
+        if (!shadingRelationPlan(constraints)?.fixed.includes('star')) return null;
+      } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool)) return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
       actions.push(c.action);
@@ -185,9 +187,16 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       else throw Error('Unsupported number');
     }
   }
+  const fixedSymbol = plan?.relation && plan.fixed.find(whiteSymbol);
   for (const symbol of Object.values(problem.symbols)) {
     if (plan?.ring === 'boundary-runs' || (symbol.pointType === 'vertex' && plan?.vertices.length)) continue;
     if (plan?.relation && (symbol.pointType !== 'cell' || symbol.layer !== 'problem')) throw Error('Invalid cell clue');
+    if (fixedSymbol) {
+      if (symbol.symbolType !== fixedAppearance(fixedSymbol).symbolType || symbol.rotation !== 0)
+        throw Error('Invalid fixed symbol');
+      mark(symbol.cellId, fixedSymbol);
+      continue;
+    }
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
     if (plan?.symbolReading) {
       const hint = placedCellHint(symbol, plan.symbolReading);

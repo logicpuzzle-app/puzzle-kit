@@ -46,9 +46,24 @@
     "operators": ["shade_routes::Kind::Aqua", "island_chains::Kind::Archipelago"]
   },
   {
+    "tools": ["number", "black"],
+    "style": "black",
+    "operators": ["mirroring_tile::MirroringTile"]
+  },
+  {
     "tools": ["white", "black"],
     "style": "fixed",
     "operators": ["island_chains::Kind::Squares"]
+  },
+  {
+    "tools": ["circle"],
+    "style": "fixed",
+    "operators": ["sight_shading::Kind::Curving"]
+  },
+  {
+    "tools": ["star"],
+    "style": "fixed",
+    "operators": ["black_holes::BlackHoles"]
   },
   {
     "tools": ["region", "black"],

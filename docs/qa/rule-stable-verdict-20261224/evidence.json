@@ -1,0 +1,470 @@
+{
+  "stage": 152,
+  "title": "判定と取り消しで盤面を動かさない",
+  "description": "判定の文が折り返す幅でも同じ位置のマスを続けてタップできるよう、表示する言語と横幅に合わせて判定欄の高さを確保する。読み上げるのは現在の結果だけ。",
+  "before": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+  "after": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+  "unit": {
+    "revision": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+    "node": "v24.22.1",
+    "files": 283,
+    "tests": 1775,
+    "packageFiles": 1725,
+    "warnings": {
+      "circularChunks": 3,
+      "largeChunks": true
+    }
+  },
+  "images": [
+    {
+      "file": "before-ready.png",
+      "caption": "変更前・判定前",
+      "language": "en",
+      "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+      "width": 412,
+      "height": 839,
+      "sha256": "992d92d3153c3893491a6f06f17ec73195bc9735aeffbf2d1b6a904a0ad2053e",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "after-ready.png",
+      "caption": "変更後・判定前",
+      "language": "en",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 412,
+      "height": 839,
+      "sha256": "992d92d3153c3893491a6f06f17ec73195bc9735aeffbf2d1b6a904a0ad2053e",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "before-correct.png",
+      "caption": "変更前・正解の表示",
+      "language": "en",
+      "sha": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+      "width": 412,
+      "height": 839,
+      "sha256": "ae1b185d272dfa7232545e1d7ff5ed5b9ae678677439108c55c445a0c05079a2",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "after-correct.png",
+      "caption": "変更後・正解の表示",
+      "language": "en",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 412,
+      "height": 839,
+      "sha256": "0d58f0d2a587b1a8bec8719aed0aac30713d546624f3b54f4e8b12ec73ce6d34",
+      "browser": "chromium",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "initial-320.png",
+      "caption": "幅320・判定前",
+      "language": "ja",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 320,
+      "height": 568,
+      "sha256": "7a6eed218f5cec7a455144048b4039e93f7edef8e7013dbd1d3496fb19664c71",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "correct-320.png",
+      "caption": "幅320・正解の表示",
+      "language": "ja",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 320,
+      "height": 568,
+      "sha256": "ee8a1b1b350c3f8aa37093143362320c63019be64553cdfde723f4ea6cd5272d",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "initial-568.png",
+      "caption": "幅568・判定前",
+      "language": "ja",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 568,
+      "height": 320,
+      "sha256": "d4cd5ccd4ff860aee984d1c42d63ee28016feb9cc87b0bd038b3b6b895f98e87",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    },
+    {
+      "file": "correct-568.png",
+      "caption": "幅568・正解の表示",
+      "language": "ja",
+      "sha": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+      "width": 568,
+      "height": 320,
+      "sha256": "636f1aad5ec03fd6ad424379ae48094146edcf5f05bdb7f504766d02b08e8964",
+      "browser": "webkit",
+      "route": "/rules/?rule=tapa-thermometer",
+      "number": 1
+    }
+  ],
+  "playwright": {
+    "total": 16,
+    "ok": 16,
+    "failed": 0,
+    "issues": [],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "specs": [
+      "rule-cell-guides",
+      "rule-verdict-position"
+    ]
+  },
+  "reproduction": {
+    "failed": 1
+  },
+  "layouts": [
+    {
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "sizes": [
+        "320×444",
+        "320×568",
+        "390×855",
+        "460×320",
+        "480×320",
+        "568×320",
+        "844×390",
+        "720×780",
+        "1220×920"
+      ],
+      "screens": 5040,
+      "controls": 40032,
+      "unfitted": 0,
+      "clipped": 0,
+      "miss": 0,
+      "overflow": 0
+    }
+  ],
+  "completeRun": {
+    "total": 1672,
+    "ok": 1670,
+    "failed": 2,
+    "issues": [
+      "[chromium] › e2e/rule-shifted-digits.spec.ts:5:1 › hamle allows a black cell at the source and preserves the starting numbers on reload",
+      "[mobile-chrome] › e2e/rule-variants.spec.ts:99:1 › an unreadable draft does not hide or prevent saving valid trees"
+    ],
+    "projects": [
+      "chromium",
+      "mobile-chrome",
+      "webkit",
+      "mobile-webkit"
+    ],
+    "suites": 120,
+    "rechecks": [
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "chromium"
+        ],
+        "specs": [
+          "rule-shifted-digits"
+        ]
+      },
+      {
+        "total": 1,
+        "ok": 1,
+        "failed": 0,
+        "issues": [],
+        "projects": [
+          "mobile-chrome"
+        ],
+        "specs": [
+          "rule-variants"
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "changed": [
+      {
+        "rev": "7cb1d394f95a6cc6e1947841786d24e2a188978a",
+        "viewport": {
+          "width": 412,
+          "height": 839
+        },
+        "language": "en",
+        "y": [
+          [
+            288.93,
+            320.93,
+            288.93
+          ],
+          [
+            288.93,
+            320.93,
+            288.93
+          ]
+        ]
+      },
+      {
+        "rev": "26dac05bf4344494ceb3c6baf67e904648c999f3",
+        "viewport": {
+          "width": 412,
+          "height": 839
+        },
+        "language": "en",
+        "y": [
+          [
+            288.93,
+            288.93,
+            288.93
+          ],
+          [
+            288.93,
+            288.93,
+            288.93
+          ],
+          [
+            288.93,
+            288.93,
+            288.93
+          ],
+          [
+            288.93,
+            288.93,
+            288.93
+          ]
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "browser": "chromium",
+        "language": "en",
+        "sizes": [
+          [
+            320,
+            444
+          ],
+          [
+            320,
+            568
+          ],
+          [
+            390,
+            855
+          ],
+          [
+            412,
+            839
+          ],
+          [
+            430,
+            900
+          ],
+          [
+            460,
+            320
+          ],
+          [
+            480,
+            320
+          ],
+          [
+            568,
+            320
+          ],
+          [
+            844,
+            390
+          ],
+          [
+            720,
+            780
+          ],
+          [
+            1220,
+            920
+          ]
+        ],
+        "cases": 110,
+        "checks": 550,
+        "shifts": 0
+      },
+      {
+        "browser": "chromium",
+        "language": "ja",
+        "sizes": [
+          [
+            320,
+            444
+          ],
+          [
+            320,
+            568
+          ],
+          [
+            390,
+            855
+          ],
+          [
+            412,
+            839
+          ],
+          [
+            430,
+            900
+          ],
+          [
+            460,
+            320
+          ],
+          [
+            480,
+            320
+          ],
+          [
+            568,
+            320
+          ],
+          [
+            844,
+            390
+          ],
+          [
+            720,
+            780
+          ],
+          [
+            1220,
+            920
+          ]
+        ],
+        "cases": 110,
+        "checks": 550,
+        "shifts": 0
+      },
+      {
+        "browser": "webkit",
+        "language": "ja",
+        "sizes": [
+          [
+            320,
+            444
+          ],
+          [
+            320,
+            568
+          ],
+          [
+            390,
+            855
+          ],
+          [
+            412,
+            839
+          ],
+          [
+            430,
+            900
+          ],
+          [
+            460,
+            320
+          ],
+          [
+            480,
+            320
+          ],
+          [
+            568,
+            320
+          ],
+          [
+            844,
+            390
+          ],
+          [
+            720,
+            780
+          ],
+          [
+            1220,
+            920
+          ]
+        ],
+        "cases": 110,
+        "checks": 550,
+        "shifts": 0
+      },
+      {
+        "browser": "webkit",
+        "language": "en",
+        "sizes": [
+          [
+            320,
+            444
+          ],
+          [
+            320,
+            568
+          ],
+          [
+            390,
+            855
+          ],
+          [
+            412,
+            839
+          ],
+          [
+            430,
+            900
+          ],
+          [
+            460,
+            320
+          ],
+          [
+            480,
+            320
+          ],
+          [
+            568,
+            320
+          ],
+          [
+            844,
+            390
+          ],
+          [
+            720,
+            780
+          ],
+          [
+            1220,
+            920
+          ]
+        ],
+        "cases": 110,
+        "checks": 550,
+        "shifts": 0
+      }
+    ]
+  }
+}
