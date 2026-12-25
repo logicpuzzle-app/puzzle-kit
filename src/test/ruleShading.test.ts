@@ -264,7 +264,18 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     const answered = { ...state, puzzle: { ...state.puzzle, answer } };
     expect(run(programRequest(program, answered, 'judge')), name).toMatchObject({ solved: true });
     const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
-    const cellId = board!.cell(0, 0)!.id;
+    const clues = program.board.relation && program.board.number ?
+      Object.values(state.puzzle.problem.numbers).map(n => n.cellId) : [];
+    // An imported mark on a locked clue is rejected before the provider
+    // sees it. Also submit a genuine wrong answer on an editable cell.
+    const cellId = board!.rows.flat().find(id => !clues.includes(id))!;
+    expect(cellId, name).toBeDefined();
+    if (clues.length) {
+      const overlap = structuredClone(answer);
+      overlap.surfaces.added = { id: 'added', layer: 'answer', color: '#000', cellId: clues[0] };
+      const invalid = { ...state, puzzle: { ...state.puzzle, answer: overlap } };
+      expect(() => programRequest(program, invalid, 'judge'), name).toThrow();
+    }
     const changedAnswer = structuredClone(answer);
     if (program.board.answer === 'path') {
       const [line] = Object.values(answer.lines);

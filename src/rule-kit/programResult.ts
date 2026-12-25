@@ -55,7 +55,7 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
         throw new InvalidSolution('Shaded white clue');
       if (!n && (plan.symbolReading === 'toward-star' || plan.symbolReading === 'fishing-paths') && readCellHint(clue, plan.symbolReading))
         throw new InvalidSolution('Unshaded path symbol');
-      const fixed = fixedShade(clue);
+      const fixed = fixedShade(clue, plan);
       if (fixed !== undefined && fixed !== n) throw new InvalidSolution('Inconsistent fixed shading');
     }
     return n;
@@ -192,7 +192,7 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
         const id = generateId('y');
         answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: symbols ? starSymbols.star : 'circle',
           rotation: 0, size: 'large', layer: 'answer', color: '#00a000' };
-      } else if (!board.black.has(cellId) && !(board.plan && fixedShade(clue) === 1)) {
+      } else if (!board.black.has(cellId) && !(board.plan && fixedShade(clue, board.plan) === 1)) {
         const id = generateId('s');
         answer.surfaces[id] = { id, cellId, color: '#444444', displayMode: 'fill', layer: 'answer' };
       }

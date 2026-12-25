@@ -1,0 +1,28 @@
+[
+  {
+    "number": "number",
+    "style": "white",
+    "operators": [
+      "island_chains::Kind::Corner",
+      "island_chains::Kind::Mochi",
+      "island_chains::Kind::Nuribou",
+      "sight_shading::Kind::Chute",
+      "sight_shading::Kind::City",
+      "sight_shading::Kind::Territory"
+    ]
+  },
+  {
+    "number": "number-zero",
+    "style": "circle",
+    "operators": [
+      "kurotto::Kurotto",
+      "sight_shading::Kind::Island",
+      "sight_shading::Kind::Oasis"
+    ]
+  },
+  {
+    "number": "number",
+    "style": "black",
+    "operators": ["island_chains::Kind::Chained"]
+  }
+]

@@ -32,3 +32,25 @@ export function roomVariants() {
   const record = { ...item, variantSamples, boardSample: sample, examples: { base: 1, variants: 2 } };
   return { ...roomPack(), examples: 3, records: [record], variantTrees: [{ root: item.id, nodes }] };
 }
+
+// Four rooms of sizes 4, 5, 5 and 5. Border entries follow the provider's
+// ordered adjacent slot pairs. All six corners outside the mesh stay empty.
+export function hexRooms() {
+  const item = roomProgram();
+  const sample = { h: 5, w: 5, cells: Array(25).fill(null), borders: [
+    0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0,
+    1, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0,
+  ] };
+  const node = { id: 'rv-shape', target: item.id, name: 'Shape', examples: [2] };
+  const variantSamples = [{ nodeId: node.id, number: 2, condition: 'hex', sample }];
+  const record = { ...item, variantSamples, examples: { base: 1, variants: 1 } };
+  return { ...roomPack(), examples: 2, records: [record], variantTrees: [{ root: item.id, nodes: [node] }] };
+}
+
+export const hexSolution = [
+  0, 0, 1, 1, 1,
+  0, 1, 1, 0, 1,
+  1, 0, 1, 1, 1,
+  1, 1, 0, 1, 0,
+  1, 1, 1, 0, 0,
+];

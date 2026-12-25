@@ -7,12 +7,16 @@ import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '.
 import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import type { RuleRow } from './database';
+import type { LineComparison } from './sourceComparisons';
 import { CollectionExample, type OpenExample } from './CollectionExample';
 import { RuleChangeSummary } from './RuleChanges';
 import type { BoardMode } from './RuleWorkspace';
 
 interface DetailProps {
   row: RuleRow;
+  comparisons?: LineComparison[];
+  compare: (key: string, language: RuleLanguage, line: number) => void;
+  citation?: { name: string; language: RuleLanguage; line: number; back: () => void };
   title: string;
   branches?: ReactNode;
   engine: string | null;
@@ -28,13 +32,40 @@ function elementName({ value }: RuleElement) {
   return [type, ...Object.entries(params).map(([key, val]) => `${key}=${val}`)].join(' · ');
 }
 
+function SourceMatches({ lines, compare }: { lines: LineComparison[]; compare: DetailProps['compare'] }) {
+  const { t } = useTranslation();
+  return <section className="rule-section rule-comparisons">
+    <h3>{t('ruleDb.comparison.heading')}</h3>
+    <p className="rule-note">{t('ruleDb.comparison.note')}</p>
+    {lines.map(({ language, line, text, groups }) =>
+      <details key={language + line}>
+        <summary>
+          <span>{t('ruleDb.comparison.line', { lang: language.toUpperCase(), line })}</span>
+          <span lang={language}>{text}</span>
+          {groups.length > 1 && <strong>{t('ruleDb.comparison.different')}</strong>}
+        </summary>
+        {groups.map(({ members, sources }, i) => <div key={i}>
+          {members.map(member => <p key={member.ref}>
+            <span>{t('ruleDb.' + member.group)}</span> <code>{elementName(member)}</code>
+          </p>)}
+          {sources.map(source => <button type="button" key={source.key + '/' + source.line}
+            onClick={() => compare(source.key, language, source.line)}>
+            {source.name} <code>{source.key}</code> {t('ruleDb.comparison.line', {
+              lang: language.toUpperCase(), line: source.line,
+            })}
+          </button>)}
+        </div>)}
+      </details>)}
+  </section>;
+}
+
 function EngineLink({ url, children }: { url: string; children: ReactNode }) {
   return <a className="rule-external" href={url} target="_blank" rel="noopener noreferrer">
     {children}<ExternalLink size={13} aria-hidden />
   </a>;
 }
 
-export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProgram, onExample }: DetailProps) {
+export function RuleDetails({ row, comparisons, compare, citation, branches, title, engine, lang, onOpen, onProgram, onExample }: DetailProps) {
   const [number, setNumber] = useState(1);
   const { t } = useTranslation();
   const { doc, binding, program } = row;
@@ -51,11 +82,17 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
     return element ? [ref, element.ref] : [ref];
   });
   const record = doc?.record;
+  const recordLang = citation?.language ?? lang;
   const schema = binding?.schema;
   const example = schema ? hasRuleExample(schema.pid) : !!row.board?.sample;
   const numbered = row.board && program && program.examples.base > 0 &&
     (row.board.ring && program.collection || program.exampleDigest && !!globalThis.crypto?.subtle);
-  const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(null);
+  const [active, setActive] = useState<{ key: string; refs: string[]; focus?: string[] } | null>(() => {
+    if (!citation) return null;
+    const index = citation.line - 1;
+    const refs = record?.refs[recordLang]?.[index];
+    return refs?.length ? { key: 'db' + index, refs, focus: refs } : null;
+  });
   const collection = program?.collection;
   const fileOnly = !engine && !program && !!doc?.solver;
   const engineId = !collection && engine && doc?.id && doc.id !== 'custom' ? encodeURIComponent(doc.id) : null;
@@ -76,7 +113,7 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
     !memberRefs.some(([member, element]) => element === e.ref && active.refs.includes(member))) : [];
 
   function lines(source: string, text: string[], refs: string[][] = []) {
-    return <ol className="rule-lines" lang={lang}>
+    return <ol className="rule-lines" lang={source === 'db' ? recordLang : lang}>
       {text.map((sentence, i) => {
         const key = source + i;
         const targets = refs[i];
@@ -92,6 +129,10 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
   }
 
   return <article className="rule-detail" aria-labelledby="rule-heading">
+    {citation && <div className="rule-selection">
+      <button type="button" onClick={citation.back}>{t('ruleDb.comparison.back', { name: citation.name })}</button>
+      <span>{t('ruleDb.comparison.line', { lang: recordLang.toUpperCase(), line: citation.line })}</span>
+    </div>}
     <div className="rule-heading-row">
       <div className="min-w-0">
         <h2 id="rule-heading">{title}</h2>
@@ -158,9 +199,10 @@ export function RuleDetails({ row, branches, title, engine, lang, onOpen, onProg
       {doc && <div>
         {record && <section className="rule-section" data-source="record">
           <h3>{t('ruleDb.original')}</h3>
-          {record[lang] ? lines('db', record[lang].split(/\r?\n/), record.refs[lang])
+          {record[recordLang] ? lines('db', record[recordLang].split(/\r?\n/), record.refs[recordLang])
             : <p className="rule-note">{t('ruleDb.noTranslation')}</p>}
         </section>}
+        {comparisons && <SourceMatches lines={comparisons} compare={compare} />}
         {doc.source !== 'database' && <section className="rule-section" data-source="engine">
           <h3>{t(doc.source === 'elements' ? 'ruleDb.generated' : 'ruleDb.implementation')}</h3>
           {lines('doc', doc[lang], doc[lang].map((_, i) =>

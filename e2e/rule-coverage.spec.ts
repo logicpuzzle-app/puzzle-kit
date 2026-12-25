@@ -72,3 +72,61 @@ test('manual records retain their drawing formats and remain manual after filter
   await expect(page.getByRole('button', { name: 'Open drawing board' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play example' })).toHaveCount(0);
 });
+
+test('exact source comparisons keep drawings manual and open the referenced line in its own language', async ({ page }) => {
+  const pack = JSON.parse(readFileSync(new URL('./fixtures/shading-set.json', import.meta.url), 'utf8'));
+  const sample = pack.records[0];
+  const meta = { source: 'puzsq-rules', schemaVersion: '0.7.0', corpusHash: 'b'.repeat(64),
+    fetchedAt: '2026-01-01T00:00:00Z' };
+  const reference = (id: string, ref: string) => ({
+    ...sample, recordId: id, id: id + '-source', enName: id, solver: { ...sample.solver, genre: id + '-source' },
+    record: { ...meta, id, name: id, ja: '冒頭。\n数字のあるマスは白です。', en: 'Other line.',
+      refs: { ja: [[], [ref]], en: [['/actions/0']] } },
+  });
+  const drawing = (id: string, name: string, ja: string, writes: string) => ({
+    recordId: id, id: null, source: 'database', ja: [ja], en: [], editor: null, player: null, solver: null,
+    record: { ...meta, id, name, ja, en: null, drawing: { writes, targets: ['cell'] } },
+  });
+  const rows = [reference('rule-9971', '/rules/0'), reference('rule-9972', '/tools/0'),
+    drawing('rule-9973', 'Unlinked source', '数字のあるマスは白です。', 'shaded-cells'),
+    drawing('rule-9974', 'No identical lines', '数字のあるマスは白です', 'lines')];
+  let installed = false;
+  await page.route('**/rule-engine/manifest.json', route => {
+    installed = true;
+    return route.fulfill({ json: pack });
+  });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  test.skip(!installed && !process.env.RULE_KIT_FULL_QA, 'Requires an installed engine');
+  const load = (name: string, records: typeof rows) => page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(records)),
+  });
+  await load('lines.json', rows);
+  await expect(page.locator('.rule-db-status strong')).toHaveText('lines.json');
+  await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
+  await page.getByRole('button', { name: /Manual review/ }).click();
+  const comparison = page.getByRole('combobox', { name: 'Source comparison' });
+  await expect(comparison.locator('option[value=different]')).toHaveText('Same line, different references (1)');
+  await comparison.selectOption('different');
+  const filter = page.getByRole('combobox', { name: 'Drawing type' });
+  await filter.selectOption('lines');
+  await expect(page.locator('.rule-report li')).toHaveCount(0);
+  await filter.selectOption('shaded-cells');
+  await page.locator('.rule-gap-search input').fill('rule-9971');
+  await page.getByRole('button', { name: 'Unlinked source', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Open drawing board' })).toBeVisible();
+  const source = page.locator('.rule-comparisons');
+  await source.locator('summary').click();
+  await expect(source.locator('p code')).toHaveText(['whiteClues', 'neighbor-count']);
+  await source.getByRole('button', { name: /rule-9971/ }).click();
+  await expect(page.locator('[data-source=record] ol')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('[data-source=record] [aria-pressed=true]')).toHaveText('数字のあるマスは白です。');
+  await expect(page.locator('[data-source=program] .is-linked code')).toContainText('whiteClues');
+  await page.getByRole('button', { name: 'Return to Unlinked source' }).click();
+  await expect(page.locator('#rule-heading')).toHaveText('Unlinked source');
+  await expect(page.locator('[data-source=program]')).toHaveCount(0);
+  await load('manual-only.json', rows.slice(2));
+  await expect(page.locator('.rule-db-status strong')).toHaveText('manual-only.json');
+  await expect(page.locator('.rule-comparisons')).toHaveCount(0);
+});

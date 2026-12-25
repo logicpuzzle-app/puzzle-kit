@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 import conditions from '../src/rule-kit/branchConditions.json' with { type: 'json' };
+import shadingProfiles from '../src/rule-kit/shadingProfiles.json' with { type: 'json' };
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const tapa = process.argv[2] === '--tapa';
@@ -68,7 +69,8 @@ function variantSamples(directory, genre, row, trees, describe) {
     if (!matched) continue;
     // Never strip an unfamiliar feature to make a board appear compatible.
     const { genre: _genre, variants: _variants, n: _serial, hash: _hash, ...sample } = puzzle;
-    if (!Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+    const fields = condition === 'kurodoko' ? ['h', 'w', 'cells', 'bounds'] : ['h', 'w', 'cells', 'borders'];
+    if (!Object.keys(sample).every(key => fields.includes(key))) continue;
     samples.push({ nodeId: node.id, number, condition, sample });
   }
   return samples.length ? samples : undefined;
@@ -127,19 +129,23 @@ async function includeBoardSamples(directory) {
   const source = path.join(directory, 'js/variants.js');
   const describe = fs.existsSync(source) ? (await import(pathToFileURL(source).href)).variantDescriptions : undefined;
   for (const row of manifest.records) {
-    const rooms = row.source === 'native' &&
-      isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } }) &&
-      isDeepStrictEqual(row.player, { layers: ['shade'] });
-    if ((!rooms && row.source !== 'elements') || !row.examples?.base) continue;
+    if (!row.examples?.base) continue;
+    const shading = row.source === 'native' && isDeepStrictEqual(row.player, { layers: ['shade'] });
+    const rooms = shading && isDeepStrictEqual(row.editor, { tools: ['region'], profile: { regions: true } });
+    const numbered = shading && shadingProfiles.some(({ number, operators }) =>
+      isDeepStrictEqual(row.editor, { tools: [number, 'question'], profile: {} }) &&
+      row.solver.constraints.some(c => c.type === 'relation' && operators.includes(c.operator)));
+    if (!rooms && !numbered && row.source !== 'elements') continue;
     const matches = catalog.filter(g => g?.id === row.id &&
       (g.id !== 'custom' || (row.recordId && row.recordId === g.recordId)) &&
       isDeepStrictEqual(g.constraints, row.solver.constraints));
     if (matches.length !== 1 || !matches[0].sample) continue;
-    if (rooms) {
+    if (rooms || numbered) {
       const [entry] = matches;
       const { genre, n: _serial, hash: _hash, ...sample } = entry.sample;
+      const fields = rooms ? ['h', 'w', 'cells', 'borders'] : ['h', 'w', 'cells'];
       if (genre !== entry.id || entry.count !== row.examples.base ||
-          !Object.keys(sample).every(key => ['h', 'w', 'cells', 'borders'].includes(key))) continue;
+          !Object.keys(sample).every(key => fields.includes(key))) continue;
       row.boardSample = sample;
     } else {
       const { h, w, cells, borders, edgeClues, outside, vertexClues, clusterSize } = matches[0].sample;

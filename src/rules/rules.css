@@ -150,6 +150,16 @@
 }
 .rule-change-summary summary { @apply cursor-pointer font-semibold; }
 .rule-change-summary summary span { @apply ml-2 font-normal; }
+.rule-comparison-label { @apply block text-xs text-office-text-secondary; }
+.rule-comparisons details { @apply border-b border-office-border; overflow-wrap: anywhere; }
+.rule-comparisons summary { @apply py-2; }
+.rule-comparisons summary span:first-child, .rule-comparisons p span {
+  @apply mr-2 text-xs text-office-text-secondary;
+}
+.rule-comparisons strong { @apply ml-2 text-xs text-amber-900; }
+.rule-comparisons details > div { @apply border-t border-office-bg px-4 py-2; }
+.rule-comparisons code { @apply text-xs; }
+.rule-comparisons button { @apply block w-full py-1 text-left text-office-accent-hover hover:underline; }
 .rule-change {
   @apply grid min-w-0 gap-x-6 gap-y-1 py-3 text-office-text;
   grid-template-columns: minmax(155px, 1fr) minmax(260px, 2.3fr) minmax(110px, 1fr);
@@ -442,14 +452,32 @@
 @media (max-width: 459px) and (max-height: 490px) {
   .rule-canvas-workspace[data-program]:has([data-pair-grid]) .rule-board-tools { max-height: 15dvh; }
 }
+/* On short screens, use the unused end of the menu row for Grid Settings.
+ * Keep the tool row at full width even with the rule column open. */
+@media (max-height: 540px) {
+  .rule-canvas-workspace[data-program] header[data-rule-editor] {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  }
+  .rule-canvas-workspace[data-program] header[data-rule-editor] > div { margin: 0; }
+  .rule-canvas-workspace[data-program] [data-rule-editor] .rule-app-menu + div button {
+    min-height: 1.75rem; padding: 0.125rem 0.375rem; font-size: 0.75rem;
+  }
+  .rule-canvas-workspace[data-program] [data-rule-editor] > [data-editor-actions] {
+    grid-column: 1 / -1; column-gap: 0.1875rem;
+  }
+  .rule-canvas-workspace[data-program] [data-rule-editor] .rule-app-menu > div > button,
+  .rule-canvas-workspace[data-program] [data-rule-editor] > [data-editor-actions] button:not(.w-7) {
+    padding-inline: 0.25rem;
+  }
+}
 @media (min-width: 460px) and (max-height: 385px) {
-  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar {
+  .rule-canvas-workspace[data-program] .rule-workspace-bar {
     flex-wrap: nowrap; padding-inline: 0.375rem;
   }
-  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar strong {
+  .rule-canvas-workspace[data-program] .rule-workspace-bar strong {
     min-width: 0; font-size: 0.75rem; line-height: 1rem; overflow-wrap: anywhere;
   }
-  .rule-canvas-workspace:has([data-pair-grid], .rule-faces) .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
+  .rule-canvas-workspace[data-program] .rule-workspace-bar button { padding-inline: 0.25rem; white-space: nowrap; }
 }
 
 .segment-entry { @apply grid min-w-0 max-w-full gap-1; }
@@ -515,7 +543,20 @@
 .rule-face-scroll svg { display: block; margin-inline: auto; max-width: none; max-height: none; user-select: none; }
 .rule-face-scroll polygon[role] { cursor: pointer; touch-action: none; }
 .rule-face-scroll polygon[aria-disabled=true] { cursor: default; }
-.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; outline: none; }
+/* A browser outline is scaled by the SVG viewBox. Even pointer focus can
+ * paint over several cells. Trace the actual geometry for keyboard focus. */
+.rule-face-scroll :is(polygon[role="button"], [data-hex-side]):focus { outline: none; }
+.rule-face-scroll polygon:focus-visible { stroke: #0870bc; stroke-width: .085; }
+.rule-face-scroll [data-hex-side] { cursor: pointer; touch-action: manipulation; }
+.rule-face-scroll [data-hex-side]:focus-visible {
+  stroke: #0284c7; stroke-width: .16; stroke-linecap: round;
+}
+@media (hover: hover) {
+  .rule-face-scroll [data-hex-side]:hover:not(:focus-visible) { stroke: #0284c7; stroke-opacity: .5; }
+}
+@media (forced-colors: active) {
+  .rule-face-scroll :is(polygon[role="button"], [data-hex-side]):focus-visible { stroke: Highlight; }
+}
 .rule-face-scroll :is(text, circle, .rule-face-selection) { pointer-events: none; }
 .rule-face-scroll :is([data-face-mesh="perspective-projection"], [data-face-mesh="arched-strips"]) polygon {
   vector-effect: non-scaling-stroke;

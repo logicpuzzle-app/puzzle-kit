@@ -102,6 +102,7 @@ The local installer can supply `variantSamples` for a branch when the provider c
 - For number answers with eight-neighbor exclusion, the rule sentence changes to knight moves or edge adjacency. It replaces only a sentence dedicated to that rule.
 - For a loop with turn counts, the guide adds either a visit to every grid point or unequal straight lengths on the two sides of each turn.
 - For LOTS, one square-grid branch allows empty rooms and requires a shaded cell in every 2×2 block. The other requires two separate pieces per room. Each guide gives the complete room rule so that the base quota cannot contradict the branch.
+- The hexagonal LOTS branch has 19 playable cells. In the editor, select a shared side to toggle a room border. Keyboard users can focus a side and press Space or Enter. The player draws only cell marks. Changing layers, checking and saving retain the selected shape.
 
 **Play example** still opens the provider workspace. Use it for other conditions or older packs. A file import, local tree draft or unverified example cannot enable the extra board button.
 

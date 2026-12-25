@@ -1,7 +1,9 @@
 import { Minus, Plus } from 'lucide-react';
 import { useMemo, useRef, useState, type RefObject, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { faceTargets, type FaceFormat } from '../../constraints/helpers/faceMesh';
+import { faceTargets, type MeshFormat } from '../../constraints/helpers/faceMesh';
+import { hexRoomTargets } from '../../constraints/helpers/hexRoomBorders';
+import { HexRoomBorders } from './HexRoomBorders';
 import { isPolygon, polygonForGrid } from '../../constraints/helpers/polygonBoards';
 import { printedAreas } from '../../constraints/helpers/subdividedSquares';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -9,7 +11,7 @@ import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { useSurfaceToolHandler } from '../../hooks/tool-handlers/useSurfaceToolHandler';
 
 interface Props {
-  format: FaceFormat;
+  format: MeshFormat;
   svgRef: RefObject<SVGSVGElement | null>;
 }
 
@@ -39,11 +41,16 @@ export function FaceCanvas({ format, svgRef }: Props) {
   const stroke = useRef<{ pointer: number; scope: typeof scope } | null>(null);
   const hits = useRef(new Map<Element, string>());
   const board = useMemo(() => {
-    const mesh = faceTargets(format, lattice({ grid, topology, referenceMode: useTopology ? 'topology' : 'grid',
-      puzzle: { problem: puzzle.problem, answer: puzzle.answer } }));
-    return mesh && layout(mesh);
+    const current = lattice({ grid, topology, referenceMode: useTopology ? 'topology' : 'grid',
+      puzzle: { problem: puzzle.problem, answer: puzzle.answer } });
+    const mesh = faceTargets(format, current);
+    if (!mesh) return;
+    const sides = format === 'hex-rooms' ? hexRoomTargets(current, puzzle.problem.lines) : undefined;
+    if (format === 'hex-rooms' && !sides) return;
+    return { ...layout(mesh), sides };
   }, [format, grid, topology, useTopology, puzzle.problem, puzzle.answer]);
   const writing = state.activeLayer === 'problem' && !state.isPlayerMode;
+  const dividing = writing && format === 'hex-rooms';
   const layer = isSolverMode ? solverResult : state.showAnswerLayer ? puzzle.answer : undefined;
   const shades = new Map(Object.values(layer?.surfaces ?? {}).map(s => [s.cellId, s]));
   const clues = new Map(Object.values(puzzle.problem.numbers).map(n => [n.cellId, n.value]));
@@ -85,7 +92,7 @@ export function FaceCanvas({ format, svgRef }: Props) {
     }
   };
   const start = (event: PointerEvent<SVGPolygonElement>, id: string) => {
-    if (!event.isPrimary || locked || ![0, 2].includes(event.button)) return;
+    if (!event.isPrimary || locked || dividing || ![0, 2].includes(event.button)) return;
     event.preventDefault();
     resetSurfaceFillModes();
     event.currentTarget.focus({ preventScroll: true });
@@ -149,12 +156,14 @@ export function FaceCanvas({ format, svgRef }: Props) {
                   map.set(el, cellId);
                   return () => { map.delete(el); };
                 }
-              }} points={points.map(p => p.join(',')).join(' ')} role="button" tabIndex={locked ? -1 : 0}
-                aria-label={site + ' ' + content} aria-disabled={locked || (!writing && fixed)}
+              }} points={points.map(p => p.join(',')).join(' ')} role={dividing ? 'img' : 'button'} tabIndex={locked || dividing ? -1 : 0}
+                aria-label={site + ' ' + content} aria-disabled={dividing ? undefined : locked || (!writing && fixed)}
                 aria-keyshortcuts={cube ? 'PageUp PageDown' : undefined}
-                fill={fill} fillOpacity={ink ? opacity : 1} stroke="#30343d" strokeWidth={.024} strokeLinejoin="round"
+                fill={fill} fillOpacity={ink ? opacity : 1}
+                stroke={board.sides && ink && !isSolverMode ? '#6b7280' : '#30343d'} strokeWidth={.024} strokeLinejoin="round"
                 onPointerDown={event => start(event, cellId)}
                 onKeyDown={event => {
+                  if (dividing) return;
                   if (event.key.startsWith('Arrow') || cube && (event.key === 'PageUp' || event.key === 'PageDown')) {
                     event.preventDefault();
                     event.stopPropagation();
@@ -178,6 +187,9 @@ export function FaceCanvas({ format, svgRef }: Props) {
                 fill={ink && !isSolverMode && opacity > .5 ? '#fff' : '#141820'}>{label}</text>)}
             </g>;
           })}
+          {board.sides && state.showProblemLayer &&
+            <HexRoomBorders sides={board.sides} state={state} label={cellLabel}
+              editable={dividing && !locked && tool === 'edge-normal'} />}
           {!!diagram?.markers.length && <g data-face-grid="" role="img" aria-label={t('ruleDb.gridDots')}
             stroke="#fff" strokeWidth={.04} fill="#27303d" pointerEvents="none">
             {diagram.markers.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={.085} />)}

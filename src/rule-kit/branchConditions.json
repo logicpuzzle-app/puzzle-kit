@@ -1,4 +1,60 @@
 {
+  "cell-to-block": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。タテヨコにつながる黒マスを一つのかたまりとします。",
+      "丸の数字は、そのマスに辺で接する黒いかたまりの個数です。同じかたまりが何辺で接していても1個と数えます。"
+    ],
+    "en": [
+      "Leave circles white. Black cells joined along edges form a group.",
+      "Each number counts the black groups that touch its circle along an edge. Count a group only once, even if it touches several sides."
+    ],
+    "enName": "Count groups"
+  },
+  "cell-or-block": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。タテヨコにつながる黒マスを一つのかたまりとします。",
+      "丸の数字は、辺で接する黒いかたまりの面積の合計か、かたまりの個数です。どちらを使うかは丸ごとに選べます。同じかたまりは一度だけ数えます。"
+    ],
+    "en": [
+      "Leave circles white. Black cells joined along edges form a group.",
+      "For each circle, the number gives either the total area or the number of black groups touching it along an edge. Each circle may use either rule. Count a group only once."
+    ],
+    "enName": "Area or group count"
+  },
+  "kurodoko": {
+    "layer": "shade",
+    "operator": "kurotto::Kurotto",
+    "ja": [
+      "丸のマスは白く残します。丸の数字は、そのマスに辺で接する黒いかたまりの面積の合計です。数字のない丸には面積の指定がありません。",
+      "右上に数字のあるマスも白く残します。この数字は、そこから上下左右に黒マスか盤の端まで見通せる白マスの数です。自分のマスも一度だけ数えます。",
+      "黒マスどうしは辺で接してはいけません。白マスはすべて辺でひと続きにします。"
+    ],
+    "en": [
+      "Leave circles white. A circled number gives the total area of the black groups touching it along an edge. An empty circle gives no area clue.",
+      "A cell with a number in its upper right corner stays white. Count that cell once, then count the white cells you can see in the four directions up to a black cell or the edge. The sum must equal the corner number.",
+      "Black cells cannot share an edge. All white cells must be connected along edges."
+    ],
+    "enName": "White cells in sight"
+  },
+  "hex": {
+    "layer": "shade",
+    "operator": "lots::Lots",
+    "ja": [
+      "太線で区切られた部屋ごとに、辺でつながる4マスを黒く塗ります。盤全体の黒マスも辺でひと続きにします。",
+      "六角形のマスが並ぶ3方向のどの直線上でも、黒マスを4マス連続させてはいけません。",
+      "部屋の境界を挟んで黒マスが辺で接するとき、両側の4マスは回転や裏返しで重ならない形にします。"
+    ],
+    "en": [
+      "Shade four edge-connected hexagons in each room outlined by thick borders. Connect all shaded cells across the board by their edges.",
+      "No four consecutive cells may be shaded in a straight line along any of the three axes.",
+      "Pieces that touch across a room border must have different shapes, even after rotation or reflection."
+    ],
+    "enName": "Hexagonal rooms"
+  },
   "plus": {
     "layer": "shade",
     "operator": "lots::Lots",

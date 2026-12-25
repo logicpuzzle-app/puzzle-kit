@@ -99,6 +99,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
+      ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
+        .map(n => n.cellId)) : undefined;
 
     const circles = layer === 'answer' && currentSchemaId === null && workspaceRing === 'circle-lengths'
       ? circledCells(puzzle.problem) : undefined;
@@ -213,6 +216,37 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       const fontSize = getFontSize(num.size, cellSize);
+
+      if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
+        const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;
+        const half = cellSize * 0.20;
+        elements.push(<g key={num.id} data-sight-clue={num.value}>
+          <rect x={x - half} y={y - half} width={half * 2} height={half * 2}
+            stroke="#185582" strokeWidth={cellSize * 0.024} fill="#eff8ff" />
+          <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill="#123d5e"
+            fontSize={cellSize * Math.min(0.32, 0.54 / num.value.length)} fontWeight="bold">{num.value}</text>
+        </g>);
+        return;
+      }
+      const frame = layer === 'problem' && currentSchemaId === null && num.position === 'center' &&
+        workspaceNumbers?.problem?.clueFrame;
+      if (frame) {
+        const shared = sightCells?.has(num.cellId);
+        const offset = shared ? cellSize * 0.17 : 0;
+        const x = center.x - offset, y = center.y + offset;
+        const size = shared ? cellSize * 0.68 : cellSize;
+        const circle = frame === 'circle';
+        const empty = circle && num.value === '?';
+        elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
+          data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>
+          {circle ?
+            <circle cx={x} cy={y} r={size * 0.39} stroke="#171717" strokeWidth={size * 0.038} fill="white" /> :
+            <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}
+          {!empty && <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={circle ? '#171717' : 'white'}
+            fontWeight="bold" fontSize={size * Math.min(circle ? 0.55 : 0.64, (circle ? 0.95 : 1.3) / num.value.length)}>{num.value}</text>}
+        </g>);
+        return;
+      }
 
       let x = center.x;
       let y = center.y;
