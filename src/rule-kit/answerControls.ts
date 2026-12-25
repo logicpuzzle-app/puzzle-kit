@@ -123,7 +123,8 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   };
   if (plan.edgeCrosses) return { choices: [path, {
     action, kind: 'cross', label: centers ? 'ruleDb.noLine' : 'ruleDb.noBorder', hint: 'ruleDb.crossEdge',
-    settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross', symbolRotation: 0, symbolSize: 'medium' },
+    settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross',
+      symbolRotation: 0, symbolSize: centers ? 'medium' : 'small' },
   }], edges };
   return { choices: cells ? [...cellControls(cells, plan.region, plan.pointCells), path] : [path], edges };
 }

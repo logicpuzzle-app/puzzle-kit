@@ -292,7 +292,8 @@ function ClueTools({ session }: Props) {
     else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
     else state.updateNumber(matches[0][0], value);
   }
-  const hint = plan.ring === 'one-more-hint' ? 'ruleDb.chooseShape' : chosen ? 'ruleDb.pickFixed' :
+  const hint = chosen && plan.numeric?.overlay ? chosen === 'gray' ? 'ruleDb.keepOnGray' : 'ruleDb.keepInCircle' :
+    plan.ring === 'one-more-hint' ? 'ruleDb.chooseShape' : chosen ? 'ruleDb.pickFixed' :
     plan.guide && guiding ? 'ruleDb.drawGuide.' + plan.guide :
     plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
     plan.pairMode && edge ? 'ruleDb.pickPair' :
@@ -339,7 +340,8 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
+      {t(plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
+          plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
           plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
     {plan.background && !plan.grids?.sheets && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}

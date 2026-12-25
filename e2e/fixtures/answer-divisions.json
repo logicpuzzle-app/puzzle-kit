@@ -1,0 +1,177 @@
+{
+  "format": "puzzle-engine/rule-kit",
+  "version": 1,
+  "examples": 3,
+  "records": [
+    {
+      "id": "uso-tatami",
+      "recordId": "rule-9810",
+      "source": "native",
+      "name": "ウソタタミ",
+      "enName": "Uso-tatami",
+      "ja": ["畳を一つの数字を含む直線に分けます。数字と長さは異なります。"],
+      "en": ["Give each strip one number that differs from its length."],
+      "editor": {
+        "tools": ["number","question"],
+        "profile": {}
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "uso-tatami",
+        "constraints": [
+          {
+            "tool": "number",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "border",
+            "type": "output"
+          },
+          {
+            "operator": "area_division::Division::Uso",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": [1,1,null,null]
+      }
+    },
+    {
+      "id": "family-photo",
+      "recordId": "rule-9811",
+      "source": "native",
+      "name": "家族写真",
+      "enName": "Family Photo",
+      "ja": ["長方形に分け、丸の数を示す数字を一つずつ入れます。"],
+      "en": ["Split the grid into rectangles. The number in each rectangle counts its circles."],
+      "editor": {
+        "tools": ["number-zero","circle","question"],
+        "profile": {}
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "family-photo",
+        "constraints": [
+          {
+            "tool": "number-zero",
+            "type": "tool"
+          },
+          {
+            "tool": "circle",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "border",
+            "type": "output"
+          },
+          {
+            "operator": "area_division::Division::Family",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": ["circle:2",0,"circle",null]
+      }
+    },
+    {
+      "id": "double-choco",
+      "recordId": "rule-9812",
+      "source": "native",
+      "name": "ダブルチョコ",
+      "enName": "Double Choco",
+      "ja": ["各部屋に白と灰色の同じ形を一つずつ入れます。"],
+      "en": ["Match the gray and white shapes in each room."],
+      "editor": {
+        "tools": ["gray","number","question"],
+        "profile": {}
+      },
+      "player": {
+        "layers": ["border"]
+      },
+      "solver": {
+        "genre": "double-choco",
+        "constraints": [
+          {
+            "tool": "gray",
+            "type": "tool"
+          },
+          {
+            "tool": "number",
+            "type": "tool"
+          },
+          {
+            "tool": "question",
+            "type": "tool"
+          },
+          {
+            "layer": "border",
+            "type": "output"
+          },
+          {
+            "operator": "boundary_rooms::Division::Chocolate",
+            "type": "relation"
+          }
+        ]
+      },
+      "examples": {
+        "base": 1,
+        "variants": 0
+      },
+      "constraintRefs": {
+        "ja": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ],
+        "en": [
+          ["/constraints/0","/constraints/1","/constraints/2","/constraints/3","/constraints/4"]
+        ]
+      },
+      "boardSample": {
+        "h": 2,
+        "w": 2,
+        "cells": ["gray:1",1,"gray",null]
+      }
+    }
+  ]
+}

@@ -21,7 +21,7 @@ interface SymbolLayerProps {
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
-    currentSchemaId, workspaceCount, workspaceSymbolReading } = useCanvasRenderState();
+    currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceNumbers } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -41,6 +41,13 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       const center = target?.position;
 
       if (!center) return;
+
+      if (layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay === 'circle' &&
+          target.type === 'cell' && symbol.symbolType === 'circle') {
+        elements.push(<circle key={symbol.id} cx={center.x} cy={center.y} r={cellSize * 0.326}
+          stroke={textColor(symbol.cellId, symbol.color)} strokeWidth={cellSize * 0.038} fill="none" />);
+        return;
+      }
 
       if (layer === 'answer' && currentSchemaId === null && workspaceCount && lineMarker(workspaceCount) &&
           target.type === 'cell') {
@@ -123,7 +130,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceNumbers]);
 
   if (!isVisible) return null;
 

@@ -233,6 +233,13 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
         workspaceNumbers?.problem : undefined;
+      if (spec?.overlay === 'circle') {
+        // Keep both a printed number and '?' legible under a removable ring.
+        elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
+          fill={textColor(num.cellId, num.color)} fontWeight="bold"
+          fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
+        return;
+      }
       if (spec?.shadeable) {
         // Keep the number steady when a white dot is placed below it.
         elements.push(<text key={num.id} x={center.x} y={center.y - 0.075 * cellSize}

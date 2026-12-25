@@ -24,12 +24,12 @@ export function edgeChoice(ctx: LitsContext, target: 'cell' | 'edge', entry: Str
     return edge;
   }
   const cross = 'symbolType' in entry;
-  if (cross && (entry.pointType !== 'edge' || entry.symbolType !== 'cross')) return;
+  if (cross && (entry.pointType !== 'edge' || entry.symbolType !== 'cross' || entry.rotation !== 0)) return;
   const edge = cross ? edges.edges.get(entry.cellId) : resolve(entry);
   if (edge?.cells.length !== 2) return;
   const { lines, symbols } = ctx.puzzle.answer;
   const marks = Object.values(symbols).filter(s => s.cellId === edge.id && s.pointType === 'edge');
-  if (marks.length > 1 || marks.some(s => s.layer !== 'answer' || s.symbolType !== 'cross' || symbols[s.id] !== s)) return;
+  if (marks.length > 1 || marks.some(s => s.layer !== 'answer' || s.symbolType !== 'cross' || s.rotation !== 0 || symbols[s.id] !== s)) return;
   let stroke: LineElement | undefined;
   if (cross) {
     for (const line of Object.values(lines)) {
