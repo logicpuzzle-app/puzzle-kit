@@ -10,6 +10,11 @@ for (const record of directions.records) {
     const sample = { ...directions, examples: 1, records: [record] };
     const { button, mode, cell, stroke, verify } = await openBoardExample(page, info, sample, record.editor.tools[0]);
     const tool = (name: string) => page.locator('.rule-board-tools').getByRole('button', { name, exact: true });
+    const holdSpace = async () => {
+      await page.keyboard.down('Space');
+      await page.keyboard.down('Space');
+      await page.keyboard.up('Space');
+    };
     const answers = page.locator('.symbol-layer-answer > g');
     const digits = page.locator('.number-layer-answer text');
     const lines = page.locator('.line-layer-answer path:not([stroke-opacity])');
@@ -26,6 +31,15 @@ for (const record of directions.records) {
         await cell(0, 0);
         await expect(answers).toHaveCount(0);
         await cell(0, 2);
+        await page.keyboard.press('Delete');
+        await expect(answers).toHaveCount(0);
+        await holdSpace();
+        await expect(answers).toHaveCount(1);
+        await page.keyboard.press('Space');
+        await expect(answers).toHaveCount(0);
+        await page.keyboard.press('Space');
+        await tool('Up').press('Space');
+        await expect(answers).toHaveCount(1);
         await verify('conflict');
         await page.keyboard.press('Shift+ArrowLeft');
         await expect(tool('Left')).toHaveAttribute('aria-pressed', 'true');
@@ -96,6 +110,10 @@ for (const record of directions.records) {
         await page.keyboard.press('Z');
         await expect(letters.filter({ hasText: /^Z$/ })).toHaveCount(1);
         await page.keyboard.press('Delete');
+        await expect(letters.filter({ hasText: /^Z$/ })).toHaveCount(0);
+        await holdSpace();
+        await expect(letters.filter({ hasText: /^Z$/ })).toHaveCount(1);
+        await page.keyboard.press('Space');
         await expect(letters.filter({ hasText: /^Z$/ })).toHaveCount(0);
         await page.keyboard.press('a');
         await expect(letters.filter({ hasText: /^a$/ })).toHaveCount(1);

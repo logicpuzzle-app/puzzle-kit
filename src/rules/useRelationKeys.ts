@@ -34,6 +34,7 @@ export function useRelationKeys({ store, plan }: ProgramSession) {
       if (!move && !place && !erase && !enter) return;
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (event.repeat && (enter || place)) return;
       const board = lattice({ ...state, referenceMode: state.useTopology ? 'topology' : 'grid' });
       const at = cursorCell === null ? board?.at(0, 0) : board?.cells.get(cursorCell);
       if (!board || !at) return;
@@ -54,7 +55,7 @@ export function useRelationKeys({ store, plan }: ProgramSession) {
         if (old[0]) state.removeSymbol(old[0].id);
         return;
       }
-      if (!symbolType || event.repeat) return;
+      if (!symbolType) return;
       const id = state.addSymbol({ layer, cellId: at.id, pointType: 'cell', symbolType, rotation,
         color: layer === 'answer' ? '#1155aa' : '#000000', size: symbolType === 'cross' ? 'medium' : 'large',
         objectKey: symbolType });
