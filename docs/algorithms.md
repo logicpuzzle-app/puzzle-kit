@@ -48,6 +48,7 @@ input is an error. An exhausted budget leaves uniqueness unknown.
 
 ## Rebuild and test
 
+The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).
 Use Rust 1.99.0, its standard library sources and the locked dependency graph.
 Run these commands from the repository root with Node 24.
 
@@ -58,6 +59,9 @@ cargo fmt --manifest-path algorithms/Cargo.toml --check
 cargo clippy --manifest-path algorithms/Cargo.toml --locked --all-targets -- -D warnings
 cargo clippy --manifest-path algorithms/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
 cargo test --manifest-path algorithms/Cargo.toml --locked
+# On both Linux and macOS, compare execution with the shipped module
+node scripts/build-algorithms.mjs --compare
+# Regenerate the embedded file on the release host after a Rust change
 npm run build:algorithms
 npm run check:algorithms
 npm run test:unit
@@ -68,7 +72,9 @@ npm run check:package
 
 Commit the regenerated `src/algorithms/bytes.ts` with each Rust change.
 The build script remaps local paths, checks the ABI and embeds a SHA-256
-digest. CI compares the complete generated file. A mismatch requires reviewing
+digest. CI compares the complete generated file on the release host. Linux
+and macOS also compare computed results with the shipped module, as LLVM
+can produce different instruction streams by host. A mismatch requires reviewing
 the compiler revision, lockfile and source before updating the artifact.
 
 With the [Engine examples](rule-kit.md) installed, run `npm run check:builtins`

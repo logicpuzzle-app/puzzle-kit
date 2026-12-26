@@ -11,7 +11,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   algorithms:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
       RUSTUP_TOOLCHAIN: 1.99.0
@@ -30,7 +34,10 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
           cargo test --locked
-      - name: Compare embedded WASM with the locked build
+      - name: Compare compiled and shipped results
+        run: node scripts/build-algorithms.mjs --compare
+      - name: Compare embedded WASM with the release build
+        if: runner.os == 'macOS'
         id: compare-wasm
         run: npm run check:algorithms
       - name: Preserve the rebuilt module for a byte comparison
