@@ -36,12 +36,6 @@ export function sharesDigit(spec: NumberSpec | undefined, text: string) {
     spec?.sharedClue === 'question' && text === '?';
 }
 
-export function sharedDigitCells(spec: NumberSpec | undefined, numbers: import('../../types').PuzzleElements['numbers']) {
-  if (!spec?.sharedClue) return;
-  return new Set(Object.values(numbers).filter(n => n.layer === 'problem' && n.position === 'center' &&
-    sharesDigit(spec, n.value)).map(n => n.cellId));
-}
-
 /** Input vocabulary of rectangular provider formats. */
 export function gridDigitMax(spec: NumberSpec, rows: number, cols: number) {
   if (spec.limit === 'halfSide') return Math.floor(cols / 2);

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { blocked, crosses, hundreds, perimeterBoard, product, question, sequence, visible } from './fixtures/value-boards';
+import { blocked, circles, crosses, hundreds, perimeterBoard, product, question, sequence, squares, stones, visible } from './fixtures/value-boards';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -11,6 +11,9 @@ for (const [name, make, tool, entries, language] of [
   ['product', product, 'product', [[0, 0, '1'], [0, 1, '2'], [1, 0, '2'], [1, 1, '1']], 'en'],
   ['fixed crosses', crosses, 'cross', [[1, 1, '4']], 'ja'],
   ['printed sum', blocked, 'sum', [[0, 1, '3'], [1, 0, '3'], [1, 1, '3']], 'en'],
+  ['stone', stones, 'stone', [[0, 0, '1']], 'ja'],
+  ['some-number', squares, 'some-number', [[0, 1, '1']], 'en'],
+  ['circle', circles, 'circle', [[0, 1, '10']], 'ja'],
   ['excluded cell', sequence, 'unused', [[1, 1, '3']], 'ja'],
 ] as const) {
   test('value board preserves ' + name + ' across input, undo, replay and solve', async ({ page }, info) => {
@@ -19,25 +22,30 @@ for (const [name, make, tool, entries, language] of [
     const panel = page.locator('.rule-board-tools');
     const numbers = page.locator('.number-layer-answer text');
     const checkSpacing = async () => {
-      if (!['product', 'required digit', 'zero and blank'].includes(name)) return;
-      const hints = page.locator('[data-digit-part="hint"]');
+      if (name === 'circle') {
+        await expect(page.locator('[data-digit-site="circle"]')).toHaveCount(1);
+        await expect(page.locator('[data-digit-site="inactive"]')).toHaveCount(1);
+        await expect(page.locator('[data-clue-circle="5"]')).toHaveCount(2);
+        return;
+      }
+      const symbol = name === 'stone' || name === 'some-number';
+      if (!symbol && !['product', 'required digit', 'zero and blank'].includes(name)) return;
+      const hints = page.locator(symbol ? '[data-digit-site="' + name + '"]' : '[data-digit-part="hint"]');
       const digits = page.locator('[data-digit-part="answer"]');
       await expect(hints).toHaveCount(entries.length);
       await expect(digits).toHaveCount(entries.length);
       await page.evaluate(() => document.fonts.ready);
-      const overlap = await page.locator('#puzzle-canvas').evaluate(svg => {
-        const boxes = (part: string) => [...svg.querySelectorAll('[data-digit-part="' + part + '"]')]
-          .map(node => node.getBoundingClientRect());
-        return boxes('hint').some(a => boxes('answer').some(b =>
-          a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom));
-      });
-      expect(overlap).toBe(false);
+      const boxes = (nodes: typeof digits) => nodes.evaluateAll(all => all.map(n => n.getBoundingClientRect().toJSON()));
+      const printed = await boxes(hints);
+      const player = await boxes(digits);
+      expect(printed.some(a => player.some(b =>
+        a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom))).toBe(false);
     };
     await verify('possible');
     await verify('incorrect');
     for (const [r, c, value] of entries) {
       await cell(r, c);
-      await panel.getByRole('button', { name: value, exact: true }).click();
+      for (const n of value) await panel.getByRole('button', { name: n, exact: true }).click();
     }
     await expect(numbers).toHaveCount(entries.length);
     await checkSpacing();

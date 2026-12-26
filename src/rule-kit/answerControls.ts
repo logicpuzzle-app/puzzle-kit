@@ -129,6 +129,9 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
     return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
   if (!layer) {
     const hint = plan.answer !== 'number' ? undefined :
+      plan.digits.sites === 'stones' ? 'ruleDb.placeStoneNumbers' :
+      plan.digits.sites === 'squares' ? 'ruleDb.placeSquareNumbers' :
+      plan.digits.sites === 'circles' ? 'ruleDb.fillCircles' :
       plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' :
       plan.numeric?.sharedClue === 'room' ? 'ruleDb.placeRoomDigit' :
       plan.numeric?.sharedClue === 'product' ? 'ruleDb.placeFactors' :

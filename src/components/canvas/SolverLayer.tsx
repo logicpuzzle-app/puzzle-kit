@@ -1,7 +1,6 @@
 import { WhiteDigit } from './CircleDigit';
 import { circledCells } from './ringHintLayout';
-import { sharedDigitCells } from '../../constraints/helpers/numberSpec';
-import { digitSize } from './digitSize';
+import { digitSize, sharedDigitCells } from './digitSize';
 import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
@@ -150,7 +149,7 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
-    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers?.problem, puzzle.problem.numbers);
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     digits.forEach((num: NumberElement) => {
       let center: Point;
@@ -194,7 +193,7 @@ export const SolverLayer: React.FC = () => {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }
-      const fontSize = digitSize(num, cellSize, currentSchemaId === null && !!workspaceNumbers?.answer);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : undefined);
       let x = center.x;
       let y = center.y;
       let textAnchor: 'start' | 'middle' | 'end' = 'middle';
