@@ -18,7 +18,7 @@ import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
-  ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
+  ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
   ['star', '★'], ['tent', '▲'], ['water', '≋'],

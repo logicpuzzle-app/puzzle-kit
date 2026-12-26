@@ -32,6 +32,7 @@ export const roomLoopSamples = [
 ] as const;
 
 export const terrainSamples = [
+  'forest-walk', 'morning-walk', 'water-walk',
   'rule-0122', 'energy-walk', 'rule-0130', 'rule-0173', 'rule-0488', 'rule-0097',
 ] as const;
 

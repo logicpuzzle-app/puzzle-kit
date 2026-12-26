@@ -656,7 +656,10 @@ test('Yajilin (Regions) permits shading a clue without removing it', async ({ pa
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
-for (const [id, tool] of [['rule-0122', 'Ice'], ['rule-0173', 'Ice'], ['energy-walk', 'Energy']]) {
+for (const [id, tool] of [
+  ['rule-0122', 'Ice'], ['rule-0173', 'Ice'], ['energy-walk', 'Energy'],
+  ['forest-walk', 'Forest'], ['morning-walk', 'Tint'], ['water-walk', 'Water'],
+]) {
   test(tool + ' can be erased and restored independently of other givens on ' + id, async ({ page, isMobile }) => {
     await presetEditor(page, id);
     const before = (await save(page)).data.board;
