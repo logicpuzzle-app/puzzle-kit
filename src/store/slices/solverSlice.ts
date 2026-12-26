@@ -19,6 +19,7 @@ export type SolverBackend = 'solver-kit' | 'cspuz' | 'rule-engine' | 'rule-tapa'
 export interface SolverSlice {
   /** Current solver backend */
   solverBackend: SolverBackend;
+  isExtendedSolve: boolean;
   /** Whether solver mode is active */
   isSolverMode: boolean;
   /** Whether solver is currently running */
@@ -37,6 +38,7 @@ export interface SolverSlice {
   solverTime: number | null;
   /** Error message from solver */
   solverError: string | null;
+  solverErrorCode: SolveResult['errorCode'] | null;
 
   /** Set solver backend */
   setSolverBackend: (backend: SolverBackend) => void;
@@ -45,7 +47,7 @@ export interface SolverSlice {
   /** Exit solver mode */
   exitSolverMode: () => void;
   /** Set solving state */
-  setSolving: (solving: boolean) => void;
+  setSolving: (solving: boolean, extended?: boolean) => void;
   /** Set solver error */
   setSolverError: (error: string | null) => void;
   /** Cancel solver execution */
@@ -54,6 +56,7 @@ export interface SolverSlice {
 
 const clearSolver = {
   solverRequest: null,
+  isExtendedSolve: false,
   isSolverMode: false,
   isSolving: false,
   solverResult: null,
@@ -62,6 +65,7 @@ const clearSolver = {
   solverStatus: null,
   solverTime: null,
   solverError: null,
+  solverErrorCode: null,
 };
 
 type Input = Pick<PuzzleStore, 'currentSchemaId' | 'grid' | 'puzzle' | 'useTopology' | 'topology'>;
@@ -78,7 +82,7 @@ export function syncSolverInput(state: PuzzleStore, patch: Partial<PuzzleStore>)
 }
 
 export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
-  solverBackend: 'cspuz',
+  solverBackend: 'solver-kit',
   ...clearSolver,
 
   setSolverBackend: (backend: SolverBackend) =>
@@ -96,17 +100,18 @@ export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
       solverStatus: result.status ?? (full ? 'solved' : 'error'),
       solverTime: result.time ?? null,
       solverError: full ? null : result.error ?? null,
+      solverErrorCode: full ? null : result.errorCode ?? null,
     });
   },
 
   exitSolverMode: () => set(clearSolver),
 
-  setSolving: (solving: boolean) =>
-    set(solving ? { ...clearSolver, isSolving: true, solverRequest: Symbol('solve') }
-      : { isSolving: false, solverRequest: null }),
+  setSolving: (solving: boolean, extended = false) =>
+    set(solving ? { ...clearSolver, isSolving: true, isExtendedSolve: extended, solverRequest: Symbol('solve') }
+      : { isSolving: false, isExtendedSolve: false, solverRequest: null }),
 
   setSolverError: (error: string | null) =>
-    set({ solverError: error }),
+    set({ solverError: error, solverErrorCode: null }),
 
   cancelSolver: () => set(clearSolver),
 });

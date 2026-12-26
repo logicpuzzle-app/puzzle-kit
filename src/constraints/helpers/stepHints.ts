@@ -1,3 +1,4 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import type { CellHint } from './cellHints.js';
 
 // The external format uses even eighth-turns. The existing cross symbol
@@ -40,24 +41,11 @@ export function addStep(value: string | null, v: unknown) {
   return stepMark(cardinalSteps.map((_, i) => i === index || !!existing?.directions?.[i]));
 }
 
-/** Here the caller has already projected the current board into row-major
- * cells. No board keys are decoded or reused across projections. */
+// This vocabulary contains four independent direction bits per clue. Use
+// the provider's row-major slots, never the IDs that led to these slots.
+const stepFlags = new Map(groups.map((group, i) => [group.token, i + 1]));
 export function validSteps(cells: readonly unknown[], h: number, w: number) {
-  let target = false, arrows = false;
-  for (const [slot, value] of cells.entries()) {
-    if (value === goalMark.token) {
-      if (target) return false;
-      target = true;
-      continue;
-    }
-    const hint = groups.find(group => group.token === value);
-    if (!hint) continue;
-    arrows = true;
-    for (const [i, { dr, dc }] of cardinalSteps.entries()) {
-      if (!hint.directions?.[i]) continue;
-      const r = Math.floor(slot / w) + dr, c = slot % w + dc;
-      if (r < 0 || c < 0 || r >= h || c >= w) return false;
-    }
-  }
-  return !arrows || target;
+  const flags = cells.map(value => value === goalMark.token ? 16 :
+    typeof value === 'string' ? stepFlags.get(value) ?? 0 : 0);
+  return algorithm<boolean>({ steps: { h, w, flags } }) === true;
 }

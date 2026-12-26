@@ -1,0 +1,24 @@
+import type { PuzzleStore } from '../store/slices/types';
+import { countedArrow } from '../constraints/schemas/coloring';
+import { fillProfile } from '../constraints/inputProfile';
+
+export const hasArrowPad = (pid: string | null) => countedArrow(fillProfile(pid)?.clue);
+
+/** Keypad, keyboard and flicks edit a single annotation. A first digit
+ * points right by default. A first flick leaves the count open. */
+export function writeCountArrow(state: PuzzleStore, cellId: string, value?: string, direction?: 1 | 2 | 3 | 4) {
+  if (state.activeLayer !== 'problem' || !hasArrowPad(state.currentSchemaId)) return;
+  const matches = Object.entries(state.puzzle.problem.numbers).filter(([, n]) => n.cellId === cellId);
+  if (matches.length > 1) return;
+  const [old] = matches;
+  if (old && (old[0] !== old[1].id || old[1].position !== 'center')) return;
+  if (value === '') {
+    if (old) state.removeNumber(old[0]);
+    return;
+  }
+  const text = value ?? old?.[1].value ?? '?';
+  const next = direction ?? (old?.[1].direction || (text === '?' ? 0 : 4));
+  if (old) state.updateNumber(old[0], text, { direction: next });
+  else state.addNumber({ cellId, direction: next, position: 'center', value: text,
+    layer: 'problem', size: 'large', color: '#000000' });
+}

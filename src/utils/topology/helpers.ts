@@ -5,6 +5,7 @@
  */
 
 import type { Point } from '../../types';
+import { inPolygon } from './hit';
 
 /** Square root of 3 */
 export const SQRT3 = Math.sqrt(3);
@@ -128,24 +129,7 @@ export function translatePoints(points: Point[], dx: number, dy: number): Point[
  * @returns true if point is inside
  */
 export function isPointInPolygon(point: Point, vertices: Point[]): boolean {
-  if (vertices.length < 3) return false;
-
-  let inside = false;
-  const n = vertices.length;
-
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = vertices[i].x;
-    const yi = vertices[i].y;
-    const xj = vertices[j].x;
-    const yj = vertices[j].y;
-
-    if (((yi > point.y) !== (yj > point.y)) &&
-        (point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi)) {
-      inside = !inside;
-    }
-  }
-
-  return inside;
+  return inPolygon(point, vertices) === true;
 }
 
 /**

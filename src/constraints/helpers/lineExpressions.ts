@@ -1,36 +1,16 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import { ringBounds } from './boardBounds.js';
 
-// Each candidate is a multiset of at least two nonempty runs. Enumerate in
-// nondecreasing order so the last run is the largest for − and ÷. A gap
-// costs one cell and unused space can be filled with white cells.
-const minimumLength = new Map<string, number>();
+// Cache only the board-independent vocabulary of arithmetic hints. Every
+// value is the shortest line on which the corresponding hint is possible.
+let minimumLength = new Map<string, number>();
 let computed = 0;
-
-function ratio(a: number, b: number) {
-  let x = a, y = b;
-  while (y) [x, y] = [y, x % y];
-  return x === b ? String(a / x) : (a / x) + '/' + (b / x);
-}
-
 function prepare(length: number) {
   if (!Number.isSafeInteger(length) || length < 3 || length > ringBounds.maxSide) return false;
   if (length <= computed) return true;
-  function keep(expr: string, size: number) {
-    if ((minimumLength.get(expr) ?? Infinity) > size) minimumLength.set(expr, size);
-  }
-  function visit(start: number, used: number, sum: number, product: number) {
-    for (let n = start; n <= length - used; n++) {
-      const size = used + n;
-      if (sum && size > computed) {
-        keep('+' + (sum + n), size);
-        keep('−' + (n < sum ? '(' + (n - sum) + ')' : n - sum), size);
-        keep('×' + (product * n), size);
-        keep('÷' + ratio(n, product), size);
-      }
-      if (size + 1 + n <= length) visit(n, size + 1, sum + n, product * n);
-    }
-  }
-  visit(1, 0, 0, 1);
+  const table = algorithm<[string, number][]>({ expressions: length });
+  if (!table) return false;
+  minimumLength = new Map(table);
   computed = length;
   return true;
 }
@@ -56,7 +36,9 @@ export function readExpression(raw: string, length: number): string | null {
     const a = Number(over ? whole : whole + part);
     const b = over ? Number(part) : 10 ** part.length;
     if (![a, b].every(n => Number.isSafeInteger(n) && n > 0)) return null;
-    text = '÷' + ratio(a, b);
+    const reduced = algorithm<string>({ ratio: [a, b] });
+    if (!reduced) return null;
+    text = '÷' + reduced;
   }
   return (minimumLength.get(text) ?? Infinity) <= length ? text : null;
 }
