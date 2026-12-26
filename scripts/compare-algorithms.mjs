@@ -55,6 +55,19 @@ export function compareModules(embedded, rebuilt) {
     'fillBars', 'fillCornerNetwork', 'fillCircles', 'fillSquares', 'fillTwice',
     'fillTwins',
   ];
+  const valueChecks = [
+    'valueComplete', 'valueRequired', 'valueNeighbours', 'valueConnected', 'valueUnequal',
+    'valueSeparate', 'valueLatin', 'valueLineOnce', 'valueSpacing', 'valueDifferences',
+    'valueRoomRange', 'valueRoomOnce', 'valueRoomSize', 'valueRoomOne', 'valueBorders',
+    'valueDistricts', 'valueRanks', 'valueDots',
+  ];
+  const two = { height: 2, width: 2, cells: [
+    [1, 0, [3, 1]], [1, 1, [0, 2]], [0, 1, [3, 1]], [0, 0, [2, 0]],
+  ] };
+  const towers = { checks: ['valueSkyline'], given: [[3, 1]], entries: [[0, 2], [1, 1], [2, 2]],
+    blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
+  check({ validate: { board: two, rules: { entries: towers } } });
+  check({ validate: { board: two, rules: { entries: { ...towers, blocked: [3] } } } }, false);
   for (let code = 0; code < 128; code++) {
     const borders = Array.from({ length: 7 }, (_, i) => (code >> i) & 1);
     const layout = { h: 2, w: 3, borders };
@@ -69,6 +82,9 @@ export function compareModules(embedded, rebuilt) {
     const labels = [[code % 6, code % 4 + 1]];
     const coloring = { black, labels, checks, rooms: [[0, 1, 3], [2, 4, 5]], vertices: Array(12).fill(code % 5) };
     check({ validate: { board, rules: { coloring } } });
+    const entries = { checks: valueChecks, given: [[code % 6, -1]], blocked: [], rooms: coloring.rooms,
+      dots: borders.map((b, i) => b && i % 2 + 1), entries: black.map(i => [i, (code + i) % 3 + 1]) };
+    check({ validate: { board, rules: { entries } } });
     check({ validate: { board, rules: { hitori: { black, labels } } } });
     check({ validate: { board, rules: { nurikabe: { black, labels } } } });
     check({ validate: { board, rules: { simplegako: { given: labels, entries: [] } } } });

@@ -1,22 +1,5 @@
 use super::*;
 
-fn grid(h: usize, w: usize) -> Grid {
-    let cells = (0..h * w)
-        .map(|i| {
-            let adj = (0..h * w)
-                .filter(|j| (i / w).abs_diff(j / w) + (i % w).abs_diff(j % w) == 1)
-                .collect();
-            (i / w, i % w, adj)
-        })
-        .collect();
-    Grid::new(Board {
-        height: h,
-        width: w,
-        cells,
-    })
-    .unwrap()
-}
-
 fn input(black: Cells, labels: Labels, names: &[&str]) -> Input {
     Input {
         black,
