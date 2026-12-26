@@ -4,6 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, it } from 'vitest';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import { vertexRows } from '../src/constraints/helpers/vertexRows';
+import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
+import { colorings } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
 import { readOutsideSlot } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
@@ -22,12 +25,14 @@ interface Sample {
   w: number;
   cells: (number | string | null)[];
   borders?: (0 | 1)[];
+  vertexClues?: (0 | 1 | 2 | 3 | 4 | null)[];
   outside?: (number | string | null)[];
 }
 const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...colorings.map(({ genre, pid }) => [genre, pid] as const),
   ['numberlink', 'numlin'],
   ['fillomino', 'fillomino'], ['akari', 'lightup'], ['simple-loop', 'simpleloop'],
   ['lits', 'lits'], ['norinori', 'norinori'], ['akichiwake', 'akichi'],
@@ -60,7 +65,7 @@ function fixture(sample: Sample) {
       assert.equal(sums.length, 2);
       const [vertical, horizontal] = sums.map(n => n === '?' ? null : Number(n));
       (problem.clueCells ??= {})[common.id] = { id: common.id, cellId: common.cellId, horizontal, vertical };
-    } else if (genre === 'masyu') {
+    } else if (genre === 'masyu' || genre === 'yin-yang' || genre === 'circles-and-squares') {
       assert(value === 'white' || value === 'black');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };
@@ -72,7 +77,7 @@ function fixture(sample: Sample) {
         assert(direction && /^\d+$/.test(count));
         problem.numbers[common.id] = { ...number, value: count, direction };
       } else {
-        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' ? '?' : String(value) };
+        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' || value === 'sea' ? '?' : String(value) };
       }
     }
   }
@@ -84,6 +89,16 @@ function fixture(sample: Sample) {
     if (pos.side === 'top') (problem.colClues ??= {})[slot] = { col: pos.index, values };
     else if (pos.side === 'left') (problem.rowClues ??= {})[slot] = { row: pos.index, values };
     else assert.fail('Unexpected outside position');
+  }
+  if (sample.vertexClues) {
+    const vertices = vertexRows(grid).flat();
+    assert.equal(sample.vertexClues.length, vertices.length);
+    for (const [slot, value] of sample.vertexClues.entries()) {
+      if (value === null) continue;
+      const id = 'vertex-clue-' + slot;
+      problem.symbols[id] = { id, cellId: vertices[slot], layer: 'problem', pointType: 'vertex',
+        objectKey: vertexClueSlot, symbolType: vertexSymbol(value), color: '#000000', rotation: 0, size: 'large' };
+    }
   }
   if (borders) {
     const geometry = getLitsBorders(ctx, b);

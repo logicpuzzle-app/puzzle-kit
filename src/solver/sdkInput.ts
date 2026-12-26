@@ -1,3 +1,7 @@
+import { circleClue } from '../utils/circleClues';
+import { coloringClues } from '../constraints/helpers/coloringClues';
+import { coloringById, type Coloring } from '../constraints/schemas/coloring';
+import { encode4CellData, encodeBordersFromWalls, encodeCircleClues, encodeRoomTotals } from '../utils/puzzlinkExporter';
 import { blackCells, cellLabels, isBlackSurface, lattice, type Lattice } from '../constraints/helpers/lattice';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { outsideClues, ringClues, type Run } from '../constraints/helpers/runClues';
@@ -19,7 +23,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -155,7 +159,7 @@ function checkLayers(pid: string, b: Lattice, grid: GridConfig, problem: PuzzleE
   const symbols = new Set<string>();
   for (const s of Object.values(problem.symbols)) {
     requireInput((s.pointType === undefined || s.pointType === 'cell') &&
-      (s.symbolType === 'circle-empty' || s.symbolType === 'circle-filled') &&
+      circleClue(s.symbolType) &&
       b.cells.has(s.cellId) && !symbols.has(s.cellId));
     symbols.add(s.cellId);
   }
@@ -175,11 +179,47 @@ function checkLayers(pid: string, b: Lattice, grid: GridConfig, problem: PuzzleE
   }
 }
 
+function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = coloringClues(profile, ctx, b);
+  requireInput(hints && [...hints.labels.values()].every(n => n <= 4095));
+  const { pid, clue } = profile;
+  const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
+  const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (hints.vertices) return prefix + encode4CellData(hints.vertices.map(n => n ?? -1));
+  if (clue === 'dots') return prefix + encodeCircleClues(grid, problem);
+  if (clue === 'total') {
+    const rooms = gridRooms(grid, ctx.puzzle);
+    requireInput(rooms);
+    const owners = Array.from(hints.labels.keys(), id => rooms.roomMap[id]);
+    requireInput(owners.every(owner => owner !== undefined) && owners.length === new Set(owners).size);
+    return prefix + encodeRoomTotals(grid, problem);
+  }
+  const values = b.rows.flat().map(id => hints.labels.get(id));
+  if (clue === 'sides') {
+    // Paintarea writes all cell clues after the border bitmap. Its
+    // blank runs start at a (one) and end at z (twenty-six).
+    let body = encodeBordersFromWalls(grid, problem).borderData;
+    for (let i = 0; i < values.length;) {
+      const n = values[i++];
+      if (n === undefined) {
+        let size = 1;
+        while (size < 26 && i < values.length && values[i] === undefined) { size++; i++; }
+        body += (9 + size).toString(36);
+      } else body += n === -1 ? '.' : String(n);
+    }
+    return prefix + body;
+  }
+  return prefix + sequence(values.map(n => n === undefined ? undefined : encodeNumber16(n === -1 ? -2 : n)));
+}
+
 export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElements) {
   requireInput(sdkProviders.has(pid));
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const coloring = coloringById.get(pid);
+  if (coloring) return coloringUrl(coloring, b, grid, problem);
   checkLayers(pid, b, grid, problem);
   const labels = cellLabels(b, problem);
   requireInput(labels);
