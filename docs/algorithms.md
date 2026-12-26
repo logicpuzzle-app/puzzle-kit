@@ -112,6 +112,14 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Grid snapping is never applied to a topology stroke. The connected-region
   query takes a seed and a mask from a pure cell predicate. Its traversal
   shares the Rust component visitor and preserves discovery order.
+- Pointer queries pass the centers and complete outlines of current
+  Topology cells, or the current positions of vertices or edge midpoints.
+  Rust tests polygon containment with a half-open horizontal ray before
+  comparing center distances. The fallback radius excludes its boundary.
+  Tied nearest positions, overlapping interiors and invalid geometry
+  yield no selection. A local list maps one result back to the original
+  entity. No board or identifiers are cached. Split and merge operations
+  also use this containment test and stop on an unavailable result.
 - The `segments` request measures point-to-segment distances, finds the
   first nearest stroke strictly within the hit radius and merges ordinary
   snapped strokes with positive overlap. Appearance and typed endpoints
@@ -170,11 +178,18 @@ another board or after an edit. Puzzle Kit resolves Grid and Topology IDs
 through their own lookups. It uses the original projection to restore results
 and drops stale Worker results. It never stores solver indices as board IDs.
 
-The module has no host imports. It exports `memory`, `reserve`, `run` and
+The module has no host imports. It exports `memory`, `reserve`, `run`, `hit` and
 `result_len`. Allocation and ownership stay with Rust. The host copies UTF-8
 bytes in and decodes the response before the next synchronous request. A
 malformed request, a blocked module or a trap returns no result. Validators
 then report an unavailable check. A missing explanation preserves the verdict.
+
+Frequent pointer queries use `hit(kind, x, y, radius)` after `reserve`
+to avoid encoding the whole board as JSON on every movement. The same
+buffer holds little-endian float64 pairs (kind 0), groups of a center pair,
+a corner count and the corner pairs (1), or one ring of corner pairs (2).
+The call clears the buffer and returns a zero-based candidate slot,
+−1 for no unique hit or −2 for invalid data. A polygon has one slot.
 
 ## Rebuild and test
 

@@ -7,6 +7,8 @@ mod clues;
 mod diagnostic;
 mod faces;
 mod graph;
+mod hit;
+pub use hit::hit_test;
 mod readings;
 mod regions;
 mod routes;
@@ -143,6 +145,17 @@ mod wasm {
                 }
                 _ => std::ptr::null(),
             }
+        })
+    }
+
+    // Pointer samples use little-endian doubles in the same owned buffer.
+    // A slot is valid only in the host's current list for this one call.
+    #[unsafe(no_mangle)]
+    pub extern "C" fn hit(kind: u32, x: f64, y: f64, radius: f64) -> i32 {
+        BUFFER.with_borrow_mut(|buffer| {
+            let result = super::hit_test(kind, [x, y], radius, buffer);
+            buffer.clear();
+            result.unwrap_or(-2)
         })
     }
 
