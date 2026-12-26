@@ -9,3 +9,11 @@ export function RoomSignIcon({ value }: { value: string }) {
     {value === '◇' && <path d="M0 -39 L34 0 L0 39 L-34 0 Z" />}
   </g>;
 }
+export function CellSign({ value, center, cellSize, color }: {
+  value: string; center: { x: number; y: number }; cellSize: number; color: string;
+}) {
+  return <g data-room-sign={value} color={color}
+    transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+    <RoomSignIcon value={value} />
+  </g>;
+}

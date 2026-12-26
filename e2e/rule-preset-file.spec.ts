@@ -819,6 +819,47 @@ test('a printed piece edge survives reopening and remains outside the player lay
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Tontonbeya locks printed signs and keeps the answer palette and undo history separate', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0502');
+  const { board } = (await save(page)).data;
+  const initial = board.state.problem.numbers;
+  const [id, original] = Object.entries(initial).find(([, n]) => n.value === '△')!;
+  const cells = board.topologySettings.topology.cells;
+  const [, given] = cells.find(([key]) => key === original.cellId)!;
+  const [key, empty] = cells.find(([key]) => !Object.values(initial).some(n => n.cellId === key))!;
+  await button(page, 'Sign').click();
+  await tap(page, isMobile, given.center);
+  await button(page, 'Question mark (manual play)').click();
+  expect((await save(page)).data.board.state.problem.numbers).toEqual({ ...initial, [id]: { ...original, value: '?' } });
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Solve boards with question marks by hand.' })).toBeVisible();
+  await expect(page.getByText('Failed to solve', { exact: true })).toHaveCount(0);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer [data-room-sign]')).toHaveCount(14);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Sign').click();
+  await expect(button(page, 'Diamond')).toHaveCount(0);
+  await expect(button(page, 'Question mark (manual play)')).toHaveCount(0);
+  await tap(page, isMobile, given.center);
+  await expect(button(page, 'Square')).toBeDisabled();
+  await tap(page, isMobile, empty.center);
+  await button(page, 'Circle').click();
+  const s = (await save(page)).data.board.state;
+  expect(s.problem).toEqual(board.state.problem);
+  expect(Object.values(s.answer.numbers)).toMatchObject([{ cellId: key, value: '○' }]);
+  if (isMobile) await button(page, 'Square').click();
+  else await page.keyboard.press('3');
+  const next = (await save(page)).data.board.state;
+  expect(Object.keys(next.answer.numbers)).toEqual(Object.keys(s.answer.numbers));
+  expect(Object.values(next.answer.numbers)).toMatchObject([{ cellId: key, value: '□' }]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(s);
+  await button(page, 'Redo').click();
+  expect((await save(page)).data.board.state).toEqual(next);
+});
+
 test('Narrowfence keeps a question mark for manual checking and resumes automatic solving after undo', async ({ page, isMobile }) => {
   await presetEditor(page, 'narrowfence');
   const { board } = (await save(page)).data;
@@ -838,7 +879,8 @@ test('Narrowfence keeps a question mark for manual checking and resumes automati
     expect((await save(page)).data.board.state.problem.numbers).toEqual({ ...initial, [id]: { ...clue, value } });
   }
   await button(page, 'Solve').click();
-  await expect(page.getByText('Solve boards with question marks by hand.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Solve boards with question marks by hand.' })).toBeVisible();
+  await expect(page.getByText('Failed to solve', { exact: true })).toHaveCount(0);
   await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
   for (let i = 0; i < 4; i++) await page.getByTitle('Undo', { exact: true }).first().click();
   expect((await save(page)).data.board.state).toEqual(board.state);

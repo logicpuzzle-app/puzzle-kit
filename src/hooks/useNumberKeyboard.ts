@@ -185,7 +185,8 @@ export function useNumberKeyboard() {
       const state = store.getState();
       const domain = inputDomain(state, dataLayer, cellId, 'center');
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
-      const sign = divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
+      const sign = entryProfile(currentSchemaId) === 'signs' ||
+        divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
       if (!domain || !domain.max && !sign) return;
       if (isDelete) {
         if (old && domain.clueFrame === 'reflect') {
@@ -200,7 +201,7 @@ export function useNumberKeyboard() {
       }
       const next = sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
         !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
-      if (!next) return;
+      if (!next || sign && !domain.marks.includes(next)) return;
       if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
       else if (old) state.updateNumber(old.id, next);
       else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });

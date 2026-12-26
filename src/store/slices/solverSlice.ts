@@ -38,6 +38,7 @@ export interface SolverSlice {
   solverTime: number | null;
   /** Error message from solver */
   solverError: string | null;
+  solverErrorCode: SolveResult['errorCode'] | null;
 
   /** Set solver backend */
   setSolverBackend: (backend: SolverBackend) => void;
@@ -64,6 +65,7 @@ const clearSolver = {
   solverStatus: null,
   solverTime: null,
   solverError: null,
+  solverErrorCode: null,
 };
 
 type Input = Pick<PuzzleStore, 'currentSchemaId' | 'grid' | 'puzzle' | 'useTopology' | 'topology'>;
@@ -98,6 +100,7 @@ export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
       solverStatus: result.status ?? (full ? 'solved' : 'error'),
       solverTime: result.time ?? null,
       solverError: full ? null : result.error ?? null,
+      solverErrorCode: full ? null : result.errorCode ?? null,
     });
   },
 
@@ -108,7 +111,7 @@ export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
       : { isSolving: false, isExtendedSolve: false, solverRequest: null }),
 
   setSolverError: (error: string | null) =>
-    set({ solverError: error }),
+    set({ solverError: error, solverErrorCode: null }),
 
   cancelSolver: () => set(clearSolver),
 });

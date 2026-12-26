@@ -18,11 +18,11 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
 import { compassCounts } from '../../constraints/helpers/compassClues';
-import { numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
+import { entryProfile, numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { mirrorClue } from '../../constraints/helpers/reflectClues';
-import { RoomSignIcon } from './RoomSignIcon';
+import { CellSign } from './RoomSignIcon';
 import { ReflectMark } from './ReflectMark';
 import { DirectionHint } from './DirectionHint';
 import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
@@ -131,6 +131,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
     }
     const division = layer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
+    const signs = division === 'sign' || entryProfile(currentSchemaId) === 'signs';
     const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
@@ -289,11 +290,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
         return;
       }
-      if (division === 'sign' && num.position === 'center') {
-        elements.push(<g key={num.id} data-room-sign={num.value} color={textColor(num.cellId, num.color)}
-          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
-          <RoomSignIcon value={num.value} />
-        </g>);
+      if (signs && num.position === 'center') {
+        elements.push(<CellSign key={num.id} value={num.value} center={center} cellSize={cellSize}
+          color={textColor(num.cellId, num.color)} />);
         return;
       }
       if (spec?.lengths) {
