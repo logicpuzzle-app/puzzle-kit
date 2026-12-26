@@ -1,6 +1,7 @@
 import type { PuzzleElements } from '../../types';
 import type { DivisionClue } from '../types';
 import { hasHoles, isPiece } from '../schemas/divisions';
+import { roomSign, roomSigns, sampleSign } from './roomSigns';
 import { alphabet } from './cellLetters';
 import { compassCounts } from './compassClues';
 import { inDomain, type NumberDomain } from './numberSpec';
@@ -15,6 +16,7 @@ export function pieceLetters(kind?: DivisionClue) {
 }
 
 export function divisionDomain(kind: DivisionClue): NumberDomain {
+  if (kind === 'sign') return { min: 1, max: 0, marks: [...roomSigns, '?', unusedSquare] };
   if (kind === 'lengths') return { min: 1, max: 9, marks: ['?'], lengths: true };
   if (isPiece(kind)) return { min: 1, max: 0, marks: [...pieceLetters(kind), unusedSquare], letters: 'white' };
   if (kind === 'compass') return { min: 1, max: 4095, marks: [], compass: true };
@@ -46,6 +48,7 @@ export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleE
     seen.add(cellId);
     if (value === unusedSquare) unused.add(cellId);
     else if (isPiece(kind)) labels.set(cellId, pieceLetters(kind).indexOf(value));
+    else if (kind === 'sign') labels.set(cellId, value === '?' ? -1 : roomSign(value));
     else if (kind === 'lengths') lengths.set(cellId, [...value].map(d => d === '?' ? -1 : Number(d)));
     else if (kind === 'compass') {
       const counts = compassCounts(value);
@@ -60,6 +63,7 @@ export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleE
 
 export function divisionMark(value: string | number, kind: DivisionClue) {
   if (value === 'unused') return unusedSquare;
+  if (kind === 'sign' && typeof value === 'string') return value === 'question' || value === '?' ? '?' : sampleSign(value);
   if (value === 'circle' || value === 'question') return '?';
   if (typeof value === 'string') {
     if (value.startsWith('seq:')) {

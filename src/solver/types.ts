@@ -27,7 +27,7 @@ export interface SolveResult {
   /** Error message if solve failed */
   error?: string;
   /** Localizable reason for a failed solver-kit operation. */
-  errorCode?: 'unsupportedInput' | 'invalidSolution' | 'loadFailed';
+  errorCode?: 'unsupportedInput' | 'manualSign' | 'invalidSolution' | 'loadFailed';
   /** Time taken to solve in milliseconds */
   time?: number;
   /** Number of solutions found (for uniqueness check) */

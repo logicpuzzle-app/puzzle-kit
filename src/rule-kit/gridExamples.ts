@@ -305,6 +305,16 @@ const samples = new Map<string, Sample>([
       null, null, null, null, null, null,
       null, null, null, null, null, null,
     ] }],
+  ['narrowfence', { h: 6, w: 6,
+    cells: [
+      'unused', 'unused', 'unused', 'triangle', 'unused', 'unused',
+      'unused', 'unused', null, null, 'unused', 'unused',
+      'unused', 'unused', null, 'unused', null, 'unused',
+      'diamond', null, null, null, 'square', 'unused',
+      'unused', null, null, 'unused', 'unused', 'unused',
+      'unused', 'unused', 'circle', 'unused', 'unused', 'unused',
+    ],
+  }],
   ['nikoji', { h: 5, w: 5,
     cells: [
       'B', null, null, null, 'A',

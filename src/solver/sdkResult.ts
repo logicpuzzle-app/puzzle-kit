@@ -70,8 +70,8 @@ function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements)
   if (!kind) return;
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const layout = divisionLayout(ctx, kind);
-  requireAnswer(layout);
-  return { open: layout.allowed, fixed: layout.fixed };
+  requireAnswer(layout && !(kind === 'sign' && [...layout.hints.labels.values()].includes(-1)));
+  return { open: layout.allowed, fixed: layout.fixed, mask: layout.mask };
 }
 
 function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
@@ -255,12 +255,17 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       requireAnswer(wall && dividers?.fixed.delete(edge));
       return; // Already printed in the problem, never add a second stroke.
     }
+    if (dividers?.mask.has(edge)) {
+      requireAnswer(dividers.mask.get(edge) === wall);
+      dividers.mask.delete(edge);
+      return;
+    }
     requireAnswer(dividers?.open.delete(edge));
     if (wall) line(r, c, horizontal);
   }
   function checkCoverage() {
     if (tiles) requireAnswer(tiles.pending.size === 0);
-    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0);
+    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0 && !dividers.mask.size);
     if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
@@ -552,7 +557,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

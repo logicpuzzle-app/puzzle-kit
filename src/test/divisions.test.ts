@@ -283,3 +283,65 @@ it('reprojects a letter and a printed border after moving both while retaining a
   store.setState({ topology: broken });
   expect(() => url(session)).toThrow();
 });
+
+it('reads the live placement of the signs and hole and never forwards an unspecified sign to solver-kit', () => {
+  const { s, store, session, check } = board('narrowfence');
+  const mark = s.addNumber(number('a|b', '○'));
+  const hole = s.addNumber(number('a', '#'));
+  expect(mark && hole).toBeTruthy();
+  for (const bad of ['1', 'circle', '⚪', '□△', '●', '◆', '○ ']) expect(s.addNumber(number('A', bad))).toBe('');
+  expect(url(session)).toMatch(/narrow\/2\/2\/1i2$/);
+  expect(check().complete).toBe(true); // the only room is an L with no internal walls
+  s.updateNumber(mark, '?');
+  expect(check().complete).toBe(true);
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+  expect(() => url(session)).toThrow(/question marks/);
+  const { session: restored } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(restored.store.getState().puzzle).toEqual(store.getState().puzzle);
+  expect(() => url(restored)).toThrow(UnsupportedSolverInput);
+  s.undo();
+  expect(url(session)).toMatch(/narrow\/2\/2\/1i2$/);
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/narrow\/2\/2\/i1g$/);
+  expect(store.getState().puzzle.problem.numbers[mark].cellId).toBe('a|b');
+  expect(store.getState().puzzle.problem.numbers[hole].cellId).toBe('a');
+});
+
+it('checks the complete SDK mask without adding player walls on the edge of a hole', () => {
+  const { s, store } = board('narrowfence');
+  const mark = s.addNumber(number('a|b', '△'));
+  s.addNumber(number('a', '#'));
+  const sides = [[2,1],[1,2],[3,2],[2,3]].map(([x, y], i) => ({ x, y, color: 'green', item: i < 2 ? 'cross' : 'boldWall' }));
+  const solve = (data: typeof sides, solutions: KitResult['solutions'] = '1', kind = 'narrowfence') => {
+    const { grid, problem } = solverBoard(store.getState());
+    return solverKitResult('narrowfence', grid, problem, { engine: 'cspuz', kind, status: 'ok', solutions,
+      answerKind: solutions === '1' ? 'full' : 'common', elapsedMs: 0, raw: { board: { width: 2, height: 2, data } } });
+  };
+  expect(solve(sides)).toMatchObject({ status: 'solved', answer: { lines: {} } });
+  expect(solve(sides.slice(0, 3), '2+')).toEqual({ success: false, status: 'multiple', time: 0, solutionCount: 2 });
+  for (const bad of [sides.slice(0, 3), [...sides, sides[3]], [...sides.slice(0, 3), { ...sides[3], item: 'cross' }]]) {
+    expect(() => solve(bad)).toThrow(InvalidSolverOutput);
+  }
+  expect(() => solve(sides, '1', 'nikoji')).toThrow(InvalidSolverOutput);
+  s.updateNumber(mark, '?');
+  expect(() => solve(sides)).toThrow(InvalidSolverOutput);
+});
+
+it('removes only the sides at a new Narrowfence hole, preserving surviving IDs across undo and redo', () => {
+  const { s, store } = board('narrowfence');
+  const mark = s.addNumber(number('cell-0-0', '◇'));
+  s.setActiveLayer('answer');
+  const ids = ['border / 1', 'border / 6', 'border / 7'].map(edge => s.addLine(wall(edge)));
+  expect(ids.every(Boolean)).toBe(true);
+  const before = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  s.updateNumber(mark, '#');
+  const after = store.getState().puzzle;
+  expect(after.answer.lines).toEqual({ [ids[2]]: before.answer.lines[ids[2]] });
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  s.setActiveLayer('answer');
+  expect(s.addLine(wall('border / 6'))).toBe('');
+});
