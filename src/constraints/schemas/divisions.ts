@@ -24,6 +24,8 @@ export const divisions: readonly Division[] = [
     checks: ['divideBorders', 'divideThree', 'divideHetero'] },
   { pid: 'squarejam', name: 'Square Jam', genre: 'square-jam', key: 'rule-0406', clue: 'square',
     checks: ['divideBorders', 'divideSquare', 'divideSideLength', 'divideCross'] },
+  { pid: 'lapaz', name: 'La Paz', genre: 'la-paz', key: 'rule-0484', clue: 'domino',
+    checks: ['divideBorders', 'divideWhiteClue', 'divideIsolated', 'divideDomino', 'divideBlackCount'] },
   { pid: 'narrowfence', name: 'Narrowfence', genre: 'narrowfence', key: 'narrowfence', clue: 'sign',
     checks: ['divideBorders', 'divideMark', 'divideNonRect', 'divideCongruent', 'divideBlock'] },
   { pid: 'nikoji', name: 'NIKOJI', genre: 'nikoji', key: 'rule-0135', clue: 'letter',
@@ -53,13 +55,18 @@ function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
   if (hasHoles(clue)) edit.push('division-hole');
   if (isPiece(clue)) edit.push('border');
   edit.push('clear');
+  const play: InputMode[] = clue === 'domino' ? ['border', 'shade', 'clear'] : ['border', 'clear'];
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
-    inputModes: { edit, play: ['border', 'clear'] },
+    inputModes: { edit, play },
     problem: [{ id: pid + '.clues', scope: 'problem', ...text(clue), input: { division: clue },
       targets: isPiece(clue) ? ['cell', 'edge'] : ['cell'], toolPalette: edit }],
     answer: [{ id: pid + '.borders', scope: 'answer', ...text('borders'),
-      targets: ['edge'], states: ['border', 'none'], toolPalette: ['border'] }],
+      targets: ['edge'], states: ['border', 'none'], toolPalette: ['border'] },
+    ...(clue === 'domino' ? [{
+      id: pid + '.black', scope: 'answer' as const, ...text('black'), input: { lockGivens: true },
+      targets: ['cell' as const], states: ['shade', 'none'], toolPalette: ['shade' as const],
+    }] : [])],
     validation: checks.map(check => ({
       id: pid + '.' + check, scope: 'validation', defaultOn: true, ...text(check), targets: ['region'],
       pzpr: { pid, checklist: [check], failcodes: [check] },

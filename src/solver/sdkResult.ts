@@ -72,7 +72,11 @@ function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements)
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const layout = divisionLayout(ctx, kind);
   requireAnswer(layout && !(kind === 'sign' && [...layout.hints.labels.values()].includes(-1)));
-  return { open: layout.allowed, fixed: layout.fixed, mask: layout.mask };
+  // In La Paz the SDK omits already white numbered cells, and marks every
+  // other cell and every interior side in a full answer.
+  const pending = kind === 'domino' ?
+    new Set([...layout.board.cells.keys()].filter(id => !layout.hints.labels.has(id))) : undefined;
+  return { open: layout.allowed, fixed: layout.fixed, mask: layout.mask, pending };
 }
 
 function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
@@ -163,6 +167,12 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     const cellId = slots.cell(r, c);
     requireAnswer(!omitted.has(cellId));
     const id = record('cell/' + r + '/' + c);
+    if (dividers?.pending) {
+      requireAnswer(dividers.pending.delete(cellId) && (type === 'shade' || type === 'checkWhite' || type === 'white'));
+      if (type !== 'checkWhite') answer.surfaces[id] = { id, cellId, layer: 'answer', color: '#000000',
+        ...(type === 'white' && { displayMode: 'dot' as const }) };
+      return;
+    }
     if (pid === 'keywest') {
       requireAnswer(type === 'number' && digit !== undefined && Number.isInteger(digit) &&
         digit >= 0 && digit <= 4 && !givens.has(cellId));
@@ -269,6 +279,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   }
   function checkCoverage() {
     if (tiles) requireAnswer(tiles.pending.size === 0);
+    if (dividers?.pending) requireAnswer(!dividers.pending.size);
     if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0 && !dividers.mask.size);
     if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
@@ -368,8 +379,13 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       mark(r, c, 'tile', value);
       continue;
     }
+    if (divider && pid === 'lapaz' && x % 2 && y % 2) {
+      requireAnswer(item === 'block' || item === 'dot');
+      mark(r, c, item === 'block' ? 'shade' : complete ? 'checkWhite' : 'white');
+      continue;
+    }
     if (divider) {
-      requireAnswer(x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
+      requireAnswer((pid !== 'lapaz' || typeof item === 'string') && x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
         (kind === 'boldWall' || kind === 'cross'));
       divider(r, c, y % 2 === 0, kind === 'boldWall', !!fixed);
       continue;
@@ -567,7 +583,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

@@ -292,7 +292,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!strokes) return false;
     const removals = strokes.filter(({ edges }) => edges.some(edge => edge.cells.includes(n.cellId)))
       .map(({ line }) => createRemoveLineAction(line.id, line));
-    const action = clueAction(n.cellId, addition, false);
+    const action = clueAction(n.cellId, addition, kind === 'domino');
     applyClues(removals.length ? createBatchAction([...removals, action], 'Mark unused cell') : action);
     return true;
   };
@@ -364,13 +364,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (tilePuzzle() || divisionProfile(get().currentSchemaId)) return '';
+    const division = divisionProfile(get().currentSchemaId);
+    if (tilePuzzle() || division && division !== 'domino') return '';
     const entry = entryProfile(get().currentSchemaId);
-    if (entry) {
+    if (entry || division === 'domino') {
       const { cellId } = element;
-      const allowed = entry === 'blocks'
-        ? (element.displayMode === undefined || element.displayMode === 'fill') && isBlackSurface(element)
-        : sparseEntry(entry) && element.displayMode === 'dot';
+      const allowed = entry === 'blocks' || division === 'domino'
+        ? (element.displayMode === undefined || element.displayMode === 'fill') && typeof element.color === 'string' && isBlackSurface(element)
+        : entry && sparseEntry(entry) && element.displayMode === 'dot';
       if (!allowed || element.layer !== 'answer' || !canEditLayer(element.layer) ||
           !liveCell(cellId) || fixedNumber(cellId) ||
           Object.values(get().puzzle.problem.symbols).some(s => atCell(s, cellId))) return '';

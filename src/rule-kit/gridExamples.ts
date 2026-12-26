@@ -305,6 +305,15 @@ const samples = new Map<string, Sample>([
       null, null, null, null, null, null,
       null, null, null, null, null, null,
     ] }],
+  ['lapaz', { h: 5, w: 5,
+    cells: [
+      1, null, 1, 1, null,
+      null, 1, 1, 1, 1,
+      0, 0, 0, 0, 1,
+      1, null, 0, 0, 1,
+      1, 0, 0, 0, 0,
+    ],
+  }],
   ['narrowfence', { h: 6, w: 6,
     cells: [
       'unused', 'unused', 'unused', 'triangle', 'unused', 'unused',

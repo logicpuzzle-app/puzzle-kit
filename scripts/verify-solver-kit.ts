@@ -303,6 +303,14 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const strokes = numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes) {
+        if (pid === 'lapaz') {
+          const changed = structuredClone(answer.answer);
+          const [first] = Object.keys(changed.surfaces);
+          assert(first);
+          delete changed.surfaces[first];
+          const bad = runDataDrivenValidation({ problem, answer: changed }, grid, schema, {}, null, 'grid');
+          assert(!bad.complete && bad.errors.some(e => e.failcode === 'divideDomino'));
+        }
         const edited = structuredClone(answer.answer);
         if (tile) {
           const symbol = Object.values(edited.symbols)[0];
