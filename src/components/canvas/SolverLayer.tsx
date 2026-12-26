@@ -1,3 +1,6 @@
+import { fillProfile } from '../../constraints/inputProfile';
+import { fillPlacement } from '../../constraints/schemas/coloring';
+import { FillPlacement } from './FillPlacement';
 import { WhiteDigit } from './CircleDigit';
 import { circledCells } from './ringHintLayout';
 import { digitSize, presetDigits, sharedDigitCells } from './digitSize';
@@ -56,11 +59,17 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
+    const clue = fillProfile(currentSchemaId)?.clue;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
       if (surface.displayMode === 'dot') {
         const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
         if (center) elements.push(<circle key={surface.id} cx={center.x} cy={center.y}
           r={cellSize * 0.09} fill={lineColor} data-solver-dot="" />);
+        return;
+      }
+      if (clue && fillPlacement(clue)) {
+        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
+        if (center) elements.push(<FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} color={lineColor} />);
         return;
       }
       // The usual translucent highlight would erase the distinction
@@ -102,7 +111,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology, currentSchemaId]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
