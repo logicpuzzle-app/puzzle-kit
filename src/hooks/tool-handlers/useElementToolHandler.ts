@@ -5,7 +5,8 @@ import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides'
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
-import { fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { circleClue } from '../../utils/circleClues';
+import { fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -270,16 +271,21 @@ export function useElementToolHandler({
       const targetId = target.id;
 
       const live = store.getState();
-      if (currentSchemaId === null && live.workspaceGeometry) {
-        const kind = dataLayer === 'problem' ? 'vertex' : 'cell';
+      const clue = dataLayer === 'problem' && fillProfile(currentSchemaId)?.clue;
+      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || clue === 'dots') {
+        if (live.currentSchemaId !== currentSchemaId) return;
+        const kind = dataLayer === 'problem' && clue !== 'dots' ? 'vertex' : 'cell';
         if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||
             live.puzzle[dataLayer] !== layerData || live.activeLayer !== activeLayer) return;
-        const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId && s.pointType === kind);
+        const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId &&
+          (s.pointType ?? (clue === 'dots' ? 'cell' : undefined)) === kind);
         if (marks.length > 1) return;
         const [old] = marks;
-        if (isRightClick || inputMode === 'remove' || inputMode === 'toggle' && old?.symbolType === symbolType) {
+        const same = old && (old.symbolType === symbolType ||
+          clue === 'dots' && !!circleClue(symbolType) && circleClue(old.symbolType) === circleClue(symbolType));
+        if (isRightClick || inputMode === 'remove' || inputMode === 'toggle' && same) {
           if (old) removeSymbol(old.id);
-        } else if (old?.symbolType !== symbolType) {
+        } else if (!same) {
           addSymbol({ cellId: targetId, pointType: kind, layer: dataLayer, symbolType, objectKey,
             color, size: 'large', rotation: 0 });
         }
