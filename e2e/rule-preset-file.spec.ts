@@ -819,6 +819,38 @@ test('a printed piece edge survives reopening and remains outside the player lay
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('La Paz protects both kinds of clues and keeps a shaded cell through save, reopen and undo', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0484');
+  const { board } = (await save(page)).data;
+  const numbers = board.state.problem.numbers;
+  const cells = board.topologySettings.topology.cells;
+  const [key, empty] = cells.find(([key]) => !Object.values(numbers).some(n => n.cellId === key))!;
+  const zero = Object.values(numbers).find(n => n.value === '0')!;
+  const [, given] = cells.find(([id]) => id === zero.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, given.center);
+  await button(page, '?').click();
+  const updated = (await save(page)).data.board.state.problem;
+  expect(Object.values(updated.numbers)).toContainEqual(expect.objectContaining({ cellId: zero.cellId, value: '?' }));
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  const other = Object.values(numbers).find(n => n.value === '1')!;
+  const [, printed] = cells.find(([id]) => id === other.cellId)!;
+  await tap(page, isMobile, printed.center);
+  await tap(page, isMobile, given.center);
+  await tap(page, isMobile, empty.center);
+  const { data, buffer } = await save(page);
+  expect(data.board.state.problem).toEqual(updated);
+  expect(Object.values(data.board.state.answer.surfaces)).toMatchObject([{ cellId: key }]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state.answer.surfaces).toEqual({});
+  await button(page, 'Redo').click();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await open(page, buffer);
+  await expect(button(page, 'Border')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
 test('Tontonbeya locks printed signs and keeps the answer palette and undo history separate', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0502');
   const { board } = (await save(page)).data;
