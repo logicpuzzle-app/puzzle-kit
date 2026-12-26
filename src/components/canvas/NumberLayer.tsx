@@ -3,6 +3,8 @@ import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { digitSize, presetDigits, sharedDigitCells } from './digitSize';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { circledCells, hintPosition } from './ringHintLayout';
@@ -14,7 +16,7 @@ import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gri
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
-import { usesRingClues } from '../../constraints/inputProfile';
+import { fillNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -24,19 +26,6 @@ import { storedRings } from '../../constraints/helpers/runClues';
 interface NumberLayerProps {
   layer: LayerType;
 }
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
@@ -102,6 +91,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const preset = presetDigits(currentSchemaId);
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
         .map(n => n.cellId)) : undefined;
@@ -125,6 +116,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
+    const presetClues = layer === 'problem' && currentSchemaId ? preset ?? fillNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
@@ -160,6 +152,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} hint={layer === 'problem'}
+          color={textColor(num.cellId, num.color)} center={center} cellSize={cellSize} />);
+        return;
       }
       if (circles && num.position === 'center') {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
@@ -218,7 +215,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : preset);
 
       if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
         const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;
@@ -231,8 +228,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
-        workspaceNumbers?.problem : undefined;
+      const spec = layer === 'problem' && num.position === 'center' ?
+        (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
       if (spec?.overlay === 'circle') {
         // Keep both a printed number and '?' legible under a removable ring.
         elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
@@ -249,6 +246,17 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       const frame = spec?.clueFrame;
+      if (frame === 'dual') {
+        const dark = num.clueShade === 'black';
+        const ink = dark ? '#fff' : '#171717';
+        elements.push(<g key={num.id} data-clue-shade={num.clueShade} data-clue-value={num.value}>
+          <circle cx={center.x} cy={center.y} r={cellSize * .42} fill={dark ? '#171717' : '#fff'}
+            stroke="#171717" strokeWidth={cellSize * .04} />
+          {num.value !== '?' && <text x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
+            fill={ink} fontWeight="bold" fontSize={cellSize * Math.min(.55, 1.05 / num.value.length)}>{num.value}</text>}
+        </g>);
+        return;
+      }
       if (frame === 'corner') {
         // The clue still belongs to the cell. Leave both center lines clear.
         elements.push(<text key={num.id} data-room-count={num.value}
@@ -264,9 +272,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const x = center.x - offset, y = center.y + offset;
         const size = shared ? cellSize * 0.68 : frame === 'bend' ? cellSize * 0.85 : cellSize;
         const circle = frame === 'circle' || frame === 'bend';
-        const empty = circle && num.value === '?';
+        const empty = (circle || presetClues?.clueFrame === 'black') && num.value === '?';
         elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
-          data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>
+          data-black-clue={circle ? undefined : num.value} aria-label={empty ? (circle ? '○' : '■') : num.value}>
           {circle ?
             <circle cx={x} cy={y} r={size * 0.39} stroke="#171717" strokeWidth={size * 0.038} fill="white" /> :
             <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}

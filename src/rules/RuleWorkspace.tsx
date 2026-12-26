@@ -1,3 +1,4 @@
+import { writePresetFile } from '../rule-kit/presetFile';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { sameSolverInput } from '../store/slices/solverSlice';
 import { RoomDigitOverflow } from '../rule-kit/rooms';
@@ -52,9 +53,10 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
     return unsubscribe;
   }, [useBoard, saveError]);
   function save() {
-    if (!('plan' in session)) return;
+    if ('manual' in session) return;
     try {
-      const file = new Blob([writeBoardFile(session, mode, runtime)], { type: 'application/json' });
+      const content = 'plan' in session ? writeBoardFile(session, mode, runtime) : writePresetFile(session, mode);
+      const file = new Blob([content], { type: 'application/json' });
       if (file.size > maxBytes) throw Error('File too large');
       const link = document.createElement('a');
       link.download = 'rule-board.json';
@@ -95,7 +97,8 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
           <button className="btn-office" disabled={solving} onClick={restore}>{t('ruleDb.restore')}</button>
         )}
         <div className="ml-auto flex gap-1">
-          {'plan' in session && <button type="button" className="btn-office" disabled={solving || preview}
+          {!('manual' in session) && <button type="button" className="btn-office"
+            disabled={solving || preview || current !== (schema?.pid ?? null)}
             onClick={save}><Download size={14} aria-hidden />{t('ruleDb.saveBoard')}</button>}
           {(['edit', 'play'] as const).map(m => (
             <button key={m} type="button" className={mode === m ? 'btn-office-primary' : 'btn-office'}
@@ -114,7 +117,7 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
         <PuzzleStoreProvider store={useBoard}>
           <ModalStoreProvider store={modals}>
             <RuleSolverContext.Provider value={active}>
-              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={'plan' in session && shortScreen} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={shortScreen && ('plan' in session || !!schema && preview)} /> : <PlayerApp temporary drawingTools={drawingTools} />}
             </RuleSolverContext.Provider>
           </ModalStoreProvider>
         </PuzzleStoreProvider>

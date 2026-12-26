@@ -1,3 +1,4 @@
+import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
  *
@@ -44,10 +45,34 @@ export interface ToolMapping {
   }>;
 }
 
+function entryMark(symbolType: string, target: 'edge' | 'cell'): ToolMapping {
+  return {
+    tool: 'symbol-circle', category: 'symbol', target, symbolType,
+    settings: { color: '#000000', symbolSize: 'large', symbolGridPoints: [target] },
+  };
+}
+
+function intersection(n: 0 | 1 | 2 | 3 | 4): ToolMapping {
+  return {
+    tool: 'symbol-circle', category: 'symbol', target: 'vertex', symbolType: vertexSymbol(n),
+    settings: { color: '#000000', symbolSize: 'large', symbolGridPoints: ['vertex'] },
+  };
+}
+
 /**
  * Map pzprjs inputModes to puzzle-kit tools
  */
 export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
+  'white-edge-dot': entryMark('circle', 'edge'),
+  'black-edge-dot': entryMark('circle-filled', 'edge'),
+  'entry-circle': entryMark('circle', 'cell'),
+  'entry-cross': entryMark('cross', 'cell'),
+  'entry-question': entryMark('text-clue:?', 'cell'),
+  'intersection-0': intersection(0),
+  'intersection-1': intersection(1),
+  'intersection-2': intersection(2),
+  'intersection-3': intersection(3),
+  'intersection-4': intersection(4),
   // Auto mode - behavior depends on autoModePlay/autoModeEdit in schema
   // Default: cycle through states (none -> shade -> unshade -> none) for black cell puzzles
   // This is overridden by getToolForInputMode() based on schema.autoModePlay/autoModeEdit
@@ -223,6 +248,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
       symbolSize: 'small',
       color: '#7F7FFF', // pzprjs subcolor
     },
+  },
+
+  'tree-clue': {
+    tool: 'symbol-circle', category: 'symbol', target: 'cell', symbolType: 'treePine',
+    settings: { color: '#155032', symbolSize: 'large' },
   },
 
   // Circle placement (for Mashu, etc.)

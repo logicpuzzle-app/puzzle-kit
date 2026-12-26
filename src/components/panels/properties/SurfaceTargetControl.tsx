@@ -1,9 +1,11 @@
+import { fillProfile } from '../../../constraints/inputProfile';
 import { useTranslation } from 'react-i18next';
 import { usePuzzleStore } from '../../../store/puzzleStoreContext';
 
 export function SurfaceTargetControl({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const { toolSettings, setToolSettings } = usePuzzleStore();
+  const { toolSettings, setToolSettings, currentSchemaId, showConstraintLayer } = usePuzzleStore();
+  if (showConstraintLayer && fillProfile(currentSchemaId)) return null;
   if (!['surface-fill', 'surface-dot'].includes(toolSettings.currentTool)) return null;
   return <fieldset className={compact ? 'w-fit shrink-0' : 'mb-2'}>
     <legend className={compact ? 'sr-only' : 'text-xs text-office-text-secondary mb-1'}>{t('surface.target')}</legend>
