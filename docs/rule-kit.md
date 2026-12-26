@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 95 presets with a built-in example, editing, answer checks and board files | All 95 use the bundled solver-kit SDK |
+| Standard puzzles | 98 presets with a built-in example, editing, answer checks and board files | All 98 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -165,12 +165,15 @@ when the answer is cleared. These presets use the standard rules.
 | [Barns](/rules/?source=presets&rule=rule-0122) | Choose **Ice** or **Border**. Draw one loop through every cell without crossing a wall. Go straight on ice. Strands can cross only on ice. |
 | [Ice Walk](/rules/?source=presets&rule=rule-0173) | Mark ice and enter numbers. Draw one loop through all clues, going straight on ice. A crossing on ice keeps the two strands separate. |
 | [Energy Walk](/rules/?source=presets&rule=energy-walk) | Use **Energy** for yellow cells. Connect the lines into a network. A visited yellow cell connects to every neighbor. Do not return to that cell through white cells alone. |
+| [Forest Walk](/rules/?source=presets&rule=forest-walk) | Use **Forest** for green cells. Join all lines in one network. Draw three lines at each visited forest cell and two at each visited white cell. |
+| [Morning Walk](/rules/?source=presets&rule=morning-walk) | Use **Tint** for purple cells. Draw a single loop. At each color change, the two sections must have different lengths. |
+| [Water Walk](/rules/?source=presets&rule=water-walk) | Use **Water** for blue cells. Draw one loop that visits at most two consecutive water cells. |
 | [Geradeweg](/rules/?source=presets&rule=rule-0130) | Draw one loop through every circle. Count edges along each straight section touching a circle. The two sections of a turn must have the same length, even for a question mark or zero. |
 | [Koburin](/rules/?source=presets&rule=rule-0488) | Enter 0 to 4 for the number of adjacent black cells or **?** for a slash without a count. Avoid clues, keep black cells apart and connect all remaining cells in one loop. |
 | [Ring-Ring](/rules/?source=presets&rule=rule-0097) | Mark blocked cells with **Unused cells**. Cover the rest with rectangular loops. Straight sides of separate rectangles may cross. |
 
-In Ice Walk and Energy Walk, visit every digit and question mark. A
-white cell counts the white cells in its section, including itself.
+In these Walk puzzles, visit every digit and question mark. A
+number on white counts the white cells in its section, including itself.
 A number on color caps the size of its connected section of that color.
 It gives the exact size when no cell in the section branches or crosses.
 A question mark only requires a visit. The SDK supplies proposed answers.
@@ -222,9 +225,17 @@ Chromium installed for Playwright and the Engine examples synced,
 `npm run check:solver-examples` exercises the local SDK offline on the
 example data. It checks the Tapa examples as well if that pack is installed.
 The check also changes one answer in each shading, number-entry and
-partition example, including a confirmed blank when there are no free digits.
+partition and line example, including a confirmed blank when there are no free digits.
 It asks the SDK to solve each piece puzzle again with one border printed.
 It requires a failed rule for each edit. It runs without the pack workers.
+
+Larger Forest Walk, Morning Walk and Water Walk examples can exceed the
+30-second limit. The default check builds their SDK input for every size
+and solves examples up to 6 × 6. Run
+`RULE_KIT_SLOW_WALKS=1 npm run check:solver-examples` to attempt the
+remaining examples as well. The JSON log gives the one-based example
+numbers for deferred cases and timeouts separately. Neither counts
+as a solution. A timeout leaves the puzzle open for manual play.
 
 ### Tapa examples
 

@@ -52,6 +52,10 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   are junctions. The other connections form white sections. Two ends of
   a white section cannot return to the same energy cell. A row and column
   sweep measures straight spans through each Geradeweg circle in edges.
+  Forest Walk requires degree three at every visited forest cell. Count
+  connected sections along the submitted lines, keeping a separate size
+  for each color run. Water Walk limits water runs to two cells. Morning
+  Walk compares the sizes on opposite ends of each used color change.
   For full terrain answers the SDK adapter also checks the expected
   locations of omitted reports at printed walls, blocked cells and Koburin
   clues or black cells. A Koburin zero remains an exact count.
