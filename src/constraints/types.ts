@@ -4,9 +4,10 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-/**
- * Constraint scope - which layer/mode the constraint applies to
- */
+export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
+export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots';
+
+/** Constraint scope within the editor. */
 export type ConstraintScope = 'problem' | 'answer' | 'validation';
 
 /**
@@ -60,8 +61,10 @@ export interface ConstraintRule {
   /** Behavior of this input, independent of the name of the containing set. */
   input?: {
     rooms?: 'grid' | 'incidence';
+    entry?: EntryClue;
+    fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
-    outside?: 'outside-runs' | 'outside-sum';
+    outside?: 'outside-runs' | 'outside-sum' | 'heights';
     shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };
@@ -106,6 +109,8 @@ export type InputMode =
   | 'auto'
   | 'number'
   | 'number-'  // number with left-right inversion
+  | 'white-edge-dot' | 'black-edge-dot' | 'entry-circle' | 'entry-cross' | 'entry-question'
+  | 'intersection-0' | 'intersection-1' | 'intersection-2' | 'intersection-3' | 'intersection-4'
   | 'numexist'
   | 'numblank'
   | 'clear'
