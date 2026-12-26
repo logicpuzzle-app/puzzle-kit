@@ -109,7 +109,7 @@ export function useNumberKeyboard() {
   const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
   const division = editableLayer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
   const roomLetter = division === 'letter';
-  const cellLetters = roomLetter || isPiece(division) || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
+  const cellLetters = entryProfile(currentSchemaId) === 'abc' || roomLetter || isPiece(division) || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
     editableLayer === 'problem' && fillProfile(currentSchemaId)?.clue === 'letters';
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

@@ -18,6 +18,7 @@ export const coloringSamples = [
 ];
 
 export const entrySamples = [
+  'rule-0167', 'rule-0090',
   'rule-0043', 'rule-0024', 'number-city', 'rule-0187', 'rule-0059', 'rule-0254', 'rule-0070',
 ];
 

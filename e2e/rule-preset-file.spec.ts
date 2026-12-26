@@ -10,7 +10,7 @@ type Preset = {
   mode: string;
   board: {
     state: {
-      answer: { lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
+      answer: { numbers: Record<string, { cellId: string; value: string }>; lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
         surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string }>;
@@ -254,6 +254,74 @@ test('a Kropki dot belongs to the selected internal edge and retains its identit
     pointType: 'edge', symbolType: 'circle-filled' }) });
   await page.getByTitle('Undo', { exact: true }).first().click();
   expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
+test('Doppelblock uses two sides, accepts zero and restores a block when a number is undone', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0167');
+  const first = await save(page);
+  const side = page.getByRole('combobox', { name: 'Side of grid' });
+  const sum = page.getByRole('combobox', { name: 'Sum between blocks' });
+  await expect(side.locator('option')).toHaveCount(2);
+  await expect(sum).toHaveValue('4');
+  await sum.selectOption('0');
+  await side.selectOption('left');
+  await expect(sum).toHaveValue('3');
+  await side.selectOption('top');
+  await expect(sum).toHaveValue('0');
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(first.data.board.state);
+  await button(page, 'Solve').click();
+  const blocks = page.locator('.solver-layer polygon');
+  await expect(blocks).toHaveCount(10);
+  const target = await blocks.first().evaluate(el => {
+    const r = (el as SVGGraphicsElement).getBBox();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, target);
+  const entered = (await save(page)).data.board.state;
+  expect(Object.values(entered.answer.surfaces)).toHaveLength(1);
+  await button(page, 'Number').click();
+  await tap(page, isMobile, target);
+  const keypad = page.locator('footer');
+  await expect(keypad.getByRole('button', { name: '4', exact: true })).toHaveCount(0);
+  const rewritten = (await save(page)).data.board.state;
+  expect(Object.keys(rewritten.answer.surfaces)).toHaveLength(0);
+  expect(Object.values(rewritten.answer.numbers).map(n => n.value)).toEqual(['1']);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(entered);
+});
+
+test('Easy as ABC changes the alphabet without hiding a given or a player letter', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0090');
+  const first = await save(page);
+  const set = page.getByRole('combobox', { name: 'Letters', exact: true });
+  const letter = page.getByRole('combobox', { name: 'First letter', exact: true });
+  await expect(set).toHaveValue('3');
+  await expect(set.locator('option[value="2"]')).toHaveJSProperty('disabled', true);
+  await set.selectOption('4');
+  await letter.selectOption('D');
+  await expect(set.locator('option[value="3"]')).toHaveJSProperty('disabled', true);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(letter).toHaveValue('A');
+  await button(page, 'Player').click();
+  await button(page, 'Letter').click();
+  const given = Object.values(first.data.board.state.problem.numbers);
+  const [id, cell] = first.data.board.topologySettings.topology.cells.find(([key]) => !given.some(n => n.cellId === key))!;
+  await tap(page, isMobile, cell.center);
+  if (isMobile) await page.locator('footer').getByRole('button', { name: 'D', exact: true }).tap();
+  else await page.keyboard.press('d');
+  const progress = await save(page);
+  expect(Object.values(progress.data.board.state.answer.numbers)).toMatchObject([{ cellId: id, value: 'D' }]);
+  await button(page, 'Editor').click();
+  await expect(set.locator('option[value="3"]')).toHaveJSProperty('disabled', true);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, progress.buffer);
+  await expect(page.locator('footer').getByText('Letters ABCD')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(progress.data.board.state);
 });
 
 test('the Skyscrapers editor changes one side without moving the opposite clue', async ({ page }) => {

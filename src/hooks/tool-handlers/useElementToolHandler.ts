@@ -222,6 +222,10 @@ export function useElementToolHandler({
       const domain = inputDomain(state, dataLayer, cellId, numberPosition);
       // A tap selects the target for multi-digit input. Cycling an initial
       // 1 here would turn a subsequent 23 on the keypad into 123.
+      if (domain && entryProfile(currentSchemaId) === 'abc') {
+        if (isRightClick && existingId && domain.max) removeNumber(existingId);
+        return null;
+      }
       if (domain && clueKeypad(currentSchemaId) && !isRightClick) return null;
       if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
           (entryProfile(currentSchemaId) || state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing)) return null;

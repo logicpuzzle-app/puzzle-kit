@@ -64,8 +64,8 @@ export function PerimeterTools({ session }: Props) {
   return <LineHint store={session.store} reading={perimeterReading(session.plan)} />;
 }
 
-export function LineHint({ store: useBoard, reading, countLabel, runs = false }: {
-  store: BoardStore; reading?: ReturnType<typeof perimeterReading>; countLabel?: string; runs?: boolean;
+export function LineHint({ store: useBoard, reading, countLabel, letters, runs = false }: {
+  store: BoardStore; reading?: ReturnType<typeof perimeterReading>; countLabel?: string; letters?: string; runs?: boolean;
 }) {
   const { t } = useTranslation();
   const kind = reading ?? 'outside-number-zero';
@@ -96,7 +96,8 @@ export function LineHint({ store: useBoard, reading, countLabel, runs = false }:
   const apply = (text: string) => useBoard.getState().setOutsideClue(axis, index, text, side);
   const textKind = runs ? 'outside-runs' : usesOutsideList(kind) ||
     (kind === 'run-arithmetic' && limit > maxSuggestedLength) ? kind : undefined;
-  const options = opposite !== undefined ? [String(opposite)] : sign ? Array.from({ length: Math.ceil(limit / 2) + 1 }, (_, i) => sign + i) :
+  const options = kind === 'first-letter' ? [...(letters ?? '')] :
+    opposite !== undefined ? [String(opposite)] : sign ? Array.from({ length: Math.ceil(limit / 2) + 1 }, (_, i) => sign + i) :
     runs || usesOutsideList(kind) ? [] : comparison ? ['<', '=', '>'] : kind === 'run-arithmetic' ? lineExpressions(limit) :
     Array.from({ length: limit + 1 - minimum }, (_, i) => String(i + minimum));
   return <div role="group" aria-label={reading || runs ? label : t('ruleDb.tool.outside-number-zero')} className="flex flex-wrap items-center gap-1">

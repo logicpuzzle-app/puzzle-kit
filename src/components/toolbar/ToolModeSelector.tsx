@@ -12,13 +12,16 @@ import { TreePineIcon } from '../icons/AnimalIconComponents';
 import { LineHint } from '../../rules/PerimeterTools';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { fillOutside, fillPlacement, fillQuota } from '../../constraints/schemas/coloring';
+import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
+import { alphabet } from '../../constraints/helpers/cellLetters';
+import { entryRim } from '../../constraints/schemas/numberEntries';
 import { boardCounts } from '../../constraints/helpers/boardCounts';
 import { isPiece } from '../../constraints/schemas/divisions';
 import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
-  ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
+  ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
   ['star', '★'], ['tent', '▲'], ['water', '≋'],
@@ -31,6 +34,31 @@ interface ToolModeSelectorProps {
   currentMode: InputMode;
   /** Callback when mode is changed */
   onModeChange: (mode: InputMode) => void;
+}
+
+function LetterSet({ edit }: { edit: boolean }) {
+  const { t } = useTranslation();
+  const { rows, cols } = usePuzzleStore(s => s.grid);
+  const store = usePuzzleStoreApi();
+  const puzzle = usePuzzleStore(s => s.puzzle);
+  const setCount = usePuzzleStore(s => s.setRuleCount);
+  const letters = abcLetters(puzzle.problem, rows, cols);
+  const label = t('ruleDb.abcSet');
+  if (!edit) return <span className="text-sm break-all">{label} {letters}</span>;
+  const limit = boardCounts.abcSize.max(Math.min(rows, cols));
+  return <>
+    <label className="flex items-center gap-1 text-sm">{label}
+      <select className="input-office max-w-36" value={letters.length}
+        onChange={event => setCount('abcSize', Number(event.target.value))}>
+        {!letters && <option disabled value={0}>—</option>}
+        {Array.from(alphabet.slice(0, limit), (_, i) => {
+          const values = alphabet.slice(0, i + 1);
+          return <option key={values} value={values.length} disabled={!abcFits(puzzle, values)}>{values}</option>;
+        })}
+      </select>
+    </label>
+    <LineHint store={store} reading="first-letter" letters={letters} />
+  </>;
 }
 
 function Quota({ stars, edit }: { stars: boolean; edit: boolean }) {
@@ -59,7 +87,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const division = usePuzzleStore(s => divisionProfile(s.currentSchemaId));
   const divisionMode = division === 'letter' ? 'room-letter' : division === 'elbow' ? 'bend' :
     isPiece(division) ? 'piece' : division === 'compass' || division === 'lengths' ? division : undefined;
-  const skyline = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode && entryProfile(s.currentSchemaId) === 'skyline');
+  const entry = usePuzzleStore(s => entryProfile(s.currentSchemaId));
+  const rim = entryRim(entry);
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
   const outside = edit && fillOutside(clue);
@@ -88,7 +117,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = mode === 'number' && divisionMode ? divisionMode : mode === 'shade' && placement ? placement : mode === 'empty' && shading === 'unused' ? 'unused' : mode;
+          const label = mode === 'number' && entry === 'abc' ? 'abc-letter' :
+            mode === 'number' && divisionMode ? divisionMode : mode === 'shade' && placement ? placement : mode === 'empty' && shading === 'unused' ? 'unused' : mode;
           return (
             <button
               key={mode}
@@ -110,7 +140,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
         })}
       </div>
 
-      {skyline && <LineHint store={store} reading="heights" />}
+      {rim === 'first-letter' ? <LetterSet edit={edit} /> : edit && rim && <LineHint store={store} reading={rim} />}
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}
