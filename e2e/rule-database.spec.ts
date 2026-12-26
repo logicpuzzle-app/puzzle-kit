@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { presetSamples } from './fixtures/native-samples';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -276,12 +277,7 @@ test('an installed data-only set can edit its clues and solve its example', asyn
 
 // Each example gets a fresh context, worker and failure report. In particular,
 // a slow load cannot consume the timeout for 23 unrelated programs.
-const nativeSamples = process.env.RULE_KIT_FULL_QA ? [
-  'rule-0003', 'rule-0004', 'rule-0005', 'rule-0007', 'rule-0008', 'rule-0009',
-  'rule-0010', 'rule-0012', 'rule-0014', 'rule-0017', 'rule-0018', 'rule-0020',
-  'rule-0021', 'rule-0022', 'rule-0023', 'rule-0026', 'rule-0047', 'rule-0062',
-  'rule-0071', 'rule-0154', 'rule-0162', 'rule-0182', 'rule-0283', 'rule-0515',
-] : ['rule-0026'];
+const nativeSamples = process.env.RULE_KIT_FULL_QA ? presetSamples : ['rule-0026'];
 
 for (const rule of nativeSamples) {
   test('the Kit editor solves native samples using only the installed constraint program ' + rule, async ({ page }) => {
