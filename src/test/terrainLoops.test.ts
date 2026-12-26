@@ -1,3 +1,5 @@
+import { eraseMirrorDigit, mirrorClue, setMirror } from '../constraints/helpers/reflectClues';
+import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { board, open, rotateFixture, url } from './roomFixture';
 import { solverSlots } from '../solver/gridSlots';
 import { expect, it } from 'vitest';
@@ -225,4 +227,86 @@ it('preserves input order in the grid bridge without accepting unrelated frame o
     Object.assign(bad.answer.lines[records[0]], patch);
     expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
   }
+});
+it('keeps reflector numbers with their actual cell and rejects ambiguous slots after edits', () => {
+  const { s, store, session } = board('reflect');
+  const id = s.addNumber(number('a|b', 'bend-rd/3'));
+  expect(id).toBeTruthy();
+  expect(url(session)).toMatch(/reflect\/2\/2\/43c$/);
+  const original = solverBoard(store.getState());
+  const { problem, grid } = original;
+  const hint = problem.numbers[id];
+  expect(solverKitResult('reflect', grid, problem, sdk('reflect')).status).toBe('solved');
+  for (const value of ['bend-dl', 'bend-lu', 'bend-ur/3', 'bend-rd/1', 'junction']) {
+    const wrong = { ...problem, numbers: { [id]: { ...hint, value } } };
+    expect(() => solverKitResult('reflect', grid, wrong, sdk('reflect'))).toThrow(InvalidSolverOutput);
+  }
+  const reject = (numbers: typeof problem.numbers) =>
+    expect(() => solverKitUrl('reflect', grid, { ...problem, numbers })).toThrow(UnsupportedSolverInput);
+  reject({ [id]: hint, copy: { ...hint, id: 'copy' } });
+  for (const patch of [{ cellId: 'cell-9999-9999' }, { direction: 1 as const }, { id: 'missing' }])
+    reject({ [id]: { ...hint, ...patch } });
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(original.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/reflect\/2\/2\/c43$/);
+  expect(store.getState().puzzle.problem.numbers[id].cellId).toBe('a|b');
+  s.updateNumber(id, 'bend-lu/3');
+  const moved = solverBoard(store.getState());
+  expect(solverKitResult('reflect', moved.grid, moved.problem, sdk('reflect')).status).toBe('solved');
+  s.undo();
+  expect(url(session)).toMatch(/reflect\/2\/2\/c43$/);
+});
+
+it('keeps the reflector direction, length and passage within the current clue domain', () => {
+  const { s, store, session } = board('reflect');
+  for (const value of ['bend-rl', 'bend-ur/', 'bend-rd/0', 'bend-ur/03', 'bend-lu/1/2', 'junction/3', '3', 'bend-rd/4']) {
+    expect(s.addNumber(number('a|b', value))).toBe('');
+  }
+  expect(s.addNumber(number('border / 1', 'junction'))).toBe('');
+  expect(s.addNumber(number('a|b', 'junction', 'answer'))).toBe('');
+  expect(s.addNumber(number('a|b', 'bend-rd'))).toBeTruthy();
+  expect(url(session)).toMatch(/reflect\/2\/2\/40c$/);
+  const domain = inputDomain(store.getState(), 'problem', 'a|b', 'center')!;
+  expect(domain.max).toBe(3);
+  expect(nextDigit(domain, 'junction', '2')).toBeUndefined();
+  expect(nextDigit(domain, undefined, '2')).toBeUndefined();
+  expect(nextDigit({ ...domain, max: 17 }, 'bend-rd/1', '7')).toBe('bend-rd/17');
+  expect(setMirror('bend-rd/17', 'bend-ur')).toBe('bend-ur/17');
+  expect(setMirror('bend-rd/17', 'junction')).toBe('junction');
+  expect(eraseMirrorDigit('bend-ur/17')).toBe('bend-ur/1');
+  expect(eraseMirrorDigit('bend-lu/7')).toBe('bend-lu');
+  expect(eraseMirrorDigit('bend-lu')).toBe('');
+  expect(mirrorClue('junction/0')).toBeUndefined();
+  expect(url(open('reflect', true))).toMatch(/reflect\/5\/5\/4336c155a37l17a26a$/);
+});
+
+it('preserves edge notes on a mirror puzzle and exchanges them with strokes in one edit', () => {
+  const { session, s, store, check } = board('reflect');
+  s.setActiveLayer('answer');
+  const note = { ...base, pointType: 'edge' as const, layer: 'answer' as const, rotation: 0,
+    symbolType: 'cross' as const, cellId: 'border / 1' };
+  expect(s.addSymbol({ ...note, cellId: 'a|b' })).toBe('');
+  const id = s.addSymbol(note);
+  expect(id).toBeTruthy();
+  const saved = store.getState().puzzle;
+  expect(check().errors.some(e => e.failcode === 'unavailable')).toBe(false);
+  const { session: loaded } = readPresetFile(JSON.parse(writePresetFile(session,'play')));
+  expect(loaded.store.getState().puzzle).toEqual(saved);
+  const line = s.addLine(path('a|b','cell-0-0'));
+  expect(line).toBeTruthy();
+  const withLine = store.getState().puzzle;
+  expect(withLine.answer.symbols).toEqual({});
+  expect(withLine.answer.lines[line].edgeId).toBe(note.cellId);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(saved);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(withLine);
+  expect(s.addSymbol(note)).toBeTruthy();
+  expect(store.getState().puzzle.answer.lines).toEqual({});
+  for (const patch of [{ cellId: 'a|b' }, { cellId: 'border / 999' }, { pointType: 'cell' as const }]) {
+    const invalid = { ...saved.answer, symbols: { [id]: { ...saved.answer.symbols[id], ...patch } } };
+    expect(check({ ...saved, answer: invalid }).errors.some(e => e.failcode === 'unavailable')).toBe(true);
+  }
+  expect(check({ ...saved, answer: { ...saved.answer, lines: withLine.answer.lines } })
+    .errors.some(e => e.failcode === 'unavailable')).toBe(true);
 });

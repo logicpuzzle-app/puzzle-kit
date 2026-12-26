@@ -27,6 +27,7 @@ export function colorForTerrain(kind: TerrainKind) {
 
 export function terrainNumbers(kind?: TerrainKind): NumberSpec | undefined {
   if (kind === 'koburin') return { min: 0, max: 4, marks: ['?'] };
+  if (kind === 'reflect') return { min: 1, marks: [], clueFrame: 'reflect', limit: 'cornerSpan' };
   if (kind === 'geradeweg') return { min: 0, marks: ['?'], clueFrame: 'circle' };
   if (kind && kind !== 'barns' && brushes.has(kind)) return { min: 1, marks: ['?'], clueFrame: 'corner' };
 }

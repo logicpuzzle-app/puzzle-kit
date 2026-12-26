@@ -35,7 +35,7 @@ import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
 import { sparseEntry } from '../../constraints/schemas/numberEntries';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
-import { numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { terrainProfile, numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -187,6 +187,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const tile = tilePuzzle();
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
+  };
+  const exclusiveEdge = () => {
+    const state = get();
+    if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
+    return terrainProfile(state.currentSchemaId) === 'reflect' ? 'cell' : undefined;
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
@@ -530,8 +535,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       applyClues(createAddLineAction({ ...element, id }));
       return id;
     }
-    if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
-      const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
+    const edgeTarget = element.layer === 'answer' && exclusiveEdge();
+    if (edgeTarget) {
+      const choice = edgeChoice(state, edgeTarget, element);
       if (!choice) return '';
       if (choice.mark) {
         const { mark, edge } = choice;
@@ -855,7 +861,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const numbered = numberedLineProfile(get().currentSchemaId);
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
-    if ((tilePuzzle() || division) && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
+    if ((tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
@@ -1032,7 +1038,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const division = divisionProfile(state.currentSchemaId);
     if (numberedLineProfile(state.currentSchemaId) && (!element || element.id !== id || element.layer !== layer ||
         !domain || !liveCell(element.cellId))) return;
-    if ((tilePuzzle() || division) && (!element || element.id !== id || element.layer !== layer || !domain ||
+    if ((tilePuzzle() || division || terrainProfile(state.currentSchemaId) === 'reflect') && (!element || element.id !== id || element.layer !== layer || !domain ||
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
     if (appearance?.direction !== undefined && !countedArrow(fill?.clue)) return;
@@ -1245,8 +1251,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,
     // other point kinds, and free drawing symbols independent.
     const state = get();
-    if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
-      const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
+    const edgeTarget = element.layer === 'answer' && exclusiveEdge();
+    if (edgeTarget) {
+      const choice = edgeChoice(state, edgeTarget, element);
       if (!choice) return '';
       if (choice.mark) return choice.mark.id;
       const { stroke } = choice;

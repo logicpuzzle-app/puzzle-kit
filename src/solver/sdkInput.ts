@@ -2,6 +2,7 @@ import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
 import { numberedLineById } from '../constraints/schemas/numberedLines';
 import { terrainById, type TerrainLoop } from '../constraints/schemas/terrainLoops';
+import { mirrorCodes } from '../constraints/helpers/reflectClues';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
 import { roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
@@ -224,6 +225,15 @@ function terrainUrl({ pid }: TerrainLoop, b: Lattice, grid: GridConfig, problem:
   requireInput(hints);
   const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
   const cells = b.rows.flat();
+  if (pid === 'reflect') {
+    return prefix + sequence(cells.map(id => {
+      const mark = hints.mirrors.get(id);
+      if (!mark) return undefined;
+      const n = hints.labels.get(id) ?? 0;
+      requireInput(n <= 4095);
+      return mirrorCodes[mark] + (mark === 'junction' ? '' : encodeNumber16(n));
+    }), 'a');
+  }
   if (pid === 'ringring') {
     let skip = 0, body = '';
     for (const id of cells) {

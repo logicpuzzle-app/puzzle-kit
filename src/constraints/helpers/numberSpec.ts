@@ -1,3 +1,4 @@
+import { mirrorClue } from './reflectClues.js';
 import { compassCounts } from './compassClues.js';
 import { upperBound, type Measure } from '../../algorithms/bounds.js';
 import { algorithm } from '../../algorithms/runtime.js';
@@ -8,7 +9,7 @@ export interface NumberSpec {
   compass?: true;
   /** Each digit or question mark describes a different run length. */
   lengths?: true;
-  clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'dual';
+  clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'dual' | 'reflect';
   /** A separately editable mark below a number or a question mark. */
   overlay?: 'gray' | 'circle';
   /** Small hints leave the center available for a player digit. */
@@ -27,7 +28,7 @@ export interface NumberSpec {
   letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
-  limit?: 'activeCells' | 'pathDistance' | 'visibleCells' | 'distance' | 'halfSide' | 'roomSize' | 'activeRoomSize' | 'districtRank' | 'sectionLength' | 'longSide' | 'lineDigits' | 'lineLetters' |
+  limit?: 'activeCells' | 'pathDistance' | 'visibleCells' | 'cornerSpan' | 'distance' | 'halfSide' | 'roomSize' | 'activeRoomSize' | 'districtRank' | 'sectionLength' | 'longSide' | 'lineDigits' | 'lineLetters' |
     import('./whiteDigits.js').WhiteCount;
   marks: readonly string[];
 }
@@ -50,6 +51,7 @@ export function digitMeasure(spec: NumberSpec, fallback: 'area' | 'longSide' = '
     case 'halfSide':
     case 'pathDistance':
     case 'distance':
+    case 'cornerSpan':
     case 'visibleCells':
     case 'longSide':
       return spec.limit;
@@ -68,6 +70,10 @@ export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
 
 export function inDomain(domain: NumberDomain, value: string) {
   if (typeof value !== 'string') return false;
+  if (domain.clueFrame === 'reflect') {
+    const clue = mirrorClue(value);
+    return !!clue && (clue.length === undefined || clue.length <= domain.max);
+  }
   if (domain.lengths) return /^[1-9?]{1,9}$/.test(value);
   if (domain.compass) return !!compassCounts(value);
   if (domain.marks.includes(value)) return true;
@@ -82,6 +88,13 @@ export function nextDigit(domain: NumberDomain, previous: string | undefined | n
     return digit.length === 1 && inDomain(domain, next) ? next : undefined;
   }
   if (!/^[0-9]$/.test(digit)) return;
+  if (domain.clueFrame === 'reflect') {
+    const clue = mirrorClue(previous);
+    if (!clue || clue.mark === 'junction') return;
+    const prefix = clue.mark + '/';
+    if (clue.length && inDomain(domain, previous + digit)) return previous + digit;
+    return inDomain(domain, prefix + digit) ? prefix + digit : undefined;
+  }
   if (previous && /^[1-9]\d*$/.test(previous) && inDomain(domain, previous + digit)) return previous + digit;
   return inDomain(domain, digit) ? digit : undefined;
 }
