@@ -30,6 +30,8 @@ function checkContents(paths) {
   }
   for (const file of paths) {
     if (documents.has(file) || ruleData.has(file)) continue;
+    assert.doesNotMatch(file, /^dist-lib\/solver\/(?:[^/]+\.worker\.|adapters\/(?!index\.))/,
+      'Stale solver build. Start with an empty dist-lib directory.');
     assert.match(file, /^dist-lib\//, 'Unexpected package file: ' + file);
     const stem = file.replace(/(?:\.js|\.d\.ts(?:\.map)?)$/, '');
     assert.notEqual(stem, file, 'Unexpected library file: ' + file);
