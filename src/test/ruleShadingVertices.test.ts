@@ -73,6 +73,22 @@ it('snaps to the portion outside the frame only for a vertex clue, respecting mo
   expect(resolveVertexClue(p, { grid, topology: ambiguous, useTopology: true })).toBeNull();
 });
 
+it('picks a relocated clue vertex only by its current position, rejecting an invalid map before a hit', () => {
+  const store = example();
+  expect(store.getState().importPuzzle(JSON.stringify(opaque))).toBe(true);
+  const { grid, topology } = store.getState();
+  const ctx = { grid, topology, useTopology: true };
+  const v = topology!.vertices.get('a|b')!;
+  const old = { ...v.position };
+  expect(resolveVertexClue(old, ctx)?.id).toBe(v.id);
+  const moved = { x: old.x - 2 * grid.cellSize, y: old.y };
+  v.position = moved;
+  expect(resolveVertexClue(old, ctx)).toBeNull();
+  expect(resolveVertexClue(moved, ctx)?.id).toBe(v.id);
+  topology!.vertices.set(v.id, { ...v, id: 'missing' });
+  expect(resolveVertexClue(moved, ctx)).toBeNull();
+});
+
 it('uses the live vertex rather than a same-key cell or edge, and refuses duplicate or unknown marks', () => {
   const store = example();
   expect(store.getState().importPuzzle(JSON.stringify(opaque))).toBe(true);

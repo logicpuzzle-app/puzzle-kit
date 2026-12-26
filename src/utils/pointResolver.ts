@@ -126,14 +126,9 @@ export function resolveVertexClue(point: Point, ctx: ResolveContext): TargetResu
   if (ctx.useTopology && !ctx.topology) return null;
   const radius = ctx.grid.cellSize * 0.35;
   if (!(radius > 0) || ![point.x, point.y, radius].every(Number.isFinite)) return null;
-  const result = nearestVertex(point, ctx, radius);
-  if (result && ctx.useTopology && ctx.topology) {
-    if (ctx.topology.vertices.get(result.id)?.id !== result.id) return null;
-    for (const [id, v] of ctx.topology.vertices) {
-      if (id !== result.id && distance(point, v.position) <= result.distance) return null;
-    }
-  }
-  return result;
+  // The grid and topology queries already reject tied picks. The topology
+  // adapter also checks every key against the vertex it projects.
+  return nearestVertex(point, ctx, radius);
 }
 
 function nearestVertex(point: Point, ctx: ResolveContext, maxDistance?: number): TargetResult | null {

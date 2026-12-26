@@ -9,6 +9,10 @@ import {
   getVertexIndexById,
   findNearestCell,
   findNearestVertex,
+  findNearestEdge,
+  snapToGrid,
+  getAdjacentCells,
+  getDiagonalCells,
   getCellCenter,
   getVertexPosition,
   getGridDimensions,
@@ -140,4 +144,69 @@ it('generates a rectangular board with stable IDs, positions and dimensions', ()
   expect(getCellCenter(1, 2, grid)).toEqual({ x: 120, y: 80 });
   expect(getVertexPosition(2, 3, grid)).toEqual({ x: 140, y: 100 });
   expect(getGridDimensions(grid)).toEqual({ width: 160, height: 120 });
+});
+
+// Hits select an entity. Free snapping returns coordinates and can also
+// round a halfway point or continue beyond the last entity on a board.
+describe('rectangular picking through WebAssembly', () => {
+  const grid = { ...defaultGrid, rows: 2, cols: 3, cellSize: 20, outerPadding: 5,
+    marginTop: 1, marginRight: 1, marginBottom: 2, marginLeft: 2 };
+
+  it('separates the frame, outer cells and the logical puzzle', () => {
+    const p = { x: 45, y: 25 };
+    expect(findNearestCell(p, grid)).toEqual({ row: 0, col: 0 });
+    expect(findNearestCell({ ...p, x: 44.9 }, grid)).toBeNull();
+    expect(findNearestCell({ ...p, x: 44.9 }, grid, true)).toEqual({ row: 0, col: -1 });
+    const last = { x: 125, y: 105 };
+    expect(isPointInGrid(last, grid)).toBe(true);
+    expect(findNearestCell(last, grid, true)).toBeNull();
+    expect(findNearestVertex(last, grid, 0)).toEqual({ row: 5, col: 6 });
+    expect(findNearestCell(p, { ...grid, marginLeft: 1 })).toEqual({ row: 0, col: 1 });
+    expect(findNearestCell(p, grid)).toEqual({ row: 0, col: 0 });
+  });
+
+  it('keeps all four frame sides, includes the hit radius and refuses ties', () => {
+    expect(findNearestVertex({ x: 8, y: 9 }, grid, 5)).toEqual({ row: 0, col: 0 });
+    expect(findNearestVertex({ x: 8, y: 9 }, grid, 4.99)).toBeNull();
+    expect(findNearestEdge({ x: 15, y: 5 }, grid, 0)).toEqual({ row: 0, col: 0, type: 'h' });
+    expect(findNearestEdge({ x: 15, y: 105 }, grid, 0)).toEqual({ row: 5, col: 0, type: 'h' });
+    expect(findNearestEdge({ x: 5, y: 15 }, grid, 0)).toEqual({ row: 0, col: 0, type: 'v' });
+    expect(findNearestEdge({ x: 125, y: 15 }, grid, 0)).toEqual({ row: 0, col: 6, type: 'v' });
+    expect(findNearestEdge({ x: 5, y: 5 }, grid, Infinity)).toBeNull();
+    expect(findNearestEdge({ x: 15, y: 15 }, grid, Infinity)).toBeNull();
+    expect(findNearestVertex({ x: 15, y: 5 }, grid, 10)).toBeNull();
+    expect(findNearestVertex({ x: 15.01, y: 5 }, grid, 10)).toEqual({ row: 0, col: 1 });
+  });
+
+  it('snaps by coordinate even when there is no unique target', () => {
+    const at = { x: 15, y: 15 };
+    expect(snapToGrid(at, grid, 'cell')).toEqual(at);
+    expect(snapToGrid(at, grid, 'vertex')).toEqual({ x: 25, y: 25 });
+    expect(snapToGrid(at, grid, 'edge-h')).toEqual({ x: 15, y: 25 });
+    expect(snapToGrid(at, grid, 'edge-v')).toEqual({ x: 25, y: 15 });
+    expect(snapToGrid({ x: -5, y: -25 }, grid, 'vertex')).toEqual({ x: 5, y: -15 });
+  });
+
+  it('keeps logical neighbor order and does not wrap into margins', () => {
+    expect(getAdjacentCells(0, 1, grid)).toEqual([
+      { row: 1, col: 1 }, { row: 0, col: 0 }, { row: 0, col: 2 },
+    ]);
+    expect(getDiagonalCells(1, 1, grid)).toEqual([{ row: 0, col: 0 }, { row: 0, col: 2 }]);
+    expect(getAdjacentCells(0, 0, { ...grid, rows: 1, cols: 1 })).toEqual([]);
+  });
+
+  it('does not coerce invalid coordinates, margins or thresholds into a live pick', () => {
+    const p = { x: 5, y: 5 };
+    for (const change of [{ rows: 0 }, { cols: 1.5 }, { cellSize: 0 }, { cellSize: Infinity },
+      { outerPadding: NaN }, { marginLeft: -1 }, { marginTop: Infinity }]) {
+      const broken = { ...grid, ...change };
+      expect(findNearestCell(p, broken, true)).toBeNull();
+      expect(findNearestVertex(p, broken, 10)).toBeNull();
+      expect(findNearestEdge(p, broken, 12)).toBeNull();
+      expect(isPointInGrid(p, broken)).toBe(false);
+      expect(snapToGrid(p, broken, 'cell')).toEqual(p);
+    }
+    expect(findNearestEdge({ x: NaN, y: 15 }, grid)).toBeNull();
+    expect(findNearestVertex(p, grid, NaN)).toBeNull();
+  });
 });

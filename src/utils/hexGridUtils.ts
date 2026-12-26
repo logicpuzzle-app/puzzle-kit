@@ -1,9 +1,9 @@
 // Hexagonal and Triangular grid utilities
 import { GridConfig, Point } from '../types';
-import { triangleColumns } from './triangleLayout';
+import { shapedDimensions, shapedLocation } from '../algorithms/grid.js';
 
 // === Hexagonal Grid (pointy-top orientation) ===
-// Hexagons are arranged in an offset coordinate system (odd-q offset)
+// Hexagons are arranged in an offset coordinate system (odd-r offset)
 // Each hex has 6 vertices and 6 edges
 
 export function getHexSize(cellSize: number): { width: number; height: number } {
@@ -53,58 +53,11 @@ export function findNearestHexCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cols, cellSize, outerPadding } = grid;
-  const { width, height } = getHexSize(cellSize);
-  const rowHeight = height * 0.75;
-
-  const approxRow = Math.floor((point.y - outerPadding) / rowHeight) - (grid.marginTop ?? 0);
-
-  // Check nearby cells and find the closest center
-  let bestCell: { row: number; col: number } | null = null;
-  let bestDist = Infinity;
-
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
-      const r = approxRow + dr;
-      if (r < 0 || r >= rows) continue;
-
-      const xOffset = (r + (grid.marginTop ?? 0) + (grid.hexRowOffset ?? 0)) % 2 === 1 ? width / 2 : 0;
-      const approxCol = Math.floor((point.x - outerPadding - xOffset) / width) - (grid.marginLeft ?? 0);
-
-      for (let dc2 = -1; dc2 <= 1; dc2++) {
-        const c = approxCol + dc + dc2;
-        if (c >= 0 && c < cols) {
-          const center = getHexCenter(r, c, grid);
-          const dist = Math.sqrt(
-            Math.pow(point.x - center.x, 2) + Math.pow(point.y - center.y, 2)
-          );
-          if (dist < bestDist) {
-            bestDist = dist;
-            bestCell = { row: r, col: c };
-          }
-        }
-      }
-    }
-  }
-
-  // Check if point is within the hex radius
-  const maxDist = cellSize / 2;
-  if (bestDist <= maxDist) {
-    return bestCell;
-  }
-
-  return null;
+  return shapedLocation(grid, 'hex', point);
 }
 
 export function getHexGridDimensions(grid: GridConfig): { width: number; height: number } {
-  const { rows, cols, cellSize, outerPadding } = grid;
-  const { width, height } = getHexSize(cellSize);
-  const rowHeight = height * 0.75;
-
-  return {
-    width: (cols + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0)) * width + width / 2 + outerPadding * 2,
-    height: (rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0) - 1) * rowHeight + height + outerPadding * 2,
-  };
+  return shapedDimensions(grid, 'hex');
 }
 
 // === Triangular Grid ===
@@ -180,54 +133,11 @@ export function findNearestTriangleCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cellSize, outerPadding } = grid;
-  const { width, height } = getTriangleSize(cellSize);
-
-  // Approximate position
-  const approxCol = Math.floor((point.x - outerPadding) / (width / 2)) - (grid.marginLeft ?? 0);
-  const approxRow = Math.floor((point.y - outerPadding) / height) - (grid.marginTop ?? 0);
-
-  // Check nearby cells
-  let bestCell: { row: number; col: number } | null = null;
-  let bestDist = Infinity;
-
-  // Triangular grids have 2*cols columns per row effectively
-  const maxCols = triangleColumns(grid, 'pair');
-
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -2; dc <= 2; dc++) {
-      const r = approxRow + dr;
-      const c = approxCol + dc;
-      if (r >= 0 && r < rows && c >= 0 && c < maxCols) {
-        const center = getTriangleCenter(r, c, grid);
-        const dist = Math.sqrt(
-          Math.pow(point.x - center.x, 2) + Math.pow(point.y - center.y, 2)
-        );
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestCell = { row: r, col: c };
-        }
-      }
-    }
-  }
-
-  // Check if within reasonable distance
-  const maxDist = cellSize / 2;
-  if (bestDist <= maxDist) {
-    return bestCell;
-  }
-
-  return null;
+  return shapedLocation(grid, 'triangle', point);
 }
 
 export function getTriangleGridDimensions(grid: GridConfig): { width: number; height: number } {
-  const { rows, cellSize, outerPadding } = grid;
-  const { width, height } = getTriangleSize(cellSize);
-
-  return {
-    width: (triangleColumns(grid, 'pair') + 1 + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0)) * width / 2 + outerPadding * 2,
-    height: (rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0)) * height + outerPadding * 2,
-  };
+  return shapedDimensions(grid, 'triangle');
 }
 
 // === Pyramid Grid ===
@@ -282,41 +192,11 @@ export function findNearestPyramidCell(
   point: Point,
   grid: GridConfig
 ): { row: number; col: number } | null {
-  const { rows, cellSize } = grid;
-
-  let bestCell: { row: number; col: number } | null = null;
-  let bestDist = Infinity;
-
-  for (let r = 0; r < rows; r++) {
-    const colsInRow = getPyramidRowCols(r);
-    for (let c = 0; c < colsInRow; c++) {
-      const center = getPyramidCenter(r, c, grid);
-      const dist = Math.sqrt(
-        Math.pow(point.x - center.x, 2) + Math.pow(point.y - center.y, 2)
-      );
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestCell = { row: r, col: c };
-      }
-    }
-  }
-
-  const maxDist = cellSize / 2;
-  if (bestDist <= maxDist) {
-    return bestCell;
-  }
-
-  return null;
+  return shapedLocation(grid, 'pyramid', point);
 }
 
 export function getPyramidGridDimensions(grid: GridConfig): { width: number; height: number } {
-  const { rows, cellSize, outerPadding } = grid;
-  const { width, height } = getTriangleSize(cellSize);
-
-  return {
-    width: rows * width + outerPadding * 2,
-    height: rows * height + outerPadding * 2,
-  };
+  return shapedDimensions(grid, 'pyramid');
 }
 
 // === Cell ID generation for non-square grids ===

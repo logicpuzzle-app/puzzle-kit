@@ -4,6 +4,8 @@
  * Functions for querying and navigating the topology.
  */
 
+import { algorithm } from '../../algorithms/runtime.js';
+import { slots } from '../../algorithms/slots.js';
 import type { Point } from '../../types';
 import type {
   GridTopology,
@@ -12,7 +14,7 @@ import type {
   TopologyEdge,
   Index,
 } from './types';
-import { isPointInPolygon } from './helpers';
+import { pickCell, pickPosition } from './hit';
 
 /**
  * Get all cells adjacent to a given cell.
@@ -131,38 +133,7 @@ export function findNearestCellInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyCell | null {
-  // First, check if point is inside any cell polygon
-  for (const cell of topology.cells.values()) {
-    // Get vertex positions for this cell
-    const vertices: Point[] = [];
-    for (const vId of cell.boundaryVertices) {
-      const vertex = topology.vertices.get(vId);
-      if (vertex) {
-        vertices.push(vertex.position);
-      }
-    }
-
-    if (isPointInPolygon(point, vertices)) {
-      return cell;
-    }
-  }
-
-  // If not inside any cell, find the nearest by center distance
-  let nearest: TopologyCell | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const cell of topology.cells.values()) {
-    const dx = point.x - cell.center.x;
-    const dy = point.y - cell.center.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = cell;
-    }
-  }
-
-  return nearest;
+  return pickCell(topology, point, maxDistance ?? Infinity);
 }
 
 /**
@@ -178,21 +149,7 @@ export function findNearestVertexInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyVertex | null {
-  let nearest: TopologyVertex | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const vertex of topology.vertices.values()) {
-    const dx = point.x - vertex.position.x;
-    const dy = point.y - vertex.position.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = vertex;
-    }
-  }
-
-  return nearest;
+  return pickPosition(topology.vertices, point, maxDistance ?? Infinity, vertex => vertex.position);
 }
 
 /**
@@ -208,21 +165,14 @@ export function findNearestEdgeInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyEdge | null {
-  let nearest: TopologyEdge | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const edge of topology.edges.values()) {
-    const dx = point.x - edge.midpoint.x;
-    const dy = point.y - edge.midpoint.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = edge;
-    }
-  }
-
-  return nearest;
+  // Rank the recorded midpoints first. Checking the selected edge's
+  // endpoints here prevents snapping to a runner-up if it is broken.
+  const edge = pickPosition(topology.edges, point, maxDistance ?? Infinity, item => item.midpoint);
+  if (!edge) return null;
+  const { startVertex: a, endVertex: b } = edge;
+  if (typeof a !== 'string' || typeof b !== 'string' || a === b ||
+      topology.vertices.get(a)?.id !== a || topology.vertices.get(b)?.id !== b) return null;
+  return edge;
 }
 
 /**
@@ -306,7 +256,7 @@ export function areCellsDiagonallyAdjacent(
  *
  * @param topology The topology
  * @param startCellId Starting cell ID
- * @param predicate Optional predicate to filter cells
+ * @param predicate Optional pure predicate, evaluated once per live cell
  * @returns Set of cell IDs in the region
  */
 export function getConnectedRegion(
@@ -314,28 +264,17 @@ export function getConnectedRegion(
   startCellId: string,
   predicate?: (cell: TopologyCell) => boolean
 ): Set<string> {
-  const visited = new Set<string>();
-  const queue = [startCellId];
-
-  while (queue.length > 0) {
-    const cellId = queue.shift()!;
-    if (visited.has(cellId)) continue;
-
-    const cell = topology.cells.get(cellId);
-    if (!cell) continue;
-
-    if (predicate && !predicate(cell)) continue;
-
-    visited.add(cellId);
-
-    for (const adjacentId of cell.adjacentCells) {
-      if (!visited.has(adjacentId)) {
-        queue.push(adjacentId);
-      }
-    }
+  const scope = slots(topology.cells.keys());
+  if (!scope || !scope.byId.has(startCellId)) return new Set();
+  const adj = [], included = [];
+  for (const id of scope.ids) {
+    const cell = topology.cells.get(id);
+    if (!cell || cell.id !== id) return new Set();
+    adj.push(cell.adjacentCells.map(key => scope.byId.get(key)));
+    included.push(predicate ? !!predicate(cell) : true);
   }
-
-  return visited;
+  const group = algorithm<number[]>({ region: { start: scope.byId.get(startCellId), adj, included } });
+  return new Set((group && scope.resolve(group)) ?? []);
 }
 
 /**

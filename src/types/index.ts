@@ -375,6 +375,8 @@ export interface NumberElement {
   size: 'large' | 'medium' | 'small';
   position: 'center' | 'corner' | 'side' | 'candidates';
   cornerIndex?: number;  // 0-3 for corners (TL, TR, BL, BR)
+  /** Printed clue background in a two-colour island puzzle, independent of text colour. */
+  clueShade?: 'black' | 'white';
   /** Order within an installed rule's sight clue list, independent of the target cell. */
   sightOrder?: number;
   sideIndex?: number;    // 0-3 for sides (T, R, B, L)
