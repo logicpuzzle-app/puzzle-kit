@@ -22,7 +22,7 @@ const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
 export const sdkProviders = new Set([...existing.keys(), ...additional]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
-const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hitori', 'hashikake']);
+const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
 const allowUnknown = new Set(['nurikabe', 'nurimisaki', 'heyawake', 'akichi', 'ayeheya', 'nanro',
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
@@ -132,7 +132,7 @@ function checkLabels(pid: string, labels: Map<string, string>, b: Lattice) {
   requireInput(!noNumbers.has(pid) || labels.size === 0);
   const pairs = new Map<string, number>();
   for (const text of labels.values()) {
-    if (text === '?' && allowUnknown.has(pid) || text === '○' && pid === 'hashikake') continue;
+    if (text === '?' && allowUnknown.has(pid) || text === '○' && (pid === 'hashikake' || pid === 'shikaku')) continue;
     requireInput(/^(?:0|[1-9]\d*)$/.test(text) && (text !== '0' || allowZero.has(pid)) && Number(text) <= limit);
     if (pid === 'numlin') pairs.set(text, (pairs.get(text) ?? 0) + 1);
   }

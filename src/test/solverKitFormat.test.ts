@@ -40,6 +40,15 @@ it('preserves empty rows, reversed outside runs and unknown Tapa runs', () => {
   expect(solverKitUrl('tapa', grid, tapa)).toMatch(/\/a69p$/);
 });
 
+it('keeps unnumbered rectangle clues and rejects Hitori zeroes that encode blanks', () => {
+  const { grid, problem } = example('shikaku');
+  const first = Object.values(problem.numbers)[0];
+  first.value = '○';
+  expect(solverKitUrl('shikaku', grid, problem)).toMatch(/\/\.g3g4j$/);
+  first.value = '0';
+  expect(() => solverKitUrl('hitori', grid, problem)).toThrow(UnsupportedSolverInput);
+});
+
 it('distinguishes inside Kakuro triangles from external sums and rejects overlaps', () => {
   const { grid, problem } = example('kakuro');
   expect(solverKitUrl('kakuro', grid, problem)).toMatch(/\/\.4-6--3l-7l$/);
