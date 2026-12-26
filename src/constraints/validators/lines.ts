@@ -7,7 +7,7 @@ import { cellSymbols } from '../helpers/validationQueries';
 import type { Checklist } from './core';
 import { checklist, numbers, report, type View } from './projection';
 
-function segments({ b, ctx, index }: View, double = false) {
+export function segments({ b, ctx, index }: View, double = false) {
   const paths = cellPaths(ctx, b, double);
   return paths && Array.from(b.cells.keys(), id =>
     Array.from(paths.neighbors.get(id)!, ([next, weight]) => [index(next), weight]));

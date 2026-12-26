@@ -1,4 +1,4 @@
-import { coloringMessages, entryMessages, divisionMessages } from './coloring';
+import { coloringMessages, entryMessages, divisionMessages, roomLoopMessages } from './coloring';
 
 /**
  * English translations for PuzzleKit
@@ -1548,6 +1548,40 @@ export const en = {
   'puzzle.skyscrapers': 'Skyscrapers',
   'puzzle.bosanowa': 'Bosanowa',
   'puzzle.kropki': 'Kropki',
+  'puzzle.country': 'Country Road',
+  'puzzle.detour': 'Detour',
+  'puzzle.doubleback': 'Double Back',
+  'puzzle.moonsun': 'Moon or Sun',
+  'puzzle.nagenawa': 'Nagenawa',
+  'puzzle.nothing': 'All or Nothing',
+  'puzzle.yajilin-regions': 'Yajilin (Regions)',
+  ...roomLoopMessages({
+    rooms: ['Room borders', 'Draw borders along cell edges. A border may end inside a room.'],
+    pass: ['Visited cells', 'Give the number of visited cells in each room. Zero and ? leave this count open.'],
+    turns: ['Turn clues', 'Give the number of right-angle turns in each room.'],
+    unused: ['Blocked cells', 'Mark cells the loop cannot enter. Blocked cells do not belong to any room.'],
+    symbols: ['Moons and suns', 'Use solid circles for moons and open circles for suns. Mark at least one cell in each room.'],
+    rectangles: ['Cells on rectangles', 'Count each cell on a rectangle once, including intersections.'],
+    shaded: ['Black cell counts', 'Give the number of black cells in each room. A numbered cell can be black.'],
+    loop: ['Draw a loop', 'Join adjacent cell centers horizontally or vertically to form a single loop.'],
+    whiteLoop: ['Loop through the white cells', 'Shade the black cells and connect all white cells in one loop.'],
+    boxes: ['Rectangular loops', 'Draw one or more rectangles. Separate rectangles may cross along straight sections.'],
+    roomLoopDegree: ['Unbroken paths', 'Remove loose ends, branches and crossings.'],
+    roomLoopSingle: ['Single loop', 'Connect all the lines to form one loop.'],
+    roomLoopCover: ['Cell coverage', 'Visit every cell except shaded and blocked cells.'],
+    roomLoopOnce: ['Visit each room once', 'Visit each room exactly once. Crossing a border within a room counts as an exit and a return.'],
+    roomLoopTwice: ['Visit each room twice', 'Cross the boundary of each room four times. A crossing within one room counts twice.'],
+    roomLoopCount: ['Visited cell count', 'Match the number of visited cells to the room clue. Count each intersection only once.'],
+    roomLoopTurns: ['Room turns', 'Match the number of turns in the room to its clue.'],
+    roomLoopBlack: ['Shading total', 'Match the number of black cells in each room to its clue.'],
+    roomLoopSide: ['Border neighbors', 'Visit at least one of the two cells on either side of each border segment.'],
+    roomLoopSymbols: ['One type per room', 'In each room visit all moons (solid circles) or all suns (open circles). Visit at least one mark and leave the other type untouched.'],
+    roomLoopAlternate: ['Alternating marks', 'Alternate moons and suns each time the loop enters a different room.'],
+    roomLoopAll: ['Complete rooms', 'Visit every cell of a room before leaving it. Do not reenter the room.'],
+    roomLoopApart: ['Empty rooms', 'Two rooms left unvisited share an edge.'],
+    roomLoopShade: ['Separate black cells', 'Keep black cells from sharing an edge.'],
+    roomLoopRectangles: ['Rectangular loops', 'Form one or more rectangles. Only straight sections of separate rectangles can cross.'],
+  }),
   ...divisionMessages({
     tetra: ['Tetrominoes', 'Mark excluded cells, piece letters and any given borders.'],
     penta: ['Pentominoes', 'Mark excluded cells, piece letters and any given borders.'],

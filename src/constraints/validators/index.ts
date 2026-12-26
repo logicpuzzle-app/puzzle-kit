@@ -1,3 +1,5 @@
+import { roomLoopChecks } from '../schemas/roomLoops';
+import { roomLoop } from './roomLoop';
 /**
  * Puzzle Validators - Answer checking logic
  *
@@ -116,3 +118,4 @@ registerChecklist([
 registerChecklist(coloringChecks, coloring);
 registerChecklist(entryChecks, entries);
 registerChecklist(divisionChecks, divisions);
+registerChecklist(roomLoopChecks, roomLoop);
