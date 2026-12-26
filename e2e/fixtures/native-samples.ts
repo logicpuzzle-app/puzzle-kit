@@ -27,4 +27,8 @@ export const divisionSamples = [
   'rule-0406', 'rule-0135', 'rule-0040', 'rule-0152',
 ] as const;
 
-export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples];
+export const roomLoopSamples = [
+  'rule-0052', 'rule-0219', 'rule-0181', 'rule-0044', 'rule-0092', 'rule-0646', 'rule-0064',
+] as const;
+
+export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples];

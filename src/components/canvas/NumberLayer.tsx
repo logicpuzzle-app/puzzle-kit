@@ -18,7 +18,7 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
 import { compassCounts } from '../../constraints/helpers/compassClues';
-import { divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
+import { roomLoopProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -238,6 +238,14 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
           fill={textColor(num.cellId, num.color)} fontWeight="bold"
           fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
+        return;
+      }
+      if (spec && roomLoopProfile(currentSchemaId)) {
+        // Leave the center clear for the player's line, including a turn.
+        elements.push(<text key={num.id} x={center.x - 0.405 * cellSize} y={center.y - 0.255 * cellSize}
+          textAnchor="start" dominantBaseline="central" fill={textColor(num.cellId, num.color)}
+          fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold"
+          fontSize={cellSize * Math.min(0.36, 0.65 / num.value.length)}>{num.value}</text>);
         return;
       }
       if (spec?.shadeable) {

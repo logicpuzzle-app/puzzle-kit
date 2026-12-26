@@ -1,3 +1,4 @@
+import { roomLoops } from '../constraints/schemas/roomLoops';
 import { divisions } from '../constraints/schemas/divisions';
 import { numberEntries } from '../constraints/schemas/numberEntries';
 import { colorings } from '../constraints/schemas/coloring';
@@ -33,12 +34,12 @@ it('keeps schema selection and editing history independent across rule sessions'
 
 it('opens only built-in problem data and leaves answers empty on a playable board', () => {
   const cases = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
-  expect(cases).toHaveLength(82);
+  expect(cases).toHaveLength(89);
   for (const pid of cases) {
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');
     const state = store.getState();
-    if ([...colorings, ...numberEntries, ...divisions].some(p => p.pid === pid)) expect(state.useTopology).toBe(true);
+    if ([...colorings, ...numberEntries, ...divisions, ...roomLoops].some(p => p.pid === pid)) expect(state.useTopology).toBe(true);
     else if (!['kakuro', 'hitori', 'hashikake', 'shikaku', 'fillomino', 'tapa', 'nonogram'].includes(pid))
       expect(state.useTopology).toBe(false);
     expect(state.currentSchemaId).toBe(pid);

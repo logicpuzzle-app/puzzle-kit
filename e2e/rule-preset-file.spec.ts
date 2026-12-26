@@ -12,6 +12,7 @@ type Preset = {
     state: {
       answer: { lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
+        surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string }>;
         ruleParameters?: { clusterSize?: number };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
@@ -577,5 +578,80 @@ test('a printed piece edge survives reopening and remains outside the player lay
   await expect(button(page, 'Player')).toBeVisible();
   await button(page, 'Player').click();
   await draw();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
+test('Country Road preserves a zero clue and its borders when editing and undoing', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0052');
+  const initial = (await save(page)).data.board;
+  const given = Object.values(initial.state.problem.numbers)[0];
+  const cell = new Map(initial.topologySettings.topology.cells).get(given.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, cell.center);
+  if (isMobile) await button(page, '0').click();
+  else await page.keyboard.press('0');
+  const { data, buffer } = await save(page);
+  const changed = data.board.state;
+  expect(Object.values(changed.problem.numbers).filter(n => n.cellId === given.cellId).map(n => n.value)).toEqual(['0']);
+  expect(changed.problem.lines).toEqual(initial.state.problem.lines);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(initial.state);
+  await open(page, buffer);
+  expect((await save(page)).data.board.state).toEqual(changed);
+});
+
+test('Moon or Sun replaces a white circle on the same cell with a black circle', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0044');
+  const before = (await save(page)).data.board;
+  const white = Object.values(before.state.problem.symbols).find(s => s.symbolType === 'circle')!;
+  const cell = new Map(before.topologySettings.topology.cells).get(white.cellId)!;
+  await button(page, 'Black ●').click();
+  await tap(page, isMobile, cell.center);
+  const { symbols, lines } = (await save(page)).data.board.state.problem;
+  expect(Object.values(symbols).filter(s => s.cellId === white.cellId).map(s => s.symbolType)).toEqual(['circle-filled']);
+  expect(lines).toEqual(before.state.problem.lines);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(before.state);
+});
+
+test('Double Back keeps blocked cells in the problem layer when the player adds a line', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0181');
+  const initial = (await save(page)).data.board;
+  const { cells } = initial.topologySettings.topology;
+  const empty = Object.values(initial.state.problem.surfaces)[0];
+  await button(page, 'Unused cells').click();
+  await tap(page, isMobile, new Map(cells).get(empty.cellId)!.center);
+  const changed = (await save(page)).data.board.state;
+  expect(Object.values(changed.problem.surfaces).some(s => s.cellId === empty.cellId)).toBe(false);
+  expect(changed.problem.lines).toEqual(initial.state.problem.lines);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(initial.state);
+  await button(page, 'Player').click();
+  const blocked = new Set(Object.values(initial.state.problem.surfaces).map(s => s.cellId));
+  const [, edge] = initial.topologySettings.topology.edges.find(([, e]) =>
+    e.adjacentCells.length === 2 && e.adjacentCells.every(c => !blocked.has(c)))!;
+  const [a, b] = edge.adjacentCells.map(id => new Map(cells).get(id)!.center);
+  const first = await point(page, a.x, a.y), last = await point(page, b.x, b.y);
+  await page.mouse.move(first.x, first.y);
+  await page.mouse.down();
+  await page.mouse.move(last.x, last.y, { steps: 4 });
+  await page.mouse.up();
+  const { board } = (await save(page)).data;
+  expect(board.state.problem).toEqual(initial.state.problem);
+  expect(Object.values(board.state.answer.lines)).toHaveLength(1);
+});
+
+test('Yajilin (Regions) permits shading a clue without removing it', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0064');
+  const initial = (await save(page)).data.board;
+  const clue = Object.values(initial.state.problem.numbers).find(n => n.value === '1')!;
+  const cell = new Map(initial.topologySettings.topology.cells).get(clue.cellId)!;
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, cell.center);
+  const { data, buffer } = await save(page);
+  expect(data.board.state.problem).toEqual(initial.state.problem);
+  expect(Object.values(data.board.state.answer.surfaces).map(s => s.cellId)).toEqual([clue.cellId]);
+  await open(page, buffer);
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
