@@ -1,3 +1,4 @@
+import { FireBends } from './FireBends';
 import { isPairClue } from '../../types/boundaryClue.js';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
@@ -43,7 +44,7 @@ const findSharedEdgeMidpoint = (
 };
 
 export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = useCanvasRenderState();
+  const { grid, puzzle, currentSchemaId, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = useCanvasRenderState();
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -326,6 +327,9 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
   return (
     <g className={`line-layer-${layer}`}>
       {lines}
+      {layer === 'answer' && currentSchemaId === 'firewalk' &&
+        <FireBends grid={grid} useTopology={useTopology} topology={topology}
+          problem={puzzle.problem} answer={puzzle.answer} />}
     </g>
   );
 };

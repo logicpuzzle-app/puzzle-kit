@@ -25,6 +25,7 @@ import { resolveBoardPoint } from '../../utils/lineReferences';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { SurfaceElement, NumberElement, SymbolElement, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
+import { FireBends } from './FireBends';
 import { OverlayLines } from './OverlayLine';
 import { renderSymbol } from './symbols';
 
@@ -297,6 +298,9 @@ export const SolverLayer: React.FC = () => {
     <g className="solver-layer" opacity={workspaceWallColors ? 1 : 0.9}>
       {surfaces}
       {lines}
+      {currentSchemaId === 'firewalk' && !isPartialResult &&
+        <FireBends grid={grid} useTopology={useTopology} topology={topology}
+          problem={puzzle.problem} answer={solverResult} color={lineColor} />}
       {symbols}
       {numbers}
     </g>
