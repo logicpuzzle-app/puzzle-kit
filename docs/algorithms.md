@@ -67,6 +67,17 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   ranges or a yes/no answer about the input vocabulary.
   The editor caches the resulting arithmetic vocabulary
   by line length. It contains no board references.
+- Rust interpolates pointer samples, including half steps on the
+  doubled square lattice. For a diagonal-only drag between legacy grid
+  vertices, each step preserves parity and reduces the remaining maximum
+  coordinate distance by one. The tie order matches the original shortest
+  path. The algorithm uses space proportional to the stroke.
+  Topology mode uses actual cell, edge and vertex incidence. To fill in
+  missed samples, the kernel projects positions along the pointer segment,
+  rejects tied points and checks the whole chain against live connections.
+  Grid snapping is never applied to a topology stroke. The connected-region
+  query takes a seed and a mask from a pure cell predicate. Its traversal
+  shares the Rust component visitor and preserves discovery order.
 - Rust splits straight cell paths and long vertex strokes into their
   constituent edges in drawing order. The input carries explicit positions,
   actual edge endpoints and, for rectangular walls, the incident cells.

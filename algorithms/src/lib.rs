@@ -8,6 +8,7 @@ mod faces;
 mod graph;
 mod readings;
 mod regions;
+mod routes;
 mod sections;
 mod strokes;
 
@@ -38,6 +39,16 @@ enum Request {
     Inspect(diagnostic::Input),
     Validate(check::Request),
     Strokes(strokes::Strokes),
+    GridPath(routes::GridPath),
+    GridHeading(routes::GridPath),
+    VertexSnap(routes::Snap),
+    Collinear(routes::Segment),
+    Touches(routes::Chain),
+    Region {
+        adj: Vec<Vec<usize>>,
+        start: usize,
+        included: Vec<bool>,
+    },
     Slitherlink(check::paths::Slitherlink),
     NeighborCounts {
         adj: Vec<Vec<usize>>,
@@ -69,6 +80,16 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Block(dimensions) => serde_json::to_vec(&regions::block(dimensions)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
+        Request::GridPath(path) => serde_json::to_vec(&path.interpolate()?),
+        Request::GridHeading(path) => serde_json::to_vec(&path.heading()?),
+        Request::VertexSnap(snap) => serde_json::to_vec(&snap.trace()?),
+        Request::Collinear(segment) => serde_json::to_vec(&segment.positions()?),
+        Request::Touches(chain) => serde_json::to_vec(&chain.allowed()?),
+        Request::Region {
+            adj,
+            start,
+            included,
+        } => serde_json::to_vec(&graph::region(&adj, start, included)?),
         Request::Strokes(input) => serde_json::to_vec(&input.trace()?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
