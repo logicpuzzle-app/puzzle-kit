@@ -1,3 +1,4 @@
+import { traceCenters, type Endpoints } from '../../algorithms/strokes.js';
 import { borders, pair, type Lattice } from './lattice';
 import type { LitsContext } from './litsBorders';
 
@@ -8,19 +9,14 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
   const neighbors = new Map([...b.cells.keys()].map(key => [key, new Map<string, number>()]));
   const edges = borders(ctx, b, ctx.puzzle.problem);
   if (!edges) return null;
-  const add = (a: string, c: string, weight: number) => {
-    const key = pair(a, c);
-    if (!edges.between.has(key) || segments.has(key)) return false;
-    segments.set(key, weight);
-    neighbors.get(a)!.set(c, weight);
-    neighbors.get(c)!.set(a, weight);
-    return true;
-  };
+  const lines: Endpoints[] = [];
+  const weights: number[] = [];
   for (const line of Object.values(ctx.puzzle.answer.lines)) {
     if (line.isFree || line.lineTarget === 'edge' || line.lineTarget === 'wall') continue;
     const weight = line.style === 'double' ? 2 : 1;
     if (!double && weight === 2) return null;
-    if ((line.fromType && line.fromType !== 'cell') || (line.toType && line.toType !== 'cell')) return null;
+    if ((line.fromType !== undefined && line.fromType !== 'cell') ||
+        (line.toType !== undefined && line.toType !== 'cell')) return null;
     let { from, to } = line;
     if (line.edgeId !== undefined) {
       const edge = edges.edges.get(line.edgeId);
@@ -32,15 +28,23 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
     if (from === undefined || to === undefined || from === to) return null;
     if (!line.lineTarget && (!line.fromType || !line.toType) && ctx.referenceMode !== 'grid' &&
         ctx.topology?.vertices.has(from) && ctx.topology.vertices.has(to)) return null;
-    const a = b.cells.get(from), c = b.cells.get(to);
-    if (!a || !c || (a.row !== c.row && a.col !== c.col)) return null;
-    const dr = Math.sign(c.row-a.row), dc = Math.sign(c.col-a.col);
-    let current = a;
-    while (current !== c) {
-      const next = b.at(current.row+dr, current.col+dc);
-      if (!next || !add(current.id, next.id, weight)) return null;
-      current = next;
+    if (!b.cells.has(from) || !b.cells.has(to)) return null;
+    lines.push([from, to]);
+    weights.push(weight);
+  }
+  const links = Array.from(edges.between.values(), ({ cells }): Endpoints => [cells[0], cells[1]]);
+  const trace = traceCenters(b, links, lines);
+  if (!trace) return null;
+  for (const [i, path] of trace.paths.entries()) {
+    const weight = weights[i];
+    for (const slot of path) {
+      const link = links[slot];
+      if (!link) return null;
+      const [a, c] = link;
+      segments.set(pair(a, c), weight);
+      neighbors.get(a)!.set(c, weight);
+      neighbors.get(c)!.set(a, weight);
     }
   }
-  return { segments, neighbors, edges };
+  return { segments, neighbors, edges, info: trace.info };
 }

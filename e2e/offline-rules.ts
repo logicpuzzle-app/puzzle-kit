@@ -21,7 +21,7 @@ export function ruleAsset(root: string, url: URL, method: string) {
   if (/^\/(?:(?:rules|master|edit|play|paint|svg-export)\/?)?$/.test(pathname)) {
     path = join(root, 'index.html');
   } else {
-    if (!/^\/(?:(?:assets|favicons|solver|rule-tapa|rule-engine|fonts)\/[\w./@+-]+|logo\.ico|vite\.svg|embedded\.html|rule-catalog\.json)$/.test(pathname)) return;
+    if (!/^\/(?:(?:assets|favicons|solver-kit|rule-tapa|rule-engine|fonts)\/[\w./@+-]+|logo\.ico|vite\.svg|embedded\.html|rule-catalog\.json)$/.test(pathname)) return;
     path = resolve(root, '.' + pathname);
   }
   if (!path.startsWith(root + sep)) return;

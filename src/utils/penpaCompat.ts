@@ -1,3 +1,4 @@
+import { puzzlinkRooms } from './puzzlinkRooms.js';
 import { getEdgeBetweenVertices } from './gridTopology';
 import { gridSlots } from './gridReferences';
 import { decodePenpaBattleship } from './penpaBattleship';
@@ -1766,49 +1767,8 @@ function parseHeyawakeData(
     }
   }
 
-  // Build rooms from borders using flood fill
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-  const roomTopLeftCells: { row: number; col: number }[] = [];
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        // Found unvisited cell - flood fill to find room
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-        roomTopLeftCells.push({ row, col });
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          // Check up (no horizontal border above)
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          // Check down (no horizontal border below)
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          // Check left (no vertical border to the left)
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          // Check right (no vertical border to the right)
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
+  const { rooms } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
+  const roomId = rooms.length;
 
   // Parse room numbers using decodeNumber16 (same as genericDecodeNumber16)
   const roomNumbers: (number | null)[] = Array(roomId).fill(null);
@@ -1853,7 +1813,7 @@ function parseHeyawakeData(
   for (let r = 0; r < roomId; r++) {
     const num = roomNumbers[r];
     if (num !== null && num >= 0) {
-      const { row, col } = roomTopLeftCells[r];
+      const row = Math.floor(rooms[r][0] / width), col = rooms[r][0] % width;
       const id = `number-${row}-${col}`;
       state.problem.numbers[id] = {
         id,
@@ -1958,46 +1918,11 @@ function parseLitsData(
     }
   }
 
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
-
+  const { labels } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[slots.cell(row, col)] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = labels[row * width + col];
     }
   }
   state.problem.roomMap = roomMap;
@@ -2099,47 +2024,11 @@ function parseNanroData(
     }
   }
 
-  // Build rooms from borders using flood fill
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
-
+  const { labels } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[slots.cell(row, col)] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = labels[row * width + col];
     }
   }
   state.problem.roomMap = roomMap;
