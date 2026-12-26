@@ -1,3 +1,4 @@
+import { divisionDomain } from './helpers/divisionClues';
 import { countedArrow, fillGivenWhite, numberFill } from './schemas/coloring';
 import { alphabet } from './helpers/cellLetters';
 import type { NumberSpec } from './helpers/numberSpec';
@@ -30,13 +31,17 @@ export function answerDigits(s: Selection) {
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
+export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
-export function fillKeypad(s: Selection) {
+export function clueKeypad(s: Selection) {
+  if (divisionProfile(s)) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
-export function fillNumbers(s: Selection): NumberSpec | undefined {
+export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const division = divisionProfile(s);
+  if (division) return divisionDomain(division);
   const input = fillProfile(s);
   if (!input || !numberFill(input.clue)) return;
   const { clue, min, max } = input;

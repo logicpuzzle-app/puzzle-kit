@@ -1,3 +1,5 @@
+import { divisionById, hasHoles, type Division } from '../constraints/schemas/divisions';
+import { divisionClues } from '../constraints/helpers/divisionClues';
 import { circleClue } from '../utils/circleClues';
 import { entryClues } from '../constraints/helpers/entryClues';
 import { entryById, type NumberEntryPreset } from '../constraints/schemas/numberEntries';
@@ -25,7 +27,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -209,6 +211,27 @@ function multiDigit(digits: number[], radix: 2 | 3 | 4) {
   return body;
 }
 
+function divisionUrl({ pid, clue }: Division, b: Lattice, problem: PuzzleElements) {
+  const hints = divisionClues(clue, b, problem);
+  requireInput(hints);
+  const short = hasHoles(clue) || clue === 'mat';
+  const digit = (n: number) => n === -1 ? '.' : encodeNumber16(n);
+  const body = sequence(b.rows.flat().map(id => {
+    if (hints.unused.has(id)) return '7';
+    const directions = hints.compass.get(id);
+    if (directions) {
+      // Kit stores the sides clockwise. The SDK expects U, D, L, R.
+      const [up, right, down, left] = directions;
+      return [up, down, left, right].map(digit).join('');
+    }
+    const arrow = hints.arrows.get(id);
+    if (arrow) return 'ghij'[arrow - 1];
+    const n = hints.labels.get(id);
+    return n === undefined ? undefined : digit(n);
+  }), short ? 'a' : clue === 'elbow' ? 'k' : 'g');
+  return 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/' + body;
+}
+
 function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const hints = entryClues(clue, ctx, b);
@@ -332,6 +355,8 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const division = divisionById.get(pid);
+  if (division) return divisionUrl(division, b, problem);
   const entry = entryById.get(pid);
   if (entry) return entryUrl(entry, b, grid, problem);
   const coloring = coloringById.get(pid);

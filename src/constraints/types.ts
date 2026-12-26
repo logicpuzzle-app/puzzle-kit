@@ -4,6 +4,7 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
+export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
@@ -65,6 +66,7 @@ export interface ConstraintRule {
   input?: {
     rooms?: 'grid' | 'incidence';
     entry?: EntryClue;
+    division?: DivisionClue;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
     outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count';
@@ -109,6 +111,7 @@ export interface HighlightRule {
  * Defines which tools are available in edit/play modes
  */
 export type InputMode =
+  | 'division-hole'
   | 'auto'
   | 'number'
   | 'number-'  // number with left-right inversion

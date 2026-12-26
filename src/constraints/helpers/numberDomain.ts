@@ -1,6 +1,6 @@
 import { upperBound } from '../../algorithms/bounds.js';
 import { entryMax } from './entryClues.js';
-import { entryProfile, fillNumbers } from '../inputProfile.js';
+import { entryProfile, clueNumbers } from '../inputProfile.js';
 import { siteMark, siteRole, type SiteMark } from './digitSites.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
@@ -56,7 +56,7 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     return { min: 1, max: locked ? 0 : entryMax(kind, rows, cols), marks: [] } as NumberDomain;
   }
   const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
-    layer === 'problem' ? fillNumbers(board.currentSchemaId) : undefined;
+    layer === 'problem' ? clueNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;
   const { rows, cols } = board.grid;
   if (spec.sight && position === 'corner') return { ...spec, min: 1, max: upperBound('area', rows, cols), marks: [] };

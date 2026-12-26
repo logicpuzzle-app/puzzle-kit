@@ -83,6 +83,10 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'black-edge-dot': entryMark('circle-filled', 'edge'),
   'entry-circle': entryMark('circle', 'cell'),
   'entry-cross': entryMark('cross', 'cell'),
+  'division-hole': {
+    tool: 'number-normal', category: 'number', target: 'cell',
+    settings: { color: '#000000' },
+  },
   'entry-question': entryMark('text-clue:?', 'cell'),
   'intersection-0': intersection(0),
   'intersection-1': intersection(1),

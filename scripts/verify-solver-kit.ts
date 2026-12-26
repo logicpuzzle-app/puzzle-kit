@@ -7,6 +7,8 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
+import { divisions, divisionById } from '../src/constraints/schemas/divisions';
+import { divisionMark } from '../src/constraints/helpers/divisionClues';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
 import { coloringById, colorings } from '../src/constraints/schemas/coloring';
@@ -27,6 +29,7 @@ interface Sample {
   h: number;
   w: number;
   cells: (number | string | null)[];
+  pieceSize?: number;
   clusterSize?: number;
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
@@ -37,6 +40,7 @@ const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...divisions.map(({ genre, pid }) => [genre, pid] as const),
   ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
   ...colorings.map(({ genre, pid }) => [genre, pid] as const),
   ['numberlink', 'numlin'],
@@ -62,7 +66,9 @@ function fixture(sample: Sample) {
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
+    if (divisions.some(rule => rule.genre === genre)) {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value) };
+    } else if (genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
       problem.surfaces[common.id] = common;
     } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: value };
@@ -227,9 +233,14 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      if (coloringById.has(pid) || entry) {
+      const division = divisionById.has(pid);
+      if (coloringById.has(pid) || entry || division) {
         const edited = structuredClone(answer.answer);
-        if (entry) {
+        if (division) {
+          const [id] = Object.keys(edited.lines);
+          assert(id);
+          delete edited.lines[id];
+        } else if (entry) {
           const n = Object.values(edited.numbers)[0];
           if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);
           else {
@@ -264,7 +275,10 @@ it.each(sources)('checks %s examples against the %s preset via solver-kit', asyn
   const examples: Sample[] = JSON.parse(readFileSync(join(dir, 'data', genre + '.json'), 'utf8'));
   assert(program && examples.length && examples.length === program.examples.base);
   assert(examples.every(sample => sample.genre === genre));
-  await verify(pid, examples);
+  const selected = genre === 'five-cells'
+    ? examples.filter(s => (s.pieceSize ?? 5) === (pid === 'fourcells' ? 4 : 5)) : examples;
+  assert(selected.length > 0);
+  await verify(pid, selected);
 });
 
 const hasTapa = existsSync(join(process.env.RULE_KIT_TAPA_DIR ?? 'public/rule-tapa', 'manifest.json'));
