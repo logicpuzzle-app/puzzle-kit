@@ -819,6 +819,62 @@ test('a printed piece edge survives reopening and remains outside the player lay
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Double Choco keeps a gray cell independent of its number through undo and a board file', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0065');
+  const { board } = (await save(page)).data;
+  const { numbers, surfaces } = board.state.problem;
+  const [sid, mark] = Object.entries(surfaces).find(([, s]) => Object.values(numbers).some(n => n.cellId === s.cellId))!;
+  const center = new Map(board.topologySettings.topology.cells).get(mark.cellId)!.center;
+  await button(page, 'Gray').click();
+  await tap(page, isMobile, center);
+  const changed = await save(page);
+  const rest = { ...surfaces };
+  delete rest[sid];
+  expect(changed.data.board.state.problem.surfaces).toEqual(rest);
+  expect(changed.data.board.state.problem.numbers).toEqual(numbers);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  await button(page, '?').click();
+  const edited = await save(page);
+  expect(edited.data.board.state.problem.surfaces).toEqual(surfaces);
+  expect(Object.values(edited.data.board.state.problem.numbers).find(n => n.cellId === mark.cellId)?.value).toBe('?');
+  await open(page, edited.buffer);
+  await expect(button(page, 'Gray')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(edited.data.board.state);
+});
+
+test('Sendai-Miyagi keeps province borders separate from drawn city borders', async ({ page }) => {
+  await presetEditor(page, 'rule-0476');
+  const { board } = (await save(page)).data;
+  const { edges, vertices } = board.topologySettings.topology;
+  const fixed = new Set(Object.values(board.state.problem.lines).map(l => l.edgeId));
+  const positions = new Map(vertices);
+  const drag = async (printed: boolean) => {
+    const [id, edge] = edges.find(([key, e]) => e.adjacentCells.length === 2 && fixed.has(key) === printed)!;
+    const [a, b] = [edge.startVertex, edge.endVertex].map(key => positions.get(key)!.position);
+    const from = await point(page, a.x, a.y), to = await point(page, b.x, b.y);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 5 });
+    await page.mouse.up();
+    return id;
+  };
+  await button(page, 'Player').click();
+  await drag(true);
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  const city = await drag(false);
+  const saved = await save(page);
+  expect(Object.values(saved.data.board.state.answer.lines).map(l => l.edgeId)).toEqual([city]);
+  expect(saved.data.board.state.problem).toEqual(board.state.problem);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await open(page, saved.buffer);
+  await expect(button(page, 'Border')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
 test('La Paz protects both kinds of clues and keeps a shaded cell through save, reopen and undo', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0484');
   const { board } = (await save(page)).data;

@@ -1,4 +1,4 @@
-import { fillProfile, terrainProfile } from '../../constraints/inputProfile';
+import { divisionProfile, fillProfile, terrainProfile } from '../../constraints/inputProfile';
 import { hasFace, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -138,10 +138,11 @@ export function useSurfaceToolHandler() {
       const layerData = puzzle[dataLayer];
 
       // Determine which color to use
-      // A terrain clue has one defined color. Right-click erases it
+      // A terrain or chocolate clue has one defined color. Right-click erases it
       // instead of introducing a secondary color from a previous tool.
-      const clearTerrain = isRightClick && editableLayer === 'problem' && showConstraintLayer && !!terrainProfile(currentSchemaId);
-      const colorToUse = isRightClick && !clearTerrain ? toolSettings.secondaryColor : toolSettings.color;
+      const clearBackground = isRightClick && editableLayer === 'problem' && showConstraintLayer &&
+        (!!terrainProfile(currentSchemaId) || divisionProfile(currentSchemaId) === 'chocolate');
+      const colorToUse = isRightClick && !clearBackground ? toolSettings.secondaryColor : toolSettings.color;
 
       // Old files omit displayMode for ordinary fills.
       const existingSurface = Object.values(vertexMode ? layerData.vertexSurfaces ?? {} : layerData.surfaces).find(
@@ -152,13 +153,13 @@ export function useSurfaceToolHandler() {
 
       // The first target fixes the operation for the entire drag. A different
       // kind of mark must survive an erase pass, even if the color is equal.
-      surfaceFillModeRef.current ??= isShiftKey || clearTerrain || matches ? 'erase' : 'fill';
+      surfaceFillModeRef.current ??= isShiftKey || clearBackground || matches ? 'erase' : 'fill';
       if (!vertexMode && !isDotTool && toolSettings.inputConstraint === 'noAdjacent' &&
           surfaceFillModeRef.current === 'fill' && !canShade(cellId)) return;
       processedCellsRef.current.add(cellId);
 
       if (surfaceFillModeRef.current === 'erase') {
-        if (existingSurface && (isShiftKey || clearTerrain || matches)) removeCurrentSurface(existingSurface.id);
+        if (existingSurface && (isShiftKey || clearBackground || matches)) removeCurrentSurface(existingSurface.id);
         return;
       }
       if (matches) return;
