@@ -18,6 +18,11 @@ export function digitFormat(style: string, tools: string[]): DigitFormat | undef
     case 'districtRanks': return fixed('districtRank');
     case 'sectionDigits': return fixed('sectionLength');
     case 'sequence': return fixed('activeCells');
+    case 'stoneSequence': return { digits: { ...positive, limit: 'activeCells', sites: 'stones' } };
+    case 'circleDigits': return { digits: { ...positive, max: 999, sites: 'circles' },
+      numeric: { ...positive, max: 999, clueFrame: 'circle' } };
+    case 'pairedDigits': return { digits: { ...positive, limit: 'pathDistance', sites: 'squares', blank: 0 },
+      numeric: { ...positive, limit: 'pathDistance' } };
     case 'boundedDigits': return { digits: { ...positive, max: 999 }, numeric: { ...positive, max: 999 } };
     case 'heights': return fixed('longSide');
     case 'sandwich': return { digits: { ...positive, limit: 'halfSide' } };

@@ -86,6 +86,24 @@
     "operators": ["number_rooms::Numbers::Renban"]
   },
   {
+    "tools": ["stone"],
+    "layer": "value",
+    "style": "stoneSequence",
+    "operators": ["number_islands::Kind::Goishi"]
+  },
+  {
+    "tools": ["circle", "bound-number"],
+    "layer": "value",
+    "style": "circleDigits",
+    "operators": ["number_rooms::Numbers::Bosanowa"]
+  },
+  {
+    "tools": ["number", "no-number", "some-number", "unused"],
+    "layer": "value",
+    "style": "pairedDigits",
+    "operators": ["soulmates::Soulmates"]
+  },
+  {
     "tools": ["vertex-side-count"],
     "profile": { "topology": "square-diagonal", "vertexClue": ["side-count"] },
     "style": "diagonal",

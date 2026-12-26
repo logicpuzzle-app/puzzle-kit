@@ -10,6 +10,7 @@ import { dotSizes } from '../constraints/helpers/dotPatterns.js';
 import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import { transferPairs } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
+import { siteClue, siteSymbols, type SiteMark } from '../constraints/helpers/digitSites.js';
 import { answerSite, digitFormat, roomDigit, roomHint } from './valueDigits.js';
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
@@ -50,21 +51,23 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'cross' | 'circle' | 'star';
+export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'cross' | 'star' | SiteMark;
 
 export function whiteSymbol(value: unknown): value is 'circle' | 'star' {
   return value === 'circle' || value === 'star';
 }
 
 export function fixedClue(value: unknown): value is Exclude<FixedClue, 'wall'> {
-  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' || value === 'cross' || whiteSymbol(value);
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'cross' || whiteSymbol(value) ||
+    (typeof value === 'string' && Object.hasOwn(siteSymbols, value));
 }
 
 export { grayClueColor };
 
 export function fixedAppearance(clue: FixedClue) {
   if (clue === 'cross') return { symbolType: 'cross', color: '#000000' };
-  if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
+  if (clue === 'stone' || clue === 'no-number' || clue === 'some-number' || clue === 'unused')
+    return { symbolType: siteSymbols[clue], color: '#000000' };
   if (clue === 'star') return { symbolType: 'star-filled', color: '#000000' };
   if (clue === 'white' || clue === 'black' || clue === 'circle') {
     return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
@@ -391,7 +394,10 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
  * sent to the provider, while the digit projection excludes that site. */
 export function digitCells(plan: ProgramBoardPlan | undefined, cells: CellSample['cells']) {
   if (plan?.symbolReading === 'wall-arrows') return cells.map(c => readCellHint(c, 'wall-arrows') ? 'unused' : c);
-  if (plan?.answer === 'number' && plan.relation) return cells.map(c => answerSite(plan.numeric, c));
+  if (plan?.answer === 'number' && plan.relation) {
+    const sites = plan.digits.sites;
+    return cells.map(c => sites ? siteClue(sites, c) : answerSite(plan.numeric, c));
+  }
   return cells;
 }
 

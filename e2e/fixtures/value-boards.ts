@@ -29,6 +29,13 @@ export const crosses = () => valueBoard(['region', 'number', 'cross'], 'number_i
 export const blocked = () => valueBoard(['sum', 'wall', 'question'], 'number_islands::Kind::Sananko', [6, null, null, null]);
 export const sequence = () => valueBoard(['number', 'unused'], 'hidoku::Hidoku', [1, 2, 'unused', null]);
 
+export const stones = (cells: (string | null)[] = ['stone', null, null, null]) =>
+  valueBoard(['stone'], 'number_islands::Kind::Goishi', cells);
+export const circles = () => valueBoard(['circle', 'bound-number'], 'number_rooms::Numbers::Bosanowa',
+  [5, 'circle', null, 5]);
+export const squares = () => valueBoard(['number', 'no-number', 'some-number', 'unused'], 'soulmates::Soulmates',
+  [1, 'some-number', 'no-number', 'unused']);
+
 export const hundreds = () => valueBoard(['bound-number', 'region'], 'number_rooms::Numbers::Renban',
   [100, null, 102, 103], 2, [0, 0, 1, 1]);
 

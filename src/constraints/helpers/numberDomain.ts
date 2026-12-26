@@ -1,3 +1,4 @@
+import { siteMark, siteRole, type SiteMark } from './digitSites.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
@@ -70,6 +71,18 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (spec.limit === 'lineDigits') {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
+  }
+  if (spec.sites) {
+    const b = lattice({ ...board, referenceMode: litsReferenceMode(board) });
+    if (!b || cellId == null || !b.cells.has(cellId)) return { ...spec, max: 0 };
+    const marks = new Map<string, SiteMark>();
+    for (const s of Object.values(board.puzzle.problem.symbols)) {
+      const mark = siteMark(spec.sites, s);
+      if (!mark || !b.cells.has(s.cellId) || marks.has(s.cellId)) return { ...spec, max: 0 };
+      marks.set(s.cellId, mark);
+    }
+    if (siteRole(spec.sites, marks.get(cellId) ?? null) === 'unused') return { ...spec, max: 0 };
+    return { ...spec, max: spec.sites === 'stones' ? marks.size : gridDigitMax(spec, rows, cols) };
   }
   if (spec.limit === 'activeCells') {
     const b = lattice({ ...board, referenceMode: litsReferenceMode(board) });

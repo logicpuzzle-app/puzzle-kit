@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { blocked, crosses, perimeterBoard, product, question, sequence, valueBoard, visible } from '../../e2e/fixtures/value-boards';
+import { blocked, circles, crosses, perimeterBoard, product, question, sequence, squares, stones, valueBoard, visible } from '../../e2e/fixtures/value-boards';
 import { lattice } from '../constraints/helpers/lattice';
 import { inputDomain } from '../constraints/helpers/numberDomain';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -35,6 +35,9 @@ for (const { pack, check, solved, placed } of [
   { pack: product(), check: [null, null, null, null], solved: [1, 2, 2, 1], placed: ['1', '2', '2', '1'] },
   { pack: crosses(), check: [0, 0, 0, null], solved: [0, 0, 0, 4], placed: ['4'] },
   { pack: blocked(), check: [6, null, null, null], solved: [6, 3, 3, 3], placed: ['3', '3', '3'] },
+  { pack: stones(), check: [null, 0, 0, 0], solved: [1, 0, 0, 0], placed: ['1'] },
+  { pack: circles(), check: [5, null, 0, 5], solved: [5, 10, 0, 5], placed: ['10'] },
+  { pack: squares(), check: [1, null, 0, 0], solved: [1, 1, 0, 0], placed: ['1'] },
   { pack: sequence(), check: [1, 2, 0, null], solved: [1, 2, 0, 3], placed: ['3'] },
 ]) {
   it('restores player numbers and preserves hints in ' + pack.records[0].solver.constraints.at(-1)!.operator, () => {
@@ -232,4 +235,72 @@ it('allows a multi-digit room sequence that starts above the area of the board',
   expect(place(3, '1000')).toBe('');
   expect(place(3, '999')).toBeTruthy();
   expect(request('judge').state.value).toEqual([996, 997, 998, 999]);
+});
+
+it('preserves both kinds of square and rejects entry into an inactive site', () => {
+  const { cells, store, place, request, restore } = open(squares());
+  expect(request().puzzle.cells).toEqual([1, 'some-number', 'no-number', 'unused']);
+  for (const slot of [0, 2, 3]) expect(place(slot, '1')).toBe('');
+  expect(place(1, '4')).toBe('');
+  const id = place(1, '1');
+  expect(id).toBeTruthy();
+  for (const invalid of [[1, 0, 0, 0], [1, 1, 1, 0], [1, 4, 0, 0], [1, 1, 0, 1]])
+    expect(() => restore(invalid)).toThrow();
+  const state = store.getState();
+  const mark = Object.values(state.puzzle.problem.symbols).find(s => s.cellId === cells[2])!;
+  expect(state.addSymbol({ ...mark, cellId: cells[1], pointType: 'vertex' })).toBe('');
+  expect(state.addSymbol({ ...mark, cellId: cells[1], rotation: 90 })).toBe('');
+  expect(state.addSymbol({ ...mark, cellId: cells[1] })).toBeTruthy();
+  expect(request().state.value).toEqual([1, 0, 0, 0]);
+  expect(store.getState().puzzle.answer.numbers[id]).toBeUndefined();
+  state.undo();
+  expect(request().puzzle.cells[1]).toBe('some-number');
+  expect(store.getState().puzzle.answer.numbers[id].cellId).toBe(cells[1]);
+  state.redo();
+  expect(place(1, '1')).toBe('');
+});
+
+it('updates pickup ranges and atomically restores a removed stone and its affected entries', () => {
+  const { cells, store, place, request, restore } = open(stones(['stone', 'stone', null, 'stone']));
+  expect(place(2, '1')).toBe('');
+  expect(place(1, '4')).toBe('');
+  for (const invalid of [[1, 2, 0, 4], [1, 0, 0, 3], [1, 2, 3, 3]]) expect(() => restore(invalid)).toThrow();
+  const ids = [place(0, '2'), place(1, '1'), place(3, '3')];
+  expect(ids.every(Boolean)).toBe(true);
+  const state = store.getState();
+  const mark = Object.values(state.puzzle.problem.symbols).find(s => s.cellId === cells[0])!;
+  expect(state.addSymbol({ ...mark, cellId: 'cell-99-99' })).toBe('');
+  expect(state.addSymbol({ ...mark, cellId: cells[2], symbolType: 'circle' })).toBe('');
+  expect(inputDomain(state, 'answer', 'cell-99-99')!.max).toBe(0);
+  const limit = () => inputDomain(store.getState(), 'answer', cells[1])!.max;
+  expect(limit()).toBe(3);
+  state.removeSymbol(mark.id);
+  expect(limit()).toBe(2);
+  expect(request().state.value).toEqual([0, 1, 0, null]);
+  expect(place(0, '1')).toBe('');
+  state.undo();
+  expect(limit()).toBe(3);
+  expect(request().state.value).toEqual([2, 1, 0, 3]);
+  expect(store.getState().puzzle.problem.symbols[mark.id]).toEqual(mark);
+  for (const id of ids) expect(store.getState().puzzle.answer.numbers[id].id).toBe(id);
+  state.redo();
+  expect(limit()).toBe(2);
+});
+
+it('restricts digits to open circles and distinguishes an unnumbered circle from a printed value', () => {
+  const { cells, store, place, request, restore } = open(circles());
+  expect(place(0, '5')).toBe('');
+  expect(place(2, '1')).toBe('');
+  expect(place(1, '1000')).toBe('');
+  expect(() => restore([5, 0, 0, 5])).toThrow();
+  expect(() => restore([5, 10, 10, 5])).toThrow();
+  const id = place(1, '10');
+  expect(id).toBeTruthy();
+  const before = store.getState();
+  expect(before.addNumber({ ...digit, layer: 'problem', cellId: cells[1], value: '10' })).toBeTruthy();
+  expect(request().puzzle.cells[1]).toBe(10);
+  expect(Object.keys(store.getState().puzzle.answer.numbers)).toHaveLength(0);
+  before.undo();
+  expect(request().puzzle.cells[1]).toBe('circle');
+  expect(store.getState().puzzle.answer.numbers[id].value).toBe('10');
 });

@@ -41,6 +41,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
+import { siteMark } from '../constraints/helpers/digitSites.js';
 import { grayClueColor, boardPlan, fixedAppearance, boardForRelation, digitCells, whiteSymbol } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
@@ -196,7 +197,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
         mark(id, prefix + ':' + value);
       } else if (value === '1+' && tools.has('one-plus')) mark(id, 'one-plus');
       else if (value === '?' && tools.has('question')) mark(id, 'question');
-      else if ((value === '○' || value === '?') && tools.has('circle')) mark(id, 'circle');
+      else if ((value === '○' || value === '?') && tools.has('circle') && plan?.answer !== 'number') mark(id, 'circle');
       else if (number && /^(?:0|[1-9]\d*)$/.test(value) && Number(value) <= 65535) mark(id, Number(value));
       else throw Error('Unsupported number');
     }
@@ -205,6 +206,12 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   for (const symbol of Object.values(problem.symbols)) {
     if (plan?.ring === 'boundary-runs' || (symbol.pointType === 'vertex' && plan?.vertices.length)) continue;
     if (plan?.relation && (symbol.pointType !== 'cell' || symbol.layer !== 'problem')) throw Error('Invalid cell clue');
+    if (plan?.answer === 'number' && plan.digits.sites) {
+      const token = siteMark(plan.digits.sites, symbol);
+      if (!token) throw Error('Invalid number site');
+      mark(symbol.cellId, token);
+      continue;
+    }
     if (fixedSymbol) {
       if (symbol.symbolType !== fixedAppearance(fixedSymbol).symbolType || symbol.rotation !== 0)
         throw Error('Invalid fixed symbol');
