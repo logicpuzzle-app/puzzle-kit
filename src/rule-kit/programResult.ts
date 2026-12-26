@@ -1,3 +1,4 @@
+import { decodeDigit, encodeDigit } from './valueDigits.js';
 import { cellAlphabet, pairSymbols, type CellAlphabet } from './valueReadings.js';
 import type { RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { answerTile } from '../constraints/helpers/answerTiles.js';
@@ -59,8 +60,15 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     }
     if (layer === 'value' && limits) {
       if (clue === 'unused' && limits[i] === 0 && n === 0) return n;
-      if (n < 1 || n > limits[i] || clue !== null && n !== clue)
-        throw new InvalidSolution('Invalid digit in solution');
+      const spec = plan?.answer === 'number' ? plan.digits : undefined;
+      if (typeof clue === 'number') {
+        if (n !== encodeDigit(clue, spec)) throw new InvalidSolution('Incorrect fixed digit');
+        return n;
+      }
+      if (n === spec?.blank && clue === null) return n;
+      const digit = decodeDigit(n, spec);
+      if (n === spec?.blank || digit < (spec?.min ?? 1) || digit > limits[i] ||
+          (clue !== null && clue !== 'question')) throw new InvalidSolution('Invalid digit in solution');
     }
     if (layer === 'shade' && plan?.answer === 'tiles') {
       if (clue === null ? !answerTile(plan.tile, n) : n !== 0)
@@ -195,7 +203,8 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
             rotation: 0, size: layer === 'border' ? 'small' : 'medium', layer: 'answer', color: '#00a000' };
         }
       }
-      if (!n) continue;
+      const digits = board.plan?.answer === 'number' ? board.plan.digits : undefined;
+      if (n === null || n === 0 && (layer !== 'value' || digits?.min !== 0)) continue;
       if (routes) {
         for (const { placement } of routes[i]) {
           const id = generateId('l');
@@ -206,9 +215,10 @@ export function restoreSolution(board: Projection, data: unknown): SolveResult {
       }
       const cellId = board.keys[i], clue = board.cells[i];
       if (layer === 'value') {
-        if (typeof clue === 'number') continue;
+        if (typeof clue === 'number' || n === digits?.blank || clue === 'unused') continue;
         const id = generateId('n');
-        answer.numbers[id] = { id, cellId, position: 'center', value: String(n), size: 'large', color: '#00a000', layer: 'answer' };
+        answer.numbers[id] = { id, cellId, position: 'center', value: String(decodeDigit(n, digits)),
+          size: 'large', color: '#00a000', layer: 'answer' };
       } else if (walls) {
         const variant = walls[i];
         if (marks === 'numbers') {

@@ -1,7 +1,5 @@
-import { sections } from '../constraints/helpers/sectionLimits';
-import { sectionGrid } from './answerPlan';
+import { algorithm } from '../algorithms/runtime.js';
 import { checkProjection, type CheckMode } from './programCheck';
-import { sampleRooms, slotRows } from './rooms';
 import type { InstalledProgram } from './runtime';
 import { structuralKey, type Constraint } from './sets';
 import { requestProgram } from './worker';
@@ -46,36 +44,16 @@ export function violationProfile({ board, constraints, doc, collection, branch }
 const signature = (slots: number[]) => slots.slice().sort((a, b) => a - b).join(',');
 
 function groups({ puzzle, state }: Projection['request'], layer: Profile['layer']) {
+  const { h, w, borders, clusterSize = 1 } = puzzle;
+  const input = { board: { h, w, borders }, layer, marks: state[layer] };
+  const witnesses = algorithm<[Reason, number[]][]>({
+    witnesses: layer === 'shade' ? { ...input, quota: clusterSize } : input,
+  });
+  if (!witnesses) throw Error('Invalid violation input');
   const valid = new Map<Reason, Set<string>>();
-  const add = (key: Reason, slots: number[]) => {
+  for (const [key, slots] of witnesses) {
     if (!valid.has(key)) valid.set(key, new Set());
     valid.get(key)!.add(signature(slots));
-  };
-  if (layer === 'value') {
-    const { rows, blocked } = sectionGrid(puzzle);
-    for (const run of sections(rows, blocked)) {
-      const seen = new Map<number, number[]>();
-      for (const i of run) {
-        const digit = state.value![i];
-        if (digit === null) add('empty-cell', [i]);
-        else {
-          if (!seen.has(digit)) seen.set(digit, []);
-          seen.get(digit)!.push(i);
-        }
-      }
-      for (const same of seen.values()) if (same.length > 1) add('section-repeat', same);
-    }
-  } else {
-    const { h, w, borders, clusterSize = 1 } = puzzle;
-    const rows = slotRows(h, w);
-    const columns = rows[0].map((_, c) => rows.map(row => row[c]));
-    for (const group of [...rows, ...columns, ...sampleRooms(h, w, borders)]) {
-      const stars = group.filter(i => state.shade![i] === 1);
-      const crosses = group.filter(i => state.shade![i] === 0);
-      if (stars.length > clusterSize) add('star-excess', stars);
-      else if (group.length - crosses.length < clusterSize) add('star-blocked', crosses);
-      else if (stars.length < clusterSize) add('star-short', []);
-    }
   }
   return valid;
 }
@@ -103,12 +81,7 @@ function readReport(data: unknown, profile: Profile, { request, rows }: Projecti
           !Number.isSafeInteger(place[1]) || place[1] < 0 || place[1] >= cells.length) return;
       slots.push(place[1]);
     }
-    if (reason === 'star-touch') {
-      const [a, b] = slots;
-      const { w } = request.puzzle;
-      if (slots.length !== 2 || a === b || marks[a] !== 1 || marks[b] !== 1 ||
-          Math.abs(a % w - b % w) > 1 || Math.abs(Math.floor(a / w) - Math.floor(b / w)) > 1) return;
-    } else if (!valid.get(reason)?.has(signature(slots))) return;
+    if (!valid.get(reason)?.has(signature(slots))) return;
     if (complete) {
       missing ??= { reason, ref, cells: [] };
       for (const i of slots) empty.add(cells[i]);
