@@ -9,6 +9,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 enum Request {
     Validate(check::Request),
+    Slitherlink(check::paths::Slitherlink),
     Components(Vec<Vec<usize>>),
     Tetromino(Vec<[i32; 2]>),
 }
@@ -18,6 +19,7 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::Components(graph) => serde_json::to_vec(&graph::components(&graph)?),
         Request::Tetromino(points) => serde_json::to_vec(&graph::tetromino(&points)?),

@@ -21,21 +21,42 @@ export {
 import { registerChecklist } from './core';
 import * as shading from './shading';
 import * as numberBoards from './numberBoards';
-import './mashu';
-import './slitherlink';
+import * as lines from './lines';
+registerChecklist([
+  'checkLineExist', 'checkLineBranch',
+  'checkLineCross', 'checkLineDeadend',
+  'checkLineOneLoop', 'checkWhitePearlStraight',
+  'checkBlackPearlTurn', 'checkBlackPearlExtend',
+  'checkWhitePearlTurnNeighbor', 'checkNoLinePearl',
+], lines.mashu);
+registerChecklist([
+  'checkEdgeExist', 'checkEdgeBranch',
+  'checkEdgeCross', 'checkdir4BorderEdge',
+  'checkEdgeDeadend', 'checkEdgeOneLoop',
+], lines.slitherlink);
 registerChecklist([
   'check2x2ShadeCell', 'checkConnectShade',
   'checkNoNumberInUnshade', 'checkDoubleNumberInUnshade',
   'checkNumberAndUnshadeSize',
 ], shading.nurikabe);
-import './yajilin';
+registerChecklist([
+  'checkLineOnShadeCell', 'checkAdjacentShadeCell_yajilin',
+  'checkArrowNumber', 'checkLineOneLoop_yajilin',
+  'checkEmptyCell_yajilin',
+], lines.yajilin);
 registerChecklist(['checkShadeCellExist', 'checkAdjacentShadeCell', 'checkConnectUnshadeRB'], shading.shade);
 registerChecklist(['checkShadeCellCount'], shading.roomClues);
 registerChecklist(['checkCountinuousUnshadeCell'], shading.rooms);
 registerChecklist(['checkRoomSymm', 'checkFractal'], shading.rooms);
 registerChecklist(['checkAttainedSize', 'checkUnshadedSize'], shading.roomClues);
-import './numlin';
-import './simpleloop';
+registerChecklist([
+  'checkLineExist_numlin', 'checkLineBranch_numlin',
+  'checkLineCross_numlin', 'checkTripleObject',
+  'checkLinkSameNumber', 'checkLineOverLetter',
+  'checkDeadendConnectLine', 'checkDisconnectLine',
+  'checkNoLineObject',
+], lines.numlin);
+registerChecklist(['checkNoLine'], lines.simpleloop);
 registerChecklist(['checkLightConflict', 'checkUnlit', 'checkWallNumberNe'], shading.akari);
 registerChecklist(['checkRowNumber', 'checkColNumber', 'checkBlockNumber', 'checkEmptyCell'], numberBoards.sudoku);
 registerChecklist(['checkRegionSize', 'checkAdjacentSameNumber', 'checkEmptyCell_fillomino'], numberBoards.fillomino);
@@ -51,7 +72,10 @@ registerChecklist([
   'checkSameNumberInLine_kakuro', 'checkSumOfNumberInLine_kakuro',
   'checkNoNumCell_kakuro',
 ], numberBoards.kakuro);
-import './hashikake';
+registerChecklist([
+  'checkCrossLine_hashikake', 'checkNumberAndLine_hashikake',
+  'checkConnectObject_hashikake',
+], lines.hashikake);
 registerChecklist([
   'check2x2ShadeCell_lits', 'checkConnectShade_lits',
   'checkTetrominoInRoom_lits', 'checkAdjacentSameTetromino_lits',

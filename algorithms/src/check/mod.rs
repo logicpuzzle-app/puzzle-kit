@@ -2,6 +2,7 @@
 //! host applies the schema's order, enabled flags, localized failcodes and
 //! optional third-party checks. None always means unavailable.
 mod digits;
+pub(crate) mod paths;
 mod shade;
 
 use crate::graph::groups;
@@ -244,6 +245,32 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
+    Mashu {
+        paths: paths::Links,
+        pearls: Option<Labels>,
+    },
+    Hashikake {
+        paths: paths::Links,
+        labels: Labels,
+    },
+    Numlin {
+        paths: paths::Links,
+        labels: Labels,
+    },
+    Simpleloop {
+        paths: paths::Links,
+        skipped: Cells,
+    },
+    Yajilin {
+        paths: paths::Links,
+        black: Cells,
+        unused: Cells,
+        arrows: paths::Arrows,
+    },
+    Arrows {
+        black: Cells,
+        arrows: paths::Arrows,
+    },
     Sudoku {
         unused: Cells,
         rooms: Vec<Cells>,
@@ -339,6 +366,17 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let mut out = Report::default();
     let r = &mut out;
     match input.rules {
+        Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
+        Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
+        Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
+        Simpleloop { paths, skipped } => paths::simpleloop(g, r, paths, skipped)?,
+        Yajilin {
+            paths,
+            black,
+            unused,
+            arrows,
+        } => paths::yajilin(g, r, paths, black, unused, arrows)?,
+        Arrows { black, arrows } => paths::arrows(g, r, &g.marked(&black)?, &arrows)?,
         Sudoku {
             unused,
             rooms,
