@@ -1,3 +1,5 @@
+import { terrainChecks } from '../schemas/terrainLoops';
+import { terrain } from './terrain';
 import { roomLoopChecks } from '../schemas/roomLoops';
 import { roomLoop } from './roomLoop';
 /**
@@ -119,3 +121,4 @@ registerChecklist(coloringChecks, coloring);
 registerChecklist(entryChecks, entries);
 registerChecklist(divisionChecks, divisions);
 registerChecklist(roomLoopChecks, roomLoop);
+registerChecklist(terrainChecks, terrain);

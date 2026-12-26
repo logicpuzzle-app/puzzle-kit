@@ -7,15 +7,14 @@ import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { inDomain } from './numberSpec';
 import { partitionRooms } from './rooms';
 
-function only(layer: PuzzleElements, keys: string[]) {
+export function onlyLoopFields(layer: PuzzleElements, keys: string[]) {
   return Object.entries(layer).every(([key, v]) => keys.includes(key) || !v || !Object.keys(v).length);
 }
 
 /** Keep the drawn sides, including cuts that do not split a room. An
  * imported map can supply additional, implicit dividers. */
-export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice) {
+export function loopWalls(ctx: LitsContext) {
   const { problem } = ctx.puzzle;
-  if (b.cells.size !== b.h * b.w || !only(problem, ['lines', 'roomMap', 'numbers', 'symbols', 'surfaces'])) return null;
   for (const [id, l] of Object.entries(problem.lines)) {
     if (id !== l.id || l.layer !== 'problem' || l.isFree || l.directed || l.boundaryClue ||
         l.lineTarget !== 'wall' && l.lineTarget !== 'edge') return null;
@@ -36,7 +35,15 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
     if (!roomOf.has(a) || !roomOf.has(c)) return null;
     if (fixed.has(id) || roomOf.get(a) !== roomOf.get(c)) sides.push(cells);
   }
+  return { sides, roomOf };
+}
 
+export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice) {
+  const { problem } = ctx.puzzle;
+  if (b.cells.size !== b.h * b.w || !onlyLoopFields(problem, ['lines', 'roomMap', 'numbers', 'symbols', 'surfaces'])) return null;
+  const walls = loopWalls(ctx);
+  if (!walls) return null;
+  const { sides, roomOf } = walls;
   const labels = new Map<string, number>();
   const rooms = new Set<number>();
   const domain = { min: 0, max: b.cells.size, marks: ['?'] };
@@ -65,8 +72,8 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
   return { labels, unused, sides };
 }
 
-export function roomLoopAnswer(answer: PuzzleElements, clue: RoomLoopClue, b: Lattice) {
-  if (!only(answer, ['lines', 'surfaces'])) return null;
+export function loopAnswer(answer: PuzzleElements, shaded: boolean, b: Lattice) {
+  if (!onlyLoopFields(answer, ['lines', 'surfaces'])) return null;
   for (const [id, l] of Object.entries(answer.lines)) {
     if (l.id !== id || l.layer !== 'answer' || l.isFree || l.directed || l.boundaryClue ||
         l.lineTarget !== 'cell' || l.style !== 'solid') return null;
@@ -74,7 +81,7 @@ export function roomLoopAnswer(answer: PuzzleElements, clue: RoomLoopClue, b: La
   const occupied = new Set<string>();
   const black = new Set<string>();
   for (const [id, s] of Object.entries(answer.surfaces)) {
-    if (clue !== 'shaded' || id !== s.id || s.layer !== 'answer' || !b.cells.has(s.cellId) ||
+    if (!shaded || id !== s.id || s.layer !== 'answer' || !b.cells.has(s.cellId) ||
         occupied.has(s.cellId) || !isBlackSurface(s) && s.displayMode !== 'dot') return null;
     occupied.add(s.cellId);
     if (isBlackSurface(s)) black.add(s.cellId);

@@ -1,3 +1,4 @@
+export { terrainSchemas } from './terrainLoops';
 export { roomLoopSchemas } from './roomLoops';
 export { divisionSchemas } from './divisions';
 export { numberEntrySchemas } from './numberEntries';

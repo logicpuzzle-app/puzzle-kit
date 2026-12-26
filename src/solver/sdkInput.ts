@@ -1,3 +1,5 @@
+import { terrainById, type TerrainLoop } from '../constraints/schemas/terrainLoops';
+import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
 import { roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
 import { divisionById, hasHoles, isPiece, type Division } from '../constraints/schemas/divisions';
@@ -29,7 +31,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -211,6 +213,32 @@ function multiDigit(digits: number[], radix: 2 | 3 | 4) {
     body += n.toString(36);
   }
   return body;
+}
+
+function terrainUrl({ pid }: TerrainLoop, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = terrainLayout(ctx, pid, b);
+  requireInput(hints);
+  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  const cells = b.rows.flat();
+  if (pid === 'ringring') {
+    let skip = 0, body = '';
+    for (const id of cells) {
+      if (hints.marks.has(id)) { body += skip.toString(36); skip = 0; }
+      else if (++skip === 36) { body += '.'; skip = 0; }
+    }
+    return prefix + body;
+  }
+  const marks = multiDigit(cells.map(id => Number(hints.marks.has(id))), 2);
+  if (pid === 'barns') return prefix + marks + encodeBordersFromWalls(grid, problem).borderData;
+  const levels = cells.map(id => {
+    const n = hints.labels.get(id);
+    requireInput(n === undefined || n <= 4095);
+    return n === undefined ? -1 : n === -1 ? -2 : n;
+  });
+  if (pid === 'koburin') return prefix + encode4CellData(levels);
+  const digits = sequence(levels.map(n => n === -1 ? undefined : encodeNumber16(n)));
+  return prefix + (pid === 'geradeweg' ? '' : marks) + digits;
 }
 
 function roomLoopUrl({ pid, clue }: RoomLoop, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
@@ -398,6 +426,8 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const terrain = terrainById.get(pid);
+  if (terrain) return terrainUrl(terrain, b, grid, problem);
   const loop = roomLoopById.get(pid);
   if (loop) return roomLoopUrl(loop, b, grid, problem);
   const division = divisionById.get(pid);

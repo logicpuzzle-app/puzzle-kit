@@ -1,3 +1,4 @@
+import { terrainNumbers } from './helpers/terrainClues';
 import { hasRoomCount } from './schemas/roomLoops';
 import { divisionDomain } from './helpers/divisionClues';
 import { countedArrow, fillGivenWhite, numberFill } from './schemas/coloring';
@@ -32,16 +33,19 @@ export function answerDigits(s: Selection) {
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
+export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.terrain)?.input?.terrain;
 export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
 export function clueKeypad(s: Selection) {
-  if (divisionProfile(s) || hasRoomCount(roomLoopProfile(s))) return true;
+  if (divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const terrain = terrainProfile(s);
+  if (terrain) return terrainNumbers(terrain);
   if (hasRoomCount(roomLoopProfile(s))) return { min: 0, marks: ['?'], shadeable: true };
   const division = divisionProfile(s);
   if (division) return divisionDomain(division);
