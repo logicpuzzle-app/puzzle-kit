@@ -52,3 +52,17 @@ it('rejects incomplete Grid projections and ambiguous clues without substituting
   state.problem.numbers.extra = { ...clue, id: 'extra' };
   expect(solveBuiltIn('nurikabe', grid, state.problem).status).toBe('error');
 });
+
+
+it('rejects misplaced and unsupported givens before solving', () => {
+  const { grid, state } = parsePuzzlinkUrl('https://puzz.link/p?nurikabe/3/3/1g1i1g1')!;
+  const { problem } = state;
+  const clue = Object.values(problem.numbers)[0];
+  expect(solveBuiltIn('mashu', grid, problem).status).toBe('error');
+  expect(solveBuiltIn('nurikabe', grid, { ...problem, rowClues: { bad: { row: 0, values: [2] } } }).status).toBe('error');
+  clue.position = 'corner';
+  expect(solveBuiltIn('nurikabe', grid, problem).status).toBe('error');
+  clue.position = 'center';
+  clue.layer = 'answer';
+  expect(solveBuiltIn('nurikabe', grid, problem).status).toBe('error');
+});

@@ -21,9 +21,29 @@ function invalid(): never {
   throw new Error('Invalid or unsupported puzzle input');
 }
 
-function readClue(value: string, alphabet = false) {
+// Accept only inputs covered by the selected preset. Discarding a given
+// (for example, a fixed path or an extra wall) changes the solution count.
+const layers = {
+  mashu: ['symbols'], slither: ['numbers'], yajilin: ['numbers', 'surfaces'],
+  heyawake: ['numbers', 'lines', 'walls', 'roomMap'], nurikabe: ['numbers', 'surfaces'],
+  nurimisaki: ['numbers'],
+} satisfies Record<BuiltIn, (keyof PuzzleElements)[]>;
+
+function checkLayers(pid: BuiltIn, problem: PuzzleElements) {
+  const allowed: readonly string[] = layers[pid];
+  for (const [key, items] of Object.entries(problem)) {
+    if (items && Object.keys(items).length && !allowed.includes(key)) invalid();
+  }
+  for (const row of [problem.surfaces, problem.symbols, problem.numbers, problem.walls, problem.lines]) {
+    for (const record of Object.values(row)) if (record.layer !== 'problem') invalid();
+  }
+  for (const line of Object.values(problem.lines)) {
+    if (line.lineTarget !== 'edge' && line.lineTarget !== 'wall' && (line.lineTarget || line.edgeId === undefined)) invalid();
+  }
+}
+
+function readClue(value: string) {
   if (['?', '？', '-2'].includes(value)) return -1;
-  if (alphabet && /^[a-z]$/i.test(value)) return value.toLowerCase().charCodeAt(0) - 87;
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) invalid();
   return Number(value);
 }
@@ -47,13 +67,15 @@ function view(grid: GridConfig, problem: PuzzleElements): Board {
 }
 
 function input(pid: BuiltIn, { grid, b, problem, index }: Board) {
+  checkLayers(pid, problem);
   const labels = new Map<number, number>();
   const arrows: number[][] = [];
   const pearls: number[][] = [];
   for (const clue of Object.values(problem.numbers)) {
     const i = index(clue.cellId);
-    if (labels.has(i)) invalid();
-    const n = readClue(clue.value, pid === 'nurikabe' || pid === 'nurimisaki');
+    if (labels.has(i) || clue.position !== 'center' || clue.angle != null ||
+        (pid !== 'yajilin' && clue.direction)) invalid();
+    const n = readClue(clue.value);
     labels.set(i, n);
     if (pid === 'yajilin') {
       const dir = clue.direction ?? 0;
@@ -69,15 +91,10 @@ function input(pid: BuiltIn, { grid, b, problem, index }: Board) {
       if (['circle-shade', 'circle-filled'].includes(s.symbolType)) pearls.push([i, 2]);
       else if (['circle', 'circle-unshade', 'circle-empty'].includes(s.symbolType)) pearls.push([i, 1]);
       else invalid();
-    } else if (pid === 'nurimisaki' && ['circle', 'circle-large'].includes(s.symbolType)) {
-      if (!labels.has(i)) labels.set(i, -1);
-    } else if (pid === 'nurikabe') {
-      if (labels.has(i)) invalid();
-      labels.set(i, readClue(s.symbolType, true));
-    }
+    } else invalid();
   }
   const fixed = blackCells(b, problem);
-  if (!fixed) invalid();
+  if (!fixed || fixed.size !== Object.keys(problem.surfaces).length) invalid();
   switch (pid) {
     case 'slither': return { slither: { labels: [...labels] } };
     case 'mashu': return { mashu: { pearls } };
