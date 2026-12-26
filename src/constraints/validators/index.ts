@@ -20,6 +20,7 @@ export {
 // Import validators and preserve the public checklist order.
 import { registerChecklist } from './core';
 import * as shading from './shading';
+import * as numberBoards from './numberBoards';
 import './mashu';
 import './slitherlink';
 registerChecklist([
@@ -36,14 +37,20 @@ registerChecklist(['checkAttainedSize', 'checkUnshadedSize'], shading.roomClues)
 import './numlin';
 import './simpleloop';
 registerChecklist(['checkLightConflict', 'checkUnlit', 'checkWallNumberNe'], shading.akari);
-import './sudoku';
-import './fillomino';
-import './shikaku';
+registerChecklist(['checkRowNumber', 'checkColNumber', 'checkBlockNumber', 'checkEmptyCell'], numberBoards.sudoku);
+registerChecklist(['checkRegionSize', 'checkAdjacentSameNumber', 'checkEmptyCell_fillomino'], numberBoards.fillomino);
+registerChecklist([
+  'checkRoomOneNumber', 'checkRoomRect',
+  'checkRoomSize', 'checkDividedRoom',
+], numberBoards.shikaku);
 registerChecklist([
   'checkAdjacentShadeCell_hitori', 'checkConnectUnshadeRB_hitori',
   'checkRowsColsSameQuesNumber_hitori',
 ], shading.hitori);
-import './kakuro';
+registerChecklist([
+  'checkSameNumberInLine_kakuro', 'checkSumOfNumberInLine_kakuro',
+  'checkNoNumCell_kakuro',
+], numberBoards.kakuro);
 import './hashikake';
 registerChecklist([
   'check2x2ShadeCell_lits', 'checkConnectShade_lits',
@@ -66,5 +73,13 @@ registerChecklist([
   'checkNumberAndShade_tapa',
 ], shading.tapa);
 registerChecklist(['checkRowClue_nonogram', 'checkColClue_nonogram'], shading.nonogram);
-import './simplegako';
-import './nanro';
+registerChecklist([
+  'checkRowsColsTooManyNumber', 'checkRowsColsNotEnoughNumber',
+  'checkNoNumCell',
+], numberBoards.simplegako);
+registerChecklist([
+  'check2x2NumberCell', 'checkSideAreaNumber',
+  'checkConnectNumber', 'checkNotMultiNum',
+  'checkNumCountOver', 'checkNumCountLack',
+  'checkNoEmptyArea',
+], numberBoards.nanro);

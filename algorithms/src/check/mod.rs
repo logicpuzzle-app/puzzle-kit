@@ -1,6 +1,7 @@
 //! Built-in checklist rules. A family is evaluated once per request. The
 //! host applies the schema's order, enabled flags, localized failcodes and
 //! optional third-party checks. None always means unavailable.
+mod digits;
 mod shade;
 
 use crate::graph::groups;
@@ -243,6 +244,39 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
+    Sudoku {
+        unused: Cells,
+        rooms: Vec<Cells>,
+        given: Labels,
+        entries: Labels,
+    },
+    Simplegako {
+        given: Labels,
+        entries: Labels,
+    },
+    Nanro {
+        rooms: Vec<Cells>,
+        given: Labels,
+        entries: Labels,
+        circles: Cells,
+    },
+    Kakuro {
+        sums: Vec<(usize, [Option<i64>; 2])>,
+        entries: Labels,
+        rows: Vec<Option<i64>>,
+        cols: Vec<Option<i64>>,
+    },
+    Shikaku {
+        labels: Labels,
+        borders: Vec<[usize; 2]>,
+    },
+    Fillomino {
+        unused: Cells,
+        given: Labels,
+        entries: Labels,
+        walls: Vec<[usize; 2]>,
+        borders: Vec<[usize; 2]>,
+    },
     Shade {
         black: Cells,
     },
@@ -305,6 +339,33 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let mut out = Report::default();
     let r = &mut out;
     match input.rules {
+        Sudoku {
+            unused,
+            rooms,
+            given,
+            entries,
+        } => digits::sudoku(g, r, unused, rooms, given, entries)?,
+        Simplegako { given, entries } => digits::simplegako(g, r, given, entries)?,
+        Nanro {
+            rooms,
+            given,
+            entries,
+            circles,
+        } => digits::nanro(g, r, rooms, given, entries, circles)?,
+        Kakuro {
+            sums,
+            entries,
+            rows,
+            cols,
+        } => digits::kakuro(g, r, sums, entries, rows, cols)?,
+        Shikaku { labels, borders } => digits::shikaku(g, r, labels, borders)?,
+        Fillomino {
+            unused,
+            given,
+            entries,
+            walls,
+            borders,
+        } => digits::fillomino(g, r, unused, given, entries, walls, borders)?,
         Shade { black } => shade::common(g, r, black)?,
         Rooms { black, rooms } => shade::rooms(g, r, black, rooms)?,
         RoomClues {
