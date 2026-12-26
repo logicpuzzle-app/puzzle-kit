@@ -2,10 +2,8 @@ import { checkProjection, checkRequest, type CheckMode } from '../programCheck';
 import { explainProgram, type ProgramViolation } from '../programViolations';
 import type { InstalledProgram } from '../runtime';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
-import { arrowEvidence, digitEvidence } from './arrows';
-import { borderEvidence } from './borders';
-import { angleEvidence, diagonalEvidence, triangleEvidence } from './geometry';
-import { pathEvidence } from './paths';
+import { algorithm } from '../../algorithms/runtime.js';
+import { splitClue } from '../boardPlan';
 import { relationProfile, type Anchor, type Evidence, type Input, type LocalReason, type Pair } from './profiles';
 
 type Board = Parameters<typeof checkProjection>[1];
@@ -24,15 +22,12 @@ export interface RelationViolation {
 
 /** Only for validated request slots. This evidence cannot replace a verdict. */
 export function inspectRelation(input: Input): Evidence | undefined {
-  switch (input.kind) {
-    case 'country': case 'lasso': case 'detour': return pathEvidence(input);
-    case 'tatami': case 'photo': case 'chocolate': case 'bends': case 'letters': return borderEvidence(input);
-    case 'digits': return digitEvidence(input);
-    case 'arrows': return arrowEvidence(input);
-    case 'slant': return diagonalEvidence(input);
-    case 'triangles': return triangleEvidence(input);
-    case 'angles': return angleEvidence(input);
-  }
+  const { kind, puzzle: { h, w, cells, borders, vertexClues }, values, judge, numeric } = input;
+  const overlays = numeric?.overlay ? cells.map(cell => {
+    const clue = splitClue(numeric, cells.length, cell);
+    return clue ? [clue.mark, clue.digit === '?' ? 'question' : Number(clue.digit)] : null;
+  }) : undefined;
+  return algorithm<Evidence>({ inspect: { kind, h, w, cells, borders, vertexClues, overlays, values, judge } }) ?? undefined;
 }
 
 function locate(keys: string[], i: number) {

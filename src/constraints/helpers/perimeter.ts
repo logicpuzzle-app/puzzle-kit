@@ -49,6 +49,8 @@ const readings = {
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
+  'heights': { sides: perimeterSides, min: 1 },
+  'sandwich': { sides: perimeterSides, min: 0 },
 } as const;
 export type RunCount = keyof typeof readings;
 export type OutsideCount = RunCount | 'outside-number-zero';
@@ -70,6 +72,11 @@ export function outsidePositions(kind: unknown, count: number) {
 export function outsideLimit(kind: unknown, length: number, count: number) {
   // Each column is used once, at its position within a single grid.
   if (kind === 'paired-rows') return Math.floor(length / 2);
+  // The largest possible interval omits the two matching 1s.
+  if (kind === 'sandwich') {
+    const half = Math.floor(length / 2);
+    return Math.max(0, half * (half + 1) - 2);
+  }
   return kind === 'path-length' ? length * count : length;
 }
 

@@ -1,3 +1,4 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import { isPolygon, polygonRuns, type PolygonFormat } from './polygonBoards.js';
 import { readQuadrantText } from './quadrantHints.js';
 import { readSegmentGroup } from './segmentClues.js';
@@ -194,8 +195,8 @@ export function parseRuns(parts: string[], kind: OutsideKind | 'ring-runs', leng
   if (isOutsideCount(kind)) return values.length === 1 && values[0] !== '?' &&
     values[0] >= outsideMinimum(kind) && values[0] <= length ? values : null;
   if (kind === 'outside-sum') return values.length === 1 && values[0] !== '?' && values[0] > 0 && values[0] <= 45 ? values : null;
-  if (!ring && values.includes('?')) return null;
-  if (values.includes(0)) return values.length === 1 ? values : null;
-  const spaces = values.length > 1 ? values.length - (ring ? 0 : 1) : 0;
-  return values.reduce<number>((sum, n) => sum + (n === '?' ? 1 : n), spaces) <= length ? values : null;
+  if (!Number.isSafeInteger(length) || length < 0 ||
+      values.some(v => v !== '?' && !Number.isSafeInteger(v))) return null;
+  const runs = { length, ring, values: values.map(v => v === '?' ? null : v) };
+  return algorithm<boolean>({ runs }) ? values : null;
 }
