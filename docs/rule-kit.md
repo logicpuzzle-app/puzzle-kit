@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 89 presets with a built-in example, editing, answer checks and board files | All 89 use the bundled solver-kit SDK |
+| Standard puzzles | 95 presets with a built-in example, editing, answer checks and board files | All 95 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -153,6 +153,28 @@ These presets use the standard rules. A printed Country Road zero stays
 in the saved puzzle and is passed to solver-kit as an unknown count.
 An empty Nagenawa answer cannot pass the checklist even if the SDK
 returns a full set of crosses. Only the SDK searches for solutions.
+
+### Ice, terrain and cell loops
+
+Draw lines between cell centers in **Player**. Terrain, blocked cells,
+wall segments and numbers belong to the problem. They stay in place
+when the answer is cleared. These presets use the standard rules.
+
+| Puzzle | Editor and player |
+| --- | --- |
+| [Barns](/rules/?source=presets&rule=rule-0122) | Choose **Ice** or **Border**. Draw one loop through every cell without crossing a wall. Go straight on ice. Strands can cross only on ice. |
+| [Ice Walk](/rules/?source=presets&rule=rule-0173) | Mark ice and enter numbers. Draw one loop through all clues, going straight on ice. A crossing on ice keeps the two strands separate. |
+| [Energy Walk](/rules/?source=presets&rule=energy-walk) | Use **Energy** for yellow cells. Connect the lines into a network. A visited yellow cell connects to every neighbor. Do not return to that cell through white cells alone. |
+| [Geradeweg](/rules/?source=presets&rule=rule-0130) | Draw one loop through every circle. Count edges along each straight section touching a circle. The two sections of a turn must have the same length, even for a question mark or zero. |
+| [Koburin](/rules/?source=presets&rule=rule-0488) | Enter 0 to 4 for the number of adjacent black cells or **?** for a slash without a count. Avoid clues, keep black cells apart and connect all remaining cells in one loop. |
+| [Ring-Ring](/rules/?source=presets&rule=rule-0097) | Mark blocked cells with **Unused cells**. Cover the rest with rectangular loops. Straight sides of separate rectangles may cross. |
+
+In Ice Walk and Energy Walk, visit every digit and question mark. A
+white cell counts the white cells in its section, including itself.
+A number on color caps the size of its connected section of that color.
+It gives the exact size when no cell in the section branches or crosses.
+A question mark only requires a visit. The SDK supplies proposed answers.
+A full answer must also pass the checks on the board that requested it.
 
 ### Entering numbers
 

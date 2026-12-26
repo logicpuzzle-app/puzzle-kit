@@ -1,3 +1,5 @@
+import { terrainById } from '../constraints/schemas/terrainLoops';
+import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
@@ -43,7 +45,7 @@ function requireAnswer(value: unknown): asserts value {
 }
 
 const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi', 'lits',
-  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', 'yajilin-regions', ...coloringById.keys()]);
+  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', 'yajilin-regions', 'koburin', ...coloringById.keys()]);
 const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
 // These SDK boards report a positive mark or a dot at each playable
 // position except for printed sites omitted by the SDK for that format.
@@ -53,7 +55,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
-const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys()]);
+const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -78,12 +80,38 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w) };
 }
 
+// Project the locations intentionally omitted by solver-kit from the
+// supplied problem. A missing report elsewhere is not a negative answer.
+function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const preset = terrainById.get(pid);
+  if (!preset) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && terrainLayout(ctx, preset.pid, b);
+  requireAnswer(b && hints);
+  const stride = 2 * b.w + 1;
+  const slots = new Map<string, number>();
+  const skip = new Set<number>(), walls = new Set<number>();
+  b.rows.forEach((row, r) => row.forEach((id, c) => {
+    const key = (2 * r + 1) * stride + 2 * c + 1;
+    slots.set(id, key);
+    if (pid === 'koburin' && hints.labels.has(id) || pid === 'ringring' && hints.marks.has(id)) skip.add(key);
+  }));
+  for (const [a, c] of hints.sides) {
+    const left = slots.get(a), right = slots.get(c);
+    requireAnswer(left !== undefined && right !== undefined);
+    walls.add((left + right) / 2);
+  }
+  return { skip, walls };
+}
+
 // The IDs allocated here name answer annotations only. Every board reference
 // comes from the current request's Grid slots, including margin-adjusted edges.
 function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const slots = solverSlots(grid);
   const targets = entryTargets(pid, grid, problem);
   const dividers = divisionTargets(pid, grid, problem);
+  const terrain = terrainTargets(pid, grid, problem);
   const answer = createEmptyElements();
   const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
   const clue = coloringById.get(pid)?.clue;
@@ -188,20 +216,21 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (!placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, terrain, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
 
 // Check the public SDK's doubled grid coordinates before projecting any
-// line. Green crosses are explicit negative edge reports. Yajilin (Regions)
-// omits exactly the sides incident to a reported black cell.
-function drawRoomLoop(board: Board, shaded: boolean, { mark, line }: Writer, complete: boolean) {
+// line. Green crosses are explicit negative edge reports. Skip exactly
+// printed walls and sides incident to blocked or shaded cells.
+function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain }: Writer, complete: boolean) {
   const stride = 2 * board.width + 1;
-  const sites = new Set<number>(), black = new Set<number>();
+  const sites = new Set<number>(), blocked = new Set(terrain?.skip);
   for (const { x, y, item, color } of board.data) {
     if (color !== 'green') continue;
     const key = y * stride + x;
+    requireAnswer(!terrain?.walls.has(key) && !terrain?.skip.has(key));
     requireAnswer(Number.isInteger(x) && Number.isInteger(y) &&
       x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height && !sites.has(key));
     sites.add(key);
@@ -209,7 +238,7 @@ function drawRoomLoop(board: Board, shaded: boolean, { mark, line }: Writer, com
     if (x % 2 && y % 2) {
       requireAnswer(shaded && (item === 'block' || item === 'dot'));
       if (item === 'block') {
-        black.add(key);
+        blocked.add(key);
         mark(r, c, 'shade');
       }
     } else {
@@ -219,9 +248,9 @@ function drawRoomLoop(board: Board, shaded: boolean, { mark, line }: Writer, com
   }
   for (let y = 1; y < board.height * 2; y += 2) for (let x = 1; x < board.width * 2; x += 2) {
     const cell = y * stride + x;
-    if (complete && shaded) requireAnswer(sites.has(cell));
+    if (complete && shaded && !terrain?.skip.has(cell)) requireAnswer(sites.has(cell));
     const side = (step: number) => {
-      const omitted = black.has(cell) || black.has(cell + step * 2);
+      const omitted = blocked.has(cell) || blocked.has(cell + step * 2) || terrain?.walls.has(cell + step);
       if (complete || omitted) requireAnswer(sites.has(cell + step) === !omitted);
     };
     if (x + 2 < board.width * 2) side(1);
@@ -354,9 +383,9 @@ function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
-  if (loop) {
+  if (loop || out.terrain) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
-    return drawRoomLoop(board, loop.clue === 'shaded', out, result.answerKind === 'full' && result.solutions === '1');
+    return drawCellLoop(board, loop?.clue === 'shaded' || pid === 'koburin', out, result.answerKind === 'full' && result.solutions === '1');
   }
   if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
   if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
@@ -390,6 +419,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
+  if (terrainById.has(pid)) requireAnswer(result.kind === pid);
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.

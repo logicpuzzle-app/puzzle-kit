@@ -1,4 +1,4 @@
-import { roomLoopAnswer, roomLoopLayout } from '../helpers/roomLoopLayout';
+import { loopAnswer, roomLoopLayout } from '../helpers/roomLoopLayout';
 import { roomLoopProfile } from '../inputProfile';
 import { roomLoopChecks } from '../schemas/roomLoops';
 import type { Checklist } from './core';
@@ -12,7 +12,7 @@ export const roomLoop: Checklist = ctx => cellReport(ctx, view => {
   const clue = roomLoopProfile(ctx.schema);
   if (!clue) return null;
   const hints = roomLoopLayout(ctx, clue, b);
-  const black = roomLoopAnswer(ctx.puzzle.answer, clue, b);
+  const black = loopAnswer(ctx.puzzle.answer, clue === 'shaded', b);
   const paths = segments(view);
   if (!hints || !black || !paths) return null;
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));

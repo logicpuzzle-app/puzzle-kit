@@ -1,3 +1,4 @@
+import { energyColor, iceColor } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol } from './helpers/fillMarks';
 import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
@@ -336,8 +337,15 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     category: 'surface',
     target: 'cell',
     settings: {
-      color: '#C0E0FF', // pzprjs icecolor
+      color: iceColor,
     },
+  },
+
+  'energy': {
+    tool: 'surface-fill',
+    category: 'surface',
+    target: 'cell',
+    settings: { color: energyColor },
   },
 
   // Cross dot at intersections

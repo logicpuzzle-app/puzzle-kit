@@ -19,7 +19,7 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
 import { compassCounts } from '../../constraints/helpers/compassClues';
-import { roomLoopProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
+import { roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -238,6 +238,13 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && num.position === 'center' ?
         (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec && terrainProfile(currentSchemaId) === 'koburin' && num.value === '?') {
+        const offset = cellSize * .38;
+        elements.push(<line key={num.id} data-clue-slash="" stroke={textColor(num.cellId, num.color)}
+          strokeWidth={cellSize * .055} x1={center.x - offset} y1={center.y + offset}
+          x2={center.x + offset} y2={center.y - offset} />);
+        return;
+      }
       const pearl = spec && pearls?.get(num.cellId);
       if (spec?.overlay === 'circle' || pearl) {
         // The circle and its label are independently editable.

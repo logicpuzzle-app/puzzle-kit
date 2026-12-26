@@ -1,3 +1,4 @@
+import { terrainLoops } from '../../constraints/schemas/terrainLoops.js';
 import { roomLoops } from '../../constraints/schemas/roomLoops.js';
 import { divisions } from '../../constraints/schemas/divisions.js';
 import { numberEntries } from '../../constraints/schemas/numberEntries.js';
@@ -6,6 +7,7 @@ import { colorings } from '../../constraints/schemas/coloring.js';
 type Messages = Record<string, [title: string, description: string]>;
 
 // Use the same rule text in the constraint list and the answer check.
+export const terrainMessages = (copy: Messages) => messages('terrain', terrainLoops, copy);
 export const roomLoopMessages = (copy: Messages) => messages('roomLoop', roomLoops, copy);
 export const divisionMessages = (copy: Messages) => messages('division', divisions, copy);
 export const entryMessages = (copy: Messages) => messages('entries', numberEntries, copy);

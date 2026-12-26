@@ -47,6 +47,14 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   The solver-kit adapter requires a line or cross on every interior side
   of a unique room-loop answer. Yajilin (Regions) also reports a block or
   dot per cell and omits precisely the sides touching a black cell.
+  Terrain checks use the same strand traversal to distinguish a single
+  loop crossing itself on ice from two rectangular loops. Energy cells
+  are junctions. The other connections form white sections. Two ends of
+  a white section cannot return to the same energy cell. A row and column
+  sweep measures straight spans through each Geradeweg circle in edges.
+  For full terrain answers the SDK adapter also checks the expected
+  locations of omitted reports at printed walls, blocked cells and Koburin
+  clues or black cells. A Koburin zero remains an exact count.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.

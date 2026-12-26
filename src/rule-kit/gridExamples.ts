@@ -1,3 +1,4 @@
+import { iceColor, energyColor } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
 import { divisionMark } from '../constraints/helpers/divisionClues';
 import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
@@ -24,6 +25,53 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['barns', { h: 4, w: 4,
+    cells: [
+      null, 'ice', null, null,
+      'ice', null, 'ice', null,
+      'ice', null, 'ice', null,
+      null, null, 'ice', null,
+    ],
+    borders: [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0,
+      0, 1, 1, 0, 0, 0, 1, 1, 0, 1, 1, 0] }],
+  ['energywalk', { h: 4, w: 4,
+    cells: [
+      2, 'energy', 'energy', 2,
+      null, null, 1, 2,
+      'energy', 'energy', 'energy', 'energy',
+      1, 'energy', 'energy', 1,
+    ] }],
+  ['geradeweg', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, null,
+      null, 2, 4, null, null,
+      null, null, 4, null, null,
+      2, null, 4, null, null,
+      2, 2, null, null, null,
+    ] }],
+  ['icewalk', { h: 4, w: 4,
+    cells: [
+      2, 'ice', 'ice', 2,
+      2, 2, 'ice', null,
+      'ice', 2, 'ice', 2,
+      null, 2, 'ice', 2,
+    ] }],
+  ['koburin', { h: 5, w: 5,
+    cells: [
+      1, null, null, null, null,
+      1, null, null, null, null,
+      null, null, null, null, null,
+      null, null, 2, null, null,
+      null, null, null, null, null,
+    ] }],
+  ['ringring', { h: 5, w: 5,
+    cells: [
+      null, null, null, 'unused', 'unused',
+      null, null, null, null, null,
+      null, null, null, 'unused', null,
+      null, null, null, 'unused', null,
+      'unused', null, null, null, null,
+    ] }],
   ['country', { h: 4, w: 4,
     cells: [
       4, null, null, null,
@@ -408,7 +456,13 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
-    if (provider === 'doubleback' && value === 'unused') {
+    if (value === 'ice' || value === 'energy') {
+      const color = value === 'ice' ? iceColor : energyColor;
+      if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color }))
+        throw Error('Unavailable terrain mark');
+      continue;
+    }
+    if ((provider === 'doubleback' || provider === 'ringring') && value === 'unused') {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color: common.color }))
         throw Error('Unavailable blocked cell');
       continue;
@@ -456,7 +510,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       value === 'white' || value === 'black' ?
       state.addSymbol({ ...common, pointType: 'cell', rotation: 0,
         symbolType: value === 'white' ? 'circle' : 'circle-filled' }) :
-      state.addNumber({ ...common, position: 'center', value: String(value) });
+      state.addNumber({ ...common, position: 'center', value: value === 'question' ? '?' : String(value) });
     if (!placed) throw Error('Unavailable example clue');
   }
 }

@@ -1,3 +1,5 @@
+import { terrainLoops, terrainById } from '../src/constraints/schemas/terrainLoops';
+import { iceColor, energyColor } from '../src/constraints/helpers/terrainClues';
 import { roomLoops, roomLoopById } from '../src/constraints/schemas/roomLoops';
 // The pack supplies only fixture data. No engine JS or WASM runs here.
 import assert from 'node:assert/strict';
@@ -34,13 +36,14 @@ interface Sample {
   clusterSize?: number;
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
-  edgeClues?: (keyof typeof dotSymbol | null)[];
+  edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
   outside?: (number | string | null)[];
 }
 const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...divisions.map(({ genre, pid }) => [genre, pid] as const),
   ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
@@ -58,7 +61,11 @@ const sources = [
 
 function fixture(sample: Sample, pid: string) {
   const division = divisionById.get(pid);
-  const { h, w, cells, borders, genre } = sample;
+  const { h, w, cells, genre } = sample;
+  const borders = genre === 'barns' ? sample.edgeClues?.map(value => {
+    assert(value === null || value === 'wall');
+    return value === 'wall' ? 1 : 0;
+  }) : sample.borders;
   const grid = { ...base, gridType: 'square' as const, rows: h, cols: w, marginTop: 1, marginLeft: 2 };
   const problem = createEmptyElements();
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
@@ -75,7 +82,9 @@ function fixture(sample: Sample, pid: string) {
       assert(value === 'sun' || value === 'moon');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'medium',
         symbolType: value === 'sun' ? 'circle' : 'circle-filled' };
-    } else if (genre === 'double-back' && value === 'unused' || genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
+    } else if (value === 'ice' || value === 'energy') {
+      problem.surfaces[common.id] = { ...common, color: value === 'ice' ? iceColor : energyColor };
+    } else if (['double-back', 'ring-ring'].includes(genre) && value === 'unused' || genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
       problem.surfaces[common.id] = common;
     } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: value };
@@ -123,12 +132,13 @@ function fixture(sample: Sample, pid: string) {
     if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { col: pos.index, side: pos.side, values };
     else (problem.rowClues ??= {})[slot] = { row: pos.index, side: pos.side, values };
   }
-  if (sample.edgeClues) {
+  if (sample.edgeClues && genre !== 'barns') {
     const slots = dotTargets(ctx, b);
     assert(slots && slots.size === sample.edgeClues.length);
     for (const [cellId, slot] of slots) {
       const clue = sample.edgeClues[slot];
       if (clue === null) continue;
+      assert(clue !== 'wall');
       const id = 'edge-clue-' + slot;
       problem.symbols[id] = { id, cellId, layer: 'problem', pointType: 'edge', rotation: 0, size: 'large',
         color: '#000000', symbolType: dotSymbol[clue] };
@@ -255,7 +265,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = divisionById.has(pid) || roomLoopById.has(pid);
+      const strokes = divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       if (coloringById.has(pid) || entry || strokes) {
         const edited = structuredClone(answer.answer);
         if (strokes) {
