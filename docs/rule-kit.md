@@ -6,11 +6,151 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
-| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed Engine can solve all 24 presets. Each additional board sends its constraint set to its installed solver. The embedded workspace handles analysis for the remaining programs. |
+| Standard puzzles | 70 presets with a built-in example, editing, answer checks and board files | All 70 use the bundled solver-kit SDK |
+| Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
-Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+### Built-in solver
+
+Choose **Standard puzzles** or open `/rules/?source=presets`. When no
+catalog or pack is configured, this is the default list. Choose **Play
+example**, select **Editor** and click **Solve**. The editor and `solverRegistry` use solver-kit 1.15.0
+from the same origin. Only the SDK creates solver workers. It uses its own
+Rust/WASM, cspuz or Numberlink backend according to the format. The puzz.link
+string is an in-memory input, with no request to puzz.link. A matching
+installed rule program takes precedence in the full catalog. Use **Back
+to catalog** to return there. Changing views leaves the local workspaces
+in the current tab. Record names and keys alone never associate an imported
+constraint set with a standard solver.
+
+The following shading presets each include one example. Try
+`/rules/?source=presets&rule=rule-0030` for Creek. In the editor, pick
+a number from 0 to 4 and select an intersection. Switch to **Player** to
+mark cells and use **Check Answer** to test your solution.
+
+| Clues | Puzzles |
+| --- | --- |
+| Cell numbers | Kurodoko, Kurotto, Cave, Canal View, Context, Minesweeper, Norinuri, Aquapelago, Archipelago, City Space, Tasquare, Chained Block, Smullyanic Dynasty |
+| Room borders and numbers | Aqre, Chocona, Shimaguni, Stostone, Paintarea, Cocktail Lamp, Nuritwin, Bramble, Tile City |
+| Room borders only | Inverse LITSO |
+| Letters | Dominion |
+| Colored areas | Light and Shadow |
+| Intersections | Creek |
+| Circles on cells, edges and intersections | No Three, Tetrochain K |
+| Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
+| Star and arrows | Guide Arrow |
+| Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
+| Line and room quota | Star Battle |
+| Walls and outside counts | Aquarium |
+| Trees and outside counts | Tents |
+| Unordered outside runs | Coral |
+
+In Paintarea and Tile City, numbers belong to cells. The other numbered
+room puzzles above allow one total per room. Preserve room boundaries when
+moving a total.
+
+- In Dominion enter a letter from A through Z on a white cell. In Light
+  and Shadow choose a cell, then set the printed color and area. A question
+  mark keeps the color without fixing the area. Changing the color of a
+  numbered clue preserves the number.
+- In Tasquare a circle with no number requires a neighboring black square.
+  A printed zero requires no adjacent black cells. The local checker accepts
+  both. Solver-kit 1.15.0 represents a zero as an unnumbered circle, so
+  boards with an exact zero require manual play and checking.
+- The base Tile City format uses one digit per clue. Inverse LITSO uses
+  just borders. All eight additional presets use rectangular boards.
+The standard presets cover the base puzzle with its own input types.
+The full catalog includes additional variants and numbered examples.
+
+### Circles and arrows
+
+- In **No Three**, select **Circle** and click a cell, the middle of an
+  interior edge or an interior intersection. Exactly one touching cell
+  must be black. Three consecutive black cells on a row or column may
+  not be equally spaced.
+- In **Tetrochain K**, use **Black** or **White** to mark the majority
+  color. Use **Gray** for a tie on an edge or intersection. Select a
+  different color to change an existing mark.
+- In **Tetrochain Y** and **Yajisan Kazusan**, drag from a cell in a
+  cardinal direction or tap a cell and choose an arrow on the keypad.
+  Enter a count from 0 to 255 or **?** to leave the count open. A digit
+  on an empty cell starts a right arrow. A flick on an empty cell
+  leaves the count open. The number counts black cells ahead of the
+  arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
+  Kazusan shading the clue cell cancels its count.
+- In **Guide Arrow**, place one **Star**. Selecting a different cell
+  moves the star there and keeps any arrow in either cell. An arrow on
+  a white cell other than the star points along the route to the star.
+  Use **?** for a white cell without a direction.
+
+### Quotas and outside clues
+
+| Puzzle | How to edit and play |
+| --- | --- |
+| Star Battle | Start with a square board. Draw rooms and select the number of stars required in every row, column and room. |
+| Isowatari | Choose a black island size. Mark fixed black or white cells with circles. This preset covers rectangular boards without holes. |
+| Aquarium | Draw walls and enter water counts. Water can reach other cells at or below the current surface without crossing a wall. The preset uses the ordinary water rule. |
+| Snake | A black circle marks an end and a white circle marks an interior cell. Both are already part of the snake. Outside numbers count snake cells along a line. |
+| Coral | Select a line and enter all the lengths in any order, separated by commas. An empty field leaves the line unrestricted. The checker also accepts zero for an empty line. The public SDK cannot represent that constraint, so a printed zero requires manual checking. |
+| Tents | Place trees and enter tent counts. A triangle marks a tent. The answer consists of the tent positions. The checker verifies that each tent can be paired with a different adjacent tree. |
+
+For Aquarium, Snake and Tents, the editor retains the side of each
+outside number. To change a number given at both ends, clear one of
+the copies first. Conflicting values are rejected. Counts and island
+sizes are part of the saved problem and can be undone.
+
+### Entering numbers
+
+These seven number-entry presets also work without a collection. Try
+`/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
+and **Player** to fill cells. A tap selects a cell for multi-digit input.
+For single-digit ranges it also cycles the value. The keypad below the
+board and the keyboard both respect givens. Save the puzzle together
+with its rules to continue in another tab.
+
+| Puzzle | Editor and player |
+| --- | --- |
+| Sukoro | Give numbers from 1 to 4. Use **Required** to specify a cell that must contain a number. |
+| Ripple Effect | Draw room borders and give some numbers. Every cell is playable. |
+| Number City | Draw rooms and give some district ranks. The largest district in each room has rank 1. |
+| Putteria | Place numbers or crosses in rooms. Each room gets one number equal to its area. Crosses stay empty. |
+| Skyscrapers | Use a square board. Choose the side and row or column for each visibility count. Interior height clues are optional. |
+| Bosanowa | Add circles or printed numbers. The remaining gray cells stay inactive. The editor accepts positive values through 999. |
+| Kropki | Place white or black dots on internal edges. A missing dot excludes both relations. There are no given digits. |
+
+In Sukoro and Putteria the player may mark blank cells with **Blank**.
+A solver-kit dot confirms an empty cell. It remains visible even when
+all the solution's digits were given. The SDK leaves a question mark at a required Sukoro cell. For a unique
+solution Kit labels this cell from its occupied neighbors. A missing or
+partial result stays undecided.
+The editor rejects extra clue types and unsupported variants before
+calling the SDK. Use the relevant collection for its own variants.
+
+Automatic solving covers the standard rectangular examples. Use regular
+4×4, 6×6 (2×3 blocks), 9×9, 16×16 or 25×25 Sudoku, paired positive Numberlink
+labels, numbered Hitori clues from 1 to 35 and concrete Nonogram runs.
+Blank Nonogram lines mean no shaded cells. Kakuro accepts both triangles and
+top/left sums. Tapa accepts compact numbers and separate ring runs. The
+adapter rejects unsupported geometry, missing references and clues it
+cannot preserve. An unsupported input is distinct from a proven contradiction.
+
+Puzzle Kit checks a full answer against the preset before showing it.
+For multiple answers only confirmed marks can appear. An example solution
+does not establish uniqueness. A solve times out after 30 seconds of active
+work. Editing or cancelling one board invalidates its request, including
+while it waits for another board to finish.
+
+Use `npm run check:solver-sdk` to verify the pinned upstream files. With
+Chromium installed for Playwright and the Engine examples synced,
+`npm run check:solver-examples` exercises the local SDK offline on the
+example data. It checks the Tapa examples as well if that pack is installed.
+The check also changes one answer in each shading and number-entry
+example, including a confirmed blank when there are no free digits.
+It requires a failed rule for each edit. It runs without the pack workers.
+
+### Tapa examples
 
 In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a numbered example. During editing, select a cell, enter runs such as `1,2` and apply the clue. A white clue cannot be shaded. The original embedded editor and player are also available.
 
@@ -174,7 +314,23 @@ On a direct rule board, choose **Save with rules** to download `rule-board.json`
 
 Use **Open JSON** in the rule database. A rule board opens a separate workspace with the saved givens, player marks and mode. **Resume imported board** returns to the most recently imported workspace in that tab. Opening a rule catalog still loads a list of rules. Ordinary editor files still open in the editor.
 
-A rule board has exactly six fields. The following table describes version 1.
+A standard preset saves five fields. The file contains no solver, external
+path or executable definition. Open it from **Standard puzzles** to use
+solver-kit on a machine without packs.
+
+| Field | Value |
+| --- | --- |
+| `format` | `"puzzle-kit/preset-board"` |
+| `version` | `1` |
+| `mode` | `"edit"` or `"play"` |
+| `set` | The exact constraint set of the registered preset selected in `board.constraintSettings.currentSchemaId`. |
+| `board` | The native editor document with its original reference mode, topology, identifiers, tool settings, givens and player marks. |
+
+The reader rejects unknown definitions, mismatched settings and unresolved
+references. A wrong answer can still be saved and repaired. The editor and
+player keep their separate tools. Undo history starts empty on a fresh import.
+
+An installed program's board uses six fields. The following table describes version 1.
 
 | Field | Value |
 | --- | --- |

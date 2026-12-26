@@ -1,0 +1,381 @@
+import { circleClue } from '../utils/circleClues';
+import { entryClues } from '../constraints/helpers/entryClues';
+import { entryById, type NumberEntryPreset } from '../constraints/schemas/numberEntries';
+import { coloringClues } from '../constraints/helpers/coloringClues';
+import { coloringById, type Coloring } from '../constraints/schemas/coloring';
+import { encode4CellData, encodeBordersFromWalls, encodeCircleClues, encodeRoomTotals } from '../utils/puzzlinkExporter';
+import { blackCells, cellLabels, isBlackSurface, lattice, type Lattice } from '../constraints/helpers/lattice';
+import { numberRooms } from '../constraints/helpers/numberRooms';
+import { outsideClues, ringClues, type Run } from '../constraints/helpers/runClues';
+import { gridRooms } from '../constraints/helpers/roomPartition';
+import { createEmptyElements } from '../store/slices/elements/state';
+import type { GridConfig, KakuroClueElement, PuzzleElements } from '../types';
+import { isKakuroSum } from '../utils/kakuro';
+import { mergeDirectionalCluesIntoNumbersForLayer } from '../utils/legacyDirectionalClues';
+import { encodeBlanks, encodeNumber16, generatePuzzlinkUrl, type PuzzlinkType } from '../utils/puzzlinkExporter';
+
+// Only expose formats for which we can round-trip both the clues and answers.
+// The URL is solver-kit's wire format. It never leaves the local SDK.
+const existing = new Map<string, PuzzlinkType>([
+  ['nurikabe', 'nurikabe'], ['slither', 'slither'], ['mashu', 'masyu'],
+  ['yajilin', 'yajilin'], ['heyawake', 'heyawake'], ['lightup', 'akari'],
+  ['ayeheya', 'ayeheya'], ['akichi', 'akichi'], ['lits', 'lits'],
+  ['norinori', 'norinori'], ['cbanana', 'cbanana'], ['nurimisaki', 'nurimisaki'],
+  ['simpleloop', 'simpleloop'], ['nanro', 'nanro'],
+]);
+const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
+  'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys()]);
+const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
+const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
+const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
+const allowUnknown = new Set(['nurikabe', 'nurimisaki', 'heyawake', 'akichi', 'ayeheya', 'nanro',
+  'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
+
+export class UnsupportedSolverInput extends Error {
+  constructor() { super('This board cannot be represented by solver-kit.'); }
+}
+function requireInput(valid: unknown): asserts valid {
+  if (!valid) throw new UnsupportedSolverInput();
+}
+
+function sequence(values: (string | undefined)[], blanksFrom: 'a' | 'g' | 'k' = 'g') {
+  let body = '', blanks = 0;
+  const flush = () => {
+    if (blanksFrom !== 'g') {
+      // Letters encode a run of empty positions, starting at a or k.
+      const start = blanksFrom === 'a' ? 10 : 20;
+      while (blanks) {
+        const n = Math.min(blanks, 36 - start);
+        body += (start + n - 1).toString(36);
+        blanks -= n;
+      }
+    } else body += encodeBlanks(blanks);
+    blanks = 0;
+  };
+  for (const value of values) {
+    if (value === undefined) blanks++;
+    else { flush(); body += value; }
+  }
+  flush();
+  return body;
+}
+
+function tapaToken(runs: Run[]) {
+  if (runs.length === 1) return runs[0] === '?' ? '.' : String(runs[0]);
+  const [a, b, c, d] = runs.map(value => value === '?' ? 0 : value);
+  if (runs.length === 2) return (360 + 6*a + b).toString(36);
+  if (runs.length === 3) return (396 + 16*a + 4*b + c).toString(36);
+  requireInput(runs.length === 4);
+  return runs.every(n => n === 1) ? '9' : (460 + 8*a + 4*b + 2*c + d).toString(36);
+}
+
+function nonogram(b: Lattice, problem: PuzzleElements) {
+  const outside = outsideClues(problem, 'outside-runs', b.h, b.w);
+  requireInput(outside);
+  const data: (string | undefined)[] = [];
+  for (const [lines, count, size] of [[outside.column, b.w, b.h], [outside.row, b.h, b.w]] as const) {
+    const length = Math.ceil(size / 2);
+    for (let index = 0; index < count; index++) {
+      // solver-kit treats a completely blank slot as an empty line.
+      // A literal zero would encode an impossible run of length zero.
+      const runs = lines.get(index) ?? [];
+      requireInput(runs.length <= length);
+      for (let i = 0; i < length; i++) {
+        const run = runs[runs.length - i - 1];
+        requireInput(run === undefined || typeof run === 'number' && run <= 4095);
+        data.push(run ? encodeNumber16(run) : undefined);
+      }
+    }
+  }
+  return sequence(data);
+}
+
+function kakuroSum(value: unknown) {
+  requireInput(isKakuroSum(value));
+  return !value ? '-' : value < 20 ? value.toString(36) : String.fromCharCode(65 + value - 20);
+}
+
+function kakuro(b: Lattice, problem: PuzzleElements) {
+  const outside = outsideClues(problem, 'outside-sum', b.h, b.w);
+  requireInput(outside);
+  const clues = new Map<string, KakuroClueElement>();
+  for (const clue of Object.values(problem.clueCells ?? {})) {
+    requireInput(b.cells.has(clue.cellId) && !clues.has(clue.cellId));
+    clues.set(clue.cellId, clue);
+  }
+  const data = b.rows.flat().map(id => {
+    const clue = clues.get(id);
+    if (!clue) return undefined;
+    const sums = kakuroSum(clue.vertical) + kakuroSum(clue.horizontal);
+    return sums === '--' ? '.' : sums;
+  });
+  let extra = '';
+  for (const [lines, entries] of [[b.columns, outside.column], [b.rows, outside.row]] as const) {
+    for (const [index, line] of lines.entries()) {
+      if (clues.has(line[0])) requireInput(!entries.has(index));
+      else extra += kakuroSum(entries.get(index)?.[0] ?? null);
+    }
+  }
+  return sequence(data, 'k') + extra;
+}
+
+function regularSudoku(grid: GridConfig, problem: PuzzleElements, b: Lattice) {
+  requireInput(b.w === b.h && [4, 6, 9, 16, 25].includes(b.w));
+  const layout = numberRooms({ grid, puzzle: { problem, answer: createEmptyElements() },
+    topology: null, referenceMode: 'grid' }, b, new Set());
+  requireInput(layout && layout.rooms.length === b.w);
+  const h = b.h === 6 ? 2 : Math.sqrt(b.h), w = b.w / h;
+  for (const [r, row] of b.rows.entries()) for (const [c, id] of row.entries()) {
+    requireInput(layout.owner.get(id) === layout.owner.get(b.rows[r - r%h][c - c%w]));
+  }
+}
+
+function checkLabels(pid: string, labels: Map<string, string>, b: Lattice) {
+  if (pid === 'tapa') return;
+  const limit = pid === 'sudoku' ? b.w : pid === 'simplegako' ? b.w + b.h - 1 :
+    pid === 'hashikake' ? 8 : pid === 'hitori' ? 35 : pid === 'slither' || pid === 'lightup' ? 4 :
+    pid === 'yajilin' ? 255 : 4095;
+  requireInput(!noNumbers.has(pid) || labels.size === 0);
+  const pairs = new Map<string, number>();
+  for (const text of labels.values()) {
+    if (text === '?' && allowUnknown.has(pid) || text === '○' && (pid === 'hashikake' || pid === 'shikaku')) continue;
+    requireInput(/^(?:0|[1-9]\d*)$/.test(text) && (text !== '0' || allowZero.has(pid)) && Number(text) <= limit);
+    if (pid === 'numlin') pairs.set(text, (pairs.get(text) ?? 0) + 1);
+  }
+  if (pid === 'numlin') requireInput(pairs.size && [...pairs.values()].every(n => n === 2));
+}
+
+function checkLayers(pid: string, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const allowed = new Set(['numbers']);
+  if (roomProviders.has(pid) || pid === 'sudoku') {
+    for (const field of ['roomMap', 'lines', 'walls', 'edges']) allowed.add(field);
+  }
+  if (pid === 'tapa') allowed.add('tapaClues');
+  if (pid === 'kakuro') allowed.add('clueCells');
+  if (pid === 'nonogram' || pid === 'kakuro') { allowed.add('rowClues'); allowed.add('colClues'); }
+  if (pid === 'lightup' || pid === 'simpleloop') allowed.add('surfaces');
+  if (pid === 'mashu') allowed.add('symbols');
+  for (const [field, value] of Object.entries(problem)) {
+    requireInput(allowed.has(field) || !value || Object.keys(value).length === 0);
+  }
+  const symbols = new Set<string>();
+  for (const s of Object.values(problem.symbols)) {
+    requireInput((s.pointType === undefined || s.pointType === 'cell') &&
+      circleClue(s.symbolType) &&
+      b.cells.has(s.cellId) && !symbols.has(s.cellId));
+    symbols.add(s.cellId);
+  }
+  for (const s of Object.values(problem.surfaces)) {
+    requireInput(b.cells.has(s.cellId) && (isBlackSurface(s) || pid === 'simpleloop' && s.displayMode === 'dot'));
+  }
+  for (const n of Object.values(problem.numbers)) {
+    requireInput(n.position === 'center' && b.cells.has(n.cellId) && (pid === 'yajilin'
+      ? [1, 2, 3, 4].includes(n.direction ?? 0) : !n.direction));
+  }
+  if (pid === 'sudoku') regularSudoku(grid, problem, b);
+  if (['heyawake', 'ayeheya', 'akichi'].includes(pid)) {
+    const rooms = gridRooms(grid, { problem, answer: createEmptyElements() });
+    requireInput(rooms);
+    const owners = Object.values(problem.numbers).map(n => rooms.roomMap[n.cellId]);
+    requireInput(owners.every(owner => owner !== undefined) && new Set(owners).size === owners.length);
+  }
+}
+
+// For single-digit formats the blank run uses the whole alphabet a–z.
+function shortSequence(values: (number | undefined)[]) {
+  let body = '';
+  for (let i = 0; i < values.length;) {
+    const n = values[i++];
+    if (n === undefined) {
+      let size = 1;
+      while (size < 26 && i < values.length && values[i] === undefined) { size++; i++; }
+      body += (9 + size).toString(36);
+    } else body += n === -1 ? '.' : String(n);
+  }
+  return body;
+}
+
+// solver-kit packs the first slot in the most significant place. Each
+// section is padded independently, including the last, incomplete group.
+function multiDigit(digits: number[], radix: 2 | 3 | 4) {
+  const length = radix === 2 ? 5 : radix === 3 ? 3 : 2;
+  let body = '';
+  for (let i = 0; i < digits.length; i += length) {
+    let n = 0;
+    for (let j = 0; j < length; j++) n = n * radix + (digits[i + j] ?? 0);
+    body += n.toString(36);
+  }
+  return body;
+}
+
+function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = entryClues(clue, ctx, b);
+  requireInput(hints && [...hints.given.values()].every(n => n <= 4095));
+  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  if (hints.dots) return prefix + multiDigit(hints.dots, 3);
+  const cells = b.rows.flat();
+  if (clue === 'degree') return prefix + shortSequence(cells.map(id => hints.given.get(id)));
+  const numbers = sequence(cells.map(id => {
+    if (clue === 'spot' && hints.blocked.has(id)) return '.';
+    const n = hints.given.get(id);
+    return n === undefined ? undefined : encodeNumber16(n);
+  }));
+  if (hints.sides) {
+    const [top, right, bottom, left] = hints.sides;
+    const outside = sequence([...top, ...bottom, ...left, ...right].map(n => n === null ? undefined : encodeNumber16(n)));
+    return prefix + outside + (hints.given.size ? numbers : '');
+  }
+  if (clue === 'circles') return prefix + multiDigit(cells.map(id => Number(hints.blocked.has(id))), 2) + numbers;
+  const rooms = encodeBordersFromWalls(grid, problem).borderData;
+  return prefix + (clue === 'district' ? numbers + rooms : rooms + numbers);
+}
+
+function encodeTrees(occupied: boolean[]) {
+  let body = '';
+  for (let i = 0; i < occupied.length;) {
+    const tree = occupied[i];
+    let span = 1;
+    while (span < 18 && i + span < occupied.length && !occupied[i + span]) span++;
+    body += ((tree ? 0 : 18) + span - 1).toString(36);
+    i += span;
+  }
+  return body;
+}
+
+function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = coloringClues(profile, ctx, b);
+  requireInput(hints && [...hints.labels.values()].every(n => n <= 4095));
+  const { pid, clue } = profile;
+  const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
+  const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (hints.dots) {
+    const width = 2*b.w - 1;
+    const marks = Array<number>(width * (2*b.h - 1)).fill(0);
+    for (const [y, x, tone] of hints.dots) {
+      marks[y*width + x] = ({ one: 1, black: 1, gray: 2, white: 3 })[tone];
+    }
+    return prefix + (clue === 'contact' ? sequence(marks.map(n => n ? '0' : undefined)) : multiDigit(marks, 4));
+  }
+  if (hints.directions) {
+    const { star, entries } = hints.directions;
+    if (star !== undefined) {
+      const goal = b.cells.get(star);
+      requireInput(goal && goal.col < 4095 && goal.row < 4095);
+      const target = encodeNumber16(goal.col + 1) + encodeNumber16(goal.row + 1);
+      return prefix + target + sequence(b.rows.flat().map(id => {
+        const arrow = entries.get(id);
+        return arrow && (arrow[0] ? String(arrow[0]) : '.');
+      }));
+    }
+    return prefix + sequence(b.rows.flat().map(id => {
+      const arrow = entries.get(id);
+      if (!arrow) return;
+      const [d, n] = arrow;
+      return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
+    }), 'a');
+  }
+  if (hints.vertices) return prefix + encode4CellData(hints.vertices.map(n => n ?? -1));
+  if (clue === 'dots') return prefix + encodeCircleClues(grid, problem);
+  if (clue === 'total') {
+    const rooms = gridRooms(grid, ctx.puzzle);
+    requireInput(rooms);
+    const owners = Array.from(hints.labels.keys(), id => rooms.roomMap[id]);
+    requireInput(owners.every(owner => owner !== undefined) && owners.length === new Set(owners).size);
+    return prefix + encodeRoomTotals(grid, problem);
+  }
+  const { quota, totals, runs } = hints.boundary;
+  if (clue === 'stars') return prefix + quota + '/' + encodeBordersFromWalls(grid, problem).borderData;
+  if (clue === 'shoals') return prefix + quota + '/' + encodeCircleClues(grid, problem);
+  if (clue === 'coral') {
+    // An absent Coral clue is unrestricted. Nonogram's empty-line token
+    // cannot be used to request an explicit zero here.
+    requireInput(runs && !runs.some(line => line?.includes(0)));
+    return prefix + nonogram(b, problem);
+  }
+  if (totals) {
+    const exterior = sequence([...totals.slice(b.h), ...totals.slice(0, b.h)].map(n => {
+      if (n === null) return;
+      requireInput(n <= 4095);
+      return encodeNumber16(n);
+    }));
+    if (clue === 'snake') return prefix + encodeCircleClues(grid, problem) + exterior;
+    if (clue === 'camps') return prefix + exterior + encodeTrees(b.rows.flat().map(id => hints.labels.has(id)));
+    requireInput(clue === 'water');
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + '/' + exterior;
+  }
+  const values = b.rows.flat().map(id => hints.labels.get(id));
+  if (clue === 'bareRooms') return prefix + encodeBordersFromWalls(grid, problem).borderData;
+  if (clue === 'sides' || clue === 'tiles') {
+    requireInput(values.every(n => n === undefined || n < 10));
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + shortSequence(values);
+  }
+  // In solver-kit 1.15.0 both 0 and . mean a positive sum in Tasquare.
+  // An exact zero is editable and checkable but has no SDK token.
+  if (clue === 'positive') requireInput(!values.includes(0));
+  if (clue === 'dual') {
+    return prefix + sequence(b.rows.flat().map(id => {
+      const n = hints.labels.get(id);
+      if (n === undefined) return;
+      const value = (n === -1 ? 0 : n) * 2 + Number(hints.printedBlack.has(id));
+      requireInput(value <= 4095);
+      return encodeNumber16(value);
+    }));
+  }
+  return prefix + sequence(values.map(n => n === undefined ? undefined : encodeNumber16(n === -1 ? -2 : n)));
+}
+
+export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElements) {
+  requireInput(sdkProviders.has(pid));
+  const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
+  const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
+  requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const entry = entryById.get(pid);
+  if (entry) return entryUrl(entry, b, grid, problem);
+  const coloring = coloringById.get(pid);
+  if (coloring) return coloringUrl(coloring, b, grid, problem);
+  checkLayers(pid, b, grid, problem);
+  const labels = cellLabels(b, problem);
+  requireInput(labels);
+  checkLabels(pid, labels, b);
+  const type = existing.get(pid);
+  if (type) {
+    if (pid === 'simpleloop' || pid === 'lightup') {
+      const black = blackCells(b, problem);
+      requireInput(black);
+      const surfaces = Object.fromEntries(Object.entries(problem.surfaces)
+        .map(([key, s]) => [key, black.has(s.cellId) ? { ...s, color: '#000000' } : s]));
+      const numbers = { ...problem.numbers };
+      for (const [key, n] of Object.entries(numbers)) if (n.value === '?') {
+        if (!black.has(n.cellId)) {
+          const id = 'sdk-wall-' + key;
+          requireInput(!Object.hasOwn(surfaces, id));
+          surfaces[id] = { id, cellId: n.cellId, layer: 'problem', color: '#000000' };
+        }
+        delete numbers[key];
+      }
+      return generatePuzzlinkUrl(type, grid, { ...problem, surfaces, numbers });
+    }
+    return generatePuzzlinkUrl(type, grid, problem);
+  }
+  const prefix = 'https://puzz.link/p?' + (pid === 'hashikake' ? 'hashi' : pid) + '/' + b.w + '/' + b.h + '/';
+  if (pid === 'kakuro') return prefix + kakuro(b, problem);
+  if (pid === 'nonogram') return prefix + nonogram(b, problem);
+  const cells = b.rows.flat();
+  if (pid === 'tapa') {
+    const clues = ringClues(b, labels, problem);
+    requireInput(clues);
+    return prefix + sequence(cells.map(id => {
+      const runs = clues.get(id);
+      return runs && tapaToken(runs);
+    }));
+  }
+  return prefix + sequence(cells.map(id => {
+    const text = labels.get(id);
+    if (pid === 'hitori') return text === undefined ? '.' : Number(text).toString(36);
+    if (text === undefined) return undefined;
+    return encodeNumber16(text === '?' || text === '○' ? -2 : Number(text));
+  }));
+}

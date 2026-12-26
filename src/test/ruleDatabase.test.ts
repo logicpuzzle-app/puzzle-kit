@@ -15,9 +15,10 @@ it('limits live connections to an explicit local development origin', () => {
 
 it('uses the live constraint catalog for offline work without creating accepted text', () => {
   const { rows } = localPresets();
-  expect(rows).toHaveLength(24);
-  expect(rows.filter(filters.kit)).toHaveLength(24);
-  expect(rows.filter(filters.solver)).toHaveLength(14);
+  expect(rows).toHaveLength(70);
+  expect(rows.filter(filters.kit)).toHaveLength(70);
+  expect(rows.filter(filters.solver)).toHaveLength(70);
+  expect(rows.every(row => row.binding?.solver === 'solver-kit')).toBe(true);
   expect(rows.every(row => !row.doc)).toBe(true);
   const index = searchIndex(rows.find(r => r.id === 'masyu')!, () => 'ましゅ');
   for (const key of ['マシュ', 'mashu', 'MASYU', 'rule-0004', 'mashu.black-turn']) {
@@ -92,8 +93,10 @@ it('reads the bundled catalog only from this site and rejects empty or unapprove
 it('separates missing tools from missing solvers and definitions without a matching adapter', () => {
   const rows = localPresets().rows;
   const gaps = rows.flatMap(row => row.changes);
-  expect(gaps.filter(change => change.kind === 'solver').map(change => change.pid).sort())
-    .toEqual(['fillomino', 'hashikake', 'hitori', 'kakuro', 'nonogram', 'numlin', 'shikaku', 'simplegako', 'sudoku', 'tapa']);
+  expect(gaps.filter(change => change.kind === 'solver')).toEqual([]);
+  const binding = rows[0].binding!;
+  expect(ruleKitChanges(rows[0].key, null, { ...binding, solver: null }))
+    .toContainEqual(expect.objectContaining({ kind: 'solver', pid: binding.schema.pid }));
   expect(gaps.filter(change => change.tool)).toEqual([]);
   for (const [pid, tool, expected] of [
     ['ayeheya', 'area-total', 'ayeheya.room-number'],
