@@ -22,6 +22,8 @@ import { compassCounts } from '../../constraints/helpers/compassClues';
 import { numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
+import { mirrorClue } from '../../constraints/helpers/reflectClues';
+import { ReflectMark } from './ReflectMark';
 import { DirectionHint } from './DirectionHint';
 import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
@@ -247,6 +249,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && num.position === 'center' ?
         (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec?.clueFrame === 'reflect') {
+        const hint = mirrorClue(num.value);
+        if (!hint) return;
+        elements.push(<g key={num.id} data-mirror={num.value} color={textColor(num.cellId, num.color)}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          <ReflectMark {...hint} />
+        </g>);
+        return;
+      }
       if (spec && terrainProfile(currentSchemaId) === 'koburin' && num.value === '?') {
         const offset = cellSize * .38;
         elements.push(<line key={num.id} data-clue-slash="" stroke={textColor(num.cellId, num.color)}

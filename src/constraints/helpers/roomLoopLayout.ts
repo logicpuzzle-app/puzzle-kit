@@ -72,8 +72,9 @@ export function roomLoopLayout(ctx: LitsContext, clue: RoomLoopClue, b: Lattice)
   return { labels, unused, sides };
 }
 
-export function loopAnswer(answer: PuzzleElements, shaded: boolean, b: Lattice) {
-  if (!onlyLoopFields(answer, ['lines', 'surfaces'])) return null;
+export function loopAnswer(answer: PuzzleElements, shaded: boolean, b: Lattice, edgeNotes = false) {
+  // Edge notes are validated against the actual traced segments.
+  if (!onlyLoopFields(answer, edgeNotes ? ['lines', 'surfaces', 'symbols'] : ['lines', 'surfaces'])) return null;
   for (const [id, l] of Object.entries(answer.lines)) {
     if (l.id !== id || l.layer !== 'answer' || l.isFree || l.directed || l.boundaryClue ||
         l.lineTarget !== 'cell' || l.style !== 'solid') return null;

@@ -96,6 +96,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   } = useCanvasRenderState();
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
+  const mirrors = currentSchemaId === 'reflect';
   const pathOnTop = currentSchemaId === null && isSolverMode && workspaceEdgeChoice === 'cell';
   const clueOnTop = tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
@@ -339,6 +340,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
 
           {/* Symbol layers */}
           {!clueOnTop && <SymbolLayer layer="problem" />}
+          {/* Crosses on a triangle edge stay visible above the printed clue. */}
+          {mirrors && <NumberLayer layer="problem" />}
           {/* Answer symbols with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <SymbolLayer layer="answer" />
@@ -352,7 +355,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           {/* Number layers (rendered last, on top) */}
-          {!pathOnTop && <NumberLayer layer="problem" />}
+          {!pathOnTop && !mirrors && <NumberLayer layer="problem" />}
           {/* Answer numbers with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <NumberLayer layer="answer" />

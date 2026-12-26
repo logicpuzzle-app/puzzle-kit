@@ -180,7 +180,7 @@ export function compareModules(embedded, rebuilt) {
   check({ steps: { h: 2, w: 2, flags: [6, 16, 2, 1] } });
   check({ block: [6, 6, 0, 0] });
   check({ districtRank: 10 });
-  for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells',
+  for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells', 'cornerSpan',
     'longSide', 'positionSum', 'sandwich', 'blockSum', 'blockDigits', 'alphabetLimit', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
     check({ bound: { h: 5, w: 9, kind } });
     check({ digitLimits: { h: 2, w: 4, domain: { uniform: kind }, unused: [0, 3] } });
@@ -329,6 +329,10 @@ export function compareModules(embedded, rebuilt) {
     tc('morningwalk', ['terrainCycle', 'terrainChange', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
     tc('waterwalk', ['terrainCycle', 'terrainWater', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
     tc('waterwalk', ['terrainForest'], {}, false);
+    const reflected = ['terrainCycle', 'reflectTurn', 'reflectCross', 'reflectLength'];
+    tc('reflect', reflected, { mirrors: [[0, 'bend-rd'], [4, 'junction']], labels: [[0, 3]] });
+    tc('reflect', reflected, { mirrors: [[0, 'junction']], labels: [[0, 3]] }, false);
+    tc('reflect', reflected, { mirrors: [[0, 'bend-ur'], [0, 'bend-lu']] }, false);
     tc('geradeweg', ['terrainCycle', 'terrainMeasure', 'terrainVisit'], numbered);
     tc('koburin', ['terrainCycle', 'terrainBlack', 'terrainAdjacent', 'terrainCover'], { black, ...numbered });
     tc('ringring', ['terrainBoxes', 'terrainCover'], { marks: black });

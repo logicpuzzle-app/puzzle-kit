@@ -1,6 +1,6 @@
 import { algorithm } from './runtime.js';
 
-export type Measure = 'area' | 'activeCells' | 'halfSide' | 'pathDistance' | 'distance' | 'visibleCells' |
+export type Measure = 'area' | 'activeCells' | 'halfSide' | 'pathDistance' | 'distance' | 'visibleCells' | 'cornerSpan' |
   'longSide' | 'blockDigits' | 'blockSum' | 'alphabetLimit' | 'positionSum' | 'sandwich' | 'lineStars' | 'lineHoles' | 'lineDigits' | { fixed: number };
 
 /** Negative means unavailable. Zero is a valid clue in several formats. */

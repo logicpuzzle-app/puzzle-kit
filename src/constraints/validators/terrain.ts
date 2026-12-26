@@ -14,11 +14,13 @@ function terrainReport(ctx: LitsContext, kind: TerrainKind, checks: string[]) {
   return cellReport(ctx, view => {
     const { b, indices, pairs } = view;
     const hints = terrainLayout(ctx, kind, b);
-    const black = loopAnswer(ctx.puzzle.answer, kind === 'koburin', b);
-    const paths = segments(view);
+    const edgeNotes = kind === 'reflect';
+    const black = loopAnswer(ctx.puzzle.answer, kind === 'koburin', b, edgeNotes);
+    const paths = segments(view, false, edgeNotes);
     if (!hints || !black || !paths) return null;
     return { terrain: {
       kind, paths, checks, black: indices(black), marks: indices(hints.marks), labels: pairs(hints.labels),
+      ...(kind === 'reflect' && { mirrors: pairs(hints.mirrors) }),
       borders: hints.sides.map(cells => indices(cells)),
     } };
   });

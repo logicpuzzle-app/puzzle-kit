@@ -7,9 +7,20 @@ import { cellSymbols } from '../helpers/validationQueries';
 import type { Checklist } from './core';
 import { checklist, numbers, report, type View } from './projection';
 
-export function segments({ b, ctx, index }: View, double = false) {
+export function segments({ b, ctx, index }: View, double = false, edgeNotes = false) {
   const paths = cellPaths(ctx, b, double);
-  return paths && Array.from(b.cells.keys(), id =>
+  if (!paths) return null;
+  if (edgeNotes) {
+    const seen = new Set<string>();
+    for (const [id, mark] of Object.entries(ctx.puzzle.answer.symbols)) {
+      const edge = paths.edges.edges.get(mark.cellId);
+      if (mark.id !== id || mark.layer !== 'answer' || mark.pointType !== 'edge' ||
+          mark.symbolType !== 'cross' || mark.rotation !== 0 || edge?.cells.length !== 2 ||
+          seen.has(edge.id) || paths.neighbors.get(edge.cells[0])?.has(edge.cells[1])) return null;
+      seen.add(edge.id);
+    }
+  }
+  return Array.from(b.cells.keys(), id =>
     Array.from(paths.neighbors.get(id)!, ([next, weight]) => [index(next), weight]));
 }
 

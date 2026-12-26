@@ -6,7 +6,7 @@
 
 export type NumberedLine = 'litherslink' | 'nuriloop' | 'keywest';
 export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
-  'koburin' | 'morningwalk' | 'ringring' | 'waterwalk';
+  'koburin' | 'morningwalk' | 'reflect' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths';

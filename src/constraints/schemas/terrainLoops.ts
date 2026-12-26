@@ -22,6 +22,8 @@ export const terrainLoops: readonly TerrainLoop[] = [
     checks: ['terrainCycle', 'terrainChange', 'terrainVisit', 'terrainLength'] },
   { pid: 'waterwalk', name: 'Water Walk', genre: 'water-walk', key: 'water-walk', tools: ['water', 'number'],
     checks: ['terrainCycle', 'terrainWater', 'terrainVisit', 'terrainLength'] },
+  { pid: 'reflect', name: 'Reflect Link', genre: 'reflect-link', key: 'rule-0089', tools: ['number'],
+    checks: ['terrainCycle', 'reflectCross', 'reflectTurn', 'reflectLength'] },
   { pid: 'geradeweg', name: 'Geradeweg', genre: 'geradeweg', key: 'rule-0130', tools: ['number'],
     checks: ['terrainCycle', 'terrainVisit', 'terrainMeasure'] },
   { pid: 'icewalk', name: 'Ice Walk', genre: 'ice-walk', key: 'rule-0173', tools: ['ice', 'number'],
@@ -40,6 +42,7 @@ function schema({ pid, name, tools, checks }: TerrainLoop): ConstraintSchema {
     title: 'constraint.terrain.' + key + '.title', description: 'constraint.terrain.' + key + '.description',
   });
   const play: InputMode[] = pid === 'koburin' ? ['line', 'shade', 'unshade'] : ['line'];
+  if (pid === 'reflect') play.push('peke');
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     lineTarget: 'cell', noAdjacentShade: pid === 'koburin',

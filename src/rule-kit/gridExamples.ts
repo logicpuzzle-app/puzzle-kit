@@ -127,6 +127,15 @@ const samples = new Map<string, Sample>([
       'energy', 'energy', 'energy', 'energy',
       1, 'energy', 'energy', 1,
     ] }],
+  ['reflect', { h: 5, w: 5,
+    cells: [
+      'bend-rd/3', 'bend-dl/6', null, null, null,
+      'bend-ur/5', 'junction', null, 'bend-dl/7', null,
+      null, null, null, null, null,
+      null, null, null, null, null,
+      null, 'bend-ur/7', null, 'bend-lu/6', null,
+    ],
+  }],
   ['geradeweg', { h: 5, w: 5,
     cells: [
       null, null, null, null, null,

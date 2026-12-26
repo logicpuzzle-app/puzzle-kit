@@ -1,7 +1,8 @@
 import type { Lattice } from './lattice';
 import { isBlackSurface } from './lattice';
 import type { LitsContext } from './litsBorders';
-import { inDomain, numberDomain } from './numberSpec';
+import { mirrorClue, type Mirror } from './reflectClues';
+import { gridDigitMax, inDomain, numberDomain } from './numberSpec';
 import { onlyLoopFields, loopWalls } from './roomLoopLayout';
 import { terrainNumbers, colorForTerrain } from './terrainClues';
 import type { TerrainKind } from '../types';
@@ -14,13 +15,21 @@ export function terrainLayout(ctx: LitsContext, kind: TerrainKind, b: Lattice) {
   if (!sides) return null;
   const labels = new Map<string, number>();
   const marks = new Set<string>();
+  const mirrors = new Map<string, Mirror>();
   const spec = terrainNumbers(kind);
-  const domain = spec && numberDomain(spec, b.cells.size);
+  const domain = spec && numberDomain(spec, gridDigitMax(spec, b.h, b.w));
   for (const [id, n] of Object.entries(problem.numbers)) {
     if (!domain || n.id !== id || n.layer !== 'problem' || !b.cells.has(n.cellId) ||
         n.position !== 'center' || n.direction !== undefined || n.angle !== undefined ||
         n.clueShade !== undefined || n.sightOrder !== undefined || n.candidates ||
-        labels.has(n.cellId) || !inDomain(domain, n.value)) return null;
+        labels.has(n.cellId) || mirrors.has(n.cellId) || !inDomain(domain, n.value)) return null;
+    if (kind === 'reflect') {
+      const clue = mirrorClue(n.value);
+      if (!clue) return null;
+      mirrors.set(n.cellId, clue.mark);
+      if (clue.length !== undefined) labels.set(n.cellId, clue.length);
+      continue;
+    }
     const unknown = n.value === '?' || (kind === 'geradeweg' && n.value === '0');
     labels.set(n.cellId, unknown ? -1 : Number(n.value));
   }
@@ -31,5 +40,5 @@ export function terrainLayout(ctx: LitsContext, kind: TerrainKind, b: Lattice) {
     if (kind === 'ringring' ? !isBlackSurface(s) : s.color.toUpperCase() !== color) return null;
     marks.add(s.cellId);
   }
-  return { marks, labels, sides };
+  return { marks, labels, sides, mirrors };
 }

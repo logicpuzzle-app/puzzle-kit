@@ -199,6 +199,55 @@ async function tap(page: Page, mobile: boolean, at: Position) {
   else await page.mouse.click(p.x, p.y);
 }
 
+test('Reflect Link turns a mirror without losing the length and erases the digits first', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0089');
+  const { board } = (await save(page)).data;
+  const original = board.state.problem.numbers;
+  const [id, clue] = Object.entries(original).find(([, n]) => n.value === 'bend-rd/3')!;
+  const [, { center }] = board.topologySettings.topology.cells.find(([c]) => c === clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  await button(page, 'Bottom left triangle').click();
+  await expect(page.locator('[data-mirror="bend-ur/3"]')).toHaveCount(1);
+  if (isMobile) await button(page, 'Backspace').click();
+  else await page.keyboard.press('Backspace');
+  await expect(page.locator('[data-mirror="bend-ur"]')).toHaveCount(1);
+  if (isMobile) await button(page, '8').click();
+  else await page.keyboard.press('8');
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers).toEqual({ ...original, [id]: { ...clue, value: 'bend-ur/8' } });
+  await button(page, 'Crossing').click();
+  await expect(page.locator('[data-mirror="junction"]')).toHaveCount(2);
+  await expect(button(page, '8')).toBeDisabled();
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(page.locator('[data-mirror="bend-ur/8"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
+test('Reflect Link keeps a cross on the correct edge after saving and reopening', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0089');
+  const { board } = (await save(page)).data;
+  const { edges } = board.topologySettings.topology;
+  const printed = Object.values(board.state.problem.numbers).find(n => n.value === 'bend-dl/6')!;
+  const [id, edge] = edges.find(([, e]) => e.adjacentCells.length === 2 && e.adjacentCells.includes(printed.cellId))!;
+  await button(page, 'Player').click();
+  await button(page, 'X Mark').click();
+  await tap(page, isMobile, edge.midpoint);
+  const saved = await save(page);
+  expect(Object.values(saved.data.board.state.answer.symbols)).toEqual([
+    expect.objectContaining({ cellId: id, pointType: 'edge', symbolType: 'cross' }),
+  ]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await open(page, saved.buffer);
+  await expect(button(page, 'X Mark')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
 test('a Light and Shadow clue can change color and area independently', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0150');
   const original = (await save(page)).data.board;

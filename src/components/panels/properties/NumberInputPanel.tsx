@@ -38,6 +38,8 @@ import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
 import { entryMax } from '../../../constraints/helpers/entryClues';
+import { eraseMirrorDigit, mirrorClue, mirrorTypes, setMirror } from '../../../constraints/helpers/reflectClues';
+import { ReflectMark } from '../../canvas/ReflectMark';
 import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
 import { useCellFinder } from '../../../hooks/useCellFinder';
@@ -291,7 +293,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const handleBackspace = () => {
     if (!numberSelection || !currentValue) return;
 
-    if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
+    if (domain?.clueFrame === 'reflect') {
+      updateNumberValue(eraseMirrorDigit(currentValue));
+    } else if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
       // Remove entirely if only one character
       updateNumberValue('');
     } else {
@@ -406,6 +410,14 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         title={t('direction.' + name)} aria-label={t('direction.' + name)}
         aria-pressed={direction === d}
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
+    {domain?.clueFrame === 'reflect' && mirrorTypes.map(mark => {
+      const label = t('mirror.' + mark);
+      return <button type="button" key={mark} className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-label={label} title={label} disabled={isDisabled} aria-pressed={mirrorClue(currentValue)?.mark === mark}
+        onClick={() => updateNumberValue(setMirror(currentValue, mark))}>
+        <svg aria-hidden="true" viewBox="-50 -50 100 100" height={19} width={19}><ReflectMark mark={mark} /></svg>
+      </button>;
+    })}
     {division === 'elbow' && elbowArrows.map((value, i) =>
       <button key={value} type="button" disabled={isDisabled} className="btn-office w-10 justify-center sm:w-8"
         aria-label={t('direction.' + ['up', 'down', 'left', 'right'][i])}

@@ -20,6 +20,7 @@ fn example(
         paths,
         marks: marks.to_vec(),
         labels: labels.to_vec(),
+        mirrors: vec![],
         borders: vec![],
         black: vec![],
         checks: BTreeSet::new(),
@@ -384,4 +385,62 @@ fn fire_sweeps_the_board_independently_of_slot_order() {
     let report = fire_report(&g, example(&g, Firewalk, &[&path], &[slot(4)], &[]));
     assert!(report.checks.values().all(|check| check.ok));
     assert_eq!(report.bends, [(slot(4), Bend::UrDl)]);
+}
+#[test]
+fn mirrors_follow_the_open_sides_and_count_across_a_junction() {
+    use Mirror::*;
+    let g = grid(3, 3);
+    let eight = &[4, 1, 0, 3, 4, 5, 8, 7, 4];
+    let puzzle = || {
+        let mut input = example(&g, Reflect, &[eight], &[], &[(0, 3), (1, 4), (3, 4)]);
+        input.mirrors = vec![
+            (0, BendRd),
+            (1, BendDl),
+            (3, BendUr),
+            (4, Junction),
+            (8, BendLu),
+        ];
+        input
+    };
+    let rules = [
+        "terrainCycle",
+        "reflectTurn",
+        "reflectCross",
+        "reflectLength",
+    ];
+    assert!(verify(&g, puzzle(), &rules));
+    let mut wrong = puzzle();
+    wrong.labels[1].1 = 3;
+    assert!(!verify(&g, wrong, &["reflectLength"]));
+    let mut rotated = puzzle();
+    rotated.mirrors[0].1 = BendDl;
+    assert!(!verify(&g, rotated, &["reflectTurn"]));
+    let mut missed = puzzle();
+    missed.mirrors.push((2, BendLu));
+    assert!(!verify(&g, missed, &["reflectTurn"]));
+    let mut unmarked = puzzle();
+    unmarked.mirrors.remove(3);
+    assert!(!verify(&g, unmarked, &["reflectCross"]));
+    let mut extra = puzzle();
+    extra.mirrors.push((7, Junction));
+    assert!(!verify(&g, extra, &["reflectCross"]));
+}
+
+#[test]
+fn mirrors_reject_duplicate_and_dangling_numbers() {
+    for (at, n) in [(0, 0), (0, -1), (0, 6), (1, 3), (2, 3), (9, 3)] {
+        let g = grid(3, 3);
+        let mut input = example(&g, Reflect, &[], &[], &[(at, n)]);
+        input.mirrors = vec![(0, Mirror::BendRd), (1, Mirror::Junction)];
+        assert!(evaluate(&g, &mut Report::default(), input).is_none());
+    }
+    let g = grid(3, 3);
+    for kind in [Reflect, Barns] {
+        let mut input = example(&g, kind, &[], &[], &[]);
+        input.mirrors.push((0, Mirror::BendRd));
+        if kind == Reflect {
+            input.mirrors.push((0, Mirror::BendUr));
+        }
+        assert!(evaluate(&g, &mut Report::default(), input).is_none());
+    }
 }
