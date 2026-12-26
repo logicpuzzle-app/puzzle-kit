@@ -4,11 +4,9 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-/**
- * Constraint scope - which layer/mode the constraint applies to
- */
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots';
 
+/** Constraint scope within the editor. */
 export type ConstraintScope = 'problem' | 'answer' | 'validation';
 
 /**

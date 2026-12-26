@@ -14,7 +14,7 @@ import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gri
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
-import { usesRingClues } from '../../constraints/inputProfile';
+import { fillNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -125,6 +125,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
+    const presetClues = layer === 'problem' && currentSchemaId ? fillNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
@@ -231,8 +232,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
-        workspaceNumbers?.problem : undefined;
+      const spec = layer === 'problem' && num.position === 'center' ?
+        (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
       if (spec?.overlay === 'circle') {
         // Keep both a printed number and '?' legible under a removable ring.
         elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
@@ -264,9 +265,9 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const x = center.x - offset, y = center.y + offset;
         const size = shared ? cellSize * 0.68 : frame === 'bend' ? cellSize * 0.85 : cellSize;
         const circle = frame === 'circle' || frame === 'bend';
-        const empty = circle && num.value === '?';
+        const empty = (circle || presetClues?.clueFrame === 'black') && num.value === '?';
         elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
-          data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>
+          data-black-clue={circle ? undefined : num.value} aria-label={empty ? (circle ? '○' : '■') : num.value}>
           {circle ?
             <circle cx={x} cy={y} r={size * 0.39} stroke="#171717" strokeWidth={size * 0.038} fill="white" /> :
             <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}

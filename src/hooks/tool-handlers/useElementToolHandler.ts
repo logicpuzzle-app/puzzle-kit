@@ -5,7 +5,7 @@ import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides'
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
-import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -101,7 +101,11 @@ export function useElementToolHandler({
 
   // Get number range based on current mode
   const numberRange = useMemo(
-    () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
+    () => {
+      const clues = editableLayer === 'problem' && fillNumbers(currentSchemaId);
+      if (clues) return { min: clues.min, max: clues.max ?? grid.rows * grid.cols };
+      return (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo);
+    },
     [grid, autoModeInfo, currentSchemaId, editableLayer]
   );
 

@@ -1,3 +1,4 @@
+import { fillNumbers } from '../inputProfile.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
@@ -40,8 +41,9 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
 }
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
-  if (!layer || board.currentSchemaId !== null) return;
-  const spec = board.workspaceNumbers?.[layer];
+  if (!layer) return;
+  const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
+    layer === 'problem' ? fillNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;
   const { rows, cols } = board.grid;
   if (spec.sight && position === 'corner') return { ...spec, min: 1, max: rows * cols, marks: [] };
