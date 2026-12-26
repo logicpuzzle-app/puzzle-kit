@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
+import { entryProfile, fillKeypad } from './constraints/inputProfile';
+import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
 import { GridSettingsDialog, TextInputDialog, StorageErrorDialog } from './components/dialogs';
@@ -221,12 +223,15 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     }
   }, [store, puzzlinkType, showAlert, t]);
 
+  const entry = entryProfile(currentSchemaId) || (activeLayer === 'problem' && fillKeypad(currentSchemaId));
+  const inlineEntry = entry && !isSolverMode && !isSolving && activeModes.includes('number') &&
+    (currentInputMode === 'number' || currentInputMode === 'auto');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
   });
 
-  useBoardViewport(canvasWrapperRef, temporary, showNumberPad);
+  useBoardViewport(canvasWrapperRef, temporary, showNumberPad || !!entry);
 
   const editMenus = useMemo<EditMenu[]>(() => [
     {
@@ -586,7 +591,8 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
                 currentMode={currentInputMode as InputMode}
                 onModeChange={(mode) => setInputMode(mode)}
               />
-              <SurfaceTargetControl compact />
+              {inlineEntry && <NumberInputPanel inline />}
+              {!entry && <SurfaceTargetControl compact />}
             </div>
           ) : (
             <div className="text-xs text-office-text-secondary">
@@ -597,7 +603,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
       </div>
 
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
+        show={showNumberPad && !entry && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
         alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}
