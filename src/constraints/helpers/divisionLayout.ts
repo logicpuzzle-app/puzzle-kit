@@ -45,7 +45,7 @@ export function divisionLayout(ctx: LitsContext, kind: DivisionClue,
     if (!result || result.some(path => path.some(edge => fixed.has(edge.id)))) return null;
     return result;
   };
-  return { hints, givens, fixed, allowed, answers, paths, mask };
+  return { board, hints, givens, fixed, allowed, answers, paths, mask };
 }
 
 /** The caller decides whether a new mark replaces an existing one.

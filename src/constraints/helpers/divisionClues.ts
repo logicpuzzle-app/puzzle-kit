@@ -16,6 +16,7 @@ export function pieceLetters(kind?: DivisionClue) {
 }
 
 export function divisionDomain(kind: DivisionClue): NumberDomain {
+  if (kind === 'domino') return { min: 0, max: 4095, marks: ['?'] };
   if (kind === 'sign') return { min: 1, max: 0, marks: [...roomSigns, '?', unusedSquare] };
   if (kind === 'lengths') return { min: 1, max: 9, marks: ['?'], lengths: true };
   if (isPiece(kind)) return { min: 1, max: 0, marks: [...pieceLetters(kind), unusedSquare], letters: 'white' };

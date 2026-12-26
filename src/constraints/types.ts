@@ -9,7 +9,7 @@ export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | '
   'koburin' | 'morningwalk' | 'reflect' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
-  'tetra' | 'penta' | 'lengths' | 'sign';
+  'tetra' | 'penta' | 'lengths' | 'sign' | 'domino';
 export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc' | 'signs';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |

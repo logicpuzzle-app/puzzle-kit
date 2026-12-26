@@ -345,3 +345,78 @@ it('removes only the sides at a new Narrowfence hole, preserving surviving IDs a
   s.setActiveLayer('answer');
   expect(s.addLine(wall('border / 6'))).toBe('');
 });
+
+it('keeps La Paz borders when placing a clue over shading, with a single reversible edit', () => {
+  const { s, store, session, check } = board('lapaz');
+  const shade = (cellId: string) => ({ cellId, color: '#000000', layer: 'answer' as const });
+  const zero = s.addNumber(number('a|b', '0'));
+  const question = s.addNumber(number('a', '?'));
+  expect(zero && question).toBeTruthy();
+  expect(url(session)).toMatch(/lapaz\/2\/2\/0h\.$/);
+  expect(s.addNumber(number('A', '#'))).toBe('');
+  expect(s.addSurface({ ...shade('A'), layer: 'problem' })).toBe('');
+  s.setActiveLayer('answer');
+  for (const cell of ['a|b', 'a', 'border / 2', 'cell-1-1']) expect(s.addSurface(shade(cell))).toBe('');
+  expect(s.addSurface({ ...shade('A'), displayMode: 'dot' })).toBe('');
+  expect(s.addSurface({ ...shade('A'), color: '#008000' })).toBe('');
+  const left = s.addLine(wall('border / 2'));
+  const right = s.addLine(wall('border / 6'));
+  expect(left && right).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const black = s.addSurface(shade('A'));
+  expect(black).toBeTruthy();
+  expect(check().errors.map(e => e.failcode)).toContain('divideDomino');
+  const before = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  const extra = s.addNumber(number('A', '?'));
+  const after = store.getState().puzzle;
+  expect(after.problem.numbers[extra].value).toBe('?');
+  expect(after.answer.surfaces).toEqual({});
+  expect(after.answer.lines).toEqual(before.answer.lines);
+  expect(check().complete).toBe(true);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  for (const edit of [{ cellId: 'cell-1-1' }, { id: 'elsewhere' }, { displayMode: 'dot' }, { layer: 'problem' }]) {
+    const bad = structuredClone(before);
+    Object.assign(bad.answer.surfaces[black], edit);
+    expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
+  }
+  const covered = structuredClone(before);
+  covered.answer.surfaces[black].cellId = 'a';
+  expect(check(covered).errors.map(e => e.failcode)).toContain('divideWhiteClue');
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  const { session: reopened } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(reopened.store.getState().puzzle).toEqual(after);
+  expect(reopened.store.getState().checkAnswer()?.complete).toBe(true);
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/lapaz\/2\/2\/\.\.g0$/);
+});
+
+it('requires one La Paz report per empty center and interior side with no mixing of the two', () => {
+  const { s, store } = board('lapaz');
+  s.addNumber(number('a|b', '0'));
+  s.addNumber(number('a', '?'));
+  const { grid, problem } = solverBoard(store.getState());
+  const data = [[3,1], [1,3], [2,1], [2,3], [1,2], [3,2]].map(([x, y], i) =>
+    ({ x, y, color: 'green', item: i < 2 ? 'dot' : i < 4 ? 'cross' : 'boldWall' }));
+  const solve = (items: typeof data, common = false, kind = 'lapaz') =>
+    solverKitResult('lapaz', grid, problem, { engine: 'cspuz', kind, status: 'ok', elapsedMs: 1,
+      solutions: common ? '2+' : '1', answerKind: common ? 'common' : 'full',
+      raw: { board: { width: 2, height: 2, data: items } } });
+  const answer = solve(data).answer!;
+  expect(Object.values(answer.lines)).toHaveLength(2);
+  expect(answer.surfaces).toEqual({});
+  expect(Object.values(solve(data.slice(0, 1), true).partialAnswer!.surfaces))
+    .toMatchObject([{ displayMode: 'dot', cellId: solverSlots(grid).cell(0, 1) }]);
+  const black = { ...data[0], item: 'block' };
+  expect(Object.values(solve([black], true).partialAnswer!.surfaces)[0].displayMode).toBeUndefined();
+  expect(() => solve(data, false, 'narrowfence')).toThrow(InvalidSolverOutput);
+  for (const bad of [data.slice(1), data.slice(0, 5), [...data, data[0]], [black, ...data.slice(1)]]) {
+    expect(() => solve(bad)).toThrow(InvalidSolverOutput);
+  }
+  for (const mark of [{ ...black, x: 1 }, { ...black, y: 3 }, { ...black, item: 'cross' },
+    { ...black, x: 2 }, { ...data[4], item: 'dot' }]) {
+    expect(() => solve([mark], true)).toThrow(InvalidSolverOutput);
+  }
+});

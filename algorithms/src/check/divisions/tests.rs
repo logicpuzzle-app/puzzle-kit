@@ -25,6 +25,65 @@ fn layout(g: &Grid, ids: &[u8]) -> Input {
 }
 
 #[test]
+fn la_paz_counts_the_whole_axis_of_each_domino_and_both_labels() {
+    for (h, w) in [(2, 3), (3, 2)] {
+        let g = grid(h, w);
+        let (rooms, blacks, pair, other) = if h == 2 {
+            ([1, 1, 2, 3, 4, 4], [2, 3], 1, 5)
+        } else {
+            ([1, 3, 1, 4, 2, 4], [4, 1], 2, 5)
+        };
+        let good = || {
+            let mut b = layout(&g, &rooms);
+            b.shaded = Some(blacks.to_vec());
+            b.labels = vec![(0, 1), (pair, UNKNOWN), (other, 1)];
+            b
+        };
+        for key in [
+            "divideBorders",
+            "divideWhiteClue",
+            "divideDomino",
+            "divideIsolated",
+            "divideBlackCount",
+        ] {
+            assert!(test(&g, good(), key));
+        }
+        let mut wrong = good();
+        wrong.labels[1].1 = 0;
+        assert!(!test(&g, wrong, "divideBlackCount"));
+        let mut covered = good();
+        covered.labels.push((blacks[0], UNKNOWN));
+        assert!(!test(&g, covered, "divideWhiteClue"));
+    }
+}
+
+#[test]
+fn la_paz_requires_boundaries_next_to_black_and_rejects_adjacent_shading() {
+    let g = grid(1, 4);
+    let mut b = layout(&g, &[1, 1, 2, 3]);
+    b.shaded = Some(vec![2, 3]);
+    assert!(!test(&g, b, "divideIsolated"));
+    let mut missing = layout(&g, &[1, 1, 1, 2]);
+    missing.shaded = Some(vec![0, 3]);
+    assert!(!test(&g, missing, "divideDomino"));
+    let mut repeated = layout(&g, &[1, 2, 2, 3]);
+    repeated.shaded = Some(vec![0, 0]);
+    assert!(evaluate(&g, &mut Report::default(), repeated).is_none());
+}
+
+#[test]
+fn la_paz_distinguishes_zero_and_an_unspecified_count() {
+    let g = grid(3, 3);
+    // Only the upper right cell is black.
+    // The other four dominoes are horizontal at top and bottom left,
+    // vertical at the right, and horizontal across the remaining row.
+    let mut b = layout(&g, &[1, 1, 2, 3, 3, 4, 5, 5, 4]);
+    b.shaded = Some(vec![2]);
+    b.labels = vec![(0, 1), (1, UNKNOWN), (3, 0), (4, 0), (5, 1), (7, 0), (8, 1)];
+    assert!(test(&g, b, "divideBlackCount"));
+}
+
+#[test]
 fn narrowfence_compares_full_outlines_including_rotations() {
     let g = grid(2, 3);
     let different = |signs| {

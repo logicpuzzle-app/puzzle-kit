@@ -16,6 +16,8 @@ pub(super) struct Input {
     #[serde(default)]
     unused: Cells,
     #[serde(default)]
+    shaded: Option<Cells>,
+    #[serde(default)]
     labels: Labels,
     #[serde(default)]
     arrows: Vec<(usize, u8)>,
@@ -116,6 +118,16 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
             .find(|&[a, b]| board.owner[a] == board.owner[b])
             .map(Vec::from)
     });
+    if let Some(shaded) = &input.shaded {
+        if skip.iter().any(|&b| b)
+            || !input.arrows.is_empty()
+            || !input.compass.is_empty()
+            || !input.lengths.is_empty()
+        {
+            return None;
+        }
+        board.dominoes(&mut c, &g.marked(shaded)?);
+    }
     for (key, n) in [("divideThree", 3), ("divideFour", 4), ("divideFive", 5)] {
         c.check(key, || board.first(|room| room.len() != n));
     }
@@ -228,6 +240,51 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
 impl BoardParts<'_> {
     fn first(&self, bad: impl Fn(&[usize]) -> bool) -> Violation {
         self.rooms.iter().find(|room| bad(room)).cloned()
+    }
+
+    /// A submitted La Paz border separates two different pieces. Every
+    /// black cell stands alone, and every white piece covers two neighbours.
+    fn dominoes(&self, checks: &mut Checks, black: &[bool]) {
+        let g = self.g;
+        checks.check("divideWhiteClue", || {
+            g.all()
+                .find(|&i| black[i] && self.values[i].is_some())
+                .map(|i| vec![i])
+        });
+        checks.check("divideIsolated", || {
+            g.all()
+                .filter(|&i| black[i])
+                .find_map(|i| g.adj[i].iter().find(|&&j| black[j]).map(|&j| vec![i, j]))
+        });
+        checks.check("divideDomino", || {
+            self.first(|room| {
+                let shaded = room.iter().any(|&i| black[i]);
+                room.len() != if shaded { 1 } else { 2 }
+            })
+        });
+        checks.check("divideBlackCount", || {
+            let mut rows = vec![0_i64; g.h];
+            let mut cols = vec![0_i64; g.w];
+            for i in g.all().filter(|&i| black[i]) {
+                let (r, c) = g.pos[i];
+                rows[r] += 1;
+                cols[c] += 1;
+            }
+            self.first(|room| {
+                let &[a, b] = room else { return false };
+                if black[a] || black[b] {
+                    return false;
+                }
+                let (row, col) = g.pos[a];
+                let count = if row == g.pos[b].0 {
+                    rows[row]
+                } else {
+                    cols[col]
+                };
+                room.iter()
+                    .any(|&i| self.values[i].is_some_and(|n| n != UNKNOWN && n != count))
+            })
+        });
     }
 
     fn between(&self, room: &[usize]) -> bool {
