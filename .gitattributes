@@ -1,0 +1,2 @@
+# Preserve upstream bytes (including license whitespace) from the pinned archive.
+public/solver-kit/** linguist-vendored=true -text -whitespace

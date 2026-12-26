@@ -1,6 +1,7 @@
 // Test the archive as a consumer. A self-import from the checkout can read
 // files omitted by package.json, even when npm pack reports success.
 import assert from 'node:assert/strict';
+import { checkSolverKit, solverFiles } from './check-solver-sdk.mjs';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const cwd = fileURLToPath(new URL('../', import.meta.url));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const documents = new Set([
-  'package.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+  ...solverFiles, 'package.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
   'docs/library-usage.md', 'docs/embedded-example.md', 'docs/rule-kit.md', 'docs/licenses/penpa-edit.txt',
 ]);
 const ruleData = new Set([
@@ -42,6 +43,7 @@ function checkConsumer(directory, filename) {
   const library = join(directory, 'node_modules', pkg.name);
   mkdirSync(library, { recursive: true });
   execFileSync('tar', ['-xzf', join(directory, filename), '-C', library, '--strip-components=1']);
+  checkSolverKit(library);
   const script = 'scripts/check-rule-library.mjs';
   for (const file of [script, 'e2e/fixtures/vertex-turns.json']) {
     const target = join(directory, file);

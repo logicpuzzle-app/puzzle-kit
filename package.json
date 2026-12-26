@@ -35,6 +35,7 @@
     "dist-lib/**/*.d.ts.map",
     "dist-lib/rule-kit/branchConditions.json",
     "dist-lib/rule-kit/relationProfiles.json",
+    "public/solver-kit/**",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/rule-kit.md",
@@ -44,6 +45,7 @@
     "docs/licenses/penpa-edit.txt"
   ],
   "scripts": {
+    "check:solver-sdk": "node scripts/check-solver-sdk.mjs",
     "check:solver-sourcemaps": "node scripts/check-solver-sourcemaps.mjs",
     "dev": "vite",
     "rules:tapa": "node scripts/sync-rule-engine.mjs --tapa",
