@@ -6,6 +6,7 @@ fn input(values: &[i64], names: &[&str]) -> Input {
         blocked: vec![],
         rooms: None,
         outside: None,
+        rim: None,
         dots: None,
         checks: names.iter().map(|&s| s.to_owned()).collect(),
         entries: values
@@ -168,4 +169,117 @@ fn incorrect_scopes_and_incomplete_input_are_unavailable() {
     let mut board = input(&[1, 0, 0], &["valueComplete"]);
     board.blocked = vec![0];
     assert!(invalid(board));
+}
+
+const LATIN: &[i64] = &[0, 1, 0, 2, 2, 0, 1, 0, 0, 2, 0, 1, 1, 0, 2, 0];
+
+fn blocks() -> Input {
+    let mut board = input(
+        LATIN,
+        &[
+            "valueTwoBlocks",
+            "valueBetweenBlocks",
+            "valueComplete",
+            "valueLineOnce",
+        ],
+    );
+    board.rim = Some(Rim::Blocks);
+    board.blocked = vec![0, 2, 5, 7, 8, 10, 13, 15];
+    let mut outside = vec![None; 16];
+    outside[..4].copy_from_slice(&[Some(2), Some(2), Some(1), Some(1)]);
+    outside[12..].copy_from_slice(&[Some(1), Some(1), Some(2), Some(2)]);
+    board.outside = Some(outside);
+    board
+}
+
+#[test]
+fn block_sums_distinguish_adjacent_blocks_missing_values_and_printed_givens() {
+    let g = grid(4, 4);
+    let mut data = blocks();
+    data.given.push(data.entries.remove(0));
+    assert!(check(&g, data).checks.values().all(|r| r.ok));
+    let mut data = blocks();
+    data.entries.remove(0);
+    let report = check(&g, data);
+    assert!(!report.checks["valueComplete"].ok);
+    assert!(report.checks["valueTwoBlocks"].ok);
+    let mut data = blocks();
+    data.blocked.pop();
+    assert!(!check(&g, data).checks["valueTwoBlocks"].ok);
+    let mut data = blocks();
+    data.outside.as_mut().unwrap()[12] = Some(0);
+    assert!(!check(&g, data).checks["valueBetweenBlocks"].ok);
+    let mut data = input(
+        &[0, 0, 1, 1, 0, 0, 0, 1, 0],
+        &["valueTwoBlocks", "valueBetweenBlocks", "valueComplete"],
+    );
+    data.rim = Some(Rim::Blocks);
+    data.blocked = vec![0, 1, 4, 5, 6, 8];
+    let mut outside = vec![None; 12];
+    outside[9] = Some(0);
+    outside[11] = Some(1);
+    data.outside = Some(outside);
+    assert!(check(&grid(3, 3), data).checks.values().all(|r| r.ok));
+}
+
+fn letters() -> Input {
+    let mut data = input(
+        LATIN,
+        &["valueLetterCount", "valueLineOnce", "valueFirstLetter"],
+    );
+    data.rim = Some(Rim::Letters(2));
+    data.outside = Some(
+        [2, 1, 1, 2, 2, 1, 1, 2, 1, 2, 2, 1, 1, 2, 2, 1]
+            .into_iter()
+            .map(Some)
+            .collect(),
+    );
+    data
+}
+
+#[test]
+fn first_visible_letters_skip_blanks_on_all_sides() {
+    let g = grid(4, 4);
+    assert!(check(&g, letters()).checks.values().all(|r| r.ok));
+    for slot in 0..16 {
+        let mut data = letters();
+        let hint = &mut data.outside.as_mut().unwrap()[slot];
+        *hint = Some(3 - hint.unwrap());
+        assert!(!check(&g, data).checks["valueFirstLetter"].ok);
+    }
+    let mut data = letters();
+    data.entries.remove(0);
+    assert!(!check(&g, data).checks["valueLetterCount"].ok);
+    let mut data = letters();
+    data.entries[0].1 = 2;
+    let result = check(&g, data);
+    assert!(result.checks["valueLetterCount"].ok);
+    assert!(!result.checks["valueLineOnce"].ok);
+}
+
+#[test]
+fn rejects_inapplicable_rims_and_out_of_range_marks() {
+    let bad = |data| evaluate(&grid(4, 4), &mut Report::default(), data).is_none();
+    for count in [0, 1, 5] {
+        let mut data = letters();
+        data.rim = Some(Rim::Letters(count));
+        assert!(bad(data));
+    }
+    let mut data = letters();
+    data.blocked.push(0);
+    assert!(bad(data));
+    let mut data = letters();
+    data.outside.as_mut().unwrap()[0] = Some(0);
+    assert!(bad(data));
+    for (slot, v) in [(4, 1), (11, 2), (0, 4)] {
+        let mut data = blocks();
+        data.outside.as_mut().unwrap()[slot] = Some(v);
+        assert!(bad(data));
+    }
+    let mut data = blocks();
+    data.entries[0].1 = 3;
+    assert!(bad(data));
+    let mut data = blocks();
+    data.outside = None;
+    assert!(bad(data));
 }

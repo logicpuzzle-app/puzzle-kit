@@ -1,7 +1,7 @@
 import { algorithm } from './runtime.js';
 
 export type Measure = 'area' | 'activeCells' | 'halfSide' | 'pathDistance' | 'distance' | 'visibleCells' |
-  'longSide' | 'positionSum' | 'sandwich' | 'lineStars' | 'lineHoles' | 'lineDigits' | { fixed: number };
+  'longSide' | 'blockDigits' | 'blockSum' | 'alphabetLimit' | 'positionSum' | 'sandwich' | 'lineStars' | 'lineHoles' | 'lineDigits' | { fixed: number };
 
 /** Negative means unavailable. Zero is a valid clue in several formats. */
 export function upperBound(kind: Measure, h: number, w: number, blocked = 0) {

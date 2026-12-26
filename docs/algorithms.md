@@ -78,6 +78,12 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   submitted position for counts, spacing, district areas, visibility and
   local relations. The surrounding code maps a dot to an internal edge
   through the two incident cells and keeps the sides of a line distinct.
+  For Doppelblock the two explicit black blocks partition a line. The
+  interior sum excludes both endpoints and may be zero. For Easy as ABC
+  the projection uses the chosen one-based alphabet for both givens and
+  answers. Rust counts entries, checks uniqueness and reads the first
+  visible letter from each specified side. A dot marks an intentional
+  blank. Blank marks never count as a letter or a Doppelblock block.
   In solver-kit 1.15.0 a Sukoro question cell has a printed question
   mark in the returned full board. For a unique answer the adapter
   requires an explicit record at every free or required position. Rust
