@@ -28,7 +28,7 @@ interface LineGroup {
 ### Store API
 
 ```typescript
-addLineGroup(lineIds: string[], groupType: 'arrow'): void  // 新規作成
+addLineGroup(lineIds: string[], groupType: 'arrow'): string  // 新規作成
 addLinesToGroup(groupId: string, lineIds: string[]): void  // グループに追加
 removeLinesFromGroup(groupId: string, lineIds: string[]): void  // グループから削除
 removeLineGroup(groupId: string): void  // グループ削除
@@ -60,9 +60,10 @@ interface MergedLineChain {
 
 ### チェーン端点の決定
 
-1. グループ内の全エンドポイントをカウント
-2. 1回しか出現しない点がチェーンの端点（2点）
-3. **最後の線の `arrowDirection`** に基づいて矢印の向きを決定
+1. 現在のレイヤーにある線を盤面のセル・頂点・辺に解決する。レコードIDと端点のIDは別に扱う。辺と型付き端点を両方持つ場合は一致を確認し、描いた順序を保つ。
+2. Rust / WASMに要求ごとの一時番号と座標を渡し、1本だけ接続する点が2つあり、分岐せず全線を通れることを確認する。別の点が同じ座標にあっても結合しない。
+3. 端点は横座標、同じなら縦座標で比較する。小さい側の端の線に向きがあればその矢印に従う。向きがない場合の規則は正規化・終端矢印・中点矢印で異なる。単独の線は元の向きを保つ。
+4. 削除済みの参照や分岐を含むグループを1本の折れ線として描かず、解決できた線を個々に表示する。閉路には端点がないため分割しない。
 
 ## 描画
 
@@ -90,9 +91,8 @@ LineLayerでの描画：
 1. **groupTypeが'arrow'のみ**: 他の種類のグループ化は未実装
 2. **環状チェーン対応が不完全**: ループの矢印方向が正確に決定されない可能性
 3. **Freehand線は非対応**: `isFree: true` の線はグループ化されない
-4. **グループ分割機能なし**: チェーンの一部を分割する機能がない
 
-## 今後の実装予定
+## ストアの機能と今後の操作案
 
 ### チェーン分割機能
 
@@ -149,7 +149,7 @@ LineLayerでの描画：
    - 分割前にlineIdsが接続順に並んでいる必要がある
    - 正規化機能と組み合わせて使用
 
-#### Store API（案）
+#### Store API
 
 ```typescript
 // グループを指定した線の位置で分割
@@ -195,7 +195,7 @@ splitLineGroup(groupId: string, splitAtLineId: string): {
 
 処理:
   1. チェーンの端点を検出: (0,0) と (4,0)
-  2. 開始点を決定（最後の線のarrowDirectionに基づく）
+  2. 開始点を決定（端の線の向きと描画順に基づく）
   3. 接続順に並び替え
 
 出力:
@@ -203,7 +203,7 @@ splitLineGroup(groupId: string, splitAtLineId: string): {
   各線のarrowDirection = 'forward'（統一）
 ```
 
-#### Store API（案）
+#### Store API
 
 ```typescript
 // グループを正規化（接続順に並び替え、arrowDirection統一）

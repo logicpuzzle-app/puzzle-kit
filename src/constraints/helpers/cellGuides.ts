@@ -1,3 +1,4 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import { cellGroupSlots } from './cellGroupSlots.js';
 
 export type Guide = 'thermo' | 'path';
@@ -8,27 +9,15 @@ export const guideColor = '#888888';
  * rectangular sample. Neither its order nor its slots are board IDs. */
 export function guidePaths(kind: Guide, h: number, w: number, paths: unknown): number[][] {
   if (!Array.isArray(paths)) throw Error('Missing clue paths');
-  const seen = new Set<number>(), middles = new Set<number>();
-  return Array.from(paths, path => {
-    if (!Array.isArray(path) || path.length < 2 || path.length > h * w) throw Error('Invalid clue path');
-    return Array.from(path, (slot, i) => {
-      if (!Number.isInteger(slot) || slot < 0 || slot >= h * w || seen.has(slot)) throw Error('Invalid or repeated path cell');
-      seen.add(slot);
-      if (i) {
-        const prev = path[i - 1];
-        const x = slot % w, y = Math.floor(slot / w);
-        const px = prev % w, py = Math.floor(prev / w);
-        const distance = kind === 'thermo' ? Math.abs(x - px) + Math.abs(y - py) : Math.max(Math.abs(x - px), Math.abs(y - py));
-        if (distance !== 1) throw Error('Disconnected clue path');
-        // A pair of crossing diagonals has the same midpoint, even
-        // when the two paths do not have a cell in common.
-        const midpoint = (y + py) * (2 * w) + (x + px);
-        if (middles.has(midpoint)) throw Error('Crossing clue path');
-        middles.add(midpoint);
-      }
-      return slot;
+  const slots = Array.from(paths, path => {
+    if (!Array.isArray(path)) throw Error('Invalid clue path');
+    return Array.from(path, slot => {
+      if (!Number.isSafeInteger(slot)) throw Error('Invalid clue path cell');
+      return slot as number;
     });
   });
+  if (!algorithm<boolean>({ guides: { kind, h, w, paths: slots } })) throw Error('Invalid clue path');
+  return slots;
 }
 
 export function readGuideItems(kind: Guide, h: number, w: number, items: unknown[]) {

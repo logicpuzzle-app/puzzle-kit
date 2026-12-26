@@ -10,6 +10,8 @@ import { dotSizes } from '../constraints/helpers/dotPatterns.js';
 import { sheetModes, validDestinations, validSheets, copySheets, type SheetMode } from '../constraints/helpers/clueSheets.js';
 import { transferPairs } from '../constraints/helpers/gridTransfer.js';
 import { pairedHintsMatch, type CluePair } from '../constraints/helpers/cluePairs.js';
+import { siteClue, siteSymbols, type SiteMark } from '../constraints/helpers/digitSites.js';
+import { answerSite, digitFormat, roomDigit, roomHint } from './valueDigits.js';
 import type { ValueReading } from './valueReadings.js';
 import { guidePaths, guideSizes, type Guide } from '../constraints/helpers/cellGuides.js';
 import { validSteps } from '../constraints/helpers/stepHints.js';
@@ -49,20 +51,23 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star';
+export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'cross' | 'star' | SiteMark;
 
 export function whiteSymbol(value: unknown): value is 'circle' | 'star' {
   return value === 'circle' || value === 'star';
 }
 
 export function fixedClue(value: unknown): value is Exclude<FixedClue, 'wall'> {
-  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' || whiteSymbol(value);
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'cross' || whiteSymbol(value) ||
+    (typeof value === 'string' && Object.hasOwn(siteSymbols, value));
 }
 
 export { grayClueColor };
 
 export function fixedAppearance(clue: FixedClue) {
-  if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
+  if (clue === 'cross') return { symbolType: 'cross', color: '#000000' };
+  if (clue === 'stone' || clue === 'no-number' || clue === 'some-number' || clue === 'unused')
+    return { symbolType: siteSymbols[clue], color: '#000000' };
   if (clue === 'star') return { symbolType: 'star-filled', color: '#000000' };
   if (clue === 'white' || clue === 'black' || clue === 'circle') {
     return { symbolType: clue === 'black' ? 'circle-filled' : 'circle', color: '#000000' };
@@ -214,15 +219,19 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
   }
   if (layer === 'value') {
     if (condition !== undefined) return;
-    const limit = profile?.style === 'roomDigits' ? 'activeRoomSize' : profile?.style === 'districtRanks' ? 'districtRank' :
-      profile?.style === 'sectionDigits' ? 'sectionLength' : undefined;
-    if (!limit) return;
-    const digits: NumberSpec = { min: 1, limit, marks: [] };
+    const format = profile && digitFormat(profile.style, tools);
+    if (!format) return;
+    const number = tools.find(t => ['number', 'number-zero', 'tetro-count', 'product', 'sum', 'bound-number'].includes(t));
+    const runCount = reading === 'heights' || reading === 'sandwich' ? reading : undefined;
+    const bounds = runCount ? { ...rectangularBounds, squareSides: Array.from(
+      { length: rectangularBounds.maxSide }, (_, i) => i + 1,
+    ).filter(n => runCount !== 'sandwich' || n % 2 === 0) } : rectangularBounds;
     const plan: ProgramBoardPlan = {
-      answer: 'number', digits, relation: relation.operator, bounds: rectangularBounds,
-      ...(tools.includes('number') && { number: 'number', numeric: digits, numberClues: 'fixed' }),
-      marks: [], fixed: tools.filter(fixedClue), region: true,
-      clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
+      answer: 'number', digits: format.digits, relation: relation.operator, bounds,
+      ...(number && { number, numeric: format.numeric, numberClues: 'fixed' }),
+      marks: tools.filter(t => tokens.has(t)),
+      fixed: tools.filter((t): t is FixedClue => t === 'wall' || fixedClue(t)), region: tools.includes('region'),
+      clusterSize: false, typedEdges: false, areaArrow: false, outside: !!runCount, runCount, vertices: [],
     };
     return { ...plan, sample: readSample(plan, sample) };
   }
@@ -366,6 +375,10 @@ export function splitClue(spec: NumberSpec | undefined, area: number, value: unk
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
+  if (plan.numeric && roomHint(plan.numeric)) {
+    const text = roomDigit(plan.numeric, value);
+    return text !== undefined && inDomain(numberDomain(plan.numeric, area), text);
+  }
   if (splitClue(plan.numeric, area, value)) return true;
   if (isRelationReading(plan.symbolReading) && readCellHint(value, plan.symbolReading)) return true;
   if (plan.ring === 'one-more-hint') return value === 'unused';
@@ -380,8 +393,12 @@ function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
 /** A marked black cell has no digit. Its direction stays in the problem
  * sent to the provider, while the digit projection excludes that site. */
 export function digitCells(plan: ProgramBoardPlan | undefined, cells: CellSample['cells']) {
-  return plan?.symbolReading === 'wall-arrows'
-    ? cells.map(c => readCellHint(c, 'wall-arrows') ? 'unused' : c) : cells;
+  if (plan?.symbolReading === 'wall-arrows') return cells.map(c => readCellHint(c, 'wall-arrows') ? 'unused' : c);
+  if (plan?.answer === 'number' && plan.relation) {
+    const sites = plan.digits.sites;
+    return cells.map(c => sites ? siteClue(sites, c) : answerSite(plan.numeric, c));
+  }
+  return cells;
 }
 
 function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefined {
@@ -496,8 +513,10 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     sample.vertexClues = [...vertexClues];
   }
   if (plan.answer === 'number') {
-    const limits = digitLimits(plan.digits, { ...sample, cells: digitCells(plan, sample.cells) });
-    if (cells.some((n, i) => typeof n === 'number' && n > limits[i])) return;
+    const sites = digitCells(plan, sample.cells);
+    const limits = digitLimits(plan.digits, { ...sample, cells: sites });
+    if (plan.numeric?.clueFrame !== 'black' && sites.some((n, i) => typeof n === 'number' && n > limits[i])) return;
+    if (plan.numeric?.sharedClue === 'room' && cells.some((n, i) => n !== null && Number(roomDigit(plan.numeric, n)) > limits[i])) return;
   }
   return sample;
 }
