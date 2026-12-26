@@ -38,6 +38,13 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {/* Primary input mode buttons */}
       <div className="flex items-center gap-1">
         {displayModes.map((mode) => {
+          if (mode.startsWith('intersection-')) {
+            const value = mode.slice('intersection-'.length);
+            const title = t('ruleDb.tool.vertex-side-count') + ' ' + value;
+            return <button key={mode} type="button" className="btn-office min-w-8"
+              aria-pressed={currentMode === mode} aria-label={title} title={title}
+              onClick={() => onModeChange(mode)}>{value}</button>;
+          }
           const IconComponent = INPUT_MODE_ICONS[mode];
           const label = mode === 'empty' && shading === 'unused' ? 'unused' : mode;
           return (

@@ -16,14 +16,28 @@ function example(pid: string) {
   return solverBoard(store.getState());
 }
 
-it('encodes all 24 native example boards and the SDK aliases', () => {
-  expect(sdkProviders.size).toBe(24);
-  const aliases = new Map([['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi']]);
+it('encodes all 44 native example boards and the SDK aliases', () => {
+  expect(sdkProviders.size).toBe(44);
+  const aliases = new Map([['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi'],
+    ['canalview', 'canal'], ['minesweeper', 'mines']]);
   for (const pid of sdkProviders) {
     const { grid, problem } = example(pid);
     const prefix = 'https://puzz.link/p?' + (aliases.get(pid) ?? pid) + '/' + grid.cols + '/' + grid.rows + '/';
     expect(solverKitUrl(pid, grid, problem), pid).toContain(prefix);
   }
+});
+
+it('preserves both editor and imported circle spellings through the SDK adapter', () => {
+  const { grid, problem } = example('mashu');
+  const original = solverKitUrl('mashu', grid, problem);
+  const circles = Object.values(problem.symbols);
+  expect(circles.some(s => s.symbolType === 'circle-empty')).toBe(true);
+  for (const symbol of circles) if (symbol.symbolType === 'circle-empty') symbol.symbolType = 'circle';
+  expect(solverKitUrl('mashu', grid, problem)).toBe(original);
+  for (const symbol of circles) symbol.symbolType = symbol.symbolType === 'circle' ? 'circle-unshade' : 'circle-shade';
+  expect(solverKitUrl('mashu', grid, problem)).toBe(original);
+  circles[0].symbolType = 'square';
+  expect(() => solverKitUrl('mashu', grid, problem)).toThrow(UnsupportedSolverInput);
 });
 
 it('preserves empty rows, reversed outside runs and unknown Tapa runs', () => {
