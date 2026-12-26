@@ -128,7 +128,12 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   if (!layer && plan.background === 'allowed')
     return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
   if (!layer) {
-    const hint = plan.answer === 'number' && plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' : undefined;
+    const hint = plan.answer !== 'number' ? undefined :
+      plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' :
+      plan.numeric?.sharedClue === 'room' ? 'ruleDb.placeRoomDigit' :
+      plan.numeric?.sharedClue === 'product' ? 'ruleDb.placeFactors' :
+      plan.numeric?.sharedClue === 'question' ? 'ruleDb.placeQuestionDigits' :
+      plan.digits.blank !== undefined ? 'ruleDb.placeOptionalDigits' : undefined;
     return { choices: cellControls(cells, plan.region || !!plan.outlines, false, hint) };
   }
   const { action, point, tool, edges } = pathActions[layer];
@@ -298,6 +303,7 @@ export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
   if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';
   if (tool === 'wall' && plan?.fixed.includes('wall')) return 'ruleDb.blackCell';
+  if (plan?.numeric?.sharedClue === 'room' && tool === plan.number) return 'ruleDb.roomDigit';
   if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
   if (plan?.numeric?.clueFrame === 'circle') {
     if (tool === 'question') return 'ruleDb.unnumberedCircle';

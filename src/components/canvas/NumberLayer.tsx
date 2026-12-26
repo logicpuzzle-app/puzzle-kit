@@ -3,6 +3,8 @@ import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { sharedDigitCells } from '../../constraints/helpers/numberSpec';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { circledCells, hintPosition } from './ringHintLayout';
@@ -102,6 +104,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers?.problem, puzzle.problem.numbers);
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
         .map(n => n.cellId)) : undefined;
@@ -160,6 +163,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} hint={layer === 'problem'}
+          color={textColor(num.cellId, num.color)} center={center} cellSize={cellSize} />);
+        return;
       }
       if (circles && num.position === 'center') {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
