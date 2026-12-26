@@ -53,6 +53,13 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
       select(useBoard, marks[0]);
   }, [useBoard, marks, active]);
 
+  if (tool === 'maze') return <>
+    {marks.map(mark => <button type="button" key={mark.token} className="btn-office"
+      aria-pressed={active === mark} onClick={() => select(useBoard, mark)}>
+      {mark.item.t} {t('ruleDb.tool.' + mark.token)}
+    </button>)}
+  </>;
+
   if (isRelationReading(reading) && tool === 'arrow') return <>
     {reading === 'bend-arrows' && <BendSetting session={session} />}
     <div className="inline-flex gap-0.5" role="group" aria-label={t('ruleDb.arrowHeading')}>
@@ -64,12 +71,14 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
           </svg>
         </button>)}
     </div>
-    {marks.filter(m => m.item.k !== 'arrow').map(mark =>
+    {marks.filter(m => m.item.k !== 'arrow' && (m.item.k !== 'target' || m.token === 'star')).map(mark =>
       <button type="button" className="btn-office" key={mark.token} aria-pressed={active === mark}
         onClick={() => select(useBoard, mark)}>
-        {mark.token === 'question' ? '?' : t(mark.token === 'wall' ? 'ruleDb.blackCell' : 'ruleDb.tool.circle')}
+        {mark.token === 'question' ? '?' : t(mark.token === 'wall' ? 'ruleDb.blackCell' :
+          mark.token === 'star' ? 'ruleDb.tool.star' : 'ruleDb.tool.circle')}
       </button>)}
-    {active && <span className="text-xs">{t(active.token === 'question' && reading === 'room-arrows' ? 'ruleDb.pendingArrow' : 'ruleDb.arrowKeys')}</span>}
+    {active && <span className="text-xs">{t(reading === 'guide-marks' ? 'ruleDb.guideTarget' :
+      active.token === 'question' && reading === 'room-arrows' ? 'ruleDb.pendingArrow' : 'ruleDb.arrowKeys')}</span>}
   </>;
 
   if (tool === 'station') return <button type="button" className="btn-office" aria-pressed={!!active}

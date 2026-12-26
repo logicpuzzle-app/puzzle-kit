@@ -15,7 +15,8 @@ export function VertexTools({ session, select }: Props & { select: (clue: Vertex
       <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true">
         {angleGlyph(value, { x: 10, y: 10, size: 26, color: '#171717' })}
       </svg>}
-    {typeof value === 'number' ? value : turnCount(value) ?? segmentLabel(value)?.replaceAll(',', '·') ?? t('ruleDb.tool.vertex-' + value)}
+    {value === 'question' && plan.vertices.includes(0) ? t('ruleDb.cornerUnknown') :
+      typeof value === 'number' ? value : turnCount(value) ?? segmentLabel(value)?.replaceAll(',', '·') ?? t('ruleDb.tool.vertex-' + value)}
   </button>);
   if (plan.nodeMode === 'vertex-connections') return <>
     <span>{t('ruleDb.pointGroups')}</span>

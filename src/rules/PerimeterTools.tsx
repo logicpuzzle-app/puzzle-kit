@@ -88,6 +88,7 @@ function LineHint({ session }: Props) {
   const options = sign ? Array.from({ length: Math.ceil(limit / 2) + 1 }, (_, i) => sign + i) :
     usesOutsideList(kind) ? [] : comparison ? ['<', '=', '>'] : kind === 'run-arithmetic' ? lineExpressions(limit) :
     Array.from({ length: limit + 1 - minimum }, (_, i) => String(i + minimum));
+  if (kind === 'question-count') options.push('?');
   return <div role="group" aria-label={reading ? label : t('ruleDb.tool.outside-number-zero')} className="flex flex-wrap items-center gap-1">
     <select className="input-office" aria-label={t('ruleDb.rimAxis')} value={side}
       onChange={e => {

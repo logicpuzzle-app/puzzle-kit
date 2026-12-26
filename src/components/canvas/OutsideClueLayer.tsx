@@ -10,11 +10,22 @@ export function OutsideClueLayer() {
   const state = useCanvasRenderState();
   const { puzzle, showProblemLayer, grid, currentSchemaId, useTopology } = state;
   const kind = currentSchemaId === null ? state.workspaceOutside : outsideKind(currentSchemaId);
-  if (!showProblemLayer || (!puzzle.problem.rowClues && !puzzle.problem.colClues && kind !== 'balanced-counts')) return null;
+  const weights = kind === 'position-sum';
+  if (!showProblemLayer || (!puzzle.problem.rowClues && !puzzle.problem.colClues && kind !== 'balanced-counts' && !weights)) return null;
   const b = lattice({ ...state, referenceMode: useTopology ? 'topology' : 'grid' });
   if (!b) return null;
   const clues = outsideClues(puzzle.problem, kind ?? 'outside-runs', b.h, b.w);
   if (!clues) return null;
+  // Only the leading sums are editable and saved. On the opposite sides
+  // show the position weights. Empty sums mean zero in this vocabulary.
+  if (weights) {
+    for (const [near, far, size] of [['left', 'right', b.h], ['top', 'bottom', b.w]] as const) {
+      for (let i = 0; i < size; i++) {
+        if (!clues.sides[near].has(i)) clues.sides[near].set(i, [0]);
+        clues.sides[far].set(i, [i + 1]);
+      }
+    }
+  }
   // A missing pivot is the midpoint in the solver, including the boundary
   // between the two central columns on an even-width board. Only draw it.
   const midpoint = kind === 'balanced-counts' && clues.sides.bottom.size === 0;
@@ -34,6 +45,14 @@ export function OutsideClueLayer() {
       const x = joint ? end.x : (start.x + end.x) / 2, y = joint ? end.y : (start.y + end.y) / 2;
       const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
       const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
+      if (weights && far) {
+        const r = Math.min(space * .43, grid.cellSize * .25), offset = r + 3;
+        const cx = horizontal ? x + offset : x, cy = horizontal ? y : y + offset;
+        return <g key={side + index} data-position-weight={side}>
+          <circle cx={cx} cy={cy} r={r} stroke="#52606f" strokeWidth={1} fill="white" />
+          <text x={cx} y={cy} dominantBaseline="central" fontSize={r * (index < 9 ? 1.28 : 1.03)}>{values[0]}</text>
+        </g>;
+      }
       const group = usesOutsideList(kind);
       const label = group ? String(values[0]) : undefined;
       const digits = label?.split(',');
