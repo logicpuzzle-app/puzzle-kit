@@ -1,7 +1,14 @@
-// Every built-in preset has a local example and a corresponding pack entry.
+// Reviewed schemas with a matching rule-engine preset adapter.
 export const presetSamples = [
   'rule-0003', 'rule-0004', 'rule-0005', 'rule-0007', 'rule-0008', 'rule-0009',
   'rule-0010', 'rule-0012', 'rule-0014', 'rule-0017', 'rule-0018', 'rule-0020',
   'rule-0021', 'rule-0022', 'rule-0023', 'rule-0026', 'rule-0047', 'rule-0062',
   'rule-0071', 'rule-0154', 'rule-0162', 'rule-0182', 'rule-0283', 'rule-0515',
+];
+
+export const coloringSamples = [
+  'rule-0011', 'rule-0031', 'rule-0048', 'rule-0221', 'rule-0193',
+  'rule-0054', 'rule-0411', 'rule-0111', 'rule-0367', 'rule-0032',
+  'rule-0033', 'rule-0099', 'rule-0030', 'aquapelago', 'archipelago',
+  'city-space', 'rule-0285', 'rule-0499', 'rule-0072', 'nuritwin',
 ];

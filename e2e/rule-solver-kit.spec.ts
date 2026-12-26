@@ -1,7 +1,8 @@
 import { test, expect } from './fixtures';
-import { presetSamples } from './fixtures/native-samples';
+import { coloringSamples, presetSamples } from './fixtures/native-samples';
 
-const samples = process.env.RULE_KIT_FULL_QA ? presetSamples : ['rule-0007', 'rule-0021', 'rule-0022', 'rule-0026'];
+const samples = process.env.RULE_KIT_FULL_QA ? [...presetSamples, ...coloringSamples] :
+  ['rule-0007', 'rule-0021', 'rule-0022', 'rule-0026', 'rule-0030', 'rule-0033', 'rule-0072', 'aquapelago'];
 
 for (const rule of samples) {
   test('solver-kit solves the local example without packs ' + rule, async ({ page, context }) => {
