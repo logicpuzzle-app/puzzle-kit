@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 99 presets with a built-in example, editing, answer checks and board files | All 99 use the bundled solver-kit SDK |
+| Standard puzzles | 101 presets with a built-in example, editing, answer checks and board files | All 101 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -193,9 +193,9 @@ It gives the exact size when no cell in the section branches or crosses.
 A question mark only requires a visit. The SDK supplies proposed answers.
 A full answer must also pass the checks on the board that requested it.
 
-### Entering numbers
+### Entering numbers and letters
 
-These seven number-entry presets also work without a collection. Try
+These nine entry presets also work without a collection. Try
 `/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
 and **Player** to fill cells. A tap selects a cell for multi-digit input.
 For single-digit ranges it also cycles the value. The keypad below the
@@ -204,6 +204,8 @@ with its rules to continue in another tab.
 
 | Puzzle | Editor and player |
 | --- | --- |
+| [Doppelblock](/rules/?source=presets&rule=rule-0167) | Use a square board of side N ≥ 3. Set sums at the top and left. Enter two black blocks and each number from 1 to N−2 once per line. Adjacent blocks give a sum of zero. |
+| [Easy as ABC](/rules/?source=presets&rule=rule-0090) | Choose **Letters** and place the first visible letter on any side of a square grid. Enter each chosen letter once per row and column. You can leave the other cells empty or mark them with dots. |
 | Sukoro | Give numbers from 1 to 4. Use **Required** to specify a cell that must contain a number. |
 | Ripple Effect | Draw room borders and give some numbers. Every cell is playable. |
 | Number City | Draw rooms and give some district ranks. The largest district in each room has rank 1. |
@@ -211,6 +213,11 @@ with its rules to continue in another tab.
 | Skyscrapers | Use a square board. Choose the side and row or column for each visibility count. Interior height clues are optional. |
 | Bosanowa | Add circles or printed numbers. The remaining gray cells stay inactive. The editor accepts positive values through 999. |
 | Kropki | Place white or black dots on internal edges. A missing dot excludes both relations. There are no given digits. |
+
+In Easy as ABC, **Letter** selects a cell for the keypad or keyboard.
+The editor disables alphabet choices that would remove a given, a clue
+or a player entry. In both puzzles the printed entries stay fixed and
+undo restores the previous number, letter, block or dot.
 
 In Sukoro and Putteria the player may mark blank cells with **Blank**.
 A solver-kit dot confirms an empty cell. It remains visible even when
