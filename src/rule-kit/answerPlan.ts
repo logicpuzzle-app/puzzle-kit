@@ -3,7 +3,7 @@ import { valueReadings, type ValueReading } from './valueReadings.js';
 import { orderedAdjacencies, sampleRooms, slotRows } from './rooms.js';
 import { sectionLimits } from '../constraints/helpers/sectionLimits.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { districtRankLimit, gridDigitMax, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -129,13 +129,20 @@ export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   h: number; w: number; borders?: number[]; cells?: readonly unknown[];
 }): number[] {
   const size = h * w;
+  if (spec.limit === 'activeCells') {
+    if (cells?.length !== size) throw Error('Missing playable cells');
+    const active = cells.filter(c => c !== 'unused').length;
+    return cells.map(c => c === 'unused' ? 0 : active);
+  }
   if (spec.limit === 'sectionLength') {
     const { rows, blocked } = sectionGrid({ h, w, borders });
     const limits = sectionLimits(rows, blocked);
     return rows.flat().map(slot => limits.get(slot)!);
   }
-  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
-    return Array(size).fill(spec.max ?? Math.max(h, w));
+  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank') {
+    const max = spec.limit ? gridDigitMax(spec, h, w) : spec.max ?? Math.max(h, w);
+    return Array.from({ length: size }, (_, i) => cells?.[i] === 'unused' ? 0 : max);
+  }
   let excluded: Set<number> | undefined;
   if (spec.limit === 'activeRoomSize') {
     if (cells?.length !== size) throw Error('Missing room cells');
@@ -144,7 +151,8 @@ export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   const limits = Array<number>(size).fill(0);
   for (const room of sampleRooms(h, w, borders, false, excluded)) {
     const max = spec.limit === 'districtRank' ? districtRankLimit(room.length) : room.length;
-    for (const slot of room) limits[slot] = max;
+    // A printed cross occupies its room but is never a writable site.
+    for (const slot of room) if (cells?.[slot] !== 'unused') limits[slot] = max;
   }
   return limits;
 }

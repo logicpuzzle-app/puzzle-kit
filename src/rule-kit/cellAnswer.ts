@@ -1,3 +1,4 @@
+import { encodeDigit } from './valueDigits';
 import type { CellAlphabet } from './valueReadings.js';
 import { tileValue } from '../constraints/helpers/answerTiles.js';
 import { RoomDigitOverflow } from './rooms';
@@ -25,9 +26,9 @@ function shade(surface: PuzzleElements['surfaces'][string]) {
   throw Error('Unknown shading');
 }
 
-function digit({ position, value }: PuzzleElements['numbers'][string]) {
+function digit({ position, value }: PuzzleElements['numbers'][string], minimum: number) {
   const n = Number(value);
-  if (position !== 'center' || !Number.isSafeInteger(n) || String(n) !== value || n < 1)
+  if (position !== 'center' || !Number.isSafeInteger(n) || String(n) !== value || n < minimum)
     throw Error('Invalid answer digit');
   return n;
 }
@@ -128,19 +129,22 @@ export function readCellAnswer(marks: CellMarks, answer: PuzzleElements, board: 
   }
   if (marks === 'numbers') {
     if (!limits) throw Error('Missing number bounds');
-    for (const entry of Object.values(answer.numbers)) set(entry, digit(entry));
+    const digits = relationPlan?.answer === 'number' ? relationPlan.digits : undefined;
+    for (const entry of Object.values(answer.numbers)) set(entry, digit(entry, digits?.min ?? 1));
     const value = board.rows.flat().map((id, slot) => {
       const n = values.get(id);
       const clue = clues[slot];
       if (n !== undefined) {
-        if (n === null || clue !== null) throw Error('Conflicting digit');
+        if (n === null || (clue !== null && clue !== 'question')) throw Error('Conflicting digit');
         if (n > limits[slot]) {
           if (symbolReading === 'wall-arrows') throw new RoomDigitOverflow(board, id, 'answer', n, limits[slot]);
           throw Error('Conflicting digit');
         }
       }
       if (clue === 'unused' && limits[slot] === 0) return 0;
-      return typeof clue === 'number' ? clue : n ?? blank;
+      const placed = typeof clue === 'number' ? clue : n;
+      if (placed != null) return encodeDigit(placed, digits);
+      return blank === null ? null : digits?.blank ?? 0;
     });
     return { value };
   }

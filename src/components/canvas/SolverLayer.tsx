@@ -1,5 +1,7 @@
 import { WhiteDigit } from './CircleDigit';
 import { circledCells } from './ringHintLayout';
+import { digitSize, sharedDigitCells } from './digitSize';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';
@@ -32,19 +34,6 @@ const SOLVER_SURFACE_OPACITY = 0.3;
 const PARTIAL_LINE_COLOR = '#F97316';  // Tailwind orange-500
 const PARTIAL_SURFACE_COLOR = '#F97316';
 const PARTIAL_SURFACE_OPACITY = 0.25;
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 export const SolverLayer: React.FC = () => {
   const state = useCanvasRenderState();
@@ -160,6 +149,7 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     digits.forEach((num: NumberElement) => {
       let center: Point;
@@ -185,6 +175,10 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} color={lineColor} center={center} cellSize={cellSize} />);
+        return;
+      }
       if (circles) {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
           center={center} cellSize={cellSize} />);
@@ -199,7 +193,7 @@ export const SolverLayer: React.FC = () => {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : undefined);
       let x = center.x;
       let y = center.y;
       let textAnchor: 'start' | 'middle' | 'end' = 'middle';
@@ -279,7 +273,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
+  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem, currentSchemaId]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 

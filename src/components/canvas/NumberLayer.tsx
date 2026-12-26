@@ -3,6 +3,8 @@ import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { digitSize, sharedDigitCells } from './digitSize';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { circledCells, hintPosition } from './ringHintLayout';
@@ -24,19 +26,6 @@ import { storedRings } from '../../constraints/helpers/runClues';
 interface NumberLayerProps {
   layer: LayerType;
 }
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
@@ -102,6 +91,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
         .map(n => n.cellId)) : undefined;
@@ -161,6 +151,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
       }
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} hint={layer === 'problem'}
+          color={textColor(num.cellId, num.color)} center={center} cellSize={cellSize} />);
+        return;
+      }
       if (circles && num.position === 'center') {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
           center={center} cellSize={cellSize} />);
@@ -218,7 +213,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : undefined);
 
       if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
         const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;
