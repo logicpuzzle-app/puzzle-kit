@@ -584,6 +584,49 @@ for (const [id, title, initial] of [
   });
 }
 
+test('Cross the Streams keeps ordered wildcards legible and restores the same side after reopening', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0479');
+  const field = page.getByRole('textbox', { name: 'Run lengths' });
+  const apply = button(page, 'Apply to board');
+  const clue = page.locator('[data-clue-side="top"][data-clue-index="0"]');
+  await expect(field).toHaveValue('1');
+  for (const value of ['0', '1,,2', '7,?', '4,*,4']) {
+    await field.fill(value);
+    await expect(apply).toBeDisabled();
+  }
+  await field.fill('１、＊、？');
+  await apply.click();
+  await expect(clue).toHaveAttribute('aria-label', '1,*,?');
+  await expect(clue.locator('text')).toHaveText(['1', '*', '?']);
+  const measure = async () => page.locator('.outside-clue-layer text').evaluateAll(nodes => {
+    const canvas = document.getElementById('puzzle-canvas')!.getBoundingClientRect();
+    return nodes.every(node => {
+      const r = node.getBoundingClientRect();
+      return r.left >= canvas.left && r.right <= canvas.right && r.top >= canvas.top &&
+        r.bottom <= canvas.bottom && Number(node.getAttribute('font-size')) >= 12;
+    });
+  });
+  await expect.poll(measure).toBe(true);
+  const saved = await save(page);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(clue).toHaveAttribute('aria-label', '1');
+  await open(page, saved.buffer);
+  await expect(clue).toHaveAttribute('aria-label', '1,*,?');
+  await expect.poll(measure).toBe(true);
+  await page.getByRole('combobox', { name: 'Side of grid' }).selectOption('left');
+  await expect(field).toHaveValue('*,1');
+  await field.fill('');
+  await apply.click();
+  await expect(page.locator('[data-clue-side="left"][data-clue-index="0"]')).toHaveCount(0);
+  await expect(clue).toHaveAttribute('aria-label', '1,*,?');
+  const [cellId, { center }] = saved.data.board.topologySettings.topology.cells[0];
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, center);
+  const answer = (await save(page)).data.board.state.answer;
+  expect(Object.values(answer.surfaces).map(s => s.cellId)).toEqual([cellId]);
+});
+
 test('Coral applies all run lengths to one line, rejects an overfilled line and restores the empty clue', async ({ page }) => {
   await presetEditor(page, 'coral');
   const field = page.getByRole('textbox', { name: 'Run lengths' });
