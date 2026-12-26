@@ -83,6 +83,22 @@ export function compareModules(embedded, rebuilt) {
     sample([1,0,1,2], 10, 1, 0);
     sample(null, 3, mid, pad, size, rect.slice(1));
     sample(null, 3, NaN, pad, size);
+    const alt = size * Math.sqrt(3) / 2;
+    sample([0,0], 11, pad + 4*alt, pad + 1.25*size);
+    sample(null, 12, pad + 4*alt, pad + 1.25*size);
+    sample([0,1], 12, pad + 4.5*alt, pad + 1.25*size);
+    sample([1,2], 13, pad + 3*size, pad + 7*alt/3);
+    sample([1,2], 14, pad + 3*size, pad + 8*alt/3);
+    sample(null, 14, pad + 2.25*size, pad + 1.5*alt);
+    sample([1,1], 15, pad + 2*size, pad + 1.5*alt);
+    sample(null, 15, pad + size, pad + 1.5*alt);
+    const hex = [8*alt + alt/2 + 2*pad, 2.5*size + 2*pad];
+    const triangle = [4.5*size + 2*pad, 3*alt + 2*pad];
+    const pyramid = [2*size + 2*pad, 2*alt + 2*pad];
+    for (const [kind, dims] of [[16, hex], [17, triangle], [18, pyramid]]) {
+      sample([...dims, 1], kind, dims[0] - pad, dims[1] - pad);
+      sample([...dims, 0], kind, dims[0] - pad + 0.001, pad);
+    }
   }
   function check(request, valid = true) {
     const expected = shipped(request);
