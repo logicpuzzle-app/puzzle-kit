@@ -5,7 +5,12 @@ import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides'
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
-import { freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { guideSymbol } from '../../constraints/helpers/fillMarks';
+import { contactClue, symbolFill } from '../../constraints/schemas/coloring';
+import { circleClue } from '../../utils/circleClues';
+import { unusedSquare } from '../../constraints/helpers/divisionClues';
+import { hasHoles } from '../../constraints/schemas/divisions';
+import { divisionProfile, entryProfile, clueKeypad, fillProfile, clueNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -101,7 +106,11 @@ export function useElementToolHandler({
 
   // Get number range based on current mode
   const numberRange = useMemo(
-    () => (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo),
+    () => {
+      const clues = editableLayer === 'problem' && clueNumbers(currentSchemaId);
+      if (clues) return { min: clues.min, max: clues.max ?? grid.rows * grid.cols };
+      return (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo);
+    },
     [grid, autoModeInfo, currentSchemaId, editableLayer]
   );
 
@@ -129,8 +138,19 @@ export function useElementToolHandler({
       const existingNumber = existingResult?.number;
       const existingId = existingResult?.id;
 
+      if (currentInputMode === 'division-hole' && dataLayer === 'problem' && hasHoles(divisionProfile(currentSchemaId))) {
+        const live = store.getState();
+        if (live.currentSchemaId !== currentSchemaId || live.puzzle.problem !== layerData || live.activeLayer !== activeLayer) return null;
+        if (isRightClick || existingNumber?.value === unusedSquare) {
+          if (existingId) removeNumber(existingId);
+        } else if (existingId) updateNumber(existingId, unusedSquare);
+        else addNumber({ cellId, value: unusedSquare, position: 'center', layer: 'problem', size: 'large', color: '#000000' });
+        return null;
+      }
+
       const isConstraintNumberMode =
-        showConstraintLayer && currentSchemaId !== null && autoModeInfo.isConstraintNumberMode;
+        showConstraintLayer && currentSchemaId !== null && !entryProfile(currentSchemaId) &&
+        !clueKeypad(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
 
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
@@ -198,7 +218,17 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const domain = inputDomain(store.getState(), dataLayer, cellId, numberPosition);
+      const state = store.getState();
+      const domain = inputDomain(state, dataLayer, cellId, numberPosition);
+      // A tap selects the target for multi-digit input. Cycling an initial
+      // 1 here would turn a subsequent 23 on the keypad into 123.
+      if (domain && entryProfile(currentSchemaId) === 'abc') {
+        if (isRightClick && existingId && domain.max) removeNumber(existingId);
+        return null;
+      }
+      if (domain && clueKeypad(currentSchemaId) && !isRightClick) return null;
+      if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
+          (entryProfile(currentSchemaId) || state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing)) return null;
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
         ? parseInt(existingNumber.value, 10) : null;
       const nonConstraintRange = domain ?? { min: 0, max: 99 };
@@ -266,16 +296,27 @@ export function useElementToolHandler({
       const targetId = target.id;
 
       const live = store.getState();
-      if (currentSchemaId === null && live.workspaceGeometry) {
-        const kind = dataLayer === 'problem' ? 'vertex' : 'cell';
+      const clue = dataLayer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
+      const guide = clue === 'guide';
+      const cellSymbol = symbolFill(clue) || guide;
+      const contact = contactClue(clue);
+      const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
+      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || contact || cellSymbol || entry) {
+        if (live.currentSchemaId !== currentSchemaId) return;
+        const kind = contact ? target.type : entry ? entry === 'dots' ? 'edge' : 'cell' :
+          dataLayer === 'problem' && !cellSymbol ? 'vertex' : 'cell';
         if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||
             live.puzzle[dataLayer] !== layerData || live.activeLayer !== activeLayer) return;
-        const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId && s.pointType === kind);
+        const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId &&
+          (!guide || (s.symbolType === guideSymbol.star) === (symbolType === guideSymbol.star)) &&
+          (s.pointType ?? (cellSymbol ? 'cell' : undefined)) === kind);
         if (marks.length > 1) return;
         const [old] = marks;
-        if (isRightClick || inputMode === 'remove' || inputMode === 'toggle' && old?.symbolType === symbolType) {
+        const same = old && (old.symbolType === symbolType ||
+          cellSymbol && !!circleClue(symbolType) && circleClue(old.symbolType) === circleClue(symbolType));
+        if (isRightClick || inputMode === 'remove' || inputMode === 'toggle' && same) {
           if (old) removeSymbol(old.id);
-        } else if (old?.symbolType !== symbolType) {
+        } else if (!same) {
           addSymbol({ cellId: targetId, pointType: kind, layer: dataLayer, symbolType, objectKey,
             color, size: 'large', rotation: 0 });
         }
