@@ -1,4 +1,6 @@
 use super::*;
+use crate::graph::cycle;
+use crate::sectors::{SHAPES, white_sectors};
 
 pub(super) fn triangles(d: &Input, pairs: &[Pair]) -> Proof {
     let mut adjacent = vec![vec![]; d.n()];
@@ -31,34 +33,6 @@ pub(super) fn triangles(d: &Input, pairs: &[Pair]) -> Proof {
     white_corner(d)
 }
 
-// A white arc around a lattice vertex covers two or four 45° sectors.
-// Diagonally touching regions yield separate arcs. A full turn is legal.
-const fn allowed() -> [bool; 256] {
-    let mut valid = [false; 256];
-    let mut mask = 0;
-    while mask < 255 {
-        let mut bits = mask as u8;
-        while bits & 1 != 0 {
-            bits = bits.rotate_left(1);
-        }
-        let mut ok = true;
-        while bits != 0 {
-            bits >>= bits.trailing_zeros();
-            let n = bits.trailing_ones();
-            if n != 2 && n != 4 {
-                ok = false;
-                break;
-            }
-            bits >>= n;
-        }
-        valid[mask] = ok;
-        mask += 1;
-    }
-    valid[255] = true;
-    valid
-}
-const SHAPES: [bool; 256] = allowed();
-
 fn white_corner(d: &Input) -> Proof {
     for r in 0..=d.h {
         for c in 0..=d.w {
@@ -84,12 +58,7 @@ fn white_corner(d: &Input) -> Proof {
                 if tile > 4 {
                     return None;
                 }
-                let sectors = if tile == 0 {
-                    3
-                } else {
-                    [0, 2, 3, 1][(tile + 3 - k) % 4]
-                };
-                white |= sectors << (2 * k);
+                white |= white_sectors(tile, k);
             }
             if white != 0
                 && !SHAPES
@@ -100,32 +69,6 @@ fn white_corner(d: &Input) -> Proof {
                 return Some(issue("white-corner", cells).at(r * (d.w + 1) + c));
             }
         }
-    }
-    None
-}
-
-fn cycle(count: usize, lines: Vec<Pair>) -> Option<Vec<Pair>> {
-    let mut parent: Cells = (0..count).collect();
-    let mut adj = vec![vec![]; count];
-    fn root(parent: &mut [usize], mut i: usize) -> usize {
-        while i != parent[i] {
-            parent[i] = parent[parent[i]];
-            i = parent[i];
-        }
-        i
-    }
-    for [a, b] in lines {
-        let x = root(&mut parent, a);
-        let y = root(&mut parent, b);
-        if x == y {
-            let route = path(&adj, b, a)?;
-            let mut segments = vec![[a, b]];
-            segments.extend(route.windows(2).map(|p| [p[0], p[1]]));
-            return Some(segments);
-        }
-        parent[x] = y;
-        adj[a].push(b);
-        adj[b].push(a);
     }
     None
 }

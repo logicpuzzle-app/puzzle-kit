@@ -10,7 +10,7 @@ type Preset = {
   mode: string;
   board: {
     state: {
-      answer: { numbers: Record<string, { cellId: string; value: string }>; lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
+      answer: { symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>; numbers: Record<string, { cellId: string; value: string }>; lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
         surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string }>;
@@ -281,6 +281,83 @@ test('a Kropki dot belongs to the selected internal edge and retains its identit
   await page.getByTitle('Undo', { exact: true }).first().click();
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
+
+for (const [name, rule, first, next, expected] of [
+  ['Slant', 'rule-0113', 'Downward diagonal', 'Upward diagonal', 'diagonal-backslash'],
+  ['Shakashaka', 'rule-0013', 'Upper left', 'Lower right', 'triangle-nw'],
+  ['Slash Pack', 'rule-0517', 'White cell', 'Downward diagonal', 'triangle-white'],
+] as const) {
+  test(name + ' replaces a tile as one edit, preserving the printed clues and the saved target', async ({ page, isMobile }) => {
+    await presetEditor(page, rule);
+    const { data: { board } } = await save(page);
+    const { numbers, symbols } = board.state.problem;
+    const { cells, vertices } = board.topologySettings.topology;
+    if (name === 'Slant') {
+      const [id, clue] = Object.entries(symbols).find(([, s]) => s.symbolType !== 'vertex-count-0')!;
+      const [, vertex] = vertices.find(([key]) => key === clue.cellId)!;
+      await button(page, 'Vertex number (0–4) 0').click();
+      await tap(page, isMobile, vertex.position);
+      const updated = (await save(page)).data.board.state.problem.symbols;
+      expect(updated).toEqual({ ...symbols, [id]: { ...clue, symbolType: 'vertex-count-0' } });
+      await page.getByTitle('Undo', { exact: true }).first().click();
+    }
+    const [key, cell] = cells.find(([id]) => !Object.values(numbers).some(n => n.cellId === id))!;
+    await button(page, 'Player').click();
+    await button(page, first).click();
+    const printed = Object.values(numbers)[0];
+    if (printed) await tap(page, isMobile, cells.find(([id]) => id === printed.cellId)![1].center);
+    await tap(page, isMobile, cell.center);
+    const placed = (await save(page)).data.board.state;
+    expect(placed.problem).toEqual(board.state.problem);
+    expect(Object.values(placed.answer.symbols)).toEqual([
+      expect.objectContaining({ cellId: key, pointType: 'cell', symbolType: expected }),
+    ]);
+    await button(page, next).click();
+    await tap(page, isMobile, cell.center);
+    const replaced = (await save(page)).data.board.state.answer.symbols;
+    expect(Object.keys(replaced)).toEqual(Object.keys(placed.answer.symbols));
+    expect(Object.values(replaced)[0].symbolType).not.toBe(expected);
+    await button(page, 'Undo').click();
+    const restored = await save(page);
+    expect(restored.data.board.state).toEqual(placed);
+    await button(page, 'Back to rules').click();
+    await catalog(page);
+    await open(page, restored.buffer);
+    await expect(button(page, 'Player')).toHaveAttribute('aria-pressed', 'true');
+    expect((await save(page)).data.board.state).toEqual(placed);
+  });
+}
+
+for (const [name, rule] of [['Shakashaka', 'rule-0013'], ['Slash Pack', 'rule-0517']] as const) {
+  test(name + ' edits the unknown clue without leaving a tile underneath', async ({ page, isMobile }) => {
+    await presetEditor(page, rule);
+    const { data: { board } } = await save(page);
+    const [cellId, cell] = board.topologySettings.topology.cells.find(([id]) =>
+      !Object.values(board.state.problem.numbers).some(n => n.cellId === id))!;
+    await button(page, 'Player').click();
+    await button(page, 'White cell').click();
+    await tap(page, isMobile, cell.center);
+    const before = (await save(page)).data.board.state;
+    expect(Object.values(before.answer.symbols)).toHaveLength(1);
+    await button(page, 'Editor').click();
+    await button(page, 'Number').click();
+    await tap(page, isMobile, cell.center);
+    await button(page, '?').click();
+    const { data, buffer } = await save(page);
+    expect(data.board.state.answer.symbols).toEqual({});
+    expect(Object.values(data.board.state.problem.numbers)).toContainEqual(expect.objectContaining({ cellId, value: '?' }));
+    if (name === 'Shakashaka') {
+      const walls = Object.values(data.board.state.problem.numbers).filter(n => n.value === '?');
+      const rendered = page.locator('[data-black-clue="?"]');
+      await expect(rendered).toHaveCount(walls.length);
+      await expect(rendered.locator('text')).toHaveCount(0);
+    }
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state).toEqual(before);
+    await open(page, buffer);
+    expect((await save(page)).data.board.state).toEqual(data.board.state);
+  });
+}
 
 test('Doppelblock uses two sides, accepts zero and restores a block when a number is undone', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0167');

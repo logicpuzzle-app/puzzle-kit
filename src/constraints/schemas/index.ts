@@ -1,3 +1,4 @@
+export { tileSchemas } from './tilePuzzles';
 export { terrainSchemas } from './terrainLoops';
 export { roomLoopSchemas } from './roomLoops';
 export { divisionSchemas } from './divisions';

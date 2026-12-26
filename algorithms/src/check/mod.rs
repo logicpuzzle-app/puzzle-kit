@@ -8,6 +8,7 @@ mod entries;
 pub(crate) mod paths;
 mod shade;
 mod shape;
+mod tiles;
 
 use crate::graph::groups;
 use serde::{Deserialize, Serialize};
@@ -284,6 +285,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 enum Family {
     Coloring(coloring::Input),
     Entries(entries::Input),
+    Tiles(tiles::Input),
     Divisions(divisions::Input),
     RoomLoop(paths::loops::Input),
     Terrain(paths::terrain::Input),
@@ -410,6 +412,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     match input.rules {
         Coloring(input) => coloring::evaluate(g, r, input)?,
         Entries(input) => entries::evaluate(g, r, input)?,
+        Tiles(input) => tiles::evaluate(g, r, input)?,
         Divisions(input) => divisions::evaluate(g, r, input)?,
         RoomLoop(input) => paths::loops::evaluate(g, r, input)?,
         Terrain(input) => paths::terrain::evaluate(g, r, input)?,

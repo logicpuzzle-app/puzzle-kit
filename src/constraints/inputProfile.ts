@@ -34,19 +34,24 @@ export function answerDigits(s: Selection) {
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
+export const tileProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.tiles)?.input?.tiles;
 export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.terrain)?.input?.terrain;
 export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
 /** These presets store surfaces on cells only. Keep the free Paint tools independent. */
-export const cellSurfacesOnly = (s: Selection) => !!(fillProfile(s) || terrainProfile(s) || roomLoopProfile(s));
+export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s));
 export function clueKeypad(s: Selection) {
+  if (tileProfile(s)) return tileProfile(s) !== 'slant';
   if (entryProfile(s) === 'abc' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const tiles = tileProfile(s);
+  if (tiles === 'shakashaka') return { min: 0, max: 4, marks: ['?'], clueFrame: 'black' };
+  if (tiles === 'slashPack') return { min: 1, max: 4095, marks: ['?'] };
   const terrain = terrainProfile(s);
   if (terrain) return terrainNumbers(terrain);
   if (hasRoomCount(roomLoopProfile(s))) return { min: 0, marks: ['?'], shadeable: true };

@@ -198,6 +198,17 @@ export function compareModules(embedded, rebuilt) {
   const two = { height: 2, width: 2, cells: [
     [1, 0, [3, 1]], [1, 1, [0, 2]], [0, 1, [3, 1]], [0, 0, [2, 0]],
   ] };
+  const tile = (tiles, valid=true) => check({ validate: { board: two, rules: { tiles } } }, valid);
+  for (let k = 0; k < 256; k++) {
+    const marks = Array.from({ length: 4 }, (_, i) => [i, 1 + ((k >> (2 * i)) & 3)]);
+    tile({ shakashaka: { given: [], marks } });
+    const slashes = marks.map(([i, n]) => [i, 1 + (n % 2)]);
+    tile({ slant: { vertices: Array(9).fill(k % 5), marks: slashes } });
+    tile({ slashPack: { given: [[1,1], [3,k % 2 ? -1 : 1]], marks: [slashes[0], slashes[2]] } });
+  }
+  tile({ slant: { vertices: Array(9).fill(null), marks: [[4,1]] } }, false);
+  tile({ shakashaka: { given: [[2,0]], marks: [[2,1]] } }, false);
+  tile({ slashPack: { given: [], marks: [[0,3]] } }, false);
   const towers = { checks: ['valueSkyline'], given: [[3, 1]], entries: [[0, 2], [1, 1], [2, 2]],
     blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
   check({ validate: { board: two, rules: { entries: towers } } });

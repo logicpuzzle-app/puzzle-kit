@@ -35,8 +35,8 @@ import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
 import { sparseEntry } from '../../constraints/schemas/numberEntries';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
-import { divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
-import { tileValue } from '../../constraints/helpers/answerTiles';
+import { tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
@@ -181,7 +181,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return true;
   };
   const ruleWorkspace = () => get().currentSchemaId === null && !!get().workspaceBounds;
-  const geometry = () => ruleWorkspace() ? get().workspaceGeometry : undefined;
+  const tilePuzzle = () => tileProfile(get().currentSchemaId);
+  const geometry = () => tilePuzzle() === 'slant' ? 'diagonal' : ruleWorkspace() ? get().workspaceGeometry : undefined;
+  const cellAnswers = () => {
+    const tile = tilePuzzle();
+    return tile ? tileOptions(tile).map(t => t.symbol as string) :
+      get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
+  };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
@@ -204,7 +210,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string, forNumber = false) => {
     const { currentSchemaId, puzzle } = get();
-    if (fixedFillNumber(currentSchemaId) && Object.values(puzzle.problem.numbers)
+    if ((tilePuzzle() || fixedFillNumber(currentSchemaId)) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
     if (clue === 'guide' && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
@@ -249,8 +255,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
-    if (locks && get().workspaceCellAnswers) for (const s of Object.values(answer.symbols)) {
-      if (get().workspaceCellAnswers?.includes(s.symbolType) && atCell(s, cellId))
+    const allowed = cellAnswers();
+    if (locks && allowed) for (const s of Object.values(answer.symbols)) {
+      if (allowed.includes(s.symbolType) && atCell(s, cellId))
         changes.push(createRemoveSymbolAction(s.id, s));
     }
     if (locks && slot !== 'required' && (get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
@@ -311,7 +318,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id || geometry() || entryProfile(state.currentSchemaId)) return;
+    if (!before || before.id !== id || tilePuzzle() || geometry() || entryProfile(state.currentSchemaId)) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -364,7 +371,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (divisionProfile(get().currentSchemaId)) return '';
+    if (tilePuzzle() || divisionProfile(get().currentSchemaId)) return '';
     const entry = entryProfile(get().currentSchemaId);
     if (entry) {
       const { cellId } = element;
@@ -495,6 +502,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Line operations
   addLine: (element) => {
+    if (tilePuzzle()) return '';
     if (!canEditLayer(element.layer)) {
       return '';
     }
@@ -876,7 +884,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
     const division = divisionProfile(get().currentSchemaId);
-    if (division && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
+    if ((tilePuzzle() || division) && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
@@ -915,6 +923,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (!Number.isSafeInteger(next)) return '';
       fullElement.sightOrder = next;
       placeClue(element.cellId, createAddNumberAction(fullElement), true, 'sight');
+      return id;
+    }
+    if (tilePuzzle()) {
+      placeClue(element.cellId, createAddNumberAction(fullElement), true);
       return id;
     }
     if (division) return placeDivision(fullElement, createAddNumberAction(fullElement)) ? id : '';
@@ -1041,7 +1053,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
     const fill = fillProfile(state.currentSchemaId);
     const division = divisionProfile(state.currentSchemaId);
-    if (division && (!element || element.id !== id || element.layer !== layer || !domain ||
+    if ((tilePuzzle() || division) && (!element || element.id !== id || element.layer !== layer || !domain ||
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
     if (appearance?.direction !== undefined && !countedArrow(fill?.clue)) return;
@@ -1114,6 +1126,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
+    const tile = tilePuzzle();
+    if (tile && (!target || (element.layer === 'problem' ? tile !== 'slant' :
+      tileValue(tile, element) === undefined || !liveCell(element.cellId)))) return '';
     const sites = digitSites();
     if (sites) {
       const mark = siteMark(sites, element);
@@ -1319,8 +1334,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         'Replace line with cross') : add);
       return id;
     }
-    const choices = element.layer === 'answer' && pointType === 'cell' && state.currentSchemaId === null
-      ? state.workspaceCellAnswers : undefined;
+    const choices = element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
     const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
     if (boundary) {
       if ((pointType !== 'vertex' && pointType !== 'edge') || element.pointType !== pointType ||

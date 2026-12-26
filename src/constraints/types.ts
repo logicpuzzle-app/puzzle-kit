@@ -9,6 +9,7 @@ export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | '
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths';
+export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
@@ -70,6 +71,7 @@ export interface ConstraintRule {
   input?: {
     rooms?: 'grid' | 'incidence';
     entry?: EntryClue;
+    tiles?: TilePuzzle;
     division?: DivisionClue;
     roomLoop?: RoomLoopClue;
     terrain?: TerrainKind;
@@ -117,6 +119,7 @@ export interface HighlightRule {
  * Defines which tools are available in edit/play modes
  */
 export type InputMode =
+  | 'diagonal-backslash' | 'diagonal-slash' | 'triangle-nw' | 'triangle-ne' | 'triangle-se' | 'triangle-sw' | 'triangle-white'
   | 'division-hole'
   | 'auto'
   | 'number'

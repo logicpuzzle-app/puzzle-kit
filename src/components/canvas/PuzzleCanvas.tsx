@@ -1,3 +1,4 @@
+import { tileProfile } from '../../constraints/inputProfile';
 import { workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { FaceCanvas } from './FaceCanvas';
 import { useViewportZoom } from '../../hooks/useViewportZoom';
@@ -96,7 +97,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
   const pathOnTop = currentSchemaId === null && isSolverMode && workspaceEdgeChoice === 'cell';
-  const clueOnTop = currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
+  const clueOnTop = tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:

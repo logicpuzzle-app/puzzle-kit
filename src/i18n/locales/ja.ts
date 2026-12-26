@@ -1,4 +1,4 @@
-import { coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * Japanese translations for PuzzleKit
@@ -1588,6 +1588,9 @@ export const ja = {
   'puzzle.dominion': 'ドミニオン',
   'puzzle.lightshadow': 'Light and Shadow',
   'puzzle.nuritwin': 'ぬりツイン',
+  'puzzle.gokigen': 'ごきげんななめ',
+  'puzzle.shakashaka': 'シャカシャカ',
+  'puzzle.slashpack': 'Slash Pack',
   'puzzle.doppelblock': 'ビトゥイーン・サム',
   'puzzle.easyasabc': 'ABCプレース',
   'puzzle.sukoro': '数コロ',
@@ -1607,6 +1610,21 @@ export const ja = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'ウォーターウォーク',
   'puzzle.firewalk': 'ファイアウォーク',
+  ...tileMessages({
+    slant: ['格子点の数字', 'その点を端とする斜線の本数を0〜4で指定します。'],
+    shakashaka: ['黒マス', '0〜4の数字は上下左右に三角形を入れるマスの数です。「？」で数字のない黒マスを置きます。'],
+    slashPack: ['領域の数字', '数字と「？」のあるマスには斜線を引けません。「？」はその領域に足りない数字を表します。'],
+    triangles: ['三角形と白マス', '黒くする直角の位置を選びます。白のままにするマスには点を置けます。'],
+    diagonals: ['斜線', 'マスの向かい合う角を結ぶ斜線を選びます。'],
+    slantComplete: ['空のマス', 'すべてのマスに斜線を1本ずつ引いてください。'],
+    slantDegree: ['斜線の本数', '格子点を端とする斜線の本数を、その点の数字に合わせてください。'],
+    slantCycle: ['輪の禁止', '斜線をつないで輪を作ることはできません。'],
+    shakaTriangle: ['三角形の有無', '少なくとも1マスに黒い三角形を入れてください。'],
+    shakaCount: ['三角形の数', '上下左右で三角形が入るマスの数を、黒マスの数字に合わせてください。'],
+    shakaRectangles: ['白い長方形', '辺でつながった白い部分をすべて長方形にしてください。45度傾いた長方形も使えます。'],
+    slashEndpoint: ['斜線の端', '盤の内側で斜線が1本だけで途切れている点があります。'],
+    slashRegions: ['領域の数字', '各領域に1から盤上の最大の数字までを1つずつ入れてください。「？」は足りない数字を補います。'],
+  }),
   ...terrainMessages({
     firewalk: ['火と数字', '赤で火を表します。白マスの数字は、線を両側にたどって火に出るまでの白マスの総数です。数字のマスも数えます。'],
     firewalkPlay: ['火の上で曲がる輪', '数字と「？」をすべて通る輪を1つ描きます。火では必ず曲がります。火を2回通るときは4本の線を引くと、輪が閉じた時に中心が内側になるように曲がりが表示されます。'],

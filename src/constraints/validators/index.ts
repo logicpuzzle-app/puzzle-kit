@@ -24,6 +24,8 @@ export {
 // Import validators and preserve the public checklist order.
 import { divisionChecks } from '../schemas/divisions';
 import { divisions } from './divisions';
+import { tileChecks } from '../schemas/tilePuzzles';
+import { submittedTiles } from './tiles';
 import { entryChecks } from '../schemas/numberEntries';
 import { entries } from './entries';
 import { coloringChecks } from '../schemas/coloring';
@@ -119,6 +121,7 @@ registerChecklist([
 ], numberBoards.nanro);
 registerChecklist(coloringChecks, coloring);
 registerChecklist(entryChecks, entries);
+registerChecklist(tileChecks, submittedTiles);
 registerChecklist(divisionChecks, divisions);
 registerChecklist(roomLoopChecks, roomLoop);
 registerChecklist(terrainChecks, terrain);

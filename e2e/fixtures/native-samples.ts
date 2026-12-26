@@ -37,4 +37,6 @@ export const terrainSamples = [
   'rule-0122', 'energy-walk', 'rule-0130', 'rule-0173', 'rule-0488', 'rule-0097',
 ] as const;
 
-export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples, ...terrainSamples];
+export const tileSamples = ['rule-0113', 'rule-0013', 'rule-0517'] as const;
+
+export const standardSamples = [...presetSamples, ...tileSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples, ...terrainSamples];

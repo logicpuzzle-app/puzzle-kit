@@ -13,6 +13,7 @@ mod readings;
 mod regions;
 mod routes;
 mod sections;
+mod sectors;
 mod segments;
 mod strokes;
 

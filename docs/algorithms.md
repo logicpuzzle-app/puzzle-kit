@@ -112,6 +112,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Grid snapping is never applied to a topology stroke. The connected-region
   query takes a seed and a mask from a pure cell predicate. Its traversal
   shares the Rust component visitor and preserves discovery order.
+- For submitted diagonals and triangles, Rust checks complete Slant cells,
+  vertex degrees and loops. For Shakashaka it counts adjacent triangles
+  and tests the white sectors around each lattice vertex. The allowed
+  turns include rotated right angles and separate regions touching at
+  a point. For Slash Pack it splits each diagonal cell in two, connects
+  pieces across shared sides and checks the numbered and wildcard cells
+  in each component. All three use solver-kit for automatic solving.
 - Pointer queries pass the centers and complete outlines of current
   Topology cells, or the current positions of vertices or edge midpoints.
   Rust tests polygon containment with a half-open horizontal ray before

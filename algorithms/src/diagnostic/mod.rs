@@ -5,6 +5,7 @@ mod borders;
 mod geometry;
 mod paths;
 
+use crate::graph::path;
 use crate::regions::{Pair, pairs, split};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -153,34 +154,6 @@ impl Input {
     fn value(&self, i: usize) -> i64 {
         self.values[i].unwrap_or(0)
     }
-}
-
-fn path(links: &Links, a: usize, b: usize) -> Option<Cells> {
-    let mut parent = vec![usize::MAX; links.len()];
-    let mut queue = vec![a];
-    parent[a] = a;
-    let mut k = 0;
-    while k < queue.len() {
-        let i = queue[k];
-        k += 1;
-        if i == b {
-            let mut steps = vec![b];
-            let mut cur = b;
-            while cur != a {
-                cur = parent[cur];
-                steps.push(cur);
-            }
-            steps.reverse();
-            return Some(steps);
-        }
-        for &j in &links[i] {
-            if parent[j] == usize::MAX {
-                parent[j] = i;
-                queue.push(j);
-            }
-        }
-    }
-    None
 }
 
 fn circuits(links: &Links) -> impl Iterator<Item = (Cells, Vec<Pair>)> + '_ {

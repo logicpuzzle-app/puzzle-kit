@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil, Play, SlidersHorizontal } from 'lucide-react';
 import type { ProgramStart } from './ProgramWorkspace';
 import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '../lib/rule-kit';
+import { tileLabels } from '../constraints/helpers/answerTiles';
 import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import { numberedExamples, type RuleRow } from './database';
@@ -302,7 +303,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
               <h4>{t('ruleDb.' + scope)}
                 <span>{modes.includes('intersection-0')
                   ? t('ruleDb.tool.vertex-side-count')
-                  : modes.map(m => t('inputMode.' + m, m)).join(' / ')}</span>
+                  : modes.map(m => t(tileLabels.get(m) ?? 'inputMode.' + m, m)).join(' / ')}</span>
               </h4>
               <ul>
                 {binding.constraints.filter(c => c.rule.scope === scope).map(({ rule, refs, missingChecks }) => {

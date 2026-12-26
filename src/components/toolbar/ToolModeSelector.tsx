@@ -6,6 +6,8 @@
  */
 
 import React from 'react';
+import { tileLabels } from '../../constraints/helpers/answerTiles';
+import { tileGlyph } from '../canvas/symbols/GeometrySymbols';
 import { useTranslation } from 'react-i18next';
 import type { InputMode } from '../../constraints/types';
 import { TreePineIcon } from '../icons/AnimalIconComponents';
@@ -106,6 +108,21 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       <div className="flex flex-wrap items-center gap-1">
         {displayModes.includes('intersection-0') && <span className="text-xs mr-1 max-[364px]:sr-only">{t('ruleDb.tool.vertex-side-count')}</span>}
         {displayModes.map((mode) => {
+          const tile = tileLabels.get(mode);
+          if (tile) {
+            const selected = currentMode === mode;
+            return <button key={mode} type="button" aria-label={t(tile)} title={t(tile)}
+              className={`inline-flex items-center justify-center gap-1 min-h-9 min-w-10 px-2 rounded-sm border text-xs ${selected
+                ? 'bg-purple-600 text-white border-purple-600'
+                : 'bg-white border-office-border hover:bg-office-ribbon-hover'}`}
+              aria-pressed={selected} onClick={() => onModeChange(mode)}>
+              <svg aria-hidden width="19" height="19" viewBox="0 0 20 20">
+                <rect x="1" y="1" width="18" height="18" fill="white" stroke="#777" />
+                {tileGlyph(mode, { x: 10, y: 10, size: 18, color: '#18181b' })}
+              </svg>
+              <span className="max-[640px]:sr-only">{t(tile)}</span>
+            </button>;
+          }
           if (mode.startsWith('intersection-')) {
             const value = mode.slice('intersection-'.length);
             const title = t('ruleDb.tool.vertex-side-count');

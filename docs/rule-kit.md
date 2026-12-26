@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 101 presets with a built-in example, editing, answer checks and board files | All 101 use the bundled solver-kit SDK |
+| Standard puzzles | 104 presets with a built-in example, editing, answer checks and board files | All 104 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -192,6 +192,22 @@ A number on color caps the size of its connected section of that color.
 It gives the exact size when no cell in the section branches or crosses.
 A question mark only requires a visit. The SDK supplies proposed answers.
 A full answer must also pass the checks on the board that requested it.
+
+### Diagonals and triangles
+
+Each example uses the local solver-kit SDK. Switch to **Player** to
+select a shape and tap a cell. Pick a different shape to replace a mark.
+One **Undo** restores the previous one. Dots record cells you intend
+to leave white. You can also leave those cells unmarked.
+
+| Example | Editing and checking |
+| --- | --- |
+| [Slant](/rules/?source=presets&rule=rule-0113) | Enter 0–4 at a grid vertex. Place a diagonal in each cell, meet the vertex counts and avoid closed chains. |
+| [Shakashaka](/rules/?source=presets&rule=rule-0013) | Enter 0–4 in black cells, or use **?** for a black cell without a number. Choose the corner to shade. Each connected white area must be a rectangle, possibly tilted by 45 degrees. |
+| [Slash Pack](/rules/?source=presets&rule=rule-0517) | Leave the printed cells intact. Divide the board into regions containing each number from 1 up to the largest clue exactly once. A **?** supplies one missing number. A diagonal may end alone only on the outside boundary. |
+
+The Shakashaka rule here requires at least one triangle. Even if the
+SDK reports an all-black board as solved, the Kit check rejects it.
 
 ### Entering numbers and letters
 
