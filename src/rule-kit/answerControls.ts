@@ -1,5 +1,5 @@
 import { tiles, type Tile } from '../constraints/helpers/answerTiles.js';
-import { arrowSymbol, cardinalArrows } from '../constraints/helpers/relationMarks.js';
+import { arrowSymbol, cardinalArrows, isRelationReading } from '../constraints/helpers/relationMarks.js';
 import { isPolygon } from '../constraints/helpers/polygonBoards.js';
 import { usesWhiteDigits } from '../constraints/helpers/whiteDigits.js';
 import { letterSide } from './valueReadings.js';
@@ -144,7 +144,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   };
   if (plan.joinMarks) return { choices: [{ ...path, label: 'ruleDb.joinMarks', hint: 'ruleDb.joinMarksHint' }] };
   if (plan.edgeCrosses) return { choices: [path, {
-    action, kind: 'cross', label: centers ? 'ruleDb.noLine' : 'ruleDb.noBorder', hint: 'ruleDb.crossEdge',
+    action, kind: 'cross', label: layer === 'border' ? 'ruleDb.noBorder' : 'ruleDb.noLine', hint: 'ruleDb.crossEdge',
     settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross',
       symbolRotation: 0, symbolSize: centers ? 'medium' : 'small' },
   }], edges };
@@ -293,12 +293,14 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.symbolReading && cardinalArrows.some(a => a.token === tool)) return 'direction.' + tool;
+  if (plan?.symbolReading && isRelationReading(plan.symbolReading) && tool === 'gray') return 'ruleDb.grayPearl';
   if (plan?.symbolReading === 'region-letters' && tool === 'letter') return 'ruleDb.letter';
   if (plan?.symbolReading === 'wall-arrows' && tool === 'wall') return 'ruleDb.blackCell';
   if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
   if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';
   if (tool === 'wall' && plan?.fixed.includes('wall')) return 'ruleDb.blackCell';
   if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
+  if (plan?.numeric?.clueFrame === 'piece' && tool === 'circle') return 'ruleDb.pathPiece';
   if (plan?.numeric?.clueFrame === 'circle') {
     if (tool === 'question') return 'ruleDb.unnumberedCircle';
     if (tool === plan.number) return 'ruleDb.circledNumber';

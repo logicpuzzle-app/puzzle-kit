@@ -176,6 +176,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
+  // In a cell path a pearl can be a waypoint. An excluded cell cannot.
+  const pathClues = () => ruleWorkspace() && get().workspaceEdgeChoice === 'cell';
+  const pathBlock = (symbol: string) => symbol === 'line-d2' || overlay() === 'chain' ||
+    get().workspaceSymbolReading === 'turn-pearls' && symbol === 'circle-filled';
+  const blockedEndpoint = (id: string) => {
+    if (!pathClues()) return !linesFromNumbers() && fixedCell(id);
+    const { puzzle: { problem } } = get();
+    if ((exclusiveClues() === 'all' || overlay() === 'chain') && (
+      Object.values(problem.numbers).some(n => n.cellId === id) ||
+      Object.values(problem.surfaces).some(s => s.cellId === id))) return true;
+    return Object.values(problem.symbols).some(s => s.pointType === 'cell' && s.cellId === id && pathBlock(s.symbolType));
+  };
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
   const overlay = () => get().currentSchemaId === null ? get().workspaceNumbers?.problem?.overlay : undefined;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
@@ -235,7 +247,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
     }
     for (const s of Object.values(problem.symbols)) {
-      if (slot === 'number' && overlay() === 'circle') continue;
+      if (slot === 'number' && overlay() && (s.symbolType === 'circle' || s.symbolType === 'circle-filled')) continue;
       const previousTarget = slot === 'target' && s.pointType === 'cell' && s.symbolType === goalMark.symbolType;
       if (atCell(s, cellId) || previousTarget) changes.push(createRemoveSymbolAction(s.id, s));
     }
@@ -322,6 +334,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fullElement: SurfaceElement = { ...element, id };
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' ||
         !liveCell(element.cellId) || !isBlackSurface(fullElement))) return '';
+    if (ruleWorkspace() && get().workspaceEdgeChoice && overlay() !== 'gray' &&
+        (get().workspaceNumbers?.problem?.clueFrame !== 'black' || !isBlackSurface(fullElement))) return '';
     if (exclusiveClues() && element.layer === 'problem' && canEditLayer(element.layer)) {
       if (overlay()) {
         if (overlay() !== 'gray' || element.color.toLowerCase() !== grayClueColor || element.displayMode === 'dot') return '';
@@ -447,9 +461,26 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       applyClues(createAddLineAction({ ...element, id }));
       return id;
     }
+    if (element.layer === 'problem' && ruleWorkspace() && state.workspaceEdgeChoice && !state.workspaceBorders?.problem) return '';
+    if (element.layer === 'problem' && ruleWorkspace() && state.workspaceEdgeChoice === 'edge' &&
+        state.workspaceBorders?.problem === 'interior') {
+      const choice = edgeChoice(state, 'edge', element);
+      if (!choice) return '';
+      const { stroke, mark, edge } = choice;
+      if (stroke || mark) {
+        let id: string;
+        do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+        const remove: PuzzleAction[] = [];
+        if (stroke) remove.push(createRemoveLineAction(stroke.id, stroke));
+        if (mark) remove.push(createRemoveSymbolAction(mark.id, mark));
+        applyClues(createBatchAction([...remove, createAddLineAction({ ...element, id, edgeId: edge.id })], 'Set given border'));
+        return id;
+      }
+    }
     if (element.layer === 'answer' && state.currentSchemaId === null && state.workspaceEdgeChoice) {
       const choice = edgeChoice(state, state.workspaceEdgeChoice, element);
       if (!choice) return '';
+      if (state.workspaceEdgeChoice === 'cell' && choice.edge.cells.some(blockedEndpoint)) return '';
       if (choice.mark) {
         const { mark, edge } = choice;
         let id: string;
@@ -468,8 +499,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const context = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
       const points = resolveLinePoints({ ...element, id: '' }, context);
       if (!points) return '';
-      if (element.layer === 'answer' && !linesFromNumbers() &&
-          points.some(point => point.type === 'cell' && fixedCell(point.id))) return '';
+      if (element.layer === 'answer' &&
+          points.some(point => point.type === 'cell' && blockedEndpoint(point.id))) return '';
       const candidate = { ...element, lineTarget: element.lineTarget ??
         (points.every(p => p.type === 'vertex') ? 'edge' as const : 'cell' as const) };
       const existing = findLineByReferences(lines, candidate, context);
@@ -741,7 +772,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Number operations
   addNumber: (element) => {
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' || !liveCell(element.cellId))) return '';
-    if (ruleWorkspace() && get().workspaceEdgeChoice && (element.layer === 'answer' || !liveCell(element.cellId))) return '';
+    if (ruleWorkspace() && get().workspaceEdgeChoice &&
+        (element.layer === 'answer' || !get().workspaceNumbers?.problem || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
@@ -808,8 +840,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         ], 'Reserve numbered cell'));
         return id;
       }
-      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
-        (get().workspaceBackground || overlay()) && 'number');
+      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all' || overlay() === 'chain',
+        overlay() === 'chain' && element.value === '?' ? undefined : (get().workspaceBackground || overlay()) && 'number');
       return id;
     }
     const replaced = Object.values(get().puzzle[layer].numbers).filter(num =>
@@ -905,6 +937,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       };
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
       if (element.value === value && !appearanceChanged) return;
+      if (layer === 'problem' && overlay() === 'chain' && value === '?') {
+        placeClue(element.cellId, createAddNumberAction(updatedElement), false);
+        return;
+      }
       if (layer === 'problem' && ring && state.workspaceCluePair) {
         const group = relatedNumbers(state, element);
         if (!group) return;
@@ -960,6 +996,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         return '';
       }
     }
+    const allowed = ruleWorkspace() && get().workspacePathSymbols;
+    if (element.layer === 'problem' && allowed && (!allowed.includes(element.symbolType) ||
+        element.pointType !== 'cell' || element.rotation !== 0 ||
+        element.directions !== undefined || element.directionAngles !== undefined)) return '';
     const kind = geometry();
     if ((kind || fill?.clue === 'vertex') && element.layer === 'problem') {
       if (kind && (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId))) return '';
@@ -1005,13 +1045,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();
-      if (overlay()) {
-        if (overlay() !== 'circle' || element.pointType !== 'cell' || element.symbolType !== 'circle' || element.rotation !== 0) return '';
-        placeClue(element.cellId, createAddSymbolAction({ ...element, id }), false, 'background');
+      const over = overlay();
+      if (over && element.symbolType !== 'line-d2') {
+        const pearl = over === 'chain' || over === 'balance';
+        if ((!pearl && over !== 'circle') || element.pointType !== 'cell' ||
+            (element.symbolType !== 'circle' && !(pearl && element.symbolType === 'circle-filled')) || element.rotation !== 0) return '';
+        const replace = over === 'chain' && Object.values(get().puzzle.problem.numbers)
+          .some(n => n.cellId === element.cellId && n.position === 'center' && n.value === '?');
+        placeClue(element.cellId, createAddSymbolAction({ ...element, id }), over === 'chain', replace ? undefined : 'background');
         return id;
       }
       placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }),
-        locksCell(reading), clue === goalMark ? 'target' : undefined);
+        pathClues() ? pathBlock(element.symbolType) : locksCell(reading), clue === goalMark ? 'target' : undefined);
       return id;
     }
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,

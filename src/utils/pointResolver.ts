@@ -167,18 +167,34 @@ function nearestVertex(point: Point, ctx: ResolveContext, maxDistance?: number):
 }
 
 export function resolveEdge(point: Point, ctx: ResolveContext, options: ResolveOptions = {}): TargetResult | null {
-  const { grid, useTopology, topology } = ctx;
-  const threshold = options.maxDistance ?? grid.cellSize * 0.6;
+  if (!isPointInBounds(point, ctx)) return null;
+  return nearestEdge(point, ctx, options.maxDistance);
+}
 
-  if (!isPointInBounds(point, ctx)) {
-    return null;
+/** A mark on a frame edge also covers the outer half of the stroke. Only
+ * accept an unambiguous edge midpoint close to the pointer. */
+export function resolveEdgeClue(point: Point, ctx: ResolveContext): TargetResult | null {
+  if (ctx.useTopology && !ctx.topology) return null;
+  const radius = ctx.grid.cellSize * 0.35;
+  if (!(radius > 0) || ![point.x, point.y, radius].every(Number.isFinite)) return null;
+  const result = nearestEdge(point, ctx, radius);
+  if (result && ctx.useTopology && ctx.topology) {
+    if (ctx.topology.edges.get(result.id)?.id !== result.id) return null;
+    for (const [id, edge] of ctx.topology.edges) {
+      if (id !== result.id && distance(point, edge.midpoint) <= result.distance) return null;
+    }
   }
+  return result;
+}
 
+function nearestEdge(point: Point, ctx: ResolveContext, maxDistance?: number): TargetResult | null {
+  const { grid, useTopology, topology } = ctx;
+  const threshold = maxDistance ?? grid.cellSize * 0.6;
   if (useTopology && topology) {
     const edge = findNearestEdgeInTopology(topology, point);
     if (!edge) return null;
     const dist = distance(point, edge.midpoint);
-    if (options.maxDistance !== undefined && dist > threshold) return null;
+    if (maxDistance !== undefined && dist > threshold) return null;
     return {
       id: edge.id,
       type: 'edge',

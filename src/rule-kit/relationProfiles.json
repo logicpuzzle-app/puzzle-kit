@@ -163,5 +163,337 @@
     "tools": ["region", "black"],
     "style": "fixed",
     "operators": ["anymino::Anymino"]
+  },
+  {
+    "tools": ["black", "white", "unused"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["parimony::Parimony"]
+  },
+  {
+    "tools": ["number", "circle"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["area_division::Division::Aho"]
+  },
+  {
+    "tools": ["number", "question"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["area_division::Division::Sashikazune"]
+  },
+  {
+    "tools": ["number", "unused"],
+    "layer": "border",
+    "style": "path",
+    "operators": [
+      "rectangles::Rectangles::SquareJam",
+      "numericlone::Numericlone",
+      "lohkous_scattered::LohkousScattered"
+    ]
+  },
+  {
+    "tools": ["number", "unused", "question"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["poly_rooms::Rooms::Subset"]
+  },
+  {
+    "tools": ["number-zero", "question"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["bar_puzzles::Kind::Tren"]
+  },
+  {
+    "tools": ["unused"],
+    "layer": "border",
+    "style": "path",
+    "operators": [
+      "clones::Clones",
+      "area_division::Division::Hetero",
+      "rectangles::Rectangles::Tricklayer",
+      "bricklayer::Bricklayer"
+    ]
+  },
+  {
+    "tools": ["circle", "number"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["measured_circuits::Kind::Bhai"]
+  },
+  {
+    "tools": ["circle", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["boomerangs::Boomerangs", "run_loops::Runs::Unequal"]
+  },
+  {
+    "tools": ["number"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["friedman_loops::Ring::Numbers"]
+  },
+  {
+    "tools": ["number", "circle"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["pair_routes::Kind::Urumi"]
+  },
+  {
+    "tools": ["number", "circle", "region"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["moving::Moving::Ant", "pair_routes::Kind::Wataridori"]
+  },
+  {
+    "tools": ["number", "circle", "unused"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["terrain_walks::Kind::Portal"]
+  },
+  {
+    "tools": ["number", "question"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["measured_circuits::Kind::Gerade"]
+  },
+  {
+    "tools": ["number", "question", "circle"],
+    "layer": "line",
+    "style": "path",
+    "blockNumbers": true,
+    "operators": ["constellation_paths::Paths::Golem"]
+  },
+  {
+    "tools": ["number", "question", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["numbered_tree::NumberedTree::Ivy", "flexible_counters::FlexibleCounters"]
+  },
+  {
+    "tools": ["number", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["run_loops::Runs::Count"]
+  },
+  {
+    "tools": ["number", "white", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["multiplication_link::MultiplicationLink"]
+  },
+  {
+    "tools": ["number-zero", "circle"],
+    "layer": "line",
+    "style": "path",
+    "frame": "piece",
+    "operators": ["moving::Moving::Rect", "moving::Moving::Hamle"]
+  },
+  {
+    "tools": ["number-zero", "circle", "region"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["moving::Moving::Sato", "moving::Moving::Rush"]
+  },
+  {
+    "tools": ["number-zero", "question"],
+    "layer": "line",
+    "style": "path",
+    "maximum": 3,
+    "operators": ["measured_circuits::Kind::Around"]
+  },
+  {
+    "tools": ["number-zero", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["contact::Contact", "number_crosslink::NumberCrosslink"]
+  },
+  {
+    "tools": ["region"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["room_tours::Kind::Nothing"]
+  },
+  {
+    "tools": ["region", "number", "circle"],
+    "layer": "line",
+    "style": "path",
+    "frame": "circle",
+    "operators": ["room_tours::Kind::Onsen"]
+  },
+  {
+    "tools": ["region", "number", "question"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["room_tours::Kind::Maxi"]
+  },
+  {
+    "tools": ["region", "number", "question", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["room_tours::Kind::Remember"]
+  },
+  {
+    "tools": ["region", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["room_tours::Kind::Double", "pair_routes::Kind::Rassi"]
+  },
+  {
+    "tools": ["region", "white", "black"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["room_tours::Kind::Dotchi", "room_tours::Kind::Dotchi2"]
+  },
+  {
+    "tools": ["side-count", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["inturnal::Inturnal"]
+  },
+  {
+    "tools": ["unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["measured_circuits::Kind::Rings", "vertigo::Vertigo"]
+  },
+  {
+    "tools": ["white", "black"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["pearl_necklace::PearlNecklace"]
+  },
+  {
+    "tools": ["white", "black", "number-zero"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["measured_circuits::Kind::Orbit"]
+  },
+  {
+    "tools": ["white", "unused"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["xerophile::Xerophile", "yakisoba::Yakisoba"]
+  },
+  {
+    "tools": ["area-total"],
+    "layer": "vertexLine",
+    "style": "path",
+    "profile": {"topology": "vertex"},
+    "operators": ["rectangle_links::Rectangles::Area"]
+  },
+  {
+    "tools": ["number", "question", "unused"],
+    "layer": "vertexLine",
+    "style": "path",
+    "profile": {"topology": "vertex"},
+    "operators": ["loom::Loom"]
+  },
+  {
+    "tools": ["side-count"],
+    "layer": "vertexLine",
+    "style": "path",
+    "profile": {"topology": "vertex"},
+    "operators": [
+      "lattice_loops::Lattice::Forest",
+      "lattice_loops::Lattice::Touch",
+      "lattice_loops::Lattice::Vertex"
+    ]
+  },
+  {
+    "tools": ["number-zero", "circle", "region"],
+    "layer": "line",
+    "style": "path",
+    "optionalRooms": true,
+    "frame": "circle",
+    "operators": ["moving::Moving::Bonsan"]
+  },
+  {
+    "tools": ["white", "gray", "black"],
+    "layer": "line",
+    "style": "pearls",
+    "operators": ["pair_routes::Kind::Coffee"]
+  },
+  {
+    "tools": ["white", "black", "gray"],
+    "layer": "line",
+    "style": "pearls",
+    "operators": ["pair_routes::Kind::Shirokuro"]
+  },
+  {
+    "tools": ["white", "black", "question"],
+    "layer": "line",
+    "style": "two-pearls",
+    "operators": ["measured_circuits::Kind::Colors"]
+  },
+  {
+    "tools": ["gray", "white", "black", "question"],
+    "layer": "line",
+    "style": "turn-pearls",
+    "operators": ["pair_routes::Kind::UTurns"]
+  },
+  {
+    "tools": ["neighbor-count", "circle", "wall"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["brownies::Brownies"]
+  },
+  {
+    "tools": ["side-count", "wall", "question"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["bar_puzzles::Kind::Wittgen"]
+  },
+  {
+    "tools": ["neighbor-count", "wall", "question"],
+    "layer": "line",
+    "style": "path",
+    "operators": ["bar_puzzles::Kind::Zabajaba"]
+  },
+  {
+    "tools": ["number", "question", "region"],
+    "layer": "border",
+    "style": "path",
+    "optionalRooms": true,
+    "operators": ["area_division::Division::Symmetry"]
+  },
+  {
+    "tools": ["region", "number", "question"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["boundary_rooms::Division::Sendai"]
+  },
+  {
+    "tools": ["region", "unused"],
+    "layer": "border",
+    "style": "path",
+    "operators": ["rectyard::Rectyard"]
+  },
+  {
+    "tools": ["circle", "number", "question", "unused"],
+    "layer": "line",
+    "style": "path",
+    "overlay": "circle",
+    "operators": ["pair_routes::Kind::Elastic"]
+  },
+  {
+    "tools": ["number", "white", "black", "question"],
+    "layer": "line",
+    "style": "path",
+    "overlay": "chain",
+    "operators": ["rectangle_links::Rectangles::Chain"]
+  },
+  {
+    "tools": ["white", "black", "number"],
+    "layer": "line",
+    "style": "path",
+    "overlay": "balance",
+    "operators": ["measured_circuits::Kind::Balance"]
   }
 ]

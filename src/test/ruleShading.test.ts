@@ -272,8 +272,10 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
     if (plan.relation && plan.answer === 'path') {
       const { h, w, vertexClues } = request.puzzle;
       const marked = vertexClues?.filter(c => c !== null).length ?? 0;
-      const slots = plan.joinMarks ? marked * (marked - 1) / 2 : h * (w - 1) + w * (h - 1);
-      expect(initial.state, name).toEqual({ [plan.path]: Array(slots).fill(null) });
+      const slots = plan.joinMarks ? marked * (marked - 1) / 2 :
+        plan.path === 'vertexLine' ? (h + 1) * w + (w + 1) * h : h * (w - 1) + w * (h - 1);
+      const given = plan.path === 'border' && plan.region ? request.puzzle.borders : undefined;
+      expect(initial.state, name).toEqual({ [plan.path]: Array.from({ length: slots }, (_, i) => given?.[i] ? 1 : null) });
     } else if (plan.relation) {
       const fields: Partial<Record<'shade' | 'value', (number | null)[]>> = initial.state;
       const layer = plan.answer === 'number' || plan.answer === 'arrows' ? fields.value : fields.shade;

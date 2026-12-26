@@ -22,7 +22,16 @@ const letters: CellHint[] = [...(alphabet + alphabet.toLowerCase())].map(t => ({
   token: t, symbolType: 'text-clue:' + t, rotation: 0, item: { k: 'sym', v: 0, t },
 }));
 
+const pearls: CellHint[] = [
+  { token: 'white', symbolType: 'circle', rotation: 0, item: { k: 'circle', v: 0 } },
+  { token: 'black', symbolType: 'circle-filled', rotation: 0, item: { k: 'circle', v: 1 } },
+];
+const gray: CellHint = { token: 'gray', symbolType: 'circle-gray', rotation: 0, item: { k: 'circle', v: 2 } };
+
 export const relationMarks = {
+  'pearls': { tool: 'circle', white: false, marks: [...pearls, gray] },
+  'two-pearls': { tool: 'circle', white: false, marks: [...pearls, question] },
+  'turn-pearls': { tool: 'circle', white: false, marks: [...pearls, gray, question] },
   'wall-arrows': {
     tool: 'arrow', white: true,
     marks: [...arrows, { token: 'wall', symbolType: 'square-filled', rotation: 0, item: { k: 'wall', v: 0 } }],

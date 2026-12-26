@@ -12,7 +12,7 @@ import { constraintCatalog } from '../../constraints';
 import { getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { getCellIndexById } from '../../utils/gridUtils';
 import { resolveBoardPoint } from '../../utils/lineReferences';
-import { resolveCell, resolveTarget, resolveVertexClue, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
+import { resolveCell, resolveEdgeClue, resolveTarget, resolveVertexClue, type ResolveContext, type ResolveOptions } from '../../utils/pointResolver';
 import { findNumberEntry } from '../../utils/numberEntries';
 
 // ============================================================================
@@ -121,11 +121,12 @@ export function resolveSymbolTarget(
   symbolType: string,
   symbols: Record<string, SymbolElement>,
   context: ResolveContext,
-  options: ResolveOptions
+  options: ResolveOptions & { frameEdge?: boolean }
 ) {
   const boundary = readBoundaryRun(symbolType) !== undefined;
   const vertex = targetTypes.length === 1 && targetTypes[0] === 'vertex';
-  const target = vertex && (boundary || readVertexSymbol(symbolType) !== undefined)
+  const frame = options.frameEdge && targetTypes.length === 1 && targetTypes[0] === 'edge' && symbolType === 'cross';
+  const target = frame ? resolveEdgeClue(point, context) : vertex && (boundary || readVertexSymbol(symbolType) !== undefined)
     ? resolveVertexClue(point, context) : resolveTarget(point, context, targetTypes,
       boundary ? { ...options, maxDistance: context.grid.cellSize * 0.35 } : options);
   if (!target) return null;

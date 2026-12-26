@@ -10,8 +10,8 @@ export type AnswerPlan =
   | { answer: 'shade' | 'star' | 'arrows' }
   | { answer: 'tiles'; tile: TileKind }
   | { answer: 'number'; digits: NumberSpec }
-  | { answer: 'path'; path: Exclude<PathLayer, 'line'>; shade?: never }
-  | { answer: 'path'; path: 'line'; shade?: true };
+  | { answer: 'path'; path: PathLayer; shade?: never }
+  | { answer: 'path'; path: 'line'; shade: true };
 
 export const starSymbols = { star: 'star-filled', cross: 'cross' } as const;
 

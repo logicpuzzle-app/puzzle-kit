@@ -50,7 +50,11 @@ function readLayer(board: Projection, layer: NativeLayer, raw: unknown, partial:
     if (n === null && partial) return null;
     if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > max)
       throw new InvalidSolution('Invalid solution value');
-    if (routes) return n;
+    if (routes) {
+      if (layer === 'border' && plan?.edgeCrosses && !routes[i].length && n !== 1)
+        throw new InvalidSolution('Missing given border');
+      return n;
+    }
     const clue = cells[i];
     if (layer === 'value' && plan?.answer === 'arrows') {
       const fixed = givenArrow(clue);

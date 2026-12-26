@@ -186,7 +186,11 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   const controls = answerControls(plan);
   const symbols = controls.choices.flatMap(({ settings }) => settings.overrideSymbolType ? [settings.overrideSymbolType] : []);
   if (plan.edgeCrosses && plan.answer === 'path') {
-    store.setState({ workspaceEdgeChoice: plan.path === 'line' ? 'cell' : 'edge' });
+    const workspacePathSymbols = plan.symbolReading ? undefined : plan.fixed.flatMap(clue => {
+      const { symbolType } = fixedAppearance(clue);
+      return symbolType ? [symbolType] : [];
+    });
+    store.setState({ workspaceEdgeChoice: plan.path === 'line' ? 'cell' : 'edge', workspacePathSymbols });
   } else if (symbols.length) store.setState({ workspaceCellAnswers: symbols });
   if (plan.answer === 'tiles') store.setState({ workspaceGeometry: plan.tile });
   else if (plan.joinMarks) store.setState({ workspaceGeometry: 'marked-pairs' });

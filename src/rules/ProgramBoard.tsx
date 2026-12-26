@@ -303,7 +303,8 @@ function ClueTools({ session }: Props) {
     else if (matches[0][1].value === value) state.removeNumber(matches[0][0]);
     else state.updateNumber(matches[0][0], value);
   }
-  const hint = chosen && plan.numeric?.overlay ? chosen === 'gray' ? 'ruleDb.keepOnGray' : 'ruleDb.keepInCircle' :
+  const hint = chosen && chosen !== 'unused' && plan.numeric?.overlay ?
+    chosen === 'gray' ? 'ruleDb.keepOnGray' : chosen === 'circle' ? 'ruleDb.keepInCircle' : 'ruleDb.keepPearl' :
     plan.ring === 'one-more-hint' ? 'ruleDb.chooseShape' : chosen ? 'ruleDb.pickFixed' :
     plan.guide && guiding ? 'ruleDb.drawGuide.' + plan.guide :
     plan.outlines && outlining ? plan.ring === 'printed-runs' ? 'ruleDb.platePlace' : 'ruleDb.pickOutline' :
@@ -351,7 +352,7 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(clue === 'wall' ? clueLabel(clue, plan) : plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
+      {t(clue === 'wall' || plan.numeric?.clueFrame === 'piece' ? clueLabel(clue, plan) : plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
           plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
           plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
