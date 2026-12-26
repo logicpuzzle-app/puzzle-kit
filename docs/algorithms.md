@@ -43,6 +43,9 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Nurikabe Loop checks the connected regions outside the submitted loop.
   In Key West, both printed and written counts must match the submitted
   bridges. Connectivity ignores isolated islands with zero bridges.
+  Disconnection counts side-connected black groups within each room and
+  checks global connectivity independently. The two local groups may
+  differ in size, unlike the matching groups in Nuritwin.
   For room loops, every submitted edge crossing a printed side counts
   once at each endpoint. The Rust checker keeps cuts inside rooms,
   skips blocked cells during room traversal and distinguishes missed

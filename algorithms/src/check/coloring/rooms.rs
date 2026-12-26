@@ -50,6 +50,12 @@ impl Colors<'_> {
                 .position(|p| p.len() > 1)
                 .map(|k| rooms[k].clone())
         });
+        r.check("fillTwoPieces", || {
+            pieces
+                .iter()
+                .position(|p| p.len() != 2)
+                .map(|k| rooms[k].clone())
+        });
         r.check("fillTwins", || {
             pieces
                 .iter()
