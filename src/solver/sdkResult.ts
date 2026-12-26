@@ -261,7 +261,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   function checkCoverage() {
     if (tiles) requireAnswer(tiles.pending.size === 0);
     if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0);
-    if (!placementMarks.has(pid)) return;
+    if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
   return { answer, mark, line, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
@@ -336,6 +336,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
   requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
   const whites: XY[] = [];
   const placement = placementMarks.get(pid);
+  const bareRooms = coloringById.get(pid)?.clue === 'bareRooms';
   const pairs = new Set<string>();
   const doubled = new Set<number>();
   const questions = new Map<string, XY>();
@@ -350,6 +351,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
+    if (bareRooms) requireAnswer(item === 'block' || item === 'dot');
     if (tiles) {
       requireAnswer(x % 2 && y % 2 && typeof item === 'string');
       const value = tiles.items.get(item);
@@ -551,6 +553,8 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (coloringById.get(pid)?.clue === 'bareRooms')
+    requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.
