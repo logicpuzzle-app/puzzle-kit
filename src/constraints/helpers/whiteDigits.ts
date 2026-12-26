@@ -1,3 +1,5 @@
+import { fitsReading } from '../../algorithms/clues.js';
+
 // White cells with digits and black walls use the same two solver
 // layers. The board can require a complete range or just distinct digits.
 export type WhiteCount = 'whiteDigits' | 'distinctDigits';
@@ -19,19 +21,7 @@ export function whiteSymbols(max: number) {
  * before the next group. Five digits give just 31 non-empty subsets. */
 export function readWhiteSums(raw: string, length: number) {
   const text = raw.normalize('NFKC').trim();
-  if (text === '0') return '0';
-  if (!/^[1-9]\d?(?:(?:\s*[,、]\s*|\s+)[1-9]\d?)*$/u.test(text)) return null;
-  const sums = text.split(/[,、\s]+/u).map(Number);
-  if (sums.length * 2 - 1 > length || sums.reduce((s, n) => s + n, 0) > 15) return null;
-  const fits = (index: number, used: number, space: number): boolean => {
-    if (index === sums.length) return true;
-    for (let mask = 1; mask < 32; mask++) {
-      if (mask & used) continue;
-      let sum = 0, size = 0;
-      for (let i = 0; i < 5; i++) if (mask & (1 << i)) { sum += i + 1; size++; }
-      if (sum === sums[index] && size <= space && fits(index + 1, used | mask, space - size)) return true;
-    }
-    return false;
-  };
-  return fits(0, 0, length - sums.length + 1) ? sums.join(',') : null;
+  if (!/^(?:0|[1-9]\d?(?:(?:\s*[,、]\s*|\s+)[1-9]\d?){0,4})$/u.test(text)) return null;
+  const values = text.split(/[,、\s]+/u).map(Number);
+  return fitsReading({ whiteSums: { values, length } }) ? values.join(',') : null;
 }
