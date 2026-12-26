@@ -35,6 +35,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   length per unknown. No run is inferred across a gap.
   Printed borders have to appear as givens in solver-kit's output. Kit
   projects only the player marks back onto the board.
+  Double Choco uses one traversal to count the components of each
+  color in every room, then compares the halves under all eight
+  rotations and reflections. Background and number are independent.
+  Sendai-Miyagi counts cities inside the printed provinces and compares
+  translated outlines across shared edges, including province borders.
+  SDK 1.15.0 prints province borders twice. Both black strokes are
+  consumed as givens. Neither is copied into the player layer.
   The SDK adapter requires a wall or a cross for every playable interior
   edge of a unique solution. Omitted, repeated and out-of-scope edges
   invalidate that result.

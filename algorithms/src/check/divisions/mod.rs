@@ -4,6 +4,7 @@ use super::*;
 use crate::regions::{self, Pair};
 use std::collections::BTreeSet;
 
+mod pairs;
 mod pieces;
 
 #[cfg(test)]
@@ -17,6 +18,10 @@ pub(super) struct Input {
     unused: Cells,
     #[serde(default)]
     shaded: Option<Cells>,
+    #[serde(default)]
+    gray: Option<Cells>,
+    #[serde(default, rename = "provinceBorders")]
+    province_borders: Option<Vec<Pair>>,
     #[serde(default)]
     labels: Labels,
     #[serde(default)]
@@ -118,15 +123,36 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
             .find(|&[a, b]| board.owner[a] == board.owner[b])
             .map(Vec::from)
     });
+    let layers = [
+        input.shaded.is_some(),
+        input.gray.is_some(),
+        input.province_borders.is_some(),
+    ]
+    .into_iter()
+    .filter(|active| *active)
+    .count();
+    if layers > 1
+        || layers == 1
+            && (skip.iter().any(|&b| b)
+                || !input.arrows.is_empty()
+                || !input.compass.is_empty()
+                || !input.lengths.is_empty())
+    {
+        return None;
+    }
     if let Some(shaded) = &input.shaded {
-        if skip.iter().any(|&b| b)
-            || !input.arrows.is_empty()
-            || !input.compass.is_empty()
-            || !input.lengths.is_empty()
-        {
+        board.dominoes(&mut c, &g.marked(shaded)?);
+    }
+    if input.gray.is_some() || input.province_borders.is_some() {
+        if input.labels.iter().any(|&(_, n)| n == 0) {
             return None;
         }
-        board.dominoes(&mut c, &g.marked(shaded)?);
+        if let Some(gray) = &input.gray {
+            board.chocolate(&mut c, &g.marked(gray)?)?;
+        }
+        if let Some(fixed) = &input.province_borders {
+            board.cities(&mut c, fixed, &walls)?;
+        }
     }
     for (key, n) in [("divideThree", 3), ("divideFour", 4), ("divideFive", 5)] {
         c.check(key, || board.first(|room| room.len() != n));
