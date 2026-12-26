@@ -28,6 +28,24 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['coffeemilk', { h: 5, w: 5,
+    cells: [
+      null, 'white', 'white', null, 'gray',
+      'white', null, 'white', null, null,
+      'gray', 'gray', 'gray', 'black', null,
+      'black', null, null, null, 'black',
+      null, 'black', null, null, null,
+    ],
+  }],
+  ['mintonette', { h: 5, w: 5,
+    cells: [
+      0, 0, null, 'question', 1,
+      null, 'question', 1, null, null,
+      0, 0, 1, null, null,
+      null, 2, 1, null, null,
+      null, null, 2, 1, 1,
+    ],
+  }],
   ['keywest', { h: 5, w: 5,
     cells: [
       1, null, null, 2, null,
@@ -648,7 +666,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable partition clue');
       continue;
     }
-    if (provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {
+    if (provider === 'coffeemilk' || provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {
       const symbolType = provider === 'guidearrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
       if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))
