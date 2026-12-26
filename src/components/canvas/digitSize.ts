@@ -1,3 +1,4 @@
+import { entryProfile } from '../../constraints/inputProfile';
 import { siteMark } from '../../constraints/helpers/digitSites';
 import { sharesDigit, type NumberSpec } from '../../constraints/helpers/numberSpec';
 import type { DataLayerType, NumberElement, PuzzleElements } from '../../types';
@@ -10,6 +11,12 @@ export function sharedDigitCells(specs: Partial<Record<DataLayerType, NumberSpec
   if (!spec?.sharedClue) return;
   return new Set(Object.values(problem.numbers).filter(n => n.layer === 'problem' && n.position === 'center' &&
     sharesDigit(spec, n.value)).map(n => n.cellId));
+}
+
+export function presetDigits(pid: string | null): NumberSpec | undefined {
+  const kind = entryProfile(pid);
+  if (!kind) return;
+  return { min: 1, marks: [], ...(kind === 'circles' && { sites: 'circles', clueFrame: 'circle' }) };
 }
 
 /** Keep long decimal entries inside their cell in both play and preview.

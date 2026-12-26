@@ -3,7 +3,7 @@ import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
-import { digitSize, sharedDigitCells } from './digitSize';
+import { digitSize, presetDigits, sharedDigitCells } from './digitSize';
 import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
@@ -91,6 +91,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const preset = presetDigits(currentSchemaId);
     const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
@@ -115,7 +116,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
-    const presetClues = layer === 'problem' && currentSchemaId ? fillNumbers(currentSchemaId) : undefined;
+    const presetClues = layer === 'problem' && currentSchemaId ? preset ?? fillNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
@@ -214,7 +215,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : undefined);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : preset);
 
       if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
         const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;

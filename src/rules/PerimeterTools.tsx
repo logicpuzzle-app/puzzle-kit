@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ProgramSession } from '../rule-kit/session';
+import type { usePuzzleStoreApi } from '../store/puzzleStoreScope';
 import { allowedSides, edgeRange, usesOutsideList, leadingSide, orderedRuns, poleSign, outsideMinimum, outsideLimit, outsidePositions, perimeterReading, sideAxis,
-  type OutsideSymbol, type PerimeterSide } from '../constraints/helpers/perimeter';
+  type OutsideSymbol, type PerimeterSide, type PerimeterPlan } from '../constraints/helpers/perimeter';
 import { readOutsideSymbol } from '../constraints/helpers/outsideSymbol';
 import { lineExpressions, maxSuggestedLength } from '../constraints/helpers/lineExpressions';
 
-type Props = { session: ProgramSession };
+type BoardStore = ReturnType<typeof usePuzzleStoreApi>;
+type Props = { session: { store: BoardStore; plan: PerimeterPlan } };
 
 function Pivot({ session }: Props) {
   const { t } = useTranslation();
@@ -54,13 +55,13 @@ function TextHint({ initial, length, apply, label, kind, side }: {
 
 export function PerimeterTools({ session }: Props) {
   if (session.plan.outsideSymbol === 'balanced-counts') return <Pivot session={session} />;
-  return <LineHint session={session} />;
+  return <LineHint store={session.store} reading={perimeterReading(session.plan)} />;
 }
 
-function LineHint({ session }: Props) {
+export function LineHint({ store: useBoard, reading }: {
+  store: BoardStore; reading: ReturnType<typeof perimeterReading>;
+}) {
   const { t } = useTranslation();
-  const { store: useBoard, plan } = session;
-  const reading = perimeterReading(plan);
   const kind = reading ?? 'outside-number-zero';
   const { rows, cols } = useBoard(s => s.grid);
   const range = (side: PerimeterSide) => edgeRange(rows, cols, side);

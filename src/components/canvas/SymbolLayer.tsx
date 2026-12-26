@@ -1,3 +1,5 @@
+import { entryProfile } from '../../constraints/inputProfile';
+import { entrySymbol } from '../../constraints/helpers/entryClues';
 import { siteMark } from '../../constraints/helpers/digitSites';
 import { lattice } from '../../constraints/helpers/lattice';
 import { getCellCenter } from '../../utils/gridUtils';
@@ -39,7 +41,9 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
-    const sites = layer === 'problem' && currentSchemaId === null ? workspaceNumbers?.answer?.sites : undefined;
+    const entry = layer === 'problem' && entryProfile(currentSchemaId);
+    const sites = entry === 'circles' ? 'circles' :
+      layer === 'problem' && currentSchemaId === null ? workspaceNumbers?.answer?.sites : undefined;
     if (sites === 'circles') {
       // The gray cells are the complement of the printed circles. Derive
       // them on each render so edits need no synthetic surface records.
@@ -61,6 +65,18 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (!center) return;
 
+      const hint = entry && entrySymbol(entry, symbol);
+      if (target.type === 'edge' && (hint === 'white' || hint === 'black')) {
+        elements.push(<circle key={symbol.id} data-edge-dot={hint} cx={center.x} cy={center.y} r={cellSize * 0.115}
+          fill={hint === 'white' ? 'white' : '#171717'} stroke="#171717" strokeWidth={cellSize * 0.035} />);
+        return;
+      }
+      if (target.type === 'cell' && hint === 'required') {
+        elements.push(<text key={symbol.id} data-required-cell="" x={center.x - cellSize * 0.32}
+          y={center.y - cellSize * 0.3} textAnchor="middle" dominantBaseline="central" fill="#171717"
+          fontSize={cellSize * 0.3} fontWeight="bold">?</text>);
+        return;
+      }
       if (sites && target.type === 'cell') {
         const mark = siteMark(sites, symbol);
         if (mark === 'stone' || mark === 'circle') {
