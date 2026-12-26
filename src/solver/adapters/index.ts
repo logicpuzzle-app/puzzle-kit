@@ -11,6 +11,7 @@ import { slitherlinkSolverAdapter } from './slitherlink';
 import { mashuSolverAdapter } from './mashu';
 import { nurikabeSolverAdapter } from './nurikabe';
 import { heyawakeSolverAdapter } from './heyawake';
+import { nurimisakiSolverAdapter } from './nurimisaki';
 
 // Register all adapters when solver-kit is available
 if (solverKitAvailable) {
@@ -19,6 +20,7 @@ if (solverKitAvailable) {
   solverRegistry.register(mashuSolverAdapter);
   solverRegistry.register(nurikabeSolverAdapter);
   solverRegistry.register(heyawakeSolverAdapter);
+  solverRegistry.register(nurimisakiSolverAdapter);
 }
 
 // Export adapters
@@ -27,3 +29,4 @@ export { slitherlinkSolverAdapter };
 export { mashuSolverAdapter };
 export { nurikabeSolverAdapter };
 export { heyawakeSolverAdapter };
+export { nurimisakiSolverAdapter };
