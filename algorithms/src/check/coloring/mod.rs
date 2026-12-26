@@ -2,6 +2,7 @@
 //! of a preset name. The same checks apply to edited constraint sets.
 mod boundary;
 mod islands;
+mod marks;
 mod rooms;
 mod shapes;
 #[cfg(test)]
@@ -20,6 +21,8 @@ pub(super) struct Input {
     rooms: Option<Vec<Cells>>,
     vertices: Option<Vec<Option<u8>>>,
     boundary: Option<boundary::Boundary>,
+    dots: Option<Vec<(usize, usize, marks::Dot)>>,
+    directions: Option<marks::Directions>,
     checks: BTreeSet<String>,
 }
 
@@ -50,6 +53,13 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     p.cells(&mut checks, &input.black);
     p.islands(&mut checks);
     p.shape_checks(&mut checks);
+    checks.check("fillNoThree", || p.no_three());
+    if let Some(dots) = input.dots {
+        p.points(&mut checks, dots)?;
+    }
+    if let Some(directions) = input.directions {
+        p.directions(&mut checks, directions)?;
+    }
     if let Some(rooms) = &input.rooms {
         p.rooms(&mut checks, rooms)?;
     }

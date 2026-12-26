@@ -43,10 +43,12 @@ const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi
   'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', ...coloringById.keys()]);
 const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
 // These SDK boards report a positive mark or a dot at each playable
-// position. Tents and Isowatari omit their printed sites.
+// position except for printed sites omitted by the SDK for that format.
 const placementMarks = new Map([
   ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
   ['snake', 'block'], ['coral', 'block'], ['tents', 'triangle'],
+  ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
+  ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
 const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake']);
 
@@ -73,6 +75,12 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const givenWhite = fillGivenWhite(clue);
   const tones = clue === 'dual' ? new Map(Object.values(problem.numbers).map(n => [n.cellId, n.clueShade])) : undefined;
   const circles = new Map(Object.values(problem.symbols).map(s => [s.cellId, circleClue(s.symbolType)]));
+  const omitted = new Set<string>();
+  if (clue === 'arrowWhite') for (const id of givens.keys()) omitted.add(id);
+  for (const s of Object.values(problem.symbols)) {
+    if (clue === 'camps' || clue === 'shoals' || clue === 'guide' ||
+        (clue === 'majority' && s.pointType === 'cell' && s.symbolType === 'circle')) omitted.add(s.cellId);
+  }
   const seen = new Set<string>();
   const record = (key: string) => {
     requireAnswer(!seen.has(key));
@@ -82,6 +90,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank', digit?: number) {
     requireAnswer(Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < grid.rows && c >= 0 && c < grid.cols);
     const cellId = slots.cell(r, c);
+    requireAnswer(!omitted.has(cellId));
     const id = record('cell/' + r + '/' + c);
     if (targets) {
       requireAnswer(!targets.blocked.has(cellId));
@@ -98,7 +107,6 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       requireAnswer(type === 'shade');
       return;
     }
-    if (clue === 'camps') requireAnswer(!circles.has(cellId));
     if (tones?.has(cellId)) {
       requireAnswer(type === 'shade' ? tones.get(cellId) === 'black' :
         (type === 'white' || type === 'checkWhite') && tones.get(cellId) === 'white');
@@ -106,7 +114,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     }
     if (type === 'white' || type === 'checkWhite') {
       requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
-      if ((clue === 'dots' || clue === 'shoals') && circles.has(cellId)) {
+      if (clue === 'dots' && circles.has(cellId)) {
         requireAnswer(circles.get(cellId) === 'white');
         return;
       }
@@ -115,7 +123,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     } else if (type === 'shade') {
       requireAnswer(shadePids.has(pid) && !(givenWhite && givens.has(cellId)));
       if (clue === 'island' && givens.has(cellId)) return;
-      if ((clue === 'dots' || clue === 'shoals') && circles.has(cellId)) {
+      if (clue === 'dots' && circles.has(cellId)) {
         requireAnswer(circles.get(cellId) === 'black');
         return;
       }
@@ -153,8 +161,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   }
   function checkCoverage() {
     if (!placementMarks.has(pid)) return;
-    const printed = pid === 'tents' || pid === 'isowatari' ? circles.size : 0;
-    requireAnswer(seen.size + printed === grid.rows * grid.cols);
+    requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
   return { answer, mark, line, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
@@ -169,6 +176,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
   const whites: XY[] = [];
   const placement = placementMarks.get(pid);
   const pairs = new Set<string>();
+  const doubled = new Set<number>();
   const questions = new Map<string, XY>();
   for (const { x, y, color, item } of board.data) {
     // The public SDK draws the original black '?' over a required Sukoro
@@ -210,6 +218,13 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
     }
     if (placement) {
       requireAnswer(kind === placement && x % 2 && y % 2);
+      if (pid === 'tetrochain') {
+        // SDK 1.15 draws exactly two coincident blocks at a dark site
+        // in Tetrochain Y. All other marks still occur once.
+        const slot = r * grid.cols + c;
+        if (doubled.delete(slot)) continue;
+        doubled.add(slot);
+      }
       mark(r, c, 'shade');
       continue;
     }
@@ -249,6 +264,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
   // Keep those confirmed dots so it remains distinguishable from a blank attempt.
   const showWhite = complete && !hasMarks();
   for (const [r, c] of whites) mark(r, c, showWhite ? 'white' : 'checkWhite');
+  requireAnswer(!doubled.size);
   if (complete) checkCoverage();
 }
 

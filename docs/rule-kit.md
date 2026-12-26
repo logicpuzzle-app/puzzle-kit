@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 65 presets with a built-in example, editing, answer checks and board files | All 65 use the bundled solver-kit SDK |
+| Standard puzzles | 70 presets with a built-in example, editing, answer checks and board files | All 70 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -38,6 +38,9 @@ mark cells and use **Check Answer** to test your solution.
 | Letters | Dominion |
 | Colored areas | Light and Shadow |
 | Intersections | Creek |
+| Circles on cells, edges and intersections | No Three, Tetrochain K |
+| Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
+| Star and arrows | Guide Arrow |
 | Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
 | Line and room quota | Star Battle |
 | Walls and outside counts | Aquarium |
@@ -60,6 +63,27 @@ moving a total.
   just borders. All eight additional presets use rectangular boards.
 The standard presets cover the base puzzle with its own input types.
 The full catalog includes additional variants and numbered examples.
+
+### Circles and arrows
+
+- In **No Three**, select **Circle** and click a cell, the middle of an
+  interior edge or an interior intersection. Exactly one touching cell
+  must be black. Three consecutive black cells on a row or column may
+  not be equally spaced.
+- In **Tetrochain K**, use **Black** or **White** to mark the majority
+  color. Use **Gray** for a tie on an edge or intersection. Select a
+  different color to change an existing mark.
+- In **Tetrochain Y** and **Yajisan Kazusan**, drag from a cell in a
+  cardinal direction or tap a cell and choose an arrow on the keypad.
+  Enter a count from 0 to 255 or **?** to leave the count open. A digit
+  on an empty cell starts a right arrow. A flick on an empty cell
+  leaves the count open. The number counts black cells ahead of the
+  arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
+  Kazusan shading the clue cell cancels its count.
+- In **Guide Arrow**, place one **Star**. Selecting a different cell
+  moves the star there and keeps any arrow in either cell. An arrow on
+  a white cell other than the star points along the route to the star.
+  Use **?** for a white cell without a direction.
 
 ### Quotas and outside clues
 

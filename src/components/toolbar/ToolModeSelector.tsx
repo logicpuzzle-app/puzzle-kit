@@ -16,6 +16,12 @@ import { boardCounts } from '../../constraints/helpers/boardCounts';
 import { entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
+const markIcons = new Map<string, string>([
+  ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
+  ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
+  ['star', '★'], ['tent', '▲'], ['water', '≋'],
+]);
+
 interface ToolModeSelectorProps {
   /** Available input modes from the constraint schema */
   modes: InputMode[];
@@ -95,10 +101,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
             >
               {label === 'letters' ? <span aria-hidden className="font-semibold">A</span>
                 : label === 'tree-clue' ? <TreePineIcon size={15} color="currentColor" /> :
-                label === 'star' || label === 'tent' || label === 'water'
-                ? <span aria-hidden>{({ star: '★', tent: '▲', water: '≋' })[label]}</span>
-                : IconComponent ? <IconComponent size={14} /> : <span aria-hidden>?</span>}
-              <span>{t(`inputMode.${label}`)}</span>
+                markIcons.has(label) ? <span aria-hidden>{markIcons.get(label)}</span>
+                : label === 'guide-question' ? null : IconComponent ? <IconComponent size={14} /> : <span aria-hidden>?</span>}              <span>{t(`inputMode.${label}`)}</span>
             </button>
           );
         })}

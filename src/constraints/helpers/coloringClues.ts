@@ -1,7 +1,8 @@
+import { contactPoints, fillDirections, type Dot, type ClueDirections } from './fillMarks';
 import { circleClue } from '../../utils/circleClues';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { alphabet } from './cellLetters';
-import { fillOutside, fillQuota, hasFillRooms, numberFill, symbolFill, type Coloring } from '../schemas/coloring';
+import { contactClue, countedArrow, fillOutside, fillQuota, hasFillRooms, numberFill, symbolFill, type Coloring } from '../schemas/coloring';
 import { cellLabels, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { vertexRows } from './vertexRows';
@@ -45,13 +46,22 @@ function perimeter(profile: Profile, ctx: LitsContext, { h, w }: Lattice): FillB
   return kind === 'outside-runs' ? { runs } : { totals };
 }
 
+interface ColoringHints {
+  labels: Map<string, number>;
+  printedBlack: Set<string>;
+  vertices?: (number | null)[];
+  boundary: FillBoundary;
+  dots?: Dot[];
+  directions?: ClueDirections;
+}
+
 /** Lossless input shared by the checking and SDK boundaries. A vertex
  * slot is never interpreted as a cell, even if their keys are equal. */
-export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
+export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): ColoringHints | null {
   const { problem } = ctx.puzzle;
   const { clue, min, max } = profile;
   const fields = new Set<string>();
-  if (clue === 'vertex' || symbolFill(clue)) fields.add('symbols');
+  if (clue === 'vertex' || contactClue(clue) || clue === 'guide' || symbolFill(clue)) fields.add('symbols');
   if (numberFill(clue)) fields.add('numbers');
   if (fillQuota(clue)) fields.add('ruleParameters');
   if (fillOutside(clue)) {
@@ -66,6 +76,14 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
   const printedBlack = new Set<string>();
   const boundary = perimeter(profile, ctx, b);
   if (!boundary) return null;
+  if (contactClue(clue)) {
+    const dots = contactPoints(clue, ctx, b);
+    return dots && { labels, printedBlack, boundary, dots };
+  }
+  if (countedArrow(clue) || clue === 'guide') {
+    const directions = fillDirections(clue, ctx, b);
+    return directions && { labels, printedBlack, boundary, directions };
+  }
   if (clue === 'vertex') {
     let rows: string[][];
     try {

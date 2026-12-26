@@ -1,5 +1,8 @@
 import { AreaMark } from './AreaMark';
 import { Boat } from './PointMarks';
+import { contactClue } from '../../constraints/schemas/coloring';
+import { dotTone, guideSymbol } from '../../constraints/helpers/fillMarks';
+import { ContactDot, GuideMark } from './ContactDot';
 import { circleClue } from '../../utils/circleClues';
 import { entryProfile, fillProfile } from '../../constraints/inputProfile';
 import { entrySymbol } from '../../constraints/helpers/entryClues';
@@ -63,7 +66,10 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       }
     }
 
-    Object.values(layerData.symbols).forEach((symbol: SymbolElement) => {
+    const marks = Object.values(layerData.symbols);
+    const goal = shading === 'guide' ? marks.find(s => s.symbolType === guideSymbol.star && s.pointType === 'cell') : undefined;
+    const shared = goal && marks.some(s => s !== goal && s.pointType === 'cell' && s.cellId === goal.cellId);
+    marks.forEach((symbol: SymbolElement) => {
       const target = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology });
       const center = target?.position;
 
@@ -90,6 +96,16 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           </g>);
           return;
         }
+      }
+      if (shading && contactClue(shading)) {
+        const tone = dotTone(shading, symbol.symbolType);
+        if (tone) elements.push(<ContactDot key={symbol.id} center={center} size={cellSize} tone={tone} />);
+        return;
+      }
+      if (shading === 'guide' && target.type === 'cell') {
+        elements.push(<GuideMark key={symbol.id} center={center} size={cellSize}
+          symbol={symbol.symbolType} shared={!!shared && goal?.cellId === symbol.cellId} />);
+        return;
       }
       if (shading === 'snake' && target.type === 'cell' && circleClue(symbol.symbolType)) {
         const end = circleClue(symbol.symbolType) === 'black';

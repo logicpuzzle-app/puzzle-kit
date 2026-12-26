@@ -39,14 +39,15 @@ function requireInput(valid: unknown): asserts valid {
   if (!valid) throw new UnsupportedSolverInput();
 }
 
-function sequence(values: (string | undefined)[], kakuro = false) {
+function sequence(values: (string | undefined)[], blanksFrom: 'a' | 'g' | 'k' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
-    if (kakuro) {
-      // k–z represent runs of 1–16 white cells.
+    if (blanksFrom !== 'g') {
+      // Letters encode a run of empty positions, starting at a or k.
+      const start = blanksFrom === 'a' ? 10 : 20;
       while (blanks) {
-        const n = Math.min(blanks, 16);
-        body += (19 + n).toString(36);
+        const n = Math.min(blanks, 36 - start);
+        body += (start + n - 1).toString(36);
         blanks -= n;
       }
     } else body += encodeBlanks(blanks);
@@ -116,7 +117,7 @@ function kakuro(b: Lattice, problem: PuzzleElements) {
       else extra += kakuroSum(entries.get(index)?.[0] ?? null);
     }
   }
-  return sequence(data, true) + extra;
+  return sequence(data, 'k') + extra;
 }
 
 function regularSudoku(grid: GridConfig, problem: PuzzleElements, b: Lattice) {
@@ -197,8 +198,8 @@ function shortSequence(values: (number | undefined)[]) {
 
 // solver-kit packs the first slot in the most significant place. Each
 // section is padded independently, including the last, incomplete group.
-function multiDigit(digits: number[], radix: 2 | 3) {
-  const length = radix === 2 ? 5 : 3;
+function multiDigit(digits: number[], radix: 2 | 3 | 4) {
+  const length = radix === 2 ? 5 : radix === 3 ? 3 : 2;
   let body = '';
   for (let i = 0; i < digits.length; i += length) {
     let n = 0;
@@ -250,6 +251,32 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const { pid, clue } = profile;
   const name = pid === 'canalview' ? 'canal' : pid === 'minesweeper' ? 'mines' : pid;
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (hints.dots) {
+    const width = 2*b.w - 1;
+    const marks = Array<number>(width * (2*b.h - 1)).fill(0);
+    for (const [y, x, tone] of hints.dots) {
+      marks[y*width + x] = ({ one: 1, black: 1, gray: 2, white: 3 })[tone];
+    }
+    return prefix + (clue === 'contact' ? sequence(marks.map(n => n ? '0' : undefined)) : multiDigit(marks, 4));
+  }
+  if (hints.directions) {
+    const { star, entries } = hints.directions;
+    if (star !== undefined) {
+      const goal = b.cells.get(star);
+      requireInput(goal && goal.col < 4095 && goal.row < 4095);
+      const target = encodeNumber16(goal.col + 1) + encodeNumber16(goal.row + 1);
+      return prefix + target + sequence(b.rows.flat().map(id => {
+        const arrow = entries.get(id);
+        return arrow && (arrow[0] ? String(arrow[0]) : '.');
+      }));
+    }
+    return prefix + sequence(b.rows.flat().map(id => {
+      const arrow = entries.get(id);
+      if (!arrow) return;
+      const [d, n] = arrow;
+      return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
+    }), 'a');
+  }
   if (hints.vertices) return prefix + encode4CellData(hints.vertices.map(n => n ?? -1));
   if (clue === 'dots') return prefix + encodeCircleClues(grid, problem);
   if (clue === 'total') {

@@ -7,6 +7,8 @@ fn input(black: Cells, labels: Labels, names: &[&str]) -> Input {
         rooms: None,
         vertices: None,
         boundary: None,
+        dots: None,
+        directions: None,
         checks: names.iter().map(|&s| s.to_owned()).collect(),
     }
 }
@@ -396,4 +398,123 @@ fn stale_ambiguous_or_partial_boundary_data_is_rejected() {
         )
         .is_none()
     );
+}
+
+#[test]
+fn point_clues_count_one_two_or_four_incident_cells() {
+    use marks::Dot::*;
+    let g = grid(2, 2);
+    let test = |dots, name| {
+        let mut q = input(vec![0, 3], vec![], &[name]);
+        q.dots = Some(dots);
+        let mut r = Report::default();
+        evaluate(&g, &mut r, q)?;
+        Some(r.checks[name].ok)
+    };
+    assert_eq!(
+        test(vec![(0, 0, One), (0, 1, One), (1, 2, One)], "fillOneDot"),
+        Some(true)
+    );
+    assert_eq!(test(vec![(1, 1, One)], "fillOneDot"), Some(false));
+    assert_eq!(
+        test(
+            vec![(0, 0, Black), (2, 0, White), (1, 1, Gray), (2, 1, Gray)],
+            "fillChainTone"
+        ),
+        Some(true)
+    );
+    assert_eq!(test(vec![(1, 1, Black)], "fillChainTone"), Some(false));
+    assert_eq!(test(vec![(1, 1, White)], "fillChainTone"), Some(false));
+    assert_eq!(test(vec![(2, 2, Gray)], "fillChainTone"), None);
+    assert_eq!(test(vec![(0, 0, One), (0, 0, One)], "fillOneDot"), None);
+    assert_eq!(test(vec![(1, 1, One), (2, 1, Black)], "fillOneDot"), None);
+    assert_eq!(test(vec![(0, 3, One)], "fillOneDot"), None);
+}
+
+#[test]
+fn equal_intervals_only_apply_to_consecutive_marks() {
+    for g in [grid(1, 13), grid(13, 1)] {
+        let ok = |marks| check(&g, input(marks, vec![], &["fillNoThree"])).checks["fillNoThree"].ok;
+        assert!(!ok(vec![6, 12, 0]));
+        assert!(ok(vec![0, 2, 6, 12]));
+        assert!(!ok(vec![0, 2, 7, 12]));
+    }
+}
+
+#[test]
+fn distinct_tetrominoes_are_compared_only_at_a_shared_corner() {
+    let g = grid(6, 10);
+    let inspect = |dark| {
+        check(
+            &g,
+            input(
+                dark,
+                vec![],
+                &["fillFour", "fillCornerNetwork", "fillDifferentTouch"],
+            ),
+        )
+    };
+    let valid = inspect(vec![0, 1, 2, 3, 14, 15, 24, 25, 36, 37, 38, 39]);
+    assert!(valid.checks.values().all(|c| c.ok));
+    let turned = inspect(vec![0, 1, 2, 3, 14, 24, 34, 44]);
+    assert!(!turned.checks["fillDifferentTouch"].ok);
+    assert!(turned.checks["fillFour"].ok);
+    assert!(!inspect(vec![0, 1, 2, 3, 15, 16, 25, 26]).checks["fillCornerNetwork"].ok);
+    assert!(!inspect(vec![0, 1, 2, 3, 14, 15, 24]).checks["fillFour"].ok);
+}
+
+#[test]
+fn arrow_counts_pass_other_clues_and_ignore_the_origin() {
+    let g = grid(1, 5);
+    let test = |entries| {
+        let mut q = input(vec![1, 3], vec![], &["fillArrowWhite", "fillArrowShade"]);
+        q.directions = Some(marks::Directions {
+            star: None,
+            entries,
+        });
+        let mut r = Report::default();
+        evaluate(&g, &mut r, q)?;
+        Some((r.checks["fillArrowWhite"].ok, r.checks["fillArrowShade"].ok))
+    };
+    assert_eq!(
+        test(vec![(0, 4, 2), (2, 3, 1), (4, 3, 2), (1, 4, 9)]),
+        Some((false, true))
+    );
+    assert_eq!(
+        test(vec![(0, 4, 2), (2, 0, UNKNOWN), (4, 3, 2)]),
+        Some((true, true))
+    );
+    assert_eq!(test(vec![(0, 4, 1)]), Some((false, false)));
+    for bad in [
+        vec![(0, 0, 1)],
+        vec![(5, 2, 0)],
+        vec![(0, 5, 2)],
+        vec![(0, 1, 0), (0, 2, 0)],
+    ] {
+        assert_eq!(test(bad), None);
+    }
+}
+
+#[test]
+fn arrows_point_along_the_existing_white_tree_toward_the_star() {
+    let g = grid(3, 3);
+    let guide = |star, entries| {
+        let mut q = input(
+            vec![0, 2, 6, 8],
+            vec![],
+            &["fillWhite", "fillTree", "fillGuide"],
+        );
+        q.directions = Some(marks::Directions {
+            star: Some(star),
+            entries,
+        });
+        check(&g, q).checks.values().all(|c| c.ok)
+    };
+    assert!(guide(
+        1,
+        vec![(3, 4, -1), (4, 1, -1), (7, 1, -1), (1, 2, -1), (5, 0, -1)]
+    ));
+    assert!(!guide(1, vec![(4, 2, -1)]));
+    assert!(!guide(1, vec![(0, 4, -1)]));
+    assert!(!guide(8, vec![]));
 }

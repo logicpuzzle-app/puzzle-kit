@@ -2,6 +2,7 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
+import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
 import { entryProfile, fillKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
@@ -64,6 +65,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const panelRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const [customInput, setCustomInput] = useState('');
+  const state = usePuzzleStore();
   const {
     numberSelection,
     puzzle,
@@ -84,7 +86,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     useTopology,
     currentInputMode,
     showConstraintLayer,
-  } = usePuzzleStore();
+  } = state;
   const { resolveSelection, moveSelection } = useCellFinder();
 
   const currentSchema = currentSchemaId ? constraintCatalog.getSchema(currentSchemaId) : null;
@@ -104,6 +106,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   );
 
   // Directional clue rendering for constraint number input (align with keyboard input)
+  const arrows = isEditMode && hasArrowPad(currentSchemaId);
   const fillInput = isEditMode && fillKeypad(currentSchemaId);
   const isDirectionalMode = !entryProfile(currentSchemaId) && !fillInput &&
     (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
@@ -149,6 +152,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   };
 
   const currentValue = getCurrentValue();
+  const direction = arrows && effectiveCellId
+    ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.direction : undefined;
   const domain = inputDomain({ currentSchemaId, workspaceNumbers, workspaceSymbolReading, grid, topology, useTopology, puzzle },
     editableLayer, effectiveCellId, toolSettings.numberPosition);
   const digitValue = (digit: number) => domain
@@ -158,6 +163,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // Update number value in cell (or merged cell group)
   const updateNumberValue = (newValue: string, clueShade?: 'black' | 'white') => {
     if (!editableLayer) return;
+    if (arrows && effectiveCellId) return writeCountArrow(state, effectiveCellId, newValue);
     const unknown = newValue === '?' && allowUnknown;
     const useDirectionalClue = isDirectionalMode && (unknown || newValue === '' || isNumericString(newValue));
 
@@ -379,6 +385,12 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const digits = Array.from({ length: max }, (_, i) => i + 1);
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
     role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
+    {arrows && ([[1, 'up', '↑'], [2, 'down', '↓'], [3, 'left', '←'], [4, 'right', '→']] as const).map(([d, name, symbol]) =>
+      <button type="button" key={name} disabled={isDisabled}
+        className="btn-office w-10 justify-center sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        title={t('direction.' + name)} aria-label={t('direction.' + name)}
+        aria-pressed={direction === d}
+        onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
@@ -390,7 +402,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         <Circle size={15} fill={shade} stroke="#171717" aria-hidden="true" />
       </button>;
     })}
-    {fillInput && domain?.marks.includes('?') && <button type="button" className="btn-office w-10 justify-center sm:w-8"
+    {fillInput && domain?.marks.includes('?') && <button type="button"
+      className={'btn-office justify-center sm:w-8 ' + (arrows ? 'col-span-2 w-full' : 'w-10')}
       disabled={isDisabled} onClick={() => updateNumberValue('?')}>?</button>}
     {!fillInput && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
@@ -408,8 +421,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         onClick={() => updateNumberValue(value)}>
         {value === '?' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
       </button>)}
-    <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
-      aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
+    <button type="button" className={'btn-office w-10 justify-center sm:w-8 ' + (arrows ? 'col-start-6 row-start-2' : '')}
+      disabled={isDisabled || !currentValue} aria-label={t('action.backspace')} title={t('action.backspace')} onClick={handleBackspace}><Delete size={15} /></button>
     <button type="button" className="btn-office w-10 justify-center sm:w-8" disabled={isDisabled || !currentValue}
       aria-label={t('action.clear')} title={t('action.clear')} onClick={handleClear}><Eraser size={15} /></button>
   </div>;

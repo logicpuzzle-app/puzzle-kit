@@ -1,3 +1,4 @@
+import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import type { createPuzzleStore } from '../store/puzzleStore';
@@ -13,14 +14,33 @@ interface Sample {
   cells: (number | string | null)[];
   clusterSize?: number;
   outside?: (number | string | null)[];
-  edgeClues?: ('white' | 'black' | null)[];
-  vertices?: (0 | 1 | 2 | 3 | 4 | null)[];
+  edgeClues?: (keyof typeof dotSymbol | null)[];
+  vertices?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
   borders?: number[];
 }
 
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['nothree', { h: 5, w: 5,
+    cells: [null, null, 'circle', null, null, null, null, null, null, null, null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null],
+    edgeClues: [null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null, null, null, null, null, 'circle', null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, 'circle', null],
+    vertices: [null, null, null, null, null, null, null, 'circle', 'circle', 'circle', 'circle', null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null],
+  }],
+  ['tetrochaink', { h: 5, w: 5,
+    cells: [null, null, null, 'white', 'black', 'black', null, null, null, 'black', 'white', null, null, null, 'black', 'white', null, null, 'black', 'white', null, 'white', null, 'black', null],
+    edgeClues: ['gray', null, null, 'gray', null, null, null, 'black', null, null, null, 'gray', null, null, null, null, null, 'gray', null, null, null, null, 'gray', null, null, null, null, null, 'gray', null, null, null, 'gray', null, null, null, null, null, null, null],
+    vertices: [null, null, null, null, null, null, null, null, 'black', null, 'black', null, null, 'gray', null, null, null, null, null, 'white', 'white', null, null, null, null, 'white', 'gray', null, null, null, null, null, null, null, null, null],
+  }],
+  ['tetrochain', { h: 5, w: 5,
+    cells: [null, 'right:1', null, 'right:0', null, null, null, null, null, null, null, 'down:1', null, 'right:0', null, null, null, null, 'right:0', null, 'up:2', null, null, 'left:0', null],
+  }],
+  ['guidearrow', { h: 5, w: 5,
+    cells: ['down', null, null, null, null, null, null, 'left', null, 'up', null, 'star', null, null, 'up', null, null, 'down', null, null, 'right', null, 'right', 'right', null],
+  }],
+  ['yajikazu', { h: 5, w: 5,
+    cells: ['right:1', 'left:1', 'down:2', 'left:1', 'left:1', 'right:1', 'up:1', 'left:0', 'right:0', 'left:1', 'right:4', 'left:1', 'left:2', 'up:1', 'up:1', 'up:1', 'down:0', 'left:0', 'right:0', 'left:0', 'right:4', 'right:2', 'right:0', 'up:1', 'up:2'],
+  }],
   ['starbattle', { h: 5, w: 5,
     cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
     borders: [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1],
@@ -206,7 +226,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     for (const [cellId, slot] of slots) {
       const dot = edgeClues[slot];
       if (dot !== null && !state.addSymbol({ layer: 'problem', cellId, pointType: 'edge', rotation: 0,
-        symbolType: dot === 'white' ? 'circle' : 'circle-filled', size: 'large', color: '#000000' }))
+        symbolType: dotSymbol[dot], size: 'large', color: '#000000' }))
         throw Error('Unavailable example dot');
     }
   }
@@ -215,7 +235,8 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     if (keys.length !== vertices.length) throw Error('Incorrect example intersections');
     for (const [slot, n] of vertices.entries()) {
       if (n !== null && !state.addSymbol({ layer: 'problem', cellId: keys[slot], pointType: 'vertex',
-        objectKey: vertexClueSlot, symbolType: vertexSymbol(n), rotation: 0, size: 'large', color: '#000000' }))
+        ...(typeof n === 'number' ? { objectKey: vertexClueSlot, symbolType: vertexSymbol(n) }
+          : { symbolType: dotSymbol[n] }), rotation: 0, size: 'large', color: '#000000' }))
         throw Error('Unavailable example intersection');
     }
   }
@@ -223,6 +244,20 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {
+      const symbolType = provider === 'guidearrow'
+        ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
+      if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))
+        throw Error('Unavailable example mark');
+      continue;
+    }
+    if (provider === 'tetrochain' || provider === 'yajikazu') {
+      const [name, digits] = String(value).split(':');
+      const direction = ({ up: 1, down: 2, left: 3, right: 4 } as const)[name as 'up' | 'down' | 'left' | 'right'];
+      if (!direction || !state.addNumber({ ...common, position: 'center', value: digits, direction }))
+        throw Error('Unavailable example arrow');
+      continue;
+    }
     if (value === 'tree') {
       if (!state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: 'treePine', color: '#155032' }))
         throw Error('Unavailable example tree');

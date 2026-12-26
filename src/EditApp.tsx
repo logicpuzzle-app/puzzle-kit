@@ -225,7 +225,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
 
   const entry = entryProfile(currentSchemaId) || (activeLayer === 'problem' && fillKeypad(currentSchemaId));
   const inlineEntry = entry && !isSolverMode && !isSolving && activeModes.includes('number') &&
-    (currentInputMode === 'number' || currentInputMode === 'auto');
+    (currentInputMode === 'number' || currentInputMode === 'auto' || currentInputMode === 'direc');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,

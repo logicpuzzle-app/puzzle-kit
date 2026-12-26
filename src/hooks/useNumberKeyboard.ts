@@ -1,3 +1,4 @@
+import { hasArrowPad, writeCountArrow } from './countArrowInput';
 import { entryProfile, fillKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
@@ -187,7 +188,8 @@ export function useNumberKeyboard() {
       }
       const next = domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
       if (!next) return;
-      if (old) state.updateNumber(old.id, next);
+      if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
+      else if (old) state.updateNumber(old.id, next);
       else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });
       return;
     }

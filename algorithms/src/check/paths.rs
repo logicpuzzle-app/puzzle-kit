@@ -188,11 +188,7 @@ pub(super) fn simpleloop(g: &Grid, r: &mut Report, links: Links, skipped: Cells)
     Some(())
 }
 
-// A clue sees every position to the edge, skipping holes. Unknown or
-// undirected marks are not satisfied and do not impose a count.
-pub(super) fn arrows(g: &Grid, r: &mut Report, dark: &[bool], arrows: &Arrows) -> Option<()> {
-    let mut bad = None;
-    let mut seen = vec![false; g.len()];
+pub(super) fn ray_counts(g: &Grid, dark: &[bool]) -> Vec<[i64; 4]> {
     // Prefix counts avoid quadratic scans on long rows of clues.
     let mut counts = vec![[0i64; 4]; g.len()];
     for (axis, lines) in [&g.rows, &g.cols].into_iter().enumerate() {
@@ -206,6 +202,15 @@ pub(super) fn arrows(g: &Grid, r: &mut Report, dark: &[bool], arrows: &Arrows) -
             }
         }
     }
+    counts
+}
+
+// A clue sees every position to the edge, skipping holes. Unknown or
+// undirected marks are not satisfied and do not impose a count.
+pub(super) fn arrows(g: &Grid, r: &mut Report, dark: &[bool], arrows: &Arrows) -> Option<()> {
+    let mut bad = None;
+    let mut seen = vec![false; g.len()];
+    let counts = ray_counts(g, dark);
     for &(i, n, dr, dc) in arrows {
         if std::mem::replace(seen.get_mut(i)?, true) {
             return None;

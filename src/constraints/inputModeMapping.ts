@@ -1,3 +1,4 @@
+import { dotSymbol, guideSymbol } from './helpers/fillMarks';
 import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
@@ -52,6 +53,11 @@ function entryMark(symbolType: string, target: 'edge' | 'cell'): ToolMapping {
   };
 }
 
+function contactMark(symbolType: string): ToolMapping {
+  const base = entryMark(symbolType, 'cell');
+  return { ...base, settings: { ...base.settings, symbolGridPoints: ['cell', 'edge', 'vertex'] } };
+}
+
 function intersection(n: 0 | 1 | 2 | 3 | 4): ToolMapping {
   return {
     tool: 'symbol-circle', category: 'symbol', target: 'vertex', symbolType: vertexSymbol(n),
@@ -63,6 +69,16 @@ function intersection(n: 0 | 1 | 2 | 3 | 4): ToolMapping {
  * Map pzprjs inputModes to puzzle-kit tools
  */
 export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
+  'point-circle': contactMark(dotSymbol.circle),
+  'point-white': contactMark(dotSymbol.white),
+  'point-black': contactMark(dotSymbol.black),
+  'point-gray': contactMark(dotSymbol.gray),
+  'guide-star': entryMark(guideSymbol.star, 'cell'),
+  'guide-up': entryMark(guideSymbol.up, 'cell'),
+  'guide-down': entryMark(guideSymbol.down, 'cell'),
+  'guide-left': entryMark(guideSymbol.left, 'cell'),
+  'guide-right': entryMark(guideSymbol.right, 'cell'),
+  'guide-question': entryMark(guideSymbol.question, 'cell'),
   'white-edge-dot': entryMark('circle', 'edge'),
   'black-edge-dot': entryMark('circle-filled', 'edge'),
   'entry-circle': entryMark('circle', 'cell'),
