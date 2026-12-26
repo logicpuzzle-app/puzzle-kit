@@ -965,6 +965,7 @@ export const en = {
   'print.saved': 'Saved {{filename}}',
   'print.issue': '{{layer}} ({{name}} × {{count}})',
   'print.unsupported': 'Unsupported items ({{issues}}). Export is disabled to avoid losing content.',
+  'print.error.geometry': 'Could not draw the grid and its frame. Reopen this page in a browser with WebAssembly enabled.',
   'print.error.incomplete': 'Incomplete board data. Create a new edit URL in Penpa+.',
   'print.error.empty': 'No cells remain inside the erased borders. Check the board perimeter.',
   'print.error.url': 'Paste a Penpa+ edit URL containing p=.',

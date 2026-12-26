@@ -965,6 +965,7 @@ export const ja = {
   'print.saved': '{{filename}} を書き出しました',
   'print.issue': '{{layer}}の{{name}} {{count}}件',
   'print.unsupported': '未対応の要素があります（{{issues}}）。欠落を防ぐため、この版の保存を停止しています。',
+  'print.error.geometry': '盤面の線と外枠を計算できませんでした。WebAssembly を利用できるブラウザで開き直してください。',
   'print.error.incomplete': '盤面データが不完全です。Penpa+ で編集用URLを作り直してください。',
   'print.error.empty': '枠消の内側にマスがありません。盤面の外周を確認してください。',
   'print.error.url': 'Penpa+ の編集用URL（p= を含むもの）を貼り付けてください。',
