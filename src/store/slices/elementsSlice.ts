@@ -10,8 +10,8 @@ import { neededDigit, usesWhiteDigits } from '../../constraints/helpers/whiteDig
 import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
-import { arrowValue, isRelationReading } from '../../constraints/helpers/relationMarks';
-import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
+import { arrowValue, combineTarget, isRelationReading, remainingMark, validLandmarks } from '../../constraints/helpers/relationMarks';
+import { locksCell, placedCellHint, readCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
 import { copySheets, validSheets } from '../../constraints/helpers/clueSheets';
@@ -197,6 +197,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           if (!target || target.id === id) return true;
         }
       }
+      if (get().workspaceCircleShade === 'only') return !Object.values(puzzle.problem.symbols).some(s =>
+        s.symbolType === 'circle' && s.rotation === 0 && s.pointType === 'cell' && atCell(s, id));
       const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
@@ -228,7 +230,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
     }
     for (const s of Object.values(problem.symbols)) {
-      if (slot === 'number' && overlay() === 'circle') continue;
+      if (slot === 'number' && overlay() && (s.symbolType === 'circle' || s.symbolType === 'circle-filled')) continue;
       const previousTarget = slot === 'target' && s.pointType === 'cell' && s.symbolType === goalMark.symbolType;
       if (atCell(s, cellId) || previousTarget) changes.push(createRemoveSymbolAction(s.id, s));
     }
@@ -942,6 +944,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (kind && (kind === 'marked-pairs' || tileValue(kind, element) === undefined || !liveCell(element.cellId))) return '';
+    if (element.layer === 'problem' && get().currentSchemaId === null && get().workspaceCircleShade &&
+        (element.pointType !== 'cell' || element.rotation !== 0 || element.symbolType !== 'circle' &&
+         !(get().workspaceCircleShade === 'both' && element.symbolType === 'circle-filled'))) return '';
     if (element.layer === 'problem' && overlay() && element.pointType !== 'cell') return '';
     if (element.layer === 'answer' && pointType === 'cell' && fixedCell(element.cellId)) return '';
     const reading = get().currentSchemaId === null ? get().workspaceSymbolReading : undefined;
@@ -975,13 +980,54 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     if (element.layer === 'problem' && exclusiveClues() && pointType === 'cell') {
       const id = generateSymbolId();
+      if (reading === 'guide-marks' || reading === 'maze-marks') {
+        if (!clue) return '';
+        const seen = new Set<string>(), prior: { symbol: SymbolElement; token: string }[] = [];
+        for (const [key, symbol] of Object.entries(get().puzzle.problem.symbols)) {
+          const mark = placedCellHint(symbol, reading);
+          if (!mark || symbol.layer !== 'problem' || key !== symbol.id || symbol.pointType !== 'cell' ||
+              seen.has(symbol.cellId) || !atCell(symbol, symbol.cellId)) return '';
+          seen.add(symbol.cellId);
+          prior.push({ symbol, token: mark.token });
+        }
+        if (!validLandmarks(reading, prior.map(p => p.token))) return '';
+        const before = prior.find(p => p.symbol.cellId === element.cellId);
+        const token = reading === 'guide-marks' ? combineTarget(before?.token, clue.token) : clue.token;
+        const next = readCellHint(token, reading);
+        if (!next) return '';
+        const edits: PuzzleAction[] = [];
+        for (const entry of prior) {
+          if (entry === before) continue;
+          const keep = remainingMark(reading, entry.token, token);
+          if (keep === undefined) continue;
+          const { symbol } = entry;
+          edits.push(createRemoveSymbolAction(symbol.id, symbol));
+          if (keep !== null) {
+            const remaining = readCellHint(keep, reading);
+            if (!remaining) return '';
+            edits.push(createAddSymbolAction({ ...symbol, symbolType: remaining.symbolType,
+              objectKey: remaining.symbolType, rotation: remaining.rotation }));
+          }
+        }
+        const addition = createAddSymbolAction({ ...element, pointType, id, symbolType: next.symbolType,
+          objectKey: next.symbolType, rotation: next.rotation });
+        edits.push(clueAction(element.cellId, addition, true));
+        applyClues(edits.length === 1 ? edits[0] : createBatchAction(edits, 'Move unique clue'));
+        return id;
+      }
+      if (overlay() === 'black') {
+        if (element.pointType !== 'cell' || !['circle', 'circle-filled'].includes(element.symbolType) ||
+            element.rotation !== 0 || element.directions !== undefined || element.directionAngles !== undefined) return '';
+        placeClue(element.cellId, createAddSymbolAction({ ...element, id }), true, 'background');
+        return id;
+      }
       if (overlay()) {
         if (overlay() !== 'circle' || element.pointType !== 'cell' || element.symbolType !== 'circle' || element.rotation !== 0) return '';
         placeClue(element.cellId, createAddSymbolAction({ ...element, id }), false, 'background');
         return id;
       }
       placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }),
-        locksCell(reading), clue === goalMark ? 'target' : undefined);
+        get().workspaceCircleShade !== 'only' && locksCell(reading), clue === goalMark ? 'target' : undefined);
       return id;
     }
     // Scoped answer symbols share one slot on a cell. Keep unrelated text,
@@ -1099,6 +1145,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].symbols[id];
+    if (element && layer === 'problem' && state.currentSchemaId === null && state.workspaceCircleShade === 'only' &&
+        element.pointType === 'cell' && element.symbolType === 'circle') {
+      const remove = createRemoveSymbolAction(id, element);
+      const marks = Object.values(state.puzzle.answer.surfaces).filter(s => s.cellId === element.cellId);
+      applyClues(marks.length ? createBatchAction([
+        ...marks.map(s => createRemoveSurfaceAction(s.id, s)), remove,
+      ], 'Remove circle and its answer') : remove);
+      return;
+    }
     if (element && layer === 'problem' && geometry() === 'marked-pairs') {
       const targets = vertexTargets(state, 'marked-pairs');
       if (!targets?.marked.has(element.cellId)) return;

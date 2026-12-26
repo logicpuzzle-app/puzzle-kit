@@ -17,7 +17,7 @@ export interface CellHint {
 }
 
 export interface SymbolSet {
-  tool: 'station' | 'fish' | 'arrow' | 'circle' | 'piece' | 'letter';
+  tool: 'station' | 'fish' | 'arrow' | 'circle' | 'piece' | 'letter' | 'maze';
   white: boolean;
   given?: boolean;
   marks: readonly CellHint[];

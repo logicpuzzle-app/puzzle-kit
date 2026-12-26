@@ -40,7 +40,7 @@ export type PerimeterReading = RunCount | OutsideSymbol;
 export const isOutsideSymbol = (kind: unknown): kind is OutsideSymbol =>
   typeof kind === 'string' && Object.hasOwn(symbols, kind);
 export const isPerimeterReading = (kind: unknown): kind is PerimeterReading =>
-  isRunCount(kind) || isOutsideSymbol(kind);
+  (isRunCount(kind) && kind !== 'position-sum' && kind !== 'question-count') || isOutsideSymbol(kind);
 
 const readings = {
   'first-run': { sides: perimeterSides, min: 1 },
@@ -48,6 +48,8 @@ const readings = {
   'path-length': { sides: perimeterSides, min: 1 },
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
+  'position-sum': { sides: leading, min: 0 },
+  'question-count': { sides: perimeterSides, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
 } as const;
 export type RunCount = keyof typeof readings;
@@ -68,6 +70,8 @@ export function outsidePositions(kind: unknown, count: number) {
 
 // A path entering the board may turn and visit any cell once.
 export function outsideLimit(kind: unknown, length: number, count: number) {
+  // A shaded cell contributes its one-based position in the row or column.
+  if (kind === 'position-sum') return length * (length + 1) / 2;
   // Each column is used once, at its position within a single grid.
   if (kind === 'paired-rows') return Math.floor(length / 2);
   return kind === 'path-length' ? length * count : length;
