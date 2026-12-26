@@ -221,12 +221,38 @@ test('a Light and Shadow clue can change color and area independently', async ({
   expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
 });
 
+test('Japanese menus and their actions fit a 320px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'ja'));
+  await page.goto('/master');
+  const menu = page.locator('.kit-menu');
+  await expect(menu.getByRole('button', { name: 'ヘルプ' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const label of ['ファイル', '編集', '表示', 'ヘルプ']) {
+    const tab = menu.getByRole('button', { name: label, exact: true });
+    await expect(tab).toBeInViewport({ ratio: 1 });
+    const lines = await tab.evaluate(el => {
+      const text = document.createRange();
+      text.selectNodeContents(el);
+      return new Set(Array.from(text.getClientRects(), rect => Math.round(rect.top))).size;
+    });
+    expect(lines).toBe(1);
+    await tab.click();
+    await expect(menu.locator('.kit-menu-group > div')).toBeInViewport({ ratio: 1 });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-expanded', 'false');
+  }
+  await menu.getByRole('button', { name: 'ヘルプ' }).click();
+  await menu.getByRole('button', { name: /English/ }).click();
+  await expect(menu.getByRole('button', { name: 'Help' })).toBeVisible();
+});
+
 test('Dominion keeps the letter on the selected cell through keyboard and pad edits', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0412');
   const original = (await save(page)).data.board;
   const [id, clue] = Object.entries(original.state.problem.numbers).find(([, n]) => n.value === 'A')!;
   const [, { center }] = original.topologySettings.topology.cells.find(([cell]) => cell === clue.cellId)!;
-  await button(page, 'Number').click();
+  await button(page, 'Letter').click();
   await tap(page, isMobile, center);
   if (isMobile) await page.locator('footer').getByRole('button', { name: 'Z', exact: true }).tap();
   else await page.keyboard.press('z');
