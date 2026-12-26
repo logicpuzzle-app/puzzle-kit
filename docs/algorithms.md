@@ -37,7 +37,7 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Rust also checks runs on lines and rings, numbered block sizes, district
   ranks, step arrows, crossings of guide paths and the minimum lengths of
   arithmetic hints. The same module supplies the editor and sample readers
-  with dimension-dependent numeric limits, including line quotas, sandwich
+  with dimension-dependent numeric limits, including line quotas, position sums, sandwich
   clues and the distinction between a blocked writing site and a cell
   removed from its room. It checks whether a printed group fits its
   line or ring, including weighted groups, white digit sums and Roman
@@ -46,6 +46,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   ranges or a yes/no answer about the input vocabulary.
   The editor caches the resulting arithmetic vocabulary
   by line length. It contains no board references.
+- Rust splits straight cell paths and long vertex strokes into their
+  constituent edges in drawing order. The input carries explicit positions,
+  actual edge endpoints and, for rectangular walls, the incident cells.
+  Reversing a stroke reverses its edge order. Missing or ambiguous positions
+  on the stroke invalidate the request. The module reports directions and
+  turns for cell paths and rejects overlapping center strokes. A double
+  bridge is one weighted line. Each request can expand up to 1,048,576
+  segments, including repeated walls. The caller resolves a single declared
+  vertex edge by incidence alone, including on non-square boards.
 - TypeScript selects the applicable constraints and provider, projects the
   editor state, performs format checks and restores the result for display.
   It handles plugin registration, editing, history, persistence, cancellation
