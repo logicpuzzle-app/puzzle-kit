@@ -162,9 +162,18 @@ afterAll(async () => {
   assert.deepEqual(errors, []);
 });
 
+function viaSDK(url: string) {
+  return page.evaluate(async input => {
+    const { solve } = window as unknown as {
+      solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
+    };
+    return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
+  }, url);
+}
+
 async function verify(pid: string, samples: Sample[], manifest = version) {
   const failures: string[] = [];
-  let solved = 0, unsupported = 0, rejectedEdits = 0;
+  let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0;
   for (const [index, sample] of samples.entries()) {
     const { grid, problem } = fixture(sample);
     if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w)) {
@@ -174,12 +183,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
     }
     try {
       const url = solverKitUrl(pid, grid, problem);
-      const result = await page.evaluate(async input => {
-        const { solve } = window as unknown as {
-          solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
-        };
-        return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
-      }, url);
+      const result = await viaSDK(url);
       assert.equal(result.status, 'ok');
       const answer = solverKitResult(pid, grid, problem, result);
       assert.equal(answer.status, 'solved');
@@ -187,6 +191,22 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const schema = constraintCatalog.getSchema(pid)!;
       const check = runDataDrivenValidation({ problem, answer: answer.answer }, grid, schema, {}, null, 'grid');
       assert(check.complete, JSON.stringify(check));
+      // A Sukoro '?' is a printed, occupied position. Ask the SDK to solve
+      // again with those positions printed. The rendered answer must agree.
+      if (pid === 'sukoro' && Object.keys(answer.answer.numbers).length) {
+        const marked = structuredClone(problem);
+        for (const { cellId, id } of Object.values(answer.answer.numbers)) {
+          marked.symbols[id] = { cellId, id, layer: 'problem', color: '#000000', rotation: 0,
+            symbolType: 'text-clue:?', size: 'large', pointType: 'cell' };
+          requiredCells++;
+        }
+        const reply = await viaSDK(solverKitUrl(pid, grid, marked));
+        const again = solverKitResult(pid, grid, marked, reply);
+        assert.equal(again.status, 'solved');
+        assert(again.answer);
+        const numbers = (a: typeof problem) => new Map(Object.values(a.numbers).map(n => [n.cellId, n.value]));
+        assert.deepEqual(numbers(again.answer), numbers(answer.answer));
+      }
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
@@ -217,7 +237,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       failures.push('#' + (index + 1) + ' ' + (err instanceof Error ? err.message : String(err)));
     }
   }
-  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, failed: failures.length }));
+  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, requiredCells, failed: failures.length }));
   assert.deepEqual(failures, []);
   assert(solved > 0);
 }

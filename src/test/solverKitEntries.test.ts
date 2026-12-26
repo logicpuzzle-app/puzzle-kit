@@ -68,3 +68,25 @@ it('does not treat unmarked Bosanowa cells or crossed Putteria cells as answer t
       .toThrow(InvalidSolverOutput);
   }
 });
+
+it('formats required labels only on an explicit and complete SDK occupancy mask', () => {
+  const problem = createEmptyElements();
+  const required = (column: number) => ({ id: 'q' + column, cellId: slots.cell(0, column),
+    layer: 'problem' as const, color: '#000000', pointType: 'cell' as const,
+    symbolType: 'text-clue:?', size: 'large' as const, rotation: 0 });
+  problem.symbols = { q0: required(0), q1: required(1) };
+  const pid = 'sukoro';
+  const labels = [1, 3].map(x => ({ ...text(x, 1, '?'), color: 'black' }));
+  const data = [...labels, text(1, 3), text(3, 3, '1')];
+  const solve = (r: KitResult) => solverKitResult(pid, grid, problem, r);
+  const unique = result(pid, data);
+  const numbers = (a: typeof problem) => new Map(Object.values(a.numbers).map(n => [n.cellId, n.value]));
+  expect(numbers(solve(unique).answer!)).toEqual(new Map([[slots.cell(0, 0), '1'],
+    [slots.cell(0, 1), '2'], [slots.cell(1, 1), '1']]));
+  const common = solve({ ...unique, solutions: '2+', answerKind: 'common' });
+  expect(numbers(common.partialAnswer!)).toEqual(new Map([[slots.cell(1, 1), '1']]));
+  for (const altered of [data.slice(1), data.slice(0, -1), [...data, labels[0]], [...data, text(1, 1, '1')],
+    [...data, { ...text(1, 3, '?'), color: 'black' }]]) {
+    expect(() => solve(result(pid, altered))).toThrow(InvalidSolverOutput);
+  }
+});

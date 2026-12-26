@@ -28,6 +28,10 @@ enum Request {
     Inspect(diagnostic::Input),
     Validate(check::Request),
     Slitherlink(check::paths::Slitherlink),
+    NeighborCounts {
+        adj: Vec<Vec<usize>>,
+        occupied: Vec<bool>,
+    },
     Components(Vec<Vec<usize>>),
     Tetromino(Vec<[i32; 2]>),
 }
@@ -53,6 +57,9 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
+        Request::NeighborCounts { adj, occupied } => {
+            serde_json::to_vec(&graph::neighbor_counts(&adj, &occupied)?)
+        }
         Request::Components(graph) => serde_json::to_vec(&graph::components(&graph)?),
         Request::Tetromino(points) => serde_json::to_vec(&graph::tetromino(&points)?),
     }

@@ -43,6 +43,7 @@ export function compareModules(embedded, rebuilt) {
   check({ layout: { h: 2, w: 3, rooms: [[3, 4, 5], [1, 2]] } });
   check({ layout: { h: 2, w: 3, rooms: [[3, 5], [1, 2]] } }, false);
   const adj = [[1, 3], [0, 2, 4], [1, 5], [0, 4], [1, 3, 5], [2, 4]];
+  check({ neighborCounts: { adj, occupied: [true] } }, false);
   const cells = adj.map((edges, i) => [Math.floor(i / 3), i % 3, edges]);
   const board = { height: 2, width: 3, cells };
   const checks = [
@@ -78,6 +79,7 @@ export function compareModules(embedded, rebuilt) {
     const marks = cells.map((_, i) => borders[i] ? 1 : null);
     check({ witnesses: { layer: 'shade', board: layout, marks, quota: 1 } });
     check({ witnesses: { layer: 'value', board: layout, marks } });
+    check({ neighborCounts: { adj, occupied: cells.map((_, i) => Boolean(borders[i])) } });
     const black = cells.flatMap((_, i) => borders[i] ? [i] : []);
     const labels = [[code % 6, code % 4 + 1]];
     const coloring = { black, labels, checks, rooms: [[0, 1, 3], [2, 4, 5]], vertices: Array(12).fill(code % 5) };
