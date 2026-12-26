@@ -301,6 +301,15 @@ enum Family {
         paths: paths::Links,
         labels: Labels,
     },
+    Keywest {
+        paths: paths::Links,
+        given: Labels,
+        entries: Labels,
+    },
+    Nuriloop {
+        paths: paths::Links,
+        labels: Labels,
+    },
     Simpleloop {
         paths: paths::Links,
         skipped: Cells,
@@ -419,6 +428,12 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
+        Keywest {
+            paths,
+            given,
+            entries,
+        } => paths::numbered::keywest(g, r, paths, given, entries)?,
+        Nuriloop { paths, labels } => paths::numbered::nuriloop(g, r, paths, labels)?,
         Simpleloop { paths, skipped } => paths::simpleloop(g, r, paths, skipped)?,
         Yajilin {
             paths,
