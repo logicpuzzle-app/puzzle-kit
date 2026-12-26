@@ -5,7 +5,8 @@ import { guideColor, projectGuides } from '../../constraints/helpers/cellGuides'
 import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
-import { symbolFill } from '../../constraints/schemas/coloring';
+import { guideSymbol } from '../../constraints/helpers/fillMarks';
+import { contactClue, symbolFill } from '../../constraints/schemas/coloring';
 import { circleClue } from '../../utils/circleClues';
 import { entryProfile, fillKeypad, fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
@@ -280,15 +281,18 @@ export function useElementToolHandler({
 
       const live = store.getState();
       const clue = dataLayer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
-      const cellSymbol = symbolFill(clue);
+      const guide = clue === 'guide';
+      const cellSymbol = symbolFill(clue) || guide;
+      const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
-      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || cellSymbol || entry) {
+      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || contact || cellSymbol || entry) {
         if (live.currentSchemaId !== currentSchemaId) return;
-        const kind = entry ? entry === 'dots' ? 'edge' : 'cell' :
+        const kind = contact ? target.type : entry ? entry === 'dots' ? 'edge' : 'cell' :
           dataLayer === 'problem' && !cellSymbol ? 'vertex' : 'cell';
         if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||
             live.puzzle[dataLayer] !== layerData || live.activeLayer !== activeLayer) return;
         const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId &&
+          (!guide || (s.symbolType === guideSymbol.star) === (symbolType === guideSymbol.star)) &&
           (s.pointType ?? (cellSymbol ? 'cell' : undefined)) === kind);
         if (marks.length > 1) return;
         const [old] = marks;
