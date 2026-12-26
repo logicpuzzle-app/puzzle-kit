@@ -40,6 +40,14 @@ export function compareModules(embedded, rebuilt) {
   check({ steps: { h: 2, w: 2, flags: [6, 16, 2, 1] } });
   check({ block: [6, 6, 0, 0] });
   check({ districtRank: 10 });
+  for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells',
+    'longSide', 'sandwich', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
+    check({ bound: { h: 5, w: 9, kind } });
+    check({ digitLimits: { h: 2, w: 4, domain: { uniform: kind }, unused: [0, 3] } });
+  }
+  check({ bound: { h: 2, w: 2, kind: 'activeCells', blocked: 5 } }, false);
+  check({ digitLimits: { h: 1, w: 2, domain: 'roomSize', borders: [], unused: [] } }, false);
+  check({ digitLimits: { h: 1, w: 2, domain: 'roomSize', borders: [0], unused: [0, 0] } }, false);
   check({ layout: { h: 2, w: 3, rooms: [[3, 4, 5], [1, 2]] } });
   check({ layout: { h: 2, w: 3, rooms: [[3, 5], [1, 2]] } }, false);
   const adj = [[1, 3], [0, 2, 4], [1, 5], [0, 4], [1, 3, 5], [2, 4]];
@@ -74,8 +82,8 @@ export function compareModules(embedded, rebuilt) {
     const layout = { h: 2, w: 3, borders };
     check({ partition: { ...layout, excluded: [] } });
     check({ limits: layout });
-    check({ roomLimits: { ...layout, excluded: [2] } });
-    check({ rankLimits: { ...layout, excluded: [] } });
+    for (const domain of ['roomSize', 'activeRoomSize', 'districtRank'])
+      check({ digitLimits: { ...layout, domain, unused: [2] } });
     const marks = cells.map((_, i) => borders[i] ? 1 : null);
     check({ witnesses: { layer: 'shade', board: layout, marks, quota: 1 } });
     check({ witnesses: { layer: 'value', board: layout, marks } });

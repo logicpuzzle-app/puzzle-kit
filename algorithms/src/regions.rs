@@ -20,10 +20,10 @@ pub(crate) fn pairs(h: usize, w: usize) -> Vec<Pair> {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Request {
-    h: usize,
-    w: usize,
-    borders: Vec<u8>,
-    excluded: Vec<usize>,
+    pub(crate) h: usize,
+    pub(crate) w: usize,
+    pub(crate) borders: Vec<u8>,
+    pub(crate) excluded: Vec<usize>,
 }
 #[derive(Serialize)]
 pub(crate) struct Regions {
@@ -142,7 +142,7 @@ pub(crate) fn rank(n: u32) -> usize {
     ((1 + 8 * u64::from(n)).isqrt() - 1) as usize / 2
 }
 
-pub(crate) fn digit_limits(request: Request, ranked: bool) -> Option<Vec<usize>> {
+pub(crate) fn digit_limits(request: Request, ranked: bool) -> Option<Vec<u32>> {
     let part = partition(request)?;
     let mut limits = vec![0; part.labels.len()];
     for room in part.rooms {
@@ -152,7 +152,7 @@ pub(crate) fn digit_limits(request: Request, ranked: bool) -> Option<Vec<usize>>
             room.len()
         };
         for i in room {
-            limits[i] = max;
+            limits[i] = max as u32;
         }
     }
     Some(limits)

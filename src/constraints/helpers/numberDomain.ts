@@ -1,3 +1,4 @@
+import { upperBound } from '../../algorithms/bounds.js';
 import { entryMax } from './entryClues.js';
 import { entryProfile, fillNumbers } from '../inputProfile.js';
 import { siteMark, siteRole, type SiteMark } from './digitSites.js';
@@ -58,7 +59,7 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     layer === 'problem' ? fillNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;
   const { rows, cols } = board.grid;
-  if (spec.sight && position === 'corner') return { ...spec, min: 1, max: rows * cols, marks: [] };
+  if (spec.sight && position === 'corner') return { ...spec, min: 1, max: upperBound('area', rows, cols), marks: [] };
   if (layer === 'problem' && spec.clueFrame === 'bend' && board.puzzle.problem.ruleParameters?.shape === 'l-route')
     return { ...spec, max: 0 };
   const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
@@ -108,7 +109,7 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
       blocked.add(mark.cellId);
     }
     if (layer === 'problem') blocked.delete(cellId);
-    return { ...spec, max: blocked.has(cellId) ? 0 : b.cells.size - blocked.size };
+    return { ...spec, max: blocked.has(cellId) ? 0 : upperBound('activeCells', 1, b.cells.size, blocked.size) };
   }
   if (spec.limit === 'activeRoomSize') {
     return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };

@@ -5,6 +5,9 @@ import { puzzleKitHost } from '../rule-kit/host';
 import { programRequest } from '../rule-kit/programCheck';
 import { readRuleRuntime } from '../rule-kit/runtime';
 import { createProgramSession } from '../rule-kit/session';
+import { digitLimits } from '../rule-kit/answerPlan';
+import { gridDigitMax, type NumberSpec } from '../constraints/helpers/numberSpec';
+import { outsideLimit } from '../constraints/helpers/perimeter';
 import { boardPlan } from '../rule-kit/boardPlan';
 
 const [program] = readRuleRuntime(fixture, puzzleKitHost).programs;
@@ -46,6 +49,27 @@ it('recalculates board-sized limits after resize and only accepts the installed 
   expect(nextDigit(larger, '1', '3')).toBe('3');
   expect(nextDigit(larger, undefined, '0')).toBeUndefined();
   expect(nextDigit({ ...domain, min: 0 }, '0', '7')).toBe('7');
+});
+
+it('distinguishes a printed maximum from the number of playable answer cells', () => {
+  const sample = { h: 1, w: 5, borders: [0, 0, 0, 0], cells: [null, 'unused', null, null, null] };
+  const spec: NumberSpec = { min: 1, marks: [], max: 11, limit: 'activeCells' };
+  expect(gridDigitMax(spec, sample.h, sample.w)).toBe(11);
+  expect(digitLimits(spec, sample)).toEqual([4, 0, 4, 4, 4]);
+  expect(digitLimits({ ...spec, limit: 'roomSize' }, sample)).toEqual([5, 0, 5, 5, 5]);
+  expect(digitLimits({ ...spec, limit: 'activeRoomSize' }, sample)).toEqual([1, 0, 3, 3, 3]);
+  expect(digitLimits({ ...spec, limit: 'districtRank' }, sample)).toEqual([2, 0, 2, 2, 2]);
+  expect(() => digitLimits(spec, { ...sample, cells: [] })).toThrow();
+});
+
+it('reads the axis length independently of the number of perimeter clues', () => {
+  expect(outsideLimit('paired-rows', 9, 5)).toBe(4);
+  expect(outsideLimit('sandwich', 9, 5)).toBe(18);
+  expect(outsideLimit('sandwich', 5, 9)).toBe(4);
+  expect(outsideLimit('path-length', 5, 9)).toBe(45);
+  expect(outsideLimit('heights', 5, 9)).toBe(5);
+  expect(outsideLimit('sandwich', 1, 1)).toBe(0);
+  expect(outsideLimit('sandwich', -1, 1)).toBeLessThan(0);
 });
 
 it('ignores invalid input without altering history and rejects out-of-range imported marks at the worker boundary', () => {

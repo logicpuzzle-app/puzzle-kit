@@ -1,3 +1,4 @@
+import { upperBound, type Measure } from '../../algorithms/bounds.js';
 import { algorithm } from '../../algorithms/runtime.js';
 
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
@@ -38,14 +39,23 @@ export function sharesDigit(spec: NumberSpec | undefined, text: string) {
     spec?.sharedClue === 'question' && text === '?';
 }
 
-/** Input vocabulary of rectangular provider formats. */
+/** A bare answer range defaults to the longer side. An unrestricted
+ * problem clue can represent any number up to the area of the board. */
+export function digitMeasure(spec: NumberSpec, fallback: 'area' | 'longSide' = 'area'): Measure {
+  switch (spec.limit) {
+    case 'halfSide':
+    case 'pathDistance':
+    case 'distance':
+    case 'visibleCells':
+    case 'longSide':
+      return spec.limit;
+    default:
+      return spec.max === undefined ? fallback : { fixed: spec.max };
+  }
+}
+
 export function gridDigitMax(spec: NumberSpec, rows: number, cols: number) {
-  if (spec.limit === 'halfSide') return Math.floor(cols / 2);
-  if (spec.limit === 'pathDistance') return rows * cols - 1;
-  if (spec.limit === 'distance') return Math.max(0, Math.max(rows, cols) - 2);
-  if (spec.limit === 'visibleCells') return rows + cols - 2;
-  if (spec.limit === 'longSide') return Math.max(rows, cols);
-  return spec.max ?? rows * cols;
+  return upperBound(digitMeasure(spec), rows, cols);
 }
 
 export function numberDomain(spec: NumberSpec, area: number): NumberDomain {

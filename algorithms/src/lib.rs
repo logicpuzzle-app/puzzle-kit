@@ -1,5 +1,6 @@
 //! Pure puzzle algorithms. All indices belong to the request. No persistent
 //! identifiers, browser state, clock, host imports or global puzzle state.
+mod bounds;
 mod check;
 mod clues;
 mod diagnostic;
@@ -22,8 +23,8 @@ enum Request {
     Partition(regions::Request),
     Layout(regions::Listed),
     DistrictRank(u32),
-    RoomLimits(regions::Request),
-    RankLimits(regions::Request),
+    Bound(bounds::Bound),
+    DigitLimits(bounds::Digits),
     Block([usize; 4]),
     Inspect(diagnostic::Input),
     Validate(check::Request),
@@ -50,8 +51,8 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Witnesses(input) => serde_json::to_vec(&sections::witnesses(input)?),
         Request::Layout(request) => serde_json::to_vec(&regions::layout(request)?),
         Request::DistrictRank(n) => serde_json::to_vec(&regions::rank(n)),
-        Request::RoomLimits(r) => serde_json::to_vec(&regions::digit_limits(r, false)?),
-        Request::RankLimits(r) => serde_json::to_vec(&regions::digit_limits(r, true)?),
+        Request::Bound(b) => serde_json::to_vec(&b.limit()?),
+        Request::DigitLimits(d) => serde_json::to_vec(&bounds::digits(d)?),
         Request::Block(dimensions) => serde_json::to_vec(&regions::block(dimensions)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
