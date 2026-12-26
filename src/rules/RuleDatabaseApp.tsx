@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { refersToRule } from '../rule-kit/identity';
+import { refersToRule, selectRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
@@ -87,7 +87,7 @@ export default function RuleDatabaseApp() {
   const hits = useMemo(() => search(query, filter, category), [search, query, filter, category]);
   const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
-  const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
+  const selected = missing ? undefined : selectRule(hits, selection) ?? hits[0];
   const cited = citation && citation.target === selected && rows.includes(citation.source) ? citation : undefined;
   const title = useCallback(({ doc, binding, key }: RuleRow) => {
     if (lang === 'en' && doc?.enName) return doc.enName;
