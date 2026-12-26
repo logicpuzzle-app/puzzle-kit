@@ -7,9 +7,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 24 built-in checklists, highlights, board connectivity,
+- Rust evaluates the 44 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
-  It also checks runs on lines and rings, numbered block sizes, district
+  The shading checks use a supplied answer to count visible cells, compare
+  room shapes, check clues at grid intersections, test island connectivity
+  and compute where the existing stones land in Stostone. These checks
+  never choose a value for a free cell or enumerate possible answers.
+  Rust also checks runs on lines and rings, numbered block sizes, district
   ranks, step arrows, crossings of guide paths and the minimum lengths of
   arithmetic hints. The editor caches the resulting arithmetic vocabulary
   by line length. It contains no board references.
