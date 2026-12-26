@@ -15,21 +15,30 @@ pub(crate) fn groups(
         if !std::mem::take(&mut remaining[start]) {
             continue;
         }
-        let mut group = vec![start];
-        let mut pos = 0;
-        while pos < group.len() {
-            let i = group[pos];
-            pos += 1;
-            for &j in &adj[i] {
-                if remaining[j] && linked(i, j) {
-                    remaining[j] = false;
-                    group.push(j);
-                }
-            }
-        }
-        groups.push(group);
+        groups.push(visit(adj, start, &mut remaining, &linked));
     }
     groups
+}
+
+fn visit(
+    adj: &[Vec<usize>],
+    start: usize,
+    remaining: &mut [bool],
+    linked: &impl Fn(usize, usize) -> bool,
+) -> Vec<usize> {
+    let mut group = vec![start];
+    let mut pos = 0;
+    while pos < group.len() {
+        let i = group[pos];
+        pos += 1;
+        for &j in &adj[i] {
+            if remaining[j] && linked(i, j) {
+                remaining[j] = false;
+                group.push(j);
+            }
+        }
+    }
+    group
 }
 
 pub(crate) fn valid_graph(adj: &[Vec<usize>]) -> bool {
@@ -55,6 +64,22 @@ pub(crate) fn neighbor_counts(adj: &[Vec<usize>], occupied: &[bool]) -> Option<V
             .map(|row| row.iter().filter(|&&j| occupied[j]).count())
             .collect(),
     )
+}
+
+/// Preserve discovery order from the requested seed, including the order
+/// of its neighbors. A blocked seed has an empty component.
+pub(crate) fn region(
+    adj: &[Vec<usize>],
+    start: usize,
+    mut included: Vec<bool>,
+) -> Option<Vec<usize>> {
+    if adj.len() != included.len() || !valid_graph(adj) {
+        return None;
+    }
+    if !std::mem::take(included.get_mut(start)?) {
+        return Some(Vec::new());
+    }
+    Some(visit(adj, start, &mut included, &|_, _| true))
 }
 
 pub(crate) fn components(adj: &[Vec<usize>]) -> Option<Vec<Vec<usize>>> {

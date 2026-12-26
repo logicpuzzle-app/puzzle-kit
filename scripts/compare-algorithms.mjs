@@ -25,6 +25,28 @@ export function compareModules(embedded, rebuilt) {
     assert.deepEqual(local(request), expected, JSON.stringify(request));
     count++;
   }
+  const directions = { orthogonal: true, diagonal: true, half: true };
+  const from = ['cell', -2, 3];
+  for (const to of [['cell', 6, 11], ['cell', -2, -7], ['vertex', -1, 4], ['edge-h', -1, 3], ['edge-v', -2, 4]]) {
+    check({ gridHeading: { from, to, directions } });
+    check({ gridPath: { from, to, directions } });
+  }
+  check({ gridPath: { from, to: ['cell', 1, 1], directions } }, false);
+  for (let k = 1; k <= 64; k++) {
+    const vertexSnap = { from: [0, 0], to: [k, 0], bounds: [64, 4], delta: [0, k],
+      directions: { ...directions, orthogonal: false } };
+    check({ vertexSnap }, k % 2 === 0);
+    check({ vertexSnap: { ...vertexSnap, directions } });
+    const collinear = { points: [[0, 0], [k, k], [0.5, 0.5], [0.3, 0.5]], from: 0, to: 1 };
+    check({ collinear });
+    check({ collinear: { ...collinear, points: [...collinear.points, [0.5, 0.5]] } }, false);
+  }
+  const nodes = [{ cell: { slot: 1, vertices: [1,2], neighbors: [], edges: [1] } },
+    { edge: { slot: 1, cells: [1], vertices: [1,2], ends: [[0,0],[1,0]] } }];
+  check({ touches: { nodes, directions } });
+  check({ touches: { nodes, directions: { ...directions, half: false } } });
+  check({ region: { adj: [[1],[0,2],[1]], included: [true,false,true], start: 0 } });
+  check({ region: { adj: [[1],[0,2],[]], included: [true,false,true], start: 0 } }, false);
   for (const faces of ['outlined-cells', 'cube-faces', 'perspective-projection', 'merged-squares',
     'arched-strips', 'subdivided-squares', 'stacked-cubes', 'irregular-tiling', 'rhombuses']) {
     check({ faces });
