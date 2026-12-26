@@ -31,4 +31,8 @@ export const roomLoopSamples = [
   'rule-0052', 'rule-0219', 'rule-0181', 'rule-0044', 'rule-0092', 'rule-0646', 'rule-0064',
 ] as const;
 
-export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples];
+export const terrainSamples = [
+  'rule-0122', 'energy-walk', 'rule-0130', 'rule-0173', 'rule-0488', 'rule-0097',
+] as const;
+
+export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples, ...roomLoopSamples, ...terrainSamples];

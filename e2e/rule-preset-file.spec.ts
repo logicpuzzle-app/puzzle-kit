@@ -655,3 +655,46 @@ test('Yajilin (Regions) permits shading a clue without removing it', async ({ pa
   await open(page, buffer);
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
+
+for (const [id, tool] of [['rule-0122', 'Ice'], ['rule-0173', 'Ice'], ['energy-walk', 'Energy']]) {
+  test(tool + ' can be erased and restored independently of other givens on ' + id, async ({ page, isMobile }) => {
+    await presetEditor(page, id);
+    const before = (await save(page)).data.board;
+    const [record, mark] = Object.entries(before.state.problem.surfaces)[0];
+    const cell = new Map(before.topologySettings.topology.cells).get(mark.cellId)!;
+    await button(page, tool).click();
+    await tap(page, isMobile, cell.center);
+    const { data, buffer } = await save(page);
+    const expected = structuredClone(before.state);
+    delete expected.problem.surfaces[record];
+    expect(data.board.state).toEqual(expected);
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state).toEqual(before.state);
+    await page.getByTitle('Redo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state).toEqual(expected);
+    await open(page, buffer);
+    expect((await save(page)).data.board.state).toEqual(expected);
+  });
+}
+
+test('Koburin distinguishes a slash from a printed zero after reopening', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0488');
+  const before = (await save(page)).data.board;
+  const clue = Object.values(before.state.problem.numbers).find(n => n.value !== '0')!;
+  const cell = new Map(before.topologySettings.topology.cells).get(clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, cell.center);
+  await button(page, '?').click();
+  const { data, buffer } = await save(page);
+  const value = (board: Preset['board']) => Object.values(board.state.problem.numbers).find(n => n.cellId === clue.cellId)?.value;
+  expect(value(data.board)).toBe('?');
+  await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(1);
+  await open(page, buffer);
+  await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(1);
+  await button(page, 'Number').click();
+  await tap(page, isMobile, cell.center);
+  if (isMobile) await button(page, '0').click();
+  else await page.keyboard.press('0');
+  expect(value((await save(page)).data.board)).toBe('0');
+  await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(0);
+});

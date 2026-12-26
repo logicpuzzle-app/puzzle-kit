@@ -1,4 +1,4 @@
-import { divisionProfile, roomLoopProfile } from '../../constraints/inputProfile';
+import { divisionProfile, roomLoopProfile, terrainProfile } from '../../constraints/inputProfile';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import {
@@ -86,7 +86,7 @@ export function useLineToolHandler({
 
   const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
   const interior = scope === 'interior' || !!divisionProfile(currentSchemaId) ||
-    (editableLayer === 'problem' && (!!roomLoopProfile(currentSchemaId) || !!toolSettings.boundaryClue));
+    (editableLayer === 'problem' && (!!roomLoopProfile(currentSchemaId) || terrainProfile(currentSchemaId) === 'barns' || !!toolSettings.boundaryClue));
   const frameEndpoints = interior || scope === 'all';
 
   // Helper to find vertex ID considering topology mode
