@@ -1,4 +1,4 @@
-import { fillGivenWhite } from './schemas/coloring';
+import { fillGivenWhite, numberFill } from './schemas/coloring';
 import { alphabet } from './helpers/cellLetters';
 import type { NumberSpec } from './helpers/numberSpec';
 import { constraintCatalog } from './ConstraintCatalog';
@@ -38,7 +38,7 @@ export function fillKeypad(s: Selection) {
 
 export function fillNumbers(s: Selection): NumberSpec | undefined {
   const input = fillProfile(s);
-  if (!input || input.clue === 'dots' || input.clue === 'vertex' || input.clue === 'bareRooms') return;
+  if (!input || !numberFill(input.clue)) return;
   const { clue, min, max } = input;
   if (clue === 'letters') return { min, max, letters: 'white', marks: [...alphabet] };
   return {

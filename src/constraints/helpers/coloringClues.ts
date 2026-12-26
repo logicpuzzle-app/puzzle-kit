@@ -1,26 +1,71 @@
 import { circleClue } from '../../utils/circleClues';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { alphabet } from './cellLetters';
-import { hasFillRooms, type Coloring } from '../schemas/coloring';
+import { fillOutside, fillQuota, hasFillRooms, numberFill, symbolFill, type Coloring } from '../schemas/coloring';
 import { cellLabels, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { vertexRows } from './vertexRows';
+import { readCount, validParameters } from './boardCounts';
+import { outsideClues } from './runClues';
 
 type Profile = Pick<Coloring, 'clue' | 'min' | 'max'>;
+
+export interface FillBoundary {
+  quota?: number;
+  totals?: (number | null)[];
+  runs?: (number[] | null)[];
+}
+
+function perimeter(profile: Profile, ctx: LitsContext, { h, w }: Lattice): FillBoundary | null {
+  const { problem } = ctx.puzzle;
+  if (fillQuota(profile.clue)) {
+    const parameters = problem.ruleParameters;
+    if (!validParameters('clusterSize', parameters, h * w)) return null;
+    const quota = readCount('clusterSize', parameters?.clusterSize, h * w);
+    const max = profile.clue === 'stars' ? Math.min(w, h) : w * h;
+    if (!quota || quota > max || (profile.clue === 'stars' && h !== w)) return null;
+    return { quota };
+  }
+  const kind = fillOutside(profile.clue);
+  if (!kind) return {};
+  const outside = outsideClues(problem, kind, h, w);
+  if (!outside) return null;
+  const totals: FillBoundary['totals'] = [];
+  const runs: FillBoundary['runs'] = [];
+  for (const [first, last, count] of [[outside.row, outside.sides.right, h], [outside.column, outside.sides.bottom, w]] as const) {
+    for (let i = 0; i < count; i++) {
+      const a = first.get(i), b = last.get(i);
+      if (a && b && a[0] !== b[0]) return null;
+      const values = a ?? b;
+      if (values?.some(n => typeof n !== 'number')) return null;
+      if (kind === 'outside-runs') runs.push(values?.map(Number) ?? null);
+      else totals.push(values ? Number(values[0]) : null);
+    }
+  }
+  return kind === 'outside-runs' ? { runs } : { totals };
+}
 
 /** Lossless input shared by the checking and SDK boundaries. A vertex
  * slot is never interpreted as a cell, even if their keys are equal. */
 export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
   const { problem } = ctx.puzzle;
   const { clue, min, max } = profile;
-  const fields = new Set([clue === 'vertex' || clue === 'dots' ? 'symbols' : 'numbers']);
+  const fields = new Set<string>();
+  if (clue === 'vertex' || symbolFill(clue)) fields.add('symbols');
+  if (numberFill(clue)) fields.add('numbers');
+  if (fillQuota(clue)) fields.add('ruleParameters');
+  if (fillOutside(clue)) {
+    fields.add('rowClues');
+    fields.add('colClues');
+  }
   if (hasFillRooms(clue)) {
     for (const field of ['roomMap', 'lines', 'walls', 'edges']) fields.add(field);
   }
   if (Object.entries(problem).some(([key, value]) => !fields.has(key) && value && Object.keys(value).length)) return null;
   const labels = new Map<string, number>();
   const printedBlack = new Set<string>();
-  if (clue === 'bareRooms' && Object.keys(problem.numbers).length) return null;
+  const boundary = perimeter(profile, ctx, b);
+  if (!boundary) return null;
   if (clue === 'vertex') {
     let rows: string[][];
     try {
@@ -38,15 +83,17 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
         slot === undefined || vertices[slot] !== null || typeof value !== 'number') return null;
       vertices[slot] = value;
     }
-    return { vertices, labels, printedBlack };
+    return { vertices, labels, printedBlack, boundary };
   }
-  if (clue === 'dots') {
+  if (symbolFill(clue)) {
     for (const [id, symbol] of Object.entries(problem.symbols)) {
       const { cellId, symbolType } = symbol;
       if (symbol.id !== id || symbol.layer !== 'problem' || (symbol.pointType ?? 'cell') !== 'cell' ||
         !b.cells.has(cellId) || labels.has(cellId) ||
-        !circleClue(symbolType)) return null;
-      labels.set(cellId, Number(circleClue(symbolType) === 'black'));
+        (clue === 'camps' ? symbolType !== 'treePine' : !circleClue(symbolType))) return null;
+      const black = circleClue(symbolType) === 'black';
+      labels.set(cellId, Number(black));
+      if (clue === 'snake' || black) printedBlack.add(cellId);
     }
   } else {
     const values = cellLabels(b, problem);
@@ -71,5 +118,5 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
       }
     }
   }
-  return { labels, printedBlack, vertices: undefined };
+  return { labels, printedBlack, vertices: undefined, boundary };
 }

@@ -11,7 +11,8 @@ interface Sample {
   h: number;
   w: number;
   cells: (number | string | null)[];
-  outside?: (number | null)[];
+  clusterSize?: number;
+  outside?: (number | string | null)[];
   edgeClues?: ('white' | 'black' | null)[];
   vertices?: (0 | 1 | 2 | 3 | 4 | null)[];
   borders?: number[];
@@ -20,6 +21,32 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['starbattle', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    borders: [1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1],
+    clusterSize: 1,
+  }],
+  ['isowatari', { h: 5, w: 5,
+    cells: [null, 'black', null, null, null, null, null, null, null, null, null, null, null, null, 'white', null, null, null, null, null, 'black', 'black', 'black', null, null],
+    clusterSize: 3,
+  }],
+  ['aquarium', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    borders: [1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    outside: [1, 5, 3, null, 2, null, null, null, null, null, null, null, null, null, null, 1, 1, null, 3, 4],
+  }],
+  ['snake', { h: 5, w: 5,
+    cells: [null, null, null, 'white', 'white', null, null, 'white', null, null, null, null, null, null, null, 'white', 'white', 'white', null, 'white', null, null, 'white', null, null],
+    outside: [4, null, null, null, 5, null, 4, null, null, null, null, null, null, null, null, null, null, null, null, null],
+  }],
+  ['coral', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    outside: [null, '1', '4', '1', '5', null, null, null, null, null, null, null, null, null, null, '1, 1', '1, 1', '4', '1, 1', '1'],
+  }],
+  ['tents', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, 'tree', 'tree', null, null, null, 'tree', null, null, null, null, 'tree', null, null, null, null, null, null, 'tree'],
+    outside: [null, null, null, null, 2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+  }],
   ['tasquare', { h: 5, w: 5,
     cells: [null, 4, null, null, 1, null, null, null, null, null, 4, null, null, null, null, null, null, null, null, 1, null, null, 2, null, null],
   }],
@@ -146,7 +173,7 @@ const samples = new Map<string, Sample>([
 export const hasGridExample = (provider: string) => samples.has(provider);
 
 export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, vertices, outside, edgeClues, borders: sides } = samples.get(provider)!;
+  const { h, w, cells, vertices, outside, edgeClues, clusterSize, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -154,6 +181,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
   const board = lattice(ctx);
   if (!board || board.cells.size !== h*w || cells.length !== h*w) throw Error('Unavailable example board');
+  if (clusterSize !== undefined && !state.setClusterSize(clusterSize)) throw Error('Unavailable example quota');
   if (sides) {
     const edges = borders(ctx, board, state.puzzle.problem);
     if (!edges) throw Error('Unavailable borders');
@@ -195,6 +223,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (value === 'tree') {
+      if (!state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: 'treePine', color: '#155032' }))
+        throw Error('Unavailable example tree');
+      continue;
+    }
     if (provider === 'lightshadow') {
       const clueShade = String(value).startsWith('black') ? 'black' : 'white';
       const digit = value === 'black' || value === 'white' ? '?' : String(value).replace(/^black:/, '');
