@@ -14,6 +14,22 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'tasquare', name: 'Tasquare', genre: 'tasquare', key: 'rule-0029',
+    clue: 'positive', min: 0, checks: ['fillGiveWhite', 'fillBlackSquares', 'fillTouch', 'fillPositiveTouch', 'fillWhite'] },
+  { pid: 'chainedb', name: 'Chained Block', genre: 'chained-block', key: 'rule-0377',
+    clue: 'island', min: 1, checks: ['fillDarkArea', 'fillDistinctChain'] },
+  { pid: 'bramble', name: 'Bramble', genre: 'bramble', key: 'bramble',
+    clue: 'total', min: 0, checks: ['fillTotal', 'fillShort', 'fillNoContact', 'fillSingles', 'fillCornerNetwork', 'fillWhiteEdge'] },
+  { pid: 'smullyan', name: 'Smullyanic Dynasty', genre: 'smullyanic-dynasty', key: 'smullyanic-dynasty',
+    clue: 'free', min: 0, max: 5, checks: ['fillSome', 'fillTruth', 'fillSeparate', 'fillWhite'] },
+  { pid: 'invlitso', name: 'Inverse LITSO', genre: 'inverse-litso', key: 'inverse-litso',
+    clue: 'bareRooms', min: 0, max: 0, checks: ['fillFourWhite', 'fillDifferentWhite', 'fillBlack', 'fillDarkSquare'] },
+  { pid: 'tilecity', name: 'Tile City', genre: 'tile-city', key: 'rule-0386',
+    clue: 'tiles', min: 1, max: 9, checks: ['fillGiveWhite', 'fillRoomColor', 'fillDarkSquare', 'fillRoomSeries', 'fillCityLabels'] },
+  { pid: 'dominion', name: 'Dominion', genre: 'dominion', key: 'rule-0412',
+    clue: 'letters', min: 1, max: 26, checks: ['fillGiveWhite', 'fillPairs', 'fillLetters'] },
+  { pid: 'lightshadow', name: 'Light and Shadow', genre: 'light-and-shadow', key: 'rule-0150',
+    clue: 'dual', min: 1, checks: ['fillArea', 'fillDarkArea'] },
   { pid: 'kurodoko', name: 'Kurodoko', genre: 'kurodoko', key: 'rule-0011',
     clue: 'white', min: 1, checks: ['fillGiveWhite', 'fillSight', 'fillSeparate', 'fillWhite'] },
   { pid: 'kurotto', name: 'Kurotto', genre: 'kurotto', key: 'rule-0031',
@@ -59,29 +75,36 @@ export const colorings: readonly Coloring[] = [
 export const coloringById = new Map(colorings.map(p => [p.pid, p]));
 export const coloringChecks = Array.from(new Set(colorings.flatMap(p => p.checks)));
 
+export const hasFillRooms = (clue: FillClue) =>
+  clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms';
+
+export const fillGivenWhite = (clue?: FillClue) =>
+  clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
+
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
-  const rooms = clue === 'total' || clue === 'sides';
+  const rooms = hasFillRooms(clue);
+  const onlyBorders = clue === 'bareRooms';
   const dots = clue === 'dots';
   const vertex = clue === 'vertex';
-  const edit: InputMode[] = dots ? ['circle-shade', 'circle-unshade', 'clear'] :
+  const edit: InputMode[] = onlyBorders ? ['border', 'clear'] : dots ? ['circle-shade', 'circle-unshade', 'clear'] :
     vertex ? ['intersection-0', 'intersection-1', 'intersection-2', 'intersection-3', 'intersection-4'] : rooms ? ['auto', 'border', 'number', 'clear'] : ['auto', 'number', 'clear'];
   const problem: ConstraintRule[] = [];
-  if (rooms) problem.push({
+  if (rooms && !onlyBorders) problem.push({
     id: pid + '.rooms', scope: 'problem', input: { rooms: 'grid' },
     title: 'constraint.fill.rooms.title', description: 'constraint.fill.rooms.description',
     targets: ['border'], toolPalette: ['border'],
   });
   problem.push({
-    id: pid + '.clues', scope: 'problem', input: { fill: { clue, min, ...(max !== undefined && { max }) } },
+    id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), fill: { clue, min, ...(max !== undefined && { max }) } },
     title: 'constraint.fill.' + clue + '.title', description: 'constraint.fill.' + clue + '.description',
-    targets: [vertex ? 'vertex' : 'cell'], toolPalette: dots ? edit : ['number', 'clear'],
+    targets: [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'], toolPalette: dots || onlyBorders ? edit : ['number', 'clear'],
   });
 
   return {
     pid, name, nameKey: 'puzzle.' + pid,
     grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(checks.includes('fillSeparate') && { noAdjacentShade: true }),
-    ...(!dots && !vertex && { autoModeEdit: rooms ? 'border-number' : 'number' }),
+    ...(!dots && !vertex && !onlyBorders && { autoModeEdit: rooms ? 'border-number' : 'number' }),
     autoModePlay: 'cell',
     inputModes: { edit, play: ['auto', 'shade', 'unshade'] },
     problem,

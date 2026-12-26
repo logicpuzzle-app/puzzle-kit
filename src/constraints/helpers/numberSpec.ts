@@ -4,7 +4,7 @@ import { algorithm } from '../../algorithms/runtime.js';
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
-  clueFrame?: 'circle' | 'black' | 'corner' | 'bend';
+  clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'dual';
   /** A separately editable mark below a number or a question mark. */
   overlay?: 'gray' | 'circle';
   /** Small hints leave the center available for a player digit. */

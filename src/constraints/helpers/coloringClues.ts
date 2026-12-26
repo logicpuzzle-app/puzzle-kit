@@ -1,6 +1,7 @@
 import { circleClue } from '../../utils/circleClues';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
-import type { Coloring } from '../schemas/coloring';
+import { alphabet } from './cellLetters';
+import { hasFillRooms, type Coloring } from '../schemas/coloring';
 import { cellLabels, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { vertexRows } from './vertexRows';
@@ -13,11 +14,13 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
   const { problem } = ctx.puzzle;
   const { clue, min, max } = profile;
   const fields = new Set([clue === 'vertex' || clue === 'dots' ? 'symbols' : 'numbers']);
-  if (clue === 'total' || clue === 'sides') {
+  if (hasFillRooms(clue)) {
     for (const field of ['roomMap', 'lines', 'walls', 'edges']) fields.add(field);
   }
   if (Object.entries(problem).some(([key, value]) => !fields.has(key) && value && Object.keys(value).length)) return null;
   const labels = new Map<string, number>();
+  const printedBlack = new Set<string>();
+  if (clue === 'bareRooms' && Object.keys(problem.numbers).length) return null;
   if (clue === 'vertex') {
     let rows: string[][];
     try {
@@ -35,7 +38,7 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
         slot === undefined || vertices[slot] !== null || typeof value !== 'number') return null;
       vertices[slot] = value;
     }
-    return { vertices, labels };
+    return { vertices, labels, printedBlack };
   }
   if (clue === 'dots') {
     for (const [id, symbol] of Object.entries(problem.symbols)) {
@@ -49,10 +52,18 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
     const values = cellLabels(b, problem);
     if (!values || values.size !== Object.keys(problem.numbers).length) return null;
     for (const [id, n] of Object.entries(problem.numbers)) {
-      if (n.id !== id || n.direction || n.layer !== 'problem') return null;
+      if (n.id !== id || n.direction || n.angle || n.layer !== 'problem' || n.position !== 'center') return null;
+      if (clue === 'dual') {
+        if (n.clueShade === 'black') printedBlack.add(n.cellId);
+        else if (n.clueShade !== 'white') return null;
+      } else if (n.clueShade !== undefined) return null;
     }
     for (const [id, text] of values) {
-      if (text === '?') labels.set(id, -1);
+      if (clue === 'letters') {
+        const letter = alphabet.indexOf(text);
+        if (text.length !== 1 || letter < 0) return null;
+        labels.set(id, letter + 1);
+      } else if (text === '?') labels.set(id, -1);
       else {
         const n = Number(text);
         if (!Number.isSafeInteger(n) || n < min || n > (max ?? b.cells.size) || String(n) !== text) return null;
@@ -60,5 +71,5 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice) {
       }
     }
   }
-  return { labels, vertices: undefined };
+  return { labels, printedBlack, vertices: undefined };
 }

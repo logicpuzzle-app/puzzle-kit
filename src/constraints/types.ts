@@ -5,7 +5,8 @@
  */
 
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
-export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots';
+export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
+  'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual';
 
 /** Constraint scope within the editor. */
 export type ConstraintScope = 'problem' | 'answer' | 'validation';

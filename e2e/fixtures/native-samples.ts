@@ -7,6 +7,8 @@ export const presetSamples = [
 ];
 
 export const coloringSamples = [
+  'rule-0029', 'rule-0377', 'bramble', 'smullyanic-dynasty',
+  'inverse-litso', 'rule-0386', 'rule-0412', 'rule-0150',
   'rule-0011', 'rule-0031', 'rule-0048', 'rule-0221', 'rule-0193',
   'rule-0054', 'rule-0411', 'rule-0111', 'rule-0367', 'rule-0032',
   'rule-0033', 'rule-0099', 'rule-0030', 'aquapelago', 'archipelago',

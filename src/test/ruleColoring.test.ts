@@ -17,7 +17,7 @@ const number = (cellId: string, value: string) => ({ ...common, position: 'cente
 const vertex = (cellId: string, value: 0 | 1 | 2) => ({ ...common, pointType: 'vertex' as const, cellId,
   objectKey: vertexClueSlot, rotation: 0, symbolType: vertexSymbol(value) });
 
-it.each(['cave', 'kurotto', 'aquapelago', 'yinyang'])('%s protects givens and atomically restores underlying marks', pid => {
+it.each(['cave', 'kurotto', 'aquapelago', 'yinyang', 'chainedb', 'tasquare', 'lightshadow', 'tilecity'])('%s protects givens and atomically restores underlying marks', pid => {
   const { store, schema } = session(pid);
   const s = store.getState();
   const cellId = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' })!.cell(0, 0)!.id;
@@ -91,7 +91,9 @@ it('resolves a vertex and the shaded cell of the same spelling in their own scop
   expect(runDataDrivenValidation(removed, s.grid, schema, {}, s.topology, 'topology').errors[0].failcode).toBe('unavailable');
 });
 
-it('maps a clue by its current position regardless of key spelling, map order or an earlier board', () => {
+it.each([
+  ['cave', '2', '2i', 'g2h'], ['dominion', 'B', '2i', 'g2h'], ['lightshadow', '1', '2i', 'g2h'],
+])('maps %s by current position regardless of key spelling, map order or an earlier board', (pid, value, first, moved) => {
   const view = (swap: boolean) => {
     const copy = structuredClone(fixture);
     const topology = copy.topologySettings.topology;
@@ -106,15 +108,16 @@ it('maps a clue by its current position regardless of key spelling, map order or
       const target = row[1] as { adjacentCells: string[] };
       target.adjacentCells = target.adjacentCells.map(rename);
     }
-    const { store, schema } = session('cave');
+    const { store, schema } = session(pid);
     expect(store.getState().importPuzzle(JSON.stringify(copy))).toBe(true);
     store.setState({ currentSchemaId: schema.pid, puzzle: { problem: createEmptyElements(), answer: createEmptyElements() } });
-    expect(store.getState().addNumber(number('a|b', '2'))).toBeTruthy();
+    expect(store.getState().addNumber(number('a|b', value))).toBeTruthy();
+    expect(store.getState().addNumber(number('cell-98-99', value))).toBe('');
     return solverBoard(store.getState());
   };
   const urls = [false, true, false].map(swap => {
     const input = view(swap);
-    return solverKitUrl('cave', input.grid, input.problem).split('/').at(-1);
+    return solverKitUrl(pid, input.grid, input.problem).split('/').at(-1);
   });
-  expect(urls).toEqual(['2i', 'g2h', '2i']);
+  expect(urls).toEqual([first, moved, first]);
 });

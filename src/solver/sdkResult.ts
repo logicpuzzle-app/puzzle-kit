@@ -3,7 +3,7 @@ import { circleClue } from '../utils/circleClues';
 import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
 import { entryClues, entryMax } from '../constraints/helpers/entryClues';
 import { lattice } from '../constraints/helpers/lattice';
-import { coloringById } from '../constraints/schemas/coloring';
+import { coloringById, fillGivenWhite } from '../constraints/schemas/coloring';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { runDataDrivenValidation } from '../constraints/validators';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -64,7 +64,8 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const answer = createEmptyElements();
   const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
   const clue = coloringById.get(pid)?.clue;
-  const givenWhite = clue === 'white' || clue === 'circle';
+  const givenWhite = fillGivenWhite(clue);
+  const tones = clue === 'dual' ? new Map(Object.values(problem.numbers).map(n => [n.cellId, n.clueShade])) : undefined;
   const circles = new Map(Object.values(problem.symbols).map(s => [s.cellId, circleClue(s.symbolType)]));
   const seen = new Set<string>();
   const record = (key: string) => {
@@ -86,6 +87,11 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         return;
       }
       requireAnswer(type === 'number' && digit && digit <= targets.max);
+    }
+    if (tones?.has(cellId)) {
+      requireAnswer(type === 'shade' ? tones.get(cellId) === 'black' :
+        (type === 'white' || type === 'checkWhite') && tones.get(cellId) === 'white');
+      return;
     }
     if (type === 'white' || type === 'checkWhite') {
       requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
