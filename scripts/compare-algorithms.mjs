@@ -55,6 +55,26 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (let i = 1; i <= 96; i++) {
+    const points = [[0,0],[i,0],[i,1],[0,1]];
+    const records = [[0,0,1],[1,1,2],[2,3,2],[3,0,3]];
+    const lines = { points, records, join: true };
+    const drawing = check({ print: { lines } });
+    assert.deepEqual(drawing.paths, [[0,1,2,3,0]]);
+    check({ print: { lines: { ...lines, records: [...records, [0,2,1]] } } }, false);
+    const grid = { cols: i, rows: 3, missing: [i] };
+    const rim = check({ print: { rim: {grid, outset: Math.PI / i} } });
+    assert(rim.frames.length);
+    check({ print: { lines: { ...lines, trim: grid } } });
+    const cut = check({ print: { cutouts: {grid, erased: [[1,0],[0,1]], borders: [[[i,0],[0,0]]]} } });
+    assert.deepEqual(cut, [i,0]);
+    const gaps = check({ print: { gaps: {
+      paths: [[points, false]], circles: [[1,0]], compass: [[[0,0],1,.3]],
+      offset: .31, cell: 24.5, margin: .35, origin: [-1,-2],
+    } } });
+    assert.equal(gaps.overlap, true);
+    assert.deepEqual(gaps.strokes[0].moves,[2]);
+  }
   for (let step = 1; step <= 128; step++) {
     const points = Array.from({ length: 7 }, (_, i) => [step * i, i % 3 === 1 ? 0 : i % 2 * 0.0000001]);
     const lines = [[1, [2, 4], Boolean(step % 2)], [1, [1, 3], false], [1, [5, 3], true],

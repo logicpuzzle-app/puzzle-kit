@@ -149,6 +149,16 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   midpoints, history and SVG rendering. Dense custom predicates are passed
   in batches. Built-in grouping only visits incident strokes. JSON numbers
   round-trip at full double precision to preserve subpixel coordinates.
+- Rust also computes the editable paths shared by SVG and PDF. The
+  importer assigns local slots by endpoint and segment identity. Coincident
+  points remain separate, parallel strokes remain independent, and only
+  degree-two endpoints join. The print grid uses its own Penpa+ cell slots.
+  Erased sides open to the exterior or to existing cutouts remove cells
+  unless a problem border restores the side. Rust traces inner and outer
+  frames, clips strokes on the rim and computes offset directions and
+  compass gaps. The renderer places them on the page, expanding grid runs
+  into individual editable strokes. An unavailable calculation blocks both
+  downloads.
 - Rust splits straight cell paths and long vertex strokes into their
   constituent edges in drawing order. The input carries explicit positions,
   actual edge endpoints and, for rectangular walls, the incident cells.
