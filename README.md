@@ -51,8 +51,19 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 ## Solver Backend
 
-Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
-steps are required for solver functionality.
+The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
+checklists and produce conflict explanations locally.
+Open `/rules/?source=presets` for all 79 standard puzzles, including Creek,
+Stostone, Dominion, Light and Shadow, Ripple Effect, Skyscrapers,
+Star Battle, Tents, No Three, Tetrochain K and Y, Guide Arrow, Yajisan Kazusan,
+Araf, Fillmat, Four Cells, Five Cells, Heteromino, Square Jam, NIKOJI,
+Sashigane and Compass. Choose **Play example**, **Editor**, then **Solve**.
+This view uses [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
+even in installations with optional rule packs. The browser loads the SDK
+and its WebAssembly workers on demand from `public/solver-kit/`. No service, Rust
+toolchain or separate solver installation is required. See the
+[supported formats](docs/rule-kit.md#built-in-solver) and
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## NPGenerator WebAssembly
 

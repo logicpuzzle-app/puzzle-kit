@@ -1,3 +1,4 @@
+import { fillProfile } from '../../constraints/inputProfile';
 import { hasFace, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { lattice } from '../../constraints/helpers/lattice';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -28,6 +29,7 @@ function cellHasDirectionalClue(
 export function useSurfaceToolHandler() {
   const {
     grid,
+    currentSchemaId,
     toolSettings,
     activeLayer,
     isPlayerMode,
@@ -73,7 +75,8 @@ export function useSurfaceToolHandler() {
   }, [grid, topology, useTopology, toolSettings.inputConstraint]);
 
   const canShade = useCallback((cellId: string) => {
-    if (cellHasDirectionalClue(cellId, puzzle)) return false;
+    // In Yajisan Kazusan a black cell cancels the count on that arrow.
+    if (fillProfile(currentSchemaId)?.clue !== 'arrowShade' && cellHasDirectionalClue(cellId, puzzle)) return false;
     const context = { grid, topology, useTopology };
     if (Object.values(puzzle.answer.lines).some(line =>
       resolveLinePoints(line, context)?.some(point => point.type === 'cell' && point.id === cellId))) return false;
@@ -82,7 +85,7 @@ export function useSurfaceToolHandler() {
     if (!cell || cell.adjacentCells.some(id => shadedInStroke.current.has(id))) return false;
     shadedInStroke.current.add(cell.id);
     return true;
-  }, [grid, puzzle, topology, useTopology, toGraph]);
+  }, [grid, puzzle, topology, useTopology, toGraph, currentSchemaId]);
 
   const resetSurfaceFillModes = useCallback(() => {
     processedCellsRef.current.clear();
