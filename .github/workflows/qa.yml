@@ -10,6 +10,27 @@ concurrency:
   group: qa-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  algorithms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: rustup toolchain install 1.99.0 --profile minimal --component rust-src,rustfmt,clippy --target wasm32-unknown-unknown
+      - name: Check native and WebAssembly code
+        working-directory: algorithms
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+          cargo test --locked
+      - run: npm run check:algorithms
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
