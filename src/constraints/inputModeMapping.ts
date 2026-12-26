@@ -89,6 +89,13 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'guide-question': entryMark(guideSymbol.question, 'cell'),
   'white-edge-dot': entryMark('circle', 'edge'),
   'black-edge-dot': entryMark('circle-filled', 'edge'),
+  'diagonal-backslash': entryMark('diagonal-backslash', 'cell'),
+  'diagonal-slash': entryMark('diagonal-slash', 'cell'),
+  'triangle-nw': entryMark('triangle-nw', 'cell'),
+  'triangle-ne': entryMark('triangle-ne', 'cell'),
+  'triangle-se': entryMark('triangle-se', 'cell'),
+  'triangle-sw': entryMark('triangle-sw', 'cell'),
+  'triangle-white': entryMark('triangle-white', 'cell'),
   'entry-circle': entryMark('circle', 'cell'),
   'entry-cross': entryMark('cross', 'cell'),
   'division-hole': {

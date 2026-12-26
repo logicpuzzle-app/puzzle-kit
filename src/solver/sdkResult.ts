@@ -1,3 +1,6 @@
+import { tileById } from '../constraints/schemas/tilePuzzles';
+import { tileClues } from '../constraints/helpers/tileClues';
+import { answerTile } from '../constraints/helpers/answerTiles';
 import { terrainById } from '../constraints/schemas/terrainLoops';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { fireBends } from '../constraints/validators/terrain';
@@ -113,9 +116,25 @@ function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) 
 
 // The IDs allocated here name answer annotations only. Every board reference
 // comes from the current request's Grid slots, including margin-adjusted edges.
+const diagonalItems = new Map([['backslash', 1], ['slash', 2], ['dot', 0]]);
+const triangleItems = new Map([['aboloUpperLeft', 1], ['aboloUpperRight', 2],
+  ['aboloLowerRight', 3], ['aboloLowerLeft', 4], ['dot', 0]]);
+
+function tileTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = tileById.get(pid)?.kind;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && tileClues(kind, ctx, b);
+  requireAnswer(b && hints);
+  const pending = new Set([...b.cells.keys()].filter(id => !hints.given.has(id)));
+  return { pending, kind, items: kind === 'shakashaka' ? triangleItems : diagonalItems };
+}
+
 function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const slots = solverSlots(grid);
   const targets = entryTargets(pid, grid, problem);
+  const tiles = tileTargets(pid, grid, problem);
   const dividers = divisionTargets(pid, grid, problem);
   const terrain = terrainTargets(pid, grid, problem);
   const answer = createEmptyElements();
@@ -136,11 +155,19 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     seen.add(key);
     return 'sdk-answer-' + seen.size;
   };
-  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank', digit?: number) {
+  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank' | 'tile', digit?: number) {
     requireAnswer(Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < grid.rows && c >= 0 && c < grid.cols);
     const cellId = slots.cell(r, c);
     requireAnswer(!omitted.has(cellId));
     const id = record('cell/' + r + '/' + c);
+    if (tiles) {
+      requireAnswer(type === 'tile' && digit !== undefined && tiles.pending.delete(cellId));
+      const tile = answerTile(tiles.kind, digit);
+      requireAnswer(tile);
+      answer.symbols[id] = { id, layer: 'answer', cellId, pointType: 'cell', symbolType: tile.symbol,
+        rotation: 0, size: 'large', color: '#00a000' };
+      return;
+    }
     if (targets) {
       requireAnswer(!targets.blocked.has(cellId));
       targets.pending.delete(cellId);
@@ -224,11 +251,12 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (wall) line(r, c, horizontal);
   }
   function checkCoverage() {
+    if (tiles) requireAnswer(tiles.pending.size === 0);
     if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0);
     if (!placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, terrain, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, terrain, tiles, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
@@ -293,7 +321,7 @@ function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answ
   }
 }
 
-function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
+function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, tiles, checkCoverage }: Writer, complete: boolean) {
   // The SDK includes perimeter clues on two or four sides for these formats.
   const rim = pid === 'skyscrapers' || pid === 'easyasabc' ? 2 : ['doppelblock', 'kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
   const offset = Number(rim > 0);
@@ -314,6 +342,13 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
+    if (tiles) {
+      requireAnswer(x % 2 && y % 2 && typeof item === 'string');
+      const value = tiles.items.get(item);
+      requireAnswer(value !== undefined);
+      mark(r, c, 'tile', value);
+      continue;
+    }
     if (divider) {
       requireAnswer(x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
         (kind === 'boldWall' || kind === 'cross'));
@@ -435,7 +470,7 @@ function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
   }
   if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
   if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
-  requireAnswer(engine === 'kit' && !out.divider);
+  requireAnswer(engine === 'kit' && !out.divider && !out.tiles);
   if (pid === 'sudoku') {
     requireAnswer(raw.size === grid.rows && raw.solution?.length === grid.rows * grid.cols);
     for (const [i, value] of raw.solution.entries()) {
@@ -465,7 +500,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (terrainById.has(pid)) requireAnswer(result.kind === pid);
+  if (terrainById.has(pid) || tileById.has(pid)) requireAnswer(result.kind === pid);
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.

@@ -1,4 +1,4 @@
-import { coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * English translations for PuzzleKit
@@ -1554,6 +1554,9 @@ export const en = {
   'puzzle.dominion': 'Dominion',
   'puzzle.lightshadow': 'Light and Shadow',
   'puzzle.nuritwin': 'Nuritwin',
+  'puzzle.gokigen': 'Slant',
+  'puzzle.shakashaka': 'Shakashaka',
+  'puzzle.slashpack': 'Slash Pack',
   'puzzle.doppelblock': 'Doppelblock',
   'puzzle.easyasabc': 'Easy as ABC',
   'puzzle.sukoro': 'Sukoro',
@@ -1573,6 +1576,21 @@ export const en = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'Water Walk',
   'puzzle.firewalk': 'Firewalk',
+  ...tileMessages({
+    slant: ['Vertex clues', 'Enter the number of diagonals touching a vertex, from 0 to 4.'],
+    shakashaka: ['Black cells', 'Enter 0–4 for the number of neighboring triangles. Use ? for an unnumbered black cell.'],
+    slashPack: ['Region clues', 'A number or ? prevents a diagonal in its cell. Each ? stands for a missing number in its region.'],
+    triangles: ['Triangles and white cells', 'Select the corner to shade. A dot keeps the whole cell white.'],
+    diagonals: ['Diagonals', 'Select a diagonal joining two opposite corners of a cell.'],
+    slantComplete: ['Empty cells', 'Draw one diagonal in every cell.'],
+    slantDegree: ['Vertex count', 'The number of diagonals meeting at a numbered vertex must match its clue.'],
+    slantCycle: ['No loops', 'The diagonals must not form a loop.'],
+    shakaTriangle: ['At least one triangle', 'Add at least one black triangle.'],
+    shakaCount: ['Triangle count', 'Each number counts cells with a triangle directly above, below, to the left or to the right.'],
+    shakaRectangles: ['White rectangles', 'Every connected white area must be a rectangle. Rectangles tilted by 45 degrees are allowed.'],
+    slashEndpoint: ['Loose end', 'A single diagonal ends at a vertex inside the board.'],
+    slashRegions: ['Region numbers', 'Each region needs every number from 1 to the largest clue exactly once. A ? can supply a missing number.'],
+  }),
   ...terrainMessages({
     firewalk: ['Fire and numbers', 'Mark fire cells in red. A number on white counts all white cells along the path between fire cells, including itself.'],
     firewalkPlay: ['Turn on fire', 'Draw one loop through all numbers and question marks. Always turn on fire. To visit a fire cell twice, draw all four lines. Closing the loop pairs the turns so that its center stays inside.'],

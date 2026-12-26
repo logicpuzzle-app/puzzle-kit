@@ -27,6 +27,35 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['gokigen', { h: 5, w: 5,
+    cells: Array(25).fill(null),
+    vertices: [
+      0, 2, 0, 2, 0, 1,
+      2, 1, 2, 1, 3, 1,
+      1, 1, 3, null, 1, 1,
+      0, 3, 2, 1, 3, 1,
+      2, 1, 3, 1, 2, 1,
+      0, 2, 0, 2, 1, 0,
+    ],
+  }],
+  ['shakashaka', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, 1,
+      null, null, null, null, '?',
+      1, 2, '?', null, null,
+      1, null, null, null, null,
+      1, null, null, 2, '?',
+    ],
+  }],
+  ['slashpack', { h: 5, w: 5,
+    cells: [
+      6, 1, 8, 7, 4,
+      3, 5, null, null, 2,
+      null, null, null, 2, null,
+      8, 1, 5, 3, 7,
+      null, 4, 6, null, null,
+    ],
+  }],
   ['firewalk', { h: 4, w: 6,
     cells: [
       'fire', 1, 'fire', null, 'fire', 'fire',

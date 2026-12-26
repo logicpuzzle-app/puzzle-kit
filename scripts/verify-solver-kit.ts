@@ -1,3 +1,5 @@
+import { tileById, tilePuzzles } from '../src/constraints/schemas/tilePuzzles';
+import { tileOptions } from '../src/constraints/helpers/answerTiles';
 import { terrainLoops, terrainById } from '../src/constraints/schemas/terrainLoops';
 import { terrainFill } from '../src/constraints/helpers/terrainClues';
 import { roomLoops, roomLoopById } from '../src/constraints/schemas/roomLoops';
@@ -44,6 +46,7 @@ const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...tilePuzzles.map(({ genre, pid }) => [genre, pid] as const),
   ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...divisions.map(({ genre, pid }) => [genre, pid] as const),
@@ -126,7 +129,7 @@ function fixture(sample: Sample, pid: string) {
         assert(direction && /^\d+$/.test(count));
         problem.numbers[common.id] = { ...number, value: count, direction };
       } else {
-        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' || value === 'sea' ? '?' : String(value) };
+        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' || value === 'sea' || genre === 'shakashaka' && value === 'wall' ? '?' : String(value) };
       }
     }
   }
@@ -212,7 +215,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser?.close();
   assert.deepEqual(errors, []);
-});
+}, 60_000);
 
 function viaSDK(url: string) {
   return page.evaluate(async input => {
@@ -294,9 +297,16 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
       const strokes = divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
-      if (coloringById.has(pid) || entry || strokes) {
+      const tile = tileById.get(pid);
+      if (coloringById.has(pid) || entry || tile || strokes) {
         const edited = structuredClone(answer.answer);
-        if (strokes) {
+        if (tile) {
+          const symbol = Object.values(edited.symbols)[0];
+          assert(symbol);
+          const other = tileOptions(tile.kind).find(t => t.symbol !== symbol.symbolType);
+          assert(other);
+          symbol.symbolType = other.symbol;
+        } else if (strokes) {
           const [id] = Object.keys(edited.lines);
           assert(id);
           delete edited.lines[id];

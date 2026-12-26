@@ -1,3 +1,5 @@
+import { tileById } from '../constraints/schemas/tilePuzzles';
+import { tileClues } from '../constraints/helpers/tileClues';
 import { terrainById, type TerrainLoop } from '../constraints/schemas/terrainLoops';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
@@ -31,7 +33,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -428,6 +430,14 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const tile = tileById.get(pid);
+  if (tile) {
+    const hints = tileClues(tile.kind, { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' }, b);
+    requireInput(hints);
+    const data = hints.vertices ?? b.rows.flat().map(id => hints.given.get(id));
+    return 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/' +
+      sequence(data.map(n => n == null ? undefined : n === -1 ? '.' : encodeNumber16(n)));
+  }
   const terrain = terrainById.get(pid);
   if (terrain) return terrainUrl(terrain, b, grid, problem);
   const loop = roomLoopById.get(pid);
