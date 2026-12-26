@@ -25,7 +25,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   cells. This projection is disabled on partial and multiple answers.
   Rust also checks runs on lines and rings, numbered block sizes, district
   ranks, step arrows, crossings of guide paths and the minimum lengths of
-  arithmetic hints. The editor caches the resulting arithmetic vocabulary
+  arithmetic hints. The same module supplies the editor and sample readers
+  with dimension-dependent numeric limits, including line quotas, sandwich
+  clues and the distinction between a blocked writing site and a cell
+  removed from its room. It checks whether a printed group fits its
+  line or ring, including weighted groups, white digit sums and Roman
+  numeral readings. Subdivided-square clues arrive as hundredths and
+  are checked against exact multiples of 1/36. These operations return
+  ranges or a yes/no answer about the input vocabulary.
+  The editor caches the resulting arithmetic vocabulary
   by line length. It contains no board references.
 - TypeScript selects the applicable constraints and provider, projects the
   editor state, performs format checks and restores the result for display.
