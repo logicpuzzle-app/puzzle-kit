@@ -188,7 +188,7 @@ export interface ElementsSlice {
   setKakuroClue: (cellId: string, values: { horizontal: number | null; vertical: number | null } | null) => void;
   addNumber: (element: Omit<NumberElement, 'id'>) => string;
   removeNumber: (id: string) => void;
-  updateNumber: (id: string, value: string, appearance?: Partial<Pick<NumberElement, 'color' | 'size'>>) => void;
+  updateNumber: (id: string, value: string, appearance?: Partial<Pick<NumberElement, 'color' | 'size' | 'clueShade' | 'direction'>>) => void;
   addSymbol: (element: Omit<SymbolElement, 'id'>) => string;
   removeSymbol: (id: string) => void;
   resizeSymbol: (id: string, size: SymbolElement['size']) => void;

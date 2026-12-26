@@ -1,3 +1,5 @@
+import { upperBound } from '../../algorithms/bounds.js';
+
 // The exchange format numbers the sides clockwise. Indexes within a
 // side are always left-to-right or top-to-bottom, even on the far sides.
 export const perimeterSides = ['top', 'right', 'bottom', 'left'] as const;
@@ -27,6 +29,7 @@ export function poleSign(side: PerimeterSide) {
 }
 
 const symbols = {
+  'first-letter': { sides: perimeterSides },
   'pole-counts': { sides: perimeterSides },
   'white-run-sums': { sides: leading },
   ...hintGroups,
@@ -49,6 +52,10 @@ const readings = {
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
+  'line-count': { sides: perimeterSides, min: 0 },
+  'heights': { sides: perimeterSides, min: 1 },
+  'block-sum': { sides: leading, min: 0 },
+  'sandwich': { sides: perimeterSides, min: 0 },
 } as const;
 export type RunCount = keyof typeof readings;
 export type OutsideCount = RunCount | 'outside-number-zero';
@@ -66,11 +73,13 @@ export function outsidePositions(kind: unknown, count: number) {
   return kind === 'line-comparison' ? Math.max(0, count - 1) : count;
 }
 
-// A path entering the board may turn and visit any cell once.
 export function outsideLimit(kind: unknown, length: number, count: number) {
-  // Each column is used once, at its position within a single grid.
-  if (kind === 'paired-rows') return Math.floor(length / 2);
-  return kind === 'path-length' ? length * count : length;
+  if (kind === 'paired-rows') return upperBound('halfSide', count, length);
+  if (kind === 'position-sum') return upperBound('positionSum', count, length);
+  if (kind === 'block-sum') return upperBound('blockSum', count, length);
+  if (kind === 'sandwich') return upperBound('sandwich', count, length);
+  // A path entering the board may turn and visit any cell once.
+  return kind === 'path-length' ? upperBound('area', count, length) : length;
 }
 
 export function outsideMinimum(kind: OutsideCount | OutsideSymbol) {
