@@ -180,16 +180,18 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
 }
 
 #[derive(PartialEq, Eq)]
-pub(super) enum Shape {
+pub(super) enum Shape<'a> {
     Single,
+    Fire(&'a [Option<terrain::Bend>]),
     Rectangles,
 }
 
-// At a crossing the strand continues straight. Every submitted edge has
+// At a crossing the strand continues straight. At a double bend on fire,
+// the interior of the loop determines the pairs. Every submitted edge has
 // exactly one continuation, so tracing a cycle makes no branching choices.
 // A simple closed orthogonal walk with four turns is a rectangle.
 // A single loop may cross itself on ice. Rectangles may only cross each other.
-pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape) -> Violation {
+pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape<'_>) -> Violation {
     if p.active.is_empty() {
         return Some(vec![]);
     }
@@ -203,7 +205,7 @@ pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape) -> Violation {
             if seen.contains(&side(start, next)) {
                 continue;
             }
-            if shape == Shape::Single && !seen.is_empty() {
+            if shape != Shape::Rectangles && !seen.is_empty() {
                 return Some(vec![start, next]);
             }
             let id = seen.len() + 1;
@@ -216,10 +218,13 @@ pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape) -> Violation {
                 strand[i] = id;
                 turns += usize::from(p.links[i].len() == 2 && !p.straight(g, i));
                 let Some(&(k, _)) = p.links[j].iter().find(|&&(k, _)| {
-                    k != i
-                        && (p.links[j].len() == 2
-                            || g.pos[i].0 == g.pos[k].0
-                            || g.pos[i].1 == g.pos[k].1)
+                    if k == i || p.links[j].len() == 2 {
+                        return k != i;
+                    }
+                    match shape {
+                        Shape::Fire(bends) => bends[j].is_some_and(|b| b.joins(g, j, i, k)),
+                        _ => g.pos[i].0 == g.pos[k].0 || g.pos[i].1 == g.pos[k].1,
+                    }
                 }) else {
                     return Some(vec![j]);
                 };

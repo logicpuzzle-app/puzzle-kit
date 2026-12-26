@@ -684,7 +684,7 @@ test('Yajilin (Regions) permits shading a clue without removing it', async ({ pa
 
 for (const [id, tool] of [
   ['rule-0122', 'Ice'], ['rule-0173', 'Ice'], ['energy-walk', 'Energy'],
-  ['forest-walk', 'Forest'], ['morning-walk', 'Tint'], ['water-walk', 'Water'],
+  ['fire-walk', 'Fire'], ['forest-walk', 'Forest'], ['morning-walk', 'Tint'], ['water-walk', 'Water'],
 ]) {
   test(tool + ' can be erased and restored independently of other givens on ' + id, async ({ page, isMobile }) => {
     await presetEditor(page, id);
@@ -726,4 +726,37 @@ test('Koburin distinguishes a slash from a printed zero after reopening', async 
   else await page.keyboard.press('0');
   expect(value((await save(page)).data.board)).toBe('0');
   await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(0);
+});
+
+test('Firewalk renders the same double turn after drawing, undo, redo and reload', async ({ page }) => {
+  await presetEditor(page, 'fire-walk');
+  await button(page, 'Solve').click();
+  const sdk = page.locator('#puzzle-canvas .solver-layer');
+  await expect(sdk.locator('[data-fire-bend="urDl"]')).toHaveCount(1);
+  const edges = await sdk.locator('line').evaluateAll(lines => lines.map(line => {
+    const read = (name: string) => Number(line.getAttribute(name));
+    return [read('x1'), read('y1'), read('x2'), read('y2')];
+  }));
+  expect(edges).toHaveLength(24);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  const bends = page.locator('#puzzle-canvas .line-layer-answer [data-fire-bend="urDl"]');
+  for (const [x, y, u, v] of edges) {
+    const a = await point(page, x, y), b = await point(page, u, v);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  }
+  await expect(bends).toHaveCount(1);
+  await button(page, 'Undo').click();
+  await expect(bends).toHaveCount(0);
+  await button(page, 'Redo').click();
+  await expect(bends).toHaveCount(1);
+  const { buffer, data } = await save(page);
+  await open(page, buffer);
+  await expect(bends).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await button(page, 'Check Answer').click();
+  await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
 });

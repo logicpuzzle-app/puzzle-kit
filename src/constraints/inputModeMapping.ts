@@ -340,6 +340,7 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
 
   'ice': terrainMark('ice'),
   'energy': terrainMark('energy'),
+  'fire': terrainMark('fire'),
   'forest': terrainMark('forest'),
   'tint': terrainMark('tint'),
   'water': terrainMark('water'),

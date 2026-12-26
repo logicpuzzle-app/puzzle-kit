@@ -14,6 +14,8 @@ export const terrainLoops: readonly TerrainLoop[] = [
     checks: ['terrainCycle', 'terrainIce', 'terrainCover', 'terrainWalls'] },
   { pid: 'energywalk', name: 'Energy Walk', genre: 'energy-walk', key: 'energy-walk', tools: ['energy', 'number'],
     checks: ['terrainNetwork', 'terrainReturn', 'terrainVisit', 'terrainLength'] },
+  { pid: 'firewalk', name: 'Firewalk', genre: 'fire-walk', key: 'fire-walk', tools: ['fire', 'number'],
+    checks: ['terrainCycle', 'terrainFire', 'terrainVisit', 'terrainLength'] },
   { pid: 'forestwalk', name: 'Forest Walk', genre: 'forest-walk', key: 'forest-walk', tools: ['forest', 'number'],
     checks: ['terrainForest', 'terrainVisit', 'terrainLength'] },
   { pid: 'morningwalk', name: 'Morning Walk', genre: 'morning-walk', key: 'morning-walk', tools: ['tint', 'number'],

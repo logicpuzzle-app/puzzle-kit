@@ -22,9 +22,17 @@ interface Sample {
   borders?: number[];
 }
 
-// First generated problem per preset from the engine pack (see docs/rule-kit.md).
+// First generated problem per preset from the engine pack, except Firewalk
+// example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['firewalk', { h: 4, w: 6,
+    cells: [
+      'fire', 1, 'fire', null, 'fire', 'fire',
+      'fire', 1, 'fire', 'fire', 1, null,
+      2, 2, 'fire', 'fire', 'fire', null,
+      'fire', 7, 7, 7, 7, null,
+    ] }],
   ['forestwalk', { h: 4, w: 4,
     cells: [
       2, 'forest', 'forest', 4,

@@ -213,7 +213,7 @@ function viaSDK(url: string) {
 
 // On large boards these SDK searches may exceed the interactive deadline.
 // Build every request even in the fast run. Count timeouts separately from solutions.
-const slowWalks = new Set(['forestwalk', 'morningwalk', 'waterwalk']);
+const slowWalks = new Set(['firewalk', 'forestwalk', 'morningwalk', 'waterwalk']);
 const includeSlow = process.env.RULE_KIT_SLOW_WALKS === '1';
 
 async function verify(pid: string, samples: Sample[], manifest = version) {

@@ -53,13 +53,13 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
 checklists and produce conflict explanations locally.
-Open `/rules/?source=presets` for all 98 standard puzzles, including Creek,
+Open `/rules/?source=presets` for all 99 standard puzzles, including Creek,
 Stostone, Dominion, Light and Shadow, Ripple Effect, Skyscrapers,
 Star Battle, Tents, No Three, Tetrochain K and Y, Guide Arrow, Yajisan Kazusan,
 Araf, Fillmat, Four Cells, Five Cells, Heteromino, Square Jam, NIKOJI,
 Sashigane, Compass, Tetrominous, Pentominous, Lohkous, Country Road, Detour,
 Double Back, Moon or Sun, Nagenawa, All or Nothing, Yajilin (Regions),
-Barns, Energy Walk, Forest Walk, Geradeweg, Ice Walk, Koburin, Morning Walk,
+Barns, Energy Walk, Firewalk, Forest Walk, Geradeweg, Ice Walk, Koburin, Morning Walk,
 Ring-Ring and Water Walk.
 Choose **Play example**, **Editor**, then **Solve**.
 This view uses [solver-kit](https://github.com/logicpuzzle-app/solver-kit)

@@ -63,6 +63,7 @@ export const INPUT_MODE_ICONS: Record<string, RibbonIcon> = {
   'bar': Icons.BarModeIcon,
   'empty': Icons.EmptyModeIcon,
   'ice': Icons.IceModeIcon,
+  'fire': Icons.FireModeIcon,
   'crossdot': Icons.CrossdotModeIcon,
   'objblank': Icons.ObjblankModeIcon,
   'info-line': Icons.InfoModeIcon,
