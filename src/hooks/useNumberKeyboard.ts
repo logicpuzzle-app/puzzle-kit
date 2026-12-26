@@ -1,6 +1,6 @@
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
 import { isPiece } from '../constraints/schemas/divisions';
-import { divisionProfile, entryProfile, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
+import { divisionProfile, entryProfile, answerKeypad, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -179,7 +179,7 @@ export function useNumberKeyboard() {
 
     // Entry presets store ordinary center digits, including prefilled
     // examples. Keep their annotation IDs on subsequent keystrokes.
-    if (entryProfile(currentSchemaId) || dataLayer === 'problem' && clueKeypad(currentSchemaId)) {
+    if (answerKeypad(currentSchemaId) || dataLayer === 'problem' && clueKeypad(currentSchemaId)) {
       const state = store.getState();
       const domain = inputDomain(state, dataLayer, cellId, 'center');
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');

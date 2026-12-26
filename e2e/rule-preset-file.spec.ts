@@ -447,6 +447,48 @@ for (const [id, tool, selector, symbol] of [
   });
 }
 
+test('Key West enters a zero and the other island counts without covering the next target', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0341');
+  const { board } = (await save(page)).data;
+  await expect(page.locator('.bridge-islands circle')).toHaveCount(25);
+  await button(page, 'Solve').click();
+  const digits = page.locator('.solver-layer text');
+  await expect(digits).toHaveCount(13);
+  const answer = await digits.evaluateAll(nodes => nodes.map(n => {
+    const box = (n as SVGGraphicsElement).getBBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, value: n.textContent! };
+  }));
+  expect(answer.some(n => n.value === '0')).toBe(true);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Number').click();
+  for (const n of answer) {
+    await tap(page, isMobile, n);
+    if (isMobile) await page.locator('footer').getByRole('button', { name: n.value, exact: true }).tap();
+    else await page.keyboard.press(n.value);
+  }
+  const { state } = (await save(page)).data.board;
+  expect(state.problem).toEqual(board.state.problem);
+  expect(Object.values(state.answer.numbers).map(n => n.value).sort()).toEqual(answer.map(n => n.value).sort());
+  await button(page, 'Undo').click();
+  expect(Object.values((await save(page)).data.board.state.answer.numbers)).toHaveLength(answer.length - 1);
+  await button(page, 'Redo').click();
+  expect((await save(page)).data.board.state).toEqual(state);
+});
+
+test('Nurikabe Loop lets the editor keep a question in an off-loop region', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0355');
+  const { board } = (await save(page)).data;
+  const label = Object.values(board.state.problem.numbers)[0];
+  const [, { center }] = board.topologySettings.topology.cells.find(([id]) => id === label.cellId)!;
+  await tap(page, isMobile, center);
+  await page.locator('footer').getByRole('button', { name: '?', exact: true }).click();
+  const after = (await save(page)).data.board.state;
+  expect(Object.values(after.problem.numbers)).toContainEqual(expect.objectContaining({ cellId: label.cellId, value: '?' }));
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+});
+
 test('Bosanowa lets the player enter the SDK digits without covering any target', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0254');
   await button(page, 'Solve').click();
@@ -674,28 +716,30 @@ for (const [name, key, value, edited] of [
   });
 }
 
-test('a partition wall can begin on the outer half of the frame stroke', async ({ page }) => {
-  await presetEditor(page, 'rule-0095');
-  const { board } = (await save(page)).data;
-  await button(page, 'Player').click();
-  const { edges, vertices } = board.topologySettings.topology;
-  const top = Math.min(...vertices.map(([, v]) => v.position.y));
-  const byId = new Map(vertices);
-  const [edgeId, edge] = edges.find(([, e]) => e.adjacentCells.length === 2 &&
-    [e.startVertex, e.endVertex].some(id => byId.get(id)?.position.y === top))!;
-  const ends = [edge.startVertex, edge.endVertex].map(id => byId.get(id)!.position);
-  const start = ends.find(p => p.y === top)!, end = ends.find(p => p.y !== top)!;
-  const first = await point(page, start.x, start.y - 1);
-  const last = await point(page, end.x, end.y);
-  await page.mouse.move(first.x, first.y);
-  await page.mouse.down();
-  await page.mouse.move(last.x, last.y, { steps: 5 });
-  await page.mouse.up();
-  const { state } = (await save(page)).data.board;
-  expect(Object.values(state.answer.lines).map(line => line.edgeId)).toEqual([edgeId]);
-  await button(page, 'Undo').click();
-  expect((await save(page)).data.board.state).toEqual(board.state);
-});
+for (const [name, pid] of [['a partition wall', 'rule-0095'], ['a Litherslink line', 'rule-0413']]) {
+  test(name + ' can begin on the outer half of the frame stroke', async ({ page }) => {
+    await presetEditor(page, pid);
+    const { board } = (await save(page)).data;
+    await button(page, 'Player').click();
+    const { edges, vertices } = board.topologySettings.topology;
+    const top = Math.min(...vertices.map(([, v]) => v.position.y));
+    const byId = new Map(vertices);
+    const [edgeId, edge] = edges.find(([, e]) => e.adjacentCells.length === 2 &&
+      [e.startVertex, e.endVertex].some(id => byId.get(id)?.position.y === top))!;
+    const ends = [edge.startVertex, edge.endVertex].map(id => byId.get(id)!.position);
+    const start = ends.find(p => p.y === top)!, end = ends.find(p => p.y !== top)!;
+    const first = await point(page, start.x, start.y - 1);
+    const last = await point(page, end.x, end.y);
+    await page.mouse.move(first.x, first.y);
+    await page.mouse.down();
+    await page.mouse.move(last.x, last.y, { steps: 5 });
+    await page.mouse.up();
+    const { state } = (await save(page)).data.board;
+    expect(Object.values(state.answer.lines).map(line => line.edgeId)).toEqual([edgeId]);
+    await button(page, 'Undo').click();
+    expect((await save(page)).data.board.state).toEqual(board.state);
+  });
+}
 
 test('a printed piece edge survives reopening and remains outside the player layer', async ({ page }) => {
   await presetEditor(page, 'pentominous');

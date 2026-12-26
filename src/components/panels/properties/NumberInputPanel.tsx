@@ -6,7 +6,7 @@ import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
 import { isPiece } from '../../../constraints/schemas/divisions';
 import { DivisionInput } from './DivisionInput';
 import { elbowArrows } from '../../../constraints/helpers/divisionClues';
-import { divisionProfile, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { divisionProfile, numberedLineProfile, answerKeypad, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -112,7 +112,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   // Directional clue rendering for constraint number input (align with keyboard input)
   const arrows = isEditMode && hasArrowPad(currentSchemaId);
   const fillInput = isEditMode && clueKeypad(currentSchemaId);
-  const isDirectionalMode = !entryProfile(currentSchemaId) && !fillInput &&
+  const isDirectionalMode = !answerKeypad(currentSchemaId) && !fillInput &&
     (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
     currentSchema?.problem.some(rule => rule.states?.includes('?')));
@@ -389,7 +389,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const max = white ? domain?.max ?? 0 : wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
-  const digits = wall || white || blockMax !== undefined && blockMax < 10
+  const count = numberedLineProfile(currentSchemaId);
+  const digits = count === 'keywest' || count === 'litherslink' ? [0, 1, 2, 3, 4] :
+    wall || white || blockMax !== undefined && blockMax < 10
     ? Array.from({ length: blockMax ?? max }, (_, i) => i + 1)
     : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
   const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;

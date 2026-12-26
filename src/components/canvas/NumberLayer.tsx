@@ -18,7 +18,7 @@ import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
 import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
 import { compassCounts } from '../../constraints/helpers/compassClues';
-import { roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
+import { numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -116,6 +116,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         const size = cellSize * Math.min(0.5, 1.45 / text.length);
         hints.push(<text key={id} dominantBaseline="central" x={center.x} y={center.y} fontSize={size}
           fill={textColor(id, '#000000')}>{text}</text>);
+      }
+    }
+    const islands: React.ReactElement[] = [];
+    if (layer === 'problem' && numberedLineProfile(currentSchemaId) === 'keywest') {
+      const board = lattice({ grid, topology, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      for (const [id, cell] of board?.cells ?? []) {
+        const center = useTopology ? topology?.cells.get(id)?.center : getCellCenter(cell.row, cell.col, grid);
+        if (center) islands.push(<circle key={id} cx={center.x} cy={center.y} r={cellSize * 0.34}
+          fill="#fff" stroke="#171717" strokeWidth={cellSize * 0.035} />);
       }
     }
     const division = layer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
@@ -520,6 +529,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     });
 
     return <>
+      {islands.length > 0 && <g className="bridge-islands">{islands}</g>}
       {elements}
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
