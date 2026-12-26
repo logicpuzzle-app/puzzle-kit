@@ -83,8 +83,15 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
   }
 
   const solved = { ...state.puzzle, answer };
+  const original = programRequest(mounted, { ...state, puzzle: solved }, 'judge');
+  if (mounted.board?.edgeCrosses && (number === 1 || number === program.examples.base)) {
+    // Loading the solution directly can hide a stroke that a player cannot draw.
+    // Exercise both end examples through the same placement actions as the canvas.
+    for (const line of Object.values(answer.lines)) assert(state.addLine(line), 'Cannot place a solution line');
+    for (const symbol of Object.values(answer.symbols)) assert(state.addSymbol(symbol), 'Cannot place a solution cross');
+    assert.deepEqual(programRequest(mounted, session.store.getState(), 'judge'), original);
+  }
   session.store.setState({ puzzle: solved });
-  const original = programRequest(mounted, session.store.getState(), 'judge');
   const saved = writeBoardFile(session, 'play', runtime);
   const { session: restored, mode } = readBoardFile(JSON.parse(saved), runtime, true);
   assert.equal(mode, 'play');

@@ -91,11 +91,12 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
     previewGrid,
     gridChangeBlocked,
     dismissGridWarning,
-    trialStage, currentSchemaId, workspaceGeometry, workspaceSymbolReading, workspaceRing, workspaceHexRooms, isSolverMode,
+    trialStage, currentSchemaId, workspaceGeometry, workspaceSymbolReading, workspaceRing, workspaceHexRooms, workspaceEdgeChoice, isSolverMode,
   } = useCanvasRenderState();
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
-  const clueOnTop = currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
+  const pathOnTop = currentSchemaId === null && isSolverMode && workspaceEdgeChoice === 'cell';
+  const clueOnTop = currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading || pathOnTop ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:
@@ -350,7 +351,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           {/* Number layers (rendered last, on top) */}
-          <NumberLayer layer="problem" />
+          {!pathOnTop && <NumberLayer layer="problem" />}
           {/* Answer numbers with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <NumberLayer layer="answer" />
@@ -368,6 +369,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           <SolverLayer />
           {currentSchemaId === null && <ViolationLayer />}
           {clueOnTop && <SymbolLayer layer="problem" />}
+          {pathOnTop && <NumberLayer layer="problem" />}
           <AnnotationSelectionLayer />
           {currentSchemaId === null && workspaceGeometry === 'marked-pairs' && <MarkedVertexInput />}
           </g>

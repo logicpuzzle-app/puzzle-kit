@@ -39,7 +39,7 @@ import { getLitsMappedRooms } from '../constraints/helpers/lits';
 import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
-import { grayClueColor, boardPlan, fixedAppearance, boardForRelation, digitCells, whiteSymbol } from './boardPlan.js';
+import { grayClueColor, boardPlan, fixedAppearance, overlaySeparator, boardForRelation, digitCells } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
@@ -163,9 +163,13 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     if (!b.cells.has(id)) throw Error('Missing clue cell');
     const prior = marks.get(id);
     if (prior === undefined) marks.set(id, clue);
-    else if (clue === plan?.numeric?.overlay && (typeof prior === 'number' || prior === 'question')) {
-      marks.set(id, clue + ':' + (prior === 'question' ? '?' : prior));
-    } else throw Error('Conflicting clue');
+    else {
+      const overlay = plan?.numeric?.overlay;
+      const separator = overlaySeparator(overlay, clue);
+      if (!separator || (typeof prior !== 'number' && (prior !== 'question' || overlay === 'chain')))
+        throw Error('Conflicting clue');
+      marks.set(id, String(clue) + separator + (prior === 'question' ? '?' : prior));
+    }
   }
   if (tools.has('clone-arrow')) {
     if (!plan?.areaArrow) throw Error('Unsupported area arrow tools');
@@ -195,14 +199,16 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       else throw Error('Unsupported number');
     }
   }
-  const fixedSymbol = plan?.relation && plan.fixed.find(whiteSymbol);
+  const fixedSymbols = plan?.relation && !plan.symbolReading && !plan.vertices.length
+    ? plan.fixed.filter(t => fixedAppearance(t).symbolType) : undefined;
   for (const symbol of Object.values(problem.symbols)) {
     if (plan?.ring === 'boundary-runs' || (symbol.pointType === 'vertex' && plan?.vertices.length)) continue;
     if (plan?.relation && (symbol.pointType !== 'cell' || symbol.layer !== 'problem')) throw Error('Invalid cell clue');
-    if (fixedSymbol) {
-      if (symbol.symbolType !== fixedAppearance(fixedSymbol).symbolType || symbol.rotation !== 0)
-        throw Error('Invalid fixed symbol');
-      mark(symbol.cellId, fixedSymbol);
+    if (fixedSymbols) {
+      const choices = fixedSymbols.filter(t => symbol.symbolType === fixedAppearance(t).symbolType);
+      if (choices.length !== 1 || symbol.rotation !== 0 ||
+          symbol.directions !== undefined || symbol.directionAngles !== undefined) throw Error('Invalid fixed symbol');
+      mark(symbol.cellId, choices[0]);
       continue;
     }
     if (symbol.pointType && symbol.pointType !== 'cell') throw Error('Unsupported symbol target');
@@ -307,7 +313,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     const map = problem.roomMap;
     if (map && Object.keys(map).length) requireBoard(getLitsMappedRooms(ctx, b));
     const walls = numberedRooms ? requireBoard(numberRooms(ctx, b, black)).blocked : edges.blocked;
-    puzzle.borders = pairs.map(([a, c]) => Number(walls.has(pair(a, c)) || !!map && map[a] !== map[c]));
+    const dividers = pairs.map(([a, c]) => Number(walls.has(pair(a, c)) || !!map && map[a] !== map[c]));
+    if (!plan?.optionalRooms || dividers.some(Boolean)) puzzle.borders = dividers;
   } else if (edges.blocked.size) throw Error('Unsupported room boundary');
   for (const kind of ['outside-sum', 'outside-runs', 'outside-number-zero', 'outside-symbol'] as const) if (tools.has(kind)) {
     const reading = kind === 'outside-symbol' ? requireBoard(plan?.outsideSymbol) : plan?.runCount ?? kind;

@@ -99,7 +99,8 @@ export function CellSymbolTools({ session, reading }: { session: ProgramSession;
   if (tool === 'circle') return <>
     {marks.map(mark => <button type="button" key={mark.token} className="btn-office" aria-pressed={active === mark}
       onClick={() => select(useBoard, mark)}>
-      {t(mark.item.v ? 'ruleDb.tool.black' : 'ruleDb.tool.white')}
+      {mark.token === 'question' ? '?' : mark.token === 'gray' ? t('ruleDb.grayPearl') :
+        t(mark.item.v ? 'ruleDb.tool.black' : 'ruleDb.tool.white')}
     </button>)}
     {active && <span>{t('ruleDb.pickFixed')}</span>}
   </>;

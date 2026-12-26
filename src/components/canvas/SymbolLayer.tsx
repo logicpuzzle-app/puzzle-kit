@@ -42,8 +42,21 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (!center) return;
 
-      if (layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay === 'circle' &&
+      const overlay = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay;
+      if ((overlay === 'chain' || overlay === 'balance') &&
+          target.type === 'cell' && (symbol.symbolType === 'circle' || symbol.symbolType === 'circle-filled')) {
+        const dark = symbol.symbolType === 'circle-filled';
+        elements.push(<circle key={symbol.id} cx={center.x} cy={center.y} r={cellSize * 0.35}
+          stroke="#171717" strokeWidth={cellSize * 0.04} fill={dark ? '#171717' : '#ffffff'} />);
+        return;
+      }
+      if (layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.clueFrame === 'piece' &&
           target.type === 'cell' && symbol.symbolType === 'circle') {
+        elements.push(<rect key={symbol.id} x={center.x - cellSize * .35} y={center.y - cellSize * .35}
+          width={cellSize * .7} height={cellSize * .7} fill="white" stroke="#171717" strokeWidth={cellSize * .04} />);
+        return;
+      }
+      if (overlay === 'circle' && target.type === 'cell' && symbol.symbolType === 'circle') {
         elements.push(<circle key={symbol.id} cx={center.x} cy={center.y} r={cellSize * 0.326}
           stroke={textColor(symbol.cellId, symbol.color)} strokeWidth={cellSize * 0.038} fill="none" />);
         return;
@@ -114,11 +127,11 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           return;
         }
         if (hint?.item.k === 'circle') {
-          const clue = hint.item.v === 1 ? 'black' : 'white';
+          const clue = hint.token === 'gray' ? 'gray' : hint.item.v === 1 ? 'black' : 'white';
           // Keep a contrasting rim even when the answer underneath is black.
           const dark = clue === 'black';
           elements.push(<circle key={symbol.id} data-circle-clue={clue} cx={center.x} cy={center.y}
-            r={cellSize * 0.28} fill={dark ? '#000000' : '#ffffff'}
+            r={cellSize * 0.28} fill={dark ? '#000000' : clue === 'gray' ? '#999999' : '#ffffff'}
             stroke={dark ? '#ffffff' : '#000000'} strokeWidth={cellSize * 0.045} />);
           return;
         }

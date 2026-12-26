@@ -122,7 +122,15 @@ For a native relation, Kit matches the installed operator, editor tools and prof
 
 A blank edge stays open during a progress check and counts as absent on submission. A cross explicitly excludes the edge in both operations. An analysis can return a line, a cross or an undecided slot. The relation evaluates the rule for each genre, including crossings between rectangular loops in Nagenawa and turns inside a room in Detour.
 
+**Ring Ring**, **Coffee Milk** and other cell paths use **Cell lines**. Drag between neighboring cell centers. In Coffee Milk, white, gray and black are distinct circles. A line can end at a circle. An excluded cell cannot take a line. When you exclude a cell in the editor, Undo brings back the previous clue and its incident strokes.
+
+In **Balance Loop** and **Chainlink**, a number and a circle can be added or removed separately. Digits inside black circles appear in white. In **Elastic Link**, an excluded cell replaces both the circle and its number. A question mark may also appear inside a circle in Elastic Link.
+
+**Litherslink**, **Touch Slitherlink** and **Vertex Slitherlink** use **Vertex lines**. Draw between neighboring grid intersections, including the outside frame. Select **No line** and tap the middle of a segment to rule it out. A single Undo reverses a replacement.
+
 **Uso-Tatami**, **Family Photo** and **Double Choco** use the `border` layer. In the player, draw or erase a divider along a shared edge. Use **No border** to keep two cells together. The outer frame belongs to the board. The same cross and undo rules apply as for cell lines.
+
+**Sendai-Miyagi** and **Rectyard** include printed dividers in the submitted answer. These dividers belong to the problem layer. The player can add more boundaries or place a cross on a remaining internal edge. A cross and a printed divider cannot share an edge.
 
 In Family Photo, **Circle** and the number or question mark in the same cell are independent. In Double Choco, use **Gray cell** to toggle the background without losing the digit. A Family Photo count can be zero. A Double Choco size must be positive. When reading or writing a provider example, Kit combines the two parts only for the declared input pair, such as `circle:0` or `gray:?`.
 
