@@ -68,6 +68,9 @@ export function compareModules(embedded, rebuilt) {
   const cells = adj.map((edges, i) => [Math.floor(i / 3), i % 3, edges]);
   const board = { height: 2, width: 3, cells };
   const checks = [
+    'fillBlackSquares', 'fillPositiveTouch', 'fillDarkArea', 'fillDistinctChain',
+    'fillLetters', 'fillTruth', 'fillShort', 'fillSingles', 'fillWhiteEdge',
+    'fillFourWhite', 'fillDifferentWhite', 'fillRoomSeries', 'fillCityLabels',
     'fillGiveWhite', 'fillSight', 'fillSeparate', 'fillWhite', 'fillTouch',
     'fillEdge', 'fillTotal', 'fillBlack', 'fillRun', 'fillCanal',
     'fillDarkSquare', 'fillSome', 'fillRectangle', 'fillContext', 'fillMines',
