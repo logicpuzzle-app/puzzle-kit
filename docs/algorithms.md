@@ -7,11 +7,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 51 built-in checklists, highlights, board connectivity,
+- Rust evaluates the 59 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare
   room shapes, check clues at grid intersections, test island connectivity
-  and compute where the existing stones land in Stostone. These checks
+  and compute where the existing stones land in Stostone. In Chained
+  Block and Inverse LITSO they compare shapes by their cell offsets across
+  all rotations and reflections. Tile City checks room sizes within each
+  white component. Colored clues in Light and Shadow have separate
+  background and area fields. These checks
   never choose a value for a free cell or enumerate possible answers.
   The number-entry checks receive given digits, player digits, inactive
   cells and optional rooms, perimeter values or edge dots. They check a
