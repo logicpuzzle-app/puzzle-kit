@@ -53,8 +53,8 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
 checklists and produce conflict explanations locally.
-Open `/rules/?source=presets` for all 44 standard puzzles, including Creek,
-Stostone and Yin-Yang. Choose **Play example**, **Editor**, then **Solve**.
+Open `/rules/?source=presets` for all 51 standard puzzles, including Creek,
+Stostone, Yin-Yang, Ripple Effect and Skyscrapers. Choose **Play example**, **Editor**, then **Solve**.
 This view uses [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
 even in installations with optional rule packs. The browser loads the SDK
 and its WebAssembly workers on demand from `public/solver-kit/`. No service, Rust

@@ -7,12 +7,22 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 44 built-in checklists, highlights, board connectivity,
+- Rust evaluates the 51 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare
   room shapes, check clues at grid intersections, test island connectivity
   and compute where the existing stones land in Stostone. These checks
   never choose a value for a free cell or enumerate possible answers.
+  The number-entry checks receive given digits, player digits, inactive
+  cells and optional rooms, perimeter values or edge dots. They check a
+  submitted position for counts, spacing, district areas, visibility and
+  local relations. The surrounding code maps a dot to an internal edge
+  through the two incident cells and keeps the sides of a line distinct.
+  In solver-kit 1.15.0 a Sukoro question cell has a printed question
+  mark in the returned full board. For a unique answer the adapter
+  requires an explicit record at every free or required position. Rust
+  counts occupied neighbors on that complete mask to label the question
+  cells. This projection is disabled on partial and multiple answers.
   Rust also checks runs on lines and rings, numbered block sizes, district
   ranks, step arrows, crossings of guide paths and the minimum lengths of
   arithmetic hints. The editor caches the resulting arithmetic vocabulary

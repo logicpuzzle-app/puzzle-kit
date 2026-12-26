@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 44 presets with a built-in example, editing, answer checks and board files | All 44 use the bundled solver-kit SDK |
+| Standard puzzles | 51 presets with a built-in example, editing, answer checks and board files | All 51 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -42,6 +42,31 @@ allow one total per room. Preserve room boundaries when moving a total.
 The standard presets cover the base puzzle with its own input types.
 The full catalog includes additional variants and numbered examples.
 
+These seven number-entry presets also work without a collection. Try
+`/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
+and **Player** to fill cells. A tap selects a cell for multi-digit input.
+For single-digit ranges it also cycles the value. The keypad below the
+board and the keyboard both respect givens. Save the puzzle together
+with its rules to continue in another tab.
+
+| Puzzle | Editor and player |
+| --- | --- |
+| Sukoro | Give numbers from 1 to 4. Use **Required** to specify a cell that must contain a number. |
+| Ripple Effect | Draw room borders and give some numbers. Every cell is playable. |
+| Number City | Draw rooms and give some district ranks. The largest district in each room has rank 1. |
+| Putteria | Place numbers or crosses in rooms. Each room gets one number equal to its area. Crosses stay empty. |
+| Skyscrapers | Use a square board. Choose the side and row or column for each visibility count. Interior height clues are optional. |
+| Bosanowa | Add circles or printed numbers. The remaining gray cells stay inactive. The editor accepts positive values through 999. |
+| Kropki | Place white or black dots on internal edges. A missing dot excludes both relations. There are no given digits. |
+
+In Sukoro and Putteria the player may mark blank cells with **Blank**.
+A solver-kit dot confirms an empty cell. It remains visible even when
+all the solution's digits were given. The SDK leaves a question mark at a required Sukoro cell. For a unique
+solution Kit labels this cell from its occupied neighbors. A missing or
+partial result stays undecided.
+The editor rejects extra clue types and unsupported variants before
+calling the SDK. Use the relevant collection for its own variants.
+
 Automatic solving covers the standard rectangular examples. Use regular
 4×4, 6×6 (2×3 blocks), 9×9, 16×16 or 25×25 Sudoku, paired positive Numberlink
 labels, numbered Hitori clues from 1 to 35 and concrete Nonogram runs.
@@ -60,9 +85,9 @@ Use `npm run check:solver-sdk` to verify the pinned upstream files. With
 Chromium installed for Playwright and the Engine examples synced,
 `npm run check:solver-examples` exercises the local SDK offline on the
 example data. It checks the Tapa examples as well if that pack is installed.
-The check also flips a free cell in each unique solution from the shading
-table and verifies that at least one rule detects it. It runs without the
-pack workers.
+The check also changes one answer in each shading and number-entry
+example, including a confirmed blank when there are no free digits.
+It requires a failed rule for each edit. It runs without the pack workers.
 
 ### Tapa examples
 
