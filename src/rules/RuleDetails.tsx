@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ExternalLink, Pencil, Play, SlidersHorizontal } from 'lucide-react';
 import type { ProgramStart } from './ProgramWorkspace';
 import { constraintLabel, scopeOf, type RuleElement, type RuleLanguage } from '../lib/rule-kit';
+import { tileLabels } from '../constraints/helpers/answerTiles';
 import { sameElement } from '../rule-kit/catalog';
 import { hasRuleExample } from '../rule-kit/session';
 import { numberedExamples, type RuleRow } from './database';
@@ -142,7 +143,8 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
           {doc?.recordId || (!doc && row.key) ? <code>{row.key}</code> : null}
           {collection && <><code>Tapa Variants / #{collection.no}</code>
             <span>{t('ruleDb.category.' + collection.category)} · {collection.author}</span></>}
-          {row.id && !collection && <code>{fileOnly ? row.id : `puzzle-engine / ${row.id}`}</code>}
+          {row.id && !collection && (doc || row.id !== schema?.pid) &&
+            <code>{!doc || fileOnly ? row.id : `puzzle-engine / ${row.id}`}</code>}
           {schema && <code>Puzzle Kit / {schema.pid}</code>}
         </div>
       </div>
@@ -299,7 +301,9 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
             const modes = scope === 'problem' ? schema.inputModes.edit : scope === 'answer' ? schema.inputModes.play : [];
             return <div key={scope} className="rule-scope">
               <h4>{t('ruleDb.' + scope)}
-                <span>{modes.map(m => t('inputMode.' + m, m)).join(' / ')}</span>
+                <span>{modes.includes('intersection-0')
+                  ? t('ruleDb.tool.vertex-side-count')
+                  : modes.map(m => t(tileLabels.get(m) ?? 'inputMode.' + m, m)).join(' / ')}</span>
               </h4>
               <ul>
                 {binding.constraints.filter(c => c.rule.scope === scope).map(({ rule, refs, missingChecks }) => {

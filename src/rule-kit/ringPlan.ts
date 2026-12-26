@@ -59,6 +59,7 @@ const extraInputs = new Map<string, ReadInput>([
   [circleTool, op => isCircleReading(op) ? { circles: op, symbolReading: op } : undefined],
   [arrowTool, op => op === 'directional-shading' ? { symbolReading: op } : undefined],
   [perimeterTool, op => {
+    if (op === 'heights' || op === 'sandwich') return;
     if (isPerimeterReading(op) && op !== 'path-length' && op !== 'first-run' && op !== 'paired-rows') return isOutsideSymbol(op) ? { outsideSymbol: op } : { runCount: op };
   }],
   [nodeTool, op => op === 'point-reflections' || op === 'corner-count' ? { nodeMode: op } : undefined],

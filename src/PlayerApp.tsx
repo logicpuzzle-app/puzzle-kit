@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
+import { answerKeypad } from './constraints/inputProfile';
+import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
 import { TextInputDialog, StorageErrorDialog } from './components/dialogs';
@@ -111,6 +113,8 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
     showConstraintLayer,
     t,
   });
+  const entry = answerKeypad(currentSchemaId);
+  const inlineEntry = entry && (currentInputMode === 'number' || currentInputMode === 'auto');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
@@ -409,7 +413,8 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
                 currentMode={currentInputMode as InputMode}
                 onModeChange={(mode) => setInputMode(mode)}
               />
-              <SurfaceTargetControl compact />
+              {inlineEntry && <NumberInputPanel inline />}
+              {!entry && <SurfaceTargetControl compact />}
             </div>
           ) : (
             <div className="text-xs text-office-text-secondary">
@@ -419,7 +424,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
         </footer>
       </div>
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection)}
+        show={showNumberPad && !entry && (!temporary || !workspaceInlineNumbers && !!numberSelection)}
         alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}

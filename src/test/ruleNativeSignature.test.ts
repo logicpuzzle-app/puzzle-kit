@@ -47,7 +47,7 @@ it('compares the full set before choosing a native board, checker or solver', ()
 it('keeps renamed and reordered sets equivalent even without an installed bundle', () => {
   const [original] = importRows(known);
   expect(original.binding?.schema.pid).toBe('lits');
-  expect(original.binding?.solver).toBe('cspuz');
+  expect(original.binding?.solver).toBe('solver-kit');
   expect(importRows(renamed)[0].binding).toEqual(original.binding);
   expect(open(renamed).binding?.schema.pid).toBe('lits');
   expect(open(known, install(renamed)).binding?.schema.pid).toBe('lits');

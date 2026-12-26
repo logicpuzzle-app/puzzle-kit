@@ -1,3 +1,4 @@
+import { alphabet } from './cellLetters.js';
 import { readWhiteSums } from './whiteDigits.js';
 import { readExpression } from './lineExpressions.js';
 import { isHintGroup, orderedRuns, perimeterSides, poleSign, type OutsideSymbol, type PerimeterSide } from './perimeter.js';
@@ -8,6 +9,10 @@ export function readOutsideSymbol(kind: OutsideSymbol, raw: unknown, length: num
   if (kind === 'white-run-sums') return side === 'left' || side === 'top' ? readWhiteSums(raw, length) : null;
   if (kind === 'run-arithmetic') return readExpression(raw, length);
   const text = raw.normalize('NFKC').trim();
+  if (kind === 'first-letter') {
+    const letter = text.toUpperCase();
+    return /^[A-Z]$/.test(letter) && alphabet.indexOf(letter) < length ? letter : null;
+  }
   if (kind === 'pole-counts') {
     if (!side || !perimeterSides.includes(side)) return null;
     const signed = text.replace('-', '−');

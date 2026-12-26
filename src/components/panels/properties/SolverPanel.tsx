@@ -11,6 +11,8 @@ export const SolverPanel: React.FC = () => {
   const { t } = useTranslation();
   const {
     isSolving,
+    isExtendedSolve,
+    solverBackend,
     isSolverMode,
     solverResult,
     solverStatus,
@@ -18,7 +20,7 @@ export const SolverPanel: React.FC = () => {
     solverError,
     exitSolverMode,
   } = usePuzzleStore();
-  const { handleCancelSolver } = useBoardSolver();
+  const { handleCancelSolver, handleRetrySolver } = useBoardSolver();
 
   // Don't render if not in solver mode
   if (!isSolving && !isSolverMode && !solverStatus) {
@@ -45,7 +47,7 @@ export const SolverPanel: React.FC = () => {
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
             </svg>
-            <span className="font-medium text-yellow-700">{t('solver.solving')}</span>
+            <span className="font-medium text-yellow-700">{t(isExtendedSolve ? 'solver.retrying' : 'solver.solving')}</span>
           </div>
           <div className="text-yellow-600 mt-1">{t('solver.runningInBackground')}</div>
           <button
@@ -91,20 +93,27 @@ export const SolverPanel: React.FC = () => {
         </div>
       )}
 
-      {/* Timeout - partial result */}
+      {/* The SDK can time out before any marks are available. */}
       {!isSolving && solverStatus === 'timeout' && (
         <div className="text-xs mb-3 p-2 bg-orange-50 rounded-sm border border-orange-200">
           <div className="flex justify-between">
             <span className="text-office-text-secondary">{t('solver.status')}:</span>
-            <span className="font-medium text-orange-600">{t('solver.partial')}</span>
+            <span className="font-medium text-orange-700">{t('solver.timeout')}</span>
           </div>
-          <div className="text-orange-700 mt-1 font-medium">{t('solver.timeout')}</div>
-          <div className="text-orange-600 text-[10px] mt-0.5">{t('solver.timeoutSub')}</div>
+          <div role="status" className="text-orange-800 mt-1">
+            {solverResult ? t('solver.timeoutSub') : t('solver.noResultYet')}
+          </div>
           {solverTime !== null && (
             <div className="flex justify-between mt-1">
               <span className="text-office-text-secondary">{t('solver.time')}:</span>
               <span>{solverTime.toFixed(0)}ms</span>
             </div>
+          )}
+          {solverBackend === 'solver-kit' && handleRetrySolver && (
+            <button type="button" onClick={handleRetrySolver}
+              className="mt-2 px-3 py-2 text-xs font-medium text-white bg-blue-700 rounded-sm hover:bg-blue-800">
+              {t('solver.retryExtended')}
+            </button>
           )}
         </div>
       )}

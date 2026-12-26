@@ -42,7 +42,7 @@ it('separates a preview, a digest-checked series, manual drawings and offline pr
   expect(summary.manualDrawing).toEqual({ unspecified: 1 });
   expect(summary.manualReferences.unmatched).toBe(1);
   expect(summary.numbered.engine.examples).toBe(0);
-  expect(catalogSummary(localPresets()).kit).toEqual({ preset: 24 });
+  expect(catalogSummary(localPresets()).kit).toEqual({ preset: 110 });
   const row = combined.rows.find(r => r.program)!;
   const series = { ...row, program: { ...row.program!, exampleDigest: '0'.repeat(64), examples: { base: 7, variants: 2 } } };
   expect(numberedExamples(series, true)).toBe(7);
