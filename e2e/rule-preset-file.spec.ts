@@ -10,7 +10,7 @@ type Preset = {
   mode: string;
   board: {
     state: {
-      answer: { surfaces: Record<string, { cellId: string }> };
+      answer: { lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
         ruleParameters?: { clusterSize?: number };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
@@ -19,7 +19,7 @@ type Preset = {
     };
     constraintSettings: { currentSchemaId: string; savedInputModes: { play: string; edit: string } };
     topologySettings: { topology: {
-      edges: [string, { midpoint: Position; adjacentCells: string[] }][];
+      edges: [string, { startVertex: string; endVertex: string; midpoint: Position; adjacentCells: string[] }][];
       vertices: [string, { position: Position; adjacentCells: string[] }][];
       cells: [string, { center: Position }][];
     } };
@@ -482,4 +482,58 @@ test('Yajisan Kazusan lets the player shade a printed number without losing it',
   expect(changed.problem).toEqual(before.state.problem);
   await button(page, 'Undo').click();
   expect((await save(page)).data.board.state).toEqual(before.state);
+});
+
+
+for (const [name, key, value, edited] of [
+  ['Five Cells', 'rule-0051', '3', '#'],
+  ['Compass', 'rule-0152', '0,2,0,0', '0,?,0,0'],
+  ['NIKOJI', 'rule-0135', 'A', 'a'],
+  ['Sashigane', 'rule-0040', '↓', '→'],
+] as const) {
+  test(name + ' edits one partition clue and restores the original with undo', async ({ page, isMobile }) => {
+    await presetEditor(page, key);
+    const { board } = (await save(page)).data;
+    const initial = board.state.problem.numbers;
+    const [id, clue] = Object.entries(initial).find(([, n]) => n.value === value)!;
+    const [, cell] = board.topologySettings.topology.cells.find(([key]) => key === clue.cellId)!;
+    if (name === 'Five Cells') await button(page, 'Hole').click();
+    await tap(page, isMobile, cell.center);
+    if (name === 'Compass') {
+      const right = page.getByRole('textbox', { name: 'Right', exact: true });
+      await expect(right).toHaveValue('2');
+      await right.fill('');
+    }
+    if (name === 'NIKOJI') {
+      if (isMobile) await page.getByRole('combobox', { name: 'Letter', exact: true }).selectOption('a');
+      else await page.keyboard.press('a');
+    }
+    if (name === 'Sashigane') await button(page, 'Right').click();
+    expect((await save(page)).data.board.state.problem.numbers).toEqual({ ...initial, [id]: { ...clue, value: edited } });
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state).toEqual(board.state);
+  });
+}
+
+test('a partition wall can begin on the outer half of the frame stroke', async ({ page }) => {
+  await presetEditor(page, 'rule-0095');
+  const { board } = (await save(page)).data;
+  await button(page, 'Player').click();
+  const { edges, vertices } = board.topologySettings.topology;
+  const top = Math.min(...vertices.map(([, v]) => v.position.y));
+  const byId = new Map(vertices);
+  const [edgeId, edge] = edges.find(([, e]) => e.adjacentCells.length === 2 &&
+    [e.startVertex, e.endVertex].some(id => byId.get(id)?.position.y === top))!;
+  const ends = [edge.startVertex, edge.endVertex].map(id => byId.get(id)!.position);
+  const start = ends.find(p => p.y === top)!, end = ends.find(p => p.y !== top)!;
+  const first = await point(page, start.x, start.y - 1);
+  const last = await point(page, end.x, end.y);
+  await page.mouse.move(first.x, first.y);
+  await page.mouse.down();
+  await page.mouse.move(last.x, last.y, { steps: 5 });
+  await page.mouse.up();
+  const { state } = (await save(page)).data.board;
+  expect(Object.values(state.answer.lines).map(line => line.edgeId)).toEqual([edgeId]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
 });

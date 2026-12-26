@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 70 presets with a built-in example, editing, answer checks and board files | All 70 use the bundled solver-kit SDK |
+| Standard puzzles | 79 presets with a built-in example, editing, answer checks and board files | All 79 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -100,6 +100,31 @@ For Aquarium, Snake and Tents, the editor retains the side of each
 outside number. To change a number given at both ends, clear one of
 the copies first. Conflicting values are rejected. Counts and island
 sizes are part of the saved problem and can be undone.
+
+### Dividing a board
+
+Open [Araf](/rules/?source=presets&rule=rule-0095), choose **Play example**
+and drag from one grid intersection to the next. A border may begin or end
+at the outer frame. Draw over a side again to erase it. **Check Answer**
+also accepts a single room with no internal walls when it satisfies every
+rule. To see the solver-kit answer, choose **Editor** and **Solve**.
+
+| Puzzle | Edit the clues | Check the rooms |
+| --- | --- | --- |
+| Araf | Place numbers in cells. A question mark can stand for either bound. | Each room has two clues. Its area is strictly between their values. |
+| Fillmat | Enter lengths from 1 to 4. | Each straight mat has at most one clue. Equal lengths cannot touch along an edge, and borders cannot cross. |
+| Four Cells and Five Cells | Enter border counts or toggle **Hole**. | Each room has four or five cells respectively. The frame and holes count towards a cell's bordered sides. |
+| Heteromino | Toggle **Hole** to exclude cells. | Each room has three cells. Rooms sharing an edge must differ in shape or orientation. |
+| Square Jam | Enter side lengths. | Each room is square and agrees with all its clues. Borders cannot cross. |
+| NIKOJI | Choose a letter or type one. Letter case matters. | Each room has one letter. Equal letters match by translation, including the letter position. Distinct letters have different shapes even under rotation and reflection. |
+| Sashigane | Use a circle or number at the bend and arrows at the ends. | Every L is one cell wide. Its number counts all its cells and its arrows point to the bend. |
+| Compass | Enter the counts above, to the right, below and to the left. A blank side has no count. The cross button places a compass with all sides blank. | Each room has one compass. Diagonal cells count in two directions. Zero is an explicit count. |
+
+Marking a hole keeps the cell in the board. It replaces the previous clue
+and removes answer walls along that cell in one undoable edit. **Save with
+rules** includes the clues, holes and any borders already drawn. The two
+room sizes in the Five Cells example collection have separate presets and
+solver-kit identifiers.
 
 ### Entering numbers
 

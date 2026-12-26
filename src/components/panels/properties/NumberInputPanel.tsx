@@ -3,7 +3,9 @@ import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
 import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
-import { entryProfile, fillKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { DivisionInput } from './DivisionInput';
+import { elbowArrows } from '../../../constraints/helpers/divisionClues';
+import { divisionProfile, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -107,7 +109,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
 
   // Directional clue rendering for constraint number input (align with keyboard input)
   const arrows = isEditMode && hasArrowPad(currentSchemaId);
-  const fillInput = isEditMode && fillKeypad(currentSchemaId);
+  const fillInput = isEditMode && clueKeypad(currentSchemaId);
   const isDirectionalMode = !entryProfile(currentSchemaId) && !fillInput &&
     (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
@@ -383,6 +385,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
   const digits = Array.from({ length: max }, (_, i) => i + 1);
+  const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;
+  if (inline && (division === 'compass' || division === 'letter')) {
+    return <DivisionInput kind={division} disabled={isDisabled} current={currentValue} write={updateNumberValue} />;
+  }
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"
     role="group" aria-label={t(pairs ? 'ruleDb.poleEntry' : letters ? 'ruleDb.letter' : 'tool.number')}>
     {arrows && ([[1, 'up', '↑'], [2, 'down', '↓'], [3, 'left', '←'], [4, 'right', '→']] as const).map(([d, name, symbol]) =>
@@ -391,6 +397,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         title={t('direction.' + name)} aria-label={t('direction.' + name)}
         aria-pressed={direction === d}
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, d)}>{symbol}</button>)}
+    {division === 'elbow' && elbowArrows.map((value, i) =>
+      <button key={value} type="button" disabled={isDisabled} className="btn-office w-10 justify-center sm:w-8"
+        aria-label={t('direction.' + ['up', 'down', 'left', 'right'][i])}
+        aria-pressed={value === currentValue} onClick={() => updateNumberValue(value)}>{value}</button>)}
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
@@ -404,7 +414,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     })}
     {fillInput && domain?.marks.includes('?') && <button type="button"
       className={'btn-office justify-center sm:w-8 ' + (arrows ? 'col-span-2 w-full' : 'w-10')}
-      disabled={isDisabled} onClick={() => updateNumberValue('?')}>?</button>}
+      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' ? '○' : '?'}</button>}
     {!fillInput && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"

@@ -1,5 +1,5 @@
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
-import { entryProfile, fillKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
+import { divisionProfile, entryProfile, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -106,7 +106,8 @@ export function useNumberKeyboard() {
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
   const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
-  const cellLetters = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
+  const roomLetter = editableLayer === 'problem' && divisionProfile(currentSchemaId) === 'letter';
+  const cellLetters = roomLetter || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
     editableLayer === 'problem' && fillProfile(currentSchemaId)?.clue === 'letters';
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,13 +177,13 @@ export function useNumberKeyboard() {
 
     // Entry presets store ordinary center digits, including prefilled
     // examples. Keep their annotation IDs on subsequent keystrokes.
-    if (entryProfile(currentSchemaId) || dataLayer === 'problem' && fillKeypad(currentSchemaId)) {
+    if (entryProfile(currentSchemaId) || dataLayer === 'problem' && clueKeypad(currentSchemaId)) {
       const state = store.getState();
       const domain = inputDomain(state, dataLayer, cellId, 'center');
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
       if (!domain || !domain.max) return;
       if (isDelete) {
-        if (old && old.number.value.length <= 1) state.removeNumber(old.id);
+        if (old && (domain.compass || old.number.value.length <= 1)) state.removeNumber(old.id);
         else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
         return;
       }
@@ -706,8 +707,8 @@ export function useNumberKeyboard() {
       keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
       preventDefault: true,
       when: ctx => !!cellLetters && (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
-      run: (ctx, key) => {
-        if (ctx.target) handleNormalNumber(ctx.target, key.toUpperCase(), false, true);
+      run: (ctx, key, event) => {
+        if (ctx.target) handleNormalNumber(ctx.target, roomLetter ? event.key : key.toUpperCase(), false, true);
       },
     },
     // Single character input (non-digit)
@@ -754,7 +755,7 @@ export function useNumberKeyboard() {
     handleDirectionalNumber,
     handleNormalNumber,
     handleDeleteInput,
-    cellLetters,
+    cellLetters, roomLetter,
     pairSymbols,
     handleRomajiKeyInput,
     applyTextInput,

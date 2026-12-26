@@ -16,7 +16,9 @@ import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gri
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
-import { fillNumbers, usesRingClues } from '../../constraints/inputProfile';
+import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
+import { compassCounts } from '../../constraints/helpers/compassClues';
+import { divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { DirectionHint } from './DirectionHint';
@@ -116,7 +118,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
-    const presetClues = layer === 'problem' && currentSchemaId ? preset ?? fillNumbers(currentSchemaId) : undefined;
+    const division = layer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
+    const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
@@ -243,6 +246,29 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           textAnchor="middle" dominantBaseline="central" fill={textColor(num.cellId, num.color)}
           fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold"
           fontSize={cellSize * Math.min(0.55, 1.32 / num.value.length)}>{num.value}</text>);
+        return;
+      }
+      if (division && num.position === 'center' && num.value === unusedSquare) {
+        elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
+          width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
+        return;
+      }
+      if (spec?.compass) {
+        const values = compassCounts(num.value);
+        elements.push(<g key={num.id} transform={`translate(${center.x} ${center.y}) scale(${cellSize / 100})`}>
+          <path d="M-50 -50 L50 50 M-50 50 L50 -50" stroke="#252525" strokeWidth={2.5} />
+          {values ? values.map((value, i) => value < 0 ? null :
+            <text key={i} x={[0, 31, 0, -31][i]} y={[-31, 0, 31, 0][i]}
+              textAnchor="middle" dominantBaseline="central" fill="#151515" fontWeight="bold"
+              fontSize={Math.min(29, (i % 2 ? 45 : 68) / String(value).length)}>{value}</text>) :
+            <text textAnchor="middle" dominantBaseline="central" fontSize={40} fill="#b91c1c">!</text>}
+        </g>);
+        return;
+      }
+      if (division === 'elbow' && elbowArrows.includes(num.value)) {
+        elements.push(<text key={num.id} x={center.x} y={center.y}
+          textAnchor="middle" dominantBaseline="central" fill="#171717"
+          fontSize={cellSize * 0.78} fontWeight="bold">{num.value}</text>);
         return;
       }
       const frame = spec?.clueFrame;
