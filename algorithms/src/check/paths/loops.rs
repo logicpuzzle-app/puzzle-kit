@@ -60,7 +60,11 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
     }
     // An unfinished border need not disconnect a room. Still count each
     // incident end of a line across it, even if both belong to that room.
-    let rooms = groups(&g.adj, g.all(), |i, j| !walls.contains(&side(i, j)));
+    // Keep a total slot-to-owner map for diagnostics. A blocked cell is an
+    // isolated slot and cannot connect two rooms or need visits of its own.
+    let rooms = groups(&g.adj, g.all(), |i, j| {
+        !skip[i] && !skip[j] && !walls.contains(&side(i, j))
+    });
     let owner = g.owners(&rooms)?;
     let mut visits = Vec::with_capacity(rooms.len());
     for room in &rooms {
@@ -101,7 +105,7 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
         visits
             .iter()
             .zip(&rooms)
-            .find(|(v, room)| invalid(v, room.len()))
+            .find(|(v, room)| !skip[room[0]] && invalid(v, room.len()))
             .map(|(_, room)| room.clone())
     };
     let quota = |count: fn(&Visit) -> usize| {

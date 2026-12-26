@@ -154,6 +154,23 @@ fn trace_rectangles_straight_through_four_crossings_counting_cells_once() {
 }
 
 #[test]
+fn blocked_cells_are_not_extra_rooms_in_double_back() {
+    let g = grid(2, 4);
+    let path = &[0, 1, 2, 6, 5, 4, 0];
+    let keys = ["roomLoopTwice", "roomLoopCover"];
+    for borders in [&[[0, 1], [1, 2], [2, 3], [6, 7]][..], &[[0, 1], [1, 2]]] {
+        assert!(check(
+            &g,
+            Input {
+                unused: vec![3, 7],
+                ..board(&g, &[path], borders)
+            },
+            &keys
+        ));
+    }
+}
+
+#[test]
 fn malformed_room_strokes_and_duplicate_clues_are_unavailable() {
     let g = grid(2, 2);
     let blank = || board(&g, &[], &[]);
