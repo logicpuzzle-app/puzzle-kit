@@ -6,11 +6,294 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
-| Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed Engine can solve all 24 presets. Each additional board sends its constraint set to its installed solver. The embedded workspace handles analysis for the remaining programs. |
+| Standard puzzles | 109 presets with a built-in example, editing, answer checks and board files | All 109 use the bundled solver-kit SDK |
+| Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
-Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+### Built-in solver
+
+Choose **Standard puzzles** or open `/rules/?source=presets`. When no
+catalog or pack is configured, this is the default list. Choose **Play
+example**, select **Editor** and click **Solve**. The editor and `solverRegistry` use solver-kit 1.15.0
+from the same origin. Only the SDK creates solver workers. It uses its own
+Rust/WASM, cspuz or Numberlink backend according to the format. The puzz.link
+string is an in-memory input, with no request to puzz.link. A matching
+installed rule program takes precedence in the full catalog. Use **Back
+to catalog** to return there. Changing views leaves the local workspaces
+in the current tab. Record names and keys alone never associate an imported
+constraint set with a standard solver.
+
+A standard solve gets 30 seconds once it reaches the front of the SDK queue.
+After a timeout you can choose **Retry for up to 2 minutes**. This starts
+a fresh attempt on the current board. You can cancel at any time.
+A timeout leaves the solution unknown. The editor shows partial marks
+only when the SDK returns them. Editing the problem discards the old
+request. The next ordinary **Solve** still has a 30-second limit.
+
+The following shading presets each include one example. Try
+`/rules/?source=presets&rule=rule-0030` for Creek. In the editor, pick
+a number from 0 to 4 and select an intersection. Switch to **Player** to
+mark cells and use **Check Answer** to test your solution.
+
+| Clues | Puzzles |
+| --- | --- |
+| Cell numbers | Kurodoko, Kurotto, Cave, Canal View, Context, Minesweeper, Norinuri, Aquapelago, Archipelago, City Space, Tasquare, Chained Block, Smullyanic Dynasty |
+| Room borders and numbers | Aqre, Chocona, Shimaguni, Stostone, Paintarea, Cocktail Lamp, Nuritwin, Bramble, Tile City |
+| Room borders only | Inverse LITSO, [Disconnection](/rules/?source=presets&rule=rule-0821) |
+| Letters | Dominion |
+| Colored areas | Light and Shadow |
+| Intersections | Creek |
+| Circles on cells, edges and intersections | No Three, Tetrochain K |
+| Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
+| Star and arrows | Guide Arrow |
+| Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
+| Line and room quota | Star Battle |
+| Walls and outside counts | Aquarium |
+| Trees and outside counts | Tents |
+| Unordered outside runs | Coral |
+
+In Paintarea and Tile City, numbers belong to cells. The other numbered
+room puzzles above allow one total per room. Preserve room boundaries when
+moving a total.
+
+- In Dominion enter a letter from A through Z on a white cell. In Light
+  and Shadow choose a cell, then set the printed color and area. A question
+  mark keeps the color without fixing the area. Changing the color of a
+  numbered clue preserves the number.
+- In Tasquare a circle with no number requires a neighboring black square.
+  A printed zero requires no adjacent black cells. The local checker accepts
+  both. Solver-kit 1.15.0 represents a zero as an unnumbered circle, so
+  boards with an exact zero require manual play and checking.
+- The base Tile City format uses one digit per clue. Inverse LITSO and
+  Disconnection use only room borders on a rectangular board.
+- In Disconnection, draw rooms with **Border**. Shade exactly two separate
+  groups in each room. Their sizes may differ. Across the whole board all
+  black cells must connect through shared sides. Leave at least one white
+  cell in every 2×2 square.
+
+The standard presets cover the base puzzle with its own input types.
+The full catalog includes additional variants and numbered examples.
+
+### Circles and arrows
+
+- In **No Three**, select **Circle** and click a cell, the middle of an
+  interior edge or an interior intersection. Exactly one touching cell
+  must be black. Three consecutive black cells on a row or column may
+  not be equally spaced.
+- In **Tetrochain K**, use **Black** or **White** to mark the majority
+  color. Use **Gray** for a tie on an edge or intersection. Select a
+  different color to change an existing mark.
+- In **Tetrochain Y** and **Yajisan Kazusan**, drag from a cell in a
+  cardinal direction or tap a cell and choose an arrow on the keypad.
+  Enter a count from 0 to 255 or **?** to leave the count open. A digit
+  on an empty cell starts a right arrow. A flick on an empty cell
+  leaves the count open. The number counts black cells ahead of the
+  arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
+  Kazusan shading the clue cell cancels its count.
+- In **Guide Arrow**, place one **Star**. Selecting a different cell
+  moves the star there and keeps any arrow in either cell. An arrow on
+  a white cell other than the star points along the route to the star.
+  Use **?** for a white cell without a direction.
+
+### Quotas and outside clues
+
+| Puzzle | How to edit and play |
+| --- | --- |
+| Star Battle | Start with a square board. Draw rooms and select the number of stars required in every row, column and room. |
+| Isowatari | Choose a black island size. Mark fixed black or white cells with circles. This preset covers rectangular boards without holes. |
+| Aquarium | Draw walls and enter water counts. Water can reach other cells at or below the current surface without crossing a wall. The preset uses the ordinary water rule. |
+| Snake | A black circle marks an end and a white circle marks an interior cell. Both are already part of the snake. Outside numbers count snake cells along a line. |
+| Coral | Select a line and enter all the lengths in any order, separated by commas. An empty field leaves the line unrestricted. The checker also accepts zero for an empty line. The public SDK cannot represent that constraint, so a printed zero requires manual checking. |
+| Tents | Place trees and enter tent counts. A triangle marks a tent. The answer consists of the tent positions. The checker verifies that each tent can be paired with a different adjacent tree. |
+
+For Aquarium, Snake and Tents, the editor retains the side of each
+outside number. To change a number given at both ends, clear one of
+the copies first. Conflicting values are rejected. Counts and island
+sizes are part of the saved problem and can be undone.
+
+### Dividing a board
+
+Open [Araf](/rules/?source=presets&rule=rule-0095), choose **Play example**
+and drag from one grid intersection to the next. A border may begin or end
+at the outer frame. Draw over a side again to erase it. **Check Answer**
+also accepts a single room with no internal walls when it satisfies every
+rule. To see the solver-kit answer, choose **Editor** and **Solve**.
+
+| Puzzle | Edit the clues | Check the rooms |
+| --- | --- | --- |
+| Araf | Place numbers in cells. A question mark can stand for either bound. | Each room has two clues. Its area is strictly between their values. |
+| Fillmat | Enter lengths from 1 to 4. | Each straight mat has at most one clue. Equal lengths cannot touch along an edge, and borders cannot cross. |
+| Four Cells and Five Cells | Enter border counts or toggle **Hole**. | Each room has four or five cells respectively. The frame and holes count towards a cell's bordered sides. |
+| Heteromino | Toggle **Hole** to exclude cells. | Each room has three cells. Rooms sharing an edge must differ in shape or orientation. |
+| Square Jam | Enter side lengths. | Each room is square and agrees with all its clues. Borders cannot cross. |
+| NIKOJI | Choose a letter or type one. Letter case matters. | Each room has one letter. Equal letters match by translation, including the letter position. Distinct letters have different shapes even under rotation and reflection. |
+| Sashigane | Use a circle or number at the bend and arrows at the ends. | Every L is one cell wide. Its number counts all its cells and its arrows point to the bend. |
+| Compass | Enter the counts above, to the right, below and to the left. A blank side has no count. The cross button places a compass with all sides blank. | Each room has one compass. Diagonal cells count in two directions. Zero is an explicit count. |
+| [Tetrominous](/rules/?source=presets&rule=tetrominous) and [Pentominous](/rules/?source=presets&rule=pentominous) | Choose a piece letter, **Hole** or **Border**. Use I L O S T for four cells or F I L N P T U V W X Y Z for five. | Every letter within a piece must describe its shape. A piece can have several matching letters or none. Pieces of the same shape cannot share an edge, even after turning or flipping. |
+| [Lohkous](/rules/?source=presets&rule=rule-0384) | Enter up to nine digits or question marks. Each digit is one length. For example, enter 1, 2 and ? in sequence for three lengths. Backspace removes the last entry. | Each room contains one list of all distinct lengths of its horizontal and vertical runs. Count separate strips on the same line individually. Each ? accounts for one remaining distinct length. |
+
+In the two piece puzzles, a border drawn in **Editor** is a given.
+Drawing it over a player border moves that side to the problem in one edit.
+The solver-kit result must preserve it. The player cannot erase it.
+
+Marking a hole keeps the cell in the board. It replaces the previous clue
+and removes given and answer walls along that cell in one undoable edit. **Save with
+rules** includes the clues, holes and any borders already drawn. Each size in the Five Cells and Pentominous example collections has its own preset and solver-kit identifier.
+
+### Loops in rooms
+
+Choose **Border** in **Editor** and drag from vertex to vertex. A short
+border can end inside a room. Use **Number** for one count in a room.
+A question mark leaves the count open. In **Player** drag between cell
+centers to draw the loop. The lines you draw can cross the printed
+borders. For rules that count visits, crossing a border that ends inside
+a room counts as leaving it and returning.
+
+| Puzzle | What to draw |
+| --- | --- |
+| [Country Road](/rules/?source=presets&rule=rule-0052) | Visit each room once. Visit at least one cell of every pair separated by a border. Match the number of visited cells in each room. Zero leaves that count open. |
+| [Detour](/rules/?source=presets&rule=rule-0219) | Visit every cell. Count the turns in each room, including those next to a border. Zero means no turns. |
+| [Double Back](/rules/?source=presets&rule=rule-0181) | Mark blocked squares with **Unused cells**. Visit every other cell, crossing the boundary of each room four times. |
+| [Moon or Sun](/rules/?source=presets&rule=rule-0044) | Visit each room once. Visit all its open circles (suns) or all its solid circles (moons). Visit at least one mark per room and switch types each time you change rooms. |
+| [Nagenawa](/rules/?source=presets&rule=rule-0092) | Draw one or more rectangular loops. Separate rectangles may cross on straight sections. Match the number of visited cells in each room, counting crossings once. |
+| [All or Nothing](/rules/?source=presets&rule=rule-0646) | In each room visit every cell in one pass or skip the entire room. Two skipped rooms cannot share an edge. |
+| [Yajilin (Regions)](/rules/?source=presets&rule=rule-0064) | **Shade** the specified number of cells in each room. Numbered cells can also be shaded. Keep black cells apart and visit all white cells. |
+
+These presets use the standard rules. A printed Country Road zero stays
+in the saved puzzle and is passed to solver-kit as an unknown count.
+An empty Nagenawa answer cannot pass the checklist even if the SDK
+returns a full set of crosses. Only the SDK searches for solutions.
+
+### Ice, terrain and cell loops
+
+Draw lines between cell centers in **Player**. Terrain, blocked cells,
+wall segments and numbers belong to the problem. They stay in place
+when the answer is cleared. These presets use the standard rules.
+
+| Puzzle | Editor and player |
+| --- | --- |
+| [Barns](/rules/?source=presets&rule=rule-0122) | Choose **Ice** or **Border**. Draw one loop through every cell without crossing a wall. Go straight on ice. Strands can cross only on ice. |
+| [Reflect Link](/rules/?source=presets&rule=rule-0089) | Select a cell and choose a triangle or a crossing. Enter a length on a triangle if needed. Turning the triangle keeps its length. Backspace removes one digit, then the mark. Draw one loop that turns between both open sides of each triangle. Cross at every plus sign and nowhere else. Count both arms including their next corners and count the numbered cell once. Mark unused sides with **X Mark**. |
+| [Ice Walk](/rules/?source=presets&rule=rule-0173) | Mark ice and enter numbers. Draw one loop through all clues, going straight on ice. A crossing on ice keeps the two strands separate. |
+| [Energy Walk](/rules/?source=presets&rule=energy-walk) | Use **Energy** for yellow cells. Connect the lines into a network. A visited yellow cell connects to every neighbor. Do not return to that cell through white cells alone. |
+| [Firewalk](/rules/?source=presets&rule=fire-walk) | Choose **Fire** to mark red cells. Always turn on fire. You may visit a red cell twice. Draw all four lines and close the loop to see the two turns. White cells may only be visited once. |
+| [Forest Walk](/rules/?source=presets&rule=forest-walk) | Use **Forest** for green cells. Join all lines in one network. Draw three lines at each visited forest cell and two at each visited white cell. |
+| [Morning Walk](/rules/?source=presets&rule=morning-walk) | Use **Tint** for purple cells. Draw a single loop. At each color change, the two sections must have different lengths. |
+| [Water Walk](/rules/?source=presets&rule=water-walk) | Use **Water** for blue cells. Draw one loop that visits at most two consecutive water cells. |
+| [Geradeweg](/rules/?source=presets&rule=rule-0130) | Draw one loop through every circle. Count edges along each straight section touching a circle. The two sections of a turn must have the same length, even for a question mark or zero. |
+| [Koburin](/rules/?source=presets&rule=rule-0488) | Enter 0 to 4 for the number of adjacent black cells or **?** for a slash without a count. Avoid clues, keep black cells apart and connect all remaining cells in one loop. |
+| [Ring-Ring](/rules/?source=presets&rule=rule-0097) | Mark blocked cells with **Unused cells**. Cover the rest with rectangular loops. Straight sides of separate rectangles may cross. |
+
+Firewalk uses the fifteenth generated example to show a double turn.
+Draw the four ordinary lines meeting at the fire cell. The loop must
+surround its center, so each closed drawing determines the two turns.
+Opening the loop removes the pairing until it closes again. Saving the
+board stores the strokes and terrain. No extra symbol is required.
+
+In these Walk puzzles, visit every digit and question mark. A
+number on white counts the white cells in its section, including itself.
+A number on color caps the size of its connected section of that color.
+It gives the exact size when no cell in the section branches or crosses.
+A question mark only requires a visit. The SDK supplies proposed answers.
+A full answer must also pass the checks on the board that requested it.
+
+### Lines with numbered clues
+
+| Puzzle | Editor | Player |
+| --- | --- | --- |
+| [Litherslink](/rules/?source=presets&rule=rule-0413) | Give the number of sides to use, or use **?** for an open count. | Draw on grid edges, including the rim. Use one, three or four lines at every dot. Make at least two separate groups and no cycle. |
+| [Nurikabe Loop](/rules/?source=presets&rule=rule-0355) | Place one size or **?** in each region the loop will leave unused. | Join cell centers to make one loop avoiding all clues. Count the clue itself when measuring the region. |
+| [Key West](/rules/?source=presets&rule=rule-0341) | Give any bridge counts from 0 to 4. Clear a count to leave an island open. | Connect neighboring islands with a single bridge and enter the missing counts. Adjacent counts differ, including across a gap. All islands with bridges form one network. |
+
+Key West uses an empty island to represent an unknown count. A printed
+zero is a fixed count. The period marker in solver-kit 1.15.0 does not
+represent an unspecified island. The standard Nurikabe Loop preset
+uses a complete rectangle, with no excluded cells.
+
+### Diagonals and triangles
+
+Each example uses the local solver-kit SDK. Switch to **Player** to
+select a shape and tap a cell. Pick a different shape to replace a mark.
+One **Undo** restores the previous one. Dots record cells you intend
+to leave white. You can also leave those cells unmarked.
+
+| Example | Editing and checking |
+| --- | --- |
+| [Slant](/rules/?source=presets&rule=rule-0113) | Enter 0–4 at a grid vertex. Place a diagonal in each cell, meet the vertex counts and avoid closed chains. |
+| [Shakashaka](/rules/?source=presets&rule=rule-0013) | Enter 0–4 in black cells, or use **?** for a black cell without a number. Choose the corner to shade. Each connected white area must be a rectangle, possibly tilted by 45 degrees. |
+| [Slash Pack](/rules/?source=presets&rule=rule-0517) | Leave the printed cells intact. Divide the board into regions containing each number from 1 up to the largest clue exactly once. A **?** supplies one missing number. A diagonal may end alone only on the outside boundary. |
+
+The Shakashaka rule here requires at least one triangle. Even if the
+SDK reports an all-black board as solved, the Kit check rejects it.
+
+### Entering numbers and letters
+
+These nine entry presets also work without a collection. Try
+`/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
+and **Player** to fill cells. A tap selects a cell for multi-digit input.
+For single-digit ranges it also cycles the value. The keypad below the
+board and the keyboard both respect givens. Save the puzzle together
+with its rules to continue in another tab.
+
+| Puzzle | Editor and player |
+| --- | --- |
+| [Doppelblock](/rules/?source=presets&rule=rule-0167) | Use a square board of side N ≥ 3. Set sums at the top and left. Enter two black blocks and each number from 1 to N−2 once per line. Adjacent blocks give a sum of zero. |
+| [Easy as ABC](/rules/?source=presets&rule=rule-0090) | Choose **Letters** and place the first visible letter on any side of a square grid. Enter each chosen letter once per row and column. You can leave the other cells empty or mark them with dots. |
+| Sukoro | Give numbers from 1 to 4. Use **Required** to specify a cell that must contain a number. |
+| Ripple Effect | Draw room borders and give some numbers. Every cell is playable. |
+| Number City | Draw rooms and give some district ranks. The largest district in each room has rank 1. |
+| Putteria | Place numbers or crosses in rooms. Each room gets one number equal to its area. Crosses stay empty. |
+| Skyscrapers | Use a square board. Choose the side and row or column for each visibility count. Interior height clues are optional. |
+| Bosanowa | Add circles or printed numbers. The remaining gray cells stay inactive. The editor accepts positive values through 999. |
+| Kropki | Place white or black dots on internal edges. A missing dot excludes both relations. There are no given digits. |
+
+In Easy as ABC, **Letter** selects a cell for the keypad or keyboard.
+The editor disables alphabet choices that would remove a given, a clue
+or a player entry. In both puzzles the printed entries stay fixed and
+undo restores the previous number, letter, block or dot.
+
+In Sukoro and Putteria the player may mark blank cells with **Blank**.
+A solver-kit dot confirms an empty cell. It remains visible even when
+all the solution's digits were given. The SDK leaves a question mark at a required Sukoro cell. For a unique
+solution Kit labels this cell from its occupied neighbors. A missing or
+partial result stays undecided.
+The editor rejects extra clue types and unsupported variants before
+calling the SDK. Use the relevant collection for its own variants.
+
+Automatic solving covers the standard rectangular examples. Use regular
+4×4, 6×6 (2×3 blocks), 9×9, 16×16 or 25×25 Sudoku, paired positive Numberlink
+labels, numbered Hitori clues from 1 to 35 and concrete Nonogram runs.
+Blank Nonogram lines mean no shaded cells. Kakuro accepts both triangles and
+top/left sums. Tapa accepts compact numbers and separate ring runs. The
+adapter rejects unsupported geometry, missing references and clues it
+cannot preserve. An unsupported input is distinct from a proven contradiction.
+
+Puzzle Kit checks a full answer against the preset before showing it.
+For multiple answers only confirmed marks can appear. An example solution
+does not establish uniqueness. A solve times out after 30 seconds of active
+work. Editing or cancelling one board invalidates its request, including
+while it waits for another board to finish.
+
+Use `npm run check:solver-sdk` to verify the pinned upstream files. With
+Chromium installed for Playwright and the Engine examples synced,
+`npm run check:solver-examples` exercises the local SDK offline on the
+example data. It checks the Tapa examples as well if that pack is installed.
+The check also changes one answer in each shading, number-entry and
+partition and line example, including a confirmed blank when there are no free digits.
+It asks the SDK to solve each piece puzzle again with one border printed.
+It requires a failed rule for each edit. It runs without the pack workers.
+
+Larger Firewalk, Forest Walk, Morning Walk and Water Walk examples can exceed the
+30-second limit. The default check builds their SDK input for every size
+and solves examples up to 6 × 6. Run
+`RULE_KIT_SLOW_WALKS=1 npm run check:solver-examples` to attempt the
+remaining examples as well. The JSON log gives the one-based example
+numbers for deferred cases and timeouts separately. Neither counts
+as a solution. A timeout leaves the puzzle open for manual play.
+
+### Tapa examples
 
 In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a numbered example. During editing, select a cell, enter runs such as `1,2` and apply the clue. A white clue cannot be shaded. The original embedded editor and player are also available.
 
@@ -174,7 +457,23 @@ On a direct rule board, choose **Save with rules** to download `rule-board.json`
 
 Use **Open JSON** in the rule database. A rule board opens a separate workspace with the saved givens, player marks and mode. **Resume imported board** returns to the most recently imported workspace in that tab. Opening a rule catalog still loads a list of rules. Ordinary editor files still open in the editor.
 
-A rule board has exactly six fields. The following table describes version 1.
+A standard preset saves five fields. The file contains no solver, external
+path or executable definition. Open it from **Standard puzzles** to use
+solver-kit on a machine without packs.
+
+| Field | Value |
+| --- | --- |
+| `format` | `"puzzle-kit/preset-board"` |
+| `version` | `1` |
+| `mode` | `"edit"` or `"play"` |
+| `set` | The exact constraint set of the registered preset selected in `board.constraintSettings.currentSchemaId`. |
+| `board` | The native editor document with its original reference mode, topology, identifiers, tool settings, givens and player marks. |
+
+The reader rejects unknown definitions, mismatched settings and unresolved
+references. A wrong answer can still be saved and repaired. The editor and
+player keep their separate tools. Undo history starts empty on a fresh import.
+
+An installed program's board uses six fields. The following table describes version 1.
 
 | Field | Value |
 | --- | --- |

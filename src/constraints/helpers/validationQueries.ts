@@ -1,22 +1,8 @@
 import type { LineElement, SymbolElement } from '../../types';
-import type { CellLineInfo, Direction } from '../validators/core';
+import type { CellLineInfo } from '../validators/core';
 import type { LitsContext } from './litsBorders';
-import type { RectangularCell } from './rectangularBoard';
 import { cellPaths } from './cellPaths';
 import { blackCells, borders, cellLabels, lattice, type Lattice } from './lattice';
-
-export function lineInfo(b: Lattice, cell: RectangularCell | undefined, links?: Iterable<string>): CellLineInfo {
-  const directions = new Set<Direction>();
-  if (cell && links) for (const key of links) {
-    const next = b.cells.get(key)!;
-    if (next.row !== cell.row) directions.add(next.row < cell.row ? 'up' : 'down');
-    if (next.col !== cell.col) directions.add(next.col < cell.col ? 'left' : 'right');
-  }
-  const count = directions.size;
-  const isStraight = count === 2 && (directions.has('left') && directions.has('right')
-    || directions.has('up') && directions.has('down'));
-  return { count, directions, isStraight, isCurve: count === 2 && !isStraight };
-}
 
 export function cellSymbols(b: Lattice, symbols: Record<string, SymbolElement>) {
   const map = new Map<string, SymbolElement>();
@@ -50,22 +36,13 @@ export function validationQueries(ctx: LitsContext) {
     const geometry = borders(ctx, b, ctx.puzzle.problem);
     if (!geometry) return null;
     const map = new Map<string, LineElement>();
-    const vertices = new Set(Array.from(geometry.edges.values()).flatMap(edge => [edge.from, edge.to]));
     for (const [key, line] of Object.entries(ctx.puzzle.answer.lines)) {
       if (line.isFree || line.lineTarget === 'cell' || line.lineTarget === 'wall') continue;
       if (line.lineTarget !== 'edge' && (line.fromType !== 'vertex' || line.toType !== 'vertex')) continue;
-      if (line.fromType && line.fromType !== 'vertex' || line.toType && line.toType !== 'vertex') return null;
-      if (line.edgeId !== undefined && !geometry.edges.has(line.edgeId)) return null;
-      if (line.from !== undefined || line.to !== undefined || line.edgeId === undefined) {
-        if (line.from === undefined || line.to === undefined || !vertices.has(line.from) || !vertices.has(line.to)) return null;
-        if (line.edgeId !== undefined) {
-          const edge = geometry.edges.get(line.edgeId)!;
-          if (!(edge.from === line.from && edge.to === line.to || edge.from === line.to && edge.to === line.from)) return null;
-        }
-      }
       map.set(key, line);
     }
-    return map;
+    const paths = geometry.resolveLines([...map.values()]);
+    return paths?.every(path => path.length) ? map : null;
   });
   const cellAt = (r: number, c: number) => {
     if (board === undefined) board = lattice(ctx);
@@ -75,8 +52,9 @@ export function validationQueries(ctx: LitsContext) {
   const methods = {
     getCellLines(r: number, c: number): CellLineInfo {
       const cell = cellAt(r, c);
-      if (!board) return { count: 0, directions: new Set(), isStraight: false, isCurve: false };
-      return lineInfo(board, cell, cell && paths()?.neighbors.get(cell.id)?.keys());
+      const info = cell && paths()?.info.get(cell.id);
+      if (!info) return { count: 0, directions: new Set(), isStraight: false, isCurve: false };
+      return { ...info, count: info.directions.length, directions: new Set(info.directions) };
     },
     getEdgeLines: () => lines() ?? new Map<string, LineElement>(),
     getSymbol(r: number, c: number) {

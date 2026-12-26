@@ -1,3 +1,10 @@
+import { numberedLines } from '../constraints/schemas/numberedLines';
+import { tilePuzzles } from '../constraints/schemas/tilePuzzles';
+import { terrainLoops } from '../constraints/schemas/terrainLoops';
+import { roomLoops } from '../constraints/schemas/roomLoops';
+import { divisions } from '../constraints/schemas/divisions';
+import { numberEntries } from '../constraints/schemas/numberEntries';
+import { colorings } from '../constraints/schemas/coloring';
 import { act, cleanup, render } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -30,12 +37,13 @@ it('keeps schema selection and editing history independent across rule sessions'
 
 it('opens only built-in problem data and leaves answers empty on a playable board', () => {
   const cases = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
-  expect(cases).toHaveLength(24);
+  expect(cases).toHaveLength(109);
   for (const pid of cases) {
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');
     const state = store.getState();
-    if (!['kakuro', 'hitori', 'hashikake', 'shikaku', 'fillomino', 'tapa', 'nonogram'].includes(pid))
+    if ([...numberedLines, ...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops].some(p => p.pid === pid)) expect(state.useTopology).toBe(true);
+    else if (!['kakuro', 'hitori', 'hashikake', 'shikaku', 'fillomino', 'tapa', 'nonogram'].includes(pid))
       expect(state.useTopology).toBe(false);
     expect(state.currentSchemaId).toBe(pid);
     expect(state.showConstraintLayer).toBe(true);
