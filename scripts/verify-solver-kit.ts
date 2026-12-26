@@ -1,3 +1,4 @@
+import { roomLoops, roomLoopById } from '../src/constraints/schemas/roomLoops';
 // The pack supplies only fixture data. No engine JS or WASM runs here.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -40,6 +41,7 @@ const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...divisions.map(({ genre, pid }) => [genre, pid] as const),
   ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
   ...colorings.map(({ genre, pid }) => [genre, pid] as const),
@@ -69,7 +71,11 @@ function fixture(sample: Sample, pid: string) {
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
     if (division) {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division.clue) };
-    } else if (genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
+    } else if (genre === 'moon-or-sun') {
+      assert(value === 'sun' || value === 'moon');
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'medium',
+        symbolType: value === 'sun' ? 'circle' : 'circle-filled' };
+    } else if (genre === 'double-back' && value === 'unused' || genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
       problem.surfaces[common.id] = common;
     } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: value };
@@ -249,10 +255,10 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const division = divisionById.has(pid);
-      if (coloringById.has(pid) || entry || division) {
+      const strokes = divisionById.has(pid) || roomLoopById.has(pid);
+      if (coloringById.has(pid) || entry || strokes) {
         const edited = structuredClone(answer.answer);
-        if (division) {
+        if (strokes) {
           const [id] = Object.keys(edited.lines);
           assert(id);
           delete edited.lines[id];

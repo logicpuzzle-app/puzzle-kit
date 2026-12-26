@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 82 presets with a built-in example, editing, answer checks and board files | All 82 use the bundled solver-kit SDK |
+| Standard puzzles | 89 presets with a built-in example, editing, answer checks and board files | All 89 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -129,6 +129,30 @@ The solver-kit result must preserve it. The player cannot erase it.
 Marking a hole keeps the cell in the board. It replaces the previous clue
 and removes given and answer walls along that cell in one undoable edit. **Save with
 rules** includes the clues, holes and any borders already drawn. Each size in the Five Cells and Pentominous example collections has its own preset and solver-kit identifier.
+
+### Loops in rooms
+
+Choose **Border** in **Editor** and drag from vertex to vertex. A short
+border can end inside a room. Use **Number** for one count in a room.
+A question mark leaves the count open. In **Player** drag between cell
+centers to draw the loop. The lines you draw can cross the printed
+borders. For rules that count visits, crossing a border that ends inside
+a room counts as leaving it and returning.
+
+| Puzzle | What to draw |
+| --- | --- |
+| [Country Road](/rules/?source=presets&rule=rule-0052) | Visit each room once. Visit at least one cell of every pair separated by a border. Match the number of visited cells in each room. Zero leaves that count open. |
+| [Detour](/rules/?source=presets&rule=rule-0219) | Visit every cell. Count the turns in each room, including those next to a border. Zero means no turns. |
+| [Double Back](/rules/?source=presets&rule=rule-0181) | Mark blocked squares with **Unused cells**. Visit every other cell, crossing the boundary of each room four times. |
+| [Moon or Sun](/rules/?source=presets&rule=rule-0044) | Visit each room once. Visit all its open circles (suns) or all its solid circles (moons). Visit at least one mark per room and switch types each time you change rooms. |
+| [Nagenawa](/rules/?source=presets&rule=rule-0092) | Draw one or more rectangular loops. Separate rectangles may cross on straight sections. Match the number of visited cells in each room, counting crossings once. |
+| [All or Nothing](/rules/?source=presets&rule=rule-0646) | In each room visit every cell in one pass or skip the entire room. Two skipped rooms cannot share an edge. |
+| [Yajilin (Regions)](/rules/?source=presets&rule=rule-0064) | **Shade** the specified number of cells in each room. Numbered cells can also be shaded. Keep black cells apart and visit all white cells. |
+
+These presets use the standard rules. A printed Country Road zero stays
+in the saved puzzle and is passed to solver-kit as an unknown count.
+An empty Nagenawa answer cannot pass the checklist even if the SDK
+returns a full set of crosses. Only the SDK searches for solutions.
 
 ### Entering numbers
 

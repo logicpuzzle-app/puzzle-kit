@@ -1,3 +1,5 @@
+pub(super) mod loops;
+
 use super::*;
 use crate::graph::valid_graph;
 use std::collections::BTreeSet;

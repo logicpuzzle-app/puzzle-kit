@@ -4,6 +4,7 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
+export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
@@ -68,6 +69,7 @@ export interface ConstraintRule {
     rooms?: 'grid' | 'incidence';
     entry?: EntryClue;
     division?: DivisionClue;
+    roomLoop?: RoomLoopClue;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
     outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count';

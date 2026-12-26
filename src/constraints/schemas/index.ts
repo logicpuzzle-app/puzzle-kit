@@ -1,3 +1,4 @@
+export { roomLoopSchemas } from './roomLoops';
 export { divisionSchemas } from './divisions';
 export { numberEntrySchemas } from './numberEntries';
 export { coloringSchemas } from './coloring';

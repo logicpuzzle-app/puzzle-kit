@@ -1,4 +1,4 @@
-import { coloringMessages, entryMessages, divisionMessages } from './coloring';
+import { coloringMessages, entryMessages, divisionMessages, roomLoopMessages } from './coloring';
 
 /**
  * Japanese translations for PuzzleKit
@@ -1582,6 +1582,40 @@ export const ja = {
   'puzzle.skyscrapers': 'ビルディングパズル',
   'puzzle.bosanowa': 'ボサノワ',
   'puzzle.kropki': 'Kropki',
+  'puzzle.country': 'カントリーロード',
+  'puzzle.detour': 'Detour',
+  'puzzle.doubleback': 'Double Back',
+  'puzzle.moonsun': '月か太陽',
+  'puzzle.nagenawa': 'なげなわ',
+  'puzzle.nothing': 'オールｏｒナッシング',
+  'puzzle.yajilin-regions': 'ヘヤジリン',
+  ...roomLoopMessages({
+    rooms: ['部屋の境界', 'マスの辺に沿って部屋の境界を引きます。部屋の途中で途切れる境界も使えます。'],
+    pass: ['通過マス数', '輪が通るマス数を部屋ごとに指定します。0と「？」は通過数を問いません。'],
+    turns: ['曲がる回数', '輪が直角に曲がるマス数を部屋ごとに指定します。'],
+    unused: ['障害マス', '輪が通れないマスを塗ります。障害マスは部屋に含めません。'],
+    symbols: ['月と太陽', '月は黒丸、太陽は白丸で表します。部屋ごとに少なくとも1つ置きます。'],
+    rectangles: ['輪が通るマス数', '長方形の輪が通るマス数です。交点も1マスと数えます。'],
+    shaded: ['部屋の黒マス数', '黒く塗るマス数を部屋ごとに指定します。数字のマスも塗れます。'],
+    loop: ['輪を描く', 'マスの中心を縦横に結び、輪を1つ描きます。'],
+    whiteLoop: ['白マスを通る輪', '黒マスを塗り、白マスすべてを通る輪を1つ描きます。'],
+    boxes: ['長方形の輪', '長方形の輪を1つ以上描きます。別の輪と直線部分で交差できます。'],
+    roomLoopDegree: ['線の端と分岐', '線が途切れたり、枝分かれしたり、交差したりしないようにしてください。'],
+    roomLoopSingle: ['1つの輪', 'すべての線をつないで、輪を1つ作ってください。'],
+    roomLoopCover: ['通るマス', '黒マスと障害マスを避け、残りのマスをすべて通ってください。'],
+    roomLoopOnce: ['部屋の訪問', '各部屋を1回ずつ訪れてください。部屋の中で途切れる境界を横切ると、出入りが1回ずつ増えます。'],
+    roomLoopTwice: ['部屋に2回入る', '各部屋の境界を4回ずつ横切ってください。部屋の中で途切れる境界の横断は2回と数えます。'],
+    roomLoopCount: ['通過数', '輪が通るマス数を部屋の数字に合わせてください。交点も1マスと数えます。'],
+    roomLoopTurns: ['部屋の曲がり角', '輪が曲がるマス数を部屋の数字に合わせてください。'],
+    roomLoopBlack: ['黒マスの数', '黒マスの数を部屋の数字に合わせてください。'],
+    roomLoopSide: ['境界の両側', '境界をはさんだ2マスのうち、少なくとも片方を通ってください。'],
+    roomLoopSymbols: ['通る印の種類', '各部屋で月（黒丸）か太陽（白丸）の片方を選び、その種類の印をすべて通ってください。'],
+    roomLoopAlternate: ['月と太陽の交替', '別の部屋に移るたびに、月（黒丸）と太陽（白丸）を交互に通ってください。'],
+    roomLoopAll: ['部屋を通り切る', '部屋に入ったら、すべてのマスを通ってから出てください。一度出た部屋には戻れません。'],
+    roomLoopApart: ['通らない部屋', '輪が通らない部屋どうしが辺で隣り合っています。'],
+    roomLoopShade: ['黒マスの隣接', '黒マスどうしが縦横に隣り合わないようにしてください。'],
+    roomLoopRectangles: ['長方形の確認', '長方形の輪を1つ以上作ってください。別の輪の直線部分だけが十字に交差できます。'],
+  }),
   ...divisionMessages({
     tetra: ['テトロミノ', '使わないマス、形を示す文字、最初から引く境界を指定できます。'],
     penta: ['ペントミノ', '使わないマス、形を示す文字、最初から引く境界を指定できます。'],

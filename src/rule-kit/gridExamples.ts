@@ -24,6 +24,71 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['country', { h: 4, w: 4,
+    cells: [
+      4, null, null, null,
+      5, null, null, 5,
+      null, null, null, null,
+      null, null, null, null,
+    ],
+    borders: [0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 0, 0,
+      1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0] }],
+  ['detour', { h: 4, w: 4,
+    cells: [
+      2, 0, null, 1,
+      null, null, null, 0,
+      2, null, null, null,
+      null, 0, null, 1,
+    ],
+    borders: [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1,
+      0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1] }],
+  ['doubleback', { h: 4, w: 4,
+    cells: [
+      null, null, null, null,
+      null, null, null, null,
+      null, null, null, null,
+      null, null, 'unused', 'unused',
+    ],
+    borders: [0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0,
+      0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1] }],
+  ['moonsun', { h: 4, w: 4,
+    cells: [
+      'moon', 'moon', 'moon', 'moon',
+      'sun', 'moon', 'moon', 'sun',
+      null, 'sun', null, 'sun',
+      'moon', 'moon', 'sun', null,
+    ],
+    borders: [0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 1, 0,
+      1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0] }],
+  ['nagenawa', { h: 5, w: 5,
+    cells: [
+      0, null, 0, 0, null,
+      null, null, null, null, null,
+      5, null, null, null, null,
+      2, 2, null, 0, 3,
+      null, null, null, null, null,
+    ],
+    borders: [0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0,
+      0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0] }],
+  ['nothing', { h: 4, w: 4,
+    cells: [
+      null, null, null, null,
+      null, null, null, null,
+      null, null, null, null,
+      null, null, null, null,
+    ],
+    borders: [0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1,
+      1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0] }],
+  ['yajilin-regions', { h: 5, w: 5,
+    cells: [
+      1, 0, null, 0, 1,
+      0, 0, 1, null, 0,
+      0, 1, 0, 0, null,
+      0, 0, 0, null, 0,
+      0, 0, 1, null, 0,
+    ],
+    borders: [1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 0, 1,
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] }],
   ['araf', { h: 5, w: 5,
     cells: [
       2, 2, null, 4, 3,
@@ -343,6 +408,17 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'doubleback' && value === 'unused') {
+      if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color: common.color }))
+        throw Error('Unavailable blocked cell');
+      continue;
+    }
+    if (provider === 'moonsun') {
+      if (value !== 'sun' && value !== 'moon' || !state.addSymbol({ ...common, size: 'medium',
+        pointType: 'cell', rotation: 0, symbolType: value === 'sun' ? 'circle' : 'circle-filled' }))
+        throw Error('Unavailable room symbol');
+      continue;
+    }
     const division = divisionById.get(provider);
     if (division) {
       if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division.clue) }))
