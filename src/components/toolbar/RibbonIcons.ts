@@ -58,6 +58,7 @@ export const INPUT_MODE_ICONS: Record<string, RibbonIcon> = {
   'white-edge-dot': Icons.CircleUnshadeModeIcon,
   'black-edge-dot': Icons.CircleShadeModeIcon,
   'circle-shade': Icons.CircleShadeModeIcon,
+  'circle-gray': Icons.CircleGrayModeIcon,
   'arrow': Icons.ArrowModeIcon,
   'direc': Icons.DirecModeIcon,
   'bar': Icons.BarModeIcon,

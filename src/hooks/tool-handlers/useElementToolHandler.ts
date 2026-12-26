@@ -7,6 +7,7 @@ import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
 import { guideSymbol } from '../../constraints/helpers/fillMarks';
 import { contactClue, symbolFill } from '../../constraints/schemas/coloring';
+import { hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { circleClue } from '../../utils/circleClues';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { hasHoles } from '../../constraints/schemas/divisions';
@@ -298,7 +299,7 @@ export function useElementToolHandler({
       const live = store.getState();
       const clue = dataLayer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
       const guide = clue === 'guide';
-      const cellSymbol = symbolFill(clue) || guide;
+      const cellSymbol = symbolFill(clue) || guide || dataLayer === 'problem' && currentSchemaId === 'coffeemilk';
       const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
       if (currentSchemaId === null && live.workspaceGeometry || tileProfile(currentSchemaId) || clue === 'vertex' || contact || cellSymbol || entry) {
@@ -324,7 +325,8 @@ export function useElementToolHandler({
       }
 
       // The rule workspace replaces a line and a cross as one history action.
-      if (dataLayer === 'answer' && currentSchemaId === null && store.getState().workspaceEdgeChoice) {
+      if (dataLayer === 'answer' && (hasCirclePaths(currentSchemaId) ||
+          currentSchemaId === null && live.workspaceEdgeChoice)) {
         if (target.type !== 'edge' || symbolType !== 'cross') return;
         if (existingSymbol) {
           if (inputMode !== 'add' || isRightClick) removeSymbol(existingSymbol.id);

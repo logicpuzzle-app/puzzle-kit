@@ -1200,3 +1200,43 @@ test('Firewalk renders the same double turn after drawing, undo, redo and reload
   await button(page, 'Check Answer').click();
   await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
 });
+
+test('Coffee Milk replaces one circle in place and preserves its color on reload', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0401');
+  const { board } = (await save(page)).data;
+  const { symbols } = board.state.problem;
+  const [id, white] = Object.entries(symbols).find(([, m]) => m.symbolType === 'circle')!;
+  const center = new Map(board.topologySettings.topology.cells).get(white.cellId)!.center;
+  await expect(page.locator('[data-coffee-circle=gray]')).toHaveCount(4);
+  await button(page, 'Gray').click();
+  await tap(page, isMobile, center);
+  await expect(page.locator('[data-coffee-circle=gray]')).toHaveCount(5);
+  const edit = await save(page);
+  const marks = edit.data.board.state.problem.symbols;
+  expect(Object.keys(marks)).toHaveLength(Object.keys(symbols).length);
+  expect(marks[id]).toMatchObject({ cellId: white.cellId, symbolType: 'circle-gray' });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Back to rules').click();
+  await open(page, edit.buffer);
+  await expect(page.locator('[data-coffee-circle=gray]')).toHaveCount(5);
+  expect((await save(page)).data.board.state.problem.symbols).toEqual(marks);
+});
+
+test('Mintonette can replace a printed zero with an open circle', async ({ page, isMobile }) => {
+  await presetEditor(page, 'mintonette');
+  const { board } = (await save(page)).data;
+  const [id, zero] = Object.entries(board.state.problem.numbers).find(([, n]) => n.value === '0')!;
+  const center = new Map(board.topologySettings.topology.cells).get(zero.cellId)!.center;
+  await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(4);
+  await tap(page, isMobile, center);
+  await button(page, '?').click();
+  const edit = await save(page);
+  expect(edit.data.board.state.problem.numbers[id]).toMatchObject({ cellId: zero.cellId, value: '?' });
+  await expect(page.locator('[data-clue-circle="?"]')).toHaveCount(3);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Back to rules').click();
+  await open(page, edit.buffer);
+  await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(3);
+});
