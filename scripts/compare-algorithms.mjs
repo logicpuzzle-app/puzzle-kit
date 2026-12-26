@@ -226,7 +226,7 @@ export function compareModules(embedded, rebuilt) {
     'fillDifferent', 'fillGravity', 'fillRoomColor', 'fillSides', 'fillLightSquare',
     'fillVertex', 'fillCornerArea', 'fillIslandArea', 'fillChain', 'fillTree',
     'fillBars', 'fillCornerNetwork', 'fillCircles', 'fillSquares', 'fillTwice',
-    'fillTwins',
+    'fillTwins', 'fillTwoPieces',
   ];
   const valueChecks = [
     'valueComplete', 'valueRequired', 'valueNeighbours', 'valueConnected', 'valueUnequal',

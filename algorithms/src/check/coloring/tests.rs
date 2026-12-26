@@ -89,6 +89,45 @@ fn island_sizes_apply_to_every_chain() {
 }
 
 #[test]
+fn disconnection_joins_unequal_pieces_across_the_room_boundary() {
+    let g = grid(2, 5);
+    let inspect = |shaded| {
+        let mut request = input(
+            shaded,
+            vec![],
+            &["fillTwoPieces", "fillTwins", "fillBlack", "fillDarkSquare"],
+        );
+        request.rooms = Some(vec![vec![0, 1, 2, 3, 4], vec![5, 6, 7, 8, 9]]);
+        check(&g, request)
+    };
+    // #.###  Each row is one room. An unequal pair is allowed.
+    // ###.#
+    let good = inspect(vec![0, 2, 3, 4, 5, 6, 7, 9]);
+    assert!(good.checks["fillTwoPieces"].ok && good.checks["fillBlack"].ok);
+    assert!(good.checks["fillDarkSquare"].ok && !good.checks["fillTwins"].ok);
+    for top in [vec![], vec![0], vec![0, 1], vec![0, 2, 4]] {
+        let r = inspect(top);
+        assert_eq!(
+            r.checks["fillTwoPieces"].elements,
+            Some(vec![0, 1, 2, 3, 4])
+        );
+    }
+    let split = inspect(vec![0, 4, 5, 9]);
+    assert!(split.checks["fillTwoPieces"].ok && !split.checks["fillBlack"].ok);
+    // ###.##  Globally connected despite the square at the right.
+    // #.####
+    let mut solid = input(
+        vec![0, 1, 2, 4, 5, 6, 8, 9, 10, 11],
+        vec![],
+        &["fillTwoPieces", "fillBlack", "fillDarkSquare"],
+    );
+    solid.rooms = Some(vec![(0..6).collect(), (6..12).collect()]);
+    let square = check(&grid(2, 6), solid);
+    assert!(square.checks["fillTwoPieces"].ok);
+    assert!(square.checks["fillBlack"].ok && !square.checks["fillDarkSquare"].ok);
+}
+
+#[test]
 fn pieces_count_only_their_own_room() {
     let g = grid(2, 3);
     let mut request = input(

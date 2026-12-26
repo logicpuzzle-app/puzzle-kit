@@ -44,6 +44,8 @@ export const colorings: readonly Coloring[] = [
     clue: 'total', min: 0, checks: ['fillTotal', 'fillShort', 'fillNoContact', 'fillSingles', 'fillCornerNetwork', 'fillWhiteEdge'] },
   { pid: 'smullyan', name: 'Smullyanic Dynasty', genre: 'smullyanic-dynasty', key: 'smullyanic-dynasty',
     clue: 'free', min: 0, max: 5, checks: ['fillSome', 'fillTruth', 'fillSeparate', 'fillWhite'] },
+  { pid: 'disco', name: 'Disconnection', genre: 'disconnection', key: 'rule-0821',
+    clue: 'bareRooms', min: 0, max: 0, checks: ['fillTwoPieces', 'fillBlack', 'fillDarkSquare'] },
   { pid: 'invlitso', name: 'Inverse LITSO', genre: 'inverse-litso', key: 'inverse-litso',
     clue: 'bareRooms', min: 0, max: 0, checks: ['fillFourWhite', 'fillDifferentWhite', 'fillBlack', 'fillDarkSquare'] },
   { pid: 'tilecity', name: 'Tile City', genre: 'tile-city', key: 'rule-0386',

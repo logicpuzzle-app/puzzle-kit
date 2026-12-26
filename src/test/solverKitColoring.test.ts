@@ -1,3 +1,5 @@
+import { board, rotateFixture, url } from './roomFixture';
+import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
 import { expect, it } from 'vitest';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { createRuleSession } from '../rule-kit/session';
@@ -194,4 +196,57 @@ it.each(['nothree', 'tetrochaink', 'guidearrow'])('%s never hides an unresolved 
   delete symbols.extra;
   sample.cellId = 'retired-point';
   expect(encode).toThrow(UnsupportedSolverInput);
+});
+it('accepts unequal Disconnection groups only with a complete report for the right puzzle', () => {
+  const g = { ...grid, rows: 2, cols: 5 };
+  const sites = solverSlots(g);
+  const problem = createEmptyElements();
+  const roomMap: Record<string, number> = {};
+  const data = ['#.###', '###.#'].flatMap((row, r) => [...row].map((v, c) => {
+    roomMap[sites.cell(r,c)] = r;
+    return mark(2*c+1, 2*r+1, v === '#' ? 'block' : 'dot');
+  }));
+  problem.roomMap = roomMap;
+  const reply = (items: typeof data, kind = 'disco'): KitResult => ({
+    ...result(), kind, raw: { board: { width: 5, height: 2, data: items } },
+  });
+  const solve = (input: KitResult) => solverKitResult('disco',g,problem,input);
+  expect(solverKitUrl('disco',g,problem)).toMatch(/disco\/5\/2\/00v$/);
+  const out = solve(reply(data));
+  expect(out.status).toBe('solved');
+  expect(Object.values(out.answer!.surfaces)).toHaveLength(8);
+  expect(() => solve(reply(data, 'inverse_litso'))).toThrow(InvalidSolverOutput);
+  expect(() => solve(reply(data.filter(d => d.item !== 'dot')))).toThrow(InvalidSolverOutput);
+  expect(() => solve(reply([...data,data[0]]))).toThrow(InvalidSolverOutput);
+  for (const wrong of [mark(2,1,'cross'), mark(1,1,'fill'), mark(1,1,'dot'), mark(11,1,'block')])
+    expect(() => solve(reply([wrong, ...data.slice(1)]))).toThrow(InvalidSolverOutput);
+  const common = { ...reply(data.slice(0,1)), solutions: '2+' as const, answerKind: 'common' as const };
+  expect(solve(common)).toMatchObject({ success: false, status: 'multiple' });
+  problem.numbers.clue = hint('clue', sites.cell(0,0), '2');
+  expect(() => solverKitUrl('disco',g,problem)).toThrow(UnsupportedSolverInput);
+});
+
+it('uses only the live room boundaries of Disconnection, with no compulsory number', () => {
+  const { session, store, s } = board('disco');
+  const view = solverBoard(store.getState());
+  expect(url(session)).toMatch(/disco\/2\/2\/00$/);
+  const id = s.addLine({ edgeId: 'border / 1', layer: 'problem', lineTarget: 'wall', style: 'solid',
+    thickness: 'normal', color: '#000000' });
+  expect(id).toBeTruthy();
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/disco\/2\/2\/g0$/);
+  const changed = store.getState().puzzle;
+  s.undo();
+  expect(url(session)).toMatch(/disco\/2\/2\/00$/);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(changed);
+  const { session: restored } = readPresetFile(JSON.parse(writePresetFile(session, 'edit')));
+  expect(restored.store.getState().puzzle.problem.lines[id].edgeId).toBe('border / 1');
+  const rotated = rotateFixture(s.topology!);
+  store.setState({ topology: rotated });
+  expect(url(session)).toMatch(/disco\/2\/2\/80$/);
+  const stale = structuredClone(rotated);
+  stale.edges.delete('border / 1');
+  store.setState({ topology: stale });
+  expect(() => url(session)).toThrow();
 });
