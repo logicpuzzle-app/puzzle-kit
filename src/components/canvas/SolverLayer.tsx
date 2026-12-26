@@ -1,4 +1,4 @@
-import { fillProfile } from '../../constraints/inputProfile';
+import { fillProfile, numberedLineProfile } from '../../constraints/inputProfile';
 import { fillPlacement } from '../../constraints/schemas/coloring';
 import { FillPlacement } from './FillPlacement';
 import { WhiteDigit } from './CircleDigit';
@@ -297,7 +297,13 @@ export const SolverLayer: React.FC = () => {
   return (
     <g className="solver-layer" opacity={workspaceWallColors ? 1 : 0.9}>
       {surfaces}
-      {lines}
+      {numberedLineProfile(currentSchemaId) === 'keywest' ? (
+        // Bridges are single cell steps. Leave the printed islands and
+        // their digits clear without changing the recorded endpoints.
+        <g strokeDasharray={`${cellSize * .32} ${cellSize * .68}`} strokeDashoffset={-cellSize * .34}>
+          {lines}
+        </g>
+      ) : lines}
       {currentSchemaId === 'firewalk' && !isPartialResult &&
         <FireBends grid={grid} useTopology={useTopology} topology={topology}
           problem={puzzle.problem} answer={solverResult} color={lineColor} />}

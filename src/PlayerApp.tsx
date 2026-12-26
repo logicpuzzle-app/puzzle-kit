@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
-import { entryProfile } from './constraints/inputProfile';
+import { answerKeypad } from './constraints/inputProfile';
 import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
@@ -113,7 +113,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
     showConstraintLayer,
     t,
   });
-  const entry = entryProfile(currentSchemaId);
+  const entry = answerKeypad(currentSchemaId);
   const inlineEntry = entry && (currentInputMode === 'number' || currentInputMode === 'auto');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,

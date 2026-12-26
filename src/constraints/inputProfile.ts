@@ -35,6 +35,8 @@ export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rul
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
 export const tileProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.tiles)?.input?.tiles;
+export const numberedLineProfile = (s: Selection) => schema(s)?.problem.find(r => r.input?.numberedLine)?.input?.numberedLine;
+export const answerKeypad = (s: Selection) => !!entryProfile(s) || numberedLineProfile(s) === 'keywest';
 export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.terrain)?.input?.terrain;
 export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
@@ -43,12 +45,16 @@ export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rul
 export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s));
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
-  if (entryProfile(s) === 'abc' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  if (numberedLineProfile(s) || entryProfile(s) === 'abc' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }
 
 export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const line = numberedLineProfile(s);
+  if (line === 'keywest') return { min: 0, max: 4, marks: [] };
+  if (line === 'litherslink') return { min: 0, max: 4, marks: ['?'] };
+  if (line === 'nuriloop') return { min: 1, limit: 'activeCells', marks: ['?'] };
   const tiles = tileProfile(s);
   if (tiles === 'shakashaka') return { min: 0, max: 4, marks: ['?'], clueFrame: 'black' };
   if (tiles === 'slashPack') return { min: 1, max: 4095, marks: ['?'] };

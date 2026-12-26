@@ -59,6 +59,7 @@ enum Request {
         included: Vec<bool>,
     },
     Slitherlink(check::paths::Slitherlink),
+    Litherslink(check::paths::Slitherlink),
     NeighborCounts {
         adj: Vec<Vec<usize>>,
         occupied: Vec<bool>,
@@ -103,6 +104,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
             included,
         } => serde_json::to_vec(&graph::region(&adj, start, included)?),
         Request::Strokes(input) => serde_json::to_vec(&input.trace()?),
+        Request::Litherslink(request) => serde_json::to_vec(&check::paths::litherslink(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::NeighborCounts { adj, occupied } => {

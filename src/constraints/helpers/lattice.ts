@@ -37,6 +37,14 @@ export function blackCells(b: RectangularBoard, layer: PuzzleElements) {
   return cells;
 }
 
+/** Numbered line puzzles use one plain annotation at the centre of each
+ * labelled cell. Keep annotation keys separate from cell lookup. */
+export function plainCellNumbers(elements: PuzzleElements, layer: 'problem' | 'answer') {
+  return Object.entries(elements.numbers).every(([id, n]) => n.id === id && n.layer === layer &&
+    n.position === 'center' && n.direction === undefined && n.angle === undefined && !n.candidates &&
+    typeof n.value === 'string');
+}
+
 export function cellLabels(b: RectangularBoard, layer: PuzzleElements) {
   const labels = new Map<string, string>();
   for (const number of Object.values(layer.numbers)) {

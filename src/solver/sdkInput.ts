@@ -1,5 +1,6 @@
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
+import { numberedLineById } from '../constraints/schemas/numberedLines';
 import { terrainById, type TerrainLoop } from '../constraints/schemas/terrainLoops';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
@@ -12,7 +13,7 @@ import { entryById, type NumberEntryPreset } from '../constraints/schemas/number
 import { coloringClues } from '../constraints/helpers/coloringClues';
 import { coloringById, type Coloring } from '../constraints/schemas/coloring';
 import { encode4CellData, encodeBordersFromWalls, encodeCircleClues, encodeRoomTotals } from '../utils/puzzlinkExporter';
-import { blackCells, cellLabels, isBlackSurface, lattice, type Lattice } from '../constraints/helpers/lattice';
+import { blackCells, cellLabels, isBlackSurface, lattice, type Lattice, plainCellNumbers } from '../constraints/helpers/lattice';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { outsideClues, ringClues, type Run } from '../constraints/helpers/runClues';
 import { gridRooms } from '../constraints/helpers/roomPartition';
@@ -33,11 +34,11 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...numberedLineById.keys(), ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys(), ...terrainById.keys(), ...tileById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
-const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
-const allowUnknown = new Set(['nurikabe', 'nurimisaki', 'heyawake', 'akichi', 'ayeheya', 'nanro',
+const allowZero = new Set(['litherslink', 'keywest', 'yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
+const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki', 'heyawake', 'akichi', 'ayeheya', 'nanro',
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
@@ -142,7 +143,7 @@ function regularSudoku(grid: GridConfig, problem: PuzzleElements, b: Lattice) {
 function checkLabels(pid: string, labels: Map<string, string>, b: Lattice) {
   if (pid === 'tapa') return;
   const limit = pid === 'sudoku' ? b.w : pid === 'simplegako' ? b.w + b.h - 1 :
-    pid === 'hashikake' ? 8 : pid === 'hitori' ? 35 : pid === 'slither' || pid === 'lightup' ? 4 :
+    pid === 'hashikake' ? 8 : pid === 'hitori' ? 35 : pid === 'slither' || pid === 'lightup' || pid === 'keywest' || pid === 'litherslink' ? 4 :
     pid === 'yajilin' ? 255 : 4095;
   requireInput(!noNumbers.has(pid) || labels.size === 0);
   const pairs = new Map<string, number>();
@@ -452,6 +453,17 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const labels = cellLabels(b, problem);
   requireInput(labels);
   checkLabels(pid, labels, b);
+  if (numberedLineById.has(pid)) {
+    // In Key West an unnumbered island uses an empty SDK slot. A period
+    // is not an unknown degree in solver-kit 1.15.
+    requireInput(plainCellNumbers(problem, 'problem') && labels.size === Object.keys(problem.numbers).length);
+    const prefix = pid === 'litherslink' ? 'lither' : pid;
+    const body = sequence(b.rows.flat().map(id => {
+      const text = labels.get(id);
+      return text === undefined ? undefined : text === '?' ? '.' : encodeNumber16(Number(text));
+    }));
+    return 'https://puzz.link/p?' + prefix + '/' + b.w + '/' + b.h + '/' + body;
+  }
   const type = existing.get(pid);
   if (type) {
     if (pid === 'simpleloop' || pid === 'lightup') {

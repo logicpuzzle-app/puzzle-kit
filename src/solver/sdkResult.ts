@@ -1,6 +1,7 @@
 import { tileById } from '../constraints/schemas/tilePuzzles';
 import { tileClues } from '../constraints/helpers/tileClues';
 import { answerTile } from '../constraints/helpers/answerTiles';
+import { numberedLineById } from '../constraints/schemas/numberedLines';
 import { terrainById } from '../constraints/schemas/terrainLoops';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
 import { fireBends } from '../constraints/validators/terrain';
@@ -60,7 +61,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
-const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -160,6 +161,13 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     const cellId = slots.cell(r, c);
     requireAnswer(!omitted.has(cellId));
     const id = record('cell/' + r + '/' + c);
+    if (pid === 'keywest') {
+      requireAnswer(type === 'number' && digit !== undefined && Number.isInteger(digit) &&
+        digit >= 0 && digit <= 4 && !givens.has(cellId));
+      answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
+        layer: 'answer', color: '#008000' };
+      return;
+    }
     if (tiles) {
       requireAnswer(type === 'tile' && digit !== undefined && tiles.pending.delete(cellId));
       const tile = answerTile(tiles.kind, digit);
@@ -232,7 +240,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     const nextRow = r + Number(!horizontal), nextCol = c + Number(horizontal);
     const point = pathPids.has(pid) ? 'cell' : 'vertex';
     const wall = !!dividers || pid === 'shikaku' || pid === 'fillomino';
-    requireAnswer(point === 'cell' || wall || pid === 'slither');
+    requireAnswer(point === 'cell' || wall || pid === 'slither' || pid === 'litherslink');
     requireAnswer(!double || pid === 'hashikake');
     answer.lines[id] = {
       id, layer: 'answer', lineTarget: point === 'cell' ? 'cell' : wall ? 'wall' : 'edge',
@@ -256,7 +264,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (!placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, terrain, tiles, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
@@ -460,10 +468,52 @@ function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
   }
 }
 
+// Each side has exactly one positive stroke or explicit cross in a full
+// answer. The two edge lattices have opposite parity and different rims.
+function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boolean) {
+  const boundary = pid === 'litherslink';
+  const { width: w, height: h } = board;
+  const sites = new Set<number>();
+  let sides = 0;
+  for (const { x, y, color, item } of board.data) {
+    if (color !== 'green') continue;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) &&
+      x >= 0 && x <= 2 * w && y >= 0 && y <= 2 * h);
+    const slot = y * (2 * w + 1) + x;
+    requireAnswer(!sites.has(slot));
+    sites.add(slot);
+    const r = Math.floor(y / 2), c = Math.floor(x / 2);
+    if (x % 2 === 1 && y % 2 === 1) {
+      requireAnswer(pid === 'keywest' && typeof item === 'object' && item?.kind === 'text' &&
+        typeof item.data === 'string' && /^[0-4]$/.test(item.data));
+      out.mark(r, c, 'number', Number(item.data));
+      continue;
+    }
+    requireAnswer(x % 2 !== y % 2 && (boundary || x > 0 && x < 2 * w && y > 0 && y < 2 * h));
+    sides++;
+    if (item === 'cross') continue;
+    if (boundary) {
+      requireAnswer(item === 'wall');
+      out.line(r, c, y % 2 === 0);
+    } else {
+      requireAnswer(item === 'line');
+      out.line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0);
+    }
+  }
+  if (complete) {
+    requireAnswer(sides === 2 * w * h + (boundary ? w + h : -w - h));
+    if (pid === 'keywest') requireAnswer(sites.size - sides + out.givenCount === w * h);
+  }
+}
+
 function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
   const loop = roomLoopById.get(pid);
+  if (numberedLineById.has(pid)) {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawNumberedLines(board, pid, out, result.answerKind === 'full' && result.solutions === '1');
+  }
   if (loop || out.terrain) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     return drawCellLoop(board, loop?.clue === 'shaded' || pid === 'koburin', out, result.answerKind === 'full' && result.solutions === '1');
@@ -500,7 +550,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (terrainById.has(pid) || tileById.has(pid)) requireAnswer(result.kind === pid);
+  if (terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.

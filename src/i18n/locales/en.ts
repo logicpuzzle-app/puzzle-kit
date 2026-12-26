@@ -1,4 +1,4 @@
-import { tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * English translations for PuzzleKit
@@ -1611,6 +1611,29 @@ export const en = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'Water Walk',
   'puzzle.firewalk': 'Firewalk',
+  'puzzle.keywest': 'Key West',
+  'puzzle.litherslink': 'Litherslink',
+  'puzzle.nuriloop': 'Nurikabe Loop',
+  ...numberedLineMessages({
+    litherslink: ['Side count', 'Enter how many sides of the cell carry a line. A question mark leaves the count open.'],
+    litherslinkPlay: ['Join the dots', 'Use horizontal and vertical edges to form at least two groups without cycles.'],
+    litherDegree: ['Lines at a dot', 'Each dot must have one, three or four lines.'],
+    litherSeparate: ['Separate groups', 'Make at least two separate groups of lines.'],
+    litherForest: ['No cycles', 'The lines must never form a cycle.'],
+    litherCounts: ['Numbered sides', 'Use the indicated number of sides of each numbered cell.'],
+    nuriloop: ['Region size', 'Give the size of a region off the loop. Use ? to leave its size open.'],
+    nuriloopPlay: ['Join cell centers', 'Draw one loop through cell centers, avoiding all clues.'],
+    nuriCycle: ['One loop', 'Make one loop without branches, crossings or dead ends.'],
+    nuriAvoid: ['Avoid clues', 'Keep the loop off numbers and question marks.'],
+    nuriRegions: ['One clue', 'Each region off the loop needs exactly one number or question mark.'],
+    nuriAreas: ['Area', 'Each numbered region must contain as many cells as its number.'],
+    keywest: ['Given bridges', 'Enter 0 to 4 bridges at an island. Leave the island blank for the player to fill.'],
+    keywestPlay: ['Bridges and numbers', 'Connect neighboring islands and write the bridge count in each empty island.'],
+    westNumbers: ['Empty islands', 'Give every island a number from 0 to 4.'],
+    westBridges: ['Bridge count', 'Match each island’s number to the number of bridges that reach it.'],
+    westDifferent: ['Different neighbors', 'Horizontally or vertically adjacent islands must have different numbers.'],
+    westConnected: ['Bridge network', 'Connect all islands that have at least one bridge.'],
+  }),
   ...tileMessages({
     slant: ['Vertex clues', 'Enter the number of diagonals touching a vertex, from 0 to 4.'],
     shakashaka: ['Black cells', 'Enter 0–4 for the number of neighboring triangles. Use ? for an unnumbered black cell.'],

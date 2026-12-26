@@ -1,4 +1,5 @@
 pub(super) mod loops;
+pub(super) mod numbered;
 pub(super) mod terrain;
 
 use super::*;
@@ -284,6 +285,14 @@ pub(crate) struct Slitherlink {
 }
 
 pub(crate) fn slitherlink(input: Slitherlink) -> Option<Report> {
+    edge_counts(input, false)
+}
+
+pub(crate) fn litherslink(input: Slitherlink) -> Option<Report> {
+    edge_counts(input, true)
+}
+
+fn edge_counts(input: Slitherlink, forest: bool) -> Option<Report> {
     let Slitherlink {
         vertices,
         drawn,
@@ -291,7 +300,8 @@ pub(crate) fn slitherlink(input: Slitherlink) -> Option<Report> {
         clues,
     } = input;
     if !valid_graph(&vertices)
-        || vertices.iter().any(Vec::is_empty)
+        || (!forest && vertices.iter().any(Vec::is_empty))
+        || (forest && vertices.is_empty())
         || vertices.iter().map(Vec::len).sum::<usize>() != drawn.len() * 2
     {
         return None;
@@ -305,7 +315,6 @@ pub(crate) fn slitherlink(input: Slitherlink) -> Option<Report> {
         return None;
     }
     let mut r = Report::default();
-    r.test("checkEdgeExist", !drawn.is_empty());
     let degree = |name, pred: fn(usize) -> bool| {
         let ids: Cells = vertices
             .iter()
@@ -315,22 +324,40 @@ pub(crate) fn slitherlink(input: Slitherlink) -> Option<Report> {
             .collect();
         (name, (!ids.is_empty()).then_some(ids))
     };
-    for (name, bad) in [
-        degree("checkEdgeBranch", |n| n == 3 || n > 4),
-        degree("checkEdgeCross", |n| n == 4),
-        degree("checkEdgeDeadend", |n| n == 1),
-    ] {
+    let parts = groups(&vertices, 0..vertices.len(), |_, _| true);
+    if forest {
+        let (name, bad) = degree("litherDegree", |n| !matches!(n, 1 | 3 | 4));
         r.add(name, bad);
+        r.test("litherSeparate", parts.len() >= 2);
+        // In an undirected connected component a tree has n-1 edges.
+        let cycle = parts.into_iter().find(|part| {
+            part.iter().map(|&i| vertices[i].len()).sum::<usize>() != 2 * (part.len() - 1)
+        });
+        r.add("litherForest", cycle);
+    } else {
+        r.test("checkEdgeExist", !drawn.is_empty());
+        for (name, bad) in [
+            degree("checkEdgeBranch", |n| n == 3 || n > 4),
+            degree("checkEdgeCross", |n| n == 4),
+            degree("checkEdgeDeadend", |n| n == 1),
+        ] {
+            r.add(name, bad);
+        }
+        r.test("checkEdgeOneLoop", parts.len() <= 1);
     }
-    r.test(
-        "checkEdgeOneLoop",
-        groups(&vertices, 0..vertices.len(), |_, _| true).len() <= 1,
-    );
     let mut bad = None;
+    let mut seen = BTreeSet::new();
     for entry in clues {
         let Some((i, expected)) = entry else {
-            return Some(r);
+            return (!forest).then_some(r);
         };
+        if forest
+            && (i >= boundaries.len()
+                || !seen.insert(i)
+                || expected.is_some_and(|n| !(0..=4).contains(&n)))
+        {
+            return None;
+        }
         if let Some(n) = expected {
             let count = boundaries
                 .get(i)?
@@ -343,6 +370,13 @@ pub(crate) fn slitherlink(input: Slitherlink) -> Option<Report> {
             }
         }
     }
-    r.add("checkdir4BorderEdge", bad);
+    r.add(
+        if forest {
+            "litherCounts"
+        } else {
+            "checkdir4BorderEdge"
+        },
+        bad,
+    );
     Some(r)
 }

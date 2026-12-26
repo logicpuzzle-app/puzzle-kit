@@ -38,6 +38,11 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   The SDK adapter requires a wall or a cross for every playable interior
   edge of a unique solution. Omitted, repeated and out-of-scope edges
   invalidate that result.
+  For Litherslink, inspect every incident vertex including untouched
+  dots and test the edge count of each connected component for cycles.
+  Nurikabe Loop checks the connected regions outside the submitted loop.
+  In Key West, both printed and written counts must match the submitted
+  bridges. Connectivity ignores isolated islands with zero bridges.
   For room loops, every submitted edge crossing a printed side counts
   once at each endpoint. The Rust checker keeps cuts inside rooms,
   skips blocked cells during room traversal and distinguishes missed

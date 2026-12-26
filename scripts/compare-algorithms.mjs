@@ -196,6 +196,25 @@ export function compareModules(embedded, rebuilt) {
   check({ neighborCounts: { adj, occupied: [true] } }, false);
   const cells = adj.map((edges, i) => [Math.floor(i / 3), i % 3, edges]);
   const board = { height: 2, width: 3, cells };
+  // All subsets of the seven grid links, once as cell centers and once
+  // as lattice vertices. The degree checks also see untouched vertices.
+  for (let mask = 0; mask < 128; mask++) {
+    const vertices = adj.map(() => []);
+    const drawn = [];
+    const segments = [[0,1],[1,2],[3,4],[4,5],[0,3],[1,4],[2,5]];
+    for (const [i,[a,b]] of segments.entries()) {
+      if (!(mask & (1 << i))) continue;
+      vertices[a].push(b);
+      vertices[b].push(a);
+      drawn.push(i);
+    }
+    const paths = vertices.map(row => row.map(j => [j,1]));
+    const entries = vertices.map((row,i) => [i,row.length]);
+    const west = check({ validate: { board, rules: { keywest: { paths, given: [], entries } } } });
+    assert(west.checks.westBridges.ok);
+    check({ validate: { board, rules: { nuriloop: { paths, labels: [[1,-1],[2,2]] } } } });
+    check({ litherslink: { vertices, drawn, boundaries: [[0,2,4,5],[1,3,5,6]], clues: [[1,2]] } });
+  }
   const checks = [
     'fillBlackSquares', 'fillPositiveTouch', 'fillDarkArea', 'fillDistinctChain',
     'fillLetters', 'fillTruth', 'fillShort', 'fillSingles', 'fillWhiteEdge',

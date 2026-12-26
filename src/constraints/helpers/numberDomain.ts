@@ -1,6 +1,6 @@
 import { upperBound } from '../../algorithms/bounds.js';
 import { abcLetters, entryMax } from './entryClues.js';
-import { entryProfile, clueNumbers } from '../inputProfile.js';
+import { numberedLineProfile, entryProfile, clueNumbers } from '../inputProfile.js';
 import { siteMark, siteRole, type SiteMark } from './digitSites.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
@@ -45,6 +45,10 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer) return;
+  if (layer === 'answer' && numberedLineProfile(board.currentSchemaId) === 'keywest') {
+    const fixed = cellId != null && Object.values(board.puzzle.problem.numbers).some(n => n.cellId === cellId);
+    return { min: 0, max: fixed ? 0 : 4, marks: [] } as NumberDomain;
+  }
   const kind = entryProfile(board.currentSchemaId);
   if (kind) {
     const { rows, cols } = board.grid;

@@ -1,4 +1,4 @@
-import { tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * Japanese translations for PuzzleKit
@@ -1611,6 +1611,29 @@ export const ja = {
   'puzzle.morningwalk': 'Morning Walk',
   'puzzle.waterwalk': 'ウォーターウォーク',
   'puzzle.firewalk': 'ファイアウォーク',
+  'puzzle.keywest': 'キーウエスト',
+  'puzzle.litherslink': 'Litherslink',
+  'puzzle.nuriloop': '面積リンク',
+  ...numberedLineMessages({
+    litherslink: ['辺の本数', 'マスの四辺に引く線の数を入れます。「？」では本数を指定しません。'],
+    litherslinkPlay: ['格子点を結ぶ', '縦横に線を引き、輪のないまとまりを二つ以上作ります。'],
+    litherDegree: ['格子点の線', '各格子点に1本、3本、または4本の線を集めます。'],
+    litherSeparate: ['線のまとまり', '線のまとまりを二つ以上に分けます。'],
+    litherForest: ['輪の禁止', '線をたどって元の格子点に戻る輪は作れません。'],
+    litherCounts: ['四辺と数字', '数字のあるマスの四辺に、数字と同じ本数の線を引きます。'],
+    nuriloop: ['領域の面積', '輪が通らない領域のマス数を入れます。「？」は面積を指定しません。'],
+    nuriloopPlay: ['マスを結ぶ', '数字と「？」を避けてマスの中心を一つの輪で結びます。'],
+    nuriCycle: ['一つの輪', '線を分岐、交差、行き止まりのない一つの輪にします。'],
+    nuriAvoid: ['手掛かり', '数字と「？」のマスには線を通せません。'],
+    nuriRegions: ['領域の手掛かり', '輪の通らない領域ごとに数字か「？」が一つ必要です。'],
+    nuriAreas: ['領域の広さ', '数字を含む領域のマス数を、その数字に合わせます。'],
+    keywest: ['島の数字', '島に架かる橋の本数を0〜4で入れます。空の島の本数は解答者が決めます。'],
+    keywestPlay: ['橋と数字', '隣り合う島を橋で結び、空の島には橋の本数を入れます。'],
+    westNumbers: ['空の島', 'すべての島に0〜4の数字が必要です。'],
+    westBridges: ['橋の本数', '各島の数字と、そこに架かる橋の本数を合わせます。'],
+    westDifferent: ['隣り合う島', '縦横に並ぶ隣どうしの島には違う数字を入れます。'],
+    westConnected: ['島のつながり', '橋が架かった島をすべて、橋を渡って行き来できるようにします。'],
+  }),
   ...tileMessages({
     slant: ['格子点の数字', 'その点を端とする斜線の本数を0〜4で指定します。'],
     shakashaka: ['黒マス', '0〜4の数字は上下左右に三角形を入れるマスの数です。「？」で数字のない黒マスを置きます。'],
