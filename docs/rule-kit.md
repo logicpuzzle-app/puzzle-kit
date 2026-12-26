@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 107 presets with a built-in example, editing, answer checks and board files | All 107 use the bundled solver-kit SDK |
+| Standard puzzles | 108 presets with a built-in example, editing, answer checks and board files | All 108 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -170,6 +170,7 @@ when the answer is cleared. These presets use the standard rules.
 | Puzzle | Editor and player |
 | --- | --- |
 | [Barns](/rules/?source=presets&rule=rule-0122) | Choose **Ice** or **Border**. Draw one loop through every cell without crossing a wall. Go straight on ice. Strands can cross only on ice. |
+| [Reflect Link](/rules/?source=presets&rule=rule-0089) | Select a cell and choose a triangle or a crossing. Enter a length on a triangle if needed. Turning the triangle keeps its length. Backspace removes one digit, then the mark. Draw one loop that turns between both open sides of each triangle. Cross at every plus sign and nowhere else. Count both arms including their next corners and count the numbered cell once. Mark unused sides with **X Mark**. |
 | [Ice Walk](/rules/?source=presets&rule=rule-0173) | Mark ice and enter numbers. Draw one loop through all clues, going straight on ice. A crossing on ice keeps the two strands separate. |
 | [Energy Walk](/rules/?source=presets&rule=energy-walk) | Use **Energy** for yellow cells. Connect the lines into a network. A visited yellow cell connects to every neighbor. Do not return to that cell through white cells alone. |
 | [Firewalk](/rules/?source=presets&rule=fire-walk) | Choose **Fire** to mark red cells. Always turn on fire. You may visit a red cell twice. Draw all four lines and close the loop to see the two turns. White cells may only be visited once. |
