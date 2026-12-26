@@ -11,6 +11,46 @@ pub(super) struct Boundary {
     pub(super) walls: Option<Vec<(usize, usize)>>,
 }
 
+/// Compare a submitted line with an ordered hint. After each token, a
+/// true entry means that prefix of the observed runs matches the hint
+/// so far. A star may retain the prefix or consume the next observed run.
+fn matches_stream(hint: &[i64], found: &[i64]) -> bool {
+    let mut matched = vec![false; found.len() + 1];
+    matched[0] = true;
+    for &token in hint {
+        if token == -2 {
+            for i in 1..matched.len() {
+                matched[i] |= matched[i - 1];
+            }
+        } else {
+            for i in (1..matched.len()).rev() {
+                matched[i] = matched[i - 1] && (token == -1 || token == found[i - 1]);
+            }
+            matched[0] = false;
+        }
+    }
+    matched[found.len()]
+}
+
+#[test]
+fn a_star_can_match_zero_or_several_observed_runs_but_a_question_requires_one() {
+    for (pattern, observed) in [
+        (&[-2][..], &[][..]),
+        (&[-2, 1, -2], &[3, 1, 4, 3]),
+        (&[2, -2, 1], &[2, 1]),
+        (&[2, -2, -1], &[2, 3, 1]),
+        (&[-2, 2, 1], &[2, 2, 1]),
+        (&[1, -2, -2, 1], &[1, 1]),
+    ] {
+        assert!(matches_stream(pattern, observed));
+    }
+    assert!(!matches_stream(&[-1], &[]));
+    assert!(!matches_stream(&[-1], &[1, 2]));
+    assert!(!matches_stream(&[2, -2, 1], &[1, 2]));
+    assert!(!matches_stream(&[1, -1, 2], &[1, 2]));
+    assert!(!matches_stream(&[-2, 2], &[2, 3]));
+}
+
 impl Colors<'_> {
     fn count(&self, cells: &[usize]) -> usize {
         cells.iter().filter(|&&i| self.dark[i]).count()
@@ -56,6 +96,23 @@ impl Colors<'_> {
         if let Some(runs) = input.runs {
             if runs.len() != g.h + g.w {
                 return None;
+            }
+            if r.selected.contains("fillStreams") {
+                for (line, hint) in g.lines().zip(&runs) {
+                    if hint
+                        .as_ref()
+                        .is_some_and(|ns| !crate::clues::stream_fits(line.len(), ns))
+                    {
+                        return None;
+                    }
+                }
+                r.check("fillStreams", || {
+                    g.lines().zip(&runs).find_map(|(line, hint)| {
+                        let hint = hint.as_ref()?;
+                        let found = shade::runs(line.iter().map(|&i| self.dark[i]));
+                        (!matches_stream(hint, &found)).then(|| line.clone())
+                    })
+                });
             }
             r.check("fillLooseRuns", || {
                 g.lines().zip(runs).find_map(|(line, expected)| {

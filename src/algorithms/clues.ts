@@ -15,6 +15,10 @@ export function fitsReading(reading: Reading) {
   return algorithm<boolean>({ reading }) === true;
 }
 
+export function fitsStream(length: number, tokens: number[]) {
+  return algorithm<boolean>({ stream: [length, tokens] }) === true;
+}
+
 export function fitsRuns(values: (number | null)[], length: number, ring = true) {
   return algorithm<boolean>({ runs: { length, ring, values } }) === true;
 }

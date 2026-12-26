@@ -100,6 +100,31 @@ pub(crate) struct Runs {
     values: Vec<Option<u32>>,
 }
 
+/// Validate a printed Cross the Streams sequence. The public SDK allocates
+/// ceil(length / 2) slots. -1 is one unknown run, -2 can consume no runs.
+/// Only mandatory runs and their separating blanks set a minimum length.
+pub(crate) fn stream_fits(length: usize, values: &[i64]) -> bool {
+    if values.is_empty() || values.len() > length.div_ceil(2) {
+        return false;
+    }
+    let mut remaining = length;
+    let mut separator = 0;
+    for &n in values {
+        let size = match n {
+            -2 => continue,
+            -1 => 1,
+            1..=4095 => n as usize,
+            _ => return false,
+        };
+        let Some(rest) = remaining.checked_sub(size + separator) else {
+            return false;
+        };
+        remaining = rest;
+        separator = 1;
+    }
+    true
+}
+
 pub(crate) fn fits(runs: Runs) -> bool {
     let Runs {
         length,
