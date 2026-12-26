@@ -4,6 +4,7 @@ mod check;
 mod diagnostic;
 mod graph;
 mod regions;
+mod sections;
 mod solve;
 
 use serde::Deserialize;
@@ -11,6 +12,8 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    Limits(sections::Board),
+    Witnesses(sections::Request),
     Partition(regions::Request),
     Inspect(diagnostic::Input),
     Solve(solve::Request),
@@ -25,6 +28,8 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Limits(board) => serde_json::to_vec(&sections::limits(board)?),
+        Request::Witnesses(input) => serde_json::to_vec(&sections::witnesses(input)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
         Request::Solve(request) => serde_json::to_vec(&solve::solve(request)?),
