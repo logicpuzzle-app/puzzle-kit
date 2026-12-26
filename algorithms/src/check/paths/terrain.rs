@@ -22,6 +22,18 @@ enum Kind {
     Geradeweg,
     Koburin,
     Ringring,
+    Reflect,
+}
+
+/// Named for the open sides of the cell, opposite the printed triangle.
+#[derive(Deserialize, PartialEq, Eq, Copy, Clone)]
+#[serde(rename_all = "kebab-case")]
+enum Mirror {
+    BendUr,
+    BendLu,
+    BendDl,
+    BendRd,
+    Junction,
 }
 
 #[derive(Deserialize)]
@@ -33,6 +45,8 @@ pub(in crate::check) struct Input {
     marks: Cells,
     #[serde(default)]
     labels: Labels,
+    #[serde(default)]
+    mirrors: Vec<(usize, Mirror)>,
     #[serde(default)]
     borders: Vec<Pair>,
     #[serde(default)]
@@ -47,7 +61,8 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
         || (kind != Barns && !input.borders.is_empty())
         || (kind != Koburin && !input.black.is_empty())
         || (matches!(kind, Barns | Ringring) && !input.labels.is_empty())
-        || (matches!(kind, Geradeweg | Koburin) && !input.marks.is_empty())
+        || (matches!(kind, Geradeweg | Koburin | Reflect) && !input.marks.is_empty())
+        || (kind != Reflect && !input.mirrors.is_empty())
     {
         return None;
     }
@@ -75,10 +90,10 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
     };
     if matches!(
         kind,
-        Barns | Icewalk | Geradeweg | Koburin | Morningwalk | Waterwalk
+        Barns | Icewalk | Geradeweg | Koburin | Morningwalk | Waterwalk | Reflect
     ) {
         c.check("terrainCycle", || {
-            if !matches!(kind, Barns | Icewalk)
+            if !matches!(kind, Barns | Icewalk | Reflect)
                 && let Some(i) = p.first(|_, d| d > 2)
             {
                 return Some(i);
@@ -185,6 +200,7 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
                 c.check("terrainReturn", || returns(g, &p, &marks));
             }
         }
+        Reflect => reflect(g, &p, &input.mirrors, &input.labels, &mut c)?,
         Geradeweg => c.check("terrainMeasure", || measure(g, &p, &input.labels)),
         Koburin => {
             c.check("terrainBlack", || {
@@ -279,8 +295,8 @@ fn returns(g: &Grid, p: &Lines, marks: &[bool]) -> Violation {
 }
 
 // Record the length in edges of every maximal straight section once
-// per axis, including its two corners. A circle on a bend reads both.
-fn measure(g: &Grid, p: &Lines, labels: &Labels) -> Violation {
+// per axis, including its two corners. A crossing continues on both axes.
+fn spans(g: &Grid, p: &Lines) -> Vec<[usize; 2]> {
     let mut sizes = vec![[0usize; 2]; g.len()];
     for (axis, lines) in [&g.rows, &g.cols].into_iter().enumerate() {
         for row in lines {
@@ -295,8 +311,58 @@ fn measure(g: &Grid, p: &Lines, labels: &Labels) -> Violation {
             }
         }
     }
+    sizes
+}
+
+fn measure(g: &Grid, p: &Lines, labels: &Labels) -> Violation {
+    let sizes = spans(g, p);
     labels.iter().find_map(|&(i, n)| {
         let [x, y] = sizes[i];
         ((x != 0 && y != 0 && x != y) || (n > 0 && x.max(y) as i64 != n)).then_some(vec![i])
     })
+}
+fn reflect(
+    g: &Grid,
+    p: &Lines,
+    mirrors: &[(usize, Mirror)],
+    labels: &Labels,
+    c: &mut Checks,
+) -> Option<()> {
+    use Mirror::*;
+    let sites = g.lookup(mirrors)?;
+    for &(i, n) in labels {
+        if !(1..=(g.h + g.w - 1) as i64).contains(&n) || matches!(sites[i], None | Some(Junction)) {
+            return None;
+        }
+    }
+    c.check("reflectCross", || {
+        p.first(|i, d| (d == 4) != (sites[i] == Some(Junction)))
+    });
+    c.check("reflectTurn", || {
+        p.first(|i, d| {
+            let dirs = match sites[i] {
+                None | Some(Junction) => return false,
+                Some(BendUr) => [(-1, 0), (0, 1)],
+                Some(BendLu) => [(0, -1), (-1, 0)],
+                Some(BendDl) => [(1, 0), (0, -1)],
+                Some(BendRd) => [(0, 1), (1, 0)],
+            };
+            d != 2
+                || dirs
+                    .into_iter()
+                    .any(|dir| !g.step(i, dir).is_some_and(|j| p.links[i].contains(&(j, 1))))
+        })
+    });
+    c.check("reflectLength", || {
+        if labels.is_empty() {
+            return None;
+        }
+        let sizes = spans(g, p);
+        labels.iter().find_map(|&(i, n)| {
+            let [horizontal, vertical] = sizes[i];
+            // Both arms include the next corner. The shared cell counts once.
+            (horizontal + vertical + 1 != n as usize).then_some(vec![i])
+        })
+    });
+    Some(())
 }

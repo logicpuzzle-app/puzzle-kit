@@ -57,6 +57,11 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   are junctions. The other connections form white sections. Two ends of
   a white section cannot return to the same energy cell. A row and column
   sweep measures straight spans through each Geradeweg circle in edges.
+  Reflect Link reuses the spans, following each strand straight through a
+  crossing. At each triangle the path must connect the two open sides.
+  The two spans in edges plus one give the number of cells, counting the
+  reflection once. Optional crosses on unused edges are notes in the
+  answer layer. They do not serve as printed crossing clues.
   In Firewalk, sweep each row just above the centers. Every vertical
   segment going up toggles the parity. Just before a four-way cell this
   gives the inside of its upper-left quadrant. If inside, join up to right

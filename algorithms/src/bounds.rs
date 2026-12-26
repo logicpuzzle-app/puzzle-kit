@@ -13,6 +13,7 @@ pub(crate) enum Measure {
     PathDistance,
     Distance,
     VisibleCells,
+    CornerSpan,
     LongSide,
     PositionSum,
     BlockDigits,
@@ -79,6 +80,7 @@ impl Bound {
             PathDistance => n - 1,
             Distance => h.max(w).saturating_sub(2),
             VisibleCells => h + w - 2,
+            CornerSpan => h + w - 1,
             LongSide => h.max(w),
             PositionSum => triangular(w)?,
             BlockDigits => block_digits(w),
@@ -211,6 +213,7 @@ mod tests {
         assert_eq!(measure(HalfSide, 5, 9), Some(4));
         assert_eq!(measure(PathDistance, 2, 5), Some(9));
         assert_eq!(measure(VisibleCells, 2, 5), Some(5));
+        assert_eq!(measure(CornerSpan, 2, 5), Some(6));
         assert_eq!(measure(Distance, 1, 1), Some(0));
         assert_eq!(measure(Distance, 4, 3), Some(2));
         assert_eq!(measure(LongSide, 8, 4), Some(8));
