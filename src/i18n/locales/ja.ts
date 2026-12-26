@@ -2253,6 +2253,8 @@ export const ja = {
   'solver.solve': '解く',
   'solver.solving': '解答中...',
   'solver.failed': '解答に失敗しました',
+  'solver.unsupportedInput': 'この盤面は自動解答に対応していません。盤面の形やヒントの形式を確認してください。',
+  'solver.loadFailed': '自動解答を実行できませんでした。もう一度お試しください。',
   'solver.invalidSolution': '解析結果が問題の条件と一致しないため、盤面に反映しませんでした。問題と解答はそのままです。',
   'solver.notAvailable': 'このパズルのソルバーは利用できません',
   'solver.mode': 'ソルバーモード',

@@ -2253,6 +2253,8 @@ export const en = {
   'solver.solve': 'Solve',
   'solver.solving': 'Solving...',
   'solver.failed': 'Failed to solve',
+  'solver.unsupportedInput': 'The solver cannot read this board. Check the grid shape and clue format.',
+  'solver.loadFailed': 'Could not run the solver. Please try again.',
   'solver.invalidSolution': 'The solver returned a result that does not match this puzzle. Your puzzle and answer are unchanged.',
   'solver.notAvailable': 'Solver not available for this puzzle',
   'solver.mode': 'Solver Mode',

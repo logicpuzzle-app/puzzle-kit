@@ -18,11 +18,12 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   It handles plugin registration, editing, history, persistence, cancellation
   and rendering. The solver-kit adapters delegate search to the
   [solver-kit](https://github.com/logicpuzzle-app/solver-kit) distribution
-  documented in `solver/README.md`. Puzzle Kit has no local search engine.
-- cspuz, installed rule programs, Tapa packs and NPGenerator retain their
-  own WebAssembly providers. Installed programs and cspuz keep their existing
-  precedence. An installed rule program remains authoritative for a verdict.
-  Optional Rust explanations may identify a conflict on that same input.
+  documented in the [SDK integration guide](../README.md#solver-backend). Puzzle Kit has no local search engine.
+- An installed rule program remains authoritative for a verdict. Optional
+  Rust explanations may identify a conflict on that same input. Other
+  standard presets use the public solver-kit SDK with its own workers and
+  WebAssembly providers, including cspuz. The archived files under `solver/`
+  do not participate in the build.
 
 ## Boundary and failures
 

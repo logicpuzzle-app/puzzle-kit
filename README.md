@@ -52,10 +52,13 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 ## Solver Backend
 
 The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
-checklists and produce conflict explanations locally. Puzzle solving is
-delegated to [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
-and the configured WebAssembly providers. Normal builds use the checked-in
-modules and need no additional toolchain.
+checklists and produce conflict explanations locally.
+All 24 standard presets use [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
+when no matching rule pack is installed. The browser loads the SDK and its
+WebAssembly workers on demand from `public/solver-kit/`. No service, Rust
+toolchain or separate solver installation is required. See the
+[supported formats](docs/rule-kit.md#built-in-solver) and
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## NPGenerator WebAssembly
 

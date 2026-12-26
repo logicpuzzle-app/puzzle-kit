@@ -128,3 +128,18 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ```
+
+## solver-kit browser SDK 1.15.0
+
+`public/solver-kit/` contains the unmodified SDK, browser workers and WebAssembly
+assets from [solver-kit at 469201b](https://github.com/logicpuzzle-app/solver-kit/tree/469201bc77ccad99c31869205c3b81764733d6a2/web/web).
+See the bundled [license](public/solver-kit/LICENSE.txt),
+[third-party notices](public/solver-kit/THIRD_PARTY_NOTICES.md),
+[cspuz_core notices](public/solver-kit/numlin/LICENSE-cspuz_core.txt) and
+[rowscan_dfs license](public/solver-kit/numlin/LICENSE-rowscan_dfs.txt).
+
+The upstream `pkg/solver_wasm_bg.wasm` includes NPGenerator and is distributed
+under [GPL-3.0-or-later](public/solver-kit/COPYING.txt).
+[Source and build files](https://github.com/logicpuzzle-app/solver-kit/tree/469201bc77ccad99c31869205c3b81764733d6a2)
+include the [NPGenerator submodule](https://github.com/logicpuzzle-app/npgenerator/tree/af86c53171d4733749208753ec36faf99c8c0b29).
+The pinned file hashes are in `scripts/solver-kit.lock.json` in this repository.

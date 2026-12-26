@@ -16,8 +16,8 @@ export interface SolverSupport {
 export function selectRuleSolver(pid: string | null, support?: SolverSupport, installedProgram = false): 'rule-engine' | 'cspuz' | 'solver-kit' | null {
   if (installedProgram) return 'rule-engine';
   if (!pid || !support) return null;
-  if (support.cspuz.hasSolver(pid)) return 'cspuz';
   if (support.solverKit.hasSolver(pid)) return 'solver-kit';
+  if (support.cspuz.hasSolver(pid)) return 'cspuz';
   return null;
 }
 

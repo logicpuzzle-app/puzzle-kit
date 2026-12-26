@@ -27,9 +27,7 @@ function selection(schema: string | null, active: ActiveProgram | null) {
 }
 
 export function cancelBoardSolve(state: PuzzleStore) {
-  if (state.solverBackend === 'solver-kit') solverWorkerManager.cancelAll();
-  if (state.solverBackend === 'cspuz') cspuzWorkerManager.cancelAll();
-  // The program worker is scoped to this store's current request.
+  // Each request has its own AbortSignal, including queued SDK calls.
   state.cancelSolver();
 }
 
@@ -54,11 +52,13 @@ export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: Active
     const result = program
       ? await solveProgram(program, view.grid, view.problem, controller.signal)
       : await (backend === 'solver-kit' ? solverWorkerManager : cspuzWorkerManager)
-        .solve(provider!, view.grid, view.problem);
+        .solve(provider!, view.grid, view.problem, controller.signal);
     const current = store.getState();
     if (current.solverRequest !== request) return;
     if (!view.matches(current)) return current.cancelSolver();
-    current.enterSolverMode(view.result(result));
+    const localized = t && result.errorCode
+      ? { ...result, error: t(`solver.${result.errorCode}`) } : result;
+    current.enterSolverMode(view.result(localized));
   } catch (error) {
     const current = store.getState();
     if (current.solverRequest !== request) return;

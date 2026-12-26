@@ -37,7 +37,7 @@ export type PuzzlinkType =
  * Encode blanks using puzz.link decodeNumber16 scheme.
  * g=1 empty, h=2, ..., z=20. Use multiple letters if needed.
  */
-function encodeBlanks(count: number): string {
+export function encodeBlanks(count: number): string {
   let res = '';
   while (count > 0) {
     const chunk = Math.min(count, 20);
@@ -106,7 +106,7 @@ function encode4CellData(qnums: number[]): string {
  * Generate puzz.link URL for Nurikabe using numbers in problem.
  * Throws if no clues are found.
  */
-function encodeNumber16(value: number): string {
+export function encodeNumber16(value: number): string {
   if (value === -2) {
     return '.';
   }
