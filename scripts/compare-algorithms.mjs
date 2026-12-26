@@ -267,6 +267,8 @@ export function compareModules(embedded, rebuilt) {
     const entries = vertices.map((row,i) => [i,row.length]);
     const west = check({ validate: { board, rules: { keywest: { paths, given: [], entries } } } });
     assert(west.checks.westBridges.ok);
+    check({ validate: { board, rules: { coffeemilk: { paths, labels: [[0,1],[2,3],[5,2]] } } } });
+    check({ validate: { board, rules: { mintonette: { paths, labels: [[0,1],[2,-1],[3,0],[5,0]] } } } });
     check({ validate: { board, rules: { nuriloop: { paths, labels: [[1,-1],[2,2]] } } } });
     check({ litherslink: { vertices, drawn, boundaries: [[0,2,4,5],[1,3,5,6]], clues: [[1,2]] } });
   }

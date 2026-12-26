@@ -297,6 +297,14 @@ enum Family {
         paths: paths::Links,
         labels: Labels,
     },
+    Coffeemilk {
+        paths: paths::Links,
+        labels: Labels,
+    },
+    Mintonette {
+        paths: paths::Links,
+        labels: Labels,
+    },
     Numlin {
         paths: paths::Links,
         labels: Labels,
@@ -427,6 +435,8 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Terrain(input) => paths::terrain::evaluate(g, r, input)?,
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
+        Coffeemilk { paths, labels } => paths::pairs::coffee(g, r, paths, labels)?,
+        Mintonette { paths, labels } => paths::pairs::mintonette(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
         Keywest {
             paths,

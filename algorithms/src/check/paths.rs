@@ -1,5 +1,6 @@
 pub(super) mod loops;
 pub(super) mod numbered;
+pub(super) mod pairs;
 pub(super) mod terrain;
 
 use super::*;

@@ -86,6 +86,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   For full terrain answers the SDK adapter also checks the expected
   locations of omitted reports at printed walls, blocked cells and Koburin
   clues or black cells. A Koburin zero remains an exact count.
+  Coffee Milk follows each submitted straight stroke out of a white circle
+  up to the next circle and checks color totals per connected component.
+  An isolated gray circle is valid. Mintonette checks the degree of every
+  cell, requires two circles in each component, and counts changes of
+  direction between the ends. Zero is an exact count. An unnumbered
+  circle imposes no turn count. Both use solver-kit's explicit line and
+  cross reports for each neighboring pair on a fully solved board.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.
