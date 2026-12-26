@@ -33,6 +33,17 @@ export function answerDigits(s: Selection) {
   return bounds && String(bounds.max).length;
 }
 
+// Reserve room only on the two printed sides. Export padding moves the
+// whole view with the board transform, without creating margin cells.
+export function outsidePadding(s: Selection, grid: { cellSize: number; exportPaddingLeft?: number; exportPaddingTop?: number }) {
+  if (outsideKind(s) !== 'stream-runs') return {};
+  const span = Math.ceil(grid.cellSize * 1.4);
+  return {
+    exportPaddingLeft: Math.max(grid.exportPaddingLeft ?? 0, span),
+    exportPaddingTop: Math.max(grid.exportPaddingTop ?? 0, span),
+  };
+}
+
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
 export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;

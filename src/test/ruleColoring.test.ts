@@ -185,6 +185,65 @@ it.each([['tents', 'treePine'], ['snake', 'circle'], ['isowatari', 'circle-fille
     expect(solverKitUrl(pid, grid, problem)).toContain('/2/2/');
   });
 
+it('preserves ordered stream runs, the leading side, and opaque clue keys through edits and undo', () => {
+  const { store } = session('cts', true);
+  const state = store.getState();
+  const view = solverBoard(state);
+  expect(solverKitUrl('cts', view.grid, view.problem)).toMatch(/cts\/7\/7\/1i012g\.1h212g5i111g6i10h41h111g7i111g6i1i$/);
+  const before = state.puzzle.problem;
+  const key = Object.keys(before.colClues!).find(k => before.colClues![k].col === 1)!;
+  expect(before.colClues![key]).toMatchObject({ text: '2,1,*', values: [] });
+  for (const invalid of ['0', '1,0', '4,*,4', '?1', '1,,2', '01', '*,*,*,*,*', '*,', 'e3', '1、 、2', '1,  ,  2']) {
+    expect(state.setOutsideClue('col', 1, invalid)).toBe(false);
+  }
+  expect(state.setOutsideClue('col', 1, '?', 'bottom')).toBe(false);
+  expect(state.setOutsideClue('row', 7, '*')).toBe(false);
+  expect(state.setOutsideClue('row', 0, '*', 'top')).toBe(false);
+  expect(state.setOutsideClue('col', 1, '２、 ＊ ？')).toBe(true);
+  const after = store.getState().puzzle.problem;
+  expect(after.colClues![key]).toMatchObject({ text: '2,*,?', values: [] });
+  expect(after.rowClues).toEqual(before.rowClues);
+  state.undo();
+  expect(store.getState().puzzle.problem).toEqual(before);
+  state.redo();
+  expect(store.getState().puzzle.problem).toEqual(after);
+  expect(state.setOutsideClue('col', 1, '')).toBe(true);
+  expect(store.getState().puzzle.problem.colClues![key]).toBeUndefined();
+  for (const pid of ['coral','nonogram']) {
+    expect(session(pid).store.getState().setOutsideClue('row', 0, '*')).toBe(false);
+  }
+  const invalid = structuredClone(view.problem);
+  const printed = Object.values(invalid.colClues!)[0];
+  invalid.colClues!['looks-like-a-cell'] = { ...printed };
+  expect(() => solverKitUrl('cts', view.grid, invalid)).toThrow();
+  delete invalid.colClues!['looks-like-a-cell'];
+  printed.values = [1];
+  expect(() => solverKitUrl('cts', view.grid, invalid)).toThrow();
+});
+
+it('checks the order of observed black runs and allows an empty line only for a star or missing clue', () => {
+  const { store, schema } = session('cts');
+  const s = store.getState();
+  const b = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' })!;
+  const set = (row: number, text: string) => expect(s.setOutsideClue('row', row, text)).toBe(true);
+  const check = () => runDataDrivenValidation(store.getState().puzzle, s.grid, schema, {}, s.topology,
+    s.useTopology ? 'topology' : 'grid');
+  for (const [row, col] of [[0,0],[0,1],[0,3],[1,1],[1,2],[1,3]]) {
+    expect(s.addSurface(fill(b.cell(row, col)!.id))).toBeTruthy();
+  }
+  set(0, '2,*,?');
+  set(1, '3');
+  set(2, '*');
+  expect(check().complete).toBe(true);
+  set(0, '1,*,2');
+  expect(check().errors.map(e => e.failcode)).toContain('fillStreams');
+  set(0, '2,1');
+  set(2, '?');
+  expect(check().errors.map(e => e.failcode)).toContain('fillStreams');
+  set(2, '');
+  expect(check().complete).toBe(true);
+});
+
 it('keeps explicit zero outside Coral distinct from a missing clue', () => {
   const { store, schema } = session('coral');
   const s = store.getState();

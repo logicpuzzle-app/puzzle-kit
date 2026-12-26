@@ -58,7 +58,7 @@ const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro
 // position except for printed sites omitted by the SDK for that format.
 const placementMarks = new Map([
   ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
-  ['snake', 'block'], ['coral', 'block'], ['tents', 'triangle'],
+  ['snake', 'block'], ['coral', 'block'], ['cts', 'block'], ['tents', 'triangle'],
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
@@ -374,7 +374,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
-    if (bareRooms) requireAnswer(item === 'block' || item === 'dot');
+    if (bareRooms || pid === 'cts') requireAnswer(item === 'block' || item === 'dot');
     if (tiles) {
       requireAnswer(x % 2 && y % 2 && typeof item === 'string');
       const value = tiles.items.get(item);
@@ -586,6 +586,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
+  if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
   if (pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));

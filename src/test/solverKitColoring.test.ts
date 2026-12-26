@@ -250,3 +250,22 @@ it('uses only the live room boundaries of Disconnection, with no compulsory numb
   store.setState({ topology: stale });
   expect(() => url(session)).toThrow();
 });
+
+it('requires one report per cell for a unique Cross the Streams solution', () => {
+  const problem = createEmptyElements();
+  const run = (r: KitResult) => solverKitResult('cts', grid, problem, r);
+  const cells = [mark(1, 1, 'block'), mark(1, 3, 'dot'), mark(3, 1, 'block'), mark(3, 3, 'dot')];
+  const sdk = (...data: typeof cells) => ({ ...result(...data), kind: 'cross_the_streams' });
+  const one = run(sdk(...cells));
+  expect(one.status).toBe('solved');
+  expect(Object.values(one.answer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(0, 0), slots.cell(0, 1)]);
+  expect(() => run(result(...cells))).toThrow(InvalidSolverOutput);
+  expect(() => run(sdk(...cells.slice(0, 3)))).toThrow(InvalidSolverOutput);
+  for (const bad of [cells[1], mark(2, 3, 'dot'), mark(3, 3, 'fill'), mark(5, 3, 'dot')])
+    expect(() => run(sdk(...cells.slice(0, 3), bad))).toThrow(InvalidSolverOutput);
+  const common = { ...sdk(cells[0]), solutions: '2+', answerKind: 'common' } as const;
+  const many = run(common);
+  expect(many.status).toBe('multiple');
+  expect(Object.values(many.partialAnswer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(0, 0)]);
+  expect(() => run({ ...common, raw: sdk(cells[0], cells[0]).raw })).toThrow(InvalidSolverOutput);
+});
