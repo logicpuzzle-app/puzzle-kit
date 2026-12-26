@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 
 function client(bytes) {
-  const { memory, reserve, run, result_len: length } =
+  const { memory, reserve, run, hit, result_len: length } =
     new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
-  return request => {
+  const call = request => {
     const data = Buffer.from(JSON.stringify(request));
     const ptr = reserve(data.byteLength);
     assert(ptr);
@@ -14,11 +14,40 @@ function client(bytes) {
     if (!answer) { assert.equal(length(), 0); return null; }
     return JSON.parse(Buffer.from(memory.buffer, answer, length()).toString());
   };
+  call.hit = (kind, x, y, r, values) => {
+    const ptr = reserve(values.length * 8);
+    assert(ptr);
+    const view = new DataView(memory.buffer, ptr, values.length * 8);
+    values.forEach((v, i) => view.setFloat64(8 * i, v, true));
+    const index = hit(kind, x, y, r);
+    assert.equal(length(), 0);
+    return index;
+  };
+  return call;
 }
 
 export function compareModules(embedded, rebuilt) {
   const shipped = client(embedded), local = client(rebuilt);
   let count = 0;
+  function pick(expected, ...args) {
+    assert.equal(shipped.hit(...args), expected);
+    assert.equal(local.hit(...args), expected);
+    count++;
+  }
+  for (let i = 1; i <= 64; i++) {
+    const k = i / 8, p = Math.PI + i;
+    const ring = [0, 0, k, 0, k, k, 0, k];
+    const cell = [k/2, k/2, 4, ...ring];
+    pick(0, 2, 0, k/2, 0, ring);
+    pick(-1, 2, k, k/2, 0, ring);
+    pick(0, 1, k/2, k/2, 0, cell);
+    pick(-1, 1, k/2, k/2, Infinity, [...cell, ...cell]);
+    pick(-2, 1, k/2, k/2, Infinity, [...cell, 0, 0, 3.5, ...ring]);
+    pick(1, 0, p, k, Infinity, [0,0,p,k]);
+    pick(-1, 0, k, 0, k, [0,0]);
+    pick(-1, 0, 0, 0, Infinity, [p,0,-p,0]);
+    pick(-2, 0, 0, 0, Infinity, [0,0,0,NaN]);
+  }
   function check(request, valid = true) {
     const expected = shipped(request);
     assert.equal(expected !== null, valid, JSON.stringify(request));

@@ -14,7 +14,7 @@ import type {
   TopologyEdge,
   Index,
 } from './types';
-import { isPointInPolygon } from './helpers';
+import { pickCell, pickPosition } from './hit';
 
 /**
  * Get all cells adjacent to a given cell.
@@ -133,38 +133,7 @@ export function findNearestCellInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyCell | null {
-  // First, check if point is inside any cell polygon
-  for (const cell of topology.cells.values()) {
-    // Get vertex positions for this cell
-    const vertices: Point[] = [];
-    for (const vId of cell.boundaryVertices) {
-      const vertex = topology.vertices.get(vId);
-      if (vertex) {
-        vertices.push(vertex.position);
-      }
-    }
-
-    if (isPointInPolygon(point, vertices)) {
-      return cell;
-    }
-  }
-
-  // If not inside any cell, find the nearest by center distance
-  let nearest: TopologyCell | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const cell of topology.cells.values()) {
-    const dx = point.x - cell.center.x;
-    const dy = point.y - cell.center.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = cell;
-    }
-  }
-
-  return nearest;
+  return pickCell(topology, point, maxDistance ?? Infinity);
 }
 
 /**
@@ -180,21 +149,7 @@ export function findNearestVertexInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyVertex | null {
-  let nearest: TopologyVertex | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const vertex of topology.vertices.values()) {
-    const dx = point.x - vertex.position.x;
-    const dy = point.y - vertex.position.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = vertex;
-    }
-  }
-
-  return nearest;
+  return pickPosition(topology.vertices, point, maxDistance ?? Infinity, vertex => vertex.position);
 }
 
 /**
@@ -210,21 +165,14 @@ export function findNearestEdgeInTopology(
   point: Point,
   maxDistance?: number
 ): TopologyEdge | null {
-  let nearest: TopologyEdge | null = null;
-  let minDist = maxDistance ?? Infinity;
-
-  for (const edge of topology.edges.values()) {
-    const dx = point.x - edge.midpoint.x;
-    const dy = point.y - edge.midpoint.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = edge;
-    }
-  }
-
-  return nearest;
+  // Rank the recorded midpoints first. Checking the selected edge's
+  // endpoints here prevents snapping to a runner-up if it is broken.
+  const edge = pickPosition(topology.edges, point, maxDistance ?? Infinity, item => item.midpoint);
+  if (!edge) return null;
+  const { startVertex: a, endVertex: b } = edge;
+  if (typeof a !== 'string' || typeof b !== 'string' || a === b ||
+      topology.vertices.get(a)?.id !== a || topology.vertices.get(b)?.id !== b) return null;
+  return edge;
 }
 
 /**
