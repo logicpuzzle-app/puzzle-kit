@@ -73,6 +73,7 @@ export function outsidePositions(kind: unknown, count: number) {
 
 export function outsideLimit(kind: unknown, length: number, count: number) {
   if (kind === 'paired-rows') return upperBound('halfSide', count, length);
+  if (kind === 'position-sum') return upperBound('positionSum', count, length);
   if (kind === 'sandwich') return upperBound('sandwich', count, length);
   // A path entering the board may turn and visit any cell once.
   return kind === 'path-length' ? upperBound('area', count, length) : length;

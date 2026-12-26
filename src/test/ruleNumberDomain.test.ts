@@ -64,6 +64,10 @@ it('distinguishes a printed maximum from the number of playable answer cells', (
 
 it('reads the axis length independently of the number of perimeter clues', () => {
   expect(outsideLimit('paired-rows', 9, 5)).toBe(4);
+  expect(outsideLimit('position-sum', 5, 9)).toBe(15);
+  expect(outsideLimit('position-sum', 4, 8)).toBe(10);
+  expect(outsideLimit('position-sum', 92_681, 1)).toBe(4_294_930_221);
+  expect(outsideLimit('position-sum', 92_682, 1)).toBeLessThan(0);
   expect(outsideLimit('sandwich', 9, 5)).toBe(18);
   expect(outsideLimit('sandwich', 5, 9)).toBe(4);
   expect(outsideLimit('path-length', 5, 9)).toBe(45);

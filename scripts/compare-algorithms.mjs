@@ -54,10 +54,12 @@ export function compareModules(embedded, rebuilt) {
   check({ block: [6, 6, 0, 0] });
   check({ districtRank: 10 });
   for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells',
-    'longSide', 'sandwich', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
+    'longSide', 'positionSum', 'sandwich', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
     check({ bound: { h: 5, w: 9, kind } });
     check({ digitLimits: { h: 2, w: 4, domain: { uniform: kind }, unused: [0, 3] } });
   }
+  check({ bound: { h: 1, w: 92681, kind: 'positionSum' } });
+  check({ bound: { h: 1, w: 92682, kind: 'positionSum' } }, false);
   check({ bound: { h: 2, w: 2, kind: 'activeCells', blocked: 5 } }, false);
   check({ digitLimits: { h: 1, w: 2, domain: 'roomSize', borders: [], unused: [] } }, false);
   check({ digitLimits: { h: 1, w: 2, domain: 'roomSize', borders: [0], unused: [0, 0] } }, false);
