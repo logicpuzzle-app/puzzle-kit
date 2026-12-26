@@ -7,7 +7,7 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 79 built-in checklists, highlights, board connectivity,
+- Rust evaluates the built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare
   room shapes, check clues at grid intersections, test island connectivity
@@ -87,6 +87,16 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Grid snapping is never applied to a topology stroke. The connected-region
   query takes a seed and a mask from a pure cell predicate. Its traversal
   shares the Rust component visitor and preserves discovery order.
+- The `arrows` request groups existing strokes by incidence or by
+  collinearity at a shared endpoint. The host resolves each reference on
+  the active layer and supplies temporary slots for typed anchors and
+  separate slots for annotations. Even coincident positions do not join
+  different board points. Only coordinate-only strokes use a spatial
+  tolerance. Rust returns connected components in input order, directed
+  traversals, and validated splits. The host retains styles, original
+  midpoints, history and SVG rendering. Dense custom predicates are passed
+  in batches. Built-in grouping only visits incident strokes. JSON numbers
+  round-trip at full double precision to preserve subpixel coordinates.
 - Rust splits straight cell paths and long vertex strokes into their
   constituent edges in drawing order. The input carries explicit positions,
   actual edge endpoints and, for rectangular walls, the incident cells.
