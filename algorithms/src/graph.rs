@@ -1,5 +1,7 @@
 //! Incidence for partitions, validation and display. Work is
 //! iterative, with visit order taken from the scoped incidence lists.
+use crate::regions::Pair;
+
 pub(crate) fn groups(
     adj: &[Vec<usize>],
     order: impl IntoIterator<Item = usize>,
@@ -137,6 +139,61 @@ pub(crate) fn tetromino(points: &[[i32; 2]]) -> Option<char> {
             'S'
         },
     )
+}
+
+pub(crate) fn path(links: &[Vec<usize>], a: usize, b: usize) -> Option<Vec<usize>> {
+    let mut parent = vec![usize::MAX; links.len()];
+    let mut queue = vec![a];
+    parent[a] = a;
+    let mut k = 0;
+    while k < queue.len() {
+        let i = queue[k];
+        k += 1;
+        if i == b {
+            let mut steps = vec![b];
+            let mut cur = b;
+            while cur != a {
+                cur = parent[cur];
+                steps.push(cur);
+            }
+            steps.reverse();
+            return Some(steps);
+        }
+        for &j in &links[i] {
+            if parent[j] == usize::MAX {
+                parent[j] = i;
+                queue.push(j);
+            }
+        }
+    }
+    None
+}
+
+/// Return the first closed chain in an already validated incidence list.
+pub(crate) fn cycle(count: usize, lines: Vec<Pair>) -> Option<Vec<Pair>> {
+    let mut parent: Vec<_> = (0..count).collect();
+    let mut adj = vec![vec![]; count];
+    fn root(parent: &mut [usize], mut i: usize) -> usize {
+        while i != parent[i] {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        i
+    }
+    for [a, b] in lines {
+        let x = root(&mut parent, a);
+        let y = root(&mut parent, b);
+        if x == y {
+            let route = path(&adj, b, a)?;
+            let mut segments = vec![[a, b]];
+            segments.extend(route.windows(2).map(|p| [p[0], p[1]]));
+            return Some(segments);
+        }
+        parent[x] = y;
+        adj[a].push(b);
+        adj[b].push(a);
+    }
+    None
 }
 
 #[cfg(test)]
