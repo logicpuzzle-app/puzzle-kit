@@ -46,7 +46,8 @@ const RuleResult = memo(function RuleResult({ row, active, focusable, children, 
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
-  const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog } = useRuleDatabase();
+  const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog,
+    canSwitch, presetsOnly, switchSource } = useRuleDatabase(params.get('source') === 'presets');
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
@@ -174,6 +175,20 @@ export default function RuleDatabaseApp() {
     setQuery('');
     changeFilter('all');
   }
+  function changeSource() {
+    clear();
+    setReport(false);
+    setExpanded(false);
+    setCitation(undefined);
+    setSelection('rule-0008');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('rule');
+    url.searchParams.delete('branch');
+    if (presetsOnly) url.searchParams.delete('source');
+    else url.searchParams.set('source', 'presets');
+    history.replaceState(null, '', url);
+    switchSource();
+  }
   function clearSearch() {
     clear();
     // The clear button disappears. The search field may be collapsed on mobile.
@@ -264,6 +279,9 @@ export default function RuleDatabaseApp() {
           <button type="button" className="btn-office" onClick={() => showReport(!report)}>
             {t(report ? 'ruleDb.back' : 'ruleDb.report')}
           </button>
+          {canSwitch && <button type="button" className="btn-office" disabled={busy} onClick={changeSource}>
+            {t(presetsOnly ? 'ruleDb.showCatalog' : 'ruleDb.showPresets')}
+          </button>}
           {(hasCatalog || snapshot.source === 'file') &&
             <button type="button" className="btn-office" onClick={() => { clear(); void load(); }} disabled={busy}>
               <RefreshCw size={15} aria-hidden />{t(hasCatalog ? 'ruleDb.reload' : 'ruleDb.toLocal')}

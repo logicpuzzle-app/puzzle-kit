@@ -1,3 +1,5 @@
+import { circleClue } from './circleClues';
+import { puzzlinkRooms } from './puzzlinkRooms.js';
 import { gridSlots } from './gridReferences';
 /**
  * puzz.link exporter
@@ -36,7 +38,7 @@ export type PuzzlinkType =
  * Encode blanks using puzz.link decodeNumber16 scheme.
  * g=1 empty, h=2, ..., z=20. Use multiple letters if needed.
  */
-function encodeBlanks(count: number): string {
+export function encodeBlanks(count: number): string {
   let res = '';
   while (count > 0) {
     const chunk = Math.min(count, 20);
@@ -50,7 +52,7 @@ function encodeBlanks(count: number): string {
  * Encode 0-4 clues (with optional black cells) using encode4Cell format.
  * qnums: -1 = empty, -2 = black cell, 0-4 = number clue.
  */
-function encode4CellData(qnums: number[]): string {
+export function encode4CellData(qnums: number[]): string {
   let data = '';
   let blankCount = 0;
 
@@ -105,7 +107,7 @@ function encode4CellData(qnums: number[]): string {
  * Generate puzz.link URL for Nurikabe using numbers in problem.
  * Throws if no clues are found.
  */
-function encodeNumber16(value: number): string {
+export function encodeNumber16(value: number): string {
   if (value === -2) {
     return '.';
   }
@@ -274,7 +276,7 @@ function generateAkariUrl(grid: GridConfig, problem: PuzzleState['problem']): st
   return `https://puzz.link/p?akari/${width}/${height}/${data}`;
 }
 
-function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): string {
+export function encodeCircleClues(grid: GridConfig, problem: PuzzleState['problem']): string {
   const slots = gridSlots(grid);
   const width = grid.cols;
   const height = grid.rows;
@@ -288,9 +290,8 @@ function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): st
       ? Object.values(problem.symbols).find((s) => s.cellId === cellId)
       : null;
     if (!sym) return 0;
-    if (sym.symbolType === 'circle-empty') return 1;
-    if (sym.symbolType === 'circle-filled') return 2;
-    return 0;
+    const clue = circleClue(sym.symbolType);
+    return clue === 'white' ? 1 : clue === 'black' ? 2 : 0;
   };
 
   const digits = '0123456789abcdefghijklmnopq'; // base-27
@@ -303,7 +304,7 @@ function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): st
     data += digits[packed];
   }
 
-  return `https://puzz.link/p?masyu/${width}/${height}/${data}`;
+  return data;
 }
 
 function generateYajilinUrl(grid: GridConfig, problem: PuzzleState['problem']): string {
@@ -360,7 +361,7 @@ function generateYajilinUrl(grid: GridConfig, problem: PuzzleState['problem']): 
   return `https://puzz.link/p?yajilin/${width}/${height}/${data}`;
 }
 
-function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem']): {
+export function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem']): {
   borderData: string;
   vertical: boolean[][];
   horizontal: boolean[][];
@@ -397,61 +398,21 @@ function encodeBordersFromWalls(grid: GridConfig, problem: PuzzleState['problem'
   return { borderData, vertical, horizontal };
 }
 
-function generateHeyawakeUrl(
-  puzzleType: PuzzlinkType,
-  grid: GridConfig,
-  problem: PuzzleState['problem']
-): string {
+function generateHeyawakeUrl(puzzleType: PuzzlinkType, grid: GridConfig, problem: PuzzleState['problem']) {
+  return `https://puzz.link/p?${puzzleType}/${grid.cols}/${grid.rows}/${encodeRoomTotals(grid, problem)}`;
+}
+
+export function encodeRoomTotals(grid: GridConfig, problem: PuzzleState['problem']): string {
   const width = grid.cols;
   const height = grid.rows;
 
   const { borderData, vertical, horizontal } = encodeBordersFromWalls(grid, problem);
 
-  // determine rooms via flood fill
-  const roomId: number[][] = Array.from({ length: height }, () => Array(width).fill(-1));
-  const topLeft: Array<{ row: number; col: number }> = [];
-  let rid = 0;
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width; c++) {
-      if (roomId[r][c] !== -1) continue;
-      const queue: Array<{ r: number; c: number }> = [{ r, c }];
-      roomId[r][c] = rid;
-      topLeft.push({ row: r, col: c });
-      while (queue.length) {
-        const cur = queue.shift()!;
-        const { r: rr, c: cc } = cur;
-        // up
-        if (rr > 0 && !horizontal[rr - 1][cc] && roomId[rr - 1][cc] === -1) {
-          roomId[rr - 1][cc] = rid;
-          queue.push({ r: rr - 1, c: cc });
-        }
-        // down
-        if (rr < height - 1 && !horizontal[rr][cc] && roomId[rr + 1][cc] === -1) {
-          roomId[rr + 1][cc] = rid;
-          queue.push({ r: rr + 1, c: cc });
-        }
-        // left
-        if (cc > 0 && !vertical[rr][cc - 1] && roomId[rr][cc - 1] === -1) {
-          roomId[rr][cc - 1] = rid;
-          queue.push({ r: rr, c: cc - 1 });
-        }
-        // right
-        if (cc < width - 1 && !vertical[rr][cc] && roomId[rr][cc + 1] === -1) {
-          roomId[rr][cc + 1] = rid;
-          queue.push({ r: rr, c: cc + 1 });
-        }
-      }
-      rid++;
-    }
-  }
-
-  // map roomId -> number (from problem.numbers)
-  const roomNumbers: number[] = Array(rid).fill(-1);
+  const { rooms, labels } = puzzlinkRooms(height, width, vertical, horizontal);
+  const roomNumbers: number[] = Array(rooms.length).fill(-1);
   const roomClues = collectNumberClues(grid, problem);
   for (const [cellIndex, value] of roomClues.entries()) {
-    const row = Math.floor(cellIndex / width);
-    const col = cellIndex % width;
-    const id = roomId[row]?.[col];
+    const id = labels[cellIndex];
     if (id === undefined || id < 0) continue;
     roomNumbers[id] = value;
   }
@@ -469,7 +430,7 @@ function generateHeyawakeUrl(
   }
   numData += encodeBlanks(blanks);
 
-  return `https://puzz.link/p?${puzzleType}/${width}/${height}/${borderData}${numData}`;
+  return borderData + numData;
 }
 
 function generateBorderOnlyUrl(
@@ -536,7 +497,7 @@ export function generatePuzzlinkUrl(
     case 'slither':
       return generateSlitherlinkUrl(grid, normalizedProblem);
     case 'masyu':
-      return generateMasyuUrl(grid, normalizedProblem);
+      return `https://puzz.link/p?masyu/${grid.cols}/${grid.rows}/${encodeCircleClues(grid, normalizedProblem)}`;
     case 'yajilin':
       return generateYajilinUrl(grid, normalizedProblem);
     case 'heyawake':
