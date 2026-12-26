@@ -1,6 +1,7 @@
 import { terrainFill } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
-import { divisionMark } from '../constraints/helpers/divisionClues';
+import { grayClueColor } from '../constraints/helpers/cellBackground';
+import { chocolateClue, divisionMark } from '../constraints/helpers/divisionClues';
 import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
@@ -305,6 +306,17 @@ const samples = new Map<string, Sample>([
       null, null, null, null, null, null,
       null, null, null, null, null, null,
     ] }],
+  ['dbchoco', { h: 3, w: 6,
+    cells: [
+      'gray:3', 3, 'gray:3', 3, 1, 'gray:1',
+      'gray:3', null, 'gray:3', 3, 'gray:2', 2,
+      'gray', 3, 'gray:3', 3, 'gray:2', 2,
+    ],
+  }],
+  ['sendai', { h: 5, w: 5,
+    cells: [null, null, null, null, 1, null, 2, null, 1, null, 1, null, null, null, null, 1, null, null, 4, null, 2, null, 2, null, 1],
+    borders: [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1],
+  }],
   ['lapaz', { h: 5, w: 5,
     cells: [
       1, null, 1, 1, null,
@@ -597,6 +609,14 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'dbchoco') {
+      const { gray, number } = chocolateClue(value);
+      if (gray && !state.addSurface({ layer: 'problem', cellId: common.cellId, color: grayClueColor }))
+        throw Error('Unavailable gray cell');
+      if (number && !state.addNumber({ ...common, position: 'center', value: number }))
+        throw Error('Unavailable chocolate clue');
+      continue;
+    }
     const color = terrainFill(value);
     if (color) {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color }))

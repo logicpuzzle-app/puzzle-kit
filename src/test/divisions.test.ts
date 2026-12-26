@@ -17,7 +17,7 @@ const wall = (edgeId: string) => ({
   thickness: 'normal' as const, color: '#000000',
 });
 
-it.each(divisions)('opens $pid as a standalone preset, preserving complete clue records and no walls', ({ pid }) => {
+it.each(divisions)('opens $pid as a standalone preset, preserving printed clues and no player walls', ({ pid }) => {
   const session = open(pid, true);
   const { session: next } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
   const state = next.store.getState();
@@ -418,5 +418,113 @@ it('requires one La Paz report per empty center and interior side with no mixing
   for (const mark of [{ ...black, x: 1 }, { ...black, y: 3 }, { ...black, item: 'cross' },
     { ...black, x: 2 }, { ...data[4], item: 'dot' }]) {
     expect(() => solve([mark], true)).toThrow(InvalidSolverOutput);
+  }
+});
+
+it('preserves the number and gray background separately across edits, rotation and reload', () => {
+  const { s, store, check, session } = board('dbchoco');
+  const gray = (cellId: string) => ({ cellId, color: '#d4d4d4', layer: 'problem' as const });
+  const mark = s.addSurface(gray('a|b'));
+  const clue = s.addNumber(number('a|b', '1'));
+  const q = s.addNumber(number('cell-0-0', '?'));
+  expect(mark && clue && q).toBeTruthy();
+  expect(s.addSurface(gray('A'))).toBeTruthy();
+  expect(s.addNumber(number('a', '0'))).toBe('');
+  expect(s.addSurface(gray('border / 2'))).toBe('');
+  expect(s.addSurface(gray('cell-1-0'))).toBe('');
+  expect(s.addSurface({ ...gray('a'), color: '#000000' })).toBe('');
+  expect(s.addSurface({ ...gray('a'), displayMode: 'dot' })).toBe('');
+  expect(s.addLine({ ...wall('border / 2'), layer: 'problem' })).toBe('');
+  expect(url(session)).toMatch(/dbchoco\/2\/2\/k1\.h$/);
+  s.setActiveLayer('answer');
+  expect(s.addSurface({ ...gray('a'), layer: 'answer' })).toBe('');
+  expect(s.addLine(wall('border / 2')) && s.addLine(wall('border / 6'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const before = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  s.removeSurface(mark);
+  const after = store.getState().puzzle;
+  expect(after.problem.numbers).toEqual(before.problem.numbers);
+  expect(after.answer).toEqual(before.answer);
+  expect(check().errors.map(e => e.failcode)).toContain('divideHalves');
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  s.undo();
+  s.updateNumber(clue, '2');
+  expect(check().errors.map(e => e.failcode)).toContain('divideHalfArea');
+  s.undo();
+  const { session: reopened } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(reopened.store.getState().puzzle).toEqual(before);
+  for (const edit of [{ cellId: 'cell-1-0' }, { id: 'elsewhere' }, { color: '#000000' },
+    { displayMode: 'dot' }, { layer: 'answer' }, { cellId: 'A' }]) {
+    const bad = structuredClone(before);
+    Object.assign(bad.problem.surfaces[mark], edit);
+    expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
+  }
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/dbchoco\/2\/2\/ah\.1$/);
+});
+
+it('orders Sendai clues by province and never counts a printed border twice', () => {
+  const { s, store, check, session } = board('sendai');
+  const fixed = (id: string) => ({ ...wall(id), layer: 'problem' as const });
+  expect(s.addLine(fixed('border / 1'))).toBeTruthy();
+  expect(check().errors.map(e => e.failcode)).toContain('divideProvince');
+  expect(() => url(session)).toThrow();
+  const given = s.addLine(fixed('border / 7'));
+  expect(given).toBeTruthy();
+  expect(s.addNumber(number('cell-0-0','2'))).toBeTruthy();
+  expect(s.addNumber(number('A','?'))).toBeTruthy();
+  expect(url(session)).toMatch(/sendai\/2\/2\/o0\.2$/);
+  expect(check().errors.map(e => e.failcode)).toContain('divideCities');
+  const duplicate = s.addNumber(number('a|b','2'));
+  expect(duplicate).toBeTruthy();
+  expect(() => url(session)).toThrow();
+  s.undo();
+  s.setActiveLayer('answer');
+  expect(s.addLine(wall('border / 1'))).toBe('');
+  const city = s.addLine(wall('border / 2'));
+  expect(city).toBeTruthy();
+  expect(check().errors.map(e => e.failcode)).toContain('divideNeighbour');
+  expect(s.addLine(wall('border / 6'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const before = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  expect(s.addLine(fixed('border / 2'))).toBeTruthy();
+  const after = store.getState().puzzle;
+  expect(after.answer.lines[city]).toBeUndefined();
+  expect(after.problem.lines[given]).toEqual(before.problem.lines[given]);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  s.undo();
+  const { session: reopened } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(reopened.store.getState().puzzle).toEqual(before);
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/sendai\/2\/2\/o02\.$/);
+});
+
+it('requires both printed Sendai passes and one decision per player side from solver-kit', () => {
+  const { s, store } = board('sendai');
+  for (const id of ['border / 1', 'border / 7']) s.addLine({ ...wall(id), layer: 'problem' });
+  s.addNumber(number('A','?'));
+  s.addNumber(number('cell-0-0','2'));
+  const { grid, problem } = solverBoard(store.getState());
+  const printed = [1,3].map(y => ({ x: 2, y, color: 'black', item: 'boldWall' }));
+  const cities = [1,3].map(x => ({ x, y: 2, color: 'green', item: 'boldWall' }));
+  const all = [...printed, ...cities, ...printed];
+  const solve = (data: typeof all, kind = 'sendai', partial = false) =>
+    solverKitResult('sendai', grid, problem, { engine: 'cspuz', kind, status: 'ok', elapsedMs: 1,
+      solutions: partial ? '2+' : '1', answerKind: partial ? 'common' : 'full',
+      raw: { board: { width: 2, height: 2, data } } });
+  expect(Object.values(solve(all).answer!.lines)).toHaveLength(2);
+  expect(Object.values(solve([cities[1]], 'sendai', true).partialAnswer!.lines)).toHaveLength(1);
+  expect(() => solve(all, 'dbchoco')).toThrow(InvalidSolverOutput);
+  for (const bad of [all.slice(1), all.slice(0, 2), [...all, printed[1]], [...all, cities[0]],
+    [...printed, ...printed, cities[0], cities[0]], [...all, { ...printed[0], color: 'green' }]]) {
+    expect(() => solve(bad)).toThrow(InvalidSolverOutput);
   }
 });

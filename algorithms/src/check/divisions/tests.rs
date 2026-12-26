@@ -25,6 +25,120 @@ fn layout(g: &Grid, ids: &[u8]) -> Input {
 }
 
 #[test]
+fn chocolate_needs_two_connected_congruent_halves_and_their_own_counts() {
+    let g = grid(2, 3);
+    let split = |gray: Cells| Input {
+        gray: Some(gray),
+        ..Input::default()
+    };
+    let good = || {
+        let mut b = split(vec![0, 3, 4]);
+        b.labels = vec![(0, 3), (3, UNKNOWN), (5, 3)];
+        b
+    };
+    for key in [
+        "divideBorders",
+        "divideHalves",
+        "divideTwins",
+        "divideHalfArea",
+    ] {
+        assert!(test(&g, good(), key));
+    }
+    assert!(!test(&g, split(vec![]), "divideHalves"));
+    assert!(!test(&g, split(vec![0, 2, 4]), "divideHalves"));
+    assert!(!test(&g, split(vec![0, 1]), "divideTwins"));
+    let mut wrong = good();
+    wrong.labels[2].1 = 2;
+    assert!(!test(&g, wrong, "divideHalfArea"));
+
+    let g = grid(3, 4);
+    // Both colours have six connected cells, with different outlines.
+    assert!(!test(&g, split(vec![0, 1, 2, 3, 5, 6]), "divideTwins"));
+}
+
+#[test]
+fn chocolate_never_joins_across_a_wall_and_rejects_bad_overlays() {
+    let g = grid(2, 2);
+    let base = || {
+        let mut b = layout(&g, &[1, 2, 1, 2]);
+        b.gray = Some(vec![0, 1]);
+        b.labels = vec![(0, 1), (1, 1)];
+        b
+    };
+    for key in ["divideHalves", "divideTwins", "divideHalfArea"] {
+        assert!(test(&g, base(), key));
+    }
+    let mut both = base();
+    both.gray = Some(vec![0, 2]);
+    assert!(!test(&g, both, "divideHalves"));
+    for gray in [vec![4], vec![0, 0]] {
+        let mut bad = base();
+        bad.gray = Some(gray);
+        assert!(evaluate(&g, &mut Report::default(), bad).is_none());
+    }
+    let mut mixed = base();
+    mixed.province_borders = Some(vec![]);
+    assert!(evaluate(&g, &mut Report::default(), mixed).is_none());
+}
+
+#[test]
+fn cities_can_pair_across_a_province_but_cannot_pair_with_themselves() {
+    let g = grid(2, 2);
+    let make = |cities: &[u8], provinces: &[u8]| {
+        let mut b = layout(&g, cities);
+        b.province_borders = Some(layout(&g, provinces).borders);
+        b
+    };
+    let twins = || make(&[1, 2, 1, 2], &[1, 2, 1, 2]);
+    assert!(test(&g, twins(), "divideNeighbour"));
+    let mut counted = make(&[1, 2, 3, 4], &[1, 2, 1, 2]);
+    counted.labels = vec![(2, 2), (1, UNKNOWN)];
+    assert!(test(&g, counted, "divideCities"));
+    let mut too_many = twins();
+    too_many.labels = vec![(2, 1), (0, 1)];
+    assert!(!test(&g, too_many, "divideCities"));
+    let mut wrong = twins();
+    wrong.labels = vec![(3, 2)];
+    assert!(!test(&g, wrong, "divideCities"));
+
+    let g = grid(3, 3);
+    // The central singleton touches all four dominoes but cannot count itself.
+    let mut corner = layout(&g, &[1, 1, 2, 3, 4, 2, 3, 5, 5]);
+    corner.province_borders = Some(vec![]);
+    assert!(!test(&g, corner, "divideNeighbour"));
+}
+
+#[test]
+fn cities_match_only_by_translation_and_provinces_must_be_closed() {
+    let g = grid(3, 4);
+    let cities = |ids: &[u8]| {
+        let mut b = layout(&g, ids);
+        b.province_borders = Some(vec![]);
+        b
+    };
+    // Every domino touches another, but the upright pair have no
+    // upright neighbour. The horizontal pairs are stacked.
+    assert!(!test(
+        &g,
+        cities(&[1, 2, 2, 3, 1, 4, 4, 3, 5, 5, 6, 6]),
+        "divideNeighbour"
+    ));
+    assert!(test(
+        &g,
+        cities(&[1, 2, 3, 3, 1, 2, 4, 4, 5, 5, 6, 6]),
+        "divideNeighbour"
+    ));
+    let mut b = cities(&[1, 2, 3, 3, 1, 2, 4, 4, 5, 5, 6, 6]);
+    b.province_borders = Some(vec![[1, 0]]);
+    assert!(!test(&g, b, "divideProvince"));
+    for bad in [vec![[0, 4]], vec![[1, 0], [0, 1]], vec![[0, 12]]] {
+        let mut b = cities(&[1, 2, 3, 3, 1, 2, 4, 4, 5, 5, 6, 6]);
+        b.province_borders = Some(bad);
+        assert!(evaluate(&g, &mut Report::default(), b).is_none());
+    }
+}
+
+#[test]
 fn la_paz_counts_the_whole_axis_of_each_domino_and_both_labels() {
     for (h, w) in [(2, 3), (3, 2)] {
         let g = grid(h, w);

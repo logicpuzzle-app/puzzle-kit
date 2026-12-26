@@ -381,6 +381,13 @@ export function compareModules(embedded, rebuilt) {
     const dominoes = { borders: divisions.borders, shaded: black, labels: [[0, code % 3], [4, -1]],
       checks: ['divideBorders', 'divideWhiteClue', 'divideIsolated', 'divideDomino', 'divideBlackCount'] };
     check({ validate: { board, rules: { divisions: dominoes } } });
+    const chocolate = { borders: divisions.borders, gray: black, labels: [[0, 2], [4, -1]],
+      checks: ['divideBorders', 'divideHalves', 'divideTwins', 'divideHalfArea'] };
+    check({ validate: { board, rules: { divisions: chocolate } } });
+    const cities = { borders: divisions.borders, provinceBorders: divisions.borders.filter((_, i) => i%2 === 0),
+      labels: [[0, 1], [4, -1]], checks: ['divideBorders', 'divideProvince', 'divideCities', 'divideNeighbour'] };
+    check({ validate: { board, rules: { divisions: cities } } });
+    check({ validate: { board, rules: { divisions: { ...cities, provinceBorders: [[0, 0]] } } } }, false);
     const fence = { borders: divisions.borders, labels: [[0, 1], [5, code % 3 === 0 ? -1 : 1 + code % 2]],
       checks: ['divideBorders', 'divideNonRect', 'divideMark', 'divideCongruent', 'divideBlock'] };
     check({ validate: { board, rules: { divisions: fence } } });

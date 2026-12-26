@@ -16,7 +16,8 @@ import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
 import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
 import { divisionLayout } from '../src/constraints/helpers/divisionLayout';
 import { pairedSigns, roomSign } from '../src/constraints/helpers/roomSigns';
-import { divisionMark } from '../src/constraints/helpers/divisionClues';
+import { grayClueColor } from '../src/constraints/helpers/cellBackground';
+import { chocolateClue, divisionMark } from '../src/constraints/helpers/divisionClues';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
 import { coloringById, colorings } from '../src/constraints/schemas/coloring';
@@ -89,7 +90,11 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (division || genre === 'tontonbeya') {
+    if (genre === 'double-choco') {
+      const { gray, number } = chocolateClue(value);
+      if (gray) problem.surfaces[common.id] = { ...common, color: grayClueColor };
+      if (number) problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: number };
+    } else if (division || genre === 'tontonbeya') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division?.clue ?? 'sign') };
     } else if (genre === 'moon-or-sun') {
       assert(value === 'sun' || value === 'moon');

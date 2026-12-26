@@ -25,7 +25,7 @@ export const entrySamples = [
 export const divisionSamples = [
   'tetrominous', 'pentominous', 'rule-0384',
   'rule-0095', 'rule-0096', 'rule-0051', 'four-cells', 'rule-0247',
-  'rule-0406', 'rule-0484', 'narrowfence', 'rule-0135', 'rule-0040', 'rule-0152',
+  'rule-0406', 'rule-0065', 'rule-0476', 'rule-0484', 'narrowfence', 'rule-0135', 'rule-0040', 'rule-0152',
 ] as const;
 
 export const roomLoopSamples = [
