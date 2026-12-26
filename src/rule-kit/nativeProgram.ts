@@ -42,7 +42,7 @@ import { acceptsBackground } from '../constraints/helpers/cellBackground';
 import { isTextRing, readRingInput } from '../constraints/helpers/runValues';
 import { outsideClues, ringClues } from '../constraints/helpers/runClues';
 import { siteMark } from '../constraints/helpers/digitSites.js';
-import { grayClueColor, boardPlan, fixedAppearance, overlaySeparator, boardForRelation, digitCells, whiteSymbol } from './boardPlan.js';
+import { grayClueColor, boardPlan, fixedAppearance, overlaySeparator, boardForRelation, digitCells } from './boardPlan.js';
 import { boardCounts, countKeys, type RuleParameters } from '../constraints/helpers/boardCounts.js';
 import { onlyMarks, validateBoardInput } from './boardInput';
 import type { Constraint } from './sets';
