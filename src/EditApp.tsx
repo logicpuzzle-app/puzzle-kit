@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
-import { entryProfile } from './constraints/inputProfile';
+import { entryProfile, fillKeypad } from './constraints/inputProfile';
 import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
@@ -223,7 +223,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     }
   }, [store, puzzlinkType, showAlert, t]);
 
-  const entry = entryProfile(currentSchemaId);
+  const entry = entryProfile(currentSchemaId) || (activeLayer === 'problem' && fillKeypad(currentSchemaId));
   const inlineEntry = entry && !isSolverMode && !isSolving && activeModes.includes('number') &&
     (currentInputMode === 'number' || currentInputMode === 'auto');
   const showNumberPad = useNumberPadVisibility({

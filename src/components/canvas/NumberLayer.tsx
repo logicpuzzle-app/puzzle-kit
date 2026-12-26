@@ -246,6 +246,17 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       const frame = spec?.clueFrame;
+      if (frame === 'dual') {
+        const dark = num.clueShade === 'black';
+        const ink = dark ? '#fff' : '#171717';
+        elements.push(<g key={num.id} data-clue-shade={num.clueShade} data-clue-value={num.value}>
+          <circle cx={center.x} cy={center.y} r={cellSize * .42} fill={dark ? '#171717' : '#fff'}
+            stroke="#171717" strokeWidth={cellSize * .04} />
+          {num.value !== '?' && <text x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
+            fill={ink} fontWeight="bold" fontSize={cellSize * Math.min(.55, 1.05 / num.value.length)}>{num.value}</text>}
+        </g>);
+        return;
+      }
       if (frame === 'corner') {
         // The clue still belongs to the cell. Leave both center lines clear.
         elements.push(<text key={num.id} data-room-count={num.value}

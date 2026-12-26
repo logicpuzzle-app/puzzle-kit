@@ -2,7 +2,7 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
-import { entryProfile, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { entryProfile, fillKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -104,7 +104,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   );
 
   // Directional clue rendering for constraint number input (align with keyboard input)
-  const isDirectionalMode = !entryProfile(currentSchemaId) &&
+  const fillInput = isEditMode && fillKeypad(currentSchemaId);
+  const isDirectionalMode = !entryProfile(currentSchemaId) && !fillInput &&
     (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
     currentSchema?.problem.some(rule => rule.states?.includes('?')));
@@ -155,7 +156,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     : appendDigit(currentValue === '?' ? null : currentValue, String(digit), maxDigits);
 
   // Update number value in cell (or merged cell group)
-  const updateNumberValue = (newValue: string) => {
+  const updateNumberValue = (newValue: string, clueShade?: 'black' | 'white') => {
     if (!editableLayer) return;
     const unknown = newValue === '?' && allowUnknown;
     const useDirectionalClue = isDirectionalMode && (unknown || newValue === '' || isNumericString(newValue));
@@ -206,7 +207,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     if (existingEntry) {
       if (!newValue) removeNumber(existingEntry.id);
       else updateNumber(existingEntry.id, newValue,
-        isPaintSchema ? { color: toolSettings.color, size: toolSettings.numberSize || 'large' } : undefined);
+        clueShade ? { clueShade } : isPaintSchema ? { color: toolSettings.color, size: toolSettings.numberSize || 'large' } : undefined);
       return;
     }
 
@@ -215,6 +216,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       addNumber({
         cellId: effectiveCellId,
         value: newValue,
+        ...(clueShade && { clueShade }),
         size: toolSettings.numberSize || 'large',
         position,
         cornerIndex,
@@ -365,7 +367,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const letters = domain?.letters;
   const params = puzzle.problem.ruleParameters;
   const pairs = domain?.pairSymbols;
-  const keys = pairs ? [...pairs] : !letters ? [] : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+  const tone = domain?.clueFrame === 'dual' && effectiveCellId
+    ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.clueShade : undefined;
+  const keys = pairs ? [...pairs] : !letters ? [] : fillInput ? domain.marks : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
@@ -378,7 +382,17 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     {keys.map(value =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || !domain?.marks.includes(value)} onClick={() => updateNumberValue(value)}>{value}</button>)}
-    {(letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+    {domain?.clueFrame === 'dual' && (['white', 'black'] as const).map(shade => {
+      const label = t(shade === 'black' ? 'ruleDb.blackGiven' : 'ruleDb.whiteGiven');
+      return <button key={shade} type="button" className="btn-office w-10 justify-center sm:w-8"
+        aria-label={label} title={label} aria-pressed={tone === shade} disabled={isDisabled}
+        onClick={() => updateNumberValue(currentValue ?? '?', shade)}>
+        <Circle size={15} fill={shade} stroke="#171717" aria-hidden="true" />
+      </button>;
+    })}
+    {fillInput && domain?.marks.includes('?') && <button type="button" className="btn-office w-10 justify-center sm:w-8"
+      disabled={isDisabled} onClick={() => updateNumberValue('?')}>?</button>}
+    {!fillInput && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
