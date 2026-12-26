@@ -24,6 +24,7 @@ export function compareModules(embedded, rebuilt) {
     assert.equal(expected !== null, valid, JSON.stringify(request));
     assert.deepEqual(local(request), expected, JSON.stringify(request));
     count++;
+    return expected;
   }
   const directions = { orthogonal: true, diagonal: true, half: true };
   const from = ['cell', -2, 3];
@@ -46,6 +47,11 @@ export function compareModules(embedded, rebuilt) {
     check({ arrows: { join: lines } });
     check({ arrows: { custom: { count: 2, links: [[0, 1]] } } });
     check({ arrows: { custom: { count: 2, links: [[0, k + 1]] } } }, false);
+    const start = [Math.sqrt(3) * k, Math.PI * k];
+    const precise = check({ arrows: { chain: {
+      lines: [[[start, [start[0] + 20, start[1]]], [0, 1], null]], mode: 'normalize',
+    } } });
+    assert.deepEqual(precise.path.start, start);
     check({ arrows: { direction: [[0, 0], [k, -1]] } });
     check({ arrows: { near: [[k, 0], [k + 0.05, 0], 0.1] } });
     check({ arrows: { aligned: [[1, 0], [1, 1 / k], 0.05] } });

@@ -1,6 +1,16 @@
 use super::*;
 use serde_json::{Value, json};
 
+#[test]
+fn retain_fractional_coordinates_across_the_json_boundary() {
+    let start = [76.2102355330306, 106.81415022205297];
+    let request = json!({"arrows":{"chain":{"mode":"normalize",
+        "lines":[[[start,[90.,120.]],[0,1],null]]}}});
+    let bytes = crate::evaluate(&serde_json::to_vec(&request).unwrap()).unwrap();
+    let response: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(response["path"]["start"], json!(start));
+}
+
 fn line(a: usize, b: usize) -> Stroke {
     Stroke([[a as f64, 0.], [b as f64, 0.]], Some([a, b]), None)
 }
