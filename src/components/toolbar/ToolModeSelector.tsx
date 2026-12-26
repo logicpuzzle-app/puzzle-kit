@@ -98,7 +98,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const shading = usePuzzleStore(s => givenShading(s.currentSchemaId));
 
   // Filter out info modes for display (they're not primary input modes)
-  const displayModes = outside === 'outside-runs' ? [] : modes.filter(mode => !mode.startsWith('info-'));
+  const displayModes = outside === 'outside-runs' || outside === 'stream-runs' ? [] : modes.filter(mode => !mode.startsWith('info-'));
   const infoModes = modes.filter(mode => mode.startsWith('info-'));
 
   return (
@@ -160,6 +160,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
 
       {rim === 'first-letter' ? <LetterSet edit={edit} /> : edit && rim && <LineHint store={store} reading={rim} />}
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
+      {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}
 

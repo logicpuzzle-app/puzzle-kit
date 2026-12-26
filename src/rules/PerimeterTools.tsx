@@ -40,6 +40,7 @@ function TextHint({ initial, length, apply, label, kind, side }: {
   const { t } = useTranslation();
   const [text, setText] = useState(initial);
   const runs = kind === 'outside-runs';
+  const streams = kind === 'stream-runs';
   const grouped = runs || usesOutsideList(kind);
   const lengths = runs ? readRuns(text, kind, length) : null;
   const normalized = !text.trim() ? '' : runs
@@ -50,12 +51,12 @@ function TextHint({ initial, length, apply, label, kind, side }: {
     if (normalized !== null) apply(normalized);
   }}>
     <label>{label}{' '}
-      <input className="input-office w-24" value={text} placeholder={grouped ? '1,2' : '÷3/2'} maxLength={grouped ? 100 : 48}
-        title={runs ? t('fill.runsHelp') : undefined}
+      <input className="input-office w-24" value={text} placeholder={streams ? '1,?,*' : grouped ? '1,2' : '÷3/2'} maxLength={grouped ? 100 : 48}
+        title={streams ? t('fill.streamHelp') : runs ? t('fill.runsHelp') : undefined}
         aria-invalid={normalized === null} onChange={e => setText(e.target.value)} />
     </label>
     <button className="btn-office" disabled={normalized === null}>{t('ruleDb.apply')}</button>
-    {normalized === null && <span role="alert">{t(kind === 'white-run-sums' ? 'ruleDb.whiteSumInvalid' : grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
+    {normalized === null && <span role="alert">{t(streams ? 'fill.streamInvalid' : kind === 'white-run-sums' ? 'ruleDb.whiteSumInvalid' : grouped ? 'ruleDb.rimGroupInvalid' : 'ruleDb.rimInvalid')}</span>}
   </form>;
 }
 

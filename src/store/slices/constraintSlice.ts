@@ -3,7 +3,7 @@
  */
 
 import type { ConstraintSlice, SliceCreator, InputModeType } from './types';
-import { cellSurfacesOnly } from '../../constraints/inputProfile';
+import { cellSurfacesOnly, outsidePadding } from '../../constraints/inputProfile';
 import { getToolForInputMode, getAutoModeConfig } from '../../constraints/inputModeMapping';
 import { constraintCatalog } from '../../constraints/ConstraintCatalog';
 import { runDataDrivenValidation } from '../../constraints/validators';
@@ -30,7 +30,7 @@ export const createConstraintSlice: SliceCreator<ConstraintSlice> = (set, get) =
       const schema = constraintCatalog.getSchema(schemaId);
       if (schema) {
         const { setGrid } = get();
-        const gridUpdates: Parameters<typeof setGrid>[0] = {};
+        const gridUpdates: Parameters<typeof setGrid>[0] = outsidePadding(schema, get().grid);
         if (schema.gridStyle) {
           gridUpdates.gridStyle = schema.gridStyle;
         }
