@@ -55,16 +55,20 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     seen.add(key);
     return 'sdk-answer-' + seen.size;
   };
-  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white', digit?: number) {
+  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite', digit?: number) {
     requireAnswer(Number.isInteger(r) && Number.isInteger(c));
     const cellId = slots.cell(r, c);
     const id = record('cell/' + r + '/' + c);
-    if (type === 'white') {
-      requireAnswer(clue);
-      if (clue === 'dots' && circles.has(cellId) || givenWhite && givens.has(cellId)) return;
+    if (type === 'white' || type === 'checkWhite') {
+      requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
+      if (clue === 'dots' && circles.has(cellId)) {
+        requireAnswer(circles.get(cellId) === 'white');
+        return;
+      }
+      if (type === 'checkWhite' || givenWhite && givens.has(cellId)) return;
       answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
     } else if (type === 'shade') {
-      requireAnswer(shadePids.has(pid));
+      requireAnswer(shadePids.has(pid) && !(givenWhite && givens.has(cellId)));
       if (clue === 'island' && givens.has(cellId)) return;
       if (clue === 'dots' && circles.has(cellId)) {
         requireAnswer(circles.get(cellId) === 'black');
@@ -143,7 +147,8 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
   }
   // A complete board can consist of the givens and only white answers.
   // Keep those confirmed dots so it remains distinguishable from a blank attempt.
-  if (complete && !hasMarks()) for (const [r, c] of whites) mark(r, c, 'white');
+  const showWhite = complete && !hasMarks();
+  for (const [r, c] of whites) mark(r, c, showWhite ? 'white' : 'checkWhite');
 }
 
 function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {

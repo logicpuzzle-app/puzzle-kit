@@ -6,7 +6,7 @@ import { afterAll, beforeAll, it } from 'vitest';
 import { chromium, type Browser, type Page } from '@playwright/test';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
-import { colorings } from '../src/constraints/schemas/coloring';
+import { coloringById, colorings } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
 import { readOutsideSlot } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
@@ -148,7 +148,7 @@ afterAll(async () => {
 
 async function verify(pid: string, samples: Sample[], manifest = version) {
   const failures: string[] = [];
-  let solved = 0, unsupported = 0;
+  let solved = 0, unsupported = 0, rejectedEdits = 0;
   for (const [index, sample] of samples.entries()) {
     const { grid, problem } = fixture(sample);
     if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w)) {
@@ -171,12 +171,23 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const schema = constraintCatalog.getSchema(pid)!;
       const check = runDataDrivenValidation({ problem, answer: answer.answer }, grid, schema, {}, null, 'grid');
       assert(check.complete, JSON.stringify(check));
+      // An independent negative control for each unique SDK solution.
+      // A single flipped free cell must break at least one checked rule.
+      if (coloringById.has(pid)) {
+        const edited = structuredClone(answer.answer);
+        const mark = Object.values(edited.surfaces)[0];
+        assert(mark);
+        mark.displayMode = mark.displayMode === 'dot' ? 'fill' : 'dot';
+        const bad = runDataDrivenValidation({ problem, answer: edited }, grid, schema, {}, null, 'grid');
+        assert(!bad.complete && bad.errors.some(e => e.failcode !== 'unavailable'), JSON.stringify(bad));
+        rejectedEdits++;
+      }
       solved++;
     } catch (err) {
       failures.push('#' + (index + 1) + ' ' + (err instanceof Error ? err.message : String(err)));
     }
   }
-  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, failed: failures.length }));
+  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, failed: failures.length }));
   assert.deepEqual(failures, []);
   assert(solved > 0);
 }
