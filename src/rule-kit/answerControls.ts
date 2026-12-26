@@ -325,6 +325,7 @@ export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (tool === backgroundTool) return 'ruleDb.background';
   if (tool === 'ring-runs' && plan?.ring === 'candidates') return 'ruleDb.candidateDigits';
   const rim = plan && perimeterReading(plan);
+  if ((tool === 'outside-number' || tool === 'outside-number-zero') && rim) return 'ruleDb.rim.' + rim;
   if (tool === perimeterTool && rim) return 'ruleDb.rim.' + rim;
   if (tool === writtenTool && isWritten(plan?.ring)) return 'ruleDb.written.' + plan.ring;
   if (tool === ringRoomTool && plan?.outlines) return 'ruleDb.outline';

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { blocked, crosses, product, question, sequence, visible } from './fixtures/value-boards';
+import { blocked, crosses, perimeterBoard, product, question, sequence, visible } from './fixtures/value-boards';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -63,6 +63,40 @@ for (const [name, make, tool, entries, language] of [
     await checkSpacing();
     await button(ja ? '終了' : 'Exit').click();
     await mode(ja ? '解答' : 'Player');
+    await verify('correct');
+  });
+}
+
+for (const sandwich of [false, true]) {
+  const name = sandwich ? 'Sum between matching numbers' : 'Visible buildings';
+  test(name + ' keeps the opposite sides independent during editing and play', async ({ page }, info) => {
+    const tool = sandwich ? 'outside-number-zero' : 'outside-number';
+    const { mode, button, cell, verify } = await openBoardExample(page, info, perimeterBoard(sandwich), tool);
+    const rim = (side: string) => page.locator('.outside-clue-layer [data-clue-side="' + side + '"][data-clue-index="0"] text');
+    await expect(rim('top')).toHaveText(sandwich ? '0' : '2');
+    await expect(rim('bottom')).toHaveText(sandwich ? '0' : '1');
+    await verify('possible');
+    await mode('Editor');
+    const panel = page.getByRole('group', { name, exact: true });
+    await panel.getByRole('combobox', { name: 'Side of grid' }).selectOption('bottom');
+    const input = panel.getByRole('combobox', { name, exact: true });
+    await input.selectOption('');
+    await expect(rim('bottom')).toHaveCount(0);
+    await expect(rim('top')).toHaveText(sandwich ? '0' : '2');
+    await input.selectOption(sandwich ? '0' : '1');
+    await expect(rim('bottom')).toHaveText(sandwich ? '0' : '1');
+    await mode('Player');
+    const pad = (value: string) => page.locator('.rule-board-tools').getByRole('button', { name: value, exact: true });
+    for (const [i, n] of (sandwich ? [1, 1, 1, 1] : [0, 2, 2, 1]).entries()) {
+      if (!n) continue;
+      await cell(Math.floor(i / 2), i % 2);
+      await expect(pad(sandwich ? '2' : '3')).toBeDisabled();
+      await pad(String(n)).click();
+    }
+    await verify('correct');
+    await button('Undo').click();
+    await verify('incorrect');
+    await button('Redo').click();
     await verify('correct');
   });
 }

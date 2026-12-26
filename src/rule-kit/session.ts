@@ -205,6 +205,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       store.setState({ workspaceNumbers: { answer } });
     }
   }
+  if (plan.answer === 'number' && !plan.numeric) {
+    store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
+  }
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length || (plan.relation && plan.symbolReading)) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
@@ -224,7 +227,6 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric, answer } });
     state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.region) {
-    if (plan.answer === 'number') store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
     state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   } else if (plan.vertices.length || (plan.relation && plan.symbolReading) || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');

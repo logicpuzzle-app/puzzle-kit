@@ -1,4 +1,5 @@
 export function valueBoard(tools: string[], operator: string, cells: (string | number | null)[], w = 2, borders?: number[]) {
+  const outside = tools.find(t => t === 'outside-number' || t === 'outside-number-zero');
   const refs = [tools.map((_, i) => '/constraints/' + i), ['/constraints/' + tools.length, '/constraints/' + (tools.length + 1)]];
   return {
     format: 'puzzle-engine/rule-kit', version: 1, examples: 1,
@@ -6,7 +7,8 @@ export function valueBoard(tools: string[], operator: string, cells: (string | n
       id: 'digits', recordId: 'rule-9846', source: 'native', name: '数字を置く', enName: 'Place digits',
       ja: ['盤面にあるヒントを使います。', '条件に合う数字を入れます。'],
       en: ['Use the clues on the grid.', 'Enter the numbers that satisfy the rules.'],
-      editor: { tools, profile: tools.includes('region') ? { regions: true } : {} },
+      editor: { tools, profile: tools.includes('region') ? { regions: true } :
+        outside ? { outsideClue: [outside === 'outside-number' ? 'number' : 'number-zero'] } : {} },
       player: { layers: ['value'] },
       solver: { genre: 'digits', constraints: [
         ...tools.map(tool => ({ type: 'tool', tool })),
@@ -26,3 +28,12 @@ export const crosses = () => valueBoard(['region', 'number', 'cross'], 'number_i
   ['cross', 'cross', 'cross', null], 2, [0, 0, 0, 0]);
 export const blocked = () => valueBoard(['sum', 'wall', 'question'], 'number_islands::Kind::Sananko', [6, null, null, null]);
 export const sequence = () => valueBoard(['number', 'unused'], 'hidoku::Hidoku', [1, 2, 'unused', null]);
+
+export function perimeterBoard(sandwich: boolean) {
+  const pack = sandwich ? valueBoard(['outside-number-zero'], 'x_sandwich::XSandwich', Array(4).fill(null)) :
+    valueBoard(['outside-number', 'number'], 'rim_clues::Kind::Towers', [1, null, null, null]);
+  Object.assign(pack.records[0].boardSample, {
+    outside: sandwich ? [0, null, 0, null, 0, null, 0, null] : [2, 1, 1, 2, 1, 2, 2, 1],
+  });
+  return pack;
+}
