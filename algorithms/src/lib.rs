@@ -1,6 +1,7 @@
 //! Pure puzzle algorithms. All indices belong to the request. No persistent
 //! identifiers, browser state, clock, host imports or global puzzle state.
 mod check;
+mod clues;
 mod diagnostic;
 mod graph;
 mod regions;
@@ -11,9 +12,19 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    Runs(clues::Runs),
+    Ratio([u64; 2]),
+    Expressions(u8),
+    Guides(clues::Guides),
+    Steps(clues::Steps),
     Limits(sections::Board),
     Witnesses(sections::Request),
     Partition(regions::Request),
+    Layout(regions::Listed),
+    DistrictRank(u32),
+    RoomLimits(regions::Request),
+    RankLimits(regions::Request),
+    Block([usize; 4]),
     Inspect(diagnostic::Input),
     Validate(check::Request),
     Slitherlink(check::paths::Slitherlink),
@@ -26,8 +37,18 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),
+        Request::Ratio(pair) => serde_json::to_vec(&clues::ratio(pair)?),
+        Request::Expressions(n) => serde_json::to_vec(&clues::expressions(n)?),
+        Request::Guides(input) => serde_json::to_vec(&clues::guides(input)?),
+        Request::Steps(input) => serde_json::to_vec(&clues::steps(input)?),
         Request::Limits(board) => serde_json::to_vec(&sections::limits(board)?),
         Request::Witnesses(input) => serde_json::to_vec(&sections::witnesses(input)?),
+        Request::Layout(request) => serde_json::to_vec(&regions::layout(request)?),
+        Request::DistrictRank(n) => serde_json::to_vec(&regions::rank(n)),
+        Request::RoomLimits(r) => serde_json::to_vec(&regions::digit_limits(r, false)?),
+        Request::RankLimits(r) => serde_json::to_vec(&regions::digit_limits(r, true)?),
+        Request::Block(dimensions) => serde_json::to_vec(&regions::block(dimensions)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),

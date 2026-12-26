@@ -82,20 +82,11 @@ export function sampleRoomGraph(h: number, w: number, borders?: readonly number[
 }
 
 function roomLayout(h: number, w: number, rooms: readonly unknown[]) {
-  const labels = Array<number>(h * w).fill(-1);
-  for (const [label, cells] of rooms.entries()) {
-    if (!Array.isArray(cells) || !cells.length) throw Error('Empty room');
-    for (const slot of cells) {
-      if (!Number.isInteger(slot) || labels[slot] !== -1) throw Error('Invalid or overlapping room slot');
-      labels[slot] = label;
-    }
-  }
-  const borders = slotPairs(h, w).map(([a, b]) => Number(labels[a] !== labels[b]));
-  // No two different labels are connected. A higher component count
-  // means that a single supplied label would be split on the Kit board.
-  const groups = sampleRooms(h, w, borders).filter(c => labels[c[0]] !== -1);
-  if (groups.length !== rooms.length) throw Error('Disconnected room');
-  return { labels, borders, groups };
+  if (!Array.isArray(rooms) || !rooms.every(cells => Array.isArray(cells) &&
+      Array.from(cells).every(Number.isSafeInteger))) throw Error('Invalid room slot');
+  const result = algorithm<{ labels: number[]; borders: number[]; groups: number[][] }>({ layout: { h, w, rooms } });
+  if (!result) throw Error('Invalid, overlapping or disconnected room');
+  return result;
 }
 
 export function sampleBorders(h: number, w: number, rooms: readonly unknown[]) {

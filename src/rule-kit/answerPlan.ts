@@ -1,9 +1,9 @@
 import type { TileKind } from '../constraints/helpers/answerTiles.js';
 import { valueReadings, type ValueReading } from './valueReadings.js';
-import { sampleRooms } from './rooms.js';
+import { algorithm } from '../algorithms/runtime.js';
 import { sampleSectionLimits } from '../constraints/helpers/sectionLimits.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -118,15 +118,10 @@ export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   if (spec.limit === 'sectionLength') return sampleSectionLimits(h, w, borders);
   if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
     return Array(size).fill(spec.max ?? Math.max(h, w));
-  let excluded: Set<number> | undefined;
-  if (spec.limit === 'activeRoomSize') {
-    if (cells?.length !== size) throw Error('Missing room cells');
-    excluded = new Set(cells.flatMap((c, i) => c === 'unused' ? [i] : []));
-  }
-  const limits = Array<number>(size).fill(0);
-  for (const room of sampleRooms(h, w, borders, false, excluded)) {
-    const max = spec.limit === 'districtRank' ? districtRankLimit(room.length) : room.length;
-    for (const slot of room) limits[slot] = max;
-  }
+  if (spec.limit === 'activeRoomSize' && cells?.length !== size) throw Error('Missing room cells');
+  const excluded = spec.limit === 'activeRoomSize' ? cells!.flatMap((c, i) => c === 'unused' ? [i] : []) : [];
+  const key = spec.limit === 'districtRank' ? 'rankLimits' : 'roomLimits';
+  const limits = algorithm<number[]>({ [key]: { h, w, borders, excluded } });
+  if (!limits) throw Error('Invalid room border');
   return limits;
 }

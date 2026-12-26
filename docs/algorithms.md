@@ -9,6 +9,10 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 - Rust evaluates the 24 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
+  It also checks runs on lines and rings, numbered block sizes, district
+  ranks, step arrows, crossings of guide paths and the minimum lengths of
+  arithmetic hints. The editor caches the resulting arithmetic vocabulary
+  by line length. It contains no board references.
 - TypeScript selects the applicable constraints and provider, projects the
   editor state, performs format checks and restores the result for display.
   It handles plugin registration, editing, history, persistence, cancellation

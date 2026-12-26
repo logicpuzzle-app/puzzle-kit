@@ -84,9 +84,135 @@ pub(crate) fn split(n: usize, pairs: &[Pair], borders: &[u8], skip: &[bool]) -> 
         incomplete,
     })
 }
+/// An explicit list may leave cells unlabeled. Preserve each listed room,
+/// even a singleton, but never turn the unlabeled area into another room.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Listed {
+    h: usize,
+    w: usize,
+    rooms: Vec<Vec<usize>>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct Layout {
+    labels: Vec<i32>,
+    borders: Vec<u8>,
+    groups: Vec<Vec<usize>>,
+}
+
+pub(crate) fn layout(input: Listed) -> Option<Layout> {
+    let Listed { h, w, rooms } = input;
+    let n = h.checked_mul(w)?;
+    if !(1..=1_048_576).contains(&n) || rooms.len() > n {
+        return None;
+    }
+    let mut labels = vec![-1; n];
+    for (label, room) in rooms.iter().enumerate() {
+        if room.is_empty() {
+            return None;
+        }
+        for &slot in room {
+            let old = labels.get_mut(slot)?;
+            if *old != -1 {
+                return None;
+            }
+            *old = label as i32;
+        }
+    }
+    let sides = pairs(h, w);
+    let borders = sides
+        .iter()
+        .map(|&[a, b]| u8::from(labels[a] != labels[b]))
+        .collect::<Vec<_>>();
+    let skip = labels.iter().map(|&label| label == -1).collect::<Vec<_>>();
+    let groups = split(n, &sides, &borders, &skip)?.rooms;
+    // Since different labels cannot connect, any extra component means a
+    // disconnected label. Do not silently split it in the editor.
+    (groups.len() == rooms.len()).then_some(Layout {
+        labels,
+        borders,
+        groups,
+    })
+}
+
+/// A district of area n can contain at most k different positive areas
+/// if k(k+1)/2 <= n. Use integer arithmetic at the triangular boundaries.
+pub(crate) fn rank(n: u32) -> usize {
+    ((1 + 8 * u64::from(n)).isqrt() - 1) as usize / 2
+}
+
+pub(crate) fn digit_limits(request: Request, ranked: bool) -> Option<Vec<usize>> {
+    let part = partition(request)?;
+    let mut limits = vec![0; part.labels.len()];
+    for room in part.rooms {
+        let max = if ranked {
+            rank(room.len() as u32)
+        } else {
+            room.len()
+        };
+        for i in room {
+            limits[i] = max;
+        }
+    }
+    Some(limits)
+}
+
+/// Explicit block dimensions take precedence. For a square of order n,
+/// default to the factor pair of n closest to a square.
+pub(crate) fn block([h, w, rows, cols]: [usize; 4]) -> Option<[usize; 2]> {
+    if !(1..=1_048_576).contains(&h.checked_mul(w)?) {
+        return None;
+    }
+    if rows != 0
+        && cols != 0
+        && h.is_multiple_of(rows)
+        && w.is_multiple_of(cols)
+        && (h != w || rows * cols == h)
+    {
+        return Some([rows, cols]);
+    }
+    if h != w {
+        return Some([h, w]);
+    }
+    let height = (1..=h.isqrt()).rev().find(|&k| h.is_multiple_of(k))?;
+    Some([height, h / height])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn listed_rooms_match_the_same_slots_after_a_round_trip() {
+        let input = |rooms| Listed { h: 2, w: 3, rooms };
+        let result = layout(input(vec![vec![5, 2], vec![3]])).unwrap();
+        assert_eq!(result.labels, [-1, -1, 0, 1, -1, 0]);
+        assert_eq!(result.groups, [vec![2, 5], vec![3]]);
+        assert_eq!(result.borders, [0, 1, 1, 1, 1, 0, 0]);
+        assert!(layout(input(vec![vec![0, 2]])).is_none());
+        assert!(layout(input(vec![vec![0, 1], vec![1]])).is_none());
+        assert!(layout(input(vec![vec![]])).is_none());
+        assert!(layout(input(vec![vec![6]])).is_none());
+    }
+    #[test]
+    fn block_dimensions_and_area_ranks() {
+        assert_eq!(block([9, 9, 2, 4]), Some([3, 3]));
+        assert_eq!(block([6, 6, 3, 2]), Some([3, 2]));
+        assert_eq!(block([7, 7, 0, 0]), Some([1, 7]));
+        assert_eq!(block([8, 6, 0, 0]), Some([8, 6]));
+        assert_eq!(block([0, 9, 0, 0]), None);
+        assert_eq!(
+            [0, 1, 2, 3, 5, 6, 9, 10].map(rank),
+            [0, 1, 1, 2, 2, 3, 3, 4]
+        );
+        let board = Request {
+            h: 2,
+            w: 2,
+            borders: vec![0; 4],
+            excluded: vec![1],
+        };
+        assert_eq!(digit_limits(board, true).unwrap(), [2, 0, 2, 2]);
+    }
     #[test]
     fn internal_wall_and_exclusion_use_the_same_incidence() {
         let pairs = pairs(2, 2);
