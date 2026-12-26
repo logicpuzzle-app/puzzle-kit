@@ -1,3 +1,4 @@
+import { circleClue } from './circleClues';
 import { gridSlots } from './gridReferences';
 /**
  * puzz.link exporter
@@ -36,7 +37,7 @@ export type PuzzlinkType =
  * Encode blanks using puzz.link decodeNumber16 scheme.
  * g=1 empty, h=2, ..., z=20. Use multiple letters if needed.
  */
-function encodeBlanks(count: number): string {
+export function encodeBlanks(count: number): string {
   let res = '';
   while (count > 0) {
     const chunk = Math.min(count, 20);
@@ -105,7 +106,7 @@ function encode4CellData(qnums: number[]): string {
  * Generate puzz.link URL for Nurikabe using numbers in problem.
  * Throws if no clues are found.
  */
-function encodeNumber16(value: number): string {
+export function encodeNumber16(value: number): string {
   if (value === -2) {
     return '.';
   }
@@ -288,9 +289,8 @@ function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): st
       ? Object.values(problem.symbols).find((s) => s.cellId === cellId)
       : null;
     if (!sym) return 0;
-    if (sym.symbolType === 'circle-empty') return 1;
-    if (sym.symbolType === 'circle-filled') return 2;
-    return 0;
+    const clue = circleClue(sym.symbolType);
+    return clue === 'white' ? 1 : clue === 'black' ? 2 : 0;
   };
 
   const digits = '0123456789abcdefghijklmnopq'; // base-27
