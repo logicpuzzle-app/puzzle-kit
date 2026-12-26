@@ -188,9 +188,7 @@
 }
 
 @media (max-width: 760px) {
-  .rule-app-menu { @apply h-auto min-h-7 flex-wrap; }
   .rule-app-menu > div:first-child { display: none; }
-  .rule-app-menu > div > button { @apply whitespace-nowrap px-1.5 text-xs; }
 }
 
 .rule-tool-links { @apply border-b border-office-border py-2 text-xs; }

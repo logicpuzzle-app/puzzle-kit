@@ -197,7 +197,7 @@ export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
     </div>}
     <div
       ref={menuRef}
-      className="flex items-center bg-office-ribbon border-b border-office-border h-7 px-1 shrink-0"
+      className="kit-menu flex items-center bg-office-ribbon border-b border-office-border h-7 px-1 shrink-0"
     >
       {/* App icon/title */}
       <div className="flex items-center px-2 mr-2">
@@ -208,8 +208,9 @@ export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
 
       {/* Menu items */}
       {menus.map((menu) => (
-        <div key={menu.labelKey} className="relative">
+        <div key={menu.labelKey} className="kit-menu-group relative">
           <button
+            aria-expanded={activeMenu === menu.labelKey}
             className={`px-3 py-1 text-sm hover:bg-office-ribbon-hover transition-colors ${
               activeMenu === menu.labelKey ? 'bg-office-ribbon-hover' : ''
             }`}

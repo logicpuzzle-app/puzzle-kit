@@ -59,6 +59,30 @@ html {
   background: #a6a6a6;
 }
 
+.kit-menu-group > div {
+  width: max-content;
+  max-width: 19rem;
+}
+
+@media (max-width: 760px) {
+  .kit-menu { @apply relative h-auto min-h-7 flex-wrap; }
+  .kit-menu-group { position: static; }
+  .kit-menu-group > button { @apply whitespace-nowrap px-1.5 text-xs; }
+
+  /* Anchor the open list to the bar so the last menus stay on screen. */
+  .kit-menu-group > div {
+    width: min(19rem, 100%);
+    top: 100%;
+    margin-top: 0;
+    max-height: 70dvh;
+    overflow-y: auto;
+  }
+  .kit-menu-group:nth-of-type(n+4) > div {
+    left: auto;
+    right: 0;
+  }
+}
+
 /* Office-style button base */
 .btn-office {
   @apply px-3 py-1 text-sm text-office-text bg-white border border-office-border rounded-sm
