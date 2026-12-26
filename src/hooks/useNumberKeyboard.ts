@@ -18,6 +18,7 @@ import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCellFinder } from './useCellFinder';
 import { getEditableDataLayer } from '../utils/editPolicy';
+import { eraseMirrorDigit } from '../constraints/helpers/reflectClues';
 import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { toPenpaDirection } from '../utils/directionalClue';
 import {
@@ -185,6 +186,12 @@ export function useNumberKeyboard() {
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
       if (!domain || !domain.max) return;
       if (isDelete) {
+        if (old && domain.clueFrame === 'reflect') {
+          const next = eraseMirrorDigit(old.number.value);
+          if (next) state.updateNumber(old.id, next);
+          else state.removeNumber(old.id);
+          return;
+        }
         if (old && (domain.compass || old.number.value.length <= 1)) state.removeNumber(old.id);
         else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
         return;
