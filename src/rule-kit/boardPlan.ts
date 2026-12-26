@@ -118,6 +118,8 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   numeric?: NumberSpec;
   numberClues?: 'white' | 'black' | 'fixed';
   region: boolean;
+  /** Providers that omit the room array when the puzzle has no dividers. */
+  optionalRooms?: boolean;
   outlines?: boolean;
   guide?: Guide;
   partition?: FixedPartition;
@@ -187,6 +189,8 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
       plan = { ...base, answer: 'number', digits, number: 'number', numeric: digits, numberClues: 'fixed' };
     } else if (reading === 'room-arrows' && layer === 'value') {
       plan = { ...base, answer: 'arrows' };
+    } else if ((reading === 'pearls' || reading === 'two-pearls' || reading === 'turn-pearls') && layer === 'line') {
+      plan = { ...base, answer: 'path', path: layer, edgeCrosses: true };
     } else if (reading === 'region-letters' && layer === 'border') {
       plan = { ...base, answer: 'path', path: layer, edgeCrosses: true };
     } else if (reading === 'bend-arrows' && layer === 'border') {
@@ -195,19 +199,27 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
     } else return;
     return { ...plan, sample: readSample(plan, sample) };
   }
-  if ((profile?.style === 'roomTours' && layer === 'line') || (profile?.style === 'division' && layer === 'border')) {
-    if (condition !== undefined) return;
+  if (reading === 'path' || reading === 'roomTours' || reading === 'division') {
+    if (!profile || condition !== undefined) return;
     const clues = numericClues(tools.find(t => ranges.has(t)), tools.filter(t => tokens.has(t)));
-    if (!clues.numeric) return;
-    const fixed = tools.filter(fixedClue);
-    const overlay = fixed.find(t => t === 'circle' || t === 'gray');
-    const numeric: NumberSpec = { ...clues.numeric, ...(layer === 'line' && { clueFrame: 'corner' }),
-      ...(overlay && { overlay }) };
-    const solution: AnswerPlan = layer === 'line'
-      ? { answer: 'path', path: 'line' } : { answer: 'path', path: 'border' };
+    const fixed = tools.filter((t): t is FixedClue => fixedClue(t) || t === 'wall');
+    if ((layer !== 'line' && layer !== 'border' && layer !== 'vertexLine') ||
+        (reading === 'roomTours' && layer !== 'line') || (reading === 'division' && layer !== 'border') ||
+        (!clues.numeric && (clues.marks.length || reading !== 'path')) ||
+        tools.length !== fixed.length + clues.marks.length + Number(!!clues.number) + Number(tools.includes('region'))) return;
+    const overlay = reading === 'division' ? fixed.find(t => t === 'circle' || t === 'gray') :
+      profile.overlay === 'circle' || profile.overlay === 'chain' || profile.overlay === 'balance' ? profile.overlay : undefined;
+    const walls = fixed.includes('wall');
+    const frame = profile.frame === 'circle' || profile.frame === 'piece' ? profile.frame : walls ? 'black' : 'corner';
+    const numeric: NumberSpec | undefined = clues.numeric && {
+      ...clues.numeric, ...(layer === 'line' && { clueFrame: frame }), ...(overlay && { overlay }),
+      ...(profile.maximum !== undefined && { max: profile.maximum }),
+    };
     const plan: ProgramBoardPlan = {
-      ...solution, edgeCrosses: true, relation: relation.operator, bounds: rectangularBounds,
+      answer: 'path', path: layer, edgeCrosses: true, relation: relation.operator, bounds: rectangularBounds,
       ...clues, numeric, region: tools.includes('region'), fixed,
+      ...((walls || profile.blockNumbers) && { numberClues: 'fixed' }),
+      ...(profile.optionalRooms && { optionalRooms: true }),
       clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
     };
     return { ...plan, sample: readSample(plan, sample) };
@@ -357,12 +369,23 @@ export function requiresWhiteClue(plan: ProgramBoardPlan, value: CellSample['cel
     (plan.ring ? !!ringValues(value, plan.ring) : typeof value === 'number' || value === 'gray' || typeof value === 'string' && tokens.has(value));
 }
 
+export function overlaySeparator(overlay: NumberSpec['overlay'], mark: unknown) {
+  if (overlay === 'chain' || overlay === 'balance') {
+    if (mark === 'white' || mark === 'black') return overlay === 'chain' ? ':' : '/';
+  } else if (overlay && overlay === mark) return ':';
+}
+
 /** Decode a provider token only when the installed number tool allows
  * the second clue. Keep the two annotations independent on the board. */
 export function splitClue(spec: NumberSpec | undefined, area: number, value: unknown) {
-  if (!spec?.overlay || typeof value !== 'string' || !value.startsWith(spec.overlay + ':')) return;
-  const digit = value.slice(spec.overlay.length + 1);
-  if (inDomain(numberDomain(spec, area), digit)) return { mark: spec.overlay, digit };
+  if (!spec?.overlay || typeof value !== 'string') return;
+  for (const mark of ['circle', 'gray', 'white', 'black'] as const) {
+    const separator = overlaySeparator(spec.overlay, mark);
+    if (!separator || !value.startsWith(mark + separator)) continue;
+    const digit = value.slice(mark.length + 1);
+    if (digit === '?' && spec.overlay === 'chain') return;
+    if (inDomain(numberDomain(spec, area), digit)) return { mark, digit };
+  }
 }
 
 function validClue(plan: ProgramBoardPlan, area: number, value: unknown) {
@@ -479,7 +502,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     if (!Array.isArray(edgeClues) || edgeClues.length !== shared ||
         !Array.from(edgeClues).every(v => v === null || isBoundaryClue(v, plan.pairMode))) return;
     sample.edgeClues = [...edgeClues];
-  } else if (plan.region) {
+  } else if (plan.region && !(plan.optionalRooms && !Object.hasOwn(input, 'borders'))) {
     if (!Array.isArray(borders) || borders.length !== shared ||
         !Array.from(borders).every(v => v === 0 || v === 1)) return;
     sample.borders = [...borders];

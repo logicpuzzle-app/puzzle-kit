@@ -112,7 +112,7 @@ export function placedCellHint(symbol: {
     return;
   }
   return symbolSet(mode).marks.find(hint => hint.symbolType === symbol.symbolType &&
-    (hint.item.k === 'circle' || hint.rotation === symbol.rotation));
+    (hint.item.k === 'circle' && !isRelationReading(mode) || hint.rotation === symbol.rotation));
 }
 
 /** Only the import adapter reads external numeric slots. Never infer a

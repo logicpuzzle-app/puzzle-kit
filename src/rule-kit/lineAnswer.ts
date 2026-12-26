@@ -36,6 +36,11 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   if (edgeCrosses) {
     // A cell path uses cell pairs as keys. Its negative marks, like those
     // of a divider, are attached to the shared edge in this board's mode.
+    for (const slot of slots) {
+      if (!slot.fixed) continue;
+      if (selected.has(slot.key)) throw Error('Answer overlaps a given border');
+      selected.set(slot.key, 1);
+    }
     const byEdge = new Map(slots.map(slot => [slot.placement.edgeId, slot.key]));
     if (byEdge.size !== slots.length) throw Error('Ambiguous answer edge');
     for (const mark of Object.values(ctx.puzzle.answer.symbols)) {

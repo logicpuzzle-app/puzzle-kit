@@ -356,6 +356,8 @@ export interface ConstraintSlice {
     import('../../constraints/helpers/perimeter').OutsideSymbol;
   workspaceCellAnswers?: readonly string[];
   workspaceEdgeChoice?: 'cell' | 'edge';
+  /** Fixed cell symbols for paths without a dedicated symbol alphabet. */
+  workspacePathSymbols?: readonly string[];
   workspaceGeometry?: BoardGeometry;
   workspaceSheets?: import('../../constraints/helpers/clueSheets').SheetMode;
   workspaceList?: import('../../constraints/helpers/boardLists').BoardList;
