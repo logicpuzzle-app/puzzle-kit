@@ -25,6 +25,13 @@ to catalog** to return there. Changing views leaves the local workspaces
 in the current tab. Record names and keys alone never associate an imported
 constraint set with a standard solver.
 
+A standard solve gets 30 seconds once it reaches the front of the SDK queue.
+After a timeout you can choose **Retry for up to 2 minutes**. This starts
+a fresh attempt on the current board. You can cancel at any time.
+A timeout leaves the solution unknown. The editor shows partial marks
+only when the SDK returns them. Editing the problem discards the old
+request. The next ordinary **Solve** still has a 30-second limit.
+
 The following shading presets each include one example. Try
 `/rules/?source=presets&rule=rule-0030` for Creek. In the editor, pick
 a number from 0 to 4 and select an intersection. Switch to **Player** to
