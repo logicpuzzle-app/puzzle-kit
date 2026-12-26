@@ -51,8 +51,12 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 ## Solver Backend
 
-Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
-steps are required for solver functionality.
+All 24 standard presets use [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
+when no matching rule pack is installed. The browser loads the SDK and its
+WebAssembly workers on demand from `public/solver-kit/`. No service, Rust
+toolchain or separate solver installation is required. See the
+[supported formats](docs/rule-kit.md#built-in-solver) and
+[third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## NPGenerator WebAssembly
 

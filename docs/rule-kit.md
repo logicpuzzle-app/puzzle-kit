@@ -6,11 +6,42 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | 14 presets expose a solver directly |
+| Kit alone | 24 bundled presets, including Tapa, Fillomino, Hitori, Nonogram, Hashikake and Shikaku | All 24 presets use the bundled solver-kit SDK |
 | Kit with matching Engine and Tapa programs | The 24 presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | The installed Engine can solve all 24 presets. Each additional board sends its constraint set to its installed solver. The embedded workspace handles analysis for the remaining programs. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
-Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds solver access and the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+Open the Tapa preset in a clean checkout, then repeat with the packs installed. The clue palette accepts runs of numbers. The optional Tapa program adds the variant collection. The chosen branch determines the board geometry, givens and answer layers. A missing branch never substitutes the base puzzle.
+
+### Built-in solver
+
+With no matching pack installed, choose **Play example**, select **Editor**
+and click **Solve**. The editor and `solverRegistry` use solver-kit 1.15.0
+from the same origin. Only the SDK creates solver workers. It uses its own
+Rust/WASM, cspuz or Numberlink backend according to the format. The puzz.link
+string is an in-memory input, with no request to puzz.link. A matching
+installed rule program still takes precedence for its constraint set.
+
+Automatic solving covers the standard rectangular examples. Use regular
+4×4, 6×6 (2×3 blocks), 9×9, 16×16 or 25×25 Sudoku, paired positive Numberlink
+labels, numbered Hitori clues from 1 to 35 and concrete Nonogram runs.
+Blank Nonogram lines mean no shaded cells. Kakuro accepts both triangles and
+top/left sums. Tapa accepts compact numbers and separate ring runs. The
+adapter rejects unsupported geometry, missing references and clues it
+cannot preserve. An unsupported input is distinct from a proven contradiction.
+
+Puzzle Kit checks a full answer against the preset before showing it.
+For multiple answers only confirmed marks can appear. An example solution
+does not establish uniqueness. A solve times out after 30 seconds of active
+work. Editing or cancelling one board invalidates its request, including
+while it waits for another board to finish.
+
+Use `npm run check:solver-sdk` to verify the pinned upstream files. With
+Chromium installed for Playwright and the Engine examples synced,
+`npm run check:solver-examples` exercises the local SDK offline on the
+example data. It checks the Tapa examples as well if that pack is installed.
+The pack workers are never used by this check.
+
+### Tapa examples
 
 In the Tapa tree, open **Tapa Islands** and choose **Open in Kit** to play a numbered example. During editing, select a cell, enter runs such as `1,2` and apply the clue. A white clue cannot be shaded. The original embedded editor and player are also available.
 
