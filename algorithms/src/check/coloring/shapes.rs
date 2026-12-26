@@ -1,29 +1,5 @@
 use super::*;
 
-type Shape = Vec<(usize, usize)>;
-
-/// Compare by geometry alone. For each symmetry translate the bounding
-/// box to the origin and compare the resulting set of occupied offsets.
-fn shape(g: &Grid, cells: &[usize]) -> Shape {
-    let [top, left, bottom, right] = g.bounds(cells);
-    (0..8)
-        .map(|op| {
-            let mut offsets = cells
-                .iter()
-                .map(|&i| {
-                    let (r, c) = g.pos[i];
-                    let y = if op & 1 != 0 { bottom - r } else { r - top };
-                    let x = if op & 2 != 0 { right - c } else { c - left };
-                    if op & 4 == 0 { (x, y) } else { (y, x) }
-                })
-                .collect::<Shape>();
-            offsets.sort_unstable();
-            offsets
-        })
-        .min()
-        .unwrap_or_default()
-}
-
 impl Colors<'_> {
     pub(super) fn non_square(&self, groups: &[Cells]) -> Violation {
         groups
@@ -55,7 +31,7 @@ impl Colors<'_> {
             for &i in piece {
                 owner[i] = Some(k);
             }
-            shapes.push(shape(self.g, piece));
+            shapes.push(self.g.shape(piece));
         }
         for (k, piece) in self.black.iter().enumerate() {
             for &i in piece {
@@ -88,7 +64,7 @@ impl Colors<'_> {
             let mut seen = BTreeMap::new();
             for k in pieces {
                 let piece = &self.black[k];
-                if let Some(other) = seen.insert(shape(self.g, piece), piece) {
+                if let Some(other) = seen.insert(self.g.shape(piece), piece) {
                     return Some([piece.as_slice(), other.as_slice()].concat());
                 }
             }
@@ -202,7 +178,7 @@ impl Colors<'_> {
                         .copied()
                         .filter(|&i| !self.dark[i])
                         .collect::<Cells>();
-                    (cells.len() == 4).then(|| shape(self.g, &cells))
+                    (cells.len() == 4).then(|| self.g.shape(&cells))
                 })
                 .collect::<Vec<_>>();
             self.g.all().filter(|&i| !self.dark[i]).find_map(|i| {

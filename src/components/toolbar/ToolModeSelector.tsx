@@ -13,11 +13,11 @@ import { LineHint } from '../../rules/PerimeterTools';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { fillOutside, fillPlacement, fillQuota } from '../../constraints/schemas/coloring';
 import { boardCounts } from '../../constraints/helpers/boardCounts';
-import { entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
+import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
-  ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
+  ['division-hole', '■'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
   ['star', '★'], ['tent', '▲'], ['water', '≋'],
 ]);
@@ -54,6 +54,9 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
 }) => {
   const { t } = useTranslation();
   const store = usePuzzleStoreApi();
+  const division = usePuzzleStore(s => divisionProfile(s.currentSchemaId));
+  const divisionMode = division === 'letter' ? 'room-letter' : division === 'elbow' ? 'bend' :
+    division === 'compass' ? 'compass' : undefined;
   const skyline = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode && entryProfile(s.currentSchemaId) === 'skyline');
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
@@ -84,7 +87,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = mode === 'number' && letters ? 'letters'
+          const label = mode === 'number' && divisionMode ? divisionMode
+            : mode === 'number' && letters ? 'letters'
             : mode === 'shade' && placement ? placement
             : mode === 'empty' && shading === 'unused' ? 'unused' : mode;
           return (

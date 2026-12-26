@@ -8,7 +8,9 @@ import { getVertexIndexById } from '../../utils/gridUtils';
 import { guideSymbol } from '../../constraints/helpers/fillMarks';
 import { contactClue, symbolFill } from '../../constraints/schemas/coloring';
 import { circleClue } from '../../utils/circleClues';
-import { entryProfile, fillKeypad, fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { unusedSquare } from '../../constraints/helpers/divisionClues';
+import { hasHoles } from '../../constraints/schemas/divisions';
+import { divisionProfile, entryProfile, clueKeypad, fillProfile, clueNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -105,7 +107,7 @@ export function useElementToolHandler({
   // Get number range based on current mode
   const numberRange = useMemo(
     () => {
-      const clues = editableLayer === 'problem' && fillNumbers(currentSchemaId);
+      const clues = editableLayer === 'problem' && clueNumbers(currentSchemaId);
       if (clues) return { min: clues.min, max: clues.max ?? grid.rows * grid.cols };
       return (editableLayer === 'answer' ? numberBounds(currentSchemaId) : undefined) ?? getNumberRange(grid, autoModeInfo);
     },
@@ -136,9 +138,19 @@ export function useElementToolHandler({
       const existingNumber = existingResult?.number;
       const existingId = existingResult?.id;
 
+      if (currentInputMode === 'division-hole' && dataLayer === 'problem' && hasHoles(divisionProfile(currentSchemaId))) {
+        const live = store.getState();
+        if (live.currentSchemaId !== currentSchemaId || live.puzzle.problem !== layerData || live.activeLayer !== activeLayer) return null;
+        if (isRightClick || existingNumber?.value === unusedSquare) {
+          if (existingId) removeNumber(existingId);
+        } else if (existingId) updateNumber(existingId, unusedSquare);
+        else addNumber({ cellId, value: unusedSquare, position: 'center', layer: 'problem', size: 'large', color: '#000000' });
+        return null;
+      }
+
       const isConstraintNumberMode =
         showConstraintLayer && currentSchemaId !== null && !entryProfile(currentSchemaId) &&
-        !fillKeypad(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
+        !clueKeypad(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
 
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
@@ -210,7 +222,7 @@ export function useElementToolHandler({
       const domain = inputDomain(state, dataLayer, cellId, numberPosition);
       // A tap selects the target for multi-digit input. Cycling an initial
       // 1 here would turn a subsequent 23 on the keypad into 123.
-      if (domain && fillKeypad(currentSchemaId) && !isRightClick) return null;
+      if (domain && clueKeypad(currentSchemaId) && !isRightClick) return null;
       if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
           (entryProfile(currentSchemaId) || state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing)) return null;
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))

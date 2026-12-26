@@ -1,7 +1,7 @@
 import { resolveBoardPoint } from '../../utils/lineReferences';
 import { fillPlacement } from '../../constraints/schemas/coloring';
 import { FillPlacement } from './FillPlacement';
-import { fillNumbers, fillProfile } from '../../constraints/inputProfile';
+import { clueNumbers, fillProfile } from '../../constraints/inputProfile';
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { hintDotOffset } from './ringHintLayout';
 import { symbolSet } from '../../constraints/helpers/cellHints';
@@ -38,7 +38,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   // Only lay out the clue marks again when their layer changes.
   const offsets = useMemo(() => {
     const result = new Map<string, [number, number]>();
-    if (layer === 'answer' && currentSchemaId && showProblemLayer && fillNumbers(currentSchemaId)?.shadeable) {
+    if (layer === 'answer' && currentSchemaId && showProblemLayer && clueNumbers(currentSchemaId)?.shadeable) {
       for (const clue of Object.values(puzzle.problem.numbers))
         if (clue.position === 'center') result.set(clue.cellId, [0, 0.36]);
     }

@@ -293,8 +293,12 @@ export function runDataDrivenValidation(
         Object.values(normalizedPuzzle.multicolorSurfaces).some((surface) => surface.layer === 'answer')
     );
 
-  const complete = errors.length === 0 && hasAnswerElements;
-  const undecided = unavailable || !hasAnswerElements;
+  // A complete partition can be a single room with no internal walls.
+  // Only a full set of checks can certify an empty answer.
+  const partition = schema.problem.some(rule => rule.input?.division) &&
+    enabledRules.size > 0 && enabledRules.size === schema.validation.length;
+  const complete = errors.length === 0 && (hasAnswerElements || partition);
+  const undecided = unavailable || !hasAnswerElements && !complete;
 
   return { complete, undecided, errors };
 }

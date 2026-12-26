@@ -1,3 +1,4 @@
+import { divisionProfile } from '../../constraints/inputProfile';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import {
@@ -85,7 +86,8 @@ export function useLineToolHandler({
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
 
   const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
-  const interior = scope === 'interior' || (editableLayer === 'problem' && !!toolSettings.boundaryClue);
+  const interior = scope === 'interior' || (editableLayer === 'answer' && !!divisionProfile(currentSchemaId)) ||
+    (editableLayer === 'problem' && !!toolSettings.boundaryClue);
   const frameEndpoints = interior || scope === 'all';
 
   // Helper to find vertex ID considering topology mode

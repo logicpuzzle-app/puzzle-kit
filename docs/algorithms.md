@@ -7,7 +7,7 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 70 built-in checklists, highlights, board connectivity,
+- Rust evaluates the 79 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare
   room shapes, check clues at grid intersections, test island connectivity
@@ -22,6 +22,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   rules for shading an arrow cell. Guide Arrow checks the given directions
   along the submitted white tree towards its star. These checks
   never choose a value for a free cell or enumerate possible answers.
+  The partition checks receive active cell pairs from the submitted
+  walls. Rust uses the existing region splitter with an exclusion mask,
+  rejects stray walls within a room and evaluates area, perimeter counts,
+  shapes, bends, letters and compass totals. Heteromino compares translated
+  offsets. NIKOJI matches those offsets and the anchor for equal letters,
+  and checks all eight rotations and reflections for distinct letters.
+  The SDK adapter requires a wall or a cross for every playable interior
+  edge of a unique solution. Omitted, repeated and out-of-scope edges
+  invalidate that result.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.

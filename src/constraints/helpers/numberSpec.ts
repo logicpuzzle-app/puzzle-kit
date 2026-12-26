@@ -1,9 +1,11 @@
+import { compassCounts } from './compassClues.js';
 import { upperBound, type Measure } from '../../algorithms/bounds.js';
 import { algorithm } from '../../algorithms/runtime.js';
 
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
+  compass?: true;
   clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'piece' | 'dual';
   /** A separately editable mark below a number or a question mark. */
   overlay?: 'gray' | 'circle' | 'chain' | 'balance' | 'black';
@@ -64,6 +66,7 @@ export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
 
 export function inDomain(domain: NumberDomain, value: string) {
   if (typeof value !== 'string') return false;
+  if (domain.compass) return !!compassCounts(value);
   if (domain.marks.includes(value)) return true;
   if (domain.letters) return false;
   const n = Number(value);

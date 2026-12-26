@@ -21,4 +21,9 @@ export const entrySamples = [
   'rule-0043', 'rule-0024', 'number-city', 'rule-0187', 'rule-0059', 'rule-0254', 'rule-0070',
 ];
 
-export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples];
+export const divisionSamples = [
+  'rule-0095', 'rule-0096', 'rule-0051', 'four-cells', 'rule-0247',
+  'rule-0406', 'rule-0135', 'rule-0040', 'rule-0152',
+] as const;
+
+export const standardSamples = [...presetSamples, ...coloringSamples, ...entrySamples, ...divisionSamples];

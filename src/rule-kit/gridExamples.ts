@@ -1,3 +1,5 @@
+import { divisionById } from '../constraints/schemas/divisions';
+import { divisionMark } from '../constraints/helpers/divisionClues';
 import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
@@ -22,6 +24,79 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['araf', { h: 5, w: 5,
+    cells: [
+      2, 2, null, 4, 3,
+      null, 4, 3, 1, 1,
+      1, 3, 3, 1, 3,
+      5, 3, null, 2, null,
+      null, null, null, 5, 4,
+    ] }],
+  ['fillmat', { h: 5, w: 5,
+    cells: [
+      null, 2, null, 2, null,
+      3, null, null, null, 4,
+      null, 4, 3, 1, null,
+      null, null, null, 2, null,
+      1, null, null, 3, null,
+    ] }],
+  ['fivecells', { h: 5, w: 5,
+    cells: [
+      null, 3, null, 2, null,
+      2, null, 2, 3, 3,
+      2, 2, 2, null, 3,
+      1, 2, 2, 2, 1,
+      3, 3, 2, 2, 2,
+    ] }],
+  ['fourcells', { h: 5, w: 5,
+    cells: [
+      3, 3, 2, 2, 3,
+      2, null, 3, 2, 2,
+      null, 2, 2, 2, null,
+      2, 2, null, 'unused', null,
+      null, 3, 3, 2, 2,
+    ] }],
+  ['heteromino', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, null,
+      null, null, 'unused', null, null,
+      'unused', null, 'unused', null, null,
+      null, null, 'unused', null, 'unused',
+      null, null, 'unused', null, 'unused',
+    ] }],
+  ['squarejam', { h: 6, w: 6,
+    cells: [
+      null, null, 4, null, null, null,
+      null, null, null, null, null, null,
+      null, null, null, null, null, null,
+      1, null, null, null, null, null,
+      null, null, null, null, null, null,
+      null, null, null, null, null, null,
+    ] }],
+  ['nikoji', { h: 5, w: 5,
+    cells: [
+      'B', null, null, null, 'A',
+      null, null, 'D', null, null,
+      null, 'C', 'A', 'D', 'B',
+      null, 'B', 'B', 'B', null,
+      'C', null, null, null, 'A',
+    ] }],
+  ['sashigane', { h: 5, w: 5,
+    cells: [
+      'down', 'down', 'right', null, 4,
+      null, 4, null, 'left', 'up',
+      7, null, null, null, 'left',
+      5, null, null, 'left', 'down',
+      'up', 'right', null, null, 'circle',
+    ] }],
+  ['compass', { h: 5, w: 5,
+    cells: [
+      'seq:0,2,0,0', null, null, 'seq:0,0,0,0', 'seq:0,0,0,0',
+      'seq:0,0,0,0', 'seq:0,0,0,0', null, 'seq:0,0,0,1', 'seq:0,0,0,0',
+      null, 'seq:0,1,0,1', null, 'seq:0,0,0,0', 'seq:0,0,0,0',
+      null, null, 'seq:0,0,0,2', 'seq:0,2,2,0', null,
+      null, null, 'seq:0,0,0,2', null, null,
+    ] }],
   ['nothree', { h: 5, w: 5,
     cells: [null, null, 'circle', null, null, null, null, null, null, null, null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null],
     edgeClues: [null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null, null, null, null, null, 'circle', null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, 'circle', null],
@@ -244,6 +319,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (divisionById.has(provider)) {
+      if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value) }))
+        throw Error('Unavailable partition clue');
+      continue;
+    }
     if (provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {
       const symbolType = provider === 'guidearrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];

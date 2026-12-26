@@ -2,6 +2,8 @@ import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
 import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
 import { entryClues, entryMax } from '../constraints/helpers/entryClues';
+import { divisionLayout } from '../constraints/helpers/divisionLayout';
+import { divisionById } from '../constraints/schemas/divisions';
 import { lattice } from '../constraints/helpers/lattice';
 import { coloringById, fillGivenWhite } from '../constraints/schemas/coloring';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
@@ -52,6 +54,17 @@ const placementMarks = new Map([
 ]);
 const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake']);
 
+// The SDK explicitly marks each interior side between playable cells as a
+// wall or a cross. Keep this set local to the request, including its margins.
+function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = divisionById.get(pid)?.clue;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const layout = divisionLayout(ctx, kind);
+  requireAnswer(layout);
+  return layout.allowed;
+}
+
 function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const kind = entryById.get(pid)?.clue;
   if (!kind) return;
@@ -69,6 +82,7 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
 function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const slots = solverSlots(grid);
   const targets = entryTargets(pid, grid, problem);
+  const dividers = divisionTargets(pid, grid, problem);
   const answer = createEmptyElements();
   const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
   const clue = coloringById.get(pid)?.clue;
@@ -149,7 +163,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     const id = record(axis + '/' + r + '/' + c);
     const nextRow = r + Number(!horizontal), nextCol = c + Number(horizontal);
     const point = pathPids.has(pid) ? 'cell' : 'vertex';
-    const wall = pid === 'shikaku' || pid === 'fillomino';
+    const wall = !!dividers || pid === 'shikaku' || pid === 'fillomino';
     requireAnswer(point === 'cell' || wall || pid === 'slither');
     requireAnswer(!double || pid === 'hashikake');
     answer.lines[id] = {
@@ -159,16 +173,21 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
     };
   }
+  function divider(r: number, c: number, horizontal: boolean, wall: boolean) {
+    requireAnswer(dividers?.delete(slots.edge(horizontal ? 'h' : 'v', r, c)));
+    if (wall) line(r, c, horizontal);
+  }
   function checkCoverage() {
+    if (dividers) requireAnswer(dividers.size === 0);
     if (!placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
 
-function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
+function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
   // The SDK includes perimeter clues on two or four sides for these formats.
   const rim = pid === 'skyscrapers' ? 2 : ['kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
   const offset = Number(rim > 0);
@@ -188,6 +207,12 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
+    if (divider) {
+      requireAnswer(x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
+        (kind === 'boldWall' || kind === 'cross'));
+      divider(r, c, y % 2 === 0, kind === 'boldWall');
+      continue;
+    }
     if (required) {
       const id = targets.b.cell(r, c)?.id;
       requireAnswer(x % 2 && y % 2 && id !== undefined && targets.given.get(id) === -1 && !questions.has(id));
@@ -287,7 +312,7 @@ function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
   const board = raw.fallback?.board ?? raw.board;
   if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
   if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
-  requireAnswer(engine === 'kit');
+  requireAnswer(engine === 'kit' && !out.divider);
   if (pid === 'sudoku') {
     requireAnswer(raw.size === grid.rows && raw.solution?.length === grid.rows * grid.cols);
     for (const [i, value] of raw.solution.entries()) {

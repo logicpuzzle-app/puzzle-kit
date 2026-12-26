@@ -1,9 +1,11 @@
+import { divisions } from '../../constraints/schemas/divisions.js';
 import { numberEntries } from '../../constraints/schemas/numberEntries.js';
 import { colorings } from '../../constraints/schemas/coloring.js';
 
 type Messages = Record<string, [title: string, description: string]>;
 
 // Use the same rule text in the constraint list and the answer check.
+export const divisionMessages = (copy: Messages) => messages('division', divisions, copy);
 export const entryMessages = (copy: Messages) => messages('entries', numberEntries, copy);
 export const coloringMessages = (copy: Messages) => messages('fill', colorings, copy);
 

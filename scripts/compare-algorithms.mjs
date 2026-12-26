@@ -107,6 +107,12 @@ export function compareModules(embedded, rebuilt) {
     blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
   check({ validate: { board: two, rules: { entries: towers } } });
   check({ validate: { board: two, rules: { entries: { ...towers, blocked: [3] } } } }, false);
+  const divisionChecks = [
+    'divideBorders', 'divideThree', 'divideFour', 'divideFive', 'divideSides', 'divideHetero',
+    'divideBetween', 'divideCross', 'divideMat', 'divideLength', 'divideTouch', 'divideSquare',
+    'divideSideLength', 'divideLetter', 'divideElbow', 'divideCorner', 'divideArrow', 'divideCompass',
+  ];
+  const sides = adj.flatMap((others, i) => others.filter(j => j > i).map(j => [i, j]));
   for (let code = 0; code < 128; code++) {
     const borders = Array.from({ length: 7 }, (_, i) => (code >> i) & 1);
     const layout = { h: 2, w: 3, borders };
@@ -138,6 +144,10 @@ export function compareModules(embedded, rebuilt) {
       'fillApart', 'fillWater', 'fillSnake', 'fillLineCount', 'fillLooseRuns', 'fillCamps'] };
     check({ validate: { board, rules: { coloring: rim } } });
     check({ validate: { board, rules: { coloring: { ...rim, boundary: { ...boundary, walls: [[0, 4]] } } } } }, false);
+    const divisions = { checks: divisionChecks, borders: sides.filter((_, i) => borders[i]),
+      labels: [[0, code % 3 + 1], [5, -1]], compass: [[2, [-1, 0, 3, 2]]], arrows: [[3, code % 4 + 1]] };
+    check({ validate: { board, rules: { divisions } } });
+    check({ validate: { board, rules: { divisions: { ...divisions, borders: [[0, 1], [1, 0]] } } } }, false);
     const entries = { checks: valueChecks, given: [[code % 6, -1]], blocked: [], rooms: coloring.rooms,
       dots: borders.map((b, i) => b && i % 2 + 1), entries: black.map(i => [i, (code + i) % 3 + 1]) };
     check({ validate: { board, rules: { entries } } });

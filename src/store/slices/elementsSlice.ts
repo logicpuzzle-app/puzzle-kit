@@ -32,7 +32,9 @@ import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { entrySymbol, dotTargets } from '../../constraints/helpers/entryClues';
 import { sparseEntry } from '../../constraints/schemas/numberEntries';
-import { entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { unusedSquare } from '../../constraints/helpers/divisionClues';
+import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
+import { divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -279,6 +281,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     historyManager.addAction(action);
   };
   const placeClue = (...args: Parameters<typeof clueAction>) => applyClues(clueAction(...args));
+  // Holes are fixed clues. Remove only strokes that would run along
+  // their frame, restoring those exact records when the clue is undone.
+  const placeDivision = (n: NumberElement, addition: PuzzleAction) => {
+    const state = get();
+    const kind = divisionProfile(state.currentSchemaId);
+    if (!kind) return false;
+    const strokes = n.value === unusedSquare ? divisionStrokes(state, kind) : [];
+    if (!strokes) return false;
+    const removals = strokes.filter(({ edges }) => edges.some(edge => edge.cells.includes(n.cellId)))
+      .map(({ line }) => createRemoveLineAction(line.id, line));
+    const action = clueAction(n.cellId, addition, false);
+    applyClues(removals.length ? createBatchAction([...removals, action], 'Mark unused cell') : action);
+    return true;
+  };
   const entryAnswer = (cellId: string, addition: PuzzleAction) => {
     const { answer } = get().puzzle;
     const actions = [
@@ -347,6 +363,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    if (divisionProfile(get().currentSchemaId)) return '';
     const entry = entryProfile(get().currentSchemaId);
     if (entry) {
       const { cellId } = element;
@@ -479,6 +496,21 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    const division = divisionProfile(state.currentSchemaId);
+    if (division) {
+      // Store one answer per side, even for collinear drags. This keeps
+      // independent erasure possible on both sides of a junction.
+      let id: string;
+      do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+      const line = { ...element, id };
+      const strokes = divisionStrokes(state, division, line);
+      const path = strokes?.pop()?.edges;
+      if (!path || path.length !== 1) return '';
+      const existing = strokes?.find(item => item.edges.some(edge => edge.id === path[0].id));
+      if (existing) return existing.line.id;
+      applyClues(createAddLineAction({ ...line, edgeId: path[0].id }));
+      return id;
+    }
     if (geometry()) {
       if (geometry() !== 'marked-pairs') return '';
       const targets = vertexTargets(state, 'marked-pairs');
@@ -589,6 +621,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const element = state.puzzle[layer].lines[id];
     if (element?.id === id && element.layer === layer) {
       const newElement: LineElement = { ...element, ...updates, id, layer };
+      const division = divisionProfile(state.currentSchemaId);
+      if (division) {
+        const strokes = divisionStrokes(state, division, newElement, id);
+        const path = strokes?.pop()?.edges;
+        if (!path || path.length !== 1 || strokes?.some(s => s.edges.some(e => e.id === path[0].id))) return;
+      }
       if ((Object.keys(updates) as (keyof LineElement)[]).every(key => newElement[key] === element[key])) return;
       set((state) => {
         const dataLayer = toDataLayer(state.activeLayer);
@@ -821,6 +859,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
+    const division = divisionProfile(get().currentSchemaId);
+    if (division && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
+        element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
         (countedArrow(fill.clue)
@@ -860,6 +901,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       placeClue(element.cellId, createAddNumberAction(fullElement), true, 'sight');
       return id;
     }
+    if (division) return placeDivision(fullElement, createAddNumberAction(fullElement)) ? id : '';
     if (entry) {
       const action = createAddNumberAction(fullElement);
       if (layer === 'problem') placeClue(element.cellId, action, true);
@@ -982,6 +1024,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
     const fill = fillProfile(state.currentSchemaId);
+    const division = divisionProfile(state.currentSchemaId);
+    if (division && (!element || element.id !== id || element.layer !== layer || !domain ||
+        !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
     if (appearance?.direction !== undefined && !countedArrow(fill?.clue)) return;
     if (countedArrow(fill?.clue) && !validCountDirection(appearance?.direction ?? element?.direction, value)) return;
@@ -1006,6 +1051,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
         updatedElement.clueShade !== element.clueShade || updatedElement.direction !== element.direction;
       if (element.value === value && !appearanceChanged) return;
+      if (division) {
+        placeDivision(updatedElement, createAddNumberAction(updatedElement));
+        return;
+      }
       if (layer === 'problem' && overlay() === 'chain' && value === '?') {
         placeClue(element.cellId, createAddNumberAction(updatedElement), false);
         return;
@@ -1045,6 +1094,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Symbol operations
   addSymbol: (element) => {
+    if (divisionProfile(get().currentSchemaId)) return '';
     if (!canEditLayer(element.layer)) return '';
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';

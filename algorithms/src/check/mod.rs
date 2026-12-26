@@ -3,9 +3,11 @@
 //! optional third-party checks. None always means unavailable.
 mod coloring;
 mod digits;
+mod divisions;
 mod entries;
 pub(crate) mod paths;
 mod shade;
+mod shape;
 
 use crate::graph::groups;
 use serde::{Deserialize, Serialize};
@@ -280,6 +282,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 enum Family {
     Coloring(coloring::Input),
     Entries(entries::Input),
+    Divisions(divisions::Input),
     Mashu {
         paths: paths::Links,
         pearls: Option<Labels>,
@@ -403,6 +406,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     match input.rules {
         Coloring(input) => coloring::evaluate(g, r, input)?,
         Entries(input) => entries::evaluate(g, r, input)?,
+        Divisions(input) => divisions::evaluate(g, r, input)?,
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
