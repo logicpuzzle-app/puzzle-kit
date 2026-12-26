@@ -1,48 +1,20 @@
 import { rectangularBoard, type RectangularBoard, type RectangularCell } from './rectangularBoard';
 import { getLitsBorders, litsBorderKey, litsReferenceMode, type LitsContext } from './litsBorders';
+import { algorithm } from '../../algorithms/runtime.js';
+import { connectedCells } from '../../algorithms/slots.js';
 
-function shapeKey(points: number[][]): string {
-  const minR = Math.min(...points.map(p => p[0])), minC = Math.min(...points.map(p => p[1]));
-  return points.map(([r, c]) => `${r - minR},${c - minC}`).sort().join('|');
-}
-
-const shapes = new Map<string, string>();
-for (const [name, points] of Object.entries({
-  L: [[0, 0], [1, 0], [2, 0], [2, 1]], I: [[0, 0], [0, 1], [0, 2], [0, 3]],
-  T: [[0, 0], [0, 1], [0, 2], [1, 1]], S: [[0, 0], [0, 1], [1, 1], [1, 2]],
-})) {
-  for (const mirror of [1, -1]) {
-    let transformed = points.map(([r, c]) => [r, c * mirror]);
-    for (let rotation = 0; rotation < 4; rotation++) {
-      shapes.set(shapeKey(transformed), name);
-      transformed = transformed.map(([r, c]) => [c, -r]);
-    }
-  }
-}
-
-/** Classifies logical cell coordinates; ID spelling is irrelevant. */
+/** Only logical metadata crosses this boundary. */
 export function getLitsShape(cells: Pick<RectangularCell, 'row' | 'col'>[]): string | null {
-  if (cells.length !== 4) return null;
-  const points = cells.map(cell => [cell.row, cell.col]);
-  if (new Set(points.map(p => JSON.stringify(p))).size !== 4) return null;
-  return shapes.get(shapeKey(points)) ?? null;
+  return algorithm<string>({ tetromino: cells.map(cell => [cell.row, cell.col]) });
 }
 
 export function getLitsBoard(ctx: LitsContext): RectangularBoard | null {
   return rectangularBoard({ ...ctx, referenceMode: litsReferenceMode(ctx) });
 }
 
-export function getLitsRoomsFromBorders(board: RectangularBoard, blocked: Set<string>): Map<number, string[]> {
-  const rooms = new Map<number, string[]>(), remaining = new Set(board.cells.keys());
-  for (const id of board.cells.keys()) {
-    if (!remaining.delete(id)) continue;
-    const room = [id];
-    for (let i = 0; i < room.length; i++) for (const neighbor of board.cells.get(room[i])!.neighbors) {
-      if (!blocked.has(litsBorderKey(room[i], neighbor)) && remaining.delete(neighbor)) room.push(neighbor);
-    }
-    rooms.set(rooms.size, room);
-  }
-  return rooms;
+export function getLitsRoomsFromBorders(board: RectangularBoard, blocked: Set<string>) {
+  const groups = connectedCells(board, board.cells.keys(), (a, b) => !blocked.has(litsBorderKey(a, b)));
+  return groups && new Map(groups.map((room, i) => [i, room]));
 }
 
 /** A complete map may preserve imported labels, but cannot refer to unknown
@@ -55,14 +27,8 @@ export function getLitsMappedRooms(ctx: LitsContext, board: RectangularBoard): M
     if (!Object.hasOwn(map, id) || !Number.isInteger(map[id])) return null;
     const cells = rooms.get(map[id]) ?? []; cells.push(id); rooms.set(map[id], cells);
   }
-  for (const [label, cells] of rooms) {
-    const visited = new Set([cells[0]]), queue = [cells[0]];
-    for (let i = 0; i < queue.length; i++) for (const id of board.cells.get(queue[i])!.neighbors) {
-      if (map[id] === label && !visited.has(id)) { visited.add(id); queue.push(id); }
-    }
-    if (visited.size !== cells.length) return null;
-  }
-  return rooms;
+  const groups = connectedCells(board, board.cells.keys(), (a, b) => map[a] === map[b]);
+  return groups?.length === rooms.size ? rooms : null;
 }
 
 export function getLitsRooms(ctx: LitsContext, board = getLitsBoard(ctx)): Map<number, string[]> | null {
@@ -79,7 +45,7 @@ export function getLitsRooms(ctx: LitsContext, board = getLitsBoard(ctx)): Map<n
   }
   // Imported maps can supply implicit boundaries, but a visible closed divider
   // must not be hidden by a stale map that still claims one room on both sides.
-  if (getLitsRoomsFromBorders(board, blocked).size !== mapped.size) return null;
+  if (getLitsRoomsFromBorders(board, blocked)?.size !== mapped.size) return null;
   return mapped;
 }
 

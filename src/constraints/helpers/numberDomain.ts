@@ -6,7 +6,8 @@ import type { DataLayerType, NumberPosition } from '../../types';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
-import { components, pair } from './lattice';
+import { connectedCells } from '../../algorithms/slots.js';
+import { pair } from './lattice';
 import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
@@ -34,8 +35,8 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
   // never use that site. Other exclusions can split the room in either mode.
   if (layer === 'problem') excluded.delete(cellId);
   const active = part.rooms.get(label)!.filter(key => !excluded.has(key));
-  const rooms = components(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
-  return rooms.find(room => room.includes(cellId))?.length ?? 0;
+  const rooms = connectedCells(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
+  return rooms?.find(room => room.includes(cellId))?.length ?? 0;
 }
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {

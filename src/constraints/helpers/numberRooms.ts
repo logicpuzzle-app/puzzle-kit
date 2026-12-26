@@ -1,7 +1,8 @@
 import type { GridConfig } from '../../types';
 import { getLitsMappedRooms } from './lits';
 import { getLitsBorders, type LitsContext } from './litsBorders';
-import { components, pair, type Lattice } from './lattice';
+import { connectedCells } from '../../algorithms/slots.js';
+import { pair, type Lattice } from './lattice';
 
 export function blockSize(grid: GridConfig) {
   const { rows, cols, blockRows, blockCols } = grid;
@@ -34,7 +35,8 @@ export function numberRooms(ctx: LitsContext, b: Lattice, unused: Set<string>) {
     if (custom ? mapped && map![a] !== map![c] : !sameBlock(a, c)) blocked.add(key);
   }
   const active = Array.from(b.cells.keys()).filter(id => !unused.has(id));
-  const rooms = components(b, active, (a, c) => !blocked.has(pair(a, c)));
+  const rooms = connectedCells(b, active, (a, c) => !blocked.has(pair(a, c)));
+  if (!rooms) return null;
   const owner = new Map<string, string[]>();
   for (const group of rooms) for (const id of group) owner.set(id, group);
   for (const key of blocked) {
