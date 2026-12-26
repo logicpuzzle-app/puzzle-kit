@@ -110,7 +110,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (!relation?.fixed.includes('star')) return null;
       } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool) &&
           !isRelationReading(relation?.symbolReading) && !relation?.joinMarks && relation?.answer !== 'number') return null;
-      tools.add(c.tool);
+      tools.add(c.tool === 'outside-number' && relation?.runCount === 'heights' ? 'outside-number-zero' : c.tool);
     } else if (c.type === 'action') {
       actions.push(c.action);
     } else if (c.type === 'output') {

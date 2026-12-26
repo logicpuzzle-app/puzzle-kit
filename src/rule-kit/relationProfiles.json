@@ -66,6 +66,26 @@
     "operators": ["number_islands::Kind::View"]
   },
   {
+    "tools": ["outside-number", "number"],
+    "profile": {"outsideClue": ["number"]},
+    "layer": "value",
+    "style": "heights",
+    "operators": ["rim_clues::Kind::Towers"]
+  },
+  {
+    "tools": ["outside-number-zero"],
+    "profile": {"outsideClue": ["number-zero"]},
+    "layer": "value",
+    "style": "sandwich",
+    "operators": ["x_sandwich::XSandwich"]
+  },
+  {
+    "tools": ["bound-number", "region"],
+    "layer": "value",
+    "style": "boundedDigits",
+    "operators": ["number_rooms::Numbers::Renban"]
+  },
+  {
     "tools": ["vertex-side-count"],
     "profile": { "topology": "square-diagonal", "vertexClue": ["side-count"] },
     "style": "diagonal",

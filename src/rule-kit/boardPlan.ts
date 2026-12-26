@@ -218,13 +218,17 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
     if (condition !== undefined) return;
     const format = profile && digitFormat(profile.style, tools);
     if (!format) return;
-    const number = tools.find(t => ['number', 'number-zero', 'tetro-count', 'product', 'sum'].includes(t));
+    const number = tools.find(t => ['number', 'number-zero', 'tetro-count', 'product', 'sum', 'bound-number'].includes(t));
+    const runCount = reading === 'heights' || reading === 'sandwich' ? reading : undefined;
+    const bounds = runCount ? { ...rectangularBounds, squareSides: Array.from(
+      { length: rectangularBounds.maxSide }, (_, i) => i + 1,
+    ).filter(n => runCount !== 'sandwich' || n % 2 === 0) } : rectangularBounds;
     const plan: ProgramBoardPlan = {
-      answer: 'number', digits: format.digits, relation: relation.operator, bounds: rectangularBounds,
+      answer: 'number', digits: format.digits, relation: relation.operator, bounds,
       ...(number && { number, numeric: format.numeric, numberClues: 'fixed' }),
       marks: tools.filter(t => tokens.has(t)),
       fixed: tools.filter((t): t is FixedClue => t === 'wall' || fixedClue(t)), region: tools.includes('region'),
-      clusterSize: false, typedEdges: false, areaArrow: false, outside: false, vertices: [],
+      clusterSize: false, typedEdges: false, areaArrow: false, outside: !!runCount, runCount, vertices: [],
     };
     return { ...plan, sample: readSample(plan, sample) };
   }

@@ -18,6 +18,9 @@ export function digitFormat(style: string, tools: string[]): DigitFormat | undef
     case 'districtRanks': return fixed('districtRank');
     case 'sectionDigits': return fixed('sectionLength');
     case 'sequence': return fixed('activeCells');
+    case 'boundedDigits': return { digits: { ...positive, max: 999 }, numeric: { ...positive, max: 999 } };
+    case 'heights': return fixed('longSide');
+    case 'sandwich': return { digits: { ...positive, limit: 'halfSide' } };
     case 'neighbourDigits':
     case 'viewDigits': {
       const digits: NumberSpec = style === 'viewDigits'

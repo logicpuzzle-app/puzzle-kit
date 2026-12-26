@@ -18,7 +18,7 @@ export interface NumberSpec {
   letters?: import('./cellLetters.js').LetterSide;
   min: number;
   max?: number;
-  limit?: 'activeCells' | 'visibleCells' | 'distance' | 'roomSize' | 'activeRoomSize' | 'districtRank' | 'sectionLength' | 'longSide' | 'lineDigits' | 'lineLetters' |
+  limit?: 'activeCells' | 'visibleCells' | 'distance' | 'halfSide' | 'roomSize' | 'activeRoomSize' | 'districtRank' | 'sectionLength' | 'longSide' | 'lineDigits' | 'lineLetters' |
     import('./whiteDigits.js').WhiteCount;
   marks: readonly string[];
 }
@@ -42,6 +42,7 @@ export function sharedDigitCells(spec: NumberSpec | undefined, numbers: import('
 
 /** Input vocabulary of rectangular provider formats. */
 export function gridDigitMax(spec: NumberSpec, rows: number, cols: number) {
+  if (spec.limit === 'halfSide') return Math.floor(cols / 2);
   if (spec.limit === 'distance') return Math.max(0, Math.max(rows, cols) - 2);
   if (spec.limit === 'visibleCells') return rows + cols - 2;
   if (spec.limit === 'longSide') return Math.max(rows, cols);

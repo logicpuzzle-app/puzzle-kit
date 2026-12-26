@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import opaque from '../../e2e/fixtures/slitherlink-opaque-board.json';
-import { blocked, crosses, product, question, sequence, valueBoard, visible } from '../../e2e/fixtures/value-boards';
+import { blocked, crosses, perimeterBoard, product, question, sequence, valueBoard, visible } from '../../e2e/fixtures/value-boards';
 import { lattice } from '../constraints/helpers/lattice';
 import { inputDomain } from '../constraints/helpers/numberDomain';
 import { createEmptyElements } from '../store/slices/elements/state';
@@ -194,4 +194,42 @@ it('binds a hint and an answer to the current cell even if an annotation key is 
   expect(project(file.replaceAll('"a|b"', '" new "'), ' new ')).toEqual(initial);
   expect(project(file.replaceAll('"a|b"', '"retired"').replaceAll('"A"', '"a|b"'), 'a|b'))
     .toEqual([[null, null, 'question', null], [null, null, 2, null]]);
+});
+
+it('separates four sides and enforces the vocabulary of the current square board', () => {
+  const towers = open(perimeterBoard(false));
+  expect(towers.request().puzzle.outside).toEqual([2, 1, 1, 2, 1, 2, 2, 1]);
+  expect(towers.place(0, '1')).toBe('');
+  expect(towers.place(1, '3')).toBe('');
+  expect(towers.place(1, '2')).toBeTruthy();
+  const board = towers.store.getState();
+  expect(board.setOutsideClue('col', 0, '0', 'bottom')).toBe(false);
+  expect(board.setOutsideClue('row', 1, '1', 'right')).toBe(true);
+  expect(towers.request().puzzle.outside).toEqual([2, 1, 1, 1, 1, 2, 2, 1]);
+  board.undo();
+  expect(towers.request().puzzle.outside).toEqual([2, 1, 1, 2, 1, 2, 2, 1]);
+  board.redo();
+  expect(towers.request().puzzle.outside![3]).toBe(1);
+  const matching = open(perimeterBoard(true));
+  expect(matching.request().puzzle.outside).toEqual([0, null, 0, null, 0, null, 0, null]);
+  expect(matching.store.getState().setOutsideClue('col', 0, '1', 'bottom')).toBe(false);
+  expect(matching.place(0, '2')).toBe('');
+  expect(matching.place(0, '1')).toBeTruthy();
+  expect(matching.request().state.value).toEqual([1, null, null, null]);
+  expect(matching.session.plan.bounds.squareSides).toContain(4);
+  expect(matching.session.plan.bounds.squareSides).not.toContain(5);
+  for (const [w, h] of [[3, 3], [4, 2]]) {
+    const example = perimeterBoard(true);
+    Object.assign(example.records[0].boardSample, { h, w, cells: Array(h * w).fill(null), outside: Array(2 * (h + w)).fill(null) });
+    expect(load(example).programs[0].board).toBeUndefined();
+  }
+});
+
+it('allows a multi-digit room sequence that starts above the area of the board', () => {
+  const sample = valueBoard(['bound-number', 'region'], 'number_rooms::Numbers::Renban',
+    [996, 997, 998, null], 2, [0, 0, 0, 0]);
+  const { place, request } = open(sample);
+  expect(place(3, '1000')).toBe('');
+  expect(place(3, '999')).toBeTruthy();
+  expect(request('judge').state.value).toEqual([996, 997, 998, 999]);
 });
