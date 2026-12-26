@@ -1,6 +1,8 @@
 import { faceMesh, isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { pairWindows, panelAt } from '../constraints/helpers/gridWindows.js';
+import { gridDigitMax } from '../constraints/helpers/numberSpec.js';
+import { roomHint } from './valueDigits.js';
 import { allowedInQuadrant, cellQuadrant } from '../constraints/helpers/quadrantHints.js';
 import { enoughStations, stationToken } from '../constraints/helpers/stationDistances.js';
 import type { BoundaryRuns } from '../constraints/helpers/boundaryRuns.js';
@@ -107,7 +109,7 @@ export function nativeShape(constraints: readonly Constraint[]) {
       if (c.tool === 'star') {
         if (!relation?.fixed.includes('star')) return null;
       } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool) &&
-          !isRelationReading(relation?.symbolReading) && !relation?.joinMarks) return null;
+          !isRelationReading(relation?.symbolReading) && !relation?.joinMarks && relation?.answer !== 'number') return null;
       tools.add(c.tool);
     } else if (c.type === 'action') {
       actions.push(c.action);
@@ -186,9 +188,13 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       mark(id, ray.name + ':' + value);
     }
   } else {
-    const number = Array.from(tools).some(tool => numeric.has(tool));
+    const prefix = roomHint(plan?.numeric);
+    const number = !!plan?.numeric || Array.from(tools).some(tool => numeric.has(tool));
     for (const [id, value] of labels) {
-      if (value === '1+' && tools.has('one-plus')) mark(id, 'one-plus');
+      if (prefix) {
+        if (!plan?.numeric || Number(value) > gridDigitMax(plan.numeric, h, w)) throw Error('Room hint out of range');
+        mark(id, prefix + ':' + value);
+      } else if (value === '1+' && tools.has('one-plus')) mark(id, 'one-plus');
       else if (value === '?' && tools.has('question')) mark(id, 'question');
       else if ((value === '○' || value === '?') && tools.has('circle')) mark(id, 'circle');
       else if (number && /^(?:0|[1-9]\d*)$/.test(value) && Number(value) <= 65535) mark(id, Number(value));
@@ -217,6 +223,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     if ((plan?.ring === 'one-more-hint' || plan?.answer === 'number') && (symbol.layer !== 'problem' || symbol.rotation !== 0))
       throw Error('Invalid excluded cell');
     if (symbol.symbolType === 'line-d2' && symbol.pointType === 'cell' && plan?.fixed.includes('unused')) mark(symbol.cellId, 'unused');
+    else if (symbol.symbolType === 'cross' && symbol.pointType === 'cell' && plan?.fixed.includes('cross')) mark(symbol.cellId, 'cross');
     else if (light && tools.has('white')) mark(symbol.cellId, 'white');
     else if (dark && tools.has('black')) mark(symbol.cellId, 'black');
     else if (light && tools.has('circle')) mark(symbol.cellId, 'circle');
@@ -323,8 +330,8 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     puzzle.outside = rim;
   }
   const limits = plan?.answer === 'number' ? digitLimits(plan.digits, { ...puzzle, cells: answerCells }) : undefined;
-  if (limits) {
-    for (const [i, clue] of puzzle.cells.entries()) {
+  if (limits && plan?.numeric?.clueFrame !== 'black') {
+    for (const [i, clue] of answerCells.entries()) {
       if (typeof clue !== 'number' || clue <= limits[i]) continue;
       if (plan?.symbolReading === 'wall-arrows')
         throw new RoomDigitOverflow(b, keys[i], 'problem', clue, limits[i]);

@@ -6,8 +6,8 @@ import type { DataLayerType, NumberPosition } from '../../types';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
-import { components, pair } from './lattice';
-import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
+import { components, lattice, pair } from './lattice';
+import { districtRankLimit, gridDigitMax, numberDomain, sharesDigit, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
 
@@ -47,13 +47,18 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (layer === 'problem' && spec.clueFrame === 'bend' && board.puzzle.problem.ruleParameters?.shape === 'l-route')
     return { ...spec, max: 0 };
   const given = layer === 'answer' && cellId != null && Object.values(board.puzzle.problem.numbers)
-    .some(n => n.position === 'center' && n.cellId === cellId);
+    .some(n => n.position === 'center' && n.cellId === cellId && !sharesDigit(board.workspaceNumbers?.problem, n.value));
   if (usesWhiteDigits(spec.limit)) {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.[spec.limit], rows * cols);
     return { ...spec, marks: !max ? [] : given ? ['?'] : spec.marks, max: max ?? 0 };
   }
+  if (layer === 'answer' && cellId != null && (
+    spec.blockedBy === 'cross' && Object.values(board.puzzle.problem.symbols).some(s =>
+      s.pointType === 'cell' && s.cellId === cellId && s.symbolType === 'cross') ||
+    spec.blockedBy === 'wall' && Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
+  )) return { ...spec, min: 1, max: 0, marks: [] };
   if (given || (spec.pairSymbols && (cellId == null || !Object.values(board.puzzle.problem.cages)
-    .some(pair => pair.cells.length === 2 && pair.cells.includes(cellId))))) return { ...spec, marks: [], max: 0 };
+    .some(pair => pair.cells.length === 2 && pair.cells.includes(cellId))))) return { ...spec, marks: [], min: 1, max: 0 };
   if (spec.letters && cellId != null && (
     Object.values(board.puzzle.problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId) ||
     Object.values(board.puzzle.problem.surfaces).some(s => s.cellId === cellId)
@@ -65,6 +70,18 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
   if (spec.limit === 'lineDigits') {
     const max = readCount(spec.limit, board.puzzle.problem.ruleParameters?.lineDigits, rows * cols);
     return max === undefined ? { ...spec, marks: [], max: 0 } : { ...spec, max };
+  }
+  if (spec.limit === 'activeCells') {
+    const b = lattice({ ...board, referenceMode: litsReferenceMode(board) });
+    const blocked = new Set<string>();
+    if (!b || cellId == null || !b.cells.has(cellId)) return { ...spec, max: 0 };
+    for (const mark of Object.values(board.puzzle.problem.symbols)) {
+      if (mark.pointType !== 'cell' || mark.symbolType !== 'line-d2' || mark.rotation !== 0 ||
+          !b.cells.has(mark.cellId) || blocked.has(mark.cellId) || mark.layer !== 'problem') return { ...spec, max: 0 };
+      blocked.add(mark.cellId);
+    }
+    if (layer === 'problem') blocked.delete(cellId);
+    return { ...spec, max: blocked.has(cellId) ? 0 : b.cells.size - blocked.size };
   }
   if (spec.limit === 'activeRoomSize') {
     return { ...spec, max: cellId == null ? 0 : activeRoomSize(board, cellId, layer) };
@@ -85,5 +102,5 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     const area = room === undefined ? 0 : part!.rooms.get(room)?.length ?? 0;
     return { ...spec, max: spec.limit === 'districtRank' ? districtRankLimit(area) : area };
   }
-  return numberDomain(spec, spec.limit === 'longSide' ? Math.max(rows, cols) : rows * cols);
+  return numberDomain(spec, gridDigitMax(spec, rows, cols));
 }

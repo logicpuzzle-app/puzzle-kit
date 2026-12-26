@@ -19,6 +19,7 @@ import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { readCellHint } from '../constraints/helpers/cellHints';
+import { roomDigit } from './valueDigits';
 import { clueText, fixedAppearance, fixedClue, grayClueColor, splitClue } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
@@ -346,7 +347,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
         if (!placed) throw Error('Unresolved sample mark');
         if (!combined) return;
       }
-      const value = combined?.digit ?? clueText(clue);
+      const value = combined?.digit ?? roomDigit(plan.numeric, clue) ?? clueText(clue);
       if (!value) throw Error('Unresolved sample clue');
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');

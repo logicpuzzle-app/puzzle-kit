@@ -11,6 +11,7 @@ import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { arrowValue, isRelationReading } from '../../constraints/helpers/relationMarks';
+import { sharesDigit } from '../../constraints/helpers/numberSpec';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
@@ -183,7 +184,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
     if (!allowsDigit && exclusiveClues() === 'all' &&
-        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' ||
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' &&
+          !(forNumber && sharesDigit(get().workspaceNumbers?.problem, n.value)) ||
           get().workspaceNumbers?.problem?.sight && n.position === 'corner' && n.cornerIndex === 1))) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
@@ -197,6 +199,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           if (!target || target.id === id) return true;
         }
       }
+      if (forNumber && overlay() === 'gray') return false;
       const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
@@ -794,7 +797,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         ], 'Reserve numbered cell'));
         return id;
       }
-      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
+      placeClue(element.cellId, createAddNumberAction(fullElement),
+        exclusiveClues() === 'all' && !sharesDigit(get().workspaceNumbers?.problem, element.value),
         (get().workspaceBackground || overlay()) && 'number');
       return id;
     }
