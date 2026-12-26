@@ -1,4 +1,5 @@
 import { GridConfig, GridPoint, Point, GridPointType, GridType } from '../types';
+import { edgeLocation, gridLocation, gridNeighbors, snapPosition, withinFrame } from '../algorithms/grid.js';
 import { triangleColumns } from './triangleLayout';
 import {
   getHexCenter,
@@ -291,48 +292,7 @@ export function findNearestCell(
     return findNearestPyramidCell(point, grid);
   }
 
-  // Square grid logic
-  const {
-    rows,
-    cols,
-    cellSize,
-    outerPadding,
-    marginTop = 0,
-    marginBottom = 0,
-    marginLeft = 0,
-    marginRight = 0,
-  } = grid;
-
-  const col = Math.floor((point.x - outerPadding) / cellSize);
-  const row = Math.floor((point.y - outerPadding) / cellSize);
-
-  // Adjust for margins - cells in margin have negative or beyond-range indices
-  const adjustedRow = row - marginTop;
-  const adjustedCol = col - marginLeft;
-
-  if (allowMargin) {
-    // Allow cells in margin areas
-    const totalRows = rows + marginTop + marginBottom;
-    const totalCols = cols + marginLeft + marginRight;
-
-    if (row >= 0 && row < totalRows && col >= 0 && col < totalCols) {
-      return { row: adjustedRow, col: adjustedCol };
-    }
-  } else {
-    // Only allow cells in main grid
-    if (adjustedRow >= 0 && adjustedRow < rows && adjustedCol >= 0 && adjustedCol < cols) {
-      return { row: adjustedRow, col: adjustedCol };
-    }
-  }
-
-  return null;
-}
-
-function gridExtent(grid: GridConfig) {
-  return {
-    rows: grid.rows + (grid.marginTop ?? 0) + (grid.marginBottom ?? 0),
-    cols: grid.cols + (grid.marginLeft ?? 0) + (grid.marginRight ?? 0),
-  };
+  return gridLocation(grid, allowMargin ? 'margin' : 'cell', point);
 }
 
 export function findNearestVertex(
@@ -340,24 +300,7 @@ export function findNearestVertex(
   grid: GridConfig,
   threshold: number = 10
 ): { row: number; col: number } | null {
-  const { rows, cols } = gridExtent(grid);
-  const { cellSize, outerPadding } = grid;
-
-  // Calculate approximate vertex position
-  const col = Math.round((point.x - outerPadding) / cellSize);
-  const row = Math.round((point.y - outerPadding) / cellSize);
-
-  if (row >= 0 && row <= rows && col >= 0 && col <= cols) {
-    const vx = outerPadding + col * cellSize;
-    const vy = outerPadding + row * cellSize;
-    const dist = Math.sqrt(Math.pow(point.x - vx, 2) + Math.pow(point.y - vy, 2));
-
-    if (dist <= threshold) {
-      return { row, col };
-    }
-  }
-
-  return null;
+  return gridLocation(grid, 'vertex', point, threshold);
 }
 
 export function findNearestEdge(
@@ -365,29 +308,7 @@ export function findNearestEdge(
   grid: GridConfig,
   threshold: number = 10
 ): { type: 'h' | 'v'; row: number; col: number } | null {
-  const { cellSize, outerPadding } = grid;
-  const { rows, cols } = gridExtent(grid);
-  const x = (point.x - outerPadding) / cellSize, y = (point.y - outerPadding) / cellSize;
-  if (!Number.isFinite(x) || !Number.isFinite(y) || !(threshold >= 0)) return null;
-  let nearest: EdgeIndex | null = null;
-  let best = Infinity;
-  // Only the nearest rows and columns can win. Reject ties instead of
-  // selecting a direction based on loop order.
-  for (const type of ['h', 'v'] as const) {
-    const r = y - (type === 'v' ? 0.5 : 0), c = x - (type === 'h' ? 0.5 : 0);
-    for (const row of new Set([Math.floor(r), Math.ceil(r)])) {
-      for (const col of new Set([Math.floor(c), Math.ceil(c)])) {
-        if (row < 0 || col < 0 || row > rows - Number(type === 'v') || col > cols - Number(type === 'h')) continue;
-        const distance = cellSize * Math.hypot(row - r, col - c);
-        if (distance > threshold) continue;
-        if (distance < best) {
-          nearest = { type, row, col };
-          best = distance;
-        } else if (distance === best) nearest = null;
-      }
-    }
-  }
-  return nearest;
+  return edgeLocation(grid, point, threshold);
 }
 
 export function getCellCenter(row: number, col: number, grid: GridConfig): Point {
@@ -447,25 +368,7 @@ export function getAdjacentCells(
   col: number,
   grid: GridConfig
 ): { row: number; col: number }[] {
-  const { rows, cols } = grid;
-  const adjacent: { row: number; col: number }[] = [];
-
-  const directions = [
-    [-1, 0], // up
-    [1, 0],  // down
-    [0, -1], // left
-    [0, 1],  // right
-  ];
-
-  for (const [dr, dc] of directions) {
-    const nr = row + dr;
-    const nc = col + dc;
-    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-      adjacent.push({ row: nr, col: nc });
-    }
-  }
-
-  return adjacent;
+  return gridNeighbors(grid, 'adjacent', row, col);
 }
 
 export function getDiagonalCells(
@@ -473,25 +376,7 @@ export function getDiagonalCells(
   col: number,
   grid: GridConfig
 ): { row: number; col: number }[] {
-  const { rows, cols } = grid;
-  const diagonal: { row: number; col: number }[] = [];
-
-  const directions = [
-    [-1, -1], // top-left
-    [-1, 1],  // top-right
-    [1, -1],  // bottom-left
-    [1, 1],   // bottom-right
-  ];
-
-  for (const [dr, dc] of directions) {
-    const nr = row + dr;
-    const nc = col + dc;
-    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-      diagonal.push({ row: nr, col: nc });
-    }
-  }
-
-  return diagonal;
+  return gridNeighbors(grid, 'diagonal', row, col);
 }
 
 export function getCellCorners(
@@ -549,14 +434,7 @@ export function getGridDimensions(grid: GridConfig): { width: number; height: nu
 }
 
 export function isPointInGrid(point: Point, grid: GridConfig): boolean {
-  const { rows, cols } = gridExtent(grid);
-  const { cellSize, outerPadding } = grid;
-  return (
-    point.x >= outerPadding &&
-    point.x <= outerPadding + cols * cellSize &&
-    point.y >= outerPadding &&
-    point.y <= outerPadding + rows * cellSize
-  );
+  return withinFrame(grid, point);
 }
 
 export function snapToGrid(
@@ -564,30 +442,10 @@ export function snapToGrid(
   grid: GridConfig,
   snapType: GridPointType
 ): Point {
-  const { cellSize, outerPadding } = grid;
-
-  switch (snapType) {
-    case 'cell': {
-      const col = Math.floor((point.x - outerPadding) / cellSize);
-      const row = Math.floor((point.y - outerPadding) / cellSize);
-      return getCellCenter(row - (grid.marginTop ?? 0), col - (grid.marginLeft ?? 0), grid);
-    }
-    case 'vertex': {
-      const col = Math.round((point.x - outerPadding) / cellSize);
-      const row = Math.round((point.y - outerPadding) / cellSize);
-      return getVertexPosition(row, col, grid);
-    }
-    case 'edge-h': {
-      const col = Math.floor((point.x - outerPadding) / cellSize);
-      const row = Math.round((point.y - outerPadding) / cellSize);
-      return getEdgePosition('h', row, col, grid);
-    }
-    case 'edge-v': {
-      const col = Math.round((point.x - outerPadding) / cellSize);
-      const row = Math.floor((point.y - outerPadding) / cellSize);
-      return getEdgePosition('v', row, col, grid);
-    }
-    default:
-      return point;
-  }
+  const pos = snapPosition(grid, snapType, point);
+  if (!pos) return point;
+  const { row, col } = pos;
+  if (snapType === 'cell') return getCellCenter(row, col, grid);
+  if (snapType === 'vertex') return getVertexPosition(row, col, grid);
+  return getEdgePosition(snapType === 'edge-h' ? 'h' : 'v', row, col, grid);
 }
