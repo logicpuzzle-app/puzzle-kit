@@ -25,6 +25,18 @@ export function compareModules(embedded, rebuilt) {
     assert.deepEqual(local(request), expected, JSON.stringify(request));
     count++;
   }
+  const stroke = { points: [[4,1],[3,0],[3,2],[3,1],[4,2]], edges: [[3,1],[0,3],[2,3],[2,4],[0,4]] };
+  for (const geometry of ['centers', 'vertices', { boundary: {
+    cells: [[3,1],[3,0],[2,0]], sides: [[2,1],[0,1],[0],[0],[0]],
+  } }]) {
+    for (const [from, to] of [[1,2],[2,1]]) {
+      const strokes = { ...stroke, geometry, lines: [[from,to],[4,2]] };
+      check({ strokes });
+      check({ strokes: { ...strokes, lines: [[from,to],[3,from]] } }, geometry !== 'centers');
+      check({ strokes: { ...strokes, points: [...stroke.points,[3,1]] } }, false);
+      check({ strokes: { ...strokes, lines: [[1,0]] } }, false);
+    }
+  }
   check({ components: [[1], []] }, false);
   check({ components: [[2], [], [0]] });
   check({ tetromino: [[1, 1], [1, 2], [1, 3], [2, 2]] });

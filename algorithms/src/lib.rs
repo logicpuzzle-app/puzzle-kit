@@ -8,6 +8,7 @@ mod graph;
 mod readings;
 mod regions;
 mod sections;
+mod strokes;
 
 use serde::Deserialize;
 
@@ -30,6 +31,7 @@ enum Request {
     Block([usize; 4]),
     Inspect(diagnostic::Input),
     Validate(check::Request),
+    Strokes(strokes::Strokes),
     Slitherlink(check::paths::Slitherlink),
     NeighborCounts {
         adj: Vec<Vec<usize>>,
@@ -59,6 +61,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Block(dimensions) => serde_json::to_vec(&regions::block(dimensions)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
+        Request::Strokes(input) => serde_json::to_vec(&input.trace()?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::NeighborCounts { adj, occupied } => {
