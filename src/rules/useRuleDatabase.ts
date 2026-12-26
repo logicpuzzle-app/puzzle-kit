@@ -1,3 +1,4 @@
+import { isPresetFile, readPresetFile } from '../rule-kit/presetFile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RuleRuntime, RuntimeFamily } from '../lib/rule-kit';
 import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
@@ -76,9 +77,10 @@ export function useRuleDatabase() {
       const text = await file.text();
       if (signal.aborted) return;
       const data: unknown = JSON.parse(text);
-      if (isBoardFile(data)) {
+      if (isBoardFile(data) || isPresetFile(data)) {
         try {
-          return { ...readBoardFile(data, runtime, english), runtime };
+          const board = isPresetFile(data) ? readPresetFile(data, runtime) : readBoardFile(data, runtime, english);
+          return { ...board, runtime };
         } catch {
           setError('invalidBoardFile');
           return;
