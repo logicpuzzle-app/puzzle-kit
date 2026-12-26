@@ -27,14 +27,25 @@ test('rule database opens a native board, returns to the list and reports tool g
   await expect(page.getByText('nurikabe / sea', { exact: true })).toHaveCount(0);
   await expect(page.getByText('kakuro / outside-sum', { exact: true })).toHaveCount(0);
   const search = page.locator('.rule-gap-search input');
-  if (await page.locator('[data-kind=tool]').count()) {
+  if (await search.count()) {
     await search.fill('rule-0008');
     await expect(page.locator('.rule-report li')).toHaveCount(0);
   } else {
-    await search.fill('kakuro');
-    await expect(page.locator('.rule-report li')).toHaveCount(1);
-    await expect(page.locator('.rule-report li')).toContainText('kakuro');
+    await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
+    await expect(page.locator('.rule-gap-tabs button')).toHaveCount(0);
   }
+});
+
+test('no preset needs another solver when optional packs are absent', async ({ page, context }) => {
+  await context.route('**/rule-{engine,tapa}/manifest.json', route => route.fulfill({ status: 404 }));
+  await context.route('**/rule-catalog.json', route => route.fulfill({ status: 404 }));
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
+  await expect(page.locator('.rule-report')).toContainText('support 24 of 24 entries. 24 have a solver here.');
+  await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
+  await expect(page.locator('.rule-gap-search')).toHaveCount(0);
 });
 
 test('invalid data cannot replace the current catalog', async ({ page }) => {
