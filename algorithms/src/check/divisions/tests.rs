@@ -25,6 +25,54 @@ fn layout(g: &Grid, ids: &[u8]) -> Input {
 }
 
 #[test]
+fn narrowfence_compares_full_outlines_including_rotations() {
+    let g = grid(2, 3);
+    let different = |signs| {
+        let mut d = layout(&g, &[1, 1, 2, 1, 2, 2]);
+        d.labels = signs;
+        d
+    };
+    for key in [
+        "divideBorders",
+        "divideMark",
+        "divideNonRect",
+        "divideCongruent",
+        "divideBlock",
+    ] {
+        assert!(test(&g, different(vec![(0, 1), (2, 2)]), key));
+        assert!(test(&g, different(vec![(0, UNKNOWN), (2, UNKNOWN)]), key));
+    }
+    for key in ["divideCongruent", "divideBlock"] {
+        assert!(!test(&g, different(vec![(1, 3), (5, 3)]), key));
+    }
+    for signs in [vec![], vec![(0, 1)], vec![(0, 1), (1, UNKNOWN), (2, 2)]] {
+        assert!(!test(&g, different(signs), "divideMark"));
+    }
+    for n in [0, 5] {
+        let mut d = different(vec![(1, n), (5, 1)]);
+        d.checks.insert("divideMark".into());
+        assert!(evaluate(&g, &mut Report::default(), d).is_none());
+    }
+}
+
+#[test]
+fn narrowfence_unknown_rooms_still_forbid_rectangles() {
+    let g = grid(2, 3);
+    let plan = |ids: &[u8], n| {
+        let mut d = layout(&g, ids);
+        d.labels = vec![(0, n)];
+        d
+    };
+    let rectangle = &[1, 1, 0, 1, 1, 0];
+    assert!(!test(&g, plan(rectangle, UNKNOWN), "divideNonRect"));
+    let notched = &[1, 1, 1, 1, 1, 0];
+    assert!(test(&g, plan(notched, 4), "divideNonRect"));
+    assert!(!test(&g, plan(notched, 4), "divideBlock"));
+    assert!(test(&g, plan(notched, UNKNOWN), "divideBlock"));
+    assert!(test(&g, plan(&[1, 1, 0, 1, 0, 0], 4), "divideBlock"));
+}
+
+#[test]
 fn malformed_sides_are_unavailable_but_short_walls_are_reported() {
     let g = grid(2, 2);
     let invalid = |input| evaluate(&g, &mut Report::default(), input).is_none();

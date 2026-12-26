@@ -315,6 +315,9 @@ export function compareModules(embedded, rebuilt) {
     const divisions = { checks: divisionChecks, borders: sides.filter((_, i) => borders[i]),
       lengths: [[4, [1, code % 2 ? -1 : 2]]], labels: [[0, code % 3 + 1], [5, -1]], compass: [[2, [-1, 0, 3, 2]]], arrows: [[3, code % 4 + 1]] };
     check({ validate: { board, rules: { divisions } } });
+    const fence = { borders: divisions.borders, labels: [[0, 1], [5, code % 3 === 0 ? -1 : 1 + code % 2]],
+      checks: ['divideBorders', 'divideNonRect', 'divideMark', 'divideCongruent', 'divideBlock'] };
+    check({ validate: { board, rules: { divisions: fence } } });
     check({ validate: { board, rules: { divisions: { ...divisions, borders: [[0, 1], [1, 0]] } } } }, false);
     const paths = adj.map((ns, i) => ns.filter(j => borders[sides.findIndex(([a, b]) =>
       a === Math.min(i, j) && b === Math.max(i, j))]).map(j => [j, 1]));

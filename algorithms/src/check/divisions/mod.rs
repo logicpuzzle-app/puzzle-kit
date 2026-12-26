@@ -164,6 +164,13 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         })
     });
     c.check("divideLetter", || board.letters());
+    c.check("divideNonRect", || board.first(|room| g.rectangular(room)));
+    if ["divideMark", "divideCongruent", "divideBlock"]
+        .iter()
+        .any(|name| c.selected.contains(*name))
+    {
+        board.marked_rooms(&mut c)?;
+    }
     c.check("divideElbow", || {
         board.first(|room| board.elbow(room).is_none())
     });
@@ -270,6 +277,64 @@ impl BoardParts<'_> {
             .map(|room| (room.len() == 3).then(|| self.g.offsets(room)))
             .collect();
         self.touching(|a, b| pieces[a].is_some() && pieces[a] == pieces[b])
+    }
+
+    /// A question mark still occupies a room. Only known signs take part
+    /// in the shape and 2 by 2 restrictions.
+    fn marked_rooms(&self, checks: &mut Checks) -> Option<()> {
+        if self
+            .values
+            .iter()
+            .flatten()
+            .any(|&n| n != UNKNOWN && !(1..=4).contains(&n))
+        {
+            return None;
+        }
+        let signs: Vec<_> = self
+            .rooms
+            .iter()
+            .map(|room| {
+                let mut labels = room.iter().filter_map(|&i| self.values[i]);
+                let n = labels.next()?;
+                labels.next().is_none().then_some(n)
+            })
+            .collect();
+        checks.check("divideMark", || {
+            signs
+                .iter()
+                .position(Option::is_none)
+                .map(|i| self.rooms[i].clone())
+        });
+        checks.check("divideCongruent", || {
+            let mut known = BTreeMap::new();
+            for (room, &sign) in self.rooms.iter().zip(&signs) {
+                if let Some(n) = sign
+                    && n != UNKNOWN
+                    && let Some(other) = known.insert((n, self.g.shape(room)), room.as_slice())
+                {
+                    return Some([other, room.as_slice()].concat());
+                }
+            }
+            None
+        });
+        checks.check("divideBlock", || {
+            let sign = |i: usize| signs[self.owner[i]?].filter(|&n| n != UNKNOWN);
+            self.g.all().find_map(|i| {
+                let n = sign(i)?;
+                let (r, c) = self.g.pos[i];
+                let square = [
+                    i,
+                    self.g.at(r, c + 1)?,
+                    self.g.at(r + 1, c)?,
+                    self.g.at(r + 1, c + 1)?,
+                ];
+                square
+                    .iter()
+                    .all(|&j| sign(j) == Some(n))
+                    .then(|| square.to_vec())
+            })
+        });
+        Some(())
     }
 
     fn letters(&self) -> Violation {
