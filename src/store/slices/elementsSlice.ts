@@ -1,4 +1,5 @@
 import { dotTone, guideDirection, guideSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
+import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
@@ -191,7 +192,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   const exclusiveEdge = () => {
     const state = get();
     if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
-    return terrainProfile(state.currentSchemaId) === 'reflect' ? 'cell' : undefined;
+    return terrainProfile(state.currentSchemaId) === 'reflect' || hasCirclePaths(state.currentSchemaId) ? 'cell' : undefined;
   };
   const activeRing = () => get().currentSchemaId === null ? get().workspaceRing : undefined;
   // A white number can still be an endpoint for a measured segment.
@@ -867,6 +868,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
     const division = divisionProfile(get().currentSchemaId);
+    if (get().currentSchemaId === 'coffeemilk') return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
@@ -1274,7 +1276,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         'Replace line with cross') : add);
       return id;
     }
-    const choices = element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
+    const coffee = element.layer === 'problem' && state.currentSchemaId === 'coffeemilk';
+    if (coffee && (pointType !== 'cell' || !liveCell(element.cellId) || !coffeeCircles.includes(element.symbolType) ||
+        element.rotation !== 0)) return '';
+    if (element.layer === 'problem' && state.currentSchemaId === 'mintonette') return '';
+    const choices = coffee ? coffeeCircles : element.layer === 'answer' && pointType === 'cell' ? cellAnswers() : undefined;
     const boundary = element.layer === 'problem' && activeRing() === 'boundary-runs';
     if (boundary) {
       if ((pointType !== 'vertex' && pointType !== 'edge') || element.pointType !== pointType ||
