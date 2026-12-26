@@ -40,7 +40,7 @@ import {
 } from './cluePlan.js';
 import type { Constraint } from './sets.js';
 import { boundaryClues, type BoundaryClue, type PairMode } from '../types/boundaryClue.js';
-import { isRelationReading } from '../constraints/helpers/relationMarks.js';
+import { isRelationReading, validLandmarks } from '../constraints/helpers/relationMarks.js';
 import relationProfiles from './relationProfiles.json' with { type: 'json' };
 
 const ranges = new Map<string, readonly [number, number?]>([
@@ -49,19 +49,22 @@ const ranges = new Map<string, readonly [number, number?]>([
 ]);
 const tokens = new Map([['question', '?'], ['one-plus', '1+']]);
 
-export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star';
+export type FixedClue = 'wall' | 'white' | 'black' | 'gray' | 'sea' | 'unused' | 'circle' | 'star' | 'boat' | 'tree';
 
 export function whiteSymbol(value: unknown): value is 'circle' | 'star' {
   return value === 'circle' || value === 'star';
 }
 
 export function fixedClue(value: unknown): value is Exclude<FixedClue, 'wall'> {
-  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' || whiteSymbol(value);
+  return value === 'white' || value === 'black' || value === 'gray' || value === 'sea' || value === 'unused' ||
+    value === 'boat' || value === 'tree' || whiteSymbol(value);
 }
 
 export { grayClueColor };
 
 export function fixedAppearance(clue: FixedClue) {
+  if (clue === 'tree') return { symbolType: 'treePine', color: '#276342' };
+  if (clue === 'boat') return { symbolType: 'boat', color: '#192e50' };
   if (clue === 'unused') return { symbolType: 'line-d2', color: '#000000' };
   if (clue === 'star') return { symbolType: 'star-filled', color: '#000000' };
   if (clue === 'white' || clue === 'black' || clue === 'circle') {
@@ -71,6 +74,16 @@ export function fixedAppearance(clue: FixedClue) {
 }
 
 export function fixedShade(value: unknown, plan?: ProgramBoardPlan) {
+  if (plan?.relation && plan.answer === 'shade') {
+    if (isRelationReading(plan.symbolReading) && readCellHint(value, plan.symbolReading) && symbolSet(plan.symbolReading).white) return 0;
+    if (plan.numeric?.overlay === 'black' && typeof value === 'string' && /^black:[1-9]\d*$/.test(value)) return 1;
+    if (value === 'boat' && plan.fixed.includes(value)) return 1;
+    if (value === 'tree' && plan.fixed.includes(value)) return 0;
+    if (plan.circleShade === 'both' && (value === 'black' || value === 'white')) return 1;
+    if (plan.circleShade === 'only') return value === 'circle' ? undefined : 0;
+    if (plan.circleShade === 'black' && value === 'circle') return 1;
+    if (value === 'unused' && plan.fixed.includes(value)) return 0;
+  }
   if (plan?.relation && plan.number && (typeof value === 'number' || value === 'question')) {
     if (plan.numberClues === 'black') return 1;
     if (plan.numberClues === 'white') return 0;
@@ -134,7 +147,9 @@ export type ProgramBoardPlan = AnswerPlan & PerimeterPlan & {
   edgeCrosses?: true;
   /** The outputs enumerate every pair of marked vertices in board order. */
   joinMarks?: true;
-  pointCells?: true;
+  pointCells?: true | 'tent' | 'boat' | 'ball' | 'disc';
+  /** A printed circle is a required black cell, or the only kind of cell the player may shade. */
+  circleShade?: 'black' | 'only' | 'both';
   areaArrow: boolean;
   fixed: FixedClue[];
   vertices: readonly VertexClue[];
@@ -182,7 +197,12 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
       areaArrow: false, outside: false, vertices: [],
     };
     let plan: ProgramBoardPlan;
-    if (reading === 'wall-arrows' && layer === 'value') {
+    if (layer === 'shade' && (reading === 'white-letters' || reading === 'maze-marks' ||
+        reading === 'guide-marks' || reading === 'white-bends')) {
+      plan = { ...base, answer: 'shade', ...(reading === 'white-bends' && {
+        number: 'number', numeric: { min: 1, marks: [], clueFrame: 'circle' }, numberClues: 'white',
+      }) };
+    } else if (reading === 'wall-arrows' && layer === 'value') {
       const digits: NumberSpec = { min: 1, limit: 'activeRoomSize', marks: [] };
       plan = { ...base, answer: 'number', digits, number: 'number', numeric: digits, numberClues: 'fixed' };
     } else if (reading === 'room-arrows' && layer === 'value') {
@@ -237,22 +257,46 @@ export function boardForRelation(constraints: readonly Constraint[], sample?: un
     if (hexRooms) return;
     const region = tools.includes('region');
     const fixed = tools.filter(fixedClue);
+    if (style === 'perimeter') {
+      const plan: ProgramBoardPlan = {
+        ...common, bounds: rectangularBounds, outside: true, region, fixed, marks: [],
+        ...(fixed.includes('tree') && { pointCells: 'tent' }),
+        ...(profile.perimeter === 'position-sum' && { runCount: 'position-sum' }),
+        ...(profile.perimeter === 'question-count' && { runCount: 'question-count', circleShade: 'both' }),
+      };
+      return { ...plan, sample: readSample(plan, sample) };
+    }
+    if (style === 'corners') {
+      const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region,
+        vertices: [0, 1, 2, 3, 4, 'question'], marks: [] };
+      return { ...plan, sample: readSample(plan, sample) };
+    }
     if (style === 'fixed') {
       if (!fixed.length || fixed.length + Number(region) !== tools.length) return;
-      const plan: ProgramBoardPlan = { ...common, bounds: rectangularBounds, region, fixed, marks: [] };
+      const plan: ProgramBoardPlan = {
+        ...common, bounds: rectangularBounds, region, fixed, marks: [],
+        ...(profile.count === 'clusterSize' && { count: 'clusterSize' }),
+        ...(profile.pointCells && { pointCells: 'ball' }),
+        ...(profile.onlyCircles && { circleShade: 'only', pointCells: 'disc' }),
+      };
       return { ...plan, sample: readSample(plan, sample) };
     }
     if (style !== 'white' && style !== 'circle' && style !== 'black' && style !== 'shadeable') return;
-    const clues = numericClues(profile.tools.find(tool => ranges.has(tool)), profile.tools.filter(tool => tokens.has(tool)));
+    const clues = tools.includes('corner-count')
+      ? { number: 'corner-count', marks: ['question'], numeric: { min: 0, max: 5, marks: ['?'] } }
+      : numericClues(profile.tools.find(tool => ranges.has(tool)), profile.tools.filter(tool => tokens.has(tool)));
     if (!clues.numeric) return;
     const plan: ProgramBoardPlan = {
       ...common, bounds: rectangularBounds, region, fixed, ...clues,
+      ...(profile.darkCircles && { circleShade: 'black' }),
+      ...(fixed.includes('boat') && { pointCells: 'boat' }),
     };
     if (style === 'shadeable') {
       plan.numeric = { ...clues.numeric, shadeable: true };
     } else {
       plan.numberClues = style === 'black' ? 'black' : 'white';
-      if (style !== 'white') plan.numeric = { ...clues.numeric, clueFrame: style, ...(sight && { sight }) };
+      if (profile.coloredNumbers) plan.numeric = { ...clues.numeric, overlay: 'black' };
+      else if (style !== 'white') plan.numeric = { ...clues.numeric, clueFrame: style, ...(sight && { sight }) };
     }
     return { ...plan, sample: readSample(plan, sample) };
   }
@@ -317,7 +361,7 @@ export function boardPlan(constraints: readonly Constraint[], sample?: unknown):
     return { ...plan, sample: readSample(plan, sample) };
   }
   // A circle or star only fixes shading for an explicit relation profile.
-  if (tools.some(whiteSymbol)) return;
+  if (tools.some(whiteSymbol) || tools.includes('tree') || tools.includes('boat')) return;
   const clusterSize = rules.some(r => r.type === 'quota' && r.count === 'clusterSize');
   if (clusterSize && answer !== 'star') return;
   const areaArrow = tools.includes('clone-arrow');
@@ -410,6 +454,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     const mesh = faceMesh(plan.ring, h, w);
     if (cells.some((cell, slot) => mesh.active.has(slot) === (cell === 'unused'))) return;
   }
+  if (!validLandmarks(plan.symbolReading, cells, true)) return;
   if (plan.partition && !partitionStyle(plan.partition, h, w)) return;
   if (plan.ring === 'quadrant-hints' && cells.some((mark, slot) => mark !== null && !validQuadrantMark(h, w, slot, mark))) return;
   if (plan.symbolReading === 'toward-star' && !validSteps(cells, h, w)) return;
@@ -460,6 +505,7 @@ function readSample(plan: ProgramBoardPlan, input: unknown): CellSample | undefi
     sample.background = [...background];
   }
   for (const field of countKeys(plan.count)) {
+    if (plan.relation && !Object.hasOwn(input, field)) return;
     const n = readCount(field, (input as RuleParameters)[field], h * w);
     if (n === undefined) return;
     if (field === 'lineLetters' && cells.some(c => typeof c === 'string' && requiredLetters(c) > n)) return;

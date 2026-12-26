@@ -25,10 +25,10 @@ export function useRelationKeys({ store, plan }: ProgramSession) {
           !(layer === 'problem' || layer === 'answer' && plan.answer === 'arrows') ||
           toolSettings.currentCategory !== 'symbol') return;
       const move = Object.hasOwn(moves, event.key) ? moves[event.key as keyof typeof moves] : undefined;
-      const letters = reading === 'region-letters';
-      const place = event.shiftKey && move && !letters ? move[2] : letters && /^[a-zA-Z]$/.test(event.key)
+      const letters = reading === 'region-letters' || reading === 'white-letters';
+      const place = event.shiftKey && move && !letters && reading !== 'maze-marks' ? move[2] : letters && /^[a-zA-Z]$/.test(event.key)
         ? event.key : layer === 'answer' && /^[xX]$/.test(event.key) ? 'cross' :
-        layer === 'problem' && (reading === 'room-arrows' || reading === 'bend-arrows') && event.key === '?' ? 'question' : undefined;
+        layer === 'problem' && event.key === '?' && readCellHint('question', reading) ? 'question' : undefined;
       const erase = event.key === 'Delete' || event.key === 'Backspace';
       const enter = event.key === ' ' && !(event.target instanceof HTMLElement && event.target.closest('button,summary,a'));
       if (!move && !place && !erase && !enter) return;

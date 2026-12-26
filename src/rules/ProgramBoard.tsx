@@ -28,7 +28,7 @@ import { interiorMark, vertexSymbol, type VertexClue } from '../utils/vertexClue
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tileGlyph } from '../components/canvas/symbols/GeometrySymbols';
-import { Check, Circle, Square, Star, X } from 'lucide-react';
+import { Check, Circle, Sailboat, Square, Star, Tent, X } from 'lucide-react';
 import type { ProgramSession } from '../rule-kit/session';
 import type { RuleLanguage } from '../rule-kit/catalog';
 import type { CheckMode } from '../rule-kit/programCheck';
@@ -203,7 +203,9 @@ function ListEditor({ session, field, saved }: Props & { field: BoardList; saved
 function CountControl({ session, field }: Props & { field: BoardCount }) {
   const { t } = useTranslation();
   const useBoard = session.store;
-  const spec = boardCounts[field];
+  const spec = field === 'clusterSize' && session.plan.answer === 'shade'
+    ? { ...boardCounts[field], input: 'ruleDb.shadeSize', summary: 'ruleDb.shadeQuota' }
+    : boardCounts[field];
   const value = useBoard(s => s.puzzle.problem.ruleParameters?.[field] ?? spec.initial);
   const max = useBoard(s => spec.max(s.grid.rows * s.grid.cols));
   const editing = useBoard(s => s.activeLayer === 'problem');
@@ -351,10 +353,11 @@ function ClueTools({ session }: Props) {
     {plan.symbolReading && <CellSymbolTools session={session} reading={plan.symbolReading} />}
     {palette.map(clue => <button key={clue} type="button" className="btn-office"
       aria-pressed={chosen === clue} onClick={() => selectFixed(useBoard, clue)}>
-      {t(clue === 'wall' ? clueLabel(clue, plan) : plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
+      {t(clue === 'wall' || plan.circleShade === 'both' || plan.numeric?.overlay === 'black' ? clueLabel(clue, plan) : plan.numeric?.overlay === 'gray' && clue === 'gray' ? 'ruleDb.grayCell' :
           plan.background === 'allowed' && clue === 'gray' ? 'ruleDb.allowedSites' :
           plan.background && clue === 'gray' ? clueLabel('tapa:grey', plan) : 'ruleDb.tool.' + clue)}
     </button>)}
+    {plan.numeric?.overlay === 'black' && <span className="text-xs">{t('ruleDb.colorArea')}</span>}
     {plan.background && !plan.grids?.sheets && <span className="text-xs">{t(`ruleDb.backgroundHint.${plan.background}` satisfies keyof typeof ja & keyof typeof en)}</span>}
     {!!plan.vertices.length && <VertexTools session={session} select={clue => selectVertex(useBoard, clue)} />}
     {plan.sheets && <ClueSheets session={session} mode={plan.sheets} />}
@@ -496,7 +499,9 @@ function AnswerTools({ session }: Props) {
           fill={choice.settings.overrideSymbolType === 'circle-filled' ? '#171717' : '#ffffff'} />}
         {choice.kind === 'star' && <Star size={14} fill="currentColor" />}
         {choice.kind === 'cross' && <X size={14} />}
-        {choice.kind === 'shade' && session.plan.pointCells && <Circle size={13} fill="currentColor" />}
+        {choice.kind === 'shade' && session.plan.pointCells && (session.plan.pointCells === 'tent' ?
+          <Tent size={15} /> : session.plan.pointCells === 'boat' ? <Sailboat size={15} /> :
+          <Circle size={13} fill="currentColor" />)}
         {choice.kind === 'shade' && !session.plan.pointCells && <Square size={13} fill={session.plan.valueReading ? choice.settings.color : 'currentColor'} />}
         {choice.kind === 'dot' && (session.plan.pointCells ? <Circle size={12} /> : <Circle size={7} fill="currentColor" />)}
         {t(choice.label)}

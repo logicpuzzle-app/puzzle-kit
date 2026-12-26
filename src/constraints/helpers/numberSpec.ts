@@ -3,7 +3,7 @@
 export interface NumberSpec {
   clueFrame?: 'circle' | 'black' | 'corner' | 'bend';
   /** A separately editable mark below a number or a question mark. */
-  overlay?: 'gray' | 'circle';
+  overlay?: 'gray' | 'circle' | 'black';
   /** A room clue may carry either answer mark, including a white dot. */
   shadeable?: true;
   /** Independently editable, positive upper-right visibility clue. */

@@ -1,5 +1,127 @@
 [
   {
+    "tools": ["number-zero", "question", "sea", "unused"],
+    "style": "white",
+    "operators": ["one_two_zone::OneTwoZone", "hasu_no_mura::HasuNoMura"]
+  },
+  {
+    "tools": ["number", "unused"],
+    "style": "white",
+    "operators": ["nuri_nearest_number::NuriNearest"]
+  },
+  {
+    "tools": ["number-zero", "region", "unused"],
+    "style": "shadeable",
+    "operators": ["bramble::Bramble"]
+  },
+  {
+    "tools": ["number-zero", "region", "sea", "unused"],
+    "style": "shadeable",
+    "operators": ["estate_lawns::EstateLawns"]
+  },
+  {
+    "tools": ["area-total", "question"],
+    "style": "shadeable",
+    "operators": ["sight_shading::Kind::Smullyan"]
+  },
+  {
+    "tools": ["corner-count", "question"],
+    "style": "shadeable",
+    "operators": ["sight_shading::Kind::Look"]
+  },
+  {
+    "tools": ["region", "white", "black", "number"],
+    "style": "circle",
+    "operators": ["island_chains::Kind::Martini"]
+  },
+  {
+    "tools": ["region", "unused"],
+    "style": "fixed",
+    "pointCells": true,
+    "operators": ["gravity::Gravity::Ball"]
+  },
+  {
+    "tools": ["black", "white", "unused"],
+    "style": "fixed",
+    "count": "clusterSize",
+    "operators": ["isowatari::Isowatari"]
+  },
+  {
+    "tools": ["vertex-side-count", "vertex-question"],
+    "profile": {"vertexClue": ["side-count", "question"]},
+    "style": "corners",
+    "operators": ["shade_routes::Kind::Nibun"]
+  },
+  {
+    "tools": ["number", "circle"],
+    "style": "black",
+    "darkCircles": true,
+    "operators": ["shade_routes::Kind::Scrin"]
+  },
+  {
+    "tools": ["circle", "region"],
+    "style": "fixed",
+    "onlyCircles": true,
+    "operators": ["symbol_rooms::Symbols::Dango"]
+  },
+  {
+    "tools": ["tree", "outside-number-zero"],
+    "profile": {"outsideClue": ["number-zero"]},
+    "style": "perimeter",
+    "operators": ["number_islands::Kind::Tents"]
+  },
+  {
+    "tools": ["region", "outside-number-zero"],
+    "profile": {"regions": true,"outsideClue": ["number-zero"]},
+    "style": "perimeter",
+    "operators": ["gravity::Gravity::Aquarium"]
+  },
+  {
+    "tools": ["outside-sum"],
+    "profile": {"outsideClue": ["sum"]},
+    "style": "perimeter",
+    "perimeter": "position-sum",
+    "operators": ["rim_clues::Kind::Box"]
+  },
+  {
+    "tools": ["black", "white", "outside-number-zero", "outside-question"],
+    "profile": {"outsideClue": ["number-zero", "question"]},
+    "style": "perimeter",
+    "perimeter": "question-count",
+    "operators": ["shade_routes::Kind::Snake"]
+  },
+  {
+    "tools": ["number-zero", "question", "boat", "unused"],
+    "style": "white",
+    "operators": ["lighthouses::Lighthouses"]
+  },
+  {
+    "tools": ["letter", "question"],
+    "style": "white-letters",
+    "operators": ["island_chains::Kind::Dominion"]
+  },
+  {
+    "tools": ["number", "circle", "up", "right", "down", "left", "question"],
+    "style": "white-bends",
+    "operators": ["shade_routes::Kind::Sashi"]
+  },
+  {
+    "tools": ["region", "start", "goal", "start-finish", "circle", "triangle"],
+    "style": "maze-marks",
+    "operators": ["shade_routes::Kind::Maze"]
+  },
+  {
+    "tools": ["star", "up", "right", "down", "left", "question"],
+    "style": "guide-marks",
+    "operators": ["sight_shading::Kind::Guide"]
+  },
+  {
+    "tools": ["number", "white", "black"],
+    "style": "white",
+    "coloredNumbers": true,
+    "operators": ["shade_routes::Kind::Light"]
+  },
+  {
     "tools": ["vertex-side-count"],
     "profile": { "topology": "square-diagonal", "vertexClue": ["side-count"] },
     "style": "diagonal",

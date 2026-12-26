@@ -207,8 +207,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length || (plan.relation && plan.symbolReading)) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
+  if (plan.pointCells) store.setState({ workspacePointCells: plan.pointCells });
+  if (plan.circleShade) store.setState({ workspaceCircleShade: plan.circleShade });
   if (plan.ring) {
-    if (plan.pointCells) store.setState({ workspacePointCells: true });
     if (plan.lineReading === 'straight-segments') store.setState({ workspaceLineStarts: true });
     store.setState({ workspaceRing: plan.ring, workspaceCluePair: plan.cluePair, workspaceWrap: plan.ringGrid === 'torus', workspaceInlineNumbers: true });
     if (plan.sheets && !plan.background) state.setSavedNormalToolSettings('problem', 'select', 'select');
@@ -309,7 +310,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     sample.outside?.forEach((value, slot) => {
       if (value === null) return;
       const at = readOutsideSlot(sample.h, sample.w, slot);
-      if (!at || !state.setOutsideClue(sideAxis(at.side), at.index, String(value), at.side))
+      if (!at || !state.setOutsideClue(sideAxis(at.side), at.index, plan.runCount === 'question-count' && value === 'question' ? '?' : String(value), at.side))
         throw Error('Invalid sample perimeter clue');
     });
     sample.cells.forEach((clue, slot) => {
