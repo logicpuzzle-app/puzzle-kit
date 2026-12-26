@@ -208,7 +208,7 @@ another board or after an edit. Puzzle Kit resolves Grid and Topology IDs
 through their own lookups. It uses the original projection to restore results
 and drops stale Worker results. It never stores solver indices as board IDs.
 
-The module has no host imports. It exports `memory`, `reserve`, `run`, `hit` and
+The module has no host imports. It exports `memory`, `reserve`, `run`, `hit`, `grid` and
 `result_len`. Allocation and ownership stay with Rust. The host copies UTF-8
 bytes in and decodes the response before the next synchronous request. A
 malformed request, a blocked module or a trap returns no result. Validators
@@ -220,6 +220,24 @@ buffer holds little-endian float64 pairs (kind 0), groups of a center pair,
 a corner count and the corner pairs (1), or one ring of corner pairs (2).
 The call clears the buffer and returns a zero-based candidate slot,
 −1 for no unique hit or −2 for invalid data. A polygon has one slot.
+
+For a regular rectangle, `grid(kind, x, y, radius)` reads eight little-endian
+doubles from the reserved buffer, in the order rows, columns, cell size,
+outer padding, top, right, bottom and left margins. It returns a pointer
+to up to eight doubles. Read `result_len()` bytes before the next call.
+A null pointer means invalid input or no unique target.
+
+- Kinds 0 and 1 return the logical row and column of a half-open cell,
+  excluding or including the margins. Margin cells can have negative indices.
+- Kind 2 returns a vertex row and column. Kind 3 appends the edge axis
+  (0 horizontal, 1 vertical). Both include the frame and accept points at
+  exactly the specified radius. An equal-distance tie has no target.
+- Kind 4 returns 1 anywhere inside or on the frame, including margins.
+- Kinds 5–8 snap a free coordinate to a cell, vertex, horizontal or vertical
+  edge. These positions may be outside the board. A half step rounds in the
+  positive direction. The freehand tool never calls these operations.
+- Kinds 9 and 10 take the logical column as x and row as y. They return
+  row and column pairs for orthogonal and diagonal neighbours respectively.
 
 ## Rebuild and test
 

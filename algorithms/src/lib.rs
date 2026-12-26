@@ -7,8 +7,10 @@ mod clues;
 mod diagnostic;
 mod faces;
 mod graph;
+mod grid;
 mod hit;
 mod print;
+pub use grid::grid_sample;
 pub use hit::hit_test;
 mod readings;
 mod regions;
@@ -162,6 +164,21 @@ mod wasm {
             let result = super::hit_test(kind, [x, y], radius, buffer);
             buffer.clear();
             result.unwrap_or(-2)
+        })
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn grid(kind: u32, x: f64, y: f64, radius: f64) -> *const u8 {
+        BUFFER.with_borrow_mut(|buffer| {
+            let result = super::grid_sample(kind, [x, y], radius, buffer);
+            buffer.clear();
+            let Some(values) = result else {
+                return std::ptr::null();
+            };
+            for v in values {
+                buffer.extend_from_slice(&v.to_le_bytes());
+            }
+            buffer.as_ptr()
         })
     }
 
