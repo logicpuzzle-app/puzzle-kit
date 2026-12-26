@@ -34,7 +34,7 @@ export interface SolveResult {
 
 /**
  * Solver adapter interface
- * Each puzzle type implements this to bridge Puzzle Kit data to its solver
+ * Each puzzle type implements this to bridge puzzle-kit data to solver-kit
  */
 export interface SolverAdapter {
   /** Puzzle type ID (matches constraint schema pid) */

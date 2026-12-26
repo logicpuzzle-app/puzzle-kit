@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 // Only the opt-in command loads executable files from the installed pack.
 export default defineConfig({
   test: {
-    include: ['scripts/verify-builtins.ts', 'scripts/verify-tapa.ts', 'scripts/verify-engine.ts', 'scripts/verify-branches.ts',
+    include: ['scripts/verify-tapa.ts', 'scripts/verify-engine.ts', 'scripts/verify-branches.ts',
       'scripts/verify-catalog.ts', 'scripts/verify-violations.ts', 'scripts/verify-relation-feedback.ts'],
     environment: 'jsdom',
     disableConsoleIntercept: true,

@@ -43,9 +43,7 @@ export function compareModules(embedded, rebuilt) {
     const labels = [[code % 6, code % 4 + 1]];
     check({ validate: { board, rules: { hitori: { black, labels } } } });
     check({ validate: { board, rules: { nurikabe: { black, labels } } } });
-    const clues = black.map(i => [i, (i + code) % 4]);
-    const puzzle = code % 2 ? { slither: { labels: clues } } : { nurikabe: { labels, fixed: [] } };
-    check({ solve: { height: 2, width: 3, puzzle, limit: code + 1 } });
+    check({ validate: { board, rules: { simplegako: { given: labels, entries: [] } } } });
   }
   console.log(count, 'equivalent WebAssembly results');
 }

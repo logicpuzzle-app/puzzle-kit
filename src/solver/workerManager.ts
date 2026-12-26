@@ -8,7 +8,7 @@
 import type { SolveResult } from './types';
 import type { PuzzleState, GridConfig } from '../types';
 import type { SolverWorkerRequest, SolverWorkerResponse } from './solver.worker';
-import { hasBuiltInSolver } from './solverKit';
+import { solverKitAvailable } from './solverKit';
 
 // Import worker using Vite's worker import syntax
 import SolverWorker from './solver.worker?worker';
@@ -50,14 +50,9 @@ class SolverWorkerManager {
     }
 
     if (!this.worker) {
-      const worker = new SolverWorker();
-      this.worker = worker;
-      worker.onmessage = event => {
-        if (this.worker === worker) this.handleMessage(event);
-      };
-      worker.onerror = event => {
-        if (this.worker === worker) this.handleError(event);
-      };
+      this.worker = new SolverWorker();
+      this.worker.onmessage = this.handleMessage.bind(this);
+      this.worker.onerror = this.handleError.bind(this);
     }
 
     return this.worker;
@@ -103,26 +98,13 @@ class SolverWorkerManager {
     grid: GridConfig,
     problem: PuzzleState['problem']
   ): Promise<SolveResult> {
-    if (!hasBuiltInSolver(pid)) {
-      throw new Error('Puzzle solver unavailable');
+    if (!solverKitAvailable) {
+      throw new Error('solver-kit is not available');
     }
 
     const worker = this.ensureWorker();
     const id = `solve-${++this.requestId}`;
     this.currentRequestId = id;
-
-    // Rust's work and node limits are deterministic. Retain the wall-clock
-    // deadline as well, including startup failures and slow devices.
-    const timeout = setTimeout(() => {
-      const pending = this.pendingRequests.get(id);
-      if (!pending) return;
-      this.pendingRequests.delete(id);
-      pending.resolve({ success: false, status: 'timeout', time: 30_000 });
-      if (!this.pendingRequests.size && this.worker === worker) {
-        worker.terminate();
-        this.worker = null;
-      }
-    }, 30_000);
 
     return new Promise<SolveResult>((resolve, reject) => {
       this.pendingRequests.set(id, { resolve, reject });
@@ -130,8 +112,6 @@ class SolverWorkerManager {
       const request: SolverWorkerRequest = { id, pid, grid, problem };
       worker.postMessage(request);
     }).finally(() => {
-      clearTimeout(timeout);
-      this.pendingRequests.delete(id);
       if (this.currentRequestId === id) {
         this.currentRequestId = null;
       }
@@ -149,7 +129,13 @@ class SolverWorkerManager {
    * Check if solver is available for a puzzle type
    */
   hasSolver(pid: string): boolean {
-    return hasBuiltInSolver(pid);
+    if (!solverKitAvailable) {
+      return false;
+    }
+
+    // List of supported solvers in the worker
+    const supportedSolvers = ['slither', 'mashu', 'yajilin', 'heyawake', 'nurikabe', 'nurimisaki'];
+    return supportedSolvers.includes(pid);
   }
 
   /**

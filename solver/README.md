@@ -1,9 +1,5 @@
 # Vendored solver debugging information
 
-These files are retained for regression fixtures and source map verification.
-The application and library use the [Rust solver](../docs/algorithms.md).
-The code here is outside their runtime module graph.
-
 These artifacts come from `@logicpuzzle-app/solver-kit` 0.2.1, from
 [solver-kit revision 1cc612c](https://github.com/logicpuzzle-app/solver-kit/tree/1cc612c528544c88796b42c4d03cb7a7bb0ce7a7),
 under `packages/solver-kit`. The upstream package declares the MIT license.

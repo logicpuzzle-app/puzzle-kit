@@ -51,9 +51,11 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 ## Solver Backend
 
-The [Rust and WebAssembly algorithms](docs/algorithms.md) run locally. The
-standard checklists and built-in solver use a checked-in module. Normal app
-and library builds need no additional toolchain.
+The [Rust and WebAssembly algorithms](docs/algorithms.md) run standard
+checklists and produce conflict explanations locally. Puzzle solving is
+delegated to [solver-kit](https://github.com/logicpuzzle-app/solver-kit)
+and the configured WebAssembly providers. Normal builds use the checked-in
+modules and need no additional toolchain.
 
 ## NPGenerator WebAssembly
 

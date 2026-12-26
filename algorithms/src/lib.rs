@@ -5,7 +5,6 @@ mod diagnostic;
 mod graph;
 mod regions;
 mod sections;
-mod solve;
 
 use serde::Deserialize;
 
@@ -16,7 +15,6 @@ enum Request {
     Witnesses(sections::Request),
     Partition(regions::Request),
     Inspect(diagnostic::Input),
-    Solve(solve::Request),
     Validate(check::Request),
     Slitherlink(check::paths::Slitherlink),
     Components(Vec<Vec<usize>>),
@@ -32,7 +30,6 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Witnesses(input) => serde_json::to_vec(&sections::witnesses(input)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
-        Request::Solve(request) => serde_json::to_vec(&solve::solve(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::Components(graph) => serde_json::to_vec(&graph::components(&graph)?),
