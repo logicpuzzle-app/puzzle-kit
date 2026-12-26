@@ -143,6 +143,12 @@ export function compareModules(embedded, rebuilt) {
     'divideSideLength', 'divideLetter', 'divideElbow', 'divideCorner', 'divideArrow', 'divideCompass',
     'divideTetromino', 'dividePentomino', 'divideDistinct', 'divideRuns',
   ];
+  const roomLoopChecks = [
+    'roomLoopDegree', 'roomLoopSingle', 'roomLoopOnce', 'roomLoopCount',
+    'roomLoopSide', 'roomLoopCover', 'roomLoopTurns', 'roomLoopTwice',
+    'roomLoopSymbols', 'roomLoopAlternate', 'roomLoopRectangles', 'roomLoopAll',
+    'roomLoopApart', 'roomLoopShade', 'roomLoopBlack',
+  ];
   const sides = adj.flatMap((others, i) => others.filter(j => j > i).map(j => [i, j]));
   for (let code = 0; code < 128; code++) {
     const borders = Array.from({ length: 7 }, (_, i) => (code >> i) & 1);
@@ -179,6 +185,11 @@ export function compareModules(embedded, rebuilt) {
       lengths: [[4, [1, code % 2 ? -1 : 2]]], labels: [[0, code % 3 + 1], [5, -1]], compass: [[2, [-1, 0, 3, 2]]], arrows: [[3, code % 4 + 1]] };
     check({ validate: { board, rules: { divisions } } });
     check({ validate: { board, rules: { divisions: { ...divisions, borders: [[0, 1], [1, 0]] } } } }, false);
+    const paths = adj.map((ns, i) => ns.filter(j => borders[sides.findIndex(([a, b]) =>
+      a === Math.min(i, j) && b === Math.max(i, j))]).map(j => [j, 1]));
+    const roomLoop = { checks: roomLoopChecks, paths, black, labels: [[0, 1], [4, 2]], borders: divisions.borders };
+    check({ validate: { board, rules: { roomLoop } } });
+    check({ validate: { board, rules: { roomLoop: { ...roomLoop, borders: [[0, 1], [1, 0]] } } } }, false);
     const entries = { checks: valueChecks, given: [[code % 6, -1]], blocked: [], rooms: coloring.rooms,
       dots: borders.map((b, i) => b && i % 2 + 1), entries: black.map(i => [i, (code + i) % 3 + 1]) };
     check({ validate: { board, rules: { entries } } });

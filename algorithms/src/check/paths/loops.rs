@@ -1,0 +1,223 @@
+//! Check a player's cell-center lines against the supplied room boundaries.
+//! All positions, edges and symbols are local to this validation request.
+use super::*;
+use crate::regions::Pair;
+
+#[cfg(test)]
+mod tests;
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub(in crate::check) struct Input {
+    paths: Links,
+    borders: Vec<Pair>,
+    #[serde(default)]
+    labels: Labels,
+    #[serde(default)]
+    unused: Cells,
+    #[serde(default)]
+    black: Cells,
+    checks: BTreeSet<String>,
+}
+
+fn side(i: usize, j: usize) -> Pair {
+    [i.min(j), i.max(j)]
+}
+
+#[derive(Default)]
+struct Visit {
+    cells: usize,
+    turns: usize,
+    crossings: usize,
+    black: usize,
+    total: [usize; 2],
+    taken: [usize; 2],
+}
+
+impl Visit {
+    fn symbol(&self) -> Option<usize> {
+        (0..2).find(|&k| {
+            self.taken[k] > 0 && self.taken[k] == self.total[k] && self.taken[1 - k] == 0
+        })
+    }
+}
+
+pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()> {
+    if g.len() != g.h * g.w {
+        return None;
+    }
+    let p = Lines::new(g, input.paths, false)?;
+    let black = g.marked(&input.black)?;
+    let skip = g.marked(&input.unused)?;
+    let values = g.lookup(&input.labels)?;
+    let symbols =
+        input.checks.contains("roomLoopSymbols") || input.checks.contains("roomLoopAlternate");
+    let mut walls = BTreeSet::new();
+    for &[i, j] in &input.borders {
+        if !g.adj.get(i)?.contains(&j) || !walls.insert(side(i, j)) {
+            return None;
+        }
+    }
+    // An unfinished border need not disconnect a room. Still count each
+    // incident end of a line across it, even if both belong to that room.
+    let rooms = groups(&g.adj, g.all(), |i, j| !walls.contains(&side(i, j)));
+    let owner = g.owners(&rooms)?;
+    let mut visits = Vec::with_capacity(rooms.len());
+    for room in &rooms {
+        let mut v = Visit::default();
+        let mut has_label = false;
+        for &i in room {
+            if skip[i] && (black[i] || values[i].is_some()) {
+                return None;
+            }
+            let active = !p.links[i].is_empty();
+            if let Some(n) = values[i] {
+                if symbols {
+                    if !(1..=2).contains(&n) {
+                        return None;
+                    }
+                    let k = (n - 1) as usize;
+                    v.total[k] += 1;
+                    v.taken[k] += usize::from(active);
+                } else if !(UNKNOWN..=1_048_576).contains(&n)
+                    || std::mem::replace(&mut has_label, true)
+                {
+                    return None;
+                }
+            }
+            v.black += usize::from(black[i]);
+            if active {
+                v.cells += 1;
+                v.turns += usize::from(p.links[i].len() == 2 && !p.straight(g, i));
+                v.crossings += p.links[i]
+                    .iter()
+                    .filter(|&&(j, _)| walls.contains(&side(i, j)))
+                    .count();
+            }
+        }
+        visits.push(v);
+    }
+    let first = |invalid: fn(&Visit, usize) -> bool| {
+        visits
+            .iter()
+            .zip(&rooms)
+            .find(|(v, room)| invalid(v, room.len()))
+            .map(|(_, room)| room.clone())
+    };
+    let quota = |count: fn(&Visit) -> usize| {
+        input.labels.iter().find_map(|&(i, n)| {
+            (n != UNKNOWN && count(&visits[owner[i]]) as i64 != n).then_some(vec![i])
+        })
+    };
+    let mut c = Checks {
+        report,
+        selected: input.checks,
+    };
+    c.check("roomLoopDegree", || p.first(|_, n| n != 0 && n != 2));
+    c.check("roomLoopSingle", || {
+        if p.active.is_empty() {
+            Some(vec![])
+        } else {
+            p.groups.get(1).cloned()
+        }
+    });
+    c.check("roomLoopCover", || {
+        p.first(|i, n| (n == 0) != (skip[i] || black[i]))
+    });
+    c.check("roomLoopOnce", || {
+        first(|v, _| v.cells == 0 || v.crossings > 2)
+    });
+    c.check("roomLoopTwice", || first(|v, _| v.crossings != 4));
+    c.check("roomLoopCount", || quota(|v| v.cells));
+    c.check("roomLoopTurns", || quota(|v| v.turns));
+    c.check("roomLoopBlack", || quota(|v| v.black));
+    c.check("roomLoopSide", || {
+        input
+            .borders
+            .iter()
+            .find(|&&[i, j]| p.links[i].is_empty() && p.links[j].is_empty())
+            .copied()
+            .map(Vec::from)
+    });
+    c.check("roomLoopSymbols", || first(|v, _| v.symbol().is_none()));
+    c.check("roomLoopAlternate", || {
+        input
+            .borders
+            .iter()
+            .find(|&&[i, j]| {
+                owner[i] != owner[j]
+                    && p.links[i].contains(&(j, 1))
+                    && visits[owner[i]].symbol() == visits[owner[j]].symbol()
+            })
+            .copied()
+            .map(Vec::from)
+    });
+    c.check("roomLoopAll", || {
+        first(|v, len| v.cells > 0 && (v.cells != len || v.crossings > 2))
+    });
+    c.check("roomLoopApart", || {
+        input
+            .borders
+            .iter()
+            .find(|&&[i, j]| {
+                owner[i] != owner[j] && visits[owner[i]].cells == 0 && visits[owner[j]].cells == 0
+            })
+            .copied()
+            .map(Vec::from)
+    });
+    c.check("roomLoopShade", || {
+        input
+            .black
+            .iter()
+            .find_map(|&i| g.adj[i].iter().find(|&&j| black[j]).map(|&j| vec![i, j]))
+    });
+    c.check("roomLoopRectangles", || rectangles(g, &p));
+    c.selected.is_empty().then_some(())
+}
+
+// At a crossing the strand continues straight. Every submitted edge has
+// exactly one continuation, so tracing a cycle makes no branching choices.
+// A simple closed orthogonal walk with four turns is a rectangle.
+fn rectangles(g: &Grid, p: &Lines) -> Violation {
+    if p.active.is_empty() {
+        return Some(vec![]);
+    }
+    if let Some(bad) = p.first(|_, n| n % 2 != 0) {
+        return Some(bad);
+    }
+    let mut seen = BTreeSet::new();
+    let mut strand = vec![0; g.len()];
+    for &start in &p.active {
+        for &(next, _) in &p.links[start] {
+            if seen.contains(&side(start, next)) {
+                continue;
+            }
+            let id = seen.len() + 1;
+            let (mut i, mut j) = (start, next);
+            let mut turns = 0;
+            loop {
+                if strand[i] == id || !seen.insert(side(i, j)) {
+                    return Some(vec![i, j]);
+                }
+                strand[i] = id;
+                turns += usize::from(p.links[i].len() == 2 && !p.straight(g, i));
+                let Some(&(k, _)) = p.links[j].iter().find(|&&(k, _)| {
+                    k != i
+                        && (p.links[j].len() == 2
+                            || g.pos[i].0 == g.pos[k].0
+                            || g.pos[i].1 == g.pos[k].1)
+                }) else {
+                    return Some(vec![j]);
+                };
+                (i, j) = (j, k);
+                if (i, j) == (start, next) {
+                    break;
+                }
+            }
+            if turns != 4 {
+                return Some(vec![start]);
+            }
+        }
+    }
+    None
+}

@@ -283,6 +283,7 @@ enum Family {
     Coloring(coloring::Input),
     Entries(entries::Input),
     Divisions(divisions::Input),
+    RoomLoop(paths::loops::Input),
     Mashu {
         paths: paths::Links,
         pearls: Option<Labels>,
@@ -407,6 +408,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Coloring(input) => coloring::evaluate(g, r, input)?,
         Entries(input) => entries::evaluate(g, r, input)?,
         Divisions(input) => divisions::evaluate(g, r, input)?,
+        RoomLoop(input) => paths::loops::evaluate(g, r, input)?,
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
