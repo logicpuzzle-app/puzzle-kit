@@ -14,6 +14,8 @@ import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { arrowValue, isRelationReading } from '../../constraints/helpers/relationMarks';
+import { siteMark, siteRole } from '../../constraints/helpers/digitSites';
+import { sharesDigit } from '../../constraints/helpers/numberSpec';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
@@ -179,6 +181,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
+  const digitSites = () => ruleWorkspace() ? get().workspaceNumbers?.answer?.sites : undefined;
   const overlay = () => get().currentSchemaId === null ? get().workspaceNumbers?.problem?.overlay : undefined;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
@@ -192,7 +195,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
     if (!allowsDigit && exclusiveClues() === 'all' &&
-        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' ||
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' &&
+          !(forNumber && sharesDigit(get().workspaceNumbers?.problem, n.value)) ||
           get().workspaceNumbers?.problem?.sight && n.position === 'corner' && n.cornerIndex === 1))) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
@@ -206,6 +210,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           if (!target || target.id === id) return true;
         }
       }
+      // inputDomain has already checked membership and resolved the mark.
+      if (forNumber && (overlay() === 'gray' || digitSites())) return false;
       const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
@@ -763,6 +769,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   addNumber: (element) => {
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && get().workspaceEdgeChoice && (element.layer === 'answer' || !liveCell(element.cellId))) return '';
+    if (digitSites() && (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
@@ -837,7 +844,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         ], 'Reserve numbered cell'));
         return id;
       }
-      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
+      placeClue(element.cellId, createAddNumberAction(fullElement),
+        exclusiveClues() === 'all' && !sharesDigit(get().workspaceNumbers?.problem, element.value),
         (get().workspaceBackground || overlay()) && 'number');
       return id;
     }
@@ -972,6 +980,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
+    const sites = digitSites();
+    if (sites) {
+      const mark = siteMark(sites, element);
+      if (!mark || !liveCell(element.cellId)) return '';
+      const id = generateSymbolId();
+      placeClue(element.cellId, createAddSymbolAction({ ...element, id }), siteRole(sites, mark) === 'unused');
+      return id;
+    }
     const pointType = element.pointType ?? target?.type;
     const entry = entryProfile(get().currentSchemaId);
     if (entry) {
@@ -1183,9 +1199,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].symbols[id];
-    if (element && layer === 'problem' && entryProfile(state.currentSchemaId) === 'circles' && element.pointType === 'cell') {
-      // An empty Bosanowa cell becomes inactive as soon as its circle is erased.
-      entryAnswer(element.cellId, createRemoveSymbolAction(id, element));
+    const sites = entryProfile(state.currentSchemaId) === 'circles' ? 'circles' : digitSites();
+    if (element && layer === 'problem' && sites && siteRole(sites, null) === 'unused') {
+      if (!siteMark(sites, element) || !liveCell(element.cellId)) return;
+      // Removing an active site also removes its digit. In a pickup
+      // sequence the last ordinal ceases to exist on the whole board.
+      const count = Object.values(state.puzzle.problem.symbols).length - 1;
+      const affected = Object.values(state.puzzle.answer.numbers).filter(n =>
+        n.cellId === element.cellId || (sites === 'stones' && Number(n.value) > count));
+      applyClues(createBatchAction([
+        ...affected.map(n => createRemoveNumberAction(n.id, n)),
+        createRemoveSymbolAction(id, element),
+      ], 'Remove number site'));
       return;
     }
     if (element && layer === 'problem' && geometry() === 'marked-pairs') {

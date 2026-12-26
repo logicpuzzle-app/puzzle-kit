@@ -203,7 +203,12 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const domain = inputDomain(store.getState(), dataLayer, cellId, numberPosition);
+      const state = store.getState();
+      const domain = inputDomain(state, dataLayer, cellId, numberPosition);
+      // A tap selects the target for multi-digit input. Cycling an initial
+      // 1 here would turn a subsequent 23 on the keypad into 123.
+      if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
+          state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing) return null;
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
         ? parseInt(existingNumber.value, 10) : null;
       const nonConstraintRange = domain ?? { min: 0, max: 99 };

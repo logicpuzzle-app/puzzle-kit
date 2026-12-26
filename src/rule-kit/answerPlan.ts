@@ -3,7 +3,7 @@ import { valueReadings, type ValueReading } from './valueReadings.js';
 import { algorithm } from '../algorithms/runtime.js';
 import { sampleSectionLimits } from '../constraints/helpers/sectionLimits.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import type { NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { gridDigitMax, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -115,13 +115,22 @@ export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   h: number; w: number; borders?: number[]; cells?: readonly unknown[];
 }): number[] {
   const size = h * w;
+  if (spec.limit === 'activeCells') {
+    if (cells?.length !== size) throw Error('Missing playable cells');
+    const active = cells.filter(c => c !== 'unused').length;
+    return cells.map(c => c === 'unused' ? 0 : active);
+  }
   if (spec.limit === 'sectionLength') return sampleSectionLimits(h, w, borders);
-  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
-    return Array(size).fill(spec.max ?? Math.max(h, w));
+  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank') {
+    const max = spec.limit ? gridDigitMax(spec, h, w) : spec.max ?? Math.max(h, w);
+    return Array.from({ length: size }, (_, i) => cells?.[i] === 'unused' ? 0 : max);
+  }
   if (spec.limit === 'activeRoomSize' && cells?.length !== size) throw Error('Missing room cells');
   const excluded = spec.limit === 'activeRoomSize' ? cells!.flatMap((c, i) => c === 'unused' ? [i] : []) : [];
   const key = spec.limit === 'districtRank' ? 'rankLimits' : 'roomLimits';
   const limits = algorithm<number[]>({ [key]: { h, w, borders, excluded } });
   if (!limits) throw Error('Invalid room border');
+  // A printed cross occupies its room but is never a writable site.
+  for (let i = 0; i < size; i++) if (cells?.[i] === 'unused') limits[i] = 0;
   return limits;
 }
