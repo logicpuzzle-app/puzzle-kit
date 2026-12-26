@@ -221,7 +221,7 @@ a corner count and the corner pairs (1), or one ring of corner pairs (2).
 The call clears the buffer and returns a zero-based candidate slot,
 −1 for no unique hit or −2 for invalid data. A polygon has one slot.
 
-For a regular rectangle, `grid(kind, x, y, radius)` reads eight little-endian
+For a regular lattice, `grid(kind, x, y, radius)` reads eight little-endian
 doubles from the reserved buffer, in the order rows, columns, cell size,
 outer padding, top, right, bottom and left margins. It returns a pointer
 to up to eight doubles. Read `result_len()` bytes before the next call.
@@ -238,6 +238,15 @@ A null pointer means invalid input or no unique target.
   positive direction. The freehand tool never calls these operations.
 - Kinds 9 and 10 take the logical column as x and row as y. They return
   row and column pairs for orthogonal and diagonal neighbours respectively.
+- Kinds 11–15 pick a hexagonal cell (row offsets 0 or 1), triangle (phases
+  0 or 1) or pyramid cell. Pass the actual number of triangle columns,
+  expanding the legacy pair unit at the adapter. Pyramids use one more
+  cell on each row and no margins. Up to nine centres are compared within
+  half a cell size. A tie, including rounding error at a bisector, has no hit.
+- Kinds 16–18 return the rendered width and height with padding, followed
+  by 1 if the point lies within the hexagon, triangle or pyramid grid frame
+  excluding outer padding, otherwise 0. The SVG uses the same dimensions.
+  A frame hit alone does not imply that a cell exists.
 
 ## Rebuild and test
 

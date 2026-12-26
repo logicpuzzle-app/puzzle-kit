@@ -61,7 +61,10 @@ export function hit(kind: 'points' | 'cells' | 'polygon', x: number, y: number, 
 
 /** A rectangular lattice uses eight scalar fields instead of a list of
  * every cell, edge or vertex. Copy the result before any other ABI call. */
-export function gridSample(kind: number, x: number, y: number, radius: number, fields: readonly number[]) {
+export function gridSample(
+  kind: number, x: number, y: number, radius: number, fields: readonly number[],
+  dimensions = false,
+) {
   if (fields.length !== 8 || !fields.every(Number.isFinite) || !Number.isFinite(x) ||
       !Number.isFinite(y) || typeof radius !== 'number') return null;
   try {
@@ -78,7 +81,8 @@ export function gridSample(kind: number, x: number, y: number, radius: number, f
     const values: number[] = [];
     for (let offset = 0; offset < bytes; offset += 8) {
       const n = view.getFloat64(offset, true);
-      if (!Number.isSafeInteger(n)) return null;
+      // Frame width and height can be fractional. Indices and flags cannot.
+      if (dimensions && offset < 16 ? !Number.isFinite(n) : !Number.isSafeInteger(n)) return null;
       values.push(n);
     }
     return values;
