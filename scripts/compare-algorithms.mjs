@@ -30,6 +30,9 @@ export function compareModules(embedded, rebuilt) {
     check({ faces });
   }
   check({ faces: 'unknown' }, false);
+  for (const rooms of [true, false]) for (const side of [0, 5, 7, 9, 11]) {
+    check({ hexagons: { rooms, side } }, rooms ? side === 5 : side === 7 || side === 9);
+  }
   const stroke = { points: [[4,1],[3,0],[3,2],[3,1],[4,2]], edges: [[3,1],[0,3],[2,3],[2,4],[0,4]] };
   for (const geometry of ['centers', 'vertices', { boundary: {
     cells: [[3,1],[3,0],[2,0]], sides: [[2,1],[0,1],[0],[0],[0]],

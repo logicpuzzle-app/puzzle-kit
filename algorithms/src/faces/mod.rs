@@ -1,10 +1,12 @@
-//! Geometry for the nine polygon collections. Coordinates are measured in
+//! Geometry for the polygon and hexagon collections. Coordinates are measured in
 //! diagram units. Face slots and storage sites are local to one collection.
 //! Actual grid references remain with the caller.
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod hex;
 mod projections;
+pub(super) use hex::hexagons;
 #[cfg(test)]
 mod tests;
 mod tiles;

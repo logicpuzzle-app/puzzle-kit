@@ -27,6 +27,10 @@ enum Request {
     Partition(regions::Request),
     Layout(regions::Listed),
     Faces(faces::Format),
+    Hexagons {
+        rooms: bool,
+        side: usize,
+    },
     DistrictRank(u32),
     Bound(bounds::Bound),
     DigitLimits(bounds::Digits),
@@ -57,6 +61,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Limits(board) => serde_json::to_vec(&sections::limits(board)?),
         Request::Witnesses(input) => serde_json::to_vec(&sections::witnesses(input)?),
         Request::Layout(request) => serde_json::to_vec(&regions::layout(request)?),
+        Request::Hexagons { rooms, side } => serde_json::to_vec(&faces::hexagons(rooms, side)?),
         Request::Faces(format) => serde_json::to_vec(&format.diagrams()?),
         Request::DistrictRank(n) => serde_json::to_vec(&regions::rank(n)),
         Request::Bound(b) => serde_json::to_vec(&b.limit()?),

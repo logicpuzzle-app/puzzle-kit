@@ -69,6 +69,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   bridge is one weighted line. Each request can expand up to 1,048,576
   segments, including repeated walls. The caller resolves a single declared
   vertex edge by incidence alone, including on non-square boards.
+- Rust builds the outlines, label centers, shared sides, bridges, cube
+  contacts and stable storage positions of all nine polygon collections.
+  It splits long sides at exact corners for adjacency and preserves the
+  original vertices for export. Two axial hexagon layouts use distinct
+  storage orders. The fixed room layout includes all 42 divider positions.
+  Only immutable geometry is cached. The adapter looks up a face on the
+  current Kit board before each edit.
 - TypeScript selects the applicable constraints and provider, projects the
   editor state, performs format checks and restores the result for display.
   It handles plugin registration, editing, history, persistence, cancellation
