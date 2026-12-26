@@ -863,6 +863,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.angle !== undefined || element.candidates)) return '';
     if ((tilePuzzle() || division || terrainProfile(get().currentSchemaId) === 'reflect') && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
+    if (entry === 'signs' && (element.direction !== undefined || element.angle !== undefined ||
+        element.candidates || element.sightOrder !== undefined)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
         (countedArrow(fill.clue)

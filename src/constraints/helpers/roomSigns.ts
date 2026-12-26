@@ -1,5 +1,6 @@
 /** Puzz.link and the public SDK number the four room signs from one. */
-export const roomSigns = ['○', '△', '□', '◇'] as const;
+export const pairedSigns = ['○', '△', '□'] as const;
+export const roomSigns = [...pairedSigns, '◇'] as const;
 export type RoomSign = typeof roomSigns[number];
 export const signNames = ['circle', 'triangle', 'square', 'diamond'] as const;
 

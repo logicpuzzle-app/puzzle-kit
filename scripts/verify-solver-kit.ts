@@ -15,6 +15,7 @@ import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
 import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
 import { divisionLayout } from '../src/constraints/helpers/divisionLayout';
+import { pairedSigns, roomSign } from '../src/constraints/helpers/roomSigns';
 import { divisionMark } from '../src/constraints/helpers/divisionClues';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
@@ -88,8 +89,8 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (division) {
-      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division.clue) };
+    if (division || genre === 'tontonbeya') {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division?.clue ?? 'sign') };
     } else if (genre === 'moon-or-sun') {
       assert(value === 'sun' || value === 'moon');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'medium',
@@ -326,7 +327,10 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
           }
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
-          if (n && entry.clue === 'abc') {
+          if (n && entry.clue === 'signs') {
+            assert(roomSign(n.value));
+            n.value = pairedSigns[roomSign(n.value) % pairedSigns.length];
+          } else if (n && entry.clue === 'abc') {
             assert(sample.alphabet && sample.alphabet.includes(n.value));
             n.value = sample.alphabet[(sample.alphabet.indexOf(n.value) + 1) % sample.alphabet.length];
           } else if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);

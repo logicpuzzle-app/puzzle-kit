@@ -340,6 +340,11 @@ function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig
   const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
   if (hints.dots) return prefix + multiDigit(hints.dots, 3);
   const cells = b.rows.flat();
+  if (clue === 'signs') {
+    if ([...hints.given.values()].includes(-1)) throw new UnsupportedSolverInput('manualSign');
+    const marks = sequence(cells.map(id => hints.given.get(id)?.toString()), 'a');
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + marks;
+  }
   if (clue === 'degree') return prefix + shortSequence(cells.map(id => hints.given.get(id)));
   const numbers = sequence(cells.map(id => {
     if (clue === 'spot' && hints.blocked.has(id)) return '.';
