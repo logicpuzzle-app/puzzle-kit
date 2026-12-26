@@ -51,8 +51,9 @@ with [before/after recordings](docs/qa/evidence-touch-webkit-20260906/README.md)
 
 ## Solver Backend
 
-Solver features are bundled in this repo under `puzzle-kit/solver`, so no extra install
-steps are required for solver functionality.
+The [Rust and WebAssembly algorithms](docs/algorithms.md) run locally. The
+standard checklists and built-in solver use a checked-in module. Normal app
+and library builds need no additional toolchain.
 
 ## NPGenerator WebAssembly
 

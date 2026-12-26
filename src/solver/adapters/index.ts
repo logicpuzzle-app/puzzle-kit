@@ -13,7 +13,7 @@ import { nurikabeSolverAdapter } from './nurikabe';
 import { heyawakeSolverAdapter } from './heyawake';
 import { nurimisakiSolverAdapter } from './nurimisaki';
 
-// Register all adapters when solver-kit is available
+// Register all adapters when the built-in WASM runtime is available
 if (solverKitAvailable) {
   solverRegistry.register(yajilinSolverAdapter);
   solverRegistry.register(slitherlinkSolverAdapter);

@@ -11,7 +11,7 @@ const cwd = fileURLToPath(new URL('../', import.meta.url));
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const documents = new Set([
   'package.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
-  'docs/library-usage.md', 'docs/embedded-example.md', 'docs/rule-kit.md', 'docs/licenses/penpa-edit.txt',
+  'docs/library-usage.md', 'docs/embedded-example.md', 'docs/rule-kit.md', 'docs/algorithms.md', 'docs/licenses/penpa-edit.txt',
 ]);
 const ruleData = new Set([
   'dist-lib/rule-kit/branchConditions.json',
