@@ -1,3 +1,4 @@
+import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { circleClue } from '../../utils/circleClues';
 import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
@@ -312,6 +313,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Surface operations
   addSurface: (element) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
+    if (fillProfile(get().currentSchemaId) && (element.layer !== 'answer' || !liveCell(element.cellId))) return '';
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && (fixedCell(element.cellId) || ruleWorkspace() && get().workspaceEdgeChoice)) return '';
     if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()) ||
@@ -951,11 +953,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
         return id;
       }
-      if (fill.clue !== 'vertex' || pointType !== 'vertex' || typeof readVertexSymbol(element.symbolType) !== 'number') return '';
+      if (fill.clue !== 'vertex' || element.pointType !== 'vertex' || typeof readVertexSymbol(element.symbolType) !== 'number') return '';
+      try {
+        if (!vertexRows(get().grid, get()).some(row => row.includes(element.cellId))) return '';
+      } catch {
+        return '';
+      }
     }
     const kind = geometry();
-    if (kind && element.layer === 'problem') {
-      if (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId)) return '';
+    if ((kind || fill?.clue === 'vertex') && element.layer === 'problem') {
+      if (kind && (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId))) return '';
       const previous = Object.values(get().puzzle.problem.symbols).find(s =>
         s.pointType === 'vertex' && s.cellId === element.cellId);
       if (previous?.symbolType === element.symbolType) return previous.id;
