@@ -176,6 +176,8 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
     // Circles
     case 'circle':
       return <CircleSymbol {...props} />;
+    case 'circle-gray':
+      return <CircleSymbol {...props} fillColor="#999999" />;
     case 'circle-filled':
       return <FilledCircleSymbol {...props} />;
     case 'circle-double':

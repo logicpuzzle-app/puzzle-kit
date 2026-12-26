@@ -256,16 +256,18 @@ export function useElementToolHandler({
       const rotation = options?.rotationOverride ?? toolSettings.symbolRotation;
       const inputMode = options?.inputMode || 'toggle';
 
+      const live = store.getState();
+      const frameEdge = dataLayer === 'answer' && currentSchemaId === null &&
+        live.workspaceEdgeChoice === 'edge' && live.workspaceBorders?.answer === 'all';
       const resolved = resolveSymbolTarget(
         point, symbolGridPoints, symbolType, layerData.symbols,
         { grid, useTopology, topology },
-        { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer) }
+        { allowOutboard: shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer), frameEdge }
       );
       if (!resolved) return;
       const { target, sameTarget, metadata, objectKey, existingSymbol } = resolved;
       const targetId = target.id;
 
-      const live = store.getState();
       if (currentSchemaId === null && live.workspaceGeometry) {
         const kind = dataLayer === 'problem' ? 'vertex' : 'cell';
         if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||

@@ -102,6 +102,10 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const overlay = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay;
+    const pearls = overlay === 'chain' || overlay === 'balance'
+      ? new Map(Object.values(layerData.symbols).filter(s => s.pointType === 'cell' &&
+        (s.symbolType === 'circle' || s.symbolType === 'circle-filled')).map(s => [s.cellId, s.symbolType])) : undefined;
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
         .map(n => n.cellId)) : undefined;
@@ -233,10 +237,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
         workspaceNumbers?.problem : undefined;
-      if (spec?.overlay === 'circle') {
-        // Keep both a printed number and '?' legible under a removable ring.
+      const pearl = spec && pearls?.get(num.cellId);
+      if (spec?.overlay === 'circle' || pearl) {
+        // The circle and its label are independently editable.
         elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
-          fill={textColor(num.cellId, num.color)} fontWeight="bold"
+          fill={pearl === 'circle-filled' ? '#ffffff' : textColor(num.cellId, num.color)} fontWeight="bold"
           fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
         return;
       }
@@ -249,6 +254,15 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         return;
       }
       const frame = spec?.clueFrame;
+      if (frame === 'piece') {
+        elements.push(<g key={num.id} transform={`translate(${center.x},${center.y})`}>
+          <rect x={-cellSize * .35} y={-cellSize * .35} width={cellSize * .7} height={cellSize * .7}
+            fill="white" stroke="#171717" strokeWidth={cellSize * .04} />
+          <text textAnchor="middle" dominantBaseline="central" fill="#171717" fontWeight="bold"
+            fontSize={cellSize * Math.min(.53, .91 / num.value.length)}>{num.value}</text>
+        </g>);
+        return;
+      }
       if (frame === 'corner') {
         // The clue still belongs to the cell. Leave both center lines clear.
         elements.push(<text key={num.id} data-room-count={num.value}
