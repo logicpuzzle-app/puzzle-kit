@@ -1,3 +1,4 @@
+import { puzzlinkRooms } from './puzzlinkRooms.js';
 import { gridSlots } from './gridReferences';
 /**
  * puzz.link exporter
@@ -407,51 +408,11 @@ function generateHeyawakeUrl(
 
   const { borderData, vertical, horizontal } = encodeBordersFromWalls(grid, problem);
 
-  // determine rooms via flood fill
-  const roomId: number[][] = Array.from({ length: height }, () => Array(width).fill(-1));
-  const topLeft: Array<{ row: number; col: number }> = [];
-  let rid = 0;
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width; c++) {
-      if (roomId[r][c] !== -1) continue;
-      const queue: Array<{ r: number; c: number }> = [{ r, c }];
-      roomId[r][c] = rid;
-      topLeft.push({ row: r, col: c });
-      while (queue.length) {
-        const cur = queue.shift()!;
-        const { r: rr, c: cc } = cur;
-        // up
-        if (rr > 0 && !horizontal[rr - 1][cc] && roomId[rr - 1][cc] === -1) {
-          roomId[rr - 1][cc] = rid;
-          queue.push({ r: rr - 1, c: cc });
-        }
-        // down
-        if (rr < height - 1 && !horizontal[rr][cc] && roomId[rr + 1][cc] === -1) {
-          roomId[rr + 1][cc] = rid;
-          queue.push({ r: rr + 1, c: cc });
-        }
-        // left
-        if (cc > 0 && !vertical[rr][cc - 1] && roomId[rr][cc - 1] === -1) {
-          roomId[rr][cc - 1] = rid;
-          queue.push({ r: rr, c: cc - 1 });
-        }
-        // right
-        if (cc < width - 1 && !vertical[rr][cc] && roomId[rr][cc + 1] === -1) {
-          roomId[rr][cc + 1] = rid;
-          queue.push({ r: rr, c: cc + 1 });
-        }
-      }
-      rid++;
-    }
-  }
-
-  // map roomId -> number (from problem.numbers)
-  const roomNumbers: number[] = Array(rid).fill(-1);
+  const { rooms, labels } = puzzlinkRooms(height, width, vertical, horizontal);
+  const roomNumbers: number[] = Array(rooms.length).fill(-1);
   const roomClues = collectNumberClues(grid, problem);
   for (const [cellIndex, value] of roomClues.entries()) {
-    const row = Math.floor(cellIndex / width);
-    const col = cellIndex % width;
-    const id = roomId[row]?.[col];
+    const id = labels[cellIndex];
     if (id === undefined || id < 0) continue;
     roomNumbers[id] = value;
   }

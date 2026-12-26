@@ -1,3 +1,5 @@
+import { algorithm } from '../../algorithms/runtime.js';
+
 // A set declares the vocabulary. Re-evaluate a board-sized upper bound
 // after resize instead of capturing the dimensions of its first example.
 export interface NumberSpec {
@@ -20,7 +22,7 @@ export interface NumberDomain extends NumberSpec { max: number }
 
 /** k districts of distinct positive areas require at least 1 + … + k cells. */
 export function districtRankLimit(area: number) {
-  return Math.floor((Math.sqrt(8 * area + 1) - 1) / 2);
+  return algorithm<number>({ districtRank: area }) ?? 0;
 }
 
 export function numberDomain(spec: NumberSpec, area: number): NumberDomain {
