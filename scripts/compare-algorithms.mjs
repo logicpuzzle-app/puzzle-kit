@@ -209,6 +209,17 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { divisions: { ...divisions, borders: [[0, 1], [1, 0]] } } } }, false);
     const paths = adj.map((ns, i) => ns.filter(j => borders[sides.findIndex(([a, b]) =>
       a === Math.min(i, j) && b === Math.max(i, j))]).map(j => [j, 1]));
+    const tc = (kind, checks, extra = {}, valid = true) =>
+      check({ validate: { board, rules: { terrain: { kind, checks, paths, ...extra } } } }, valid);
+    const numbered = { labels: [[1, 2], [4, -1]] };
+    tc('barns', ['terrainCycle', 'terrainIce', 'terrainCover', 'terrainWalls'], { marks: black, borders: divisions.borders });
+    tc('icewalk', ['terrainCycle', 'terrainIce', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('energywalk', ['terrainNetwork', 'terrainReturn', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('geradeweg', ['terrainCycle', 'terrainMeasure', 'terrainVisit'], numbered);
+    tc('koburin', ['terrainCycle', 'terrainBlack', 'terrainAdjacent', 'terrainCover'], { black, ...numbered });
+    tc('ringring', ['terrainBoxes', 'terrainCover'], { marks: black });
+    tc('barns', ['terrainWalls'], { borders: [[1, 2], [2, 1]] }, false);
+    tc('icewalk', ['terrainVisit'], { labels: [[0, 1], [0, -1]] }, false);
     const roomLoop = { checks: roomLoopChecks, paths, black, labels: [[0, 1], [4, 2]], borders: divisions.borders };
     check({ validate: { board, rules: { roomLoop } } });
     check({ validate: { board, rules: { roomLoop: { ...roomLoop, borders: [[0, 1], [1, 0]] } } } }, false);

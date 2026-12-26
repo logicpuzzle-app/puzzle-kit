@@ -20,7 +20,7 @@ pub(in crate::check) struct Input {
     checks: BTreeSet<String>,
 }
 
-fn side(i: usize, j: usize) -> Pair {
+pub(super) fn side(i: usize, j: usize) -> Pair {
     [i.min(j), i.max(j)]
 }
 
@@ -175,14 +175,21 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
             .iter()
             .find_map(|&i| g.adj[i].iter().find(|&&j| black[j]).map(|&j| vec![i, j]))
     });
-    c.check("roomLoopRectangles", || rectangles(g, &p));
+    c.check("roomLoopRectangles", || strands(g, &p, Shape::Rectangles));
     c.selected.is_empty().then_some(())
+}
+
+#[derive(PartialEq, Eq)]
+pub(super) enum Shape {
+    Single,
+    Rectangles,
 }
 
 // At a crossing the strand continues straight. Every submitted edge has
 // exactly one continuation, so tracing a cycle makes no branching choices.
 // A simple closed orthogonal walk with four turns is a rectangle.
-fn rectangles(g: &Grid, p: &Lines) -> Violation {
+// A single loop may cross itself on ice. Rectangles may only cross each other.
+pub(super) fn strands(g: &Grid, p: &Lines, shape: Shape) -> Violation {
     if p.active.is_empty() {
         return Some(vec![]);
     }
@@ -196,11 +203,14 @@ fn rectangles(g: &Grid, p: &Lines) -> Violation {
             if seen.contains(&side(start, next)) {
                 continue;
             }
+            if shape == Shape::Single && !seen.is_empty() {
+                return Some(vec![start, next]);
+            }
             let id = seen.len() + 1;
             let (mut i, mut j) = (start, next);
             let mut turns = 0;
             loop {
-                if strand[i] == id || !seen.insert(side(i, j)) {
+                if (shape == Shape::Rectangles && strand[i] == id) || !seen.insert(side(i, j)) {
                     return Some(vec![i, j]);
                 }
                 strand[i] = id;
@@ -218,7 +228,7 @@ fn rectangles(g: &Grid, p: &Lines) -> Violation {
                     break;
                 }
             }
-            if turns != 4 {
+            if shape == Shape::Rectangles && turns != 4 {
                 return Some(vec![start]);
             }
         }

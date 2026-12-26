@@ -1,0 +1,222 @@
+use super::*;
+use Kind::*;
+
+fn example(
+    g: &Grid,
+    kind: Kind,
+    walks: &[&[usize]],
+    marks: &[usize],
+    labels: &[(usize, i64)],
+) -> Input {
+    let mut paths = vec![vec![]; g.len()];
+    for walk in walks {
+        for pair in walk.windows(2) {
+            paths[pair[0]].push((pair[1], 1));
+            paths[pair[1]].push((pair[0], 1));
+        }
+    }
+    Input {
+        kind,
+        paths,
+        marks: marks.to_vec(),
+        labels: labels.to_vec(),
+        borders: vec![],
+        black: vec![],
+        checks: BTreeSet::new(),
+    }
+}
+
+fn verify(g: &Grid, mut input: Input, checks: &[&str]) -> bool {
+    input.checks = checks.iter().map(|s| s.to_string()).collect();
+    let mut report = Report::default();
+    evaluate(g, &mut report, input).unwrap();
+    checks.iter().all(|name| report.checks[*name].ok)
+}
+
+#[test]
+fn crossing_goes_straight_and_does_not_join_two_loops() {
+    let g = grid(3, 3);
+    let eight = &[4, 1, 0, 3, 4, 5, 8, 7, 4];
+    let ice = |marks: &[usize]| example(&g, Icewalk, &[eight], marks, &[(1, 3), (7, 3), (4, -1)]);
+    let rules = [
+        "terrainCycle",
+        "terrainIce",
+        "terrainVisit",
+        "terrainLength",
+    ];
+    assert!(verify(&g, ice(&[4]), &rules));
+    assert!(!verify(&g, ice(&[]), &rules));
+    assert!(!verify(&g, ice(&[0, 4]), &rules));
+    assert!(!verify(
+        &g,
+        example(&g, Ringring, &[eight], &[2, 6], &[]),
+        &["terrainBoxes"]
+    ));
+    let g = grid(5, 5);
+    let h = &[5, 6, 7, 8, 9, 14, 19, 18, 17, 16, 15, 10, 5];
+    let v = &[1, 2, 3, 8, 13, 18, 23, 22, 21, 16, 11, 6, 1];
+    let loops = example(&g, Icewalk, &[h, v], &[6, 8, 16, 18], &[]);
+    assert!(!verify(&g, loops, &rules));
+    let boxes = |blocked: &[usize]| example(&g, Ringring, &[h, v], blocked, &[]);
+    assert!(verify(
+        &g,
+        boxes(&[0, 4, 12, 20, 24]),
+        &["terrainBoxes", "terrainCover"]
+    ));
+    assert!(!verify(&g, boxes(&[0, 4, 20, 24]), &["terrainCover"]));
+    assert!(!verify(
+        &g,
+        boxes(&[0, 4, 6, 12, 20, 24]),
+        &["terrainCover"]
+    ));
+}
+
+#[test]
+fn barns_can_touch_walls_without_crossing_them() {
+    let g = grid(2, 3);
+    let ring = &[0, 1, 2, 5, 4, 3, 0];
+    let board = |wall| {
+        let mut b = example(&g, Barns, &[ring], &[1, 4], &[]);
+        b.borders = vec![wall];
+        b
+    };
+    let checks = ["terrainCycle", "terrainCover", "terrainIce", "terrainWalls"];
+    assert!(verify(&g, board([1, 4]), &checks));
+    assert!(!verify(&g, board([2, 5]), &checks));
+    assert!(!verify(&g, example(&g, Barns, &[], &[], &[]), &checks));
+    assert!(!verify(
+        &g,
+        example(&g, Barns, &[&[0, 1, 4, 3, 0]], &[], &[]),
+        &checks
+    ));
+}
+
+#[test]
+fn energy_junctions_require_every_available_side_and_must_not_return() {
+    let g = grid(2, 3);
+    let ring = &[0, 1, 2, 5, 4, 3, 0];
+    let checks = [
+        "terrainNetwork",
+        "terrainReturn",
+        "terrainVisit",
+        "terrainLength",
+    ];
+    let b =
+        |marks: &[usize], labels: &[(usize, i64)]| example(&g, Energywalk, &[ring], marks, labels);
+    assert!(verify(&g, b(&[0, 2], &[(1, 1), (3, 3), (4, 3)]), &checks));
+    assert!(!verify(&g, b(&[0, 2], &[(1, 2)]), &checks));
+    assert!(!verify(&g, b(&[0], &[]), &["terrainReturn"]));
+    assert!(!verify(&g, b(&[0, 1], &[]), &["terrainNetwork"]));
+    let junction =
+        |marks: &[usize]| example(&g, Energywalk, &[ring, &[1, 4]], marks, &[(0, 2), (2, 2)]);
+    assert!(verify(&g, junction(&[1, 4]), &checks));
+    assert!(!verify(&g, junction(&[1]), &checks));
+    assert!(!verify(&g, example(&g, Energywalk, &[], &[], &[]), &checks));
+}
+
+#[test]
+fn both_white_and_colored_numbers_require_visits() {
+    let g = grid(3, 3);
+    let ring = &[0, 1, 2, 5, 8, 7, 6, 3, 0];
+    let b = |labels: &[(usize, i64)]| example(&g, Icewalk, &[ring], &[1, 4, 7], labels);
+    let rules = [
+        "terrainVisit",
+        "terrainLength",
+        "terrainCycle",
+        "terrainIce",
+    ];
+    assert!(verify(&g, b(&[(1, 1), (3, 3), (7, -1)]), &rules));
+    assert!(!verify(&g, b(&[(3, 2)]), &rules));
+    assert!(!verify(&g, b(&[(7, 2)]), &rules));
+    assert!(!verify(&g, b(&[(4, -1)]), &rules));
+    assert!(!verify(&g, b(&[(4, 1)]), &rules));
+}
+
+#[test]
+fn geradeweg_counts_edges_and_tests_both_arms_of_an_unknown_corner() {
+    let g = grid(2, 3);
+    let ring = &[0, 1, 2, 5, 4, 3, 0];
+    let b = |labels: &[(usize, i64)]| example(&g, Geradeweg, &[ring], &[], labels);
+    let rules = ["terrainVisit", "terrainCycle", "terrainMeasure"];
+    assert!(verify(&g, b(&[(1, 2), (4, -1)]), &rules));
+    assert!(!verify(&g, b(&[(1, 3)]), &rules));
+    for n in [-1, 0, 1, 2] {
+        assert!(!verify(&g, b(&[(0, n)]), &rules));
+    }
+    let square = |i| {
+        example(
+            &g,
+            Geradeweg,
+            &[&[0, 1, 4, 3, 0]],
+            &[],
+            &[(0, 1), (3, 0), (i, -1)],
+        )
+    };
+    assert!(verify(&g, square(1), &rules));
+    assert!(!verify(&g, square(5), &rules));
+}
+
+#[test]
+fn koburin_checks_every_non_clue_and_exact_zero() {
+    let g = grid(3, 4);
+    let ring = &[0, 1, 2, 3, 7, 11, 10, 9, 8, 4, 0];
+    let b = |n, black: &[usize]| {
+        let mut q = example(&g, Koburin, &[ring], &[], &[(5, n)]);
+        q.black = black.to_vec();
+        q
+    };
+    let checks = [
+        "terrainCycle",
+        "terrainBlack",
+        "terrainAdjacent",
+        "terrainCover",
+    ];
+    assert!(verify(&g, b(1, &[6]), &checks));
+    assert!(verify(&g, b(-1, &[6]), &checks));
+    assert!(!verify(&g, b(0, &[6]), &checks));
+    assert!(!verify(&g, b(0, &[]), &checks));
+    assert!(!verify(&g, b(-1, &[5, 6]), &checks));
+    assert!(!verify(&g, b(1, &[6, 7]), &checks));
+    let mut zero = b(0, &[]);
+    zero.labels.push((6, -1));
+    assert!(verify(&g, zero, &checks));
+}
+
+#[test]
+fn reject_duplicate_marks_absent_sides_and_unknown_capabilities() {
+    let g = grid(2, 3);
+    let b = || example(&g, Barns, &[&[0, 1]], &[0], &[]);
+    let bad = |x| assert!(evaluate(&g, &mut Report::default(), x).is_none());
+    bad(Input {
+        marks: vec![3, 3],
+        ..b()
+    });
+    bad(Input {
+        marks: vec![9],
+        ..b()
+    });
+    bad(Input {
+        borders: vec![[1, 4], [4, 1]],
+        ..b()
+    });
+    bad(Input {
+        borders: vec![[0, 5]],
+        ..b()
+    });
+    bad(Input {
+        checks: ["terrainBoxes".to_owned()].into_iter().collect(),
+        ..b()
+    });
+    bad(Input {
+        labels: vec![(0, 1)],
+        ..b()
+    });
+    bad(Input {
+        kind: Icewalk,
+        labels: vec![(0, 1), (0, 1)],
+        ..b()
+    });
+    let mut half = b();
+    half.paths[1].clear();
+    bad(half);
+}

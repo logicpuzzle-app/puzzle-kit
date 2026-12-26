@@ -1,4 +1,5 @@
 pub(super) mod loops;
+pub(super) mod terrain;
 
 use super::*;
 use crate::graph::valid_graph;
