@@ -76,3 +76,39 @@ it('releases a stalled load on timeout and does not dispatch it after a retry', 
   expect(signals).toHaveLength(0);
   expect(solverWorkerManager.isRunning()).toBe(false);
 });
+
+it('starts each solver-kit budget after queueing and restores the 30 second default', async () => {
+  vi.useFakeTimers();
+  hold();
+  const regular = solverWorkerManager.solve('nurikabe', grid, state.problem);
+  const longer = solverWorkerManager.solve('nurikabe', grid, state.problem, undefined, 'extended');
+  const next = solverWorkerManager.solve('nurikabe', grid, state.problem);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(await regular).toMatchObject({ status: 'timeout', time: 30_000 });
+  expect(signals).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(119_999);
+  expect(signals[1].aborted).toBe(false);
+  expect(signals).toHaveLength(2);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await longer).toMatchObject({ status: 'timeout', time: 120_000 });
+  expect(signals[1].aborted).toBe(true);
+  expect(signals).toHaveLength(3);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(await next).toMatchObject({ status: 'timeout', time: 30_000 });
+  expect(solverWorkerManager.isRunning()).toBe(false);
+});
+
+it('can cancel a queued extended run without touching the active store', async () => {
+  vi.useFakeTimers();
+  hold();
+  const normal = solverWorkerManager.solve('nurikabe', grid, state.problem);
+  const abort = new AbortController();
+  const retry = solverWorkerManager.solve('nurikabe', grid, state.problem, abort.signal, 'extended');
+  await vi.advanceTimersByTimeAsync(0);
+  abort.abort();
+  await expect(retry).rejects.toBeInstanceOf(SolverCancelledError);
+  expect(signals[0].aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(120_000);
+  expect(await normal).toMatchObject({ status: 'timeout', time: 30_000 });
+  expect(signals).toHaveLength(1);
+});

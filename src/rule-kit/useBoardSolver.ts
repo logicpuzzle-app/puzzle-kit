@@ -6,6 +6,7 @@ import type { StoreApi } from 'zustand';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import type { PuzzleStore } from '../store/slices/types';
 import { cspuzWorkerManager, CspuzSolverCancelledError, solverWorkerManager, SolverCancelledError } from '../solver';
+import type { SolveAttempt } from '../solver/workerManager';
 import { puzzleKitHost } from './host';
 import { selectRuleSolver } from './bindings';
 import { runtimeFamily, type InstalledProgram } from './runtime';
@@ -33,14 +34,19 @@ export function cancelBoardSolve(state: PuzzleStore) {
 
 /** The ribbon and compact editor must use identical projection and invalidation. */
 export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: ActiveProgram | null,
-  panel = false, t?: TFunction) {
+  panel = false, t?: TFunction, attempt: SolveAttempt = 'standard') {
   const state = store.getState();
   if (state.isSolving) return;
   const { backend, provider, program } = selection(state.currentSchemaId, active);
   if (!backend || (!program && !provider)) return;
+  // A timeout is tied to the current input. An edit, dismissal or new
+  // request clears it. Recheck here in case the displayed action is stale.
+  const extended = attempt === 'extended';
+  if (extended && (program || backend !== 'solver-kit' || state.solverBackend !== backend ||
+      state.solverStatus !== 'timeout')) return;
   if (panel) state.setPropertiesPanelOpen(true);
   state.setSolverBackend(backend);
-  state.setSolving(true);
+  state.setSolving(true, extended);
   const request = store.getState().solverRequest;
   if (!request) return;
   const controller = new AbortController();
@@ -52,7 +58,7 @@ export async function runBoardSolve(store: StoreApi<PuzzleStore>, active: Active
     const result = program
       ? await solveProgram(program, view.grid, view.problem, controller.signal)
       : await (backend === 'solver-kit' ? solverWorkerManager : cspuzWorkerManager)
-        .solve(provider!, view.grid, view.problem, controller.signal);
+        .solve(provider!, view.grid, view.problem, controller.signal, attempt);
     const current = store.getState();
     if (current.solverRequest !== request) return;
     if (!view.matches(current)) return current.cancelSolver();
@@ -82,11 +88,14 @@ export function useBoardSolver(panel = false, onError?: (message: string) => voi
   const active = useContext(RuleSolverContext);
   const store = usePuzzleStoreApi();
   const schema = usePuzzleStore(state => state.currentSchemaId);
-  const { provider, backend } = selection(schema, active);
-  const handleSolve = useCallback(async () => {
-    const message = await runBoardSolve(store, active, panel, t);
+  const { provider, backend, program } = selection(schema, active);
+  const run = useCallback(async (attempt: SolveAttempt) => {
+    const message = await runBoardSolve(store, active, panel, t, attempt);
     if (message !== undefined) onError?.(message || t('solver.failed'));
   }, [active, onError, panel, store, t]);
+  const handleSolve = useCallback(() => run('standard'), [run]);
+  const retry = useCallback(() => run('extended'), [run]);
   const handleCancelSolver = useCallback(() => cancelBoardSolve(store.getState()), [store]);
-  return { handleSolve, handleCancelSolver, hasSolver: !!backend, provider };
+  return { handleSolve, handleCancelSolver, hasSolver: !!backend, provider,
+    handleRetrySolver: backend === 'solver-kit' && !program ? retry : undefined };
 }
