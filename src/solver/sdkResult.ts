@@ -1,0 +1,470 @@
+import { terrainById } from '../constraints/schemas/terrainLoops';
+import { terrainLayout } from '../constraints/helpers/terrainLayout';
+import { fireBends } from '../constraints/validators/terrain';
+import type { FireBend } from '../constraints/validators/projection';
+import { roomLoopById } from '../constraints/schemas/roomLoops';
+import { neighborCounts } from '../algorithms/slots';
+import { circleClue } from '../utils/circleClues';
+import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
+import { entryClues, entryMax } from '../constraints/helpers/entryClues';
+import { divisionLayout } from '../constraints/helpers/divisionLayout';
+import { divisionById } from '../constraints/schemas/divisions';
+import { lattice } from '../constraints/helpers/lattice';
+import { coloringById, fillGivenWhite } from '../constraints/schemas/coloring';
+import { constraintCatalog } from '../constraints/ConstraintCatalog';
+import { runDataDrivenValidation } from '../constraints/validators';
+import { createEmptyElements } from '../store/slices/elements/state';
+import type { GridConfig, PuzzleElements } from '../types';
+import { solverSlots } from './gridSlots';
+import type { SolveResult } from './types';
+
+type Item = { x: number; y: number; color: string; item: string | { kind: string; data: string } };
+type Board = { width: number; height: number; data: Item[] };
+type XY = [number, number];
+interface Raw {
+  cols?: number; rows?: number;
+  blacks?: XY[]; lamps?: XY[]; hlines?: XY[]; vlines?: XY[];
+  size?: number; solution?: number[];
+  answer?: { width: number; height: number; links: number[] };
+  board?: Board;
+  fallback?: { board: Board };
+}
+export interface KitResult {
+  kind: string;
+  engine: 'kit' | 'cspuz' | 'cspuz-fallback' | 'numlin';
+  status: 'ok' | 'invalid' | 'unsupported' | 'error' | 'aborted';
+  solutions: '0' | '1' | '2+' | '?' | null;
+  answerKind: 'full' | 'common' | 'example' | null;
+  elapsedMs: number;
+  raw: Raw;
+}
+
+export class InvalidSolverOutput extends Error {
+  constructor() { super('Invalid answer returned by solver-kit.'); }
+}
+function requireAnswer(value: unknown): asserts value {
+  if (!value) throw new InvalidSolverOutput();
+}
+
+const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi', 'lits',
+  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', 'yajilin-regions', 'koburin', ...coloringById.keys()]);
+const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
+// These SDK boards report a positive mark or a dot at each playable
+// position except for printed sites omitted by the SDK for that format.
+const placementMarks = new Map([
+  ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
+  ['snake', 'block'], ['coral', 'block'], ['tents', 'triangle'],
+  ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
+  ['yajikazu', 'block'], ['guidearrow', 'fill'],
+]);
+const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+
+// The SDK explicitly marks each interior side between playable cells as a
+// wall or a cross. Keep this set local to the request, including its margins.
+function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = divisionById.get(pid)?.clue;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const layout = divisionLayout(ctx, kind);
+  requireAnswer(layout);
+  return { open: layout.allowed, fixed: layout.fixed };
+}
+
+function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = entryById.get(pid)?.clue;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && entryClues(kind, ctx, b);
+  requireAnswer(b && hints);
+  const pending = new Set([...b.cells.keys()].filter(id => !hints.blocked.has(id) && (hints.given.get(id) ?? 0) <= 0));
+  const occupied = kind === 'degree' ? new Map(Array.from(hints.given.keys(), id => [id, true])) : undefined;
+  return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w) };
+}
+
+// Project the locations intentionally omitted by solver-kit from the
+// supplied problem. A missing report elsewhere is not a negative answer.
+function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const preset = terrainById.get(pid);
+  if (!preset) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && terrainLayout(ctx, preset.pid, b);
+  requireAnswer(b && hints);
+  const stride = 2 * b.w + 1;
+  const slots = new Map<string, number>();
+  const skip = new Set<number>(), walls = new Set<number>();
+  b.rows.forEach((row, r) => row.forEach((id, c) => {
+    const key = (2 * r + 1) * stride + 2 * c + 1;
+    slots.set(id, key);
+    if (pid === 'koburin' && hints.labels.has(id) || pid === 'ringring' && hints.marks.has(id)) skip.add(key);
+  }));
+  for (const [a, c] of hints.sides) {
+    const left = slots.get(a), right = slots.get(c);
+    requireAnswer(left !== undefined && right !== undefined);
+    walls.add((left + right) / 2);
+  }
+  const fire = pid === 'firewalk' ? {
+    cells: new Map(Array.from(hints.marks, id => [slots.get(id)!, id])),
+    bends: (answer: PuzzleElements) => fireBends({ ...ctx, puzzle: { problem, answer } }),
+  } : undefined;
+  return { skip, walls, fire };
+}
+
+// The IDs allocated here name answer annotations only. Every board reference
+// comes from the current request's Grid slots, including margin-adjusted edges.
+function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const slots = solverSlots(grid);
+  const targets = entryTargets(pid, grid, problem);
+  const dividers = divisionTargets(pid, grid, problem);
+  const terrain = terrainTargets(pid, grid, problem);
+  const answer = createEmptyElements();
+  const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
+  const clue = coloringById.get(pid)?.clue;
+  const givenWhite = fillGivenWhite(clue);
+  const tones = clue === 'dual' ? new Map(Object.values(problem.numbers).map(n => [n.cellId, n.clueShade])) : undefined;
+  const circles = new Map(Object.values(problem.symbols).map(s => [s.cellId, circleClue(s.symbolType)]));
+  const omitted = new Set<string>();
+  if (clue === 'arrowWhite') for (const id of givens.keys()) omitted.add(id);
+  for (const s of Object.values(problem.symbols)) {
+    if (clue === 'camps' || clue === 'shoals' || clue === 'guide' ||
+        (clue === 'majority' && s.pointType === 'cell' && s.symbolType === 'circle')) omitted.add(s.cellId);
+  }
+  const seen = new Set<string>();
+  const record = (key: string) => {
+    requireAnswer(!seen.has(key));
+    seen.add(key);
+    return 'sdk-answer-' + seen.size;
+  };
+  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank', digit?: number) {
+    requireAnswer(Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < grid.rows && c >= 0 && c < grid.cols);
+    const cellId = slots.cell(r, c);
+    requireAnswer(!omitted.has(cellId));
+    const id = record('cell/' + r + '/' + c);
+    if (targets) {
+      requireAnswer(!targets.blocked.has(cellId));
+      targets.pending.delete(cellId);
+      targets.occupied?.set(cellId, type === 'number');
+      if (type === 'blank') {
+        requireAnswer(sparseEntry(targets.kind) && !targets.given.has(cellId));
+        answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
+        return;
+      }
+      requireAnswer(type === 'number' && digit && digit <= targets.max);
+    }
+    if (clue === 'snake' && circles.has(cellId)) {
+      requireAnswer(type === 'shade');
+      return;
+    }
+    if (tones?.has(cellId)) {
+      requireAnswer(type === 'shade' ? tones.get(cellId) === 'black' :
+        (type === 'white' || type === 'checkWhite') && tones.get(cellId) === 'white');
+      return;
+    }
+    if (type === 'white' || type === 'checkWhite') {
+      requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
+      if (clue === 'dots' && circles.has(cellId)) {
+        requireAnswer(circles.get(cellId) === 'white');
+        return;
+      }
+      if (type === 'checkWhite' || givenWhite && givens.has(cellId)) return;
+      answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
+    } else if (type === 'shade') {
+      requireAnswer(shadePids.has(pid) && !(givenWhite && givens.has(cellId)));
+      if (clue === 'island' && givens.has(cellId)) return;
+      if (clue === 'dots' && circles.has(cellId)) {
+        requireAnswer(circles.get(cellId) === 'black');
+        return;
+      }
+      answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer' };
+    } else if (type === 'lamp') {
+      requireAnswer(pid === 'lightup');
+      answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: 'circle', size: 'large',
+        layer: 'answer', rotation: 0, color: '#008000' };
+    } else {
+      requireAnswer(digitPids.has(pid) && digit && Number.isSafeInteger(digit) && digit > 0);
+      const given = givens.get(cellId);
+      if (given !== undefined && given !== '?') {
+        requireAnswer(given === String(digit));
+        return;
+      }
+      answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
+        layer: 'answer', color: '#008000' };
+    }
+  }
+  function line(r: number, c: number, horizontal: boolean, double = false) {
+    requireAnswer(Number.isInteger(r) && Number.isInteger(c));
+    const axis = horizontal ? 'h' : 'v';
+    const id = record(axis + '/' + r + '/' + c);
+    const nextRow = r + Number(!horizontal), nextCol = c + Number(horizontal);
+    const point = pathPids.has(pid) ? 'cell' : 'vertex';
+    const wall = !!dividers || pid === 'shikaku' || pid === 'fillomino';
+    requireAnswer(point === 'cell' || wall || pid === 'slither');
+    requireAnswer(!double || pid === 'hashikake');
+    answer.lines[id] = {
+      id, layer: 'answer', lineTarget: point === 'cell' ? 'cell' : wall ? 'wall' : 'edge',
+      fromType: point, toType: point, from: slots[point](r, c), to: slots[point](nextRow, nextCol),
+      ...(point === 'vertex' && { edgeId: slots.edge(axis, r, c) }),
+      style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
+    };
+  }
+  function divider(r: number, c: number, horizontal: boolean, wall: boolean, given: boolean) {
+    const edge = slots.edge(horizontal ? 'h' : 'v', r, c);
+    if (given) {
+      requireAnswer(wall && dividers?.fixed.delete(edge));
+      return; // Already printed in the problem, never add a second stroke.
+    }
+    requireAnswer(dividers?.open.delete(edge));
+    if (wall) line(r, c, horizontal);
+  }
+  function checkCoverage() {
+    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0);
+    if (!placementMarks.has(pid)) return;
+    requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
+  }
+  return { answer, mark, line, terrain, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+    [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
+}
+type Writer = ReturnType<typeof writer>;
+
+// Check the public SDK's doubled grid coordinates before projecting any
+// line. Green crosses are explicit negative edge reports. Skip exactly
+// printed walls and sides incident to blocked or shaded cells.
+const sdkBends = new Map<string, FireBend>([
+  ['firewalkCellUl', 'ul'], ['firewalkCellUr', 'ur'], ['firewalkCellDl', 'dl'], ['firewalkCellDr', 'dr'],
+  ['firewalkCellUlDr', 'ulDr'], ['firewalkCellUrDl', 'urDl'],
+]);
+
+function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answer }: Writer, complete: boolean) {
+  const fire = terrain?.fire;
+  const bends = new Map<string, FireBend>();
+  const stride = 2 * board.width + 1;
+  const sites = new Set<number>(), blocked = new Set(terrain?.skip);
+  for (const { x, y, item, color } of board.data) {
+    if (color !== 'green') continue;
+    const key = y * stride + x;
+    requireAnswer(!terrain?.walls.has(key) && !terrain?.skip.has(key));
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) &&
+      x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height && !sites.has(key));
+    sites.add(key);
+    const r = Math.floor(y / 2), c = Math.floor(x / 2);
+    if (x % 2 && y % 2) {
+      if (fire) {
+        const id = fire.cells.get(key);
+        requireAnswer(id !== undefined && typeof item === 'string');
+        if (!complete && item === 'firewalkCellUnknown') continue;
+        const bend = sdkBends.get(item);
+        requireAnswer(bend);
+        bends.set(id, bend);
+        continue;
+      }
+      requireAnswer(shaded && (item === 'block' || item === 'dot'));
+      if (item === 'block') {
+        blocked.add(key);
+        mark(r, c, 'shade');
+      }
+    } else {
+      requireAnswer(x % 2 !== y % 2 && (item === 'line' || item === 'cross'));
+      if (item === 'line') line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0);
+    }
+  }
+  for (let y = 1; y < board.height * 2; y += 2) for (let x = 1; x < board.width * 2; x += 2) {
+    const cell = y * stride + x;
+    if (complete && shaded && !terrain?.skip.has(cell)) requireAnswer(sites.has(cell));
+    const side = (step: number) => {
+      const omitted = blocked.has(cell) || blocked.has(cell + step * 2) || terrain?.walls.has(cell + step);
+      if (complete || omitted) requireAnswer(sites.has(cell + step) === !omitted);
+    };
+    if (x + 2 < board.width * 2) side(1);
+    if (y + 2 < board.height * 2) side(stride);
+  }
+  if (fire) {
+    // A common answer may leave unconfirmed sides and bends unknown.
+    // Never construct missing lines from bend icons.
+    const expected = fire.bends(answer);
+    requireAnswer(expected && (!complete || expected.size === bends.size));
+    for (const [id, bend] of bends) requireAnswer(expected.get(id) === bend);
+  }
+}
+
+function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
+  // The SDK includes perimeter clues on two or four sides for these formats.
+  const rim = pid === 'skyscrapers' ? 2 : ['kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
+  const offset = Number(rim > 0);
+  requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
+  const whites: XY[] = [];
+  const placement = placementMarks.get(pid);
+  const pairs = new Set<string>();
+  const doubled = new Set<number>();
+  const questions = new Map<string, XY>();
+  for (const { x, y, color, item } of board.data) {
+    // The public SDK draws the original black '?' over a required Sukoro
+    // cell. Its occupancy is explicit, but the number is a display label.
+    const required = complete && targets?.kind === 'degree' && color === 'black' &&
+      typeof item === 'object' && item.kind === 'text' && item.data === '?';
+    const fixed = divider && color === 'black' && (typeof item === 'string' ? item : item.kind) === 'boldWall';
+    if (color !== 'green' && !required && !fixed) continue; // Printed clues and grid.
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 &&
+      x <= 2 * board.width && y <= 2 * board.height);
+    const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
+    const kind = typeof item === 'string' ? item : item.kind;
+    if (divider) {
+      requireAnswer(x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
+        (kind === 'boldWall' || kind === 'cross'));
+      divider(r, c, y % 2 === 0, kind === 'boldWall', !!fixed);
+      continue;
+    }
+    if (required) {
+      const id = targets.b.cell(r, c)?.id;
+      requireAnswer(x % 2 && y % 2 && id !== undefined && targets.given.get(id) === -1 && !questions.has(id));
+      questions.set(id, [r, c]);
+      continue;
+    }
+    if (targets) {
+      requireAnswer(x % 2 && y % 2 && (kind === 'text' || kind === 'dot'));
+      if (kind === 'dot') {
+        mark(r, c, 'blank');
+        continue;
+      }
+    }
+    if (coloringById.has(pid) && (kind === 'dot' || kind === 'circle' && pid === 'yinyang')) {
+      requireAnswer(x % 2 && y % 2);
+      whites.push([r, c]);
+      continue;
+    }
+    if (pid === 'tents' && (kind === 'line' || kind === 'cross')) {
+      // The public SDK also draws its pairing on interior edges.
+      // Only the tent positions are part of this puzzle's answer.
+      const key = x + '/' + y;
+      requireAnswer(!pairs.has(key));
+      pairs.add(key);
+      requireAnswer(x % 2 !== y % 2 && c >= 0 && c < grid.cols && r >= 0 && r < grid.rows &&
+        (x % 2 === 0 ? c > 0 : r > 0));
+      continue;
+    }
+    if (placement) {
+      requireAnswer(kind === placement && x % 2 && y % 2);
+      if (pid === 'tetrochain') {
+        // SDK 1.15 draws exactly two coincident blocks at a dark site
+        // in Tetrochain Y. All other marks still occur once.
+        const slot = r * grid.cols + c;
+        if (doubled.delete(slot)) continue;
+        doubled.add(slot);
+      }
+      mark(r, c, 'shade');
+      continue;
+    }
+    if (kind === 'cross' || kind === 'dot') continue;
+    if (kind === 'line' || kind === 'doubleLine') {
+      requireAnswer(pathPids.has(pid) && x % 2 !== y % 2);
+      line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0, kind === 'doubleLine');
+    } else if (kind === 'boldWall' || kind === 'wall') {
+      requireAnswer(['slither', 'fillomino', 'shikaku'].includes(pid) && x % 2 !== y % 2);
+      line(r, c, y % 2 === 0);
+    } else {
+      requireAnswer(x % 2 && y % 2);
+      if (kind === 'filledCircle' && (pid === 'minesweeper' || pid === 'yinyang')) mark(r, c, 'shade');
+      else if (kind === 'circle') mark(r, c, 'lamp');
+      else if (kind === 'block' || kind === 'fill') mark(r, c, 'shade');
+      else {
+        requireAnswer(typeof item === 'object' && kind === 'text' && /^[1-9]\d*$/.test(item.data));
+        mark(r, c, 'number', Number(item.data));
+      }
+    }
+  }
+  if (complete && targets) {
+    // Format labels only after every position is accounted for in one
+    // unique SDK answer. Missing reports are never treated as blank.
+    requireAnswer(targets.pending.size === questions.size);
+    if (questions.size) {
+      const counts = targets.occupied && neighborCounts(targets.b, targets.occupied);
+      requireAnswer(counts);
+      for (const [id, [r, c]] of questions) {
+        requireAnswer(targets.pending.has(id));
+        mark(r, c, 'number', counts.get(id));
+      }
+    }
+    requireAnswer(targets.pending.size === 0);
+  }
+  // A complete board can consist of the givens and only white answers.
+  // Keep those confirmed dots so it remains distinguishable from a blank attempt.
+  const showWhite = complete && !hasMarks();
+  for (const [r, c] of whites) mark(r, c, showWhite ? 'white' : 'checkWhite');
+  requireAnswer(!doubled.size);
+  if (complete) checkCoverage();
+}
+
+function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
+  requireAnswer(data && data.width === grid.cols && data.height === grid.rows &&
+    data.links.length === grid.rows * grid.cols);
+  // Numlin's mask order is north, east, south, west. Require both halves.
+  for (const [i, mask] of data.links.entries()) {
+    const r = Math.floor(i / grid.cols), c = i % grid.cols;
+    requireAnswer(Number.isInteger(mask) && mask >= 0 && mask <= 15);
+    requireAnswer(Boolean(mask & 1) === (r > 0 && !!(data.links[i - grid.cols] & 4)));
+    requireAnswer(Boolean(mask & 8) === (c > 0 && !!(data.links[i - 1] & 2)));
+    if (mask & 2) line(r, c, true);
+    if (mask & 4) line(r, c, false);
+  }
+}
+
+function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
+  const { raw, engine } = result;
+  const board = raw.fallback?.board ?? raw.board;
+  const loop = roomLoopById.get(pid);
+  if (loop || out.terrain) {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawCellLoop(board, loop?.clue === 'shaded' || pid === 'koburin', out, result.answerKind === 'full' && result.solutions === '1');
+  }
+  if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
+  if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
+  requireAnswer(engine === 'kit' && !out.divider);
+  if (pid === 'sudoku') {
+    requireAnswer(raw.size === grid.rows && raw.solution?.length === grid.rows * grid.cols);
+    for (const [i, value] of raw.solution.entries()) {
+      if (value === 0 && result.answerKind === 'common') continue;
+      out.mark(Math.floor(i / grid.cols), i % grid.cols, 'number', value);
+    }
+    return;
+  }
+  requireAnswer(raw.rows === grid.rows && raw.cols === grid.cols);
+  if (pid === 'lightup') {
+    requireAnswer(Array.isArray(raw.lamps));
+    for (const [x, y] of raw.lamps) out.mark(y, x, 'lamp');
+  }
+  if (pid === 'nurikabe' || pid === 'heyawake' || pid === 'yajilin') {
+    requireAnswer(Array.isArray(raw.blacks));
+    for (const [x, y] of raw.blacks) out.mark(y, x, 'shade');
+  }
+  if (pid === 'mashu' || pid === 'yajilin' || pid === 'slither') {
+    requireAnswer(Array.isArray(raw.hlines) && Array.isArray(raw.vlines));
+    for (const [x, y] of raw.hlines) out.line(y, x, true);
+    for (const [x, y] of raw.vlines) out.line(y, x, false);
+  }
+}
+
+export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleElements, result: KitResult): SolveResult {
+  const time = result.elapsedMs;
+  requireAnswer(result.status === 'ok');
+  const loop = roomLoopById.get(pid);
+  if (loop) requireAnswer(result.kind === loop.sdkKind);
+  if (terrainById.has(pid)) requireAnswer(result.kind === pid);
+  if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
+  const out = writer(pid, grid, problem);
+  // Never show an example answer as confirmed, even when the SDK rendered it.
+  if (result.answerKind === 'common' || result.answerKind === 'full' && result.solutions === '1') {
+    draw(result, pid, grid, out);
+  }
+  if (result.solutions === '1' && result.answerKind === 'full') {
+    const schema = constraintCatalog.getSchema(pid);
+    requireAnswer(schema);
+    // The editor requires at least one annotation before auto-completing.
+    // A solver may prove that nothing should be drawn (e.g. all-white rows).
+    const check = runDataDrivenValidation({ problem, answer: out.answer }, grid, schema, {}, null, 'grid');
+    requireAnswer(!check.errors.length);
+    return { success: true, status: 'solved', answer: out.answer, solutionCount: 1, time };
+  }
+  const multiple = result.solutions === '2+';
+  return { success: false, status: multiple ? 'multiple' : 'timeout', time,
+    ...(multiple && { solutionCount: 2 }), ...(out.hasMarks() && { partialAnswer: out.answer }) };
+}

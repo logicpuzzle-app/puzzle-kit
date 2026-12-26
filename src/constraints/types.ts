@@ -4,9 +4,18 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-/**
- * Constraint scope - which layer/mode the constraint applies to
- */
+export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
+  'koburin' | 'morningwalk' | 'ringring' | 'waterwalk';
+export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
+export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
+  'tetra' | 'penta' | 'lengths';
+export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
+export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
+  'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
+  'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |
+  'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'camps';
+
+/** Constraint scope within the editor. */
 export type ConstraintScope = 'problem' | 'answer' | 'validation';
 
 /**
@@ -60,8 +69,13 @@ export interface ConstraintRule {
   /** Behavior of this input, independent of the name of the containing set. */
   input?: {
     rooms?: 'grid' | 'incidence';
+    entry?: EntryClue;
+    division?: DivisionClue;
+    roomLoop?: RoomLoopClue;
+    terrain?: TerrainKind;
+    fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
-    outside?: 'outside-runs' | 'outside-sum';
+    outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count';
     shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };
@@ -103,9 +117,12 @@ export interface HighlightRule {
  * Defines which tools are available in edit/play modes
  */
 export type InputMode =
+  | 'division-hole'
   | 'auto'
   | 'number'
   | 'number-'  // number with left-right inversion
+  | 'white-edge-dot' | 'black-edge-dot' | 'entry-circle' | 'entry-cross' | 'entry-question'
+  | 'intersection-0' | 'intersection-1' | 'intersection-2' | 'intersection-3' | 'intersection-4'
   | 'numexist'
   | 'numblank'
   | 'clear'
@@ -121,6 +138,9 @@ export type InputMode =
   | 'bgcolor2'
   | 'subcircle'
   | 'subcross'
+  | 'point-circle' | 'point-black' | 'point-white' | 'point-gray'
+  | 'guide-star' | 'guide-up' | 'guide-down' | 'guide-left' | 'guide-right' | 'guide-question'
+  | 'tree-clue'
   | 'circle-unshade'  // white circle
   | 'circle-shade'    // black circle
   | 'arrow'
@@ -128,6 +148,11 @@ export type InputMode =
   | 'bar'      // tateyoko bar
   | 'empty'
   | 'ice'
+  | 'energy'
+  | 'fire'
+  | 'forest'
+  | 'tint'
+  | 'water'
   | 'crossdot'
   | 'objblank'
   | 'info-line'

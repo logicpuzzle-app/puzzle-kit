@@ -21,9 +21,10 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   const slots = lineLayout(ctx, board.rows, edges, cellOrder).slots(layer);
   const selected = paths?.segments ?? new Map<string, number>();
   if (!paths) {
-    for (const line of strokes) {
-      const path = edges.resolveLine(line);
-      if (!path?.length) throw Error('Unresolved answer line');
+    const resolved = edges.resolveLines(strokes);
+    if (!resolved) throw Error('Unresolved answer line');
+    for (const path of resolved) {
+      if (!path.length) throw Error('Unresolved answer line');
       for (const { id } of path) {
         if (selected.has(id)) throw Error('Overlapping answer line');
         selected.set(id, 1);

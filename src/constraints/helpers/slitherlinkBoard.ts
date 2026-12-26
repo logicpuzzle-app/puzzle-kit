@@ -1,3 +1,5 @@
+import { vertexPaths } from './vertexPaths.js';
+import type { LineElement } from '../../types';
 import type { ValidationContext } from '../validators/core';
 import type { Index } from '../../utils/topology';
 import { getCellIndexMap, getEdgeIndexMap, getVertexIndexMap } from '../../utils/gridUtils';
@@ -12,8 +14,6 @@ export interface SlitherlinkBoard {
 }
 const pair = (a: string, b: string) => JSON.stringify([a, b].sort());
 const slot = (row: number, col: number) => JSON.stringify([row, col]);
-const integerIndex = (index: Index | undefined): index is [number, number] =>
-  !!index && index.length === 2 && index.every(n => n !== null && Number.isInteger(n));
 
 /** IDs index scoped collections. Logical coordinates only resolve long lines. */
 export function slitherlinkBoard(ctx: ValidationContext): SlitherlinkBoard | null {
@@ -82,31 +82,7 @@ export function slitherlinkBoard(ctx: ValidationContext): SlitherlinkBoard | nul
   }
   if (![...cells.keys()].some(id => !excluded.has(id))) return null;
 
-  let byIndex: Map<string, string | null> | undefined;
-  const path = (from: string, to: string): Edge[] | null => {
-    if (!vertices.has(from) || !vertices.has(to) || from === to) return null;
-    const direct = byPair.get(pair(from, to));
-    if (direct) return [direct];
-    const a = vertices.get(from), b = vertices.get(to);
-    if (grid.gridType !== 'square' || !integerIndex(a) || !integerIndex(b) || a[0] !== b[0] && a[1] !== b[1]) return null;
-    if (!byIndex) {
-      byIndex = new Map();
-      for (const [id, index] of vertices) if (integerIndex(index)) {
-        const key = slot(...index); byIndex.set(key, byIndex.has(key) ? null : id);
-      }
-    }
-    const dr = Math.sign(b[0] - a[0]), dc = Math.sign(b[1] - a[1]), length = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
-    if (length > edges.size || byIndex.get(slot(...a)) !== from || byIndex.get(slot(...b)) !== to) return null;
-    const result: Edge[] = [];
-    for (let i = 0; i < length; i++) {
-      const start = byIndex.get(slot(a[0] + dr * i, a[1] + dc * i)), end = byIndex.get(slot(a[0] + dr * (i + 1), a[1] + dc * (i + 1)));
-      if (start == null || end == null) return null;
-      const edge = byPair.get(pair(start, end)); if (!edge) return null;
-      result.push(edge);
-    }
-    return result;
-  };
-  const drawn = new Set<string>();
+  const strokes: LineElement[] = [];
   const grouped = new Set(Object.values(ctx.puzzle.answer.lineGroups ?? {}).flatMap(g => g.lineIds));
   for (const line of Object.values(ctx.puzzle.answer.lines)) {
     if (line.isFree || line.directed || grouped.has(line.id)) continue;
@@ -114,7 +90,8 @@ export function slitherlinkBoard(ctx: ValidationContext): SlitherlinkBoard | nul
     const typed = line.fromType !== undefined || line.toType !== undefined;
     if (typed && (line.fromType !== 'vertex' || line.toType !== 'vertex')) {
       if (line.lineTarget) return null;
-      if (line.fromType === 'cell' && line.toType === 'cell' && cells.has(line.from ?? '') && cells.has(line.to ?? '')) continue;
+      if (line.fromType === 'cell' && line.toType === 'cell' && line.from !== undefined &&
+          line.to !== undefined && cells.has(line.from) && cells.has(line.to)) continue;
       return null;
     }
     if (!line.lineTarget && !typed) {
@@ -126,17 +103,18 @@ export function slitherlinkBoard(ctx: ValidationContext): SlitherlinkBoard | nul
       if (kinds.every(k => k[0])) continue;
       if (!kinds.every(k => k[1])) return null;
     }
-    let resolved: Edge[] | null;
-    if (line.edgeId !== undefined) {
-      const edge = edges.get(line.edgeId);
-      if (!edge) return null;
-      if (line.from !== undefined || line.to !== undefined) {
-        if (line.from === undefined || line.to === undefined || pair(line.from, line.to) !== pair(edge.from, edge.to)) return null;
-      } else if (typed) return null;
-      resolved = [edge];
-    } else resolved = line.from === undefined || line.to === undefined ? null : path(line.from, line.to);
-    if (!resolved) return null;
-    for (const edge of resolved) if (edge.cells.some(id => !excluded.has(id))) drawn.add(edge.id);
+    if (typed && (line.from === undefined || line.to === undefined)) return null;
+    strokes.push(line);
+  }
+  const paths = vertexPaths({
+    vertices, edges, mode: grid.gridType === 'square' ? 'square' : 'incidence',
+    edgeAt: (a, b) => byPair.get(pair(a, b)),
+  }, strokes);
+  if (!paths) return null;
+  const drawn = new Set<string>();
+  for (const path of paths) {
+    if (!path.length) return null;
+    for (const edge of path) if (edge.cells.some(id => !excluded.has(id))) drawn.add(edge.id);
   }
   const neighbors = new Map<string, Set<string>>();
   for (const id of drawn) {

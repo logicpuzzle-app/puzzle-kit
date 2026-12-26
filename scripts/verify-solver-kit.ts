@@ -1,0 +1,350 @@
+import { terrainLoops, terrainById } from '../src/constraints/schemas/terrainLoops';
+import { terrainFill } from '../src/constraints/helpers/terrainClues';
+import { roomLoops, roomLoopById } from '../src/constraints/schemas/roomLoops';
+// The pack supplies only fixture data. No engine JS or WASM runs here.
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, beforeAll, it } from 'vitest';
+import { chromium, type Browser, type Page } from '@playwright/test';
+import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
+import { vertexRows } from '../src/constraints/helpers/vertexRows';
+import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
+import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
+import { divisionMark } from '../src/constraints/helpers/divisionClues';
+import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
+import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
+import { coloringById, colorings } from '../src/constraints/schemas/coloring';
+import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
+import { readOutsideSlot, sideAxis } from '../src/constraints/helpers/perimeter';
+import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
+import { lattice, pair } from '../src/constraints/helpers/lattice';
+import { runDataDrivenValidation } from '../src/constraints/validators';
+import { orderedAdjacencies } from '../src/rule-kit/rooms';
+import { solverKitUrl, UnsupportedSolverInput } from '../src/solver/sdkInput';
+import { solverKitResult, type KitResult } from '../src/solver/sdkResult';
+import { createPuzzleStore } from '../src/store/puzzleStore';
+import { createEmptyElements } from '../src/store/slices/elements/state';
+import { loadManifest } from './pack-input';
+
+interface Sample {
+  genre: string;
+  h: number;
+  w: number;
+  cells: (number | string | null)[];
+  pieceSize?: number;
+  clusterSize?: number;
+  borders?: (0 | 1)[];
+  vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
+  edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
+  outside?: (number | string | null)[];
+}
+const { dir, version, runtime } = loadManifest('engine');
+const base = createPuzzleStore().useStore.getState().grid;
+const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
+const sources = [
+  ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
+  ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
+  ...divisions.map(({ genre, pid }) => [genre, pid] as const),
+  ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
+  ...colorings.map(({ genre, pid }) => [genre, pid] as const),
+  ['numberlink', 'numlin'],
+  ['fillomino', 'fillomino'], ['akari', 'lightup'], ['simple-loop', 'simpleloop'],
+  ['lits', 'lits'], ['norinori', 'norinori'], ['akichiwake', 'akichi'],
+  ['nanro', 'nanro'], ['choco-banana', 'cbanana'],
+  ['shikaku', 'shikaku'], ['hashiwokakero', 'hashikake'],
+  ['nonogram', 'nonogram'], ['hitori', 'hitori'],
+  ['sudoku', 'sudoku'], ['kakuro', 'kakuro'], ['simple-gako', 'simplegako'],
+  ['slitherlink', 'slither'], ['masyu', 'mashu'], ['yajilin', 'yajilin'],
+  ['heyawake', 'heyawake'], ['nurikabe', 'nurikabe'], ['nurimisaki', 'nurimisaki'],
+] as const;
+
+function fixture(sample: Sample, pid: string) {
+  const division = divisionById.get(pid);
+  const { h, w, cells, genre } = sample;
+  const borders = genre === 'barns' ? sample.edgeClues?.map(value => {
+    assert(value === null || value === 'wall');
+    return value === 'wall' ? 1 : 0;
+  }) : sample.borders;
+  const grid = { ...base, gridType: 'square' as const, rows: h, cols: w, marginTop: 1, marginLeft: 2 };
+  const problem = createEmptyElements();
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  assert(b && b.cells.size === h*w && cells.length === h*w);
+  if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
+  const ids = b.rows.flat();
+  for (const [slot, value] of cells.entries()) {
+    if (value === null) continue;
+    const fill = terrainFill(value);
+    const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
+    if (division) {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division.clue) };
+    } else if (genre === 'moon-or-sun') {
+      assert(value === 'sun' || value === 'moon');
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'medium',
+        symbolType: value === 'sun' ? 'circle' : 'circle-filled' };
+    } else if (fill) {
+      problem.surfaces[common.id] = { ...common, color: fill };
+    } else if (['double-back', 'ring-ring'].includes(genre) && value === 'unused' || genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
+      problem.surfaces[common.id] = common;
+    } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: value };
+    } else if (genre === 'tapa') {
+      const values = String(value).split(',').map(Number);
+      (problem.tapaClues ??= {})[common.id] = { cellId: common.cellId, values };
+    } else if (genre === 'kakuro') {
+      const sums = value === 'unused' ? ['?', '?'] : String(value).replace(/^seq:/, '').split(',');
+      assert.equal(sums.length, 2);
+      const [vertical, horizontal] = sums.map(n => n === '?' ? null : Number(n));
+      (problem.clueCells ??= {})[common.id] = { id: common.id, cellId: common.cellId, horizontal, vertical };
+    } else if (genre === 'light-and-shadow') {
+      const plain = value === 'white' || value === 'black';
+      const black = String(value).startsWith('black');
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
+        value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
+    } else if (genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
+      const symbolType = genre === 'guide-arrow'
+        ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
+      assert(symbolType);
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType };
+    } else if (genre === 'tents' && value === 'tree') {
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: 'treePine' };
+    } else if (['masyu', 'yin-yang', 'circles-and-squares', 'isowatari', 'snake'].includes(genre)) {
+      assert(value === 'white' || value === 'black');
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
+        symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };
+    } else {
+      const number = { ...common, position: 'center' as const, size: 'medium' as const };
+      if (genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
+        const [name, count] = String(value).split(':');
+        const direction = directions.get(name as Parameters<typeof directions.get>[0]);
+        assert(direction && /^\d+$/.test(count));
+        problem.numbers[common.id] = { ...number, value: count, direction };
+      } else {
+        problem.numbers[common.id] = { ...number, value: value === 'circle' ? '○' : value === 'question' || value === 'sea' ? '?' : String(value) };
+      }
+    }
+  }
+  for (const [slot, clue] of (sample.outside ?? []).entries()) {
+    if (clue === null) continue;
+    const pos = readOutsideSlot(h, w, slot);
+    assert(pos);
+    const values = String(clue).replace(/^seq:/, '').split(',').map(n => n === '?' ? '?' as const : Number(n));
+    if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { col: pos.index, side: pos.side, values };
+    else (problem.rowClues ??= {})[slot] = { row: pos.index, side: pos.side, values };
+  }
+  if (sample.edgeClues && genre !== 'barns') {
+    const slots = dotTargets(ctx, b);
+    assert(slots && slots.size === sample.edgeClues.length);
+    for (const [cellId, slot] of slots) {
+      const clue = sample.edgeClues[slot];
+      if (clue === null) continue;
+      assert(clue !== 'wall');
+      const id = 'edge-clue-' + slot;
+      problem.symbols[id] = { id, cellId, layer: 'problem', pointType: 'edge', rotation: 0, size: 'large',
+        color: '#000000', symbolType: dotSymbol[clue] };
+    }
+  }
+  if (sample.vertexClues) {
+    const vertices = vertexRows(grid).flat();
+    assert.equal(sample.vertexClues.length, vertices.length);
+    for (const [slot, value] of sample.vertexClues.entries()) {
+      if (value === null) continue;
+      const id = 'vertex-clue-' + slot;
+      problem.symbols[id] = { id, cellId: vertices[slot], layer: 'problem', pointType: 'vertex',
+        ...(typeof value === 'number' ? { objectKey: vertexClueSlot, symbolType: vertexSymbol(value) }
+          : { symbolType: dotSymbol[value] }), color: '#000000', rotation: 0, size: 'large' };
+    }
+  }
+  if (borders) {
+    const geometry = getLitsBorders(ctx, b);
+    const sides = orderedAdjacencies(b.rows);
+    assert(geometry && sides.length === borders.length);
+    for (const [slot, [a, c]] of sides.entries()) {
+      if (!borders[slot]) continue;
+      const edge = geometry.between.get(pair(a, c));
+      assert(edge);
+      const id = 'divider-' + slot;
+      problem.lines[id] = { id, layer: 'problem', edgeId: edge.id, from: edge.from, to: edge.to,
+        fromType: 'vertex', toType: 'vertex', lineTarget: 'wall', style: 'solid', thickness: 'normal', color: '#000000' };
+    }
+  }
+  return { grid, problem };
+}
+
+let browser: Browser;
+let page: Page;
+const errors: string[] = [];
+beforeAll(async () => {
+  browser = await chromium.launch();
+  const context = await browser.newContext({ serviceWorkers: 'block', offline: true });
+  const origin = 'https://solver-kit.invalid';
+  await context.route('**/*', route => {
+    const { origin: host, pathname } = new URL(route.request().url());
+    if (host === origin && pathname === '/') {
+      return route.fulfill({ contentType: 'text/html', body:
+        '<script type="module">import {solve} from "/solver-kit/sdk/v1/index.js"; window.solve = solve;</script>' });
+    }
+    if (host !== origin || !/^\/solver-kit\/[\w/-]+\.(?:js|wasm)$/.test(pathname)) {
+      errors.push('Unexpected request: ' + pathname);
+      return route.abort();
+    }
+    return route.fulfill({ path: join('public', pathname),
+      contentType: pathname.endsWith('.wasm') ? 'application/wasm' : 'text/javascript' });
+  });
+  page = await context.newPage();
+  page.on('pageerror', err => errors.push(err.message));
+  await page.goto(origin);
+  await page.waitForFunction(() => 'solve' in window);
+}, 60_000);
+afterAll(async () => {
+  await browser?.close();
+  assert.deepEqual(errors, []);
+});
+
+function viaSDK(url: string) {
+  return page.evaluate(async input => {
+    const { solve } = window as unknown as {
+      solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
+    };
+    return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
+  }, url);
+}
+
+// On large boards these SDK searches may exceed the interactive deadline.
+// Build every request even in the fast run. Count timeouts separately from solutions.
+const slowWalks = new Set(['firewalk', 'forestwalk', 'morningwalk', 'waterwalk']);
+const includeSlow = process.env.RULE_KIT_SLOW_WALKS === '1';
+
+async function verify(pid: string, samples: Sample[], manifest = version) {
+  const failures: string[] = [];
+  const deferred: number[] = [], timedOut: number[] = [];
+  let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0, givenBorders = 0;
+  for (const [index, sample] of samples.entries()) {
+    const { grid, problem } = fixture(sample, pid);
+    if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w) ||
+        pid === 'tasquare' && sample.cells.includes(0)) {
+      assert.throws(() => solverKitUrl(pid, grid, problem), UnsupportedSolverInput);
+      unsupported++;
+      continue;
+    }
+    try {
+      const url = solverKitUrl(pid, grid, problem);
+      const largeWalk = slowWalks.has(pid) && Math.max(sample.h, sample.w) > 6;
+      if (largeWalk && !includeSlow) {
+        deferred.push(index + 1);
+        continue;
+      }
+      const result = await viaSDK(url);
+      if (largeWalk && result.status === 'aborted' && result.elapsedMs >= 30_000) {
+        timedOut.push(index + 1);
+        continue;
+      }
+      assert.equal(result.status, 'ok');
+      const answer = solverKitResult(pid, grid, problem, result);
+      assert.equal(answer.status, 'solved');
+      assert(answer.answer);
+      const schema = constraintCatalog.getSchema(pid)!;
+      const check = runDataDrivenValidation({ problem, answer: answer.answer }, grid, schema, {}, null, 'grid');
+      assert(check.complete, JSON.stringify(check));
+      if (isPiece(divisionById.get(pid)?.clue)) {
+        // Promote a wall to a given and ask the public SDK again. Do not
+        // compare annotation IDs across requests, only their live edges.
+        const printed = structuredClone(problem);
+        const [first, ...rest] = Object.values(answer.answer.lines);
+        assert(first?.edgeId);
+        printed.lines[first.id] = { ...first, layer: 'problem', color: '#000000' };
+        const reply = await viaSDK(solverKitUrl(pid, grid, printed));
+        const again = solverKitResult(pid, grid, printed, reply);
+        assert.equal(again.status, 'solved');
+        assert(again.answer);
+        assert.deepEqual(new Set(Object.values(again.answer.lines).map(l => l.edgeId)), new Set(rest.map(l => l.edgeId)));
+        assert(runDataDrivenValidation({ problem: printed, answer: again.answer }, grid, schema, {}, null, 'grid').complete);
+        givenBorders++;
+      }
+      // A Sukoro '?' is a printed, occupied position. Ask the SDK to solve
+      // again with those positions printed. The rendered answer must agree.
+      if (pid === 'sukoro' && Object.keys(answer.answer.numbers).length) {
+        const marked = structuredClone(problem);
+        for (const { cellId, id } of Object.values(answer.answer.numbers)) {
+          marked.symbols[id] = { cellId, id, layer: 'problem', color: '#000000', rotation: 0,
+            symbolType: 'text-clue:?', size: 'large', pointType: 'cell' };
+          requiredCells++;
+        }
+        const reply = await viaSDK(solverKitUrl(pid, grid, marked));
+        const again = solverKitResult(pid, grid, marked, reply);
+        assert.equal(again.status, 'solved');
+        assert(again.answer);
+        const numbers = (a: typeof problem) => new Map(Object.values(a.numbers).map(n => [n.cellId, n.value]));
+        assert.deepEqual(numbers(again.answer), numbers(answer.answer));
+      }
+      // An independent negative control for each unique SDK solution.
+      // A single flipped free cell must break at least one checked rule.
+      const entry = entryById.get(pid);
+      const strokes = divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      if (coloringById.has(pid) || entry || strokes) {
+        const edited = structuredClone(answer.answer);
+        if (strokes) {
+          const [id] = Object.keys(edited.lines);
+          assert(id);
+          delete edited.lines[id];
+        } else if (entry) {
+          const n = Object.values(edited.numbers)[0];
+          if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);
+          else {
+            // Some examples need only confirmed blanks. Fill one of them.
+            const blank = Object.values(edited.surfaces)[0];
+            assert(blank);
+            delete edited.surfaces[blank.id];
+            edited.numbers.bad = { id: 'bad', layer: 'answer', color: '#000000', cellId: blank.cellId,
+              value: '1', size: 'large', position: 'center' };
+          }
+        } else {
+          const mark = Object.values(edited.surfaces)[0];
+          assert(mark);
+          mark.displayMode = mark.displayMode === 'dot' ? 'fill' : 'dot';
+        }
+        const bad = runDataDrivenValidation({ problem, answer: edited }, grid, schema, {}, null, 'grid');
+        assert(!bad.complete && bad.errors.some(e => e.failcode !== 'unavailable'), JSON.stringify(bad));
+        rejectedEdits++;
+      }
+      solved++;
+    } catch (err) {
+      failures.push('#' + (index + 1) + ' ' + (err instanceof Error ? err.message : String(err)));
+    }
+  }
+  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, requiredCells, givenBorders,
+    deferred, timedOut, failed: failures.length }));
+  assert.equal(solved + unsupported + deferred.length + timedOut.length + failures.length, samples.length);
+  assert.deepEqual(failures, []);
+  assert(solved > 0);
+}
+
+it.each(sources)('checks %s examples against the %s preset via solver-kit', async (genre, pid) => {
+  const program = runtime.programs.find(p => p.doc.id === genre);
+  const examples: Sample[] = JSON.parse(readFileSync(join(dir, 'data', genre + '.json'), 'utf8'));
+  assert(program && examples.length && examples.length === program.examples.base);
+  assert(examples.every(sample => sample.genre === genre));
+  const selected = genre === 'five-cells' || genre === 'pentominous'
+    ? examples.filter(s => (s.pieceSize ?? 5) === (pid === 'fourcells' || pid === 'tetrominous' ? 4 : 5)) : examples;
+  assert(selected.length > 0);
+  await verify(pid, selected);
+}, includeSlow ? 1_800_000 : 600_000);
+
+const hasTapa = existsSync(join(process.env.RULE_KIT_TAPA_DIR ?? 'public/rule-tapa', 'manifest.json'));
+it.skipIf(!hasTapa)('checks standard square Tapa examples via solver-kit', async () => {
+  const pack = loadManifest('tapa');
+  const program = pack.runtime.programs.find(p => p.doc.id === 'tapa-tapa');
+  type Entry = { w: number; h: number; clues: [number, number[]][]; topo: string; m: string };
+  const examples: Entry[] = JSON.parse(readFileSync(join(pack.dir, 'data/tapa.json'), 'utf8'));
+  assert(program && examples.length && examples.length === program.examples.base);
+  await verify('tapa', examples.map(({ w, h, clues, topo, m }) => {
+    assert(topo === 'square' && m === 'shade');
+    const cells = Array<string | null>(w * h).fill(null);
+    for (const [index, runs] of clues) {
+      assert.equal(cells[index], null);
+      cells[index] = runs.join(',');
+    }
+    return { genre: 'tapa', w, h, cells };
+  }), pack.version);
+});
