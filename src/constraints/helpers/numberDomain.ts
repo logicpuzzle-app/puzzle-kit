@@ -1,4 +1,5 @@
-import { fillNumbers } from '../inputProfile.js';
+import { entryMax } from './entryClues.js';
+import { entryProfile, fillNumbers } from '../inputProfile.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
@@ -9,7 +10,7 @@ import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
 import { connectedCells } from '../../algorithms/slots.js';
 import { pair } from './lattice';
-import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
+import { districtRankLimit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
 
@@ -42,6 +43,16 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
   if (!layer) return;
+  const kind = entryProfile(board.currentSchemaId);
+  if (kind) {
+    const { rows, cols } = board.grid;
+    const { problem } = board.puzzle;
+    const fixed = cellId != null && Object.values(problem.numbers).some(n => n.cellId === cellId);
+    const mark = cellId != null && Object.values(problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId);
+    const locked = layer === 'problem' ? kind === 'dots' : fixed ||
+      cellId != null && (kind === 'spot' && mark || kind === 'circles' && !mark);
+    return { min: 1, max: locked ? 0 : entryMax(kind, rows, cols), marks: [] } as NumberDomain;
+  }
   const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
     layer === 'problem' ? fillNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;

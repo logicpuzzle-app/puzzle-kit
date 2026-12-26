@@ -26,7 +26,9 @@ import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
 import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
-import { fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { entrySymbol, dotTargets } from '../../constraints/helpers/entryClues';
+import { sparseEntry } from '../../constraints/schemas/numberEntries';
+import { entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -214,7 +216,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight') => {
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required') => {
     const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
@@ -224,7 +226,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (get().workspaceCellAnswers?.includes(s.symbolType) && atCell(s, cellId))
         changes.push(createRemoveSymbolAction(s.id, s));
     }
-    if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
+    if (locks && slot !== 'required' && (get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
       // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
       if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
@@ -253,13 +255,22 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     historyManager.addAction(action);
   };
   const placeClue = (...args: Parameters<typeof clueAction>) => applyClues(clueAction(...args));
+  const entryAnswer = (cellId: string, addition: PuzzleAction) => {
+    const { answer } = get().puzzle;
+    const actions = [
+      ...Object.values(answer.numbers).filter(n => n.cellId === cellId).map(n => createRemoveNumberAction(n.id, n)),
+      ...Object.values(answer.surfaces).filter(s => s.cellId === cellId).map(s => createRemoveSurfaceAction(s.id, s)),
+      addition,
+    ];
+    applyClues(actions.length === 1 ? addition : createBatchAction(actions, 'Replace answer mark'));
+  };
   // Appearance edits replace one record in the editable layer, keeping its identity.
   const editSymbol = (id: string, change: SymbolEdit) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id || geometry()) return;
+    if (!before || before.id !== id || geometry() || entryProfile(state.currentSchemaId)) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -312,6 +323,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry) {
+      const { cellId } = element;
+      if (!sparseEntry(entry) || element.layer !== 'answer' || !canEditLayer(element.layer) ||
+          element.displayMode !== 'dot' || !liveCell(cellId) || fixedNumber(cellId) ||
+          Object.values(get().puzzle.problem.symbols).some(s => atCell(s, cellId))) return '';
+      const id = generateSurfaceId();
+      entryAnswer(cellId, createAddSurfaceAction({ ...element, id }));
+      return id;
+    }
     // A stale target can otherwise leave an invisible mark that prevents checking.
     if (fillProfile(get().currentSchemaId) && (element.layer !== 'answer' || !liveCell(element.cellId))) return '';
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
@@ -746,6 +767,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
     const fill = fillProfile(get().currentSchemaId);
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
     if (fill && (element.layer !== 'problem' || !domain || element.direction || !liveCell(element.cellId))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
@@ -777,6 +800,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (!Number.isSafeInteger(next)) return '';
       fullElement.sightOrder = next;
       placeClue(element.cellId, createAddNumberAction(fullElement), true, 'sight');
+      return id;
+    }
+    if (entry) {
+      const action = createAddNumberAction(fullElement);
+      if (layer === 'problem') placeClue(element.cellId, action, true);
+      else entryAnswer(element.cellId, action);
       return id;
     }
     if (layer === 'problem' && ring && get().workspaceCluePair) {
@@ -891,7 +920,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
     const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
     if (domain && (!element || (!sight && element.position !== 'center') || !inDomain(domain, value) ||
-        domain.sight && !liveCell(element.cellId))) return;
+        (domain.sight || entryProfile(state.currentSchemaId)) && !liveCell(element.cellId))) return;
     const ring = activeRing();
     if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
         !validStoredRing(value, ring) || (element && conflictingClue(element.cellId, value)))) return;
@@ -944,6 +973,31 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const pointType = element.pointType ?? target?.type;
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry) {
+      const mark = entrySymbol(entry, element);
+      if (!target || !mark) return '';
+      if (pointType === 'cell') {
+        if (!liveCell(element.cellId)) return '';
+        const id = generateSymbolId();
+        // A required Sukoro cell can retain a digit but never a blank mark.
+        placeClue(element.cellId, createAddSymbolAction({ ...element, id }), true, mark === 'required' ? 'required' : undefined);
+        return id;
+      }
+      const state = get();
+      const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
+      const b = lattice(ctx);
+      if (pointType !== 'edge' || !b || !dotTargets(ctx, b)?.has(element.cellId)) return '';
+      const previous = Object.values(state.puzzle.problem.symbols).filter(s =>
+        s.pointType === 'edge' && s.cellId === element.cellId);
+      if (previous.length > 1) return '';
+      const old = previous[0];
+      if (old?.symbolType === element.symbolType) return old.id;
+      const id = old?.id ?? generateSymbolId();
+      const add = createAddSymbolAction({ ...element, id });
+      applyClues(old ? createBatchAction([createRemoveSymbolAction(id, old), add], 'Replace edge dot') : add);
+      return id;
+    }
     const fill = fillProfile(get().currentSchemaId);
     if (fill) {
       if (element.layer !== 'problem' || !target) return '';
@@ -1129,6 +1183,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].symbols[id];
+    if (element && layer === 'problem' && entryProfile(state.currentSchemaId) === 'circles' && element.pointType === 'cell') {
+      // An empty Bosanowa cell becomes inactive as soon as its circle is erased.
+      entryAnswer(element.cellId, createRemoveSymbolAction(id, element));
+      return;
+    }
     if (element && layer === 'problem' && geometry() === 'marked-pairs') {
       const targets = vertexTargets(state, 'marked-pairs');
       if (!targets?.marked.has(element.cellId)) return;

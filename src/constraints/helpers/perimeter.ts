@@ -49,6 +49,7 @@ const readings = {
   'shortest-run': { sides: leading, min: 1 },
   'run-sums': { sides: leading, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
+  'heights': { sides: perimeterSides, min: 1 },
 } as const;
 export type RunCount = keyof typeof readings;
 export type OutsideCount = RunCount | 'outside-number-zero';

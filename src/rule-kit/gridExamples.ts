@@ -1,3 +1,5 @@
+import { dotTargets } from '../constraints/helpers/entryClues';
+import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import type { createPuzzleStore } from '../store/puzzleStore';
 import { borders, lattice } from '../constraints/helpers/lattice';
 import { vertexRows } from '../constraints/helpers/vertexRows';
@@ -8,7 +10,9 @@ import { lineLayout } from './lineSlots';
 interface Sample {
   h: number;
   w: number;
-  cells: (number | '?' | 'black' | 'white' | null)[];
+  cells: (number | 'circle' | 'cross' | '?' | 'black' | 'white' | null)[];
+  outside?: (number | null)[];
+  edgeClues?: ('white' | 'black' | null)[];
   vertices?: (0 | 1 | 2 | 3 | 4 | null)[];
   borders?: number[];
 }
@@ -16,6 +20,32 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['sukoro', { h: 5, w: 5,
+    cells: [null, null, null, null, null, 2, 3, null, null, null, null, null, 4, null, null, null, null, 2, 4, 1, null, null, null, null, null],
+  }],
+  ['ripple', { h: 5, w: 5,
+    cells: [1, null, null, 1, 3, null, null, 6, null, 2, null, null, 5, null, 1, 3, null, null, 2, 5, null, null, null, 4, null],
+    borders: [0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0],
+  }],
+  ['numcity', { h: 5, w: 5,
+    cells: [1, 1, 3, 1, null, 2, 1, 2, 2, null, 2, 1, null, 1, 1, 2, 1, 2, 2, 1, 2, 1, 2, 1, 1],
+    borders: [0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  }],
+  ['putteria', { h: 5, w: 5,
+    cells: [null, 3, null, null, 9, null, null, null, null, null, 8, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    borders: [0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0],
+  }],
+  ['skyscrapers', { h: 5, w: 5,
+    cells: [null, null, 4, null, 1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 2, null, null],
+    outside: [2, 3, 2, 1, 4, 2, 4, 2, 2, 1, 3, 3, 2, 2, 1, 4, 1, 2, 2, 3],
+  }],
+  ['bosanowa', { h: 5, w: 5,
+    cells: [10, null, 'circle', 10, 'circle', 'circle', null, 'circle', 10, 'circle', 'circle', null, 5, 'circle', null, null, null, null, 'circle', 'circle', 'circle', 10, 'circle', 5, 'circle'],
+  }],
+  ['kropki', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    edgeClues: ['white', null, null, 'white', 'white', 'white', null, 'white', 'white', 'white', null, null, 'white', 'white', null, 'white', null, 'white', 'black', 'white', 'white', 'white', null, 'white', 'white', 'white', 'white', 'white', 'white', null, 'white', 'white', 'white', null, 'white', null, 'white', 'white', 'black', 'white'],
+  }],
   ['kurodoko', { h: 5, w: 5,
     cells: [null, null, null, null, null, 5, 5, null, null, null, null, null, null, null, 2, null, null, 6, null, null, 2, null, null, null, null],
   }],
@@ -86,10 +116,10 @@ const samples = new Map<string, Sample>([
   }],
 ]);
 
-export const hasColoringExample = (provider: string) => samples.has(provider);
+export const hasGridExample = (provider: string) => samples.has(provider);
 
-export function coloringExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, vertices, borders: sides } = samples.get(provider)!;
+export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
+  const { h, w, cells, vertices, outside, edgeClues, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -107,6 +137,24 @@ export function coloringExample(store: ReturnType<typeof createPuzzleStore>['use
         throw Error('Unavailable example border');
     }
   }
+  if (outside) {
+    if (outside.length !== 2 * (h + w)) throw Error('Incorrect example perimeter');
+    for (const [slot, n] of outside.entries()) {
+      if (n === null) continue;
+      const p = readOutsideSlot(h, w, slot);
+      if (!p || !state.setOutsideClue(sideAxis(p.side), p.index, String(n), p.side)) throw Error('Unavailable side clue');
+    }
+  }
+  if (edgeClues) {
+    const slots = dotTargets(ctx, board);
+    if (!slots || slots.size !== edgeClues.length) throw Error('Incorrect example edges');
+    for (const [cellId, slot] of slots) {
+      const dot = edgeClues[slot];
+      if (dot !== null && !state.addSymbol({ layer: 'problem', cellId, pointType: 'edge', rotation: 0,
+        symbolType: dot === 'white' ? 'circle' : 'circle-filled', size: 'large', color: '#000000' }))
+        throw Error('Unavailable example dot');
+    }
+  }
   if (vertices) {
     const keys = vertexRows(state.grid, state).flat();
     if (keys.length !== vertices.length) throw Error('Incorrect example intersections');
@@ -120,7 +168,9 @@ export function coloringExample(store: ReturnType<typeof createPuzzleStore>['use
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
-    const placed = value === 'white' || value === 'black' ?
+    const placed = value === 'circle' || value === 'cross' ?
+      state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: value }) :
+      value === 'white' || value === 'black' ?
       state.addSymbol({ ...common, pointType: 'cell', rotation: 0,
         symbolType: value === 'white' ? 'circle' : 'circle-filled' }) :
       state.addNumber({ ...common, position: 'center', value: String(value) });
