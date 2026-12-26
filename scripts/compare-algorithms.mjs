@@ -45,6 +45,16 @@ export function compareModules(embedded, rebuilt) {
   const adj = [[1, 3], [0, 2, 4], [1, 5], [0, 4], [1, 3, 5], [2, 4]];
   const cells = adj.map((edges, i) => [Math.floor(i / 3), i % 3, edges]);
   const board = { height: 2, width: 3, cells };
+  const checks = [
+    'fillGiveWhite', 'fillSight', 'fillSeparate', 'fillWhite', 'fillTouch',
+    'fillEdge', 'fillTotal', 'fillBlack', 'fillRun', 'fillCanal',
+    'fillDarkSquare', 'fillSome', 'fillRectangle', 'fillContext', 'fillMines',
+    'fillPairs', 'fillArea', 'fillRoomSome', 'fillOnePiece', 'fillNoContact',
+    'fillDifferent', 'fillGravity', 'fillRoomColor', 'fillSides', 'fillLightSquare',
+    'fillVertex', 'fillCornerArea', 'fillIslandArea', 'fillChain', 'fillTree',
+    'fillBars', 'fillCornerNetwork', 'fillCircles', 'fillSquares', 'fillTwice',
+    'fillTwins',
+  ];
   for (let code = 0; code < 128; code++) {
     const borders = Array.from({ length: 7 }, (_, i) => (code >> i) & 1);
     const layout = { h: 2, w: 3, borders };
@@ -57,6 +67,8 @@ export function compareModules(embedded, rebuilt) {
     check({ witnesses: { layer: 'value', board: layout, marks } });
     const black = cells.flatMap((_, i) => borders[i] ? [i] : []);
     const labels = [[code % 6, code % 4 + 1]];
+    const coloring = { black, labels, checks, rooms: [[0, 1, 3], [2, 4, 5]], vertices: Array(12).fill(code % 5) };
+    check({ validate: { board, rules: { coloring } } });
     check({ validate: { board, rules: { hitori: { black, labels } } } });
     check({ validate: { board, rules: { nurikabe: { black, labels } } } });
     check({ validate: { board, rules: { simplegako: { given: labels, entries: [] } } } });
