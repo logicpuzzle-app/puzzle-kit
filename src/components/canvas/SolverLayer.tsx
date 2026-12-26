@@ -68,6 +68,12 @@ export const SolverLayer: React.FC = () => {
 
     if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      if (surface.displayMode === 'dot') {
+        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
+        if (center) elements.push(<circle key={surface.id} cx={center.x} cy={center.y}
+          r={cellSize * 0.09} fill={lineColor} data-solver-dot="" />);
+        return;
+      }
       // The usual translucent highlight would erase the distinction
       // between two answer values, or blend them with a previous answer.
       const wall = workspaceWallColors && (surface.color === wallColors[1] ? 'black' :
@@ -107,7 +113,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;

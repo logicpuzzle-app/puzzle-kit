@@ -1,3 +1,4 @@
+import { coloringExample, hasColoringExample } from './coloringExamples';
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
@@ -89,7 +90,7 @@ function exampleData(pid: string) {
 
 export function hasRuleExample(pid: string) {
   const provider = constraintCatalog.getProvider(pid);
-  return !!provider && (provider === 'kakuro' || compact.has(provider) || !!exampleData(provider));
+  return !!provider && (provider === 'kakuro' || hasColoringExample(provider) || compact.has(provider) || !!exampleData(provider));
 }
 
 function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
@@ -112,7 +113,9 @@ export function createRuleSession(schema: ConstraintSchema, example = false, pro
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
   const provider = constraintCatalog.getProvider(schema.pid);
-  if (example && provider && compact.has(provider)) {
+  if (example && provider && hasColoringExample(provider)) {
+    coloringExample(store, schema.pid, provider);
+  } else if (example && provider && compact.has(provider)) {
     compactExample(store, schema, provider);
   } else if (example && provider === 'kakuro') {
     kakuroExample(store);

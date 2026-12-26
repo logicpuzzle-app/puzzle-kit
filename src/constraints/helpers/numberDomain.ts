@@ -1,3 +1,4 @@
+import { fillNumbers } from '../inputProfile.js';
 import { placedCellHint, type SymbolReading } from './cellHints.js';
 import { usesWhiteDigits } from './whiteDigits.js';
 import { letterSet } from './cellLetters.js';
@@ -6,7 +7,8 @@ import type { DataLayerType, NumberPosition } from '../../types';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { sectionLimits } from './sectionLimits.js';
 import { partitionRooms } from './rooms';
-import { components, pair } from './lattice';
+import { connectedCells } from '../../algorithms/slots.js';
+import { pair } from './lattice';
 import { districtRankLimit, numberDomain, type NumberSpec } from './numberSpec.js';
 
 export { inDomain, nextDigit, numberDomain, type NumberDomain, type NumberSpec } from './numberSpec.js';
@@ -34,13 +36,14 @@ function activeRoomSize(board: Board, cellId: string, layer: DataLayerType) {
   // never use that site. Other exclusions can split the room in either mode.
   if (layer === 'problem') excluded.delete(cellId);
   const active = part.rooms.get(label)!.filter(key => !excluded.has(key));
-  const rooms = components(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
-  return rooms.find(room => room.includes(cellId))?.length ?? 0;
+  const rooms = connectedCells(part.b, active, (a, b) => !part.borders.blocked.has(pair(a, b)));
+  return rooms?.find(room => room.includes(cellId))?.length ?? 0;
 }
 
 export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: string | null, position?: NumberPosition) {
-  if (!layer || board.currentSchemaId !== null) return;
-  const spec = board.workspaceNumbers?.[layer];
+  if (!layer) return;
+  const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
+    layer === 'problem' ? fillNumbers(board.currentSchemaId) : undefined;
   if (!spec) return;
   const { rows, cols } = board.grid;
   if (spec.sight && position === 'corner') return { ...spec, min: 1, max: rows * cols, marks: [] };

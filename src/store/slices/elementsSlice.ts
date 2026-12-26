@@ -1,3 +1,6 @@
+import { vertexRows } from '../../constraints/helpers/vertexRows';
+import { readVertexSymbol } from '../../utils/vertexClueSymbols';
+import { circleClue } from '../../utils/circleClues';
 import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { edgeChoice } from '../../constraints/helpers/edgeChoice';
 import { hexRoomSide, hexRoomTargets } from '../../constraints/helpers/hexRoomBorders.js';
@@ -23,7 +26,7 @@ import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
 import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
-import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -179,6 +182,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string, forNumber = false) => {
     const { currentSchemaId, puzzle } = get();
+    if (fixedFillNumber(currentSchemaId) && Object.values(puzzle.problem.numbers)
+      .some(n => n.position === 'center' && n.cellId === id)) return true;
+    if (fillProfile(currentSchemaId)?.clue === 'dots' && Object.values(puzzle.problem.symbols)
+      .some(s => atCell(s, id) && circleClue(s.symbolType))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
@@ -306,6 +313,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Surface operations
   addSurface: (element) => {
     // A stale target can otherwise leave an invisible mark that prevents checking.
+    if (fillProfile(get().currentSchemaId) && (element.layer !== 'answer' || !liveCell(element.cellId))) return '';
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && (fixedCell(element.cellId) || ruleWorkspace() && get().workspaceEdgeChoice)) return '';
     if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()) ||
@@ -737,6 +745,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
+    const fill = fillProfile(get().currentSchemaId);
+    if (fill && (element.layer !== 'problem' || !domain || element.direction || !liveCell(element.cellId))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
     if (element.sightOrder !== undefined || (domain?.sight && !liveCell(element.cellId))) return '';
@@ -777,6 +787,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         return clueAction(cellId, createAddNumberAction(next), true);
       });
       applyClues(createBatchAction(actions, 'Place paired clue'));
+      return id;
+    }
+    if (fill) {
+      placeClue(element.cellId, createAddNumberAction(fullElement), fixedFillNumber(get().currentSchemaId));
       return id;
     }
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
@@ -930,9 +944,25 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const pointType = element.pointType ?? target?.type;
+    const fill = fillProfile(get().currentSchemaId);
+    if (fill) {
+      if (element.layer !== 'problem' || !target) return '';
+      if (fill.clue === 'dots') {
+        if (pointType !== 'cell' || !circleClue(element.symbolType) || !liveCell(element.cellId)) return '';
+        const id = generateSymbolId();
+        placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
+        return id;
+      }
+      if (fill.clue !== 'vertex' || element.pointType !== 'vertex' || typeof readVertexSymbol(element.symbolType) !== 'number') return '';
+      try {
+        if (!vertexRows(get().grid, get()).some(row => row.includes(element.cellId))) return '';
+      } catch {
+        return '';
+      }
+    }
     const kind = geometry();
-    if (kind && element.layer === 'problem') {
-      if (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId)) return '';
+    if ((kind || fill?.clue === 'vertex') && element.layer === 'problem') {
+      if (kind && (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId))) return '';
       const previous = Object.values(get().puzzle.problem.symbols).find(s =>
         s.pointType === 'vertex' && s.cellId === element.cellId);
       if (previous?.symbolType === element.symbolType) return previous.id;

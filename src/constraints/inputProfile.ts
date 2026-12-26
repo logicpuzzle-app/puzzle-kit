@@ -1,3 +1,4 @@
+import type { NumberSpec } from './helpers/numberSpec';
 import { constraintCatalog } from './ConstraintCatalog';
 import type { ConstraintSchema } from './types';
 
@@ -26,4 +27,20 @@ export function answerDigits(s: Selection) {
 
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
+export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
+export function fillNumbers(s: Selection): NumberSpec | undefined {
+  const input = fillProfile(s);
+  if (!input || input.clue === 'dots' || input.clue === 'vertex') return;
+  const { clue, min, max } = input;
+  return {
+    min, max, marks: ['?'],
+    ...(clue === 'island' && { clueFrame: 'black' }),
+    ...(clue === 'circle' && { clueFrame: 'circle' }),
+    ...((clue === 'total' || clue === 'sides' || clue === 'free') && { shadeable: true }),
+  };
+}
+export const fixedFillNumber = (s: Selection) => {
+  const kind = fillProfile(s)?.clue;
+  return kind === 'island' || kind === 'white' || kind === 'circle';
+};
 export const givenShading = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.shading)?.input?.shading;

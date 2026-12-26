@@ -1,3 +1,4 @@
+import { colorings } from '../constraints/schemas/coloring.js';
 import type { ConstraintCatalog, ConstraintRule, ConstraintSchema } from '../constraints/types.js';
 import { ConstraintIndex, type Constraint, type Layer } from './sets.js';
 import { elementConstraints, sameElement, type RuleDocument, type RuleGroup, type RuleValue } from './catalog.js';
@@ -16,8 +17,8 @@ export interface SolverSupport {
 export function selectRuleSolver(pid: string | null, support?: SolverSupport, installedProgram = false): 'rule-engine' | 'cspuz' | 'solver-kit' | null {
   if (installedProgram) return 'rule-engine';
   if (!pid || !support) return null;
-  if (support.cspuz.hasSolver(pid)) return 'cspuz';
   if (support.solverKit.hasSolver(pid)) return 'solver-kit';
+  if (support.cspuz.hasSolver(pid)) return 'cspuz';
   return null;
 }
 
@@ -298,7 +299,8 @@ function bindPreset(doc: RuleDocument, host: RuleHost, preset: Preset): RuleBind
 /** Discover the local presets even when no snapshot is available. This
  * does not manufacture any database records or sentence references. */
 export function listRulePresets(host: RuleHost) {
-  return presets.flatMap(preset => {
+  const local = colorings.map<Preset>(p => [p.key, p.genre, p.pid]);
+  return presets.concat(local).flatMap(preset => {
     const [recordId, id, pid] = preset;
     const binding = bindSchema(host, pid, definitionsOf(preset) ?? []);
     return binding ? [{ recordId, id, binding }] : [];

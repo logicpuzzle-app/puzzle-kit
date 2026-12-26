@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { presetSamples } from './fixtures/native-samples';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -26,14 +27,25 @@ test('rule database opens a native board, returns to the list and reports tool g
   await expect(page.getByText('nurikabe / sea', { exact: true })).toHaveCount(0);
   await expect(page.getByText('kakuro / outside-sum', { exact: true })).toHaveCount(0);
   const search = page.locator('.rule-gap-search input');
-  if (await page.locator('[data-kind=tool]').count()) {
+  if (await search.count()) {
     await search.fill('rule-0008');
     await expect(page.locator('.rule-report li')).toHaveCount(0);
   } else {
-    await search.fill('kakuro');
-    await expect(page.locator('.rule-report li')).toHaveCount(1);
-    await expect(page.locator('.rule-report li')).toContainText('kakuro');
+    await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
+    await expect(page.locator('.rule-gap-tabs button')).toHaveCount(0);
   }
+});
+
+test('no preset needs another solver when optional packs are absent', async ({ page, context }) => {
+  await context.route('**/rule-{engine,tapa}/manifest.json', route => route.fulfill({ status: 404 }));
+  await context.route('**/rule-catalog.json', route => route.fulfill({ status: 404 }));
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+  await page.goto('/rules?rule=rule-0008');
+  await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+  await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
+  await expect(page.locator('.rule-report')).toContainText('support 44 of 44 entries. 44 have a solver here.');
+  await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
+  await expect(page.locator('.rule-gap-search')).toHaveCount(0);
 });
 
 test('invalid data cannot replace the current catalog', async ({ page }) => {
@@ -276,12 +288,7 @@ test('an installed data-only set can edit its clues and solve its example', asyn
 
 // Each example gets a fresh context, worker and failure report. In particular,
 // a slow load cannot consume the timeout for 23 unrelated programs.
-const nativeSamples = process.env.RULE_KIT_FULL_QA ? [
-  'rule-0003', 'rule-0004', 'rule-0005', 'rule-0007', 'rule-0008', 'rule-0009',
-  'rule-0010', 'rule-0012', 'rule-0014', 'rule-0017', 'rule-0018', 'rule-0020',
-  'rule-0021', 'rule-0022', 'rule-0023', 'rule-0026', 'rule-0047', 'rule-0062',
-  'rule-0071', 'rule-0154', 'rule-0162', 'rule-0182', 'rule-0283', 'rule-0515',
-] : ['rule-0026'];
+const nativeSamples = process.env.RULE_KIT_FULL_QA ? presetSamples : ['rule-0026'];
 
 for (const rule of nativeSamples) {
   test('the Kit editor solves native samples using only the installed constraint program ' + rule, async ({ page }) => {

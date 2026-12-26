@@ -1,0 +1,75 @@
+# Puzzle Kit algorithms
+
+The app and library include a WebAssembly module built from `algorithms/`.
+Normal builds consume a checked-in byte string. They require neither Rust nor a
+network request for this module. Allow WebAssembly in the host's content
+security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
+
+## Responsibilities
+
+- Rust evaluates the 44 built-in checklists, highlights, board connectivity,
+  room and section membership and supplementary conflict explanations.
+  The shading checks use a supplied answer to count visible cells, compare
+  room shapes, check clues at grid intersections, test island connectivity
+  and compute where the existing stones land in Stostone. These checks
+  never choose a value for a free cell or enumerate possible answers.
+  Rust also checks runs on lines and rings, numbered block sizes, district
+  ranks, step arrows, crossings of guide paths and the minimum lengths of
+  arithmetic hints. The editor caches the resulting arithmetic vocabulary
+  by line length. It contains no board references.
+- TypeScript selects the applicable constraints and provider, projects the
+  editor state, performs format checks and restores the result for display.
+  It handles plugin registration, editing, history, persistence, cancellation
+  and rendering. The solver-kit adapters delegate search to the
+  [solver-kit](https://github.com/logicpuzzle-app/solver-kit) distribution
+  documented in the [SDK integration guide](../README.md#solver-backend). Puzzle Kit has no local search engine.
+- An installed rule program remains authoritative for a verdict. Optional
+  Rust explanations may identify a conflict on that same input. Other
+  standard presets use the public solver-kit SDK with its own workers and
+  WebAssembly providers, including cspuz. The archived files under `solver/`
+  do not participate in the build.
+
+## Boundary and failures
+
+A JSON request contains a single operation. All positions come from an explicit
+lookup for one board, kind and call. A projected index has no meaning on
+another board or after an edit. Puzzle Kit resolves Grid and Topology IDs
+through their own lookups. It uses the original projection to restore results
+and drops stale Worker results. It never stores solver indices as board IDs.
+
+The module has no host imports. It exports `memory`, `reserve`, `run` and
+`result_len`. Allocation and ownership stay with Rust. The host copies UTF-8
+bytes in and decodes the response before the next synchronous request. A
+malformed request, a blocked module or a trap returns no result. Validators
+then report an unavailable check. A missing explanation preserves the verdict.
+
+## Rebuild and test
+
+The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).
+Use Rust 1.99.0, its standard library sources and the locked dependency graph.
+Run these commands from the repository root with Node 24.
+
+```sh
+rustup toolchain install 1.99.0 --profile minimal --component rust-src,rustfmt,clippy --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.99.0
+cargo fmt --manifest-path algorithms/Cargo.toml --check
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --all-targets -- -D warnings
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+cargo test --manifest-path algorithms/Cargo.toml --locked
+# On both Linux and macOS, compare execution with the shipped module
+node scripts/build-algorithms.mjs --compare
+# Regenerate the embedded file on the release host after a Rust change
+npm run build:algorithms
+npm run check:algorithms
+npm run test:unit
+npm run build:lib
+npm run check:rule-kit
+npm run check:package
+```
+
+Commit the regenerated `src/algorithms/bytes.ts` with each Rust change.
+The build script remaps local paths, checks the ABI and embeds a SHA-256
+digest. CI compares the complete generated file on the release host. Linux
+and macOS also compare computed results with the shipped module, as LLVM
+can produce different instruction streams by host. A mismatch requires reviewing
+the compiler revision, lockfile and source before updating the artifact.
