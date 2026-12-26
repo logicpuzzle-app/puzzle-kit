@@ -11,6 +11,10 @@ export interface NumberEntryPreset {
 
 // Metadata for local puzzles only. Imported sets keep their own semantics.
 export const numberEntries: readonly NumberEntryPreset[] = [
+  { pid: 'doppelblock', name: 'Doppelblock', genre: 'doppelblock', key: 'rule-0167',
+    clue: 'blocks', checks: ['valueTwoBlocks', 'valueLineOnce', 'valueComplete', 'valueBetweenBlocks'] },
+  { pid: 'easyasabc', name: 'Easy as ABC', genre: 'easy-as-abc', key: 'rule-0090',
+    clue: 'abc', checks: ['valueLetterCount', 'valueLineOnce', 'valueFirstLetter'] },
   { pid: 'sukoro', name: 'Sukoro', genre: 'sukoro', key: 'rule-0043',
     clue: 'degree', checks: ['valueRequired', 'valueNeighbours', 'valueUnequal', 'valueConnected'] },
   { pid: 'ripple', name: 'Ripple Effect', genre: 'ripple-effect', key: 'rule-0024',
@@ -31,10 +35,16 @@ export const entryById = new Map(numberEntries.map(p => [p.pid, p]));
 export const entryChecks = Array.from(new Set(numberEntries.flatMap(p => p.checks)));
 export const entryRooms = (kind: EntryClue) => kind === 'permutation' || kind === 'district' || kind === 'spot';
 
-export const sparseEntry = (kind: EntryClue) => kind === 'spot' || kind === 'degree';
+export const sparseEntry = (kind: EntryClue) => kind === 'spot' || kind === 'degree' || kind === 'abc';
+export function entryRim(kind?: EntryClue) {
+  if (kind === 'skyline') return 'heights';
+  if (kind === 'blocks') return 'block-sum';
+  if (kind === 'abc') return 'first-letter';
+}
 
 function entrySchema({ pid, name, clue, checks }: NumberEntryPreset): ConstraintSchema {
   const rooms = entryRooms(clue);
+  const outside = entryRim(clue);
   const edit: InputMode[] = clue === 'dots' ? ['white-edge-dot', 'black-edge-dot'] :
     rooms ? ['auto', 'border', 'number'] : ['auto', 'number'];
   if (clue === 'degree') edit.push('entry-question');
@@ -51,18 +61,19 @@ function entrySchema({ pid, name, clue, checks }: NumberEntryPreset): Constraint
   });
   problem.push({
     id: pid + '.clues', scope: 'problem', ...text(clue),
-    input: { entry: clue, ...(clue === 'skyline' && { outside: 'heights' as const }) },
+    input: { entry: clue, ...(outside && { outside }) },
     targets: [clue === 'dots' ? 'border' : 'cell'], toolPalette: edit,
   });
-  const play: InputMode[] = sparseEntry(clue) ? ['auto', 'number', 'objblank', 'clear'] : ['auto', 'number', 'clear'];
+  const play: InputMode[] = clue === 'blocks' ? ['auto', 'number', 'shade', 'clear'] :
+    sparseEntry(clue) ? ['auto', 'number', 'objblank', 'clear'] : ['auto', 'number', 'clear'];
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(clue !== 'dots' && { autoModeEdit: rooms ? 'border-number' : 'number' }),
     autoModePlay: 'number', inputModes: { edit, play }, problem,
     answer: [{
-      id: pid + '.entries', scope: 'answer', ...text(sparseEntry(clue) ? 'optional' : 'entries'),
-      input: { lockGivens: true, numbers: { min: 1, max: clue === 'degree' ? 4 : clue === 'circles' ? 999 : 2500 } },
-      targets: ['cell'], states: ['number', 'none'], toolPalette: play.slice(1),
+      id: pid + '.entries', scope: 'answer', ...text(clue === 'abc' ? 'letters' : clue === 'blocks' ? 'twoBlocks' : sparseEntry(clue) ? 'optional' : 'entries'),
+      input: { lockGivens: true, numbers: clue === 'abc' ? undefined : { min: 1, max: clue === 'degree' ? 4 : clue === 'circles' ? 999 : 2500 } },
+      targets: ['cell'], states: clue === 'blocks' ? ['number', 'shade', 'none'] : ['number', 'none'], toolPalette: play.slice(1),
     }],
     validation: checks.map(check => ({
       id: pid + '.' + check, scope: 'validation', defaultOn: true, ...text(check),

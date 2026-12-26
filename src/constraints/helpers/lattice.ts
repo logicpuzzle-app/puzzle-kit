@@ -23,7 +23,7 @@ export function lattice(ctx: LitsContext) {
 }
 export type Lattice = NonNullable<ReturnType<typeof lattice>>;
 const colors = new Set(['#000000', '#444444', '#808080', '#374151', '#000', 'black']);
-export function isBlackSurface(s: PuzzleElements['surfaces'][string]) {
+export function isBlackSurface(s: Pick<PuzzleElements['surfaces'][string], 'color' | 'displayMode'>) {
   return s.displayMode !== 'dot' && colors.has(s.color.toLowerCase());
 }
 

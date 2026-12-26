@@ -20,6 +20,7 @@ export const numberBounds = (s: Selection) => schema(s)?.answer.find(rule => rul
 
 export function validAnswerNumber(s: Selection, value: string) {
   const bounds = numberBounds(s);
+  if (entryProfile(s) === 'abc') return /^[A-Z]$/.test(value);
   if (!bounds) return true;
   const n = Number(value);
   return Number.isSafeInteger(n) && n >= bounds.min && n <= bounds.max && String(n) === value;
@@ -40,7 +41,7 @@ export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rul
 /** These presets store surfaces on cells only. Keep the free Paint tools independent. */
 export const cellSurfacesOnly = (s: Selection) => !!(fillProfile(s) || terrainProfile(s) || roomLoopProfile(s));
 export function clueKeypad(s: Selection) {
-  if (divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  if (entryProfile(s) === 'abc' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
   return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
 }

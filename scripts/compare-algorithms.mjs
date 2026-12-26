@@ -132,7 +132,7 @@ export function compareModules(embedded, rebuilt) {
   check({ block: [6, 6, 0, 0] });
   check({ districtRank: 10 });
   for (const kind of ['area', 'activeCells', 'halfSide', 'pathDistance', 'distance', 'visibleCells',
-    'longSide', 'positionSum', 'sandwich', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
+    'longSide', 'positionSum', 'sandwich', 'blockSum', 'blockDigits', 'alphabetLimit', 'lineStars', 'lineHoles', 'lineDigits', { fixed: 999 }]) {
     check({ bound: { h: 5, w: 9, kind } });
     check({ digitLimits: { h: 2, w: 4, domain: { uniform: kind }, unused: [0, 3] } });
   }
@@ -173,6 +173,22 @@ export function compareModules(embedded, rebuilt) {
     blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
   check({ validate: { board: two, rules: { entries: towers } } });
   check({ validate: { board: two, rules: { entries: { ...towers, blocked: [3] } } } }, false);
+  const four = { height: 4, width: 4, cells: Array.from({ length: 16 }, (_, i) => {
+    const y = i >> 2, x = i % 4;
+    return [y, x, [...(y ? [i - 4] : []), ...(x ? [i - 1] : []), ...(y < 3 ? [i + 4] : []), ...(x < 3 ? [i + 1] : [])]];
+  }) };
+  for (let mask = 0; mask < 256; mask++) {
+    const positions = [1, 3, 4, 6, 9, 11, 12, 14];
+    const entries = positions.map((p, i) => [p, 1 + ((mask >> i) & 1)]);
+    for (const letters of [true, false]) {
+      const data = { given: [], entries, blocked: letters ? [] : [0, 2, 5, 7, 8, 10, 13, 15],
+        checks: ['valueLineOnce', ...(letters ? ['valueFirstLetter', 'valueLetterCount'] :
+          ['valueComplete', 'valueTwoBlocks', 'valueBetweenBlocks'])],
+        rim: letters ? { letters: 2 } : 'blocks',
+        outside: Array.from({ length: 16 }, (_, i) => !letters && i >= 4 && i < 12 ? null : i % 2 + 1) };
+      check({ validate: { board: four, rules: { entries: data } } });
+    }
+  }
   const divisionChecks = [
     'divideBorders', 'divideThree', 'divideFour', 'divideFive', 'divideSides', 'divideHetero',
     'divideBetween', 'divideCross', 'divideMat', 'divideLength', 'divideTouch', 'divideSquare',

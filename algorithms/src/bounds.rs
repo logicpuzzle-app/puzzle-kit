@@ -15,10 +15,32 @@ pub(crate) enum Measure {
     VisibleCells,
     LongSide,
     PositionSum,
+    BlockDigits,
+    BlockSum,
+    AlphabetLimit,
     Sandwich,
     LineStars,
     LineHoles,
     LineDigits,
+}
+
+// Halve one factor before multiplying, so native and wasm32 agree.
+fn triangular(n: usize) -> Option<usize> {
+    if n.is_multiple_of(2) {
+        (n / 2).checked_mul(n + 1)
+    } else {
+        n.checked_mul(n.div_ceil(2))
+    }
+}
+
+pub(crate) fn block_digits(n: usize) -> usize {
+    n.saturating_sub(2)
+}
+pub(crate) fn block_sum(n: usize) -> Option<usize> {
+    triangular(block_digits(n))
+}
+pub(crate) fn alphabet_limit(n: usize) -> usize {
+    n.min(26)
 }
 
 fn area(h: usize, w: usize) -> Option<usize> {
@@ -58,15 +80,10 @@ impl Bound {
             Distance => h.max(w).saturating_sub(2),
             VisibleCells => h + w - 2,
             LongSide => h.max(w),
-            // The weights on a line run from 1 to its length. Halve one
-            // factor first, so the native and wasm32 ranges coincide.
-            PositionSum => {
-                if w.is_multiple_of(2) {
-                    (w / 2).checked_mul(w + 1)?
-                } else {
-                    w.checked_mul(w.div_ceil(2))?
-                }
-            }
+            PositionSum => triangular(w)?,
+            BlockDigits => block_digits(w),
+            BlockSum => block_sum(w)?,
+            AlphabetLimit => alphabet_limit(w),
             // The interval omits the two matching ones.
             Sandwich => {
                 let half = w / 2;
@@ -184,6 +201,9 @@ mod tests {
         assert_eq!(measure(Area, usize::MAX, 2), None);
         assert_eq!(measure(Sandwich, 1, 1_048_576), None);
         assert_eq!(measure(Sandwich, 5, 9), Some(18));
+        assert_eq!(measure(BlockSum, 7, 7), Some(15));
+        assert_eq!(measure(BlockDigits, 9, 9), Some(7));
+        assert_eq!(measure(AlphabetLimit, 40, 40), Some(26));
         assert_eq!(measure(PositionSum, 9, 4), Some(10));
         assert_eq!(measure(PositionSum, 4, 9), Some(45));
         assert_eq!(measure(PositionSum, 1, 92_681), Some(4_294_930_221));

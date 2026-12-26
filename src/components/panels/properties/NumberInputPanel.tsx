@@ -37,6 +37,7 @@ import { getAutoModeConfig } from '../../../constraints/inputModeMapping';
 import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
+import { entryMax } from '../../../constraints/helpers/entryClues';
 import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
 import { appendDigit, getMaxDigitsForGrid } from '../../../hooks/keyboardUtils';
 import { useCellFinder } from '../../../hooks/useCellFinder';
@@ -378,14 +379,19 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   const pairs = domain?.pairSymbols;
   const tone = domain?.clueFrame === 'dual' && effectiveCellId
     ? findNumberEntry(puzzle.problem.numbers, effectiveCellId, 'center')?.number.clueShade : undefined;
-  const keys = pairs ? [...pairs] : !letters ? [] : fillInput ? domain.marks : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
+  const entry = entryProfile(currentSchemaId);
+  const abc = entry === 'abc';
+  const blockMax = entry === 'blocks' ? entryMax(entry, grid.rows, grid.cols) : undefined;
+  const keys = pairs ? [...pairs] : !letters ? [] : fillInput || abc ? domain.marks : domain.limit === 'lineLetters' ? [...letterSet(params?.lineLetters ?? 0)] :
     Array.from(new Set(params?.list?.join(''))).sort();
   const wall = editableLayer === 'answer' && usesWallDigits(workspaceRing);
   const white = editableLayer === 'answer' && workspaceRing === 'circle-lengths';
   const max = white ? domain?.max ?? 0 : wall && workspaceRing === 'line-digits'
     ? readCount('lineDigits', puzzle.problem.ruleParameters?.lineDigits, grid.rows * grid.cols) ?? 0
     : wallDigitMax(workspaceRing);
-  const digits = Array.from({ length: max }, (_, i) => i + 1);
+  const digits = wall || white || blockMax !== undefined && blockMax < 10
+    ? Array.from({ length: blockMax ?? max }, (_, i) => i + 1)
+    : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
   const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;
   if (inline && (division === 'compass' || division === 'letter' || division === 'lengths' || isPiece(division))) {
     return <DivisionInput kind={division} disabled={isDisabled} current={currentValue} write={updateNumberValue} />;
@@ -416,14 +422,14 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     {fillInput && domain?.marks.includes('?') && <button type="button"
       className={'btn-office justify-center sm:w-8 ' + (arrows ? 'col-span-2 w-full' : 'w-10')}
       disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' ? '○' : '?'}</button>}
-    {!fillInput && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
+    {!fillInput && !abc && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"
         title={t(title)} aria-label={t(title)} disabled={isDisabled || !domain?.marks.includes(value)}
         onClick={() => updateNumberValue(value)}>
         {value === '?' ? '?' : white || letters === 'white' ? <Square size={13} fill="currentColor" /> : <Circle size={7} fill="currentColor" />}
       </button>)}
-    {!letters && (wall || white ? digits : [1, 2, 3, 4, 5, 6, 7, 8, 9, 0]).map(digit =>
+    {!letters && digits.map(digit =>
       <button key={digit} type="button" className="btn-office w-10 justify-center sm:w-8"
         disabled={isDisabled || digitValue(digit) === undefined} onClick={() => handleNumberClick(digit)}>{digit}</button>)}
     {wall && [['?', 'ruleDb.unknownWall'], ['0', 'ruleDb.whiteDot']].map(([value, label]) =>

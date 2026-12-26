@@ -2,6 +2,8 @@
 //! The input describes the printed marks separately from the player's entries.
 use super::*;
 use std::collections::BTreeSet;
+mod perimeter;
+use perimeter::Rim;
 
 #[cfg(test)]
 mod tests;
@@ -15,6 +17,7 @@ pub(super) struct Input {
     rooms: Option<Vec<Cells>>,
     // Top, right, bottom, left. Each side keeps its natural index direction.
     outside: Option<Vec<Option<usize>>>,
+    rim: Option<Rim>,
     // All horizontal neighbours, then all vertical neighbours, in row order.
     dots: Option<Vec<u8>>,
     checks: BTreeSet<String>,
@@ -94,13 +97,9 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         p.rooms(&mut c, &rooms)?;
     }
     if let Some(outside) = input.outside {
-        if g.h != g.w
-            || outside.len() != 2 * (g.h + g.w)
-            || outside.iter().flatten().any(|&n| n == 0 || n > g.w)
-        {
-            return None;
-        }
-        c.check("valueSkyline", || p.skyline(&outside));
+        p.perimeter(&mut c, input.rim.unwrap_or_default(), &outside)?;
+    } else if input.rim.is_some() {
+        return None;
     }
     if let Some(dots) = input.dots {
         if dots.len() != 2 * g.len() - g.h - g.w || dots.iter().any(|&n| n > 2) {
@@ -201,38 +200,6 @@ impl Numbers<'_> {
             None
         });
         Some(())
-    }
-
-    fn skyline(&self, outside: &[Option<usize>]) -> Violation {
-        let g = self.g;
-        for (side, lines) in [&g.cols, &g.rows, &g.cols, &g.rows].into_iter().enumerate() {
-            for (offset, line) in lines.iter().enumerate() {
-                let Some(expected) = outside[side * g.w + offset] else {
-                    continue;
-                };
-                if line.iter().any(|&i| self.values[i].is_none()) {
-                    continue;
-                }
-                let mut max = 0;
-                let mut visible = 0;
-                for k in 0..line.len() {
-                    let i = line[if side == 0 || side == 3 {
-                        k
-                    } else {
-                        line.len() - k - 1
-                    }];
-                    let n = self.values[i]?;
-                    if n > max {
-                        visible += 1;
-                        max = n;
-                    }
-                }
-                if visible != expected {
-                    return Some(line.clone());
-                }
-            }
-        }
-        None
     }
 
     fn dots(&self, dots: &[u8]) -> Violation {

@@ -318,8 +318,10 @@ function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig
   }));
   if (hints.sides) {
     const [top, right, bottom, left] = hints.sides;
-    const outside = sequence([...top, ...bottom, ...left, ...right].map(n => n === null ? undefined : encodeNumber16(n)));
-    return prefix + outside + (hints.given.size ? numbers : '');
+    const rim = clue === 'blocks' ? [...top, ...left] : [...top, ...bottom, ...left, ...right];
+    const outside = sequence(rim.map(n => n === null ? undefined : encodeNumber16(n)));
+    const size = hints.letters ? hints.letters.length + '/' : '';
+    return prefix + size + outside + (hints.given.size ? numbers : '');
   }
   if (clue === 'circles') return prefix + multiDigit(cells.map(id => Number(hints.blocked.has(id))), 2) + numbers;
   const rooms = encodeBordersFromWalls(grid, problem).borderData;
