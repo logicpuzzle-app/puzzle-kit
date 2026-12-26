@@ -8,6 +8,7 @@ mod diagnostic;
 mod faces;
 mod graph;
 mod hit;
+mod print;
 pub use hit::hit_test;
 mod readings;
 mod regions;
@@ -23,6 +24,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 enum Request {
     Runs(clues::Runs),
+    Print(print::Request),
     Reading(readings::Reading),
     Ratio([u64; 2]),
     Expressions(u8),
@@ -70,6 +72,7 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Print(job) => return job.evaluate(),
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),
         Request::Reading(hint) => serde_json::to_vec(&hint.fits()),
         Request::Ratio(pair) => serde_json::to_vec(&clues::ratio(pair)?),
