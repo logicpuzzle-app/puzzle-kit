@@ -14,6 +14,7 @@ type Preset = {
     };
     constraintSettings: { currentSchemaId: string; savedInputModes: { play: string; edit: string } };
     topologySettings: { topology: {
+      edges: [string, { midpoint: Position; adjacentCells: string[] }][];
       vertices: [string, { position: Position; adjacentCells: string[] }][];
       cells: [string, { center: Position }][];
     } };
@@ -172,4 +173,107 @@ test('a Yin-Yang given stays fixed in the player and changes in one editor actio
   expect(sameCell.map(mark => mark.symbolType)).toEqual(['circle-filled']);
   await page.getByTitle('Undo', { exact: true }).first().click();
   expect((await save(page)).data.board.state).toEqual(before);
+});
+
+const presetEditor = async (page: Page, id: string) => {
+  await page.goto('/rules/?source=presets&rule=' + id);
+  await catalog(page);
+  await button(page, 'Play example').click();
+  await button(page, 'Editor').click();
+  await expect(button(page, 'Solve')).toBeVisible();
+};
+
+async function tap(page: Page, mobile: boolean, at: Position) {
+  const p = await point(page, at.x, at.y);
+  // A popover over the board can swallow the next digit on small screens.
+  await expect.poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('svg')?.id, p))
+    .toBe('puzzle-canvas');
+  if (mobile) await page.touchscreen.tap(p.x, p.y);
+  else await page.mouse.click(p.x, p.y);
+}
+
+test('a Kropki dot belongs to the selected internal edge and retains its identity on recolor', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0070');
+  const { data } = await save(page);
+  const old = data.board.state.problem.symbols;
+  const [id, dot] = Object.entries(old).find(([, s]) => s.symbolType === 'circle')!;
+  const edge = data.board.topologySettings.topology.edges.find(([key]) => key === dot.cellId)![1];
+  expect(edge.adjacentCells).toHaveLength(2);
+  await button(page, 'Black dot').click();
+  await tap(page, isMobile, edge.midpoint);
+  const updated = (await save(page)).data.board.state.problem.symbols;
+  expect(updated).toEqual({ ...old, [id]: expect.objectContaining({ cellId: dot.cellId,
+    pointType: 'edge', symbolType: 'circle-filled' }) });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
+test('the Skyscrapers editor changes one side without moving the opposite clue', async ({ page }) => {
+  await presetEditor(page, 'rule-0059');
+  const before = (await save(page)).data.board.state;
+  const side = page.getByRole('combobox', { name: 'Side of grid' });
+  const count = page.getByRole('combobox', { name: 'Visible buildings' });
+  await expect(count).toHaveValue('2');
+  await side.selectOption('bottom');
+  await expect(count).toHaveValue('3');
+  await count.selectOption('1');
+  await expect(count).toHaveValue('1');
+  await side.selectOption('top');
+  await expect(count).toHaveValue('2');
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(before);
+});
+
+for (const [id, tool, selector, symbol] of [
+  ['rule-0043', 'Required', 'text', 'text-clue:?'],
+  ['rule-0187', 'Cross', '[data-solver-dot]', 'cross'],
+] as const) {
+  test(tool + ' preserves the corresponding solver-kit answer and survives undo', async ({ page, isMobile }) => {
+    await presetEditor(page, id);
+    const before = (await save(page)).data.board.state;
+    const targets = page.locator('.solver-layer ' + selector);
+    const solve = async () => {
+      await button(page, 'Solve').click();
+      await expect(targets.first()).toBeAttached();
+      const result = await targets.evaluateAll(nodes => nodes.map(n => {
+        const box = (n as SVGGraphicsElement).getBBox();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2, value: n.textContent };
+      }));
+      await button(page, 'Exit').click();
+      return result;
+    };
+    const answers = await solve();
+    await button(page, tool).click();
+    await tap(page, isMobile, answers[0]);
+    const after = (await save(page)).data.board.state;
+    expect(Object.values(after.problem.symbols).some(s => s.symbolType === symbol)).toBe(true);
+    // A cross is now printed in the problem.
+    expect(await solve()).toHaveLength(answers.length - Number(tool === 'Cross'));
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state).toEqual(before);
+  });
+}
+
+test('Bosanowa lets the player enter the SDK digits without covering any target', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0254');
+  await button(page, 'Solve').click();
+  const digits = page.locator('.solver-layer text');
+  await expect(digits.first()).toBeAttached();
+  const answer = await digits.evaluateAll(nodes => nodes.map(n => {
+    const box = (n as SVGGraphicsElement).getBBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2, value: n.textContent! };
+  }));
+  expect(answer.some(n => n.value.length > 1)).toBe(true);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Number').click();
+  for (const n of answer) {
+    await tap(page, isMobile, n);
+    for (const digit of n.value) {
+      if (isMobile) await page.locator('footer').getByRole('button', { name: digit, exact: true }).tap();
+      else await page.keyboard.press(digit);
+    }
+  }
+  await button(page, 'Check Answer').click();
+  await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
 });

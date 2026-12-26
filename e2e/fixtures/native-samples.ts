@@ -12,3 +12,7 @@ export const coloringSamples = [
   'rule-0033', 'rule-0099', 'rule-0030', 'aquapelago', 'archipelago',
   'city-space', 'rule-0285', 'rule-0499', 'rule-0072', 'nuritwin',
 ];
+
+export const entrySamples = [
+  'rule-0043', 'rule-0024', 'number-city', 'rule-0187', 'rule-0059', 'rule-0254', 'rule-0070',
+];
