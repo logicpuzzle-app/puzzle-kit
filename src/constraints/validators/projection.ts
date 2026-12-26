@@ -4,7 +4,10 @@ import { lattice, type Lattice } from '../helpers/lattice';
 import { litsReferenceMode, type LitsContext } from '../helpers/litsBorders';
 import type { CheckResult, Checklist } from './core';
 
+export type FireBend = 'ul' | 'ur' | 'dl' | 'dr' | 'ulDr' | 'urDl';
+
 interface Output {
+  bends?: [number, FireBend][];
   checks: Record<string, Omit<CheckResult, 'elements'> & { elements?: number[] }>;
   highlights?: number[];
 }
@@ -26,7 +29,7 @@ export function report(request: object, scopeFor: (name: string) => Scope) {
       checks.set(name, { ...status, elements: ids });
     }
   }
-  return { checks, highlights: output.highlights ?? [] };
+  return { checks, highlights: output.highlights ?? [], bends: output.bends };
 }
 
 export interface View {
@@ -63,7 +66,15 @@ export function cellReport(ctx: LitsContext, project: Project) {
     const board = { height: b.h, width: b.w, cells };
     const result = report({ validate: { board, rules } }, () => scope);
     const highlights = result && scope.resolve(result.highlights);
-    return result && highlights ? { checks: result.checks, highlights } : null;
+    if (!result || !highlights) return null;
+    if (!result.bends) return { checks: result.checks, highlights };
+    const bends = new Map<string, FireBend>();
+    for (const [slot, bend] of result.bends) {
+      const id = scope.resolve([slot])?.[0];
+      if (id === undefined || bends.has(id)) return null;
+      bends.set(id, bend);
+    }
+    return { checks: result.checks, highlights, bends };
   } catch (error) {
     if (error !== unresolved) throw error;
     return null;

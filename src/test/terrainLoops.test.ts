@@ -1,6 +1,7 @@
 import { board, open, rotateFixture, url } from './roomFixture';
 import { solverSlots } from '../solver/gridSlots';
 import { expect, it } from 'vitest';
+import { fireBends } from '../constraints/validators/terrain';
 import { terrainLoops } from '../constraints/schemas/terrainLoops';
 import { terrainColors, terrainFill, colorForTerrain } from '../constraints/helpers/terrainClues';
 import { solverKitResult, type KitResult, InvalidSolverOutput } from '../solver/sdkResult';
@@ -65,7 +66,8 @@ it('keeps the same ice and wall IDs when the live graph rotates', () => {
 });
 
 it.each([
-  ['icewalk', terrainColors.ice], ['energywalk', terrainColors.energy], ['forestwalk', terrainColors.forest],
+  ['icewalk', terrainColors.ice], ['energywalk', terrainColors.energy], ['firewalk', terrainColors.fire],
+  ['forestwalk', terrainColors.forest],
   ['morningwalk', terrainColors.tint], ['waterwalk', terrainColors.water],
 ])('allows a number and %s terrain at one actual cell', (pid, color) => {
   const { session, store, s } = board(pid);
@@ -112,6 +114,47 @@ it.each([
   expect(view.matches(store.getState())).toBe(false);
   expect(() => solverKitResult(pid, grid, problem, sdk(pid))).toThrow(InvalidSolverOutput);
   expect(check({ ...store.getState().puzzle, answer: answer! }).errors.map(e => e.failcode)).toContain(code);
+});
+
+it('accepts only Firewalk bends reported at the actual fire cell with the right orientation', () => {
+  const { store, s, check } = board('firewalk');
+  s.addSurface({ layer: 'problem', cellId: 'a|b', color: terrainColors.fire });
+  const view = solverBoard(store.getState());
+  const read = (result: KitResult) => solverKitResult('firewalk', view.grid, view.problem, result);
+  const dr = green(1,1,'firewalkCellDr');
+  const { answer } = view.result(read(sdk('firewalk', [...ring,dr])));
+  const puzzle = { ...store.getState().puzzle, answer: answer! };
+  expect(check(puzzle).complete).toBe(true);
+  const context = { puzzle, grid: s.grid, topology: s.topology, referenceMode: 'topology' as const };
+  expect(fireBends(context)).toEqual(new Map([['a|b', 'dr']]));
+  const moved = rotateFixture(s.topology!);
+  expect(fireBends({ ...context, topology: moved })).toEqual(new Map([['a|b', 'ul']]));
+  store.setState({ topology: moved });
+  expect(view.matches(store.getState())).toBe(false);
+  const next = solverBoard(store.getState());
+  expect(() => solverKitResult('firewalk', next.grid, next.problem, sdk('firewalk', [...ring,dr])))
+    .toThrow(InvalidSolverOutput);
+  const bad = structuredClone(puzzle);
+  Object.values(bad.answer.lines)[0].from = 'cell-99-99';
+  expect(fireBends({ ...context, puzzle: bad })).toBeNull();
+  for (const icons of [[], [dr, dr], [green(1,1,'firewalkCellUr')], [green(1,1,'firewalkCellUnknown')],
+    [green(1,1,'firewalkCellUlDr')], [green(1,1,'other')], [green(3,1,'firewalkCellDl')]]) {
+    expect(() => read(sdk('firewalk', [...ring, ...icons]))).toThrow(InvalidSolverOutput);
+  }
+});
+
+it('does not infer a Firewalk answer from an unresolved SDK bend', () => {
+  const { store, s } = board('firewalk');
+  s.addSurface({ layer: 'problem', cellId: 'a|b', color: terrainColors.fire });
+  const { grid, problem } = solverBoard(store.getState());
+  const common = (data: typeof ring) => solverKitResult('firewalk', grid, problem,
+    { ...sdk('firewalk', data), solutions: '2+', answerKind: 'common' });
+  const unknown = green(1,1,'firewalkCellUnknown');
+  expect(common([unknown])).toMatchObject({ status: 'multiple', success: false });
+  expect(common([unknown]).partialAnswer).toBeUndefined();
+  expect(Object.keys(common([unknown, ring[0]]).partialAnswer!.lines)).toHaveLength(1);
+  expect(() => common([green(3,1,'firewalkCellUnknown')])).toThrow(InvalidSolverOutput);
+  expect(() => common([green(1,1,'firewalkCellDr')])).toThrow(InvalidSolverOutput);
 });
 
 it('maps Geradeweg zero to an unknown, and keeps zero exact in Koburin', () => {

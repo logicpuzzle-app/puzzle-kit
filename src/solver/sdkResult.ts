@@ -1,5 +1,7 @@
 import { terrainById } from '../constraints/schemas/terrainLoops';
 import { terrainLayout } from '../constraints/helpers/terrainLayout';
+import { fireBends } from '../constraints/validators/terrain';
+import type { FireBend } from '../constraints/validators/projection';
 import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
@@ -102,7 +104,11 @@ function terrainTargets(pid: string, grid: GridConfig, problem: PuzzleElements) 
     requireAnswer(left !== undefined && right !== undefined);
     walls.add((left + right) / 2);
   }
-  return { skip, walls };
+  const fire = pid === 'firewalk' ? {
+    cells: new Map(Array.from(hints.marks, id => [slots.get(id)!, id])),
+    bends: (answer: PuzzleElements) => fireBends({ ...ctx, puzzle: { problem, answer } }),
+  } : undefined;
+  return { skip, walls, fire };
 }
 
 // The IDs allocated here name answer annotations only. Every board reference
@@ -224,7 +230,14 @@ type Writer = ReturnType<typeof writer>;
 // Check the public SDK's doubled grid coordinates before projecting any
 // line. Green crosses are explicit negative edge reports. Skip exactly
 // printed walls and sides incident to blocked or shaded cells.
-function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain }: Writer, complete: boolean) {
+const sdkBends = new Map<string, FireBend>([
+  ['firewalkCellUl', 'ul'], ['firewalkCellUr', 'ur'], ['firewalkCellDl', 'dl'], ['firewalkCellDr', 'dr'],
+  ['firewalkCellUlDr', 'ulDr'], ['firewalkCellUrDl', 'urDl'],
+]);
+
+function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answer }: Writer, complete: boolean) {
+  const fire = terrain?.fire;
+  const bends = new Map<string, FireBend>();
   const stride = 2 * board.width + 1;
   const sites = new Set<number>(), blocked = new Set(terrain?.skip);
   for (const { x, y, item, color } of board.data) {
@@ -236,6 +249,15 @@ function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain }: Wr
     sites.add(key);
     const r = Math.floor(y / 2), c = Math.floor(x / 2);
     if (x % 2 && y % 2) {
+      if (fire) {
+        const id = fire.cells.get(key);
+        requireAnswer(id !== undefined && typeof item === 'string');
+        if (!complete && item === 'firewalkCellUnknown') continue;
+        const bend = sdkBends.get(item);
+        requireAnswer(bend);
+        bends.set(id, bend);
+        continue;
+      }
       requireAnswer(shaded && (item === 'block' || item === 'dot'));
       if (item === 'block') {
         blocked.add(key);
@@ -255,6 +277,13 @@ function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain }: Wr
     };
     if (x + 2 < board.width * 2) side(1);
     if (y + 2 < board.height * 2) side(stride);
+  }
+  if (fire) {
+    // A common answer may leave unconfirmed sides and bends unknown.
+    // Never construct missing lines from bend icons.
+    const expected = fire.bends(answer);
+    requireAnswer(expected && (!complete || expected.size === bends.size));
+    for (const [id, bend] of bends) requireAnswer(expected.get(id) === bend);
   }
 }
 
