@@ -26,6 +26,20 @@ export function compareModules(embedded, rebuilt) {
     count++;
     return expected;
   }
+  for (let step = 1; step <= 128; step++) {
+    const points = Array.from({ length: 7 }, (_, i) => [step * i, i % 3 === 1 ? 0 : i % 2 * 0.0000001]);
+    const lines = [[1, [2, 4], Boolean(step % 2)], [1, [1, 3], false], [1, [5, 3], true],
+      [2, [0, 4], false], [1, [5, 6], false], null];
+    const point = [step + 0.1, 2];
+    const pair = [points[0], points[1]];
+    const merged = check({ segments: { merge: { points, lines } } });
+    assert.deepEqual(merged.removed, [1,2]);
+    assert.deepEqual(merged.line, [0,[1,5],true]);
+    check({ segments: { normalize: { points, lines } } });
+    check({ segments: { nearest: { point, limit: 3, lines: [pair, pair.toReversed()] } } });
+    check({ segments: { distance: [point,pair] } });
+    check({ segments: { merge: { points, lines: [[1,[0,7],false]] } } }, false);
+  }
   const directions = { orthogonal: true, diagonal: true, half: true };
   const from = ['cell', -2, 3];
   for (const to of [['cell', 6, 11], ['cell', -2, -7], ['vertex', -1, 4], ['edge-h', -1, 3], ['edge-v', -2, 4]]) {
