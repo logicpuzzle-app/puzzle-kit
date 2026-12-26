@@ -2,7 +2,7 @@
  * Geometry Helpers - Grid/topology resolution and coordinate helpers
  */
 
-import type { LineElement, GridConfig } from '../../../../types';
+import type { LineElement, GridConfig, DataLayerType } from '../../../../types';
 import type { GridTopology } from '../../../../utils/gridTopology';
 import type { LineWithPosition } from '../../../../utils/lineMerge';
 import { resolveLinePoints } from '../../../../utils/lineReferences';
@@ -49,7 +49,8 @@ export function resolveLinePosition(
 
   if (fromX !== undefined && fromY !== undefined && toX !== undefined && toY !== undefined) {
     return {
-      line: line as LineElement,
+      line,
+      ...(points && { anchors: points }),
       fromX,
       fromY,
       toX,
@@ -68,18 +69,19 @@ export function resolveLinePosition(
 export function buildLinesWithPosition(
   lineIds: string[],
   lines: Record<string, LineElement>,
-  context: GeometryContext
+  context: GeometryContext,
+  layer?: DataLayerType
 ): LineWithPosition[] {
   const result: LineWithPosition[] = [];
 
+  // Editing a partial selection could join lines across a stale reference.
+  if (new Set(lineIds).size !== lineIds.length) return [];
   for (const lineId of lineIds) {
     const line = lines[lineId];
-    if (!line) continue;
-
+    if (line?.id !== lineId || (layer && line.layer !== layer)) return [];
     const lwp = resolveLinePosition(line, context);
-    if (lwp) {
-      result.push(lwp);
-    }
+    if (!lwp) return [];
+    result.push(lwp);
   }
 
   return result;

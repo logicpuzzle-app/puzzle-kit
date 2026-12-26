@@ -1,3 +1,9 @@
+import { terrainNumbers } from './helpers/terrainClues';
+import { hasRoomCount } from './schemas/roomLoops';
+import { divisionDomain } from './helpers/divisionClues';
+import { countedArrow, fillGivenWhite, numberFill } from './schemas/coloring';
+import { alphabet } from './helpers/cellLetters';
+import type { NumberSpec } from './helpers/numberSpec';
 import { constraintCatalog } from './ConstraintCatalog';
 import type { ConstraintSchema } from './types';
 
@@ -26,4 +32,37 @@ export function answerDigits(s: Selection) {
 
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
+export const entryProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.entry)?.input?.entry;
+export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.terrain)?.input?.terrain;
+export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
+export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
+export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
+export function clueKeypad(s: Selection) {
+  if (divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
+  const clue = fillProfile(s)?.clue;
+  return countedArrow(clue) || clue === 'letters' || clue === 'dual' || clue === 'positive' || clue === 'tiles';
+}
+
+export function clueNumbers(s: Selection): NumberSpec | undefined {
+  const terrain = terrainProfile(s);
+  if (terrain) return terrainNumbers(terrain);
+  if (hasRoomCount(roomLoopProfile(s))) return { min: 0, marks: ['?'], shadeable: true };
+  const division = divisionProfile(s);
+  if (division) return divisionDomain(division);
+  const input = fillProfile(s);
+  if (!input || !numberFill(input.clue)) return;
+  const { clue, min, max } = input;
+  if (clue === 'letters') return { min, max, letters: 'white', marks: [...alphabet] };
+  return {
+    min, max, marks: ['?'],
+    ...(clue === 'island' && { clueFrame: 'black' }),
+    ...((clue === 'circle' || clue === 'positive') && { clueFrame: 'circle' }),
+    ...(clue === 'dual' && { clueFrame: 'dual' }),
+    ...((clue === 'total' || clue === 'sides' || clue === 'free' || clue === 'arrowShade') && { shadeable: true }),
+  };
+}
+export const fixedFillNumber = (s: Selection) => {
+  const kind = fillProfile(s)?.clue;
+  return kind === 'island' || kind === 'dual' || fillGivenWhite(kind);
+};
 export const givenShading = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.shading)?.input?.shading;

@@ -1,5 +1,10 @@
+import { fillProfile } from '../../constraints/inputProfile';
+import { fillPlacement } from '../../constraints/schemas/coloring';
+import { FillPlacement } from './FillPlacement';
 import { WhiteDigit } from './CircleDigit';
 import { circledCells } from './ringHintLayout';
+import { digitSize, presetDigits, sharedDigitCells } from './digitSize';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { WallMarker } from './WallMarker';
@@ -33,19 +38,6 @@ const PARTIAL_LINE_COLOR = '#F97316';  // Tailwind orange-500
 const PARTIAL_SURFACE_COLOR = '#F97316';
 const PARTIAL_SURFACE_OPACITY = 0.25;
 
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
-
 export const SolverLayer: React.FC = () => {
   const state = useCanvasRenderState();
   const { grid, puzzle, isSolverMode, solverResult, isPartialResult, useTopology, topology, workspacePointCells, currentSchemaId, workspaceWallColors, workspaceRing, workspaceCount, workspaceNumbers } = state;
@@ -67,7 +59,19 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     if (pointsOnly) return <PointMarks marks={solverResult.surfaces ?? {}} color={lineColor} />;
+    const clue = fillProfile(currentSchemaId)?.clue;
     Object.values(solverResult.surfaces || {}).forEach((surface: SurfaceElement) => {
+      if (surface.displayMode === 'dot') {
+        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
+        if (center) elements.push(<circle key={surface.id} cx={center.x} cy={center.y}
+          r={cellSize * 0.09} fill={lineColor} data-solver-dot="" />);
+        return;
+      }
+      if (clue && fillPlacement(clue)) {
+        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
+        if (center) elements.push(<FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} color={lineColor} />);
+        return;
+      }
       // The usual translucent highlight would erase the distinction
       // between two answer values, or blend them with a previous answer.
       const wall = workspaceWallColors && (surface.color === wallColors[1] ? 'black' :
@@ -107,7 +111,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor]);
+  }, [isSolverMode, solverResult, grid, activeTopology, cellSize, surfaceColor, surfaceOpacity, workspaceWallColors, pointsOnly, lineColor, useTopology, topology, currentSchemaId]);
 
   const lines = useMemo(() => {
     if (!isSolverMode || !solverResult) return null;
@@ -160,6 +164,8 @@ export const SolverLayer: React.FC = () => {
 
     const elements: React.ReactElement[] = [];
 
+    const preset = presetDigits(currentSchemaId);
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     digits.forEach((num: NumberElement) => {
       let center: Point;
@@ -185,6 +191,10 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} color={lineColor} center={center} cellSize={cellSize} />);
+        return;
+      }
       if (circles) {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
           center={center} cellSize={cellSize} />);
@@ -199,7 +209,7 @@ export const SolverLayer: React.FC = () => {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : preset);
       let x = center.x;
       let y = center.y;
       let textAnchor: 'start' | 'middle' | 'end' = 'middle';
@@ -279,7 +289,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem]);
+  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem, currentSchemaId]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 
