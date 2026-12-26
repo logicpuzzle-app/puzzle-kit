@@ -1,6 +1,7 @@
 import { WhiteDigit } from './CircleDigit';
 import { circledCells } from './ringHintLayout';
 import { sharedDigitCells } from '../../constraints/helpers/numberSpec';
+import { digitSize } from './digitSize';
 import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
@@ -34,19 +35,6 @@ const SOLVER_SURFACE_OPACITY = 0.3;
 const PARTIAL_LINE_COLOR = '#F97316';  // Tailwind orange-500
 const PARTIAL_SURFACE_COLOR = '#F97316';
 const PARTIAL_SURFACE_OPACITY = 0.25;
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 export const SolverLayer: React.FC = () => {
   const state = useCanvasRenderState();
@@ -206,7 +194,7 @@ export const SolverLayer: React.FC = () => {
         elements.push(<WallDigit key={num.id} value={num.value} center={center} cellSize={cellSize} />);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null && !!workspaceNumbers?.answer);
       let x = center.x;
       let y = center.y;
       let textAnchor: 'start' | 'middle' | 'end' = 'middle';

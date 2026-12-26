@@ -4,6 +4,7 @@ import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
 import { sharedDigitCells } from '../../constraints/helpers/numberSpec';
+import { digitSize } from './digitSize';
 import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
@@ -26,19 +27,6 @@ import { storedRings } from '../../constraints/helpers/runClues';
 interface NumberLayerProps {
   layer: LayerType;
 }
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
@@ -226,7 +214,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null && !!workspaceNumbers?.answer);
 
       if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
         const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;
