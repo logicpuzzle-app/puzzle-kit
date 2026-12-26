@@ -1,5 +1,6 @@
 //! Constraints on a supplied two-colour assignment. Checks are independent
 //! of a preset name. The same checks apply to edited constraint sets.
+mod boundary;
 mod islands;
 mod rooms;
 mod shapes;
@@ -18,6 +19,7 @@ pub(super) struct Input {
     labels: Labels,
     rooms: Option<Vec<Cells>>,
     vertices: Option<Vec<Option<u8>>>,
+    boundary: Option<boundary::Boundary>,
     checks: BTreeSet<String>,
 }
 
@@ -48,8 +50,12 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     p.cells(&mut checks, &input.black);
     p.islands(&mut checks);
     p.shape_checks(&mut checks);
-    if let Some(rooms) = input.rooms {
-        p.rooms(&mut checks, &rooms)?;
+    if let Some(rooms) = &input.rooms {
+        p.rooms(&mut checks, rooms)?;
+    }
+    p.placements(&mut checks);
+    if let Some(boundary) = input.boundary {
+        p.boundary(&mut checks, boundary, input.rooms.as_deref())?;
     }
     if let Some(vertices) = input.vertices {
         if vertices.len() != (g.h + 1) * (g.w + 1) || vertices.iter().flatten().any(|&n| n > 4) {

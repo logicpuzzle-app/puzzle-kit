@@ -346,7 +346,7 @@ pub(super) fn nurimisaki(g: &Grid, r: &mut Report, black: Cells, labels: Labels)
     Some(())
 }
 
-fn runs(bits: impl IntoIterator<Item = bool>) -> Vec<i64> {
+pub(super) fn runs(bits: impl IntoIterator<Item = bool>) -> Vec<i64> {
     let mut found = vec![];
     let mut length = 0;
     for bit in bits {
