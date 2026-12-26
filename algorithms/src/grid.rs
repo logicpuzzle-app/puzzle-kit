@@ -1,5 +1,5 @@
-//! Direct picks on an unedited rectangular lattice. Coordinates include
-//! margins. Only a cell's logical row/column subtract the top and left margins.
+//! Direct picks on an unedited lattice. Logical cell coordinates
+//! exclude the margins. Each shape has its own spacing and row offsets.
 //! No entity IDs or annotation keys cross this boundary.
 
 #[derive(Clone, Copy)]
@@ -125,7 +125,103 @@ impl Rect {
     }
 }
 
-/// Rectangular input ABI. For neighbours x and y are logical column and
+#[derive(Clone, Copy)]
+enum Shape {
+    Hex(u32),
+    Triangle(u32),
+    Pyramid,
+}
+
+impl Shape {
+    // Work in units of cellSize. The triangle step is the horizontal
+    // distance between successive triangle centres (half a side).
+    fn spacing(self) -> (f64, f64) {
+        let altitude = 3_f64.sqrt() / 2.;
+        match self {
+            Self::Hex(_) => (altitude, 0.75),
+            Self::Triangle(_) => (0.5, altitude),
+            Self::Pyramid => (1., altitude),
+        }
+    }
+
+    fn frame(self, g: Rect, px: f64, py: f64) -> Option<Vec<f64>> {
+        let (dx, dy) = self.spacing();
+        let (h, w) = g.extent();
+        let (step, pitch) = (dx * g.size, dy * g.size);
+        let (width, height) = match self {
+            Self::Hex(_) => (w * step + step / 2., (h - 1.) * pitch + g.size),
+            Self::Triangle(_) => ((w + 1.) * step, h * pitch),
+            Self::Pyramid => (g.rows * step, g.rows * pitch),
+        };
+        // Supply the same rounded dimensions both to the SVG and to its
+        // boundary test. Reassociating (pad + width) can lose an edge.
+        let (width, height) = (width + 2. * g.pad, height + 2. * g.pad);
+        if !width.is_finite() || !height.is_finite() {
+            return None;
+        }
+        let inside = px >= g.pad && py >= g.pad && px <= width - g.pad && py <= height - g.pad;
+        Some(vec![width, height, if inside { 1. } else { 0. }])
+    }
+
+    fn pick(self, g: Rect, x: f64, y: f64) -> Option<Vec<f64>> {
+        let (dx, dy) = self.spacing();
+        // The pyramid is centred on the widest row. Its layout has no margins.
+        let (top, left) = match self {
+            Self::Pyramid => (0., 0.),
+            _ => (g.top, g.left),
+        };
+        // A hit is at most half a unit from the centre. Row pitch is at
+        // least 0.75 and column pitch at least 0.5. For each row, examine
+        // only the nearest column and its neighbours, even for a pyramid.
+        let base = (y / dy).floor() - top;
+        let mut best = f64::INFINITY;
+        let mut target = None;
+        // Round-off at an oblique bisector must not pick a cell by iteration order.
+        let eps = 8. * f64::EPSILON * (1. + x.abs() + y.abs());
+        for row in [base - 1., base, base + 1.] {
+            if !(0. ..g.rows).contains(&row) {
+                continue;
+            }
+            let r = row + top;
+            let (origin, cols) = match self {
+                Self::Hex(phase) => (
+                    (left + 0.5 + 0.5 * (((r as u32 + phase) & 1) as f64)) * dx,
+                    g.cols,
+                ),
+                Self::Triangle(_) => ((left + 1.) * dx, g.cols),
+                Self::Pyramid => ((g.rows - row) / 2., row + 1.),
+            };
+            let c = rounded((x - origin) / dx);
+            for col in [c - 1., c, c + 1.] {
+                if !(0. ..cols).contains(&col) {
+                    continue;
+                }
+                let offset = match self {
+                    Self::Hex(_) => 0.5,
+                    Self::Triangle(phase) => {
+                        let up = (r as u32 ^ (col + left) as u32 ^ phase) & 1 == 0;
+                        if up { 2. * dy / 3. } else { dy / 3. }
+                    }
+                    Self::Pyramid => dy / 2.,
+                };
+                let a = x - (origin + col * dx);
+                let b = y - (r * dy + offset);
+                let d = a * a + b * b;
+                if d + eps < best {
+                    best = d;
+                    target = Some([row, col]);
+                } else if (d - best).abs() <= eps {
+                    best = best.min(d);
+                    target = None;
+                }
+            }
+        }
+        let selected = target?;
+        (best <= 0.25 + eps).then(|| Vec::from(selected))
+    }
+}
+
+/// Regular lattice ABI. For neighbours x and y are logical column and
 /// row. Pointer operations take SVG coordinates. No hit or malformed input
 /// returns None. A result never outlives the current request.
 pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<Vec<f64>> {
@@ -145,11 +241,20 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if kind == 9 || kind == 10 {
         return g.neighbors(py, px, kind == 10);
     }
+    match kind {
+        16 => return Shape::Hex(0).frame(g, px, py),
+        17 => return Shape::Triangle(0).frame(g, px, py),
+        18 => return Shape::Pyramid.frame(g, px, py),
+        _ => {}
+    }
     let (x, y) = ((px - g.pad) / g.size, (py - g.pad) / g.size);
     if !integer(x.floor()) || !integer(y.floor()) {
         return None;
     }
     match kind {
+        11 | 12 => Shape::Hex(kind - 11).pick(g, x, y),
+        13 | 14 => Shape::Triangle(kind - 13).pick(g, x, y),
+        15 => Shape::Pyramid.pick(g, x, y),
         0 | 1 => {
             let (r, c) = (y.floor(), x.floor());
             let (row, col) = (r - g.top, c - g.left);
@@ -236,6 +341,48 @@ mod tests {
     }
 
     #[test]
+    fn staggered_rows_obey_phase_and_margins() {
+        let a = 3_f64.sqrt() / 2.;
+        let at = |kind, x: f64, y: f64| sample(kind, 5. + 10. * x, 5. + 10. * y, 0.);
+        assert_eq!(at(11, 2. * a, 1.25), Some(vec![0., 0.]));
+        assert_eq!(at(12, 2. * a, 1.25), None); // midway between two cells
+        assert_eq!(at(12, 2. * a + 1e-7, 1.25), Some(vec![0., 1.]));
+        assert_eq!(at(13, 1., a * 5. / 3.), Some(vec![0., 0.]));
+        assert_eq!(at(14, 1., a * 4. / 3.), Some(vec![0., 0.]));
+        assert_eq!(at(13, 1.25, a * 1.5), None);
+        assert_eq!(at(13, 0., a * 1.5), None);
+    }
+
+    #[test]
+    fn pyramid_has_an_inclusive_radius_and_one_more_cell_per_row() {
+        let a = 3_f64.sqrt() / 2.;
+        let at = |x: f64, y: f64| sample(15, 5. + 10. * x, 5. + 10. * y, 0.);
+        assert_eq!(at(1., a / 2.), Some(vec![0., 0.]));
+        assert_eq!(at(0., 1.5 * a), Some(vec![1., 0.]));
+        assert_eq!(at(1., 1.5 * a), None);
+        assert_eq!(at(2., 1.5 * a), Some(vec![1., 1.]));
+        assert_eq!(at(2.000001, 1.5 * a), None);
+        assert_eq!(at(0., 0.), None);
+        let fields = pack(&[100_000., 3., 1., 0., 0., 0., 0., 0.]);
+        assert_eq!(
+            grid_sample(15, [99999.5, 99999.5 * a], 0., &fields),
+            Some(vec![99999., 99999.])
+        );
+    }
+
+    #[test]
+    fn frames_follow_rendered_width_and_height() {
+        for (kind, x, y) in [(16, 59., 52.), (17, 40., 56.), (18, 25., 22.)] {
+            let size = sample(kind, x, y, 0.).unwrap();
+            assert_eq!(size[2], 1.);
+            assert_eq!(sample(kind, x + 3., y, 0.).unwrap()[2], 0.);
+            assert_eq!(sample(kind, x, y + 3., 0.).unwrap()[2], 0.);
+            let corner = sample(kind, size[0] - RECT[3], size[1] - RECT[3], 0.).unwrap();
+            assert_eq!(corner, size);
+        }
+    }
+
+    #[test]
     fn invalid_coordinates_and_shapes_fail_closed() {
         for fields in [
             &RECT[..7],
@@ -248,6 +395,6 @@ mod tests {
         assert!(sample(0, f64::NAN, 0., 0.).is_none());
         assert!(sample(1, 0., f64::INFINITY, 0.).is_none());
         assert!(sample(2, 0., 0., -1.).is_none());
-        assert!(sample(11, 0., 0., 0.).is_none());
+        assert!(sample(19, 0., 0., 0.).is_none());
     }
 }
