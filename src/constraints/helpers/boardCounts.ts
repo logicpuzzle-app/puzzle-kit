@@ -1,3 +1,4 @@
+import { upperBound } from '../../algorithms/bounds.js';
 import { lineAlphabet } from './cellLetters.js';
 
 /** Integer clues that apply to the whole board. The exchange key also
@@ -8,12 +9,12 @@ export const boardCounts = {
     input: 'ruleDb.starSize', summary: 'ruleDb.starQuota',
   },
   lineStars: {
-    initial: 1, min: 1, max: (area: number) => Math.ceil(Math.sqrt(area) / 2),
+    initial: 1, min: 1, max: (area: number) => upperBound('lineStars', 1, area),
     sizes: Object.freeze([4, 6, 8]),
     input: 'ruleDb.starCount', summary: 'ruleDb.starLines',
   },
   lineHoles: {
-    initial: 1, min: 1, max: (area: number) => Math.floor(Math.sqrt(area)),
+    initial: 1, min: 1, max: (area: number) => upperBound('lineHoles', 1, area),
     sizes: Object.freeze([4, 5, 6]), related: ['holeWeight'],
     input: 'ruleDb.holeCount', summary: 'ruleDb.holeLines',
   },
@@ -37,7 +38,7 @@ export const boardCounts = {
     input: 'ruleDb.letterSet', summary: 'ruleDb.letterLines',
   },
   lineDigits: {
-    initial: 3, min: 1, max: (area: number) => Math.min(5, Math.floor(Math.sqrt(area))),
+    initial: 3, min: 1, max: (area: number) => upperBound('lineDigits', 1, area),
     sizes: Object.freeze([4, 6, 7]),
     input: 'ruleDb.lineMax', summary: 'ruleDb.lineRange',
   },

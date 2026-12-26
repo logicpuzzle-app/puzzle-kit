@@ -1,0 +1,171 @@
+# Puzzle Kit algorithms
+
+The app and library include a WebAssembly module built from `algorithms/`.
+Normal builds consume a checked-in byte string. They require neither Rust nor a
+network request for this module. Allow WebAssembly in the host's content
+security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
+
+## Responsibilities
+
+- Rust evaluates the built-in checklists, highlights, board connectivity,
+  room and section membership and supplementary conflict explanations.
+  The shading checks use a supplied answer to count visible cells, compare
+  room shapes, check clues at grid intersections, test island connectivity
+  and compute where the existing stones land in Stostone. In Chained
+  Block and Inverse LITSO they compare shapes by their cell offsets across
+  all rotations and reflections. Tile City checks room sizes within each
+  white component. Colored clues in Light and Shadow have separate
+  background and area fields. No Three and Tetrochain K receive a lattice
+  of cell, edge and intersection clues. Rust checks the incident cells
+  and the spacing of consecutive shaded triples in No Three. Tetrochain Y
+  and Yajisan Kazusan use the same row and column counts, with different
+  rules for shading an arrow cell. Guide Arrow checks the given directions
+  along the submitted white tree towards its star. These checks
+  never choose a value for a free cell or enumerate possible answers.
+  The partition checks receive active cell pairs from the submitted
+  walls. Rust uses the existing region splitter with an exclusion mask,
+  rejects stray walls within a room and evaluates area, perimeter counts,
+  shapes, bends, letters and compass totals. Heteromino compares translated
+  offsets. NIKOJI matches those offsets and the anchor for equal letters,
+  and checks all eight rotations and reflections for distinct letters.
+  Tetrominous and Pentominous compare those normalized shapes with their
+  printed letters and neighboring rooms. For Lohkous, the start of each
+  horizontal or vertical run contributes its length to a set. The set
+  must account for all explicit lengths once and exactly one additional
+  length per unknown. No run is inferred across a gap.
+  Printed borders have to appear as givens in solver-kit's output. Kit
+  projects only the player marks back onto the board.
+  The SDK adapter requires a wall or a cross for every playable interior
+  edge of a unique solution. Omitted, repeated and out-of-scope edges
+  invalidate that result.
+  For room loops, every submitted edge crossing a printed side counts
+  once at each endpoint. The Rust checker keeps cuts inside rooms,
+  skips blocked cells during room traversal and distinguishes missed
+  turns, repeated visits and omitted symbols. At a Nagenawa crossing it
+  continues straight and checks each closed strand for repeated cells
+  and exactly four bends. It only follows the supplied edges.
+  The solver-kit adapter requires a line or cross on every interior side
+  of a unique room-loop answer. Yajilin (Regions) also reports a block or
+  dot per cell and omits precisely the sides touching a black cell.
+  The perimeter checks take counts or run lengths in row order followed
+  by column order. Aquarium carries the individual blocked edges so that
+  a short wall can prevent equalization even within a single room.
+  For Tents the marked positions are fixed. Since tents cannot touch, at
+  most two of them can neighbor any tree. Counting trees and tents in
+  each connected incidence component suffices to check that every tree
+  can be paired.
+  The number-entry checks receive given digits, player digits, inactive
+  cells and optional rooms, perimeter values or edge dots. They check a
+  submitted position for counts, spacing, district areas, visibility and
+  local relations. The surrounding code maps a dot to an internal edge
+  through the two incident cells and keeps the sides of a line distinct.
+  In solver-kit 1.15.0 a Sukoro question cell has a printed question
+  mark in the returned full board. For a unique answer the adapter
+  requires an explicit record at every free or required position. Rust
+  counts occupied neighbors on that complete mask to label the question
+  cells. This projection is disabled on partial and multiple answers.
+  Rust also checks runs on lines and rings, numbered block sizes, district
+  ranks, step arrows, crossings of guide paths and the minimum lengths of
+  arithmetic hints. The same module supplies the editor and sample readers
+  with dimension-dependent numeric limits, including line quotas, position sums, sandwich
+  clues and the distinction between a blocked writing site and a cell
+  removed from its room. It checks whether a printed group fits its
+  line or ring, including weighted groups, white digit sums and Roman
+  numeral readings. Subdivided-square clues arrive as hundredths and
+  are checked against exact multiples of 1/36. These operations return
+  ranges or a yes/no answer about the input vocabulary.
+  The editor caches the resulting arithmetic vocabulary
+  by line length. It contains no board references.
+- Rust interpolates pointer samples, including half steps on the
+  doubled square lattice. For a diagonal-only drag between legacy grid
+  vertices, each step preserves parity and reduces the remaining maximum
+  coordinate distance by one. The tie order matches the original shortest
+  path. The algorithm uses space proportional to the stroke.
+  Topology mode uses actual cell, edge and vertex incidence. To fill in
+  missed samples, the kernel projects positions along the pointer segment,
+  rejects tied points and checks the whole chain against live connections.
+  Grid snapping is never applied to a topology stroke. The connected-region
+  query takes a seed and a mask from a pure cell predicate. Its traversal
+  shares the Rust component visitor and preserves discovery order.
+- The `arrows` request groups existing strokes by incidence or by
+  collinearity at a shared endpoint. The host resolves each reference on
+  the active layer and supplies temporary slots for typed anchors and
+  separate slots for annotations. Even coincident positions do not join
+  different board points. Only coordinate-only strokes use a spatial
+  tolerance. Rust returns connected components in input order, directed
+  traversals, and validated splits. The host retains styles, original
+  midpoints, history and SVG rendering. Dense custom predicates are passed
+  in batches. Built-in grouping only visits incident strokes. JSON numbers
+  round-trip at full double precision to preserve subpixel coordinates.
+- Rust splits straight cell paths and long vertex strokes into their
+  constituent edges in drawing order. The input carries explicit positions,
+  actual edge endpoints and, for rectangular walls, the incident cells.
+  Reversing a stroke reverses its edge order. Missing or ambiguous positions
+  on the stroke invalidate the request. The module reports directions and
+  turns for cell paths and rejects overlapping center strokes. A double
+  bridge is one weighted line. Each request can expand up to 1,048,576
+  segments, including repeated walls. The caller resolves a single declared
+  vertex edge by incidence alone, including on non-square boards.
+- Rust builds the outlines, label centers, shared sides, bridges, cube
+  contacts and stable storage positions of all nine polygon collections.
+  It splits long sides at exact corners for adjacency and preserves the
+  original vertices for export. Two axial hexagon layouts use distinct
+  storage orders. The fixed room layout includes all 42 divider positions.
+  Only immutable geometry is cached. The adapter looks up a face on the
+  current Kit board before each edit.
+- TypeScript selects the applicable constraints and provider, projects the
+  editor state, performs format checks and restores the result for display.
+  It handles plugin registration, editing, history, persistence, cancellation
+  and rendering. The solver-kit adapters delegate search to the
+  [solver-kit](https://github.com/logicpuzzle-app/solver-kit) distribution
+  documented in the [SDK integration guide](../README.md#solver-backend). Puzzle Kit has no local search engine.
+- An installed rule program remains authoritative for a verdict. Optional
+  Rust explanations may identify a conflict on that same input. Other
+  standard presets use the public solver-kit SDK with its own workers and
+  WebAssembly providers, including cspuz. The archived files under `solver/`
+  do not participate in the build.
+
+## Boundary and failures
+
+A JSON request contains a single operation. All positions come from an explicit
+lookup for one board, kind and call. A projected index has no meaning on
+another board or after an edit. Puzzle Kit resolves Grid and Topology IDs
+through their own lookups. It uses the original projection to restore results
+and drops stale Worker results. It never stores solver indices as board IDs.
+
+The module has no host imports. It exports `memory`, `reserve`, `run` and
+`result_len`. Allocation and ownership stay with Rust. The host copies UTF-8
+bytes in and decodes the response before the next synchronous request. A
+malformed request, a blocked module or a trap returns no result. Validators
+then report an unavailable check. A missing explanation preserves the verdict.
+
+## Rebuild and test
+
+The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).
+Use Rust 1.99.0, its standard library sources and the locked dependency graph.
+Run these commands from the repository root with Node 24.
+
+```sh
+rustup toolchain install 1.99.0 --profile minimal --component rust-src,rustfmt,clippy --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.99.0
+cargo fmt --manifest-path algorithms/Cargo.toml --check
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --all-targets -- -D warnings
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+cargo test --manifest-path algorithms/Cargo.toml --locked
+# On both Linux and macOS, compare execution with the shipped module
+node scripts/build-algorithms.mjs --compare
+# Regenerate the embedded file on the release host after a Rust change
+npm run build:algorithms
+npm run check:algorithms
+npm run test:unit
+npm run build:lib
+npm run check:rule-kit
+npm run check:package
+```
+
+Commit the regenerated `src/algorithms/bytes.ts` with each Rust change.
+The build script remaps local paths, checks the ABI and embeds a SHA-256
+digest. CI compares the complete generated file on the release host. Linux
+and macOS also compare computed results with the shipped module, as LLVM
+can produce different instruction streams by host. A mismatch requires reviewing
+the compiler revision, lockfile and source before updating the artifact.
