@@ -14,6 +14,7 @@ pub(crate) enum Measure {
     Distance,
     VisibleCells,
     LongSide,
+    PositionSum,
     Sandwich,
     LineStars,
     LineHoles,
@@ -57,6 +58,15 @@ impl Bound {
             Distance => h.max(w).saturating_sub(2),
             VisibleCells => h + w - 2,
             LongSide => h.max(w),
+            // The weights on a line run from 1 to its length. Halve one
+            // factor first, so the native and wasm32 ranges coincide.
+            PositionSum => {
+                if w.is_multiple_of(2) {
+                    (w / 2).checked_mul(w + 1)?
+                } else {
+                    w.checked_mul(w.div_ceil(2))?
+                }
+            }
             // The interval omits the two matching ones.
             Sandwich => {
                 let half = w / 2;
@@ -174,6 +184,10 @@ mod tests {
         assert_eq!(measure(Area, usize::MAX, 2), None);
         assert_eq!(measure(Sandwich, 1, 1_048_576), None);
         assert_eq!(measure(Sandwich, 5, 9), Some(18));
+        assert_eq!(measure(PositionSum, 9, 4), Some(10));
+        assert_eq!(measure(PositionSum, 4, 9), Some(45));
+        assert_eq!(measure(PositionSum, 1, 92_681), Some(4_294_930_221));
+        assert_eq!(measure(PositionSum, 1, 92_682), None);
         assert_eq!(measure(HalfSide, 5, 9), Some(4));
         assert_eq!(measure(PathDistance, 2, 5), Some(9));
         assert_eq!(measure(VisibleCells, 2, 5), Some(5));

@@ -77,6 +77,7 @@ export function outsideLimit(kind: unknown, length: number, count: number) {
   // A shaded cell contributes its one-based position in the row or column.
   if (kind === 'position-sum') return length * (length + 1) / 2;
   if (kind === 'paired-rows') return upperBound('halfSide', count, length);
+  if (kind === 'position-sum') return upperBound('positionSum', count, length);
   if (kind === 'sandwich') return upperBound('sandwich', count, length);
   // A path entering the board may turn and visit any cell once.
   return kind === 'path-length' ? upperBound('area', count, length) : length;
