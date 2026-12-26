@@ -48,19 +48,3 @@ export function getLitsRooms(ctx: LitsContext, board = getLitsBoard(ctx)): Map<n
   if (getLitsRoomsFromBorders(board, blocked)?.size !== mapped.size) return null;
   return mapped;
 }
-
-const shades = new Set(['#000000', '#444444', '#808080']);
-/** Shared by validation and highlights so missing references never look valid. */
-export function getLitsState(ctx: LitsContext) {
-  const board = getLitsBoard(ctx);
-  if (!board) return null;
-  const rooms = getLitsRooms(ctx, board);
-  if (!rooms) return null;
-  const shaded = new Set<string>();
-  for (const surface of Object.values(ctx.puzzle.answer.surfaces)) {
-    if (surface.displayMode === 'dot' || !shades.has(surface.color) || board.excluded.has(surface.cellId)) continue;
-    if (!board.cells.has(surface.cellId)) return null;
-    shaded.add(surface.cellId);
-  }
-  return { ...board, rooms, shaded };
-}
