@@ -11,7 +11,7 @@ export class SolverCancelledError extends Error {
   }
 }
 
-const deadline = 30_000;
+export type SolveAttempt = 'standard' | 'extended';
 const failure = (errorCode: SolveResult['errorCode'], error: string): SolveResult =>
   ({ success: false, status: 'error', errorCode, error });
 
@@ -58,7 +58,9 @@ export class SolverWorkerManager {
     private readonly Cancelled: typeof SolverCancelledError = SolverCancelledError,
     private readonly prefix = 'solve-') {}
 
-  async solve(pid: string, grid: GridConfig, problem: PuzzleElements, signal?: AbortSignal): Promise<SolveResult> {
+  async solve(pid: string, grid: GridConfig, problem: PuzzleElements, signal?: AbortSignal,
+    attempt: SolveAttempt = 'standard'): Promise<SolveResult> {
+    const deadline = attempt === 'extended' ? 120_000 : 30_000;
     if (this.terminated) throw new Error('Worker manager has been terminated');
     if (signal?.aborted) throw new this.Cancelled();
     if (!this.hasSolver(pid)) return failure('unsupportedInput', new UnsupportedSolverInput().message);
@@ -75,6 +77,7 @@ export class SolverWorkerManager {
     });
     const task = queue.then(async () => {
       controller.signal.throwIfAborted();
+      // The budget starts when this request gains access to the SDK.
       const timer = setTimeout(() => { timedOut = true; controller.abort(); }, deadline);
       try {
         return await Promise.race([stopped, run(pid, input.grid, input.problem, controller.signal)]);
