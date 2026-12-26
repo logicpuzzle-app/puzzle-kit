@@ -1,3 +1,4 @@
+import { tileProfile } from '../../constraints/inputProfile';
 import { workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { FaceCanvas } from './FaceCanvas';
 import { useViewportZoom } from '../../hooks/useViewportZoom';
@@ -95,7 +96,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   } = useCanvasRenderState();
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
-  const clueOnTop = currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
+  const mirrors = currentSchemaId === 'reflect';
+  const clueOnTop = tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:
@@ -337,6 +339,8 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
 
           {/* Symbol layers */}
           {!clueOnTop && <SymbolLayer layer="problem" />}
+          {/* Crosses on a triangle edge stay visible above the printed clue. */}
+          {mirrors && <NumberLayer layer="problem" />}
           {/* Answer symbols with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <SymbolLayer layer="answer" />
@@ -350,7 +354,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           </g>
 
           {/* Number layers (rendered last, on top) */}
-          <NumberLayer layer="problem" />
+          {!mirrors && <NumberLayer layer="problem" />}
           {/* Answer numbers with trial opacity */}
           <g opacity={currentLayerOpacity}>
             <NumberLayer layer="answer" />

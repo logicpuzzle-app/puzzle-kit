@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { PDFDict, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { importBoard } from '../svg-export/import';
-import { draw, groupItems, paintOrder, pt } from '../svg-export/drawing';
+import { draw, groupItems, paintOrder, paths, pt } from '../svg-export/drawing';
 import {
   defaults,
   parseSettings,
@@ -29,6 +29,31 @@ function url(question: unknown, solution?: unknown, centers = '[14,1,5,1]') {
 }
 
 describe('Penpa+ print geometry', () => {
+  it('preserves endpoint and line identity even when coordinates repeat', () => {
+    const a: [number, number] = [0, 0];
+    const b: [number, number] = [1, 0];
+    const c: [number, number] = [1, 0];
+    const d: [number, number] = [2, 0];
+    const first: [typeof a, typeof b] = [a, b];
+    const separate = paths([first, [c, d]]);
+    expect(separate).toHaveLength(2);
+    expect(separate[0][1]).toBe(b);
+    expect(separate[1][0]).toBe(c);
+    expect(paths([first, first])).toEqual([[a, b]]);
+    expect(paths([first, [a, b]])).toEqual([[a, b, a]]);
+    expect(paths([first, first], false)).toEqual([[a, b], [a, b]]);
+    expect(paths([first, [b, d], [b, c]])).toEqual([[a, b], [b, d], [b, c]]);
+    first[1] = c;
+    expect(paths([first, [c, d]])).toEqual([[a, c, d]]);
+  });
+
+  it('rejects nonfinite print coordinates and a grid with no playable squares', () => {
+    expect(() => paths([[[0, 0], [Number.NaN, 1]]])).toThrow('print.error.geometry');
+    const board = importBoard(url({}));
+    expect(() => draw({ ...board, missing: new Set([0, 1, 2, 3]) }, defaults, false))
+      .toThrow('print.error.geometry');
+  });
+
   it('uses the point tables of a real Penpa+ export for corners and the closed loop', () => {
     const board = importBoard(sample);
     expect(board.problem.issues).toEqual([]);

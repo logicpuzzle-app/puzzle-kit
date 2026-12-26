@@ -108,13 +108,18 @@ describe('pointResolver', () => {
       expect(result?.cellId).toBe('cell-0-0');
     });
 
-    it('honours an explicit maxDistance for the fallback snap', () => {
-      const result = resolveCell(
-        holeCenter,
-        { grid, useTopology: true, topology },
-        { maxDistance: 1000 }
-      );
-      expect(result?.cellId).toBeDefined();
+    it('honours an explicit maxDistance for a unique fallback snap', () => {
+      const ctx = { grid, useTopology: true, topology };
+      // Still inside the hole, one unit nearer the top neighbor.
+      const at = { x: 15, y: 14 };
+      expect(resolveCell(at, ctx)).toBeNull();
+      expect(resolveCell(at, ctx, { maxDistance: 9 })).toBeNull();
+      expect(resolveCell(at, ctx, { maxDistance: 1000 })?.center).toEqual({ x: 15, y: 5 });
+    });
+
+    it('does not let a large radius break the four-way tie in the center of a hole', () => {
+      const ctx = { grid, useTopology: true, topology };
+      expect(resolveCell(holeCenter, ctx, { maxDistance: 1000 })).toBeNull();
     });
   });
 });

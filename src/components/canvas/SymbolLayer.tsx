@@ -1,3 +1,12 @@
+import { contactClue } from '../../constraints/schemas/coloring';
+import { dotTone, guideSymbol } from '../../constraints/helpers/fillMarks';
+import { ContactDot, GuideMark } from './ContactDot';
+import { circleClue } from '../../utils/circleClues';
+import { entryProfile, fillProfile } from '../../constraints/inputProfile';
+import { entrySymbol } from '../../constraints/helpers/entryClues';
+import { siteMark } from '../../constraints/helpers/digitSites';
+import { lattice } from '../../constraints/helpers/lattice';
+import { getCellCenter } from '../../utils/gridUtils';
 import { lineMarker } from '../../constraints/helpers/wallColors';
 import { CellLetter } from './CellLetter';
 import { WallMarker } from './WallMarker';
@@ -36,11 +45,83 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
-    Object.values(layerData.symbols).forEach((symbol: SymbolElement) => {
+    const shading = layer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
+    const entry = layer === 'problem' && entryProfile(currentSchemaId);
+    const sites = entry === 'circles' ? 'circles' :
+      layer === 'problem' && currentSchemaId === null ? workspaceNumbers?.answer?.sites : undefined;
+    if (sites === 'circles') {
+      // The gray cells are the complement of the printed circles. Derive
+      // them on each render so edits need no synthetic surface records.
+      const active = new Set(Object.values(layerData.numbers).map(n => n.cellId));
+      for (const s of Object.values(layerData.symbols)) if (siteMark(sites, s)) active.add(s.cellId);
+      const board = lattice({ grid, topology, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      if (board) for (const { id, row, col } of board.cells.values()) {
+        if (active.has(id)) continue;
+        const center = useTopology ? topology?.cells.get(id)?.center : getCellCenter(row, col, grid);
+        if (center) elements.push(<rect key={'inactive:' + id} data-digit-site="inactive"
+          x={center.x - cellSize * 0.48} y={center.y - cellSize * 0.48}
+          width={cellSize * 0.96} height={cellSize * 0.96} fill="#a5a5a5" />);
+      }
+    }
+
+    const marks = Object.values(layerData.symbols);
+    const goal = shading === 'guide' ? marks.find(s => s.symbolType === guideSymbol.star && s.pointType === 'cell') : undefined;
+    const shared = goal && marks.some(s => s !== goal && s.pointType === 'cell' && s.cellId === goal.cellId);
+    marks.forEach((symbol: SymbolElement) => {
       const target = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology });
       const center = target?.position;
 
       if (!center) return;
+
+      if (shading && contactClue(shading)) {
+        const tone = dotTone(shading, symbol.symbolType);
+        if (tone) elements.push(<ContactDot key={symbol.id} center={center} size={cellSize} tone={tone} />);
+        return;
+      }
+      if (shading === 'guide' && target.type === 'cell') {
+        elements.push(<GuideMark key={symbol.id} center={center} size={cellSize}
+          symbol={symbol.symbolType} shared={!!shared && goal?.cellId === symbol.cellId} />);
+        return;
+      }
+      if (shading === 'snake' && target.type === 'cell' && circleClue(symbol.symbolType)) {
+        const end = circleClue(symbol.symbolType) === 'black';
+        elements.push(<g key={symbol.id} data-snake-clue={end ? 'end' : 'middle'}>
+          <rect x={center.x - cellSize / 2} y={center.y - cellSize / 2} width={cellSize} height={cellSize} fill="#171717" />
+          <circle cx={center.x} cy={center.y} r={cellSize * .29} fill={end ? '#171717' : 'white'}
+            stroke="white" strokeWidth={cellSize * .055} />
+        </g>);
+        return;
+      }
+      const hint = entry && entrySymbol(entry, symbol);
+      if (target.type === 'edge' && (hint === 'white' || hint === 'black')) {
+        elements.push(<circle key={symbol.id} data-edge-dot={hint} cx={center.x} cy={center.y} r={cellSize * 0.115}
+          fill={hint === 'white' ? 'white' : '#171717'} stroke="#171717" strokeWidth={cellSize * 0.035} />);
+        return;
+      }
+      if (target.type === 'cell' && hint === 'required') {
+        elements.push(<text key={symbol.id} data-required-cell="" x={center.x - cellSize * 0.32}
+          y={center.y - cellSize * 0.3} textAnchor="middle" dominantBaseline="central" fill="#171717"
+          fontSize={cellSize * 0.3} fontWeight="bold">?</text>);
+        return;
+      }
+      if (sites && target.type === 'cell') {
+        const mark = siteMark(sites, symbol);
+        if (mark === 'stone' || mark === 'circle') {
+          const offset = mark === 'stone' ? cellSize * 0.31 : 0;
+          elements.push(<circle key={symbol.id} data-digit-site={mark} cx={center.x - offset} cy={center.y - offset}
+            r={cellSize * (mark === 'stone' ? 0.12 : 0.39)} stroke="#171717" strokeWidth={cellSize * 0.038}
+            fill={mark === 'stone' ? '#171717' : 'none'} />);
+          return;
+        }
+        if (mark === 'some-number' || mark === 'no-number') {
+          const offset = mark === 'some-number' ? cellSize * 0.31 : 0;
+          const half = cellSize * (mark === 'some-number' ? 0.115 : 0.17);
+          elements.push(<rect key={symbol.id} data-digit-site={mark} x={center.x - offset - half}
+            y={center.y - offset - half} width={half * 2} height={half * 2} stroke="#171717"
+            strokeWidth={cellSize * 0.04} fill={mark === 'some-number' ? '#171717' : 'white'} />);
+          return;
+        }
+      }
 
       if (layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay === 'circle' &&
           target.type === 'cell' && symbol.symbolType === 'circle') {
@@ -123,8 +204,8 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           return;
         }
       }
-      const sizeMultiplier =
-        resolveSymbolSize(symbol.size);
+      const sizeMultiplier = shading === 'camps' && symbol.symbolType === 'treePine'
+        ? 0.8 : resolveSymbolSize(symbol.size);
 
       elements.push(
         <g key={symbol.id}>
