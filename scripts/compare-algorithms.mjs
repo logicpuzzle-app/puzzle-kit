@@ -33,6 +33,22 @@ export function compareModules(embedded, rebuilt) {
   }
   check({ gridPath: { from, to: ['cell', 1, 1], directions } }, false);
   for (let k = 1; k <= 64; k++) {
+    const lines = [
+      [[[k, 0], [0, 0]], [1, 0], k % 2 === 0],
+      [[[k, 0], [k, k]], [1, 2], null],
+    ];
+    for (const mode of ['normalize', 'existing', 'endpoint', 'midpoint']) {
+      check({ arrows: { chain: { lines, mode } } });
+    }
+    check({ arrows: { chain: { lines, mode: 'from', point: [k, k] } } });
+    check({ arrows: { split: { lines, order: [[0, false], [1, true]], bounds: [[0, 0], [k, k]], at: 1 } } });
+    check({ arrows: { groups: { lines, collinear: k % 2 === 1 } } });
+    check({ arrows: { join: lines } });
+    check({ arrows: { custom: { count: 2, links: [[0, 1]] } } });
+    check({ arrows: { custom: { count: 2, links: [[0, k + 1]] } } }, false);
+    check({ arrows: { direction: [[0, 0], [k, -1]] } });
+    check({ arrows: { near: [[k, 0], [k + 0.05, 0], 0.1] } });
+    check({ arrows: { aligned: [[1, 0], [1, 1 / k], 0.05] } });
     const vertexSnap = { from: [0, 0], to: [k, 0], bounds: [64, 4], delta: [0, k],
       directions: { ...directions, orthogonal: false } };
     check({ vertexSnap }, k % 2 === 0);

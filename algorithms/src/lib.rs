@@ -1,5 +1,6 @@
 //! Pure puzzle algorithms. All indices belong to the request. No persistent
 //! identifiers, browser state, clock, host imports or global puzzle state.
+mod arrows;
 mod bounds;
 mod check;
 mod clues;
@@ -39,6 +40,7 @@ enum Request {
     Inspect(diagnostic::Input),
     Validate(check::Request),
     Strokes(strokes::Strokes),
+    Arrows(arrows::Request),
     GridPath(routes::GridPath),
     GridHeading(routes::GridPath),
     VertexSnap(routes::Snap),
@@ -80,6 +82,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Block(dimensions) => serde_json::to_vec(&regions::block(dimensions)?),
         Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
         Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
+        Request::Arrows(query) => serde_json::to_vec(&query.evaluate()?),
         Request::GridPath(path) => serde_json::to_vec(&path.interpolate()?),
         Request::GridHeading(path) => serde_json::to_vec(&path.heading()?),
         Request::VertexSnap(snap) => serde_json::to_vec(&snap.trace()?),
