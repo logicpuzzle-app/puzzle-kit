@@ -26,6 +26,19 @@ it('encodes all 24 native example boards and the SDK aliases', () => {
   }
 });
 
+it('preserves both editor and imported circle spellings through the SDK adapter', () => {
+  const { grid, problem } = example('mashu');
+  const original = solverKitUrl('mashu', grid, problem);
+  const circles = Object.values(problem.symbols);
+  expect(circles.some(s => s.symbolType === 'circle-empty')).toBe(true);
+  for (const symbol of circles) if (symbol.symbolType === 'circle-empty') symbol.symbolType = 'circle';
+  expect(solverKitUrl('mashu', grid, problem)).toBe(original);
+  for (const symbol of circles) symbol.symbolType = symbol.symbolType === 'circle' ? 'circle-unshade' : 'circle-shade';
+  expect(solverKitUrl('mashu', grid, problem)).toBe(original);
+  circles[0].symbolType = 'square';
+  expect(() => solverKitUrl('mashu', grid, problem)).toThrow(UnsupportedSolverInput);
+});
+
 it('preserves empty rows, reversed outside runs and unknown Tapa runs', () => {
   const grid = { ...example('nonogram').grid, rows: 3, cols: 4 };
   const problem = createEmptyElements();

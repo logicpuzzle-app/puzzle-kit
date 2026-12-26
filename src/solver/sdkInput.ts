@@ -1,3 +1,4 @@
+import { circleClue } from '../utils/circleClues';
 import { blackCells, cellLabels, isBlackSurface, lattice, type Lattice } from '../constraints/helpers/lattice';
 import { numberRooms } from '../constraints/helpers/numberRooms';
 import { outsideClues, ringClues, type Run } from '../constraints/helpers/runClues';
@@ -155,7 +156,7 @@ function checkLayers(pid: string, b: Lattice, grid: GridConfig, problem: PuzzleE
   const symbols = new Set<string>();
   for (const s of Object.values(problem.symbols)) {
     requireInput((s.pointType === undefined || s.pointType === 'cell') &&
-      (s.symbolType === 'circle-empty' || s.symbolType === 'circle-filled') &&
+      circleClue(s.symbolType) &&
       b.cells.has(s.cellId) && !symbols.has(s.cellId));
     symbols.add(s.cellId);
   }

@@ -1,3 +1,4 @@
+import { circleClue } from './circleClues';
 import { gridSlots } from './gridReferences';
 /**
  * puzz.link exporter
@@ -288,9 +289,8 @@ function generateMasyuUrl(grid: GridConfig, problem: PuzzleState['problem']): st
       ? Object.values(problem.symbols).find((s) => s.cellId === cellId)
       : null;
     if (!sym) return 0;
-    if (sym.symbolType === 'circle-empty') return 1;
-    if (sym.symbolType === 'circle-filled') return 2;
-    return 0;
+    const clue = circleClue(sym.symbolType);
+    return clue === 'white' ? 1 : clue === 'black' ? 2 : 0;
   };
 
   const digits = '0123456789abcdefghijklmnopq'; // base-27
