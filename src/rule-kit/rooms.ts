@@ -1,3 +1,4 @@
+import { algorithm } from '../algorithms/runtime.js';
 import { cellGroupSlots } from '../constraints/helpers/cellGroupSlots.js';
 
 // Room borders and most line solvers group neighbours by axis. A second
@@ -70,33 +71,13 @@ export function sampleRooms(h: number, w: number, borders?: readonly number[], r
  * together. Excluded slots never belong to a room or support a path. */
 export function sampleRoomGraph(h: number, w: number, borders?: readonly number[], requireClosed = false,
   excluded?: ReadonlySet<number>) {
-  const pairs = slotPairs(h, w);
-  if (!borders || borders.length !== pairs.length) throw Error('Missing room borders');
-  const links: number[][] = Array.from({ length: h * w }, () => []);
-  pairs.forEach(([a, b], i) => {
-    if (borders[i] === 1) return;
-    if (borders[i] !== 0) throw Error('Invalid room border');
-    if (excluded?.has(a) || excluded?.has(b)) return;
-    links[a].push(b);
-    links[b].push(a);
+  if (!borders || borders.length !== h * (w - 1) + w * (h - 1)) throw Error('Missing room borders');
+  const result = algorithm<{ rooms: number[][]; labels: number[]; links: number[][]; incomplete: boolean }>({
+    partition: { h, w, borders, excluded: Array.from(excluded ?? []) },
   });
-  const labels = Array<number>(links.length).fill(-1);
-  const rooms: number[][] = [];
-  for (let start = 0; start < links.length; start++) {
-    if (labels[start] >= 0 || excluded?.has(start)) continue;
-    const queue = [start];
-    labels[start] = rooms.length;
-    for (const cell of queue) for (const next of links[cell]) {
-      if (labels[next] >= 0) continue;
-      labels[next] = rooms.length;
-      queue.push(next);
-    }
-    rooms.push([]);
-  }
-  // A region list cannot preserve a cut whose sides still communicate.
-  if (requireClosed && pairs.some(([a, b], i) => borders[i] && labels[a] >= 0 && labels[a] === labels[b]))
-    throw new IncompleteRoomBoundary();
-  labels.forEach((label, slot) => { if (label >= 0) rooms[label].push(slot); });
+  if (!result) throw Error('Invalid room border');
+  if (requireClosed && result.incomplete) throw new IncompleteRoomBoundary();
+  const { rooms, labels, links } = result;
   return { rooms, labels, links };
 }
 

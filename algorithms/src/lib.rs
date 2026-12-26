@@ -1,7 +1,9 @@
 //! Pure puzzle algorithms. All indices belong to the request. No persistent
 //! identifiers, browser state, clock, host imports or global puzzle state.
 mod check;
+mod diagnostic;
 mod graph;
+mod regions;
 mod solve;
 
 use serde::Deserialize;
@@ -9,6 +11,8 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    Partition(regions::Request),
+    Inspect(diagnostic::Input),
     Solve(solve::Request),
     Validate(check::Request),
     Slitherlink(check::paths::Slitherlink),
@@ -21,6 +25,8 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Partition(request) => serde_json::to_vec(&regions::partition(request)?),
+        Request::Inspect(input) => serde_json::to_vec(&diagnostic::inspect(input)?),
         Request::Solve(request) => serde_json::to_vec(&solve::solve(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
