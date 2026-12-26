@@ -7,6 +7,7 @@
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
+  'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |
   'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'camps';
 
 /** Constraint scope within the editor. */
@@ -128,6 +129,8 @@ export type InputMode =
   | 'bgcolor2'
   | 'subcircle'
   | 'subcross'
+  | 'point-circle' | 'point-black' | 'point-white' | 'point-gray'
+  | 'guide-star' | 'guide-up' | 'guide-down' | 'guide-left' | 'guide-right' | 'guide-question'
   | 'tree-clue'
   | 'circle-unshade'  // white circle
   | 'circle-shade'    // black circle

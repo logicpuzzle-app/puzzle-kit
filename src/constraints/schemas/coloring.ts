@@ -14,6 +14,16 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'nothree', name: 'No Three', genre: 'no-three', key: 'rule-0176',
+    clue: 'contact', min: 0, checks: ['fillSome', 'fillSeparate', 'fillWhite', 'fillOneDot', 'fillNoThree'] },
+  { pid: 'tetrochaink', name: 'Tetrochain K', genre: 'tetro-chain-k', key: 'tetro-chain-k',
+    clue: 'majority', min: 0, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillChainTone'] },
+  { pid: 'tetrochain', name: 'Tetrochain Y', genre: 'tetro-chain-y', key: 'rule-0504',
+    clue: 'arrowWhite', min: 0, max: 255, checks: ['fillSome', 'fillFour', 'fillCornerNetwork', 'fillDifferentTouch', 'fillArrowWhite'] },
+  { pid: 'guidearrow', name: 'Guide Arrow', genre: 'guide-arrow', key: 'rule-0526',
+    clue: 'guide', min: 0, checks: ['fillWhite', 'fillSeparate', 'fillTree', 'fillGuide'] },
+  { pid: 'yajikazu', name: 'Yajisan Kazusan', genre: 'yajisan-kazusan', key: 'rule-0035',
+    clue: 'arrowShade', min: 0, max: 255, checks: ['fillSome', 'fillSeparate', 'fillWhite', 'fillArrowShade'] },
   { pid: 'starbattle', name: 'Star Battle', genre: 'star-battle', key: 'rule-0067',
     clue: 'stars', min: 0, checks: ['fillLineQuota', 'fillRoomQuota', 'fillApart'] },
   { pid: 'isowatari', name: 'Isowatari', genre: 'isowatari', key: 'isowatari',
@@ -97,11 +107,13 @@ export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoa
 export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps';
 export const fillOutside = (clue?: FillClue) => clue === 'coral' ? 'outside-runs' as const :
   clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
+export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === 'majority';
+export const countedArrow = (clue?: FillClue) => clue === 'arrowWhite' || clue === 'arrowShade';
 export const numberFill = (clue: FillClue) => !symbolFill(clue) && !fillOutside(clue) &&
-  clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
+  !contactClue(clue) && clue !== 'guide' && clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
 
 export const fillGivenWhite = (clue?: FillClue) =>
-  clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
+  clue === 'arrowWhite' || clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
 
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
   const rooms = hasFillRooms(clue);
@@ -109,7 +121,11 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
   const outside = fillOutside(clue);
   const dots = circleFill(clue);
   const vertex = clue === 'vertex';
-  const edit: InputMode[] = clue === 'coral' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
+  const edit: InputMode[] = clue === 'contact' ? ['point-circle', 'clear'] :
+    clue === 'majority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
+    clue === 'guide' ? ['guide-star', 'guide-up', 'guide-down', 'guide-left', 'guide-right', 'guide-question', 'clear'] :
+    countedArrow(clue) ? ['auto', 'direc', 'number', 'clear'] :
+    clue === 'coral' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
     onlyBorders ? ['border', 'clear'] : dots ? ['circle-shade', 'circle-unshade', 'clear'] :
     vertex ? ['intersection-0', 'intersection-1', 'intersection-2', 'intersection-3', 'intersection-4'] : rooms ? ['auto', 'border', 'number', 'clear'] : ['auto', 'number', 'clear'];
   const problem: ConstraintRule[] = [];
@@ -121,14 +137,15 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
   problem.push({
     id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), ...(outside && { outside }), fill: { clue, min, ...(max !== undefined && { max }) } },
     title: 'constraint.fill.' + clue + '.title', description: 'constraint.fill.' + clue + '.description',
-    targets: [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'], toolPalette: !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
+    targets: contactClue(clue) ? ['cell', 'edge', 'vertex'] : [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'],
+    toolPalette: countedArrow(clue) ? ['direc', 'number', 'clear'] : !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
   });
 
   return {
     pid, name, nameKey: 'puzzle.' + pid,
     grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(checks.includes('fillSeparate') && { noAdjacentShade: true }),
-    ...(numberFill(clue) && { autoModeEdit: rooms ? 'border-number' : 'number' }),
+    ...(numberFill(clue) && { autoModeEdit: countedArrow(clue) ? 'direc' : rooms ? 'border-number' : 'number' }),
     autoModePlay: 'cell',
     inputModes: { edit, play: ['auto', 'shade', 'unshade'] },
     problem,

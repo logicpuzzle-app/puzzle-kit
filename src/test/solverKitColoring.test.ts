@@ -150,3 +150,48 @@ it('maps interior and endpoint circles to fixed snake cells without duplicating 
   data[1] = mark(5, 3, 'dot');
   expect(solve).toThrow(InvalidSolverOutput);
 });
+
+it('accepts precisely the paired black blocks printed by the Tetrochain Y adapter', () => {
+  const problem = createEmptyElements();
+  const solve = (...data: ReturnType<typeof mark>[]) =>
+    solverKitResult('tetrochain', grid, problem, { ...result(...data), kind: 'tetrochain_y' });
+  const squares = [[1, 1], [3, 1], [1, 3], [3, 3]].map(([x, y]) => mark(x, y, 'block'));
+  const doubles = [...squares, ...squares];
+  const answer = solve(...doubles).answer!;
+  expect(Object.keys(answer.surfaces)).toHaveLength(4);
+  for (const invalid of [squares, doubles.slice(1), doubles.slice(1, -1),
+    [...doubles, squares[1]], [...doubles, mark(1, 1, 'dot')]]) {
+    expect(() => solve(...invalid)).toThrow(InvalidSolverOutput);
+  }
+  problem.numbers.given = { ...hint('given', slots.cell(0, 0), '?'), direction: 4 };
+  expect(() => solve(...doubles)).toThrow(InvalidSolverOutput);
+});
+
+it('encodes literal zero, a high arrow count and unknown counts without changing their directions', () => {
+  const problem = createEmptyElements();
+  const encode = () => solverKitUrl('yajikazu', grid, problem);
+  const a = hint('a', slots.cell(0, 0), '0');
+  problem.numbers.a = { ...a, direction: 1 };
+  problem.numbers.b = { ...hint('b', slots.cell(0, 1), '16'), direction: 3 };
+  problem.numbers.c = hint('c', slots.cell(1, 0), '?');
+  problem.numbers.d = { ...hint('d', slots.cell(1, 1), '?'), direction: 2 };
+  expect(encode()).toMatch(/yajikazu\/2\/2\/108100\.2\.$/);
+  problem.numbers.a = a;
+  expect(encode).toThrow(UnsupportedSolverInput);
+  problem.numbers.a = { ...a, angle: 30, direction: 1 };
+  expect(encode).toThrow(UnsupportedSolverInput);
+});
+
+it.each(['nothree', 'tetrochaink', 'guidearrow'])('%s never hides an unresolved or duplicate point in its SDK request', pid => {
+  const input = solverBoard(createRuleSession(constraintCatalog.getSchema(pid)!, true).store.getState());
+  const encode = () => solverKitUrl(pid, input.grid, input.problem);
+  const symbols = input.problem.symbols;
+  const sample = Object.values(symbols).find(s => pid === 'guidearrow'
+    ? s.symbolType === 'text-clue:★' : s.pointType === 'edge')!;
+  expect(encode()).toContain('/5/5/');
+  symbols.extra = { ...sample, id: 'extra' };
+  expect(encode).toThrow(UnsupportedSolverInput);
+  delete symbols.extra;
+  sample.cellId = 'retired-point';
+  expect(encode).toThrow(UnsupportedSolverInput);
+});

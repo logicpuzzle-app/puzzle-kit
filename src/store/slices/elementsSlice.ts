@@ -1,4 +1,5 @@
-import { fillQuota, symbolFill } from '../../constraints/schemas/coloring';
+import { dotTone, guideDirection, guideSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
+import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { circleClue } from '../../utils/circleClues';
@@ -191,6 +192,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (fixedFillNumber(currentSchemaId) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
+    if (clue === 'guide' && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
     if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
       .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
@@ -786,7 +788,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
-    if (fill && (element.layer !== 'problem' || !domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
+    if (fill && (element.layer !== 'problem' || !domain || element.angle != null || !liveCell(element.cellId) ||
+        (countedArrow(fill.clue)
+          ? !validCountDirection(element.direction, element.value)
+          : (element.direction ?? 0) !== 0))) return '';
     if (element.clueShade !== undefined && (fill?.clue !== 'dual' ||
         (element.clueShade !== 'black' && element.clueShade !== 'white'))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
@@ -944,6 +949,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
     const fill = fillProfile(state.currentSchemaId);
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
+    if (appearance?.direction !== undefined && !countedArrow(fill?.clue)) return;
+    if (countedArrow(fill?.clue) && !validCountDirection(appearance?.direction ?? element?.direction, value)) return;
     if (appearance?.clueShade !== undefined && (fill?.clue !== 'dual' ||
         (appearance.clueShade !== 'black' && appearance.clueShade !== 'white'))) return;
     const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
@@ -957,12 +964,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const updatedElement = {
         ...element,
         value,
+        ...(appearance?.direction !== undefined && { direction: appearance.direction }),
         ...(appearance?.clueShade && { clueShade: appearance.clueShade }),
         color: appearance?.color ?? element.color,
         size: appearance?.size ?? element.size,
       };
       const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
-        updatedElement.clueShade !== element.clueShade;
+        updatedElement.clueShade !== element.clueShade || updatedElement.direction !== element.direction;
       if (element.value === value && !appearanceChanged) return;
       if (layer === 'problem' && ring && state.workspaceCluePair) {
         const group = relatedNumbers(state, element);
@@ -1039,6 +1047,39 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     if (fill) {
       if (element.layer !== 'problem' || !target) return '';
+      if (contactClue(fill.clue) || fill.clue === 'guide') {
+        if (!pointType || element.rotation !== 0 || element.directions || element.directionAngles) return '';
+        const state = get();
+        const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
+        const b = lattice(ctx);
+        if (!b) return '';
+        const guide = fill.clue === 'guide';
+        const star = guide && element.symbolType === guideSymbol.star;
+        if (guide) {
+          if (pointType !== 'cell' || !b.cells.has(element.cellId) ||
+              (!star && guideDirection(element.symbolType) < 0)) return '';
+        } else {
+          const tone = dotTone(fill.clue, element.symbolType);
+          if (!tone || (tone === 'gray' && pointType === 'cell') ||
+              !pointSites(ctx, b)?.[pointType]?.has(element.cellId)) return '';
+        }
+        // Moving the star keeps both arrow records, even on the two
+        // affected cells. A color change only touches this kind of point.
+        const matches = Object.values(state.puzzle.problem.symbols).filter(s => s.pointType === pointType &&
+          (star ? s.symbolType === guideSymbol.star : s.cellId === element.cellId && (!guide || s.symbolType !== guideSymbol.star)));
+        if (matches.length > 1) return '';
+        const [old] = matches;
+        if (old && old.cellId === element.cellId && old.symbolType === element.symbolType) return old.id;
+        if (old && star && !b.cells.has(old.cellId)) return '';
+        const id = old?.id ?? generateSymbolId();
+        const actions: PuzzleAction[] = old ? [createRemoveSymbolAction(old.id, old)] : [];
+        if (guide) for (const mark of Object.values(state.puzzle.answer.surfaces)) {
+          if (mark.cellId === element.cellId) actions.push(createRemoveSurfaceAction(mark.id, mark));
+        }
+        actions.push(createAddSymbolAction({ ...element, pointType, id }));
+        applyClues(actions.length === 1 ? actions[0] : createBatchAction(actions, 'Replace point clue'));
+        return id;
+      }
       if (symbolFill(fill.clue)) {
         const valid = fill.clue === 'camps' ? element.symbolType === 'treePine' : !!circleClue(element.symbolType);
         if (pointType !== 'cell' || !valid || !liveCell(element.cellId)) return '';

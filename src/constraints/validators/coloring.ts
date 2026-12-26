@@ -33,7 +33,12 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
     if (hints.printedBlack.has(id) || profile.clue === 'island') black.add(id);
   }
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
-  const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices, boundary: hints.boundary, checks };
+  const directions = hints.directions && {
+    star: hints.directions.star === undefined ? undefined : view.index(hints.directions.star),
+    entries: Array.from(hints.directions.entries, ([id, [dir, n]]) => [view.index(id), dir, n]),
+  };
+  const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices,
+    boundary: hints.boundary, dots: hints.dots, directions, checks };
   if (roomSource(ctx.schema) === 'grid') {
     const parts = partitionRooms(ctx);
     if (!parts) return null;
