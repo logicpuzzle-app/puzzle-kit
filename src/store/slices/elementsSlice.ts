@@ -1616,7 +1616,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Build LineWithPosition array using helper
     if (lineIds.length < 2 || new Set(lineIds).size !== lineIds.length) return '';
-    const groupLines = buildLinesWithPosition(lineIds, lines, context);
+    const groupLines = buildLinesWithPosition(lineIds, lines, context, layer);
     if (groupLines.length !== lineIds.length) return '';
 
     // Normalize and get arrow directions using helper
@@ -1636,13 +1636,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const groups = state.puzzle[layer].lineGroups || {};
     const group = groups[groupId];
-    if (!group) return;
+    if (group?.id !== groupId || group.layer !== layer) return;
 
     const lines = state.puzzle[layer].lines || {};
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array and normalize to get correct arrow directions
-    const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
+    const groupLines = buildLinesWithPosition(group.lineIds, lines, context, layer);
     const { arrowDirections } = normalizeLineGroupWithExisting(groupLines);
     const remaining = { ...groups };
     delete remaining[groupId];
@@ -1658,7 +1658,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (group?.id !== groupId || group.layer !== layer) return;
     const members = [...new Set([...group.lineIds, ...lineIds])];
     if (members.length === group.lineIds.length ||
-        buildLinesWithPosition(members, lines, state).length !== members.length) return;
+        buildLinesWithPosition(members, lines, state, layer).length !== members.length) return;
     editGroups(layer, { ...groups, [groupId]: { ...group, lineIds: members } });
   },
 
@@ -1701,7 +1701,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
-    const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
+    const groupLines = buildLinesWithPosition(group.lineIds, lines, context, layer);
 
     // Normalize the chain first
     const normalizedChain = normalizeChain(groupLines);
@@ -1711,6 +1711,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
     // Split the chain
     const splitResult = splitChain(normalizedChain, splitAtLineId, groupLines);
+    if (!splitResult.before && !splitResult.after) return { group1: null, group2: null };
 
     let newGroup1: LineGroup | null = null;
     let newGroup2: LineGroup | null = null;
@@ -1755,13 +1756,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const groups = state.puzzle[layer].lineGroups || {};
     const group = groups[groupId];
 
-    if (!group) return;
+    if (group?.id !== groupId || group.layer !== layer) return;
 
     const lines = state.puzzle[layer].lines || {};
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array and normalize using helpers
-    const groupLines = buildLinesWithPosition(group.lineIds, lines, context);
+    const groupLines = buildLinesWithPosition(group.lineIds, lines, context, layer);
     if (groupLines.length !== group.lineIds.length) return;
     const { lineIds, arrowDirections } = normalizeLineGroupWithExisting(groupLines, groupId);
     editGroups(layer, { ...groups, [groupId]: { ...group, lineIds } }, arrowDirections);
@@ -1777,7 +1778,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
-    const selectedLines = buildLinesWithPosition(lineIds, lines, context);
+    const selectedLines = buildLinesWithPosition(lineIds, lines, context, layer);
     if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group and normalize using helper
@@ -1804,7 +1805,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const context: GeometryContext = { grid: state.grid, topology: state.topology, useTopology: state.useTopology };
 
     // Build LineWithPosition array using helper
-    const selectedLines = buildLinesWithPosition(lineIds, lines, context);
+    const selectedLines = buildLinesWithPosition(lineIds, lines, context, layer);
     if (!selectedLines.length || selectedLines.length !== lineIds.length || new Set(lineIds).size !== lineIds.length) return [];
 
     // Group by collinearity and normalize using helper
