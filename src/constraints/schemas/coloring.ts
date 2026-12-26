@@ -14,6 +14,18 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'starbattle', name: 'Star Battle', genre: 'star-battle', key: 'rule-0067',
+    clue: 'stars', min: 0, checks: ['fillLineQuota', 'fillRoomQuota', 'fillApart'] },
+  { pid: 'isowatari', name: 'Isowatari', genre: 'isowatari', key: 'isowatari',
+    clue: 'shoals', min: 0, checks: ['fillCircles', 'fillFixedArea', 'fillWhite', 'fillLightSquare'] },
+  { pid: 'aquarium', name: 'Aquarium', genre: 'aquarium', key: 'rule-0139',
+    clue: 'water', min: 0, checks: ['fillSome', 'fillLineCount', 'fillWater'] },
+  { pid: 'snake', name: 'Snake', genre: 'snake', key: 'rule-0142',
+    clue: 'snake', min: 0, checks: ['fillBlack', 'fillSnake', 'fillLineCount'] },
+  { pid: 'coral', name: 'Coral', genre: 'coral', key: 'coral',
+    clue: 'coral', min: 0, checks: ['fillSome', 'fillBlack', 'fillDarkSquare', 'fillWhiteEdge', 'fillLooseRuns'] },
+  { pid: 'tents', name: 'Tents', genre: 'tents', key: 'rule-0168',
+    clue: 'camps', min: 0, checks: ['fillApart', 'fillCamps', 'fillLineCount'] },
   { pid: 'tasquare', name: 'Tasquare', genre: 'tasquare', key: 'rule-0029',
     clue: 'positive', min: 0, checks: ['fillGiveWhite', 'fillBlackSquares', 'fillTouch', 'fillPositiveTouch', 'fillWhite'] },
   { pid: 'chainedb', name: 'Chained Block', genre: 'chained-block', key: 'rule-0377',
@@ -76,17 +88,29 @@ export const coloringById = new Map(colorings.map(p => [p.pid, p]));
 export const coloringChecks = Array.from(new Set(colorings.flatMap(p => p.checks)));
 
 export const hasFillRooms = (clue: FillClue) =>
-  clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms';
+  clue === 'total' || clue === 'sides' || clue === 'tiles' || clue === 'bareRooms' || clue === 'stars' || clue === 'water';
+
+export const fillPlacement = (clue?: FillClue) =>
+  clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
+export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
+export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoals' || clue === 'snake';
+export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps';
+export const fillOutside = (clue?: FillClue) => clue === 'coral' ? 'outside-runs' as const :
+  clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
+export const numberFill = (clue: FillClue) => !symbolFill(clue) && !fillOutside(clue) &&
+  clue !== 'vertex' && clue !== 'bareRooms' && !fillQuota(clue);
 
 export const fillGivenWhite = (clue?: FillClue) =>
   clue === 'white' || clue === 'circle' || clue === 'positive' || clue === 'tiles' || clue === 'letters';
 
 function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSchema {
   const rooms = hasFillRooms(clue);
-  const onlyBorders = clue === 'bareRooms';
-  const dots = clue === 'dots';
+  const onlyBorders = rooms && !numberFill(clue);
+  const outside = fillOutside(clue);
+  const dots = circleFill(clue);
   const vertex = clue === 'vertex';
-  const edit: InputMode[] = onlyBorders ? ['border', 'clear'] : dots ? ['circle-shade', 'circle-unshade', 'clear'] :
+  const edit: InputMode[] = clue === 'coral' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
+    onlyBorders ? ['border', 'clear'] : dots ? ['circle-shade', 'circle-unshade', 'clear'] :
     vertex ? ['intersection-0', 'intersection-1', 'intersection-2', 'intersection-3', 'intersection-4'] : rooms ? ['auto', 'border', 'number', 'clear'] : ['auto', 'number', 'clear'];
   const problem: ConstraintRule[] = [];
   if (rooms && !onlyBorders) problem.push({
@@ -95,16 +119,16 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     targets: ['border'], toolPalette: ['border'],
   });
   problem.push({
-    id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), fill: { clue, min, ...(max !== undefined && { max }) } },
+    id: pid + '.clues', scope: 'problem', input: { ...(onlyBorders && { rooms: 'grid' }), ...(outside && { outside }), fill: { clue, min, ...(max !== undefined && { max }) } },
     title: 'constraint.fill.' + clue + '.title', description: 'constraint.fill.' + clue + '.description',
-    targets: [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'], toolPalette: dots || onlyBorders ? edit : ['number', 'clear'],
+    targets: [onlyBorders ? 'border' : vertex ? 'vertex' : 'cell'], toolPalette: !numberFill(clue) && !vertex ? edit : ['number', 'clear'],
   });
 
   return {
     pid, name, nameKey: 'puzzle.' + pid,
     grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(checks.includes('fillSeparate') && { noAdjacentShade: true }),
-    ...(!dots && !vertex && !onlyBorders && { autoModeEdit: rooms ? 'border-number' : 'number' }),
+    ...(numberFill(clue) && { autoModeEdit: rooms ? 'border-number' : 'number' }),
     autoModePlay: 'cell',
     inputModes: { edit, play: ['auto', 'shade', 'unshade'] },
     problem,

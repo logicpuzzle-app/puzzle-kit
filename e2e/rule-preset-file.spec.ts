@@ -11,6 +11,7 @@ type Preset = {
     state: {
       answer: { surfaces: Record<string, { cellId: string }> };
       problem: {
+        ruleParameters?: { clusterSize?: number };
         symbols: Record<string, { cellId: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; clueShade?: 'black' | 'white' }>;
       };
@@ -141,11 +142,11 @@ test('switches between the catalog and local solver-kit presets without sharing 
   await enter.click();
   await catalog(page);
   await expect(page).toHaveURL(/source=presets/);
-  await expect(page.locator('.rule-db-status')).toContainText('59');
+  await expect(page.locator('.rule-db-status')).toContainText('65');
   await expect(page.locator('[data-source=kit]')).toContainText('solver-kit');
   await page.reload();
   await catalog(page);
-  await expect(page.locator('.rule-db-status')).toContainText('59');
+  await expect(page.locator('.rule-db-status')).toContainText('65');
   await button(page, 'Back to catalog').click();
   await catalog(page);
   await expect(page).not.toHaveURL(/source=presets/);
@@ -346,4 +347,57 @@ test('Bosanowa lets the player enter the SDK digits without covering any target'
   }
   await button(page, 'Check Answer').click();
   await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
+});
+
+for (const [id, title, initial] of [
+  ['rule-0067', 'Stars per line and room', '1'], ['isowatari', 'Cells per island', '3'],
+]) {
+  test(title + ' updates the printed quota, reopens and can be undone', async ({ page }) => {
+    await presetEditor(page, id);
+    const quota = page.getByRole('combobox', { name: title });
+    await expect(quota).toHaveValue(initial);
+    await quota.selectOption('2');
+    await expect(quota).toHaveValue('2');
+    const edited = await save(page);
+    expect(edited.data.board.state.problem.ruleParameters?.clusterSize).toBe(2);
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    await expect(quota).toHaveValue(initial);
+    await button(page, 'Back to rules').click();
+    await catalog(page);
+    await open(page, edited.buffer);
+    await expect(quota).toHaveValue('2');
+    await button(page, 'Player').click();
+    await expect(page.locator('footer')).toContainText(title + ' 2');
+  });
+}
+
+test('Coral applies all run lengths to one line, rejects an overfilled line and restores the empty clue', async ({ page }) => {
+  await presetEditor(page, 'coral');
+  const field = page.getByRole('textbox', { name: 'Run lengths' });
+  const apply = button(page, 'Apply to board');
+  await field.fill('3,3');
+  await expect(apply).toBeDisabled();
+  await field.fill('1,2');
+  await apply.click();
+  await expect(field).toHaveValue('1,2');
+  const hint = page.locator('[data-clue-side="top"][data-clue-index="0"]');
+  await expect(hint).toBeVisible();
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(field).toHaveValue('');
+  await expect(hint).toHaveCount(0);
+});
+
+test('add a tree, save the clue, undo and check the tent overlay', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0168');
+  const before = (await save(page)).data.board;
+  const [cell, { center }] = before.topologySettings.topology.cells.find(([key]) =>
+    !Object.values(before.state.problem.symbols).some(s => s.cellId === key))!;
+  await button(page, 'Tree').click();
+  await tap(page, isMobile, center);
+  const changed = (await save(page)).data.board.state.problem.symbols;
+  expect(Object.values(changed)).toContainEqual(expect.objectContaining({ cellId: cell, symbolType: 'treePine' }));
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state.problem.symbols).toEqual(before.state.problem.symbols);
+  await button(page, 'Solve').click();
+  await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
 });

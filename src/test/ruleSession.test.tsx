@@ -32,7 +32,7 @@ it('keeps schema selection and editing history independent across rule sessions'
 
 it('opens only built-in problem data and leaves answers empty on a playable board', () => {
   const cases = constraintCatalog.getPuzzleIds().filter(hasRuleExample);
-  expect(cases).toHaveLength(59);
+  expect(cases).toHaveLength(65);
   for (const pid of cases) {
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');

@@ -26,6 +26,7 @@ interface Sample {
   h: number;
   w: number;
   cells: (number | string | null)[];
+  clusterSize?: number;
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | null)[];
   edgeClues?: ('white' | 'black' | null)[];
@@ -55,6 +56,7 @@ function fixture(sample: Sample) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const b = lattice(ctx);
   assert(b && b.cells.size === h*w && cells.length === h*w);
+  if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
   const ids = b.rows.flat();
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
@@ -76,7 +78,9 @@ function fixture(sample: Sample) {
       const black = String(value).startsWith('black');
       problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
         value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
-    } else if (genre === 'masyu' || genre === 'yin-yang' || genre === 'circles-and-squares') {
+    } else if (genre === 'tents' && value === 'tree') {
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: 'treePine' };
+    } else if (['masyu', 'yin-yang', 'circles-and-squares', 'isowatari', 'snake'].includes(genre)) {
       assert(value === 'white' || value === 'black');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };

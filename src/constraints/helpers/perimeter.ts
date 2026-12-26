@@ -53,6 +53,7 @@ const readings = {
   'position-sum': { sides: leading, min: 0 },
   'question-count': { sides: perimeterSides, min: 0 },
   'visible-runs': { sides: perimeterSides, min: 0 },
+  'line-count': { sides: perimeterSides, min: 0 },
   'heights': { sides: perimeterSides, min: 1 },
   'sandwich': { sides: perimeterSides, min: 0 },
 } as const;

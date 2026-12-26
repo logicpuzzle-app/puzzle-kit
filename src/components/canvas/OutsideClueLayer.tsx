@@ -3,7 +3,7 @@ import { kakuroCellCorners } from '../../utils/kakuroGeometry';
 import { hintPosition } from './ringHintLayout';
 import { usesOutsideList, isOutsideSymbol, orderedRuns, perimeterSides, sideAxis } from '../../constraints/helpers/perimeter';
 import { outsideClues } from '../../constraints/helpers/runClues';
-import { outsideKind } from '../../constraints/inputProfile';
+import { fillProfile, outsideKind } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 
 export function OutsideClueLayer() {
@@ -26,6 +26,7 @@ export function OutsideClueLayer() {
       }
     }
   }
+  const coral = fillProfile(currentSchemaId)?.clue === 'coral';
   // A missing pivot is the midpoint in the solver, including the boundary
   // between the two central columns on an even-width board. Only draw it.
   const midpoint = kind === 'balanced-counts' && clues.sides.bottom.size === 0;
@@ -85,6 +86,22 @@ export function OutsideClueLayer() {
         </g>;
       }
       const runs = digits ?? values.map(String);
+      // Coral clues have no order. Use the long axis of the margin when
+      // a single printed line would make the individual digits too small.
+      if (coral && runs.length > 1) {
+        const step = grid.cellSize * 0.86 / runs.length;
+        const widest = Math.max(...runs.map(run => run.length)) * 0.62;
+        const font = Math.min(grid.cellSize * 0.36, (horizontal ? space : step) / widest, (horizontal ? step : space) * 0.91);
+        const offset = 3 + space / 2;
+        return <g key={side + index} data-clue-axis={horizontal ? 'row' : 'column'}
+          data-clue-side={side} data-clue-index={index} aria-label={runs.join(', ')}>
+          {runs.map((run, i) => {
+            const along = (i - (runs.length - 1) / 2) * step;
+            return <text key={i} dominantBaseline="central" x={x + (horizontal ? -offset : along)}
+              y={y + (horizontal ? along : -offset)} fontSize={font}>{run}</text>;
+          })}
+        </g>;
+      }
       const parts = horizontal ? [runs.join(' ')] : runs;
       const size = Math.min(grid.cellSize * 0.38, horizontal ? space / (0.64 * parts[0].length) : space / (1.12 * parts.length));
       const width = horizontal ? Math.min(space, (0.64 * parts[0].length) * size) : Math.min(space, parts.length * size * 1.12);

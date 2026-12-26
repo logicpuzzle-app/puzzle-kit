@@ -2,7 +2,7 @@ import { coloringClues } from '../helpers/coloringClues';
 import { isBlackSurface } from '../helpers/lattice';
 import { partitionRooms } from '../helpers/rooms';
 import { fillProfile, roomSource } from '../inputProfile';
-import { coloringChecks } from '../schemas/coloring';
+import { coloringChecks, symbolFill } from '../schemas/coloring';
 import type { Checklist } from './core';
 import { cellReport } from './projection';
 
@@ -23,20 +23,31 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
     if (mark.id !== id || mark.layer !== 'answer' || !b.cells.has(mark.cellId) || targets.has(mark.cellId) ||
         typeof mark.color !== 'string' || (mark.displayMode !== undefined && mark.displayMode !== 'dot' && mark.displayMode !== 'fill'))
       return null;
-    if ((profile.clue === 'island' || profile.clue === 'dots' || profile.clue === 'dual') && hints.labels.has(mark.cellId)) return null;
+    if ((profile.clue === 'island' || symbolFill(profile.clue) || profile.clue === 'dual') && hints.labels.has(mark.cellId)) return null;
     if (isBlackSurface(mark)) black.add(mark.cellId);
     else if (mark.displayMode !== 'dot' && !['#a0ffa0', '#ffffff', '#fff', 'white'].includes(mark.color.toLowerCase()))
       return null;
     targets.add(mark.cellId);
   }
-  for (const [id, value] of hints.labels) {
-    if (hints.printedBlack.has(id) || profile.clue === 'island' || profile.clue === 'dots' && value === 1) black.add(id);
+  for (const id of hints.labels.keys()) {
+    if (hints.printedBlack.has(id) || profile.clue === 'island') black.add(id);
   }
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
-  const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices, checks };
+  const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices, boundary: hints.boundary, checks };
   if (roomSource(ctx.schema) === 'grid') {
     const parts = partitionRooms(ctx);
-    return parts && { coloring: { ...data, rooms: groups(parts.rooms.values()) } };
+    if (!parts) return null;
+    if (profile.clue === 'water') {
+      // A short wall may restrict water without dividing the room.
+      const walls: number[][] = [];
+      for (const [key, edge] of parts.borders.between) {
+        const [a, b] = edge.cells;
+        if (parts.borders.blocked.has(key) || parts.roomOf.get(a) !== parts.roomOf.get(b))
+          walls.push(indices(edge.cells));
+      }
+      return { coloring: { ...data, boundary: { ...data.boundary, walls } } };
+    }
+    return { coloring: { ...data, rooms: groups(parts.rooms.values()) } };
   }
   return { coloring: data };
 })?.checks ?? null;

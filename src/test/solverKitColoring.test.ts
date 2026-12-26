@@ -99,3 +99,54 @@ it('keeps a literal Dominion letter separate from ordinary printed digits', () =
     expect(() => solverKitUrl('dominion', grid, problem)).toThrow(UnsupportedSolverInput);
   }
 });
+
+it('drops only the extra perimeter of a complete tent board and checks every playable slot', () => {
+  const problem = createEmptyElements();
+  problem.symbols.tree = { id: 'tree', layer: 'problem', pointType: 'cell', cellId: slots.cell(0, 0),
+    color: '#155032', symbolType: 'treePine', rotation: 0, size: 'large' };
+  const triangle = mark(5, 3, 'triangle');
+  const others = [mark(3, 5, 'dot'), mark(5, 5, 'dot')];
+  const links = [mark(4, 3, 'line'), mark(3, 4, 'cross')];
+  const solve = (...data: ReturnType<typeof mark>[]) => solverKitResult('tents', grid, problem, {
+    ...result(), kind: 'tents', raw: { board: { height: 3, width: 3, data } },
+  });
+  const answer = solve(triangle, ...others, ...links).answer!;
+  expect(Object.values(answer.surfaces).map(s => s.cellId)).toEqual([slots.cell(0, 1)]);
+  expect(Object.keys(answer.lines)).toEqual([]);
+  for (const records of [
+    [triangle], [triangle, triangle, ...others], [mark(1, 1, 'triangle'), ...others],
+    [mark(3, 3, 'triangle'), ...others], [mark(5, 3, 'filledCircle'), ...others],
+    [triangle, ...others, ...links, ...links], [triangle, ...others, mark(2, 3, 'line')],
+  ]) expect(() => solve(...records)).toThrow(InvalidSolverOutput);
+});
+
+it('refuses a broken side or quota even when the other inputs could be encoded', () => {
+  const problem = createEmptyElements();
+  problem.rowClues = { left: { row: 0, values: [0] }, right: { row: 0, side: 'right', values: [1] } };
+  expect(() => solverKitUrl('snake', grid, problem)).toThrow(UnsupportedSolverInput);
+  problem.rowClues.right.values = [0];
+  const both = solverKitUrl('snake', grid, problem);
+  delete problem.rowClues.left;
+  expect(solverKitUrl('snake', grid, problem)).toBe(both);
+  problem.rowClues.right.row = 2;
+  expect(() => solverKitUrl('snake', grid, problem)).toThrow(UnsupportedSolverInput);
+  delete problem.rowClues;
+  for (const clusterSize of [0, 3, 1.5, NaN]) {
+    problem.ruleParameters = { clusterSize };
+    expect(() => solverKitUrl('starbattle', grid, problem)).toThrow(UnsupportedSolverInput);
+  }
+});
+
+it('maps interior and endpoint circles to fixed snake cells without duplicating the givens', () => {
+  const problem = createEmptyElements();
+  problem.symbols.end = { id: 'end', layer: 'problem', pointType: 'cell', cellId: slots.cell(0, 0),
+    color: '#000', symbolType: 'circle-filled', rotation: 0, size: 'large' };
+  problem.symbols.turn = { ...problem.symbols.end, id: 'turn', cellId: slots.cell(0, 1), symbolType: 'circle' };
+  const data = [mark(3, 3, 'block'), mark(5, 3, 'block'), mark(3, 5, 'dot'), mark(5, 5, 'block')];
+  const solve = () => solverKitResult('snake', grid, problem, {
+    ...result(), kind: 'snake', raw: { board: { width: 3, height: 3, data } },
+  });
+  expect(Object.values(solve().answer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(1, 1)]);
+  data[1] = mark(5, 3, 'dot');
+  expect(solve).toThrow(InvalidSolverOutput);
+});

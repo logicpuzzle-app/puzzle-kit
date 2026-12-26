@@ -231,6 +231,18 @@ function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig
   return prefix + (clue === 'district' ? numbers + rooms : rooms + numbers);
 }
 
+function encodeTrees(occupied: boolean[]) {
+  let body = '';
+  for (let i = 0; i < occupied.length;) {
+    const tree = occupied[i];
+    let span = 1;
+    while (span < 18 && i + span < occupied.length && !occupied[i + span]) span++;
+    body += ((tree ? 0 : 18) + span - 1).toString(36);
+    i += span;
+  }
+  return body;
+}
+
 function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const hints = coloringClues(profile, ctx, b);
@@ -246,6 +258,26 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     const owners = Array.from(hints.labels.keys(), id => rooms.roomMap[id]);
     requireInput(owners.every(owner => owner !== undefined) && owners.length === new Set(owners).size);
     return prefix + encodeRoomTotals(grid, problem);
+  }
+  const { quota, totals, runs } = hints.boundary;
+  if (clue === 'stars') return prefix + quota + '/' + encodeBordersFromWalls(grid, problem).borderData;
+  if (clue === 'shoals') return prefix + quota + '/' + encodeCircleClues(grid, problem);
+  if (clue === 'coral') {
+    // An absent Coral clue is unrestricted. Nonogram's empty-line token
+    // cannot be used to request an explicit zero here.
+    requireInput(runs && !runs.some(line => line?.includes(0)));
+    return prefix + nonogram(b, problem);
+  }
+  if (totals) {
+    const exterior = sequence([...totals.slice(b.h), ...totals.slice(0, b.h)].map(n => {
+      if (n === null) return;
+      requireInput(n <= 4095);
+      return encodeNumber16(n);
+    }));
+    if (clue === 'snake') return prefix + encodeCircleClues(grid, problem) + exterior;
+    if (clue === 'camps') return prefix + exterior + encodeTrees(b.rows.flat().map(id => hints.labels.has(id)));
+    requireInput(clue === 'water');
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + '/' + exterior;
   }
   const values = b.rows.flat().map(id => hints.labels.get(id));
   if (clue === 'bareRooms') return prefix + encodeBordersFromWalls(grid, problem).borderData;

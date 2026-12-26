@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 59 presets with a built-in example, editing, answer checks and board files | All 59 use the bundled solver-kit SDK |
+| Standard puzzles | 65 presets with a built-in example, editing, answer checks and board files | All 65 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -38,7 +38,11 @@ mark cells and use **Check Answer** to test your solution.
 | Letters | Dominion |
 | Colored areas | Light and Shadow |
 | Intersections | Creek |
-| Black and white circles | Circles and Squares, Yin-Yang |
+| Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
+| Line and room quota | Star Battle |
+| Walls and outside counts | Aquarium |
+| Trees and outside counts | Tents |
+| Unordered outside runs | Coral |
 
 In Paintarea and Tile City, numbers belong to cells. The other numbered
 room puzzles above allow one total per room. Preserve room boundaries when
@@ -56,6 +60,24 @@ moving a total.
   just borders. All eight additional presets use rectangular boards.
 The standard presets cover the base puzzle with its own input types.
 The full catalog includes additional variants and numbered examples.
+
+### Quotas and outside clues
+
+| Puzzle | How to edit and play |
+| --- | --- |
+| Star Battle | Start with a square board. Draw rooms and select the number of stars required in every row, column and room. |
+| Isowatari | Choose a black island size. Mark fixed black or white cells with circles. This preset covers rectangular boards without holes. |
+| Aquarium | Draw walls and enter water counts. Water can reach other cells at or below the current surface without crossing a wall. The preset uses the ordinary water rule. |
+| Snake | A black circle marks an end and a white circle marks an interior cell. Both are already part of the snake. Outside numbers count snake cells along a line. |
+| Coral | Select a line and enter all the lengths in any order, separated by commas. An empty field leaves the line unrestricted. The checker also accepts zero for an empty line. The public SDK cannot represent that constraint, so a printed zero requires manual checking. |
+| Tents | Place trees and enter tent counts. A triangle marks a tent. The answer consists of the tent positions. The checker verifies that each tent can be paired with a different adjacent tree. |
+
+For Aquarium, Snake and Tents, the editor retains the side of each
+outside number. To change a number given at both ends, clear one of
+the copies first. Conflicting values are rejected. Counts and island
+sizes are part of the saved problem and can be undone.
+
+### Entering numbers
 
 These seven number-entry presets also work without a collection. Try
 `/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues

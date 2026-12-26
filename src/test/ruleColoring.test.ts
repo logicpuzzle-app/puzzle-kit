@@ -121,3 +121,82 @@ it.each([
   });
   expect(urls).toEqual([first, moved, first]);
 });
+
+it.each([['starbattle', 1], ['isowatari', 3]] as const)('round trips the %s quota through undo and the solver projection', (pid, initial) => {
+  const { store } = session(pid, true);
+  const s = store.getState();
+  const request = () => {
+    const view = solverBoard(store.getState());
+    return solverKitUrl(pid, view.grid, view.problem);
+  };
+  expect(request()).toContain('/5/5/' + initial + '/');
+  expect(s.setRuleCount('lineStars', 2)).toBe(false);
+  expect(s.setClusterSize(0)).toBe(false);
+  expect(s.setClusterSize(26)).toBe(false);
+  expect(s.setClusterSize(2)).toBe(true);
+  expect(request()).toContain('/5/5/2/');
+  s.undo();
+  expect(request()).toContain('/5/5/' + initial + '/');
+  s.redo();
+  expect(request()).toContain('/5/5/2/');
+  s.setActiveLayer('answer');
+  expect(s.setClusterSize(1)).toBe(false);
+});
+
+it('keeps opposite counts in the file, prevents contradictory edits and sends one total per line', () => {
+  const { store } = session('snake');
+  const s = store.getState();
+  const encode = () => {
+    const { grid, problem } = solverBoard(store.getState());
+    return solverKitUrl('snake', grid, problem);
+  };
+  expect(s.setOutsideClue('row', 1, '2', 'right')).toBe(true);
+  const request = encode();
+  expect(s.setOutsideClue('row', 1, '3', 'left')).toBe(false);
+  expect(s.setOutsideClue('row', 1, '2', 'left')).toBe(true);
+  expect(Object.values(store.getState().puzzle.problem.rowClues!)).toHaveLength(2);
+  expect(encode()).toBe(request);
+  s.undo();
+  expect(Object.values(store.getState().puzzle.problem.rowClues!)).toMatchObject([{ side: 'right', row: 1, values: [2] }]);
+  expect(s.setOutsideClue('row', 1, '', 'right')).toBe(true);
+  expect(encode()).not.toBe(request);
+});
+
+it.each([['tents', 'treePine'], ['snake', 'circle'], ['isowatari', 'circle-filled']])(
+  'adding a %s symbol targets only the live cell and restores the covered mark on undo', (pid, symbolType) => {
+    const { store, schema } = session(pid);
+    expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+    store.setState({ currentSchemaId: schema.pid, puzzle: { problem: createEmptyElements(), answer: createEmptyElements() } });
+    const s = store.getState();
+    const cellId = 'a|b';
+    const mark = s.addSurface(fill(cellId));
+    const commonMark = { ...common, cellId, symbolType, rotation: 0 };
+    expect(s.addSymbol({ ...commonMark, pointType: 'vertex' })).toBe('');
+    expect(s.addSymbol({ ...commonMark, cellId: 'cell-98-99', pointType: 'cell' })).toBe('');
+    const id = s.addSymbol({ ...commonMark, pointType: 'cell' });
+    expect(id).toBeTruthy();
+    expect(s.addSurface(fill(cellId))).toBe('');
+    expect(store.getState().puzzle.answer.surfaces[mark]).toBeUndefined();
+    s.undo();
+    expect(store.getState().puzzle.answer.surfaces[mark].cellId).toBe(cellId);
+    s.redo();
+    expect(store.getState().puzzle.problem.symbols[id].cellId).toBe(cellId);
+    const { grid, problem } = solverBoard(store.getState());
+    expect(solverKitUrl(pid, grid, problem)).toContain('/2/2/');
+  });
+
+it('keeps explicit zero outside Coral distinct from a missing clue', () => {
+  const { store, schema } = session('coral');
+  const s = store.getState();
+  expect(s.setOutsideClue('row', 0, '?')).toBe(false);
+  expect(s.setOutsideClue('row', 0, '0')).toBe(true);
+  const view = solverBoard(store.getState());
+  expect(() => solverKitUrl('coral', view.grid, view.problem)).toThrow();
+  const check = () => runDataDrivenValidation(store.getState().puzzle, s.grid, schema, {}, s.topology,
+    s.useTopology ? 'topology' : 'grid');
+  const id = lattice({ ...s, referenceMode: s.useTopology ? 'topology' : 'grid' })!.cell(0,0)!.id;
+  expect(s.addSurface(fill(id))).toBeTruthy();
+  expect(check().errors.some(e => e.failcode === 'fillLooseRuns')).toBe(true);
+  expect(s.setOutsideClue('row', 0, '')).toBe(true);
+  expect(check().complete).toBe(true);
+});

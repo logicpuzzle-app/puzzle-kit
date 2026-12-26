@@ -7,7 +7,7 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
 ## Responsibilities
 
-- Rust evaluates the 59 built-in checklists, highlights, board connectivity,
+- Rust evaluates the 65 built-in checklists, highlights, board connectivity,
   room and section membership and supplementary conflict explanations.
   The shading checks use a supplied answer to count visible cells, compare
   room shapes, check clues at grid intersections, test island connectivity
@@ -17,6 +17,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   white component. Colored clues in Light and Shadow have separate
   background and area fields. These checks
   never choose a value for a free cell or enumerate possible answers.
+  The perimeter checks take counts or run lengths in row order followed
+  by column order. Aquarium carries the individual blocked edges so that
+  a short wall can prevent equalization even within a single room.
+  For Tents the marked positions are fixed. Since tents cannot touch, at
+  most two of them can neighbor any tree. Counting trees and tents in
+  each connected incidence component suffices to check that every tree
+  can be paired.
   The number-entry checks receive given digits, player digits, inactive
   cells and optional rooms, perimeter values or edge dots. They check a
   submitted position for counts, spacing, district areas, visibility and

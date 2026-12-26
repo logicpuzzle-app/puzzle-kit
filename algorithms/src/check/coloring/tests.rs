@@ -6,6 +6,7 @@ fn input(black: Cells, labels: Labels, names: &[&str]) -> Input {
         labels,
         rooms: None,
         vertices: None,
+        boundary: None,
         checks: names.iter().map(|&s| s.to_owned()).collect(),
     }
 }
@@ -237,4 +238,162 @@ fn tile_city_counts_each_room_once() {
     assert!(board(rooms.clone(), 3).checks.values().all(|v| v.ok));
     assert!(!board(rooms, 2).checks["fillCityLabels"].ok);
     assert!(!board(vec![vec![0, 1, 2], vec![3, 4, 5]], 3).checks["fillRoomSeries"].ok);
+}
+
+use boundary::Boundary;
+
+#[test]
+fn prescribed_sizes_distinguish_lines_rooms_and_islands() {
+    let mut puzzle = input(
+        vec![0, 4, 8],
+        vec![],
+        &[
+            "fillLineQuota",
+            "fillRoomQuota",
+            "fillFixedArea",
+            "fillApart",
+        ],
+    );
+    puzzle.rooms = Some(vec![vec![0, 1, 3, 4], vec![2, 5], vec![6, 7, 8]]);
+    puzzle.boundary = Some(Boundary {
+        quota: Some(1),
+        ..Default::default()
+    });
+    let results = check(&grid(3, 3), puzzle).checks;
+    assert!(results["fillLineQuota"].ok && results["fillFixedArea"].ok);
+    assert!(!results["fillRoomQuota"].ok && !results["fillApart"].ok);
+    let mut puzzle = input(vec![0, 1, 4], vec![], &["fillFixedArea"]);
+    puzzle.boundary = Some(Boundary {
+        quota: Some(2),
+        ..Default::default()
+    });
+    assert_eq!(
+        check(&grid(1, 5), puzzle).checks["fillFixedArea"].elements,
+        Some(vec![4])
+    );
+}
+
+#[test]
+fn missing_run_clues_are_free_and_lengths_form_a_multiset() {
+    let test = |runs| {
+        let mut puzzle = input(vec![0, 1, 3, 5, 6], vec![], &["fillLooseRuns"]);
+        let mut lines = vec![None; 8];
+        lines[0] = runs;
+        puzzle.boundary = Some(Boundary {
+            runs: Some(lines),
+            ..Default::default()
+        });
+        check(&grid(1, 7), puzzle).checks["fillLooseRuns"].ok
+    };
+    assert!(test(None));
+    assert!(test(Some(vec![1, 2, 2])));
+    assert!(!test(Some(vec![1, 1, 2])));
+    assert!(!test(Some(vec![0])));
+}
+
+#[test]
+fn rows_then_columns_and_explicit_zero_on_a_supplied_mask() {
+    let test = |n| {
+        let mut puzzle = input(vec![2, 4], vec![], &["fillLineCount"]);
+        puzzle.boundary = Some(Boundary {
+            totals: Some(vec![Some(1), None, n, Some(1), Some(1)]),
+            ..Default::default()
+        });
+        check(&grid(2, 3), puzzle).checks["fillLineCount"].ok
+    };
+    assert!(test(Some(0)) && test(None) && !test(Some(1)));
+}
+
+#[test]
+fn a_snake_may_turn_but_may_not_touch_or_branch() {
+    let test = |black, labels| {
+        let report = check(
+            &grid(3, 3),
+            input(black, labels, &["fillSnake", "fillBlack"]),
+        );
+        report.checks["fillSnake"].ok && report.checks["fillBlack"].ok
+    };
+    assert!(test(vec![0, 1, 4], vec![(0, 1), (1, 0), (4, 1)]));
+    assert!(!test(vec![0, 1, 4], vec![(1, 1)]));
+    assert!(!test(vec![0, 1, 4], vec![(0, 0)]));
+    assert!(!test(vec![1, 2, 3, 5, 6, 7, 8], vec![]));
+    assert!(!test(vec![1, 3, 4, 5], vec![]));
+    assert!(!test(vec![0, 1, 3, 4], vec![]));
+    assert!(!test(vec![0, 1, 7, 8], vec![]));
+}
+
+#[test]
+fn a_roof_does_not_connect_pools_below_it_but_a_bottom_channel_does() {
+    let test = |black, walls| {
+        let mut puzzle = input(black, vec![], &["fillWater"]);
+        puzzle.boundary = Some(Boundary {
+            walls: Some(walls),
+            ..Default::default()
+        });
+        check(&grid(2, 3), puzzle).checks["fillWater"].ok
+    };
+    assert!(test(vec![3], vec![(3, 4)]));
+    assert!(!test(vec![3], vec![(0, 1)]));
+    assert!(!test(vec![0, 3, 4, 5], vec![(0, 1)]));
+    assert!(test(vec![3, 4, 5], vec![(0, 1)]));
+    assert!(test(vec![0, 3], vec![(0, 1), (4, 3)]));
+    assert!(!test(vec![0], vec![(0, 1), (4, 3)]));
+}
+
+#[test]
+fn camps_are_balanced_locally_even_when_individual_pairs_are_ambiguous() {
+    let test = |g: &Grid, black, trees: Cells| {
+        let report = check(
+            g,
+            input(
+                black,
+                trees.into_iter().map(|i| (i, 1)).collect(),
+                &["fillApart", "fillCamps"],
+            ),
+        );
+        report.checks["fillApart"].ok && report.checks["fillCamps"].ok
+    };
+    assert!(test(&grid(3, 3), vec![0, 2, 6, 8], vec![1, 3, 5, 7]));
+    assert!(test(&grid(1, 4), vec![0, 2], vec![1, 3]));
+    assert!(!test(&grid(1, 7), vec![0, 2, 5], vec![1, 4, 6]));
+    assert!(!test(&grid(2, 2), vec![0, 3], vec![1, 2]));
+    assert!(!test(&grid(1, 3), vec![0], vec![0]));
+}
+
+#[test]
+fn stale_ambiguous_or_partial_boundary_data_is_rejected() {
+    for walls in [vec![(0, 3)], vec![(0, 1), (1, 0)], vec![(0, 4)]] {
+        let mut puzzle = input(vec![], vec![], &["fillWater"]);
+        puzzle.boundary = Some(Boundary {
+            walls: Some(walls),
+            ..Default::default()
+        });
+        assert!(evaluate(&grid(2, 2), &mut Report::default(), puzzle).is_none());
+    }
+    for boundary in [
+        Boundary {
+            quota: Some(0),
+            ..Default::default()
+        },
+        Boundary {
+            totals: Some(vec![None; 3]),
+            ..Default::default()
+        },
+        Boundary {
+            totals: Some(vec![Some(3); 4]),
+            ..Default::default()
+        },
+    ] {
+        let mut puzzle = input(vec![], vec![], &[]);
+        puzzle.boundary = Some(boundary);
+        assert!(evaluate(&grid(2, 2), &mut Report::default(), puzzle).is_none());
+    }
+    assert!(
+        evaluate(
+            &grid(1, 2),
+            &mut Report::default(),
+            input(vec![], vec![], &["fillLineQuota"])
+        )
+        .is_none()
+    );
 }

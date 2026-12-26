@@ -1,6 +1,7 @@
 import { AreaMark } from './AreaMark';
 import { Boat } from './PointMarks';
-import { entryProfile } from '../../constraints/inputProfile';
+import { circleClue } from '../../utils/circleClues';
+import { entryProfile, fillProfile } from '../../constraints/inputProfile';
 import { entrySymbol } from '../../constraints/helpers/entryClues';
 import { siteMark } from '../../constraints/helpers/digitSites';
 import { lattice } from '../../constraints/helpers/lattice';
@@ -43,6 +44,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
 
+    const shading = layer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
     const entry = layer === 'problem' && entryProfile(currentSchemaId);
     const sites = entry === 'circles' ? 'circles' :
       layer === 'problem' && currentSchemaId === null ? workspaceNumbers?.answer?.sites : undefined;
@@ -88,6 +90,15 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           </g>);
           return;
         }
+      }
+      if (shading === 'snake' && target.type === 'cell' && circleClue(symbol.symbolType)) {
+        const end = circleClue(symbol.symbolType) === 'black';
+        elements.push(<g key={symbol.id} data-snake-clue={end ? 'end' : 'middle'}>
+          <rect x={center.x - cellSize / 2} y={center.y - cellSize / 2} width={cellSize} height={cellSize} fill="#171717" />
+          <circle cx={center.x} cy={center.y} r={cellSize * .29} fill={end ? '#171717' : 'white'}
+            stroke="white" strokeWidth={cellSize * .055} />
+        </g>);
+        return;
       }
       const hint = entry && entrySymbol(entry, symbol);
       if (target.type === 'edge' && (hint === 'white' || hint === 'black')) {
@@ -233,8 +244,8 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           return;
         }
       }
-      const sizeMultiplier =
-        resolveSymbolSize(symbol.size);
+      const sizeMultiplier = shading === 'camps' && symbol.symbolType === 'treePine'
+        ? 0.8 : resolveSymbolSize(symbol.size);
 
       elements.push(
         <g key={symbol.id}>

@@ -250,6 +250,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     },
   },
 
+  'tree-clue': {
+    tool: 'symbol-circle', category: 'symbol', target: 'cell', symbolType: 'treePine',
+    settings: { color: '#155032', symbolSize: 'large' },
+  },
+
   // Circle placement (for Mashu, etc.)
   // Both use black color - the difference is filled vs outlined
   'circle-unshade': {
