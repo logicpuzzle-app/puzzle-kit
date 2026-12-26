@@ -776,7 +776,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
-    if (fill && (element.layer !== 'problem' || !domain || element.direction || !liveCell(element.cellId))) return '';
+    if (fill && (element.layer !== 'problem' || !domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
+    if (element.clueShade !== undefined && (fill?.clue !== 'dual' ||
+        (element.clueShade !== 'black' && element.clueShade !== 'white'))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
     if (element.sightOrder !== undefined || (domain?.sight && !liveCell(element.cellId))) return '';
@@ -826,6 +828,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (fill) {
+      if (fill.clue === 'dual' && fullElement.clueShade === undefined) {
+        const prior = Object.values(get().puzzle.problem.numbers).find(n => n.cellId === element.cellId);
+        fullElement.clueShade = prior?.clueShade ?? 'white';
+      }
       placeClue(element.cellId, createAddNumberAction(fullElement), fixedFillNumber(get().currentSchemaId));
       return id;
     }
@@ -926,6 +932,10 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
+    const fill = fillProfile(state.currentSchemaId);
+    if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
+    if (appearance?.clueShade !== undefined && (fill?.clue !== 'dual' ||
+        (appearance.clueShade !== 'black' && appearance.clueShade !== 'white'))) return;
     const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
     if (domain && (!element || (!sight && element.position !== 'center') || !inDomain(domain, value) ||
         (domain.sight || entryProfile(state.currentSchemaId)) && !liveCell(element.cellId))) return;
@@ -937,10 +947,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const updatedElement = {
         ...element,
         value,
+        ...(appearance?.clueShade && { clueShade: appearance.clueShade }),
         color: appearance?.color ?? element.color,
         size: appearance?.size ?? element.size,
       };
-      const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
+      const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
+        updatedElement.clueShade !== element.clueShade;
       if (element.value === value && !appearanceChanged) return;
       if (layer === 'problem' && ring && state.workspaceCluePair) {
         const group = relatedNumbers(state, element);
