@@ -8,6 +8,7 @@ import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
 import { solverBoard } from '../rule-kit/solverBoard';
 import { solverKitUrl } from '../solver/sdkInput';
 import { createEmptyElements } from '../store/slices/elements/state';
+import three from '../../e2e/fixtures/line-opaque-board.json';
 import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
 
 const open = (pid: string, example = false) => createRuleSession(constraintCatalog.getSchema(pid)!, example);
@@ -15,10 +16,10 @@ const url = (session: ReturnType<typeof open>) => {
   const input = solverBoard(session.store.getState());
   return solverKitUrl(session.schema.pid, input.grid, input.problem);
 };
-const board = (pid: string) => {
+const board = (pid: string, data: unknown = fixture) => {
   const session = open(pid);
   const { store, schema } = session;
-  expect(store.getState().importPuzzle(JSON.stringify(fixture))).toBe(true);
+  expect(store.getState().importPuzzle(JSON.stringify(data))).toBe(true);
   store.setState({ currentSchemaId: schema.pid, puzzle: { problem: createEmptyElements(), answer: createEmptyElements() } });
   const s = store.getState();
   s.setActiveLayer('problem');
@@ -121,4 +122,96 @@ it('removes an answer together with a circle and restores the same annotations o
   expect(store.getState().puzzle.problem.symbols[circle].cellId).toBe('A');
   s.redo();
   expect(s.addNumber(number('A', '2'))).toBe('');
+});
+
+it('requires the correct alphabet on all sides and preserves progress when narrowing it', () => {
+  const { store, s, session, check } = board('easyasabc');
+  const top = () => s.setOutsideClue('col', 0, 'A', 'top');
+  expect(top()).toBe(true);
+  expect(s.setOutsideClue('col', 0, 'B', 'bottom')).toBe(true);
+  expect(s.setOutsideClue('row', 1, 'A', 'right')).toBe(true);
+  expect(s.setOutsideClue('row', 0, 'A')).toBe(true);
+  expect(s.setOutsideClue('row', 0, 'C')).toBe(false);
+  expect(s.setOutsideClue('row', 0, 'A', 'top')).toBe(false);
+  expect(s.setRuleCount('abcSize', 3)).toBe(false);
+  expect(s.setRuleCount('abcSize', 1)).toBe(false);
+  expect(s.addNumber(number('cell-1-1', 'A', 'problem'))).toBe('');
+  expect(s.addNumber(number('border / 1', 'A', 'problem'))).toBe('');
+  const fixed = s.addNumber(number('a|b', 'A', 'problem'));
+  expect(fixed).toBeTruthy();
+  expect(s.addNumber(number('a|b', 'B'))).toBe('');
+  expect(s.addSurface(blank('a|b'))).toBe('');
+  expect(s.addNumber(number('cell-0-0', '2'))).toBe('');
+  expect(s.addNumber(number('cell-0-0', 'C'))).toBe('');
+  const request = solverBoard(store.getState());
+  expect(url(session)).toMatch(/easyasabc\/2\/2\/2\/1g2g1h11i$/);
+  for (const [id, value] of [['cell-0-0', 'B'], ['A', 'B'], ['a', 'A']]) expect(s.addNumber(number(id, value))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  expect(request.matches(store.getState())).toBe(true);
+  expect(s.setOutsideClue('col', 0, 'A', 'bottom')).toBe(true);
+  expect(request.matches(store.getState())).toBe(false);
+  expect(check().errors[0].failcode).toBe('valueFirstLetter');
+  expect(s.setRuleCount('abcSize', 1)).toBe(false);
+  s.undo();
+  expect(check().complete).toBe(true);
+  const saved = JSON.parse(writePresetFile(session, 'play'));
+  expect(readPresetFile(saved).session.store.getState().puzzle.problem.numbers[fixed].cellId).toBe('a|b');
+  saved.board.state.problem.ruleParameters = { abcSize: 1 };
+  expect(() => readPresetFile(saved)).toThrow();
+});
+
+it('distinguishes a deliberate blank, a missing letter and a given across alphabet changes', () => {
+  const { store, s, check, session } = board('easyasabc');
+  expect(s.setRuleCount('abcSize', 1)).toBe(true);
+  const one = url(session);
+  const before = solverBoard(store.getState());
+  expect(s.setRuleCount('abcSize', 2)).toBe(true);
+  expect(url(session)).not.toBe(one);
+  expect(before.matches(store.getState())).toBe(false);
+  s.undo();
+  expect(url(session)).toBe(one);
+  expect(s.addSurface(blank('a|b'))).toBeTruthy();
+  expect(s.addSurface({ ...blank('a'), displayMode: 'fill' })).toBe('');
+  expect(s.addNumber(number('cell-0-0', 'A'))).toBeTruthy();
+  expect(check().errors[0].failcode).toBe('valueLetterCount');
+  expect(s.addNumber(number('A', 'A'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const saved = JSON.parse(writePresetFile(session, 'play'));
+  saved.board.state.problem.ruleParameters = { abcSize: 1, clusterSize: 1 };
+  expect(() => readPresetFile(saved)).toThrow();
+});
+
+it('checks black blocks separately from undecided cells and keeps their records through history', () => {
+  const { store, s, session, check } = board('doppelblock', three);
+  expect(s.setOutsideClue('row', 0, '0')).toBe(true);
+  expect(s.setOutsideClue('row', 1, '0', 'right')).toBe(false);
+  expect(s.setOutsideClue('col', 0, '1', 'bottom')).toBe(false);
+  expect(s.setOutsideClue('col', 0, '2')).toBe(false);
+  expect(s.setOutsideClue('col', 0, '1')).toBe(true);
+  expect(s.addNumber(number('cell-99-99', '2'))).toBe('');
+  expect(s.addNumber(number('cell-99-99', '1', 'problem'))).toBeTruthy();
+  const block = (cellId: string) => ({ ...blank(cellId), displayMode: 'fill' as const });
+  expect(s.addSurface(block('cell-99-99'))).toBe('');
+  expect(s.addSurface(block('cell-1-1'))).toBe('');
+  expect(s.addSurface(blank('cell-0-0'))).toBe('');
+  expect(s.addSurface({ ...block('cell-0-0'), color: '#ff0000' })).toBe('');
+  for (const cell of ['cell-0-0','cell-2-2','opaque/β','cell-not-numeric','edge-1-2','room::end'])
+    expect(s.addSurface(block(cell))).toBeTruthy();
+  expect(check().errors[0].failcode).toBe('valueComplete');
+  for (const id of ['corner|south', ' 空白 ']) expect(s.addNumber(number(id, '1'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const valid = store.getState().puzzle;
+  for (const displayMode of ['', false, null, 'dot']) {
+    const malformed = structuredClone(valid);
+    Object.assign(Object.values(malformed.answer.surfaces)[0], { displayMode });
+    expect(check(malformed).complete).toBe(false);
+  }
+  expect(s.addNumber(number('cell-2-2','1'))).toBeTruthy();
+  expect(check().errors[0].failcode).toBe('valueTwoBlocks');
+  s.undo();
+  expect(store.getState().puzzle).toEqual(valid);
+  expect(s.setOutsideClue('row', 0, '1')).toBe(true);
+  expect(check().errors[0].failcode).toBe('valueBetweenBlocks');
+  s.undo();
+  expect(readPresetFile(JSON.parse(writePresetFile(session, 'play'))).session.store.getState().puzzle).toEqual(valid);
 });

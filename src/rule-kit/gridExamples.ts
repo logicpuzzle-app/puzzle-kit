@@ -16,6 +16,7 @@ interface Sample {
   w: number;
   cells: (number | string | null)[];
   clusterSize?: number;
+  abcSize?: number;
   outside?: (number | string | null)[];
   edgeClues?: (keyof typeof dotSymbol | null)[];
   vertices?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
@@ -335,6 +336,24 @@ const samples = new Map<string, Sample>([
   ['lightshadow', { h: 5, w: 5,
     cells: [1, null, 'white', 'black:5', null, null, 'black', null, null, null, null, null, 4, null, null, 4, null, null, null, null, null, null, 'black:4', null, 1],
   }],
+  ['doppelblock', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, 1,
+      null, 3, 1, null, 2,
+      null, null, null, null, null,
+      null, 2, null, null, null,
+      null, null, null, 3, null,
+    ],
+    outside: [4, 3, 0, 0, 0, null, null, null, null, null, null, null, null, null, null, 3, 4, 0, 1, 6] }],
+  ['easyasabc', { h: 5, w: 5, abcSize: 3,
+    cells: [
+      null, null, 'A', null, null,
+      null, null, null, null, 'A',
+      null, null, null, null, null,
+      null, null, null, null, null,
+      null, null, null, null, 'B',
+    ],
+    outside: ['A', 'B', null, 'C', 'A', 'C', null, 'C', null, null, 'C', null, 'B', 'A', 'B', 'B', null, 'A', null, 'C'] }],
   ['sukoro', { h: 5, w: 5,
     cells: [null, null, null, null, null, 2, 3, null, null, null, null, null, 4, null, null, null, null, 2, 4, 1, null, null, null, null, null],
   }],
@@ -434,7 +453,7 @@ const samples = new Map<string, Sample>([
 export const hasGridExample = (provider: string) => samples.has(provider);
 
 export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, vertices, outside, edgeClues, clusterSize, borders: sides } = samples.get(provider)!;
+  const { h, w, cells, vertices, outside, edgeClues, clusterSize, abcSize, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -442,6 +461,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
   const board = lattice(ctx);
   if (!board || board.cells.size !== h*w || cells.length !== h*w) throw Error('Unavailable example board');
+  if (abcSize !== undefined && !state.setRuleCount('abcSize', abcSize)) throw Error('Unavailable example alphabet');
   if (clusterSize !== undefined && !state.setClusterSize(clusterSize)) throw Error('Unavailable example quota');
   if (sides) {
     const edges = borders(ctx, board, state.puzzle.problem);

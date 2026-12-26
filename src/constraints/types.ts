@@ -9,7 +9,7 @@ export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | '
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths';
-export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots';
+export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
   'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |
@@ -75,7 +75,7 @@ export interface ConstraintRule {
     terrain?: TerrainKind;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
-    outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count';
+    outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';
     shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };

@@ -34,6 +34,7 @@ interface Sample {
   cells: (number | string | null)[];
   pieceSize?: number;
   clusterSize?: number;
+  alphabet?: string;
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
   edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
@@ -71,6 +72,10 @@ function fixture(sample: Sample, pid: string) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const b = lattice(ctx);
   assert(b && b.cells.size === h*w && cells.length === h*w);
+  if (genre === 'easy-as-abc') {
+    assert(sample.alphabet && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.startsWith(sample.alphabet));
+    problem.ruleParameters = { abcSize: sample.alphabet.length };
+  }
   if (sample.clusterSize !== undefined) problem.ruleParameters = { clusterSize: sample.clusterSize };
   const ids = b.rows.flat();
   for (const [slot, value] of cells.entries()) {
@@ -129,6 +134,13 @@ function fixture(sample: Sample, pid: string) {
     if (clue === null) continue;
     const pos = readOutsideSlot(h, w, slot);
     assert(pos);
+    if (genre === 'easy-as-abc') {
+      assert(typeof clue === 'string');
+      const hint = { side: pos.side, text: clue, values: [] };
+      if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { ...hint, col: pos.index };
+      else (problem.rowClues ??= {})[slot] = { ...hint, row: pos.index };
+      continue;
+    }
     const values = String(clue).replace(/^seq:/, '').split(',').map(n => n === '?' ? '?' as const : Number(n));
     if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { col: pos.index, side: pos.side, values };
     else (problem.rowClues ??= {})[slot] = { row: pos.index, side: pos.side, values };
@@ -290,14 +302,17 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
           delete edited.lines[id];
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
-          if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);
+          if (n && entry.clue === 'abc') {
+            assert(sample.alphabet && sample.alphabet.includes(n.value));
+            n.value = sample.alphabet[(sample.alphabet.indexOf(n.value) + 1) % sample.alphabet.length];
+          } else if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);
           else {
             // Some examples need only confirmed blanks. Fill one of them.
             const blank = Object.values(edited.surfaces)[0];
             assert(blank);
             delete edited.surfaces[blank.id];
             edited.numbers.bad = { id: 'bad', layer: 'answer', color: '#000000', cellId: blank.cellId,
-              value: '1', size: 'large', position: 'center' };
+              value: entry.clue === 'abc' ? 'A' : '1', size: 'large', position: 'center' };
           }
         } else {
           const mark = Object.values(edited.surfaces)[0];

@@ -90,3 +90,55 @@ it('formats required labels only on an explicit and complete SDK occupancy mask'
     expect(() => solve(result(pid, altered))).toThrow(InvalidSolverOutput);
   }
 });
+
+it('separates SDK letter ordinals, known blanks and unreported cells on a four-sided board', () => {
+  const pid = 'easyasabc', p = createEmptyElements();
+  p.ruleParameters = { abcSize: 1 };
+  p.colClues = { side: { col: 0, side: 'bottom', values: [], text: 'A' } };
+  p.rowClues = { side: { row: 1, side: 'right', values: [], text: 'A' } };
+  p.numbers.x = hint('x', slots.cell(0, 0), 'A');
+  expect(solverKitUrl(pid, grid, p)).toMatch(/easyasabc\/2\/2\/1\/h1j11i$/);
+  const cells = [text(5, 3), text(3, 5), text(5, 5, 'A')];
+  const solve = (r: KitResult) => solverKitResult(pid, grid, p, r);
+  const a = solve(result(pid, cells, 4)).answer!;
+  expect(Object.values(a.numbers)).toMatchObject([{ cellId: slots.cell(1, 1), value: 'A' }]);
+  expect(Object.values(a.surfaces)).toMatchObject([
+    { cellId: slots.cell(0,1), displayMode: 'dot' }, { cellId: slots.cell(1,0), displayMode: 'dot' },
+  ]);
+  const subset = result(pid, cells.slice(0, 1), 4);
+  expect(() => solve(subset)).toThrow(InvalidSolverOutput);
+  const shared = solve({ ...subset, solutions: '2+', answerKind: 'common' }).partialAnswer!;
+  expect(Object.values(shared.surfaces)).toHaveLength(1);
+  expect(shared.numbers).toEqual({});
+  for (const other of ['B','1','AA','a','']) {
+    expect(() => solve(result(pid, cells.with(2, text(5, 5, other)), 4))).toThrow(InvalidSolverOutput);
+  }
+  expect(() => solve(result(pid, cells.with(0, { ...text(5, 3), item: 'block' }), 4))).toThrow(InvalidSolverOutput);
+  expect(() => solve(result(pid, cells.with(1, text(1, 5)), 4))).toThrow(InvalidSolverOutput);
+  p.rowClues.side.text = 'B';
+  expect(() => solverKitUrl(pid, grid, p)).toThrow(UnsupportedSolverInput);
+});
+
+it('requires an explicit digit or black block on every unprinted Doppelblock cell', () => {
+  const pid = 'doppelblock', p = createEmptyElements(), b = { ...grid, rows: 3, cols: 3 };
+  p.colClues = { x: { col: 0, values: [1] } };
+  p.rowClues = { y: { row: 0, values: [0] } };
+  expect(solverKitUrl(pid, b, p)).toMatch(/doppelblock\/3\/3\/1h0h$/);
+  const data = Array.from([0,0,1, 1,0,0, 0,1,0], (value, slot) => {
+    const x = 3 + 2 * (slot % 3), y = 3 + 2 * Math.floor(slot / 3);
+    return value ? text(x, y, '1') : { ...text(x, y), item: 'block' };
+  });
+  const solve = (r: KitResult) => solverKitResult(pid, b, p, r);
+  const valid = solve(result(pid, data, 4)).answer!;
+  expect(Object.values(valid.surfaces)).toHaveLength(6);
+  expect(Object.values(valid.numbers)).toHaveLength(3);
+  const first = Object.values(valid.surfaces)[0];
+  expect(first.cellId).toBe(solverSlots(b).cell(0, 0));
+  expect(first.displayMode).not.toBe('dot');
+  for (const extra of [text(3, 3), text(3, 3, '2'), text(1, 3, '1'), data[1]]) {
+    expect(() => solve(result(pid, data.with(0, extra), 4))).toThrow(InvalidSolverOutput);
+  }
+  p.rowClues.y.side = 'right';
+  expect(() => solverKitUrl(pid, b, p)).toThrow(UnsupportedSolverInput);
+  expect(() => solverKitUrl(pid, grid, createEmptyElements())).toThrow(UnsupportedSolverInput);
+});

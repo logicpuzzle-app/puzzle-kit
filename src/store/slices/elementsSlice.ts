@@ -31,6 +31,7 @@ import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositi
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { entrySymbol, dotTargets } from '../../constraints/helpers/entryClues';
+import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
 import { sparseEntry } from '../../constraints/schemas/numberEntries';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
@@ -353,8 +354,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const entry = entryProfile(get().currentSchemaId);
     if (entry) {
       const { cellId } = element;
-      if (!sparseEntry(entry) || element.layer !== 'answer' || !canEditLayer(element.layer) ||
-          element.displayMode !== 'dot' || !liveCell(cellId) || fixedNumber(cellId) ||
+      const allowed = entry === 'blocks'
+        ? (element.displayMode === undefined || element.displayMode === 'fill') && isBlackSurface(element)
+        : sparseEntry(entry) && element.displayMode === 'dot';
+      if (!allowed || element.layer !== 'answer' || !canEditLayer(element.layer) ||
+          !liveCell(cellId) || fixedNumber(cellId) ||
           Object.values(get().puzzle.problem.symbols).some(s => atCell(s, cellId))) return '';
       const id = generateSurfaceId();
       entryAnswer(cellId, createAddSurfaceAction({ ...element, id }));
@@ -680,13 +684,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const clue = fillProfile(state.currentSchemaId)?.clue;
     const count = state.currentSchemaId === null
       ? state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined)
-      : fillQuota(clue) ? 'clusterSize' : undefined;
+      : entryProfile(state.currentSchemaId) === 'abc' ? 'abcSize' : fillQuota(clue) ? 'clusterSize' : undefined;
     const { rows, cols } = state.grid;
     if (!countKeys(count).includes(key) || (clue === 'stars' && size > Math.min(rows, cols)) ||
         (clue === 'shoals' && size > rows * cols) ||
         !validCount(key, size, state.grid.rows * state.grid.cols) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
+    if (key === 'abcSize') {
+      const letters = abcLetters({ ...state.puzzle.problem, ruleParameters: { ...before, abcSize: size } }, rows, cols);
+      if (!abcFits(state.puzzle, letters)) return false;
+    }
     if (before?.[key] === size) return true;
     const parameter: PuzzleAction = { type: 'SET_RULE_PARAMETERS', before: { ruleParameters: before },
       after: { ruleParameters: { ...before, [key]: size } } };
@@ -765,6 +773,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length, side) : null;
     const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, outsideLimit(kind, length, axis === 'row' ? rows : cols));
     if (!values && text.trim()) return false;
+    if (kind === 'first-letter' && symbol && !abcLetters(state.puzzle.problem, rows, cols).includes(symbol)) return false;
+    if (kind === 'block-sum' && (rows !== cols || rows < 3)) return false;
     if (fillProfile(state.currentSchemaId)?.clue === 'coral' && values?.includes('?')) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
     const old = state.puzzle.problem[field];

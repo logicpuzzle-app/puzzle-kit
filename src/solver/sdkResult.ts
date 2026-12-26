@@ -79,7 +79,7 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   requireAnswer(b && hints);
   const pending = new Set([...b.cells.keys()].filter(id => !hints.blocked.has(id) && (hints.given.get(id) ?? 0) <= 0));
   const occupied = kind === 'degree' ? new Map(Array.from(hints.given.keys(), id => [id, true])) : undefined;
-  return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w) };
+  return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w, problem) };
 }
 
 // Project the locations intentionally omitted by solver-kit from the
@@ -145,6 +145,11 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       requireAnswer(!targets.blocked.has(cellId));
       targets.pending.delete(cellId);
       targets.occupied?.set(cellId, type === 'number');
+      if (type === 'shade') {
+        requireAnswer(targets.kind === 'blocks' && !targets.given.has(cellId));
+        answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer' };
+        return;
+      }
       if (type === 'blank') {
         requireAnswer(sparseEntry(targets.kind) && !targets.given.has(cellId));
         answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
@@ -183,12 +188,13 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         layer: 'answer', rotation: 0, color: '#008000' };
     } else {
       requireAnswer(digitPids.has(pid) && digit && Number.isSafeInteger(digit) && digit > 0);
+      const value = targets?.letters ? targets.letters[digit - 1] : String(digit);
       const given = givens.get(cellId);
       if (given !== undefined && given !== '?') {
-        requireAnswer(given === String(digit));
+        requireAnswer(given === value);
         return;
       }
-      answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
+      answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value,
         layer: 'answer', color: '#008000' };
     }
   }
@@ -289,7 +295,7 @@ function drawCellLoop(board: Board, shaded: boolean, { mark, line, terrain, answ
 
 function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
   // The SDK includes perimeter clues on two or four sides for these formats.
-  const rim = pid === 'skyscrapers' ? 2 : ['kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
+  const rim = pid === 'skyscrapers' || pid === 'easyasabc' ? 2 : ['doppelblock', 'kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
   const offset = Number(rim > 0);
   requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
   const whites: XY[] = [];
@@ -321,7 +327,18 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       continue;
     }
     if (targets) {
-      requireAnswer(x % 2 && y % 2 && (kind === 'text' || kind === 'dot'));
+      requireAnswer(x % 2 && y % 2);
+      if (targets.kind === 'blocks' && kind === 'block') {
+        mark(r, c, 'shade');
+        continue;
+      }
+      if (targets.letters && kind === 'text') {
+        requireAnswer(typeof item === 'object' && typeof item.data === 'string' &&
+          item.data.length === 1 && targets.letters.includes(item.data));
+        mark(r, c, 'number', targets.letters.indexOf(item.data) + 1);
+        continue;
+      }
+      requireAnswer(kind === 'text' || kind === 'dot');
       if (kind === 'dot') {
         mark(r, c, 'blank');
         continue;

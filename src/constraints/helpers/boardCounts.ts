@@ -32,6 +32,10 @@ export const boardCounts = {
     sizes: Object.freeze([4, 5, 6]),
     input: 'ruleDb.whiteMax', summary: 'ruleDb.distinctRange',
   },
+  abcSize: {
+    initial: 3, min: 1, max: (area: number) => upperBound('alphabetLimit', 1, area),
+    input: 'ruleDb.letterSet', summary: 'ruleDb.letterLines',
+  },
   lineLetters: {
     initial: 3, min: 1, max: () => lineAlphabet.length,
     sizes: Object.freeze([4, 6, 8]),

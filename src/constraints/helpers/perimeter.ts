@@ -29,6 +29,7 @@ export function poleSign(side: PerimeterSide) {
 }
 
 const symbols = {
+  'first-letter': { sides: perimeterSides },
   'pole-counts': { sides: perimeterSides },
   'white-run-sums': { sides: leading },
   ...hintGroups,
@@ -53,6 +54,7 @@ const readings = {
   'visible-runs': { sides: perimeterSides, min: 0 },
   'line-count': { sides: perimeterSides, min: 0 },
   'heights': { sides: perimeterSides, min: 1 },
+  'block-sum': { sides: leading, min: 0 },
   'sandwich': { sides: perimeterSides, min: 0 },
 } as const;
 export type RunCount = keyof typeof readings;
@@ -74,6 +76,7 @@ export function outsidePositions(kind: unknown, count: number) {
 export function outsideLimit(kind: unknown, length: number, count: number) {
   if (kind === 'paired-rows') return upperBound('halfSide', count, length);
   if (kind === 'position-sum') return upperBound('positionSum', count, length);
+  if (kind === 'block-sum') return upperBound('blockSum', count, length);
   if (kind === 'sandwich') return upperBound('sandwich', count, length);
   // A path entering the board may turn and visit any cell once.
   return kind === 'path-length' ? upperBound('area', count, length) : length;
