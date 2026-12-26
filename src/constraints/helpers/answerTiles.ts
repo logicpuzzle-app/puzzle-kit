@@ -1,3 +1,5 @@
+import type { TilePuzzle } from '../types.js';
+
 /** Provider values describe the ends of a diagonal or the corner of the
  * filled triangle. White is an explicit answer. A blank has no symbol. */
 export const tiles = {
@@ -17,14 +19,22 @@ export const tiles = {
 export type TileKind = keyof typeof tiles;
 export type Tile = typeof tiles[TileKind][number];
 
-export function tileValue(kind: TileKind, mark: {
+export const tileLabels: ReadonlyMap<string, string> =
+  new Map([...tiles.diagonal, ...tiles.triangle].map(t => [t.symbol, t.label]));
+const optional = [...tiles.diagonal, ...tiles.triangle.filter(t => t.value === 0)];
+export function tileOptions(kind: TilePuzzle | TileKind): readonly Tile[] {
+  if (kind === 'slashPack') return optional;
+  return kind === 'slant' ? tiles.diagonal : kind === 'shakashaka' ? tiles.triangle : tiles[kind];
+}
+
+export function tileValue(kind: TileKind | TilePuzzle, mark: {
   symbolType: string; rotation: number; pointType?: string; directions?: readonly boolean[]; directionAngles?: readonly number[];
 }) {
   if (mark.pointType !== 'cell' || mark.rotation !== 0 || mark.directions !== undefined || mark.directionAngles !== undefined)
     return;
-  return tiles[kind].find(t => t.symbol === mark.symbolType)?.value;
+  return tileOptions(kind).find(t => t.symbol === mark.symbolType)?.value;
 }
 
-export function answerTile(kind: TileKind, value: number) {
-  return tiles[kind].find(t => t.value === value);
+export function answerTile(kind: TileKind | TilePuzzle, value: number) {
+  return tileOptions(kind).find(t => t.value === value);
 }
