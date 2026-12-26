@@ -108,6 +108,13 @@ export function compareModules(embedded, rebuilt) {
     const labels = [[code % 6, code % 4 + 1]];
     const coloring = { black, labels, checks, rooms: [[0, 1, 3], [2, 4, 5]], vertices: Array(12).fill(code % 5) };
     check({ validate: { board, rules: { coloring } } });
+    const sides = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5]];
+    const boundary = { quota: 1 + code % 2, totals: [1, null, 2, null, 0],
+      runs: [[1, 1], null, [2], [0], null], walls: sides.filter((_, i) => borders[i]) };
+    const rim = { ...coloring, boundary, checks: ['fillLineQuota', 'fillRoomQuota', 'fillFixedArea',
+      'fillApart', 'fillWater', 'fillSnake', 'fillLineCount', 'fillLooseRuns', 'fillCamps'] };
+    check({ validate: { board, rules: { coloring: rim } } });
+    check({ validate: { board, rules: { coloring: { ...rim, boundary: { ...boundary, walls: [[0, 4]] } } } } }, false);
     const entries = { checks: valueChecks, given: [[code % 6, -1]], blocked: [], rooms: coloring.rooms,
       dots: borders.map((b, i) => b && i % 2 + 1), entries: black.map(i => [i, (code + i) % 3 + 1]) };
     check({ validate: { board, rules: { entries } } });
