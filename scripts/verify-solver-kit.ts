@@ -146,9 +146,9 @@ function fixture(sample: Sample, pid: string) {
     if (clue === null) continue;
     const pos = readOutsideSlot(h, w, slot);
     assert(pos);
-    if (genre === 'easy-as-abc') {
+    if (genre === 'easy-as-abc' || genre === 'cross-the-streams') {
       assert(typeof clue === 'string');
-      const hint = { side: pos.side, text: clue, values: [] };
+      const hint = { side: pos.side, text: clue.replace(/^seq:/, ''), values: [] };
       if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { ...hint, col: pos.index };
       else (problem.rowClues ??= {})[slot] = { ...hint, row: pos.index };
       continue;

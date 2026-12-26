@@ -15,7 +15,7 @@ export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skylin
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
   'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |
-  'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'camps';
+  'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'streams' | 'camps';
 
 /** Constraint scope within the editor. */
 export type ConstraintScope = 'problem' | 'answer' | 'validation';
@@ -79,7 +79,7 @@ export interface ConstraintRule {
     numberedLine?: NumberedLine;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
-    outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';
+    outside?: 'outside-runs' | 'stream-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';
     shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };

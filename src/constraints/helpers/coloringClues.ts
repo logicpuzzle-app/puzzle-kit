@@ -7,6 +7,7 @@ import { cellLabels, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 import { vertexRows } from './vertexRows';
 import { readCount, validParameters } from './boardCounts';
+import { streamTokens } from './outsideSymbol';
 import { outsideClues } from './runClues';
 
 type Profile = Pick<Coloring, 'clue' | 'min' | 'max'>;
@@ -38,12 +39,16 @@ function perimeter(profile: Profile, ctx: LitsContext, { h, w }: Lattice): FillB
       const a = first.get(i), b = last.get(i);
       if (a && b && a[0] !== b[0]) return null;
       const values = a ?? b;
+      if (kind === 'stream-runs') {
+        runs.push(values ? streamTokens(String(values[0])) : null);
+        continue;
+      }
       if (values?.some(n => typeof n !== 'number')) return null;
       if (kind === 'outside-runs') runs.push(values?.map(Number) ?? null);
       else totals.push(values ? Number(values[0]) : null);
     }
   }
-  return kind === 'outside-runs' ? { runs } : { totals };
+  return kind === 'outside-runs' || kind === 'stream-runs' ? { runs } : { totals };
 }
 
 interface ColoringHints {

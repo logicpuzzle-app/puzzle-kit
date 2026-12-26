@@ -315,6 +315,40 @@ fn prescribed_sizes_distinguish_lines_rooms_and_islands() {
 }
 
 #[test]
+fn streams_read_rows_then_columns_in_physical_order() {
+    let test = |index, entries| {
+        let mut puzzle = input(vec![0, 1, 3, 5, 6, 12], vec![], &["fillStreams"]);
+        let mut lines = vec![None; 9];
+        lines[index] = entries;
+        puzzle.boundary = Some(Boundary {
+            runs: Some(lines),
+            ..Default::default()
+        });
+        check(&grid(2, 7), puzzle).checks["fillStreams"].ok
+    };
+    assert!(test(0, None));
+    assert!(test(0, Some(vec![2, -1, 2])));
+    assert!(test(0, Some(vec![-2, 1, -2])));
+    assert!(!test(0, Some(vec![1, -2])));
+    assert!(test(7, Some(vec![2])));
+    assert!(!test(7, Some(vec![1])));
+    assert!(test(4, Some(vec![-2])));
+    assert!(!test(4, Some(vec![-1])));
+}
+
+#[test]
+fn streams_reject_unknown_tokens_and_overlong_clues() {
+    use crate::clues::stream_fits;
+    assert!(stream_fits(5, &[2, -2, 2]));
+    assert!(stream_fits(5, &[-1, 2]));
+    assert!(!stream_fits(5, &[2, -2, 3]));
+    assert!(!stream_fits(2, &[-1, -2]));
+    for ns in [vec![], vec![0], vec![-3], vec![4096], vec![i64::MAX]] {
+        assert!(!stream_fits(5000, &ns));
+    }
+}
+
+#[test]
 fn missing_run_clues_are_free_and_lengths_form_a_multiset() {
     let test = |runs| {
         let mut puzzle = input(vec![0, 1, 3, 5, 6], vec![], &["fillLooseRuns"]);

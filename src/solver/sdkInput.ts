@@ -429,6 +429,21 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const { quota, totals, runs } = hints.boundary;
   if (clue === 'stars') return prefix + quota + '/' + encodeBordersFromWalls(grid, problem).borderData;
   if (clue === 'shoals') return prefix + quota + '/' + encodeCircleClues(grid, problem);
+  if (clue === 'streams') {
+    requireInput(runs && runs.length === b.h + b.w);
+    // SDK order is columns first, then rows. Within each slot the run
+    // nearest the board comes first. A missing slot stays unrestricted.
+    const data: (string | undefined)[] = [];
+    for (const [lines, size] of [[runs.slice(b.h), b.h], [runs.slice(0, b.h), b.w]] as const) {
+      for (const line of lines) {
+        for (let i = 0; i < Math.ceil(size / 2); i++) {
+          const n = line?.at(-i - 1);
+          data.push(n === undefined ? undefined : n === -2 ? '0' : n === -1 ? '.' : encodeNumber16(n));
+        }
+      }
+    }
+    return prefix + sequence(data);
+  }
   if (clue === 'coral') {
     // An absent Coral clue is unrestricted. Nonogram's empty-line token
     // cannot be used to request an explicit zero here.

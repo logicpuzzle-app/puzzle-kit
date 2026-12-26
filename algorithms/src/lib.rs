@@ -26,6 +26,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 enum Request {
     Runs(clues::Runs),
+    Stream(usize, Vec<i64>),
     Print(print::Request),
     Reading(readings::Reading),
     Ratio([u64; 2]),
@@ -76,6 +77,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
         Request::Print(job) => return job.evaluate(),
+        Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),
         Request::Reading(hint) => serde_json::to_vec(&hint.fits()),
         Request::Ratio(pair) => serde_json::to_vec(&clues::ratio(pair)?),

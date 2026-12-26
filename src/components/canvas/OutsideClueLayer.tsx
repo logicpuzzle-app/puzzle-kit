@@ -45,7 +45,8 @@ export function OutsideClueLayer() {
       const joint = kind === 'line-comparison' || (midpoint && b.w % 2 === 0);
       const x = joint ? end.x : (start.x + end.x) / 2, y = joint ? end.y : (start.y + end.y) / 2;
       const margin = horizontal ? (far ? grid.marginRight : b.left) : (far ? grid.marginBottom : b.top);
-      const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) - 4);
+      const inset = kind === 'stream-runs' ? (horizontal ? grid.exportPaddingLeft : grid.exportPaddingTop) : 0;
+      const space = Math.max(10, grid.outerPadding + grid.cellSize * (margin ?? 0) + (inset ?? 0) - 4);
       if (weights && far) {
         const r = Math.min(space * .43, grid.cellSize * .25), offset = r + 3;
         const cx = horizontal ? x + offset : x, cy = horizontal ? y : y + offset;

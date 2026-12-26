@@ -89,6 +89,10 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.
+  Cross the Streams has ordered lengths, a single unknown run (`?`) and
+  zero or more unknown runs (`*`). The checker tracks which prefixes of
+  the observed lengths match each clue prefix. An omitted clue leaves
+  the line unrestricted. Only solver-kit fills an unsolved board.
   For Tents the marked positions are fixed. Since tents cannot touch, at
   most two of them can neighbor any tree. Counting trees and tents in
   each connected incidence component suffices to check that every tree

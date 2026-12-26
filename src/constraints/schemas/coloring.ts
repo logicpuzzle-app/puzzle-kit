@@ -32,6 +32,8 @@ export const colorings: readonly Coloring[] = [
     clue: 'water', min: 0, checks: ['fillSome', 'fillLineCount', 'fillWater'] },
   { pid: 'snake', name: 'Snake', genre: 'snake', key: 'rule-0142',
     clue: 'snake', min: 0, checks: ['fillBlack', 'fillSnake', 'fillLineCount'] },
+  { pid: 'cts', name: 'Cross the Streams', genre: 'cross-the-streams', key: 'rule-0479',
+    clue: 'streams', min: 0, checks: ['fillSome', 'fillBlack', 'fillDarkSquare', 'fillStreams'] },
   { pid: 'coral', name: 'Coral', genre: 'coral', key: 'coral',
     clue: 'coral', min: 0, checks: ['fillSome', 'fillBlack', 'fillDarkSquare', 'fillWhiteEdge', 'fillLooseRuns'] },
   { pid: 'tents', name: 'Tents', genre: 'tents', key: 'rule-0168',
@@ -107,7 +109,8 @@ export const fillPlacement = (clue?: FillClue) =>
 export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
 export const circleFill = (clue?: FillClue) => clue === 'dots' || clue === 'shoals' || clue === 'snake';
 export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps';
-export const fillOutside = (clue?: FillClue) => clue === 'coral' ? 'outside-runs' as const :
+export const fillOutside = (clue?: FillClue) => clue === 'streams' ? 'stream-runs' as const :
+  clue === 'coral' ? 'outside-runs' as const :
   clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
 export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === 'majority';
 export const countedArrow = (clue?: FillClue) => clue === 'arrowWhite' || clue === 'arrowShade';
@@ -127,7 +130,7 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
     clue === 'majority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :
     clue === 'guide' ? ['guide-star', 'guide-up', 'guide-down', 'guide-left', 'guide-right', 'guide-question', 'clear'] :
     countedArrow(clue) ? ['auto', 'direc', 'number', 'clear'] :
-    clue === 'coral' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
+    clue === 'coral' || clue === 'streams' ? ['clear'] : clue === 'camps' ? ['tree-clue', 'clear'] :
     onlyBorders ? ['border', 'clear'] : dots ? ['circle-shade', 'circle-unshade', 'clear'] :
     vertex ? ['intersection-0', 'intersection-1', 'intersection-2', 'intersection-3', 'intersection-4'] : rooms ? ['auto', 'border', 'number', 'clear'] : ['auto', 'number', 'clear'];
   const problem: ConstraintRule[] = [];

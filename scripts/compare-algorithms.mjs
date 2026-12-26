@@ -227,6 +227,9 @@ export function compareModules(embedded, rebuilt) {
   check({ ratio: [2, 0] }, false);
   check({ runs: { length: 8, ring: true, values: [2, null, 2] } });
   check({ runs: { length: 5, ring: false, values: [2, null] } });
+  for (const entries of [[-1], [-2], [1,-2,2], [-1,1,-2], [0], [1,-3], [], [4096]]) {
+    for (const length of [1,3,5,8,5000]) check({ stream: [length,entries] });
+  }
   check({ guides: { kind: 'path', h: 2, w: 2, paths: [[1, 2], [0, 3]] } });
   check({ guides: { kind: 'thermo', h: 2, w: 2, paths: [[0, 1, 3]] } });
   check({ steps: { h: 2, w: 2, flags: [6, 16, 2, 1] } });
@@ -371,6 +374,8 @@ export function compareModules(embedded, rebuilt) {
     ]) check({ validate: { board, rules: { coloring: { ...coloring, checks, directions } } } });
     check({ validate: { board, rules: { coloring: { ...coloring,
       dots: [[0,0,'black'],[0,1,'white'],[1,1,'gray']], checks: ['fillChainTone'] } } } });
+    const streams = { ...coloring, checks: ['fillStreams'], boundary: { runs: [[-2,1], [-1], null, [-2], [1]] } };
+    check({ validate: { board, rules: { coloring: streams } } });
     const rim = { ...coloring, boundary, checks: ['fillLineQuota', 'fillRoomQuota', 'fillFixedArea',
       'fillApart', 'fillWater', 'fillSnake', 'fillLineCount', 'fillLooseRuns', 'fillCamps'] };
     check({ validate: { board, rules: { coloring: rim } } });

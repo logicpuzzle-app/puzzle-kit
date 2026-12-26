@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 114 presets with a built-in example, editing, answer checks and board files | All 114 use the bundled solver-kit SDK |
+| Standard puzzles | 115 presets with a built-in example, editing, answer checks and board files | All 115 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -52,6 +52,7 @@ mark cells and use **Check Answer** to test your solution.
 | Line and room quota | Star Battle |
 | Walls and outside counts | Aquarium |
 | Trees and outside counts | Tents |
+| Ordered runs with wildcards | Cross the Streams |
 | Unordered outside runs | Coral |
 
 In Paintarea and Tile City, numbers belong to cells. The other numbered
@@ -105,6 +106,7 @@ The full catalog includes additional variants and numbered examples.
 | Isowatari | Choose a black island size. Mark fixed black or white cells with circles. This preset covers rectangular boards without holes. |
 | Aquarium | Draw walls and enter water counts. Water can reach other cells at or below the current surface without crossing a wall. The preset uses the ordinary water rule. |
 | Snake | A black circle marks an end and a white circle marks an interior cell. Both are already part of the snake. Outside numbers count snake cells along a line. |
+| [Cross the Streams](/rules/?source=presets&rule=rule-0479) | Enter comma-separated lengths in order, from the top or left. Use `?` for one run of unknown length and `*` for any number of runs, including zero. Clear the field for no restriction. | The black cells form a single connected group with no solid black 2×2. The list can have at most half the line length rounded up, including markers. |
 | Coral | Select a line and enter all the lengths in any order, separated by commas. An empty field leaves the line unrestricted. The checker also accepts zero for an empty line. The public SDK cannot represent that constraint, so a printed zero requires manual checking. |
 | Tents | Place trees and enter tent counts. A triangle marks a tent. The answer consists of the tent positions. The checker verifies that each tent can be paired with a different adjacent tree. |
 
