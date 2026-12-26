@@ -1,3 +1,4 @@
+import { fillNumbers } from '../../constraints/inputProfile';
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { hintDotOffset } from './ringHintLayout';
 import { symbolSet } from '../../constraints/helpers/cellHints';
@@ -34,6 +35,10 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   // Only lay out the clue marks again when their layer changes.
   const offsets = useMemo(() => {
     const result = new Map<string, [number, number]>();
+    if (layer === 'answer' && currentSchemaId && showProblemLayer && fillNumbers(currentSchemaId)?.shadeable) {
+      for (const clue of Object.values(puzzle.problem.numbers))
+        if (clue.position === 'center') result.set(clue.cellId, [0, 0.36]);
+    }
     if (layer === 'answer' && currentSchemaId === null && showProblemLayer) {
       if (workspaceSymbolReading && !symbolSet(workspaceSymbolReading).white) {
         for (const symbol of Object.values(puzzle.problem.symbols))

@@ -131,8 +131,8 @@
   .rule-db-status { @apply gap-x-2 px-3; }
   .rule-catalog { @apply flex flex-col; }
   .rule-index { @apply flex-none border-b border-r-0 border-office-border; }
-  .rule-index-toggle { @apply flex w-full items-center gap-2 px-3 py-2.5 text-left; }
-  .rule-index-toggle span { @apply ml-auto text-xs text-office-text-secondary; }
+  .rule-index-toggle { @apply flex w-full items-center gap-1 px-2 py-2.5 text-left text-sm; }
+  .rule-index-toggle span { @apply ml-auto whitespace-nowrap text-xs text-office-text-secondary; }
   .rule-index.expanded .rule-index-toggle svg:last-child { transform: rotate(180deg); }
   .rule-index:not(.expanded) #rule-index-body { display: none; }
   .rule-index.expanded { @apply min-h-0 flex-1; }
@@ -188,9 +188,7 @@
 }
 
 @media (max-width: 760px) {
-  .rule-app-menu { @apply h-auto min-h-7 flex-wrap; }
   .rule-app-menu > div:first-child { display: none; }
-  .rule-app-menu > div > button { @apply whitespace-nowrap px-1.5 text-xs; }
 }
 
 .rule-tool-links { @apply border-b border-office-border py-2 text-xs; }

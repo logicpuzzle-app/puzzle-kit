@@ -1,3 +1,6 @@
+import { vertexRows } from '../../constraints/helpers/vertexRows';
+import { readVertexSymbol } from '../../utils/vertexClueSymbols';
+import { circleClue } from '../../utils/circleClues';
 import { hasFace, isFaceFormat, workspaceFace } from '../../constraints/helpers/faceMesh.js';
 import { edgeChoice } from '../../constraints/helpers/edgeChoice';
 import { hexRoomSide, hexRoomTargets } from '../../constraints/helpers/hexRoomBorders.js';
@@ -11,6 +14,8 @@ import { requiredLetters } from '../../constraints/helpers/cellLetters';
 import { fitsSegmentKey } from '../../constraints/helpers/segmentClues';
 import { cardinalSteps, goalMark } from '../../constraints/helpers/stepHints';
 import { arrowValue, isRelationReading } from '../../constraints/helpers/relationMarks';
+import { siteMark, siteRole } from '../../constraints/helpers/digitSites';
+import { sharesDigit } from '../../constraints/helpers/numberSpec';
 import { locksCell, placedCellHint } from '../../constraints/helpers/cellHints';
 import { isGridTransfer, transferCell } from '../../constraints/helpers/gridTransfer';
 import { acceptsBackground, fixesWhiteCell, lockedByBackground, grayClueColor, needsNumber } from '../../constraints/helpers/cellBackground';
@@ -23,7 +28,9 @@ import { readOutsideSymbol } from '../../constraints/helpers/outsideSymbol';
 import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositions, sideAxis } from '../../constraints/helpers/perimeter';
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
-import { givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { entrySymbol, dotTargets } from '../../constraints/helpers/entryClues';
+import { sparseEntry } from '../../constraints/schemas/numberEntries';
+import { entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -174,16 +181,22 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // A white number can still be an endpoint for a measured segment.
   const linesFromNumbers = () => activeRing() && get().workspaceLineStarts;
   const exclusiveClues = () => get().currentSchemaId === null && get().workspaceFixedClues;
+  const digitSites = () => ruleWorkspace() ? get().workspaceNumbers?.answer?.sites : undefined;
   const overlay = () => get().currentSchemaId === null ? get().workspaceNumbers?.problem?.overlay : undefined;
   const atCell = (symbol: SymbolElement, cellId: string) => symbol.cellId === cellId &&
     resolveBoardPoint(symbol.cellId, symbol.pointType, get())?.type === 'cell';
   const fixedCell = (id: string, forNumber = false) => {
     const { currentSchemaId, puzzle } = get();
+    if (fixedFillNumber(currentSchemaId) && Object.values(puzzle.problem.numbers)
+      .some(n => n.position === 'center' && n.cellId === id)) return true;
+    if (fillProfile(currentSchemaId)?.clue === 'dots' && Object.values(puzzle.problem.symbols)
+      .some(s => atCell(s, id) && circleClue(s.symbolType))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
     if (!allowsDigit && exclusiveClues() === 'all' &&
-        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' ||
+        Object.values(puzzle.problem.numbers).some(n => n.cellId === id && (n.position === 'center' &&
+          !(forNumber && sharesDigit(get().workspaceNumbers?.problem, n.value)) ||
           get().workspaceNumbers?.problem?.sight && n.position === 'corner' && n.cornerIndex === 1))) return true;
     if (exclusiveClues()) {
       const background = get().workspaceBackground;
@@ -197,6 +210,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
           if (!target || target.id === id) return true;
         }
       }
+      // inputDomain has already checked membership and resolved the mark.
+      if (forNumber && (overlay() === 'gray' || digitSites())) return false;
       const fixedSurface = background ? lockedByBackground(background, marked) : marked;
       const reading = get().workspaceSymbolReading;
       return fixedSurface || (locksCell(reading) &&
@@ -207,7 +222,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight') => {
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required') => {
     const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
@@ -217,7 +232,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (get().workspaceCellAnswers?.includes(s.symbolType) && atCell(s, cellId))
         changes.push(createRemoveSymbolAction(s.id, s));
     }
-    if (locks && get().workspaceNumbers?.answer) for (const n of Object.values(answer.numbers)) {
+    if (locks && slot !== 'required' && (get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
       // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
       if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
@@ -246,13 +261,22 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     historyManager.addAction(action);
   };
   const placeClue = (...args: Parameters<typeof clueAction>) => applyClues(clueAction(...args));
+  const entryAnswer = (cellId: string, addition: PuzzleAction) => {
+    const { answer } = get().puzzle;
+    const actions = [
+      ...Object.values(answer.numbers).filter(n => n.cellId === cellId).map(n => createRemoveNumberAction(n.id, n)),
+      ...Object.values(answer.surfaces).filter(s => s.cellId === cellId).map(s => createRemoveSurfaceAction(s.id, s)),
+      addition,
+    ];
+    applyClues(actions.length === 1 ? addition : createBatchAction(actions, 'Replace answer mark'));
+  };
   // Appearance edits replace one record in the editable layer, keeping its identity.
   const editSymbol = (id: string, change: SymbolEdit) => {
     const state = get();
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id || geometry()) return;
+    if (!before || before.id !== id || geometry() || entryProfile(state.currentSchemaId)) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -305,7 +329,18 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry) {
+      const { cellId } = element;
+      if (!sparseEntry(entry) || element.layer !== 'answer' || !canEditLayer(element.layer) ||
+          element.displayMode !== 'dot' || !liveCell(cellId) || fixedNumber(cellId) ||
+          Object.values(get().puzzle.problem.symbols).some(s => atCell(s, cellId))) return '';
+      const id = generateSurfaceId();
+      entryAnswer(cellId, createAddSurfaceAction({ ...element, id }));
+      return id;
+    }
     // A stale target can otherwise leave an invisible mark that prevents checking.
+    if (fillProfile(get().currentSchemaId) && (element.layer !== 'answer' || !liveCell(element.cellId))) return '';
     if (inGap(element.cellId) || (ruleWorkspace() && !resolveBoardPoint(element.cellId, 'cell', get()))) return '';
     if (element.layer === 'answer' && (fixedCell(element.cellId) || ruleWorkspace() && get().workspaceEdgeChoice)) return '';
     if (element.layer === 'problem' && (activeRing() === 'one-more-hint' || isFaceFormat(activeRing()) ||
@@ -734,9 +769,16 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   addNumber: (element) => {
     if (geometry() && (geometry() !== 'triangle' || element.layer !== 'problem' || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && get().workspaceEdgeChoice && (element.layer === 'answer' || !liveCell(element.cellId))) return '';
+    if (digitSites() && (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     if (ruleWorkspace() && isRelationReading(get().workspaceSymbolReading) &&
         (!get().workspaceNumbers?.[element.layer] || !liveCell(element.cellId))) return '';
     const domain = inputDomain(get(), element.layer, element.cellId, element.position);
+    const fill = fillProfile(get().currentSchemaId);
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
+    if (fill && (element.layer !== 'problem' || !domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
+    if (element.clueShade !== undefined && (fill?.clue !== 'dual' ||
+        (element.clueShade !== 'black' && element.clueShade !== 'white'))) return '';
     const sight = domain?.sight && element.layer === 'problem' && element.position === 'corner' && element.cornerIndex === 1;
     if (domain && ((!sight && element.position !== 'center') || !inDomain(domain, element.value))) return '';
     if (element.sightOrder !== undefined || (domain?.sight && !liveCell(element.cellId))) return '';
@@ -769,6 +811,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       placeClue(element.cellId, createAddNumberAction(fullElement), true, 'sight');
       return id;
     }
+    if (entry) {
+      const action = createAddNumberAction(fullElement);
+      if (layer === 'problem') placeClue(element.cellId, action, true);
+      else entryAnswer(element.cellId, action);
+      return id;
+    }
     if (layer === 'problem' && ring && get().workspaceCluePair) {
       const sites = pairedSites(get(), element.cellId);
       if (!sites) return '';
@@ -777,6 +825,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         return clueAction(cellId, createAddNumberAction(next), true);
       });
       applyClues(createBatchAction(actions, 'Place paired clue'));
+      return id;
+    }
+    if (fill) {
+      if (fill.clue === 'dual' && fullElement.clueShade === undefined) {
+        const prior = Object.values(get().puzzle.problem.numbers).find(n => n.cellId === element.cellId);
+        fullElement.clueShade = prior?.clueShade ?? 'white';
+      }
+      placeClue(element.cellId, createAddNumberAction(fullElement), fixedFillNumber(get().currentSchemaId));
       return id;
     }
     if (layer === 'problem' && exclusiveClues() && element.position === 'center') {
@@ -794,7 +850,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         ], 'Reserve numbered cell'));
         return id;
       }
-      placeClue(element.cellId, createAddNumberAction(fullElement), exclusiveClues() === 'all',
+      placeClue(element.cellId, createAddNumberAction(fullElement),
+        exclusiveClues() === 'all' && !sharesDigit(get().workspaceNumbers?.problem, element.value),
         (get().workspaceBackground || overlay()) && 'number');
       return id;
     }
@@ -875,9 +932,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const element = state.puzzle[layer].numbers[id];
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
+    const fill = fillProfile(state.currentSchemaId);
+    if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;
+    if (appearance?.clueShade !== undefined && (fill?.clue !== 'dual' ||
+        (appearance.clueShade !== 'black' && appearance.clueShade !== 'white'))) return;
     const sight = domain?.sight && element?.position === 'corner' && element.cornerIndex === 1;
     if (domain && (!element || (!sight && element.position !== 'center') || !inDomain(domain, value) ||
-        domain.sight && !liveCell(element.cellId))) return;
+        (domain.sight || entryProfile(state.currentSchemaId)) && !liveCell(element.cellId))) return;
     const ring = activeRing();
     if (ring && (layer === 'answer' ? !domain || !element || !liveCell(element.cellId) :
         !validStoredRing(value, ring) || (element && conflictingClue(element.cellId, value)))) return;
@@ -886,10 +947,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const updatedElement = {
         ...element,
         value,
+        ...(appearance?.clueShade && { clueShade: appearance.clueShade }),
         color: appearance?.color ?? element.color,
         size: appearance?.size ?? element.size,
       };
-      const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size;
+      const appearanceChanged = updatedElement.color !== element.color || updatedElement.size !== element.size ||
+        updatedElement.clueShade !== element.clueShade;
       if (element.value === value && !appearanceChanged) return;
       if (layer === 'problem' && ring && state.workspaceCluePair) {
         const group = relatedNumbers(state, element);
@@ -929,10 +992,59 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!canEditLayer(element.layer)) return '';
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
+    const sites = digitSites();
+    if (sites) {
+      const mark = siteMark(sites, element);
+      if (!mark || !liveCell(element.cellId)) return '';
+      const id = generateSymbolId();
+      placeClue(element.cellId, createAddSymbolAction({ ...element, id }), siteRole(sites, mark) === 'unused');
+      return id;
+    }
     const pointType = element.pointType ?? target?.type;
+    const entry = entryProfile(get().currentSchemaId);
+    if (entry) {
+      const mark = entrySymbol(entry, element);
+      if (!target || !mark) return '';
+      if (pointType === 'cell') {
+        if (!liveCell(element.cellId)) return '';
+        const id = generateSymbolId();
+        // A required Sukoro cell can retain a digit but never a blank mark.
+        placeClue(element.cellId, createAddSymbolAction({ ...element, id }), true, mark === 'required' ? 'required' : undefined);
+        return id;
+      }
+      const state = get();
+      const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
+      const b = lattice(ctx);
+      if (pointType !== 'edge' || !b || !dotTargets(ctx, b)?.has(element.cellId)) return '';
+      const previous = Object.values(state.puzzle.problem.symbols).filter(s =>
+        s.pointType === 'edge' && s.cellId === element.cellId);
+      if (previous.length > 1) return '';
+      const old = previous[0];
+      if (old?.symbolType === element.symbolType) return old.id;
+      const id = old?.id ?? generateSymbolId();
+      const add = createAddSymbolAction({ ...element, id });
+      applyClues(old ? createBatchAction([createRemoveSymbolAction(id, old), add], 'Replace edge dot') : add);
+      return id;
+    }
+    const fill = fillProfile(get().currentSchemaId);
+    if (fill) {
+      if (element.layer !== 'problem' || !target) return '';
+      if (fill.clue === 'dots') {
+        if (pointType !== 'cell' || !circleClue(element.symbolType) || !liveCell(element.cellId)) return '';
+        const id = generateSymbolId();
+        placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
+        return id;
+      }
+      if (fill.clue !== 'vertex' || element.pointType !== 'vertex' || typeof readVertexSymbol(element.symbolType) !== 'number') return '';
+      try {
+        if (!vertexRows(get().grid, get()).some(row => row.includes(element.cellId))) return '';
+      } catch {
+        return '';
+      }
+    }
     const kind = geometry();
-    if (kind && element.layer === 'problem') {
-      if (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId)) return '';
+    if ((kind || fill?.clue === 'vertex') && element.layer === 'problem') {
+      if (kind && (!vertexMark(kind, element) || !vertexTargets(get(), kind)?.points.has(element.cellId))) return '';
       const previous = Object.values(get().puzzle.problem.symbols).find(s =>
         s.pointType === 'vertex' && s.cellId === element.cellId);
       if (previous?.symbolType === element.symbolType) return previous.id;
@@ -1099,6 +1211,20 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return;
     }
     const element = state.puzzle[layer].symbols[id];
+    const sites = entryProfile(state.currentSchemaId) === 'circles' ? 'circles' : digitSites();
+    if (element && layer === 'problem' && sites && siteRole(sites, null) === 'unused') {
+      if (!siteMark(sites, element) || !liveCell(element.cellId)) return;
+      // Removing an active site also removes its digit. In a pickup
+      // sequence the last ordinal ceases to exist on the whole board.
+      const count = Object.values(state.puzzle.problem.symbols).length - 1;
+      const affected = Object.values(state.puzzle.answer.numbers).filter(n =>
+        n.cellId === element.cellId || (sites === 'stones' && Number(n.value) > count));
+      applyClues(createBatchAction([
+        ...affected.map(n => createRemoveNumberAction(n.id, n)),
+        createRemoveSymbolAction(id, element),
+      ], 'Remove number site'));
+      return;
+    }
     if (element && layer === 'problem' && geometry() === 'marked-pairs') {
       const targets = vertexTargets(state, 'marked-pairs');
       if (!targets?.marked.has(element.cellId)) return;

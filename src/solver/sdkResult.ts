@@ -1,0 +1,286 @@
+import { neighborCounts } from '../algorithms/slots';
+import { circleClue } from '../utils/circleClues';
+import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
+import { entryClues, entryMax } from '../constraints/helpers/entryClues';
+import { lattice } from '../constraints/helpers/lattice';
+import { coloringById, fillGivenWhite } from '../constraints/schemas/coloring';
+import { constraintCatalog } from '../constraints/ConstraintCatalog';
+import { runDataDrivenValidation } from '../constraints/validators';
+import { createEmptyElements } from '../store/slices/elements/state';
+import type { GridConfig, PuzzleElements } from '../types';
+import { solverSlots } from './gridSlots';
+import type { SolveResult } from './types';
+
+type Item = { x: number; y: number; color: string; item: string | { kind: string; data: string } };
+type Board = { width: number; height: number; data: Item[] };
+type XY = [number, number];
+interface Raw {
+  cols?: number; rows?: number;
+  blacks?: XY[]; lamps?: XY[]; hlines?: XY[]; vlines?: XY[];
+  size?: number; solution?: number[];
+  answer?: { width: number; height: number; links: number[] };
+  board?: Board;
+  fallback?: { board: Board };
+}
+export interface KitResult {
+  kind: string;
+  engine: 'kit' | 'cspuz' | 'cspuz-fallback' | 'numlin';
+  status: 'ok' | 'invalid' | 'unsupported' | 'error' | 'aborted';
+  solutions: '0' | '1' | '2+' | '?' | null;
+  answerKind: 'full' | 'common' | 'example' | null;
+  elapsedMs: number;
+  raw: Raw;
+}
+
+export class InvalidSolverOutput extends Error {
+  constructor() { super('Invalid answer returned by solver-kit.'); }
+}
+function requireAnswer(value: unknown): asserts value {
+  if (!value) throw new InvalidSolverOutput();
+}
+
+const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi', 'lits',
+  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', ...coloringById.keys()]);
+const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
+const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake']);
+
+function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = entryById.get(pid)?.clue;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && entryClues(kind, ctx, b);
+  requireAnswer(b && hints);
+  const pending = new Set([...b.cells.keys()].filter(id => !hints.blocked.has(id) && (hints.given.get(id) ?? 0) <= 0));
+  const occupied = kind === 'degree' ? new Map(Array.from(hints.given.keys(), id => [id, true])) : undefined;
+  return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w) };
+}
+
+// The IDs allocated here name answer annotations only. Every board reference
+// comes from the current request's Grid slots, including margin-adjusted edges.
+function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const slots = solverSlots(grid);
+  const targets = entryTargets(pid, grid, problem);
+  const answer = createEmptyElements();
+  const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
+  const clue = coloringById.get(pid)?.clue;
+  const givenWhite = fillGivenWhite(clue);
+  const tones = clue === 'dual' ? new Map(Object.values(problem.numbers).map(n => [n.cellId, n.clueShade])) : undefined;
+  const circles = new Map(Object.values(problem.symbols).map(s => [s.cellId, circleClue(s.symbolType)]));
+  const seen = new Set<string>();
+  const record = (key: string) => {
+    requireAnswer(!seen.has(key));
+    seen.add(key);
+    return 'sdk-answer-' + seen.size;
+  };
+  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank', digit?: number) {
+    requireAnswer(Number.isInteger(r) && Number.isInteger(c));
+    const cellId = slots.cell(r, c);
+    const id = record('cell/' + r + '/' + c);
+    if (targets) {
+      requireAnswer(!targets.blocked.has(cellId));
+      targets.pending.delete(cellId);
+      targets.occupied?.set(cellId, type === 'number');
+      if (type === 'blank') {
+        requireAnswer(sparseEntry(targets.kind) && !targets.given.has(cellId));
+        answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
+        return;
+      }
+      requireAnswer(type === 'number' && digit && digit <= targets.max);
+    }
+    if (tones?.has(cellId)) {
+      requireAnswer(type === 'shade' ? tones.get(cellId) === 'black' :
+        (type === 'white' || type === 'checkWhite') && tones.get(cellId) === 'white');
+      return;
+    }
+    if (type === 'white' || type === 'checkWhite') {
+      requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
+      if (clue === 'dots' && circles.has(cellId)) {
+        requireAnswer(circles.get(cellId) === 'white');
+        return;
+      }
+      if (type === 'checkWhite' || givenWhite && givens.has(cellId)) return;
+      answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
+    } else if (type === 'shade') {
+      requireAnswer(shadePids.has(pid) && !(givenWhite && givens.has(cellId)));
+      if (clue === 'island' && givens.has(cellId)) return;
+      if (clue === 'dots' && circles.has(cellId)) {
+        requireAnswer(circles.get(cellId) === 'black');
+        return;
+      }
+      answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer' };
+    } else if (type === 'lamp') {
+      requireAnswer(pid === 'lightup');
+      answer.symbols[id] = { id, cellId, pointType: 'cell', symbolType: 'circle', size: 'large',
+        layer: 'answer', rotation: 0, color: '#008000' };
+    } else {
+      requireAnswer(digitPids.has(pid) && digit && Number.isSafeInteger(digit) && digit > 0);
+      const given = givens.get(cellId);
+      if (given !== undefined && given !== '?') {
+        requireAnswer(given === String(digit));
+        return;
+      }
+      answer.numbers[id] = { id, cellId, position: 'center', size: 'large', value: String(digit),
+        layer: 'answer', color: '#008000' };
+    }
+  }
+  function line(r: number, c: number, horizontal: boolean, double = false) {
+    requireAnswer(Number.isInteger(r) && Number.isInteger(c));
+    const axis = horizontal ? 'h' : 'v';
+    const id = record(axis + '/' + r + '/' + c);
+    const nextRow = r + Number(!horizontal), nextCol = c + Number(horizontal);
+    const point = pathPids.has(pid) ? 'cell' : 'vertex';
+    const wall = pid === 'shikaku' || pid === 'fillomino';
+    requireAnswer(point === 'cell' || wall || pid === 'slither');
+    requireAnswer(!double || pid === 'hashikake');
+    answer.lines[id] = {
+      id, layer: 'answer', lineTarget: point === 'cell' ? 'cell' : wall ? 'wall' : 'edge',
+      fromType: point, toType: point, from: slots[point](r, c), to: slots[point](nextRow, nextCol),
+      ...(point === 'vertex' && { edgeId: slots.edge(axis, r, c) }),
+      style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
+    };
+  }
+  return { answer, mark, line, targets, hasMarks: () =>
+    [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
+}
+type Writer = ReturnType<typeof writer>;
+
+function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, hasMarks, targets }: Writer, complete: boolean) {
+  // The SDK includes outside clues on two (Kakuro) or four (Skyscrapers) sides.
+  const rim = pid === 'skyscrapers' ? 2 : pid === 'kakuro' ? 1 : 0;
+  const offset = Number(rim > 0);
+  requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
+  const whites: XY[] = [];
+  const questions = new Map<string, XY>();
+  for (const { x, y, color, item } of board.data) {
+    // The public SDK draws the original black '?' over a required Sukoro
+    // cell. Its occupancy is explicit, but the number is a display label.
+    const required = complete && targets?.kind === 'degree' && color === 'black' &&
+      typeof item === 'object' && item.kind === 'text' && item.data === '?';
+    if (color !== 'green' && !required) continue; // Printed clues and grid.
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 &&
+      x <= 2 * board.width && y <= 2 * board.height);
+    const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
+    const kind = typeof item === 'string' ? item : item.kind;
+    if (required) {
+      const id = targets.b.cell(r, c)?.id;
+      requireAnswer(x % 2 && y % 2 && id !== undefined && targets.given.get(id) === -1 && !questions.has(id));
+      questions.set(id, [r, c]);
+      continue;
+    }
+    if (targets) {
+      requireAnswer(x % 2 && y % 2 && (kind === 'text' || kind === 'dot'));
+      if (kind === 'dot') {
+        mark(r, c, 'blank');
+        continue;
+      }
+    }
+    if (coloringById.has(pid) && (kind === 'dot' || kind === 'circle' && pid === 'yinyang')) {
+      requireAnswer(x % 2 && y % 2);
+      whites.push([r, c]);
+      continue;
+    }
+    if (kind === 'cross' || kind === 'dot') continue;
+    if (kind === 'line' || kind === 'doubleLine') {
+      requireAnswer(pathPids.has(pid) && x % 2 !== y % 2);
+      line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0, kind === 'doubleLine');
+    } else if (kind === 'boldWall' || kind === 'wall') {
+      requireAnswer(['slither', 'fillomino', 'shikaku'].includes(pid) && x % 2 !== y % 2);
+      line(r, c, y % 2 === 0);
+    } else {
+      requireAnswer(x % 2 && y % 2);
+      if (kind === 'filledCircle' && (pid === 'minesweeper' || pid === 'yinyang')) mark(r, c, 'shade');
+      else if (kind === 'circle') mark(r, c, 'lamp');
+      else if (kind === 'block' || kind === 'fill') mark(r, c, 'shade');
+      else {
+        requireAnswer(typeof item === 'object' && kind === 'text' && /^[1-9]\d*$/.test(item.data));
+        mark(r, c, 'number', Number(item.data));
+      }
+    }
+  }
+  if (complete && targets) {
+    // Format labels only after every position is accounted for in one
+    // unique SDK answer. Missing reports are never treated as blank.
+    requireAnswer(targets.pending.size === questions.size);
+    if (questions.size) {
+      const counts = targets.occupied && neighborCounts(targets.b, targets.occupied);
+      requireAnswer(counts);
+      for (const [id, [r, c]] of questions) {
+        requireAnswer(targets.pending.has(id));
+        mark(r, c, 'number', counts.get(id));
+      }
+    }
+    requireAnswer(targets.pending.size === 0);
+  }
+  // A complete board can consist of the givens and only white answers.
+  // Keep those confirmed dots so it remains distinguishable from a blank attempt.
+  const showWhite = complete && !hasMarks();
+  for (const [r, c] of whites) mark(r, c, showWhite ? 'white' : 'checkWhite');
+}
+
+function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
+  requireAnswer(data && data.width === grid.cols && data.height === grid.rows &&
+    data.links.length === grid.rows * grid.cols);
+  // Numlin's mask order is north, east, south, west. Require both halves.
+  for (const [i, mask] of data.links.entries()) {
+    const r = Math.floor(i / grid.cols), c = i % grid.cols;
+    requireAnswer(Number.isInteger(mask) && mask >= 0 && mask <= 15);
+    requireAnswer(Boolean(mask & 1) === (r > 0 && !!(data.links[i - grid.cols] & 4)));
+    requireAnswer(Boolean(mask & 8) === (c > 0 && !!(data.links[i - 1] & 2)));
+    if (mask & 2) line(r, c, true);
+    if (mask & 4) line(r, c, false);
+  }
+}
+
+function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
+  const { raw, engine } = result;
+  const board = raw.fallback?.board ?? raw.board;
+  if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
+  if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
+  requireAnswer(engine === 'kit');
+  if (pid === 'sudoku') {
+    requireAnswer(raw.size === grid.rows && raw.solution?.length === grid.rows * grid.cols);
+    for (const [i, value] of raw.solution.entries()) {
+      if (value === 0 && result.answerKind === 'common') continue;
+      out.mark(Math.floor(i / grid.cols), i % grid.cols, 'number', value);
+    }
+    return;
+  }
+  requireAnswer(raw.rows === grid.rows && raw.cols === grid.cols);
+  if (pid === 'lightup') {
+    requireAnswer(Array.isArray(raw.lamps));
+    for (const [x, y] of raw.lamps) out.mark(y, x, 'lamp');
+  }
+  if (pid === 'nurikabe' || pid === 'heyawake' || pid === 'yajilin') {
+    requireAnswer(Array.isArray(raw.blacks));
+    for (const [x, y] of raw.blacks) out.mark(y, x, 'shade');
+  }
+  if (pid === 'mashu' || pid === 'yajilin' || pid === 'slither') {
+    requireAnswer(Array.isArray(raw.hlines) && Array.isArray(raw.vlines));
+    for (const [x, y] of raw.hlines) out.line(y, x, true);
+    for (const [x, y] of raw.vlines) out.line(y, x, false);
+  }
+}
+
+export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleElements, result: KitResult): SolveResult {
+  const time = result.elapsedMs;
+  requireAnswer(result.status === 'ok');
+  if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
+  const out = writer(pid, grid, problem);
+  // Never show an example answer as confirmed, even when the SDK rendered it.
+  if (result.answerKind === 'common' || result.answerKind === 'full' && result.solutions === '1') {
+    draw(result, pid, grid, out);
+  }
+  if (result.solutions === '1' && result.answerKind === 'full') {
+    const schema = constraintCatalog.getSchema(pid);
+    requireAnswer(schema);
+    // The editor requires at least one annotation before auto-completing.
+    // A solver may prove that nothing should be drawn (e.g. all-white rows).
+    const check = runDataDrivenValidation({ problem, answer: out.answer }, grid, schema, {}, null, 'grid');
+    requireAnswer(!check.errors.length);
+    return { success: true, status: 'solved', answer: out.answer, solutionCount: 1, time };
+  }
+  const multiple = result.solutions === '2+';
+  return { success: false, status: multiple ? 'multiple' : 'timeout', time,
+    ...(multiple && { solutionCount: 2 }), ...(out.hasMarks() && { partialAnswer: out.answer }) };
+}

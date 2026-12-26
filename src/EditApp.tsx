@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { ToolModeSelector } from './components/toolbar/ToolModeSelector';
+import { entryProfile, fillKeypad } from './constraints/inputProfile';
+import { NumberInputPanel } from './components/panels/properties/NumberInputPanel';
 import { SurfaceTargetControl } from './components/panels/properties/SurfaceTargetControl';
 import { FloatingNumberPad } from './components/panels/FloatingNumberPad';
 import { GridSettingsDialog, TextInputDialog, StorageErrorDialog } from './components/dialogs';
@@ -221,12 +223,15 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
     }
   }, [store, puzzlinkType, showAlert, t]);
 
+  const entry = entryProfile(currentSchemaId) || (activeLayer === 'problem' && fillKeypad(currentSchemaId));
+  const inlineEntry = entry && !isSolverMode && !isSolving && activeModes.includes('number') &&
+    (currentInputMode === 'number' || currentInputMode === 'auto');
   const showNumberPad = useNumberPadVisibility({
     currentTool: toolSettings.currentTool,
     currentInputMode,
   });
 
-  useBoardViewport(canvasWrapperRef, temporary, showNumberPad);
+  useBoardViewport(canvasWrapperRef, temporary, showNumberPad || !!entry);
 
   const editMenus = useMemo<EditMenu[]>(() => [
     {
@@ -392,7 +397,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
           className="sticky top-0 z-30 border-b border-office-border bg-white px-3 pb-2 pt-0 space-y-2">
           <div
             ref={menuRef}
-            className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
+            className={`kit-menu flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
           >
             <div className="flex items-center px-2 mr-2">
               <span className="font-semibold text-sm text-office-accent">
@@ -400,8 +405,9 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
               </span>
             </div>
             {editMenus.map((menu) => (
-              <div key={menu.labelKey} className="relative">
+              <div key={menu.labelKey} className="kit-menu-group relative">
                 <button
+                  aria-expanded={activeMenu === menu.labelKey}
                   className={`px-2 py-1 text-sm rounded hover:bg-office-ribbon-hover ${
                     activeMenu === menu.labelKey ? 'bg-office-ribbon-hover' : ''
                   }`}
@@ -444,9 +450,10 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
             ))}
           </div>
           <div className="flex items-center gap-2">
-            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span aria-hidden className="shrink-0 text-xs text-office-text-secondary max-[364px]:hidden">{t('constraint.preset')}</span>
             <select
-              className="select-office text-xs"
+              aria-label={t('constraint.preset')}
+              className="select-office min-w-0 text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
               onChange={(event) => {
                 const value = event.target.value;
@@ -460,7 +467,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
                 </option>
                 ))}
             </select></>}
-            <button className="btn-office" onClick={() => setGridDialogOpen(true)}>
+            <button className="btn-office shrink-0 whitespace-nowrap" onClick={() => setGridDialogOpen(true)}>
               {t('grid.settings')}
             </button>
           </div>
@@ -586,7 +593,8 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
                 currentMode={currentInputMode as InputMode}
                 onModeChange={(mode) => setInputMode(mode)}
               />
-              <SurfaceTargetControl compact />
+              {inlineEntry && <NumberInputPanel inline />}
+              {!entry && <SurfaceTargetControl compact />}
             </div>
           ) : (
             <div className="text-xs text-office-text-secondary">
@@ -597,7 +605,7 @@ function EditApp({ temporary = false, drawingTools, compactSolver = false }: Edi
       </div>
 
       <FloatingNumberPad
-        show={showNumberPad && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
+        show={showNumberPad && !entry && (!temporary || !workspaceInlineNumbers && !!numberSelection && !isSolving && !isSolverMode)}
         alignRight={temporary}
         rootRef={rootRef}
         anchorRef={canvasWrapperRef}

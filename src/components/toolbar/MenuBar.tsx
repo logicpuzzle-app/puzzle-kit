@@ -7,7 +7,6 @@ import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContex
 import { useModalStore, useModalStoreApi } from '../../store/modalStoreContext';
 import { autoSave } from '../../utils/serialization';
 import { captureTopologySettings } from '../../utils/topologyPersistence';
-import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 import { PerformanceTestDialog } from '../dialogs/PerformanceTestDialog';
 import { ShareUrlDialog } from '../dialogs/ShareUrlDialog';
 import {
@@ -17,10 +16,9 @@ import {
 } from './menu';
 import type { MenuDefinition } from './menu';
 
-export const MenuBar: React.FC = () => {
+export const MenuBar: React.FC<{ onNew: () => void }> = ({ onNew }) => {
   const { t } = useTranslation();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
   const [isPerformanceTestOpen, setIsPerformanceTestOpen] = useState(false);
   const [shareUrlDialogOpen, setShareUrlDialogOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
@@ -111,7 +109,7 @@ export const MenuBar: React.FC = () => {
   // Create menu definitions
   const menus: MenuDefinition[] = createMenuDefinitions({
     // File menu
-    onNew: () => { setIsNewPuzzleOpen(true); setActiveMenu(null); },
+    onNew: () => { onNew(); setActiveMenu(null); },
     onOpen: importHandlers.handleImportJson,
     onSave: exportHandlers.handleExportJson,
     onImportPenpa: importHandlers.handleImportPenpaUrl,
@@ -183,13 +181,13 @@ export const MenuBar: React.FC = () => {
         importHandlers.handleImportJson();
       } else if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
         e.preventDefault();
-        setIsNewPuzzleOpen(true);
+        onNew();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [undo, redo, grid, puzzle, exportHandlers, importHandlers]);
+  }, [undo, redo, grid, puzzle, exportHandlers, importHandlers, onNew]);
 
   return (
     <>
@@ -199,7 +197,7 @@ export const MenuBar: React.FC = () => {
     </div>}
     <div
       ref={menuRef}
-      className="flex items-center bg-office-ribbon border-b border-office-border h-7 px-1 shrink-0"
+      className="kit-menu flex items-center bg-office-ribbon border-b border-office-border h-7 px-1 shrink-0"
     >
       {/* App icon/title */}
       <div className="flex items-center px-2 mr-2">
@@ -210,8 +208,9 @@ export const MenuBar: React.FC = () => {
 
       {/* Menu items */}
       {menus.map((menu) => (
-        <div key={menu.labelKey} className="relative">
+        <div key={menu.labelKey} className="kit-menu-group relative">
           <button
+            aria-expanded={activeMenu === menu.labelKey}
             className={`px-3 py-1 text-sm hover:bg-office-ribbon-hover transition-colors ${
               activeMenu === menu.labelKey ? 'bg-office-ribbon-hover' : ''
             }`}
@@ -270,12 +269,6 @@ export const MenuBar: React.FC = () => {
           {i18n.language === 'ja' ? '日本語' : 'English'}
         </span>
       </div>
-
-      {/* New Puzzle Dialog */}
-      <NewPuzzleDialog
-        isOpen={isNewPuzzleOpen}
-        onClose={() => setIsNewPuzzleOpen(false)}
-      />
 
       {/* Performance Test Dialog */}
       <PerformanceTestDialog
