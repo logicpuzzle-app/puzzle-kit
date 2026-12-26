@@ -35,3 +35,29 @@ for (const [name, manager, error] of [
     await expect(another).rejects.toBeInstanceOf(error);
   });
 }
+
+it('retires an unresponsive built-in worker without applying its late message', async () => {
+  const { grid, state } = parsePuzzlinkUrl('https://puzz.link/p?nurikabe/3/3/1g1i1g1')!;
+  vi.useFakeTimers();
+  try {
+    const run = () => solverWorkerManager.solve('nurikabe', grid, state.problem);
+    const first = run();
+    const old = PendingWorker.active.at(-1)!;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await first).toMatchObject({ success: false, status: 'timeout' });
+    expect(old.terminate).toHaveBeenCalledOnce();
+    const next = run();
+    const current = PendingWorker.active.at(-1)!;
+    expect(current).not.toBe(old);
+    const { id } = current.postMessage.mock.calls[0][0];
+    const fire = (worker: typeof old, status: string) =>
+      (worker as unknown as Worker).onmessage!(new MessageEvent('message', { data: { id, result: { status } } }));
+    fire(old, 'solved');
+    fire(current, 'unsolvable');
+    expect(await next).toMatchObject({ status: 'unsolvable' });
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    solverWorkerManager.cancelAll();
+    vi.useRealTimers();
+  }
+});
