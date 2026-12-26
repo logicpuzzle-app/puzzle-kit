@@ -28,6 +28,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   shapes, bends, letters and compass totals. Heteromino compares translated
   offsets. NIKOJI matches those offsets and the anchor for equal letters,
   and checks all eight rotations and reflections for distinct letters.
+  Tetrominous and Pentominous compare those normalized shapes with their
+  printed letters and neighboring rooms. For Lohkous, the start of each
+  horizontal or vertical run contributes its length to a set. The set
+  must account for all explicit lengths once and exactly one additional
+  length per unknown. No run is inferred across a gap.
+  Printed borders have to appear as givens in solver-kit's output. Kit
+  projects only the player marks back onto the board.
   The SDK adapter requires a wall or a cross for every playable interior
   edge of a unique solution. Omitted, repeated and out-of-scope edges
   invalidate that result.

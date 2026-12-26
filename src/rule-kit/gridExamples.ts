@@ -40,6 +40,30 @@ const samples = new Map<string, Sample>([
       null, null, null, 2, null,
       1, null, null, 3, null,
     ] }],
+  ['tetrominous', { h: 5, w: 5,
+    cells: [
+      'unused', 'S', 'S', 'unused', 'unused',
+      'I', 'unused', 'S', 'S', null,
+      'I', 'unused', null, 'L', 'L',
+      null, 'T', 'T', null, 'unused',
+      'I', 'unused', 'T', 'unused', 'unused',
+    ] }],
+  ['pentominous', { h: 5, w: 5,
+    cells: [
+      'unused', 'F', 'unused', null, 'unused',
+      'F', null, 'F', 'N', null,
+      'F', 'U', null, 'U', 'N',
+      null, 'U', 'unused', null, 'N',
+      'L', null, 'L', 'L', 'unused',
+    ] }],
+  ['lohkous', { h: 5, w: 5,
+    cells: [
+      'seq:1', 'seq:1', null, 'seq:1,2', 'seq:1',
+      null, 'seq:1,2', 'seq:1', 'seq:1,3', 'seq:1',
+      null, null, null, null, null,
+      null, 'seq:2', null, null, null,
+      'seq:1,3', 'seq:1', 'seq:1', 'seq:1', 'seq:1,3',
+    ] }],
   ['fivecells', { h: 5, w: 5,
     cells: [
       null, 3, null, 2, null,
@@ -319,8 +343,9 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
-    if (divisionById.has(provider)) {
-      if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value) }))
+    const division = divisionById.get(provider);
+    if (division) {
+      if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division.clue) }))
         throw Error('Unavailable partition clue');
       continue;
     }

@@ -7,7 +7,7 @@ import { chromium, type Browser, type Page } from '@playwright/test';
 import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
-import { divisions, divisionById } from '../src/constraints/schemas/divisions';
+import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
 import { divisionMark } from '../src/constraints/helpers/divisionClues';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
@@ -54,7 +54,8 @@ const sources = [
   ['heyawake', 'heyawake'], ['nurikabe', 'nurikabe'], ['nurimisaki', 'nurimisaki'],
 ] as const;
 
-function fixture(sample: Sample) {
+function fixture(sample: Sample, pid: string) {
+  const division = divisionById.get(pid);
   const { h, w, cells, borders, genre } = sample;
   const grid = { ...base, gridType: 'square' as const, rows: h, cols: w, marginTop: 1, marginLeft: 2 };
   const problem = createEmptyElements();
@@ -66,8 +67,8 @@ function fixture(sample: Sample) {
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (divisions.some(rule => rule.genre === genre)) {
-      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value) };
+    if (division) {
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: divisionMark(value, division.clue) };
     } else if (genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
       problem.surfaces[common.id] = common;
     } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
@@ -195,9 +196,9 @@ function viaSDK(url: string) {
 
 async function verify(pid: string, samples: Sample[], manifest = version) {
   const failures: string[] = [];
-  let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0;
+  let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0, givenBorders = 0;
   for (const [index, sample] of samples.entries()) {
-    const { grid, problem } = fixture(sample);
+    const { grid, problem } = fixture(sample, pid);
     if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w) ||
         pid === 'tasquare' && sample.cells.includes(0)) {
       assert.throws(() => solverKitUrl(pid, grid, problem), UnsupportedSolverInput);
@@ -214,6 +215,21 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const schema = constraintCatalog.getSchema(pid)!;
       const check = runDataDrivenValidation({ problem, answer: answer.answer }, grid, schema, {}, null, 'grid');
       assert(check.complete, JSON.stringify(check));
+      if (isPiece(divisionById.get(pid)?.clue)) {
+        // Promote a wall to a given and ask the public SDK again. Do not
+        // compare annotation IDs across requests, only their live edges.
+        const printed = structuredClone(problem);
+        const [first, ...rest] = Object.values(answer.answer.lines);
+        assert(first?.edgeId);
+        printed.lines[first.id] = { ...first, layer: 'problem', color: '#000000' };
+        const reply = await viaSDK(solverKitUrl(pid, grid, printed));
+        const again = solverKitResult(pid, grid, printed, reply);
+        assert.equal(again.status, 'solved');
+        assert(again.answer);
+        assert.deepEqual(new Set(Object.values(again.answer.lines).map(l => l.edgeId)), new Set(rest.map(l => l.edgeId)));
+        assert(runDataDrivenValidation({ problem: printed, answer: again.answer }, grid, schema, {}, null, 'grid').complete);
+        givenBorders++;
+      }
       // A Sukoro '?' is a printed, occupied position. Ask the SDK to solve
       // again with those positions printed. The rendered answer must agree.
       if (pid === 'sukoro' && Object.keys(answer.answer.numbers).length) {
@@ -265,7 +281,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       failures.push('#' + (index + 1) + ' ' + (err instanceof Error ? err.message : String(err)));
     }
   }
-  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, requiredCells, failed: failures.length }));
+  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, requiredCells, givenBorders, failed: failures.length }));
   assert.deepEqual(failures, []);
   assert(solved > 0);
 }
@@ -275,8 +291,8 @@ it.each(sources)('checks %s examples against the %s preset via solver-kit', asyn
   const examples: Sample[] = JSON.parse(readFileSync(join(dir, 'data', genre + '.json'), 'utf8'));
   assert(program && examples.length && examples.length === program.examples.base);
   assert(examples.every(sample => sample.genre === genre));
-  const selected = genre === 'five-cells'
-    ? examples.filter(s => (s.pieceSize ?? 5) === (pid === 'fourcells' ? 4 : 5)) : examples;
+  const selected = genre === 'five-cells' || genre === 'pentominous'
+    ? examples.filter(s => (s.pieceSize ?? 5) === (pid === 'fourcells' || pid === 'tetrominous' ? 4 : 5)) : examples;
   assert(selected.length > 0);
   await verify(pid, selected);
 });

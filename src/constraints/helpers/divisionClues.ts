@@ -1,6 +1,6 @@
 import type { PuzzleElements } from '../../types';
 import type { DivisionClue } from '../types';
-import { hasHoles } from '../schemas/divisions';
+import { hasHoles, isPiece } from '../schemas/divisions';
 import { alphabet } from './cellLetters';
 import { compassCounts } from './compassClues';
 import { inDomain, type NumberDomain } from './numberSpec';
@@ -10,7 +10,13 @@ export const unusedSquare = '#';
 export const divisionAlphabet = alphabet + alphabet.toLowerCase();
 export const elbowArrows = ['↑', '↓', '←', '→'];
 
+export function pieceLetters(kind?: DivisionClue) {
+  return kind === 'tetra' ? 'ILOST' : kind === 'penta' ? 'FILNPTUVWXYZ' : '';
+}
+
 export function divisionDomain(kind: DivisionClue): NumberDomain {
+  if (kind === 'lengths') return { min: 1, max: 9, marks: ['?'], lengths: true };
+  if (isPiece(kind)) return { min: 1, max: 0, marks: [...pieceLetters(kind), unusedSquare], letters: 'white' };
   if (kind === 'compass') return { min: 1, max: 4095, marks: [], compass: true };
   if (kind === 'letter') return { min: 1, max: 52, marks: [...divisionAlphabet], letters: 'white' };
   if (kind === 'hetero') return { min: 1, max: 0, marks: [unusedSquare] };
@@ -24,12 +30,13 @@ export function divisionDomain(kind: DivisionClue): NumberDomain {
  * of a compass. An unused square is a given, never a deleted board cell. */
 export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleElements) {
   if (board.cells.size !== board.h * board.w || Object.entries(layer)
-    .some(([k, v]) => k !== 'numbers' && v && Object.keys(v).length)) return null;
+    .some(([k, v]) => k !== 'numbers' && !(k === 'lines' && isPiece(kind)) && v && Object.keys(v).length)) return null;
   const spec = divisionDomain(kind);
   const unused = new Set<string>();
   const labels = new Map<string, number>();
   const arrows = new Map<string, number>();
   const compass = new Map<string, number[]>();
+  const lengths = new Map<string, number[]>();
   const seen = new Set<string>();
   for (const [id, n] of Object.entries(layer.numbers)) {
     const { cellId, value } = n;
@@ -38,6 +45,8 @@ export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleE
         n.clueShade !== undefined || n.sightOrder !== undefined || n.candidates || !inDomain(spec, value)) return null;
     seen.add(cellId);
     if (value === unusedSquare) unused.add(cellId);
+    else if (isPiece(kind)) labels.set(cellId, pieceLetters(kind).indexOf(value));
+    else if (kind === 'lengths') lengths.set(cellId, [...value].map(d => d === '?' ? -1 : Number(d)));
     else if (kind === 'compass') {
       const counts = compassCounts(value);
       if (!counts) return null;
@@ -46,14 +55,18 @@ export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleE
     else if (kind === 'elbow' && elbowArrows.includes(value)) arrows.set(cellId, elbowArrows.indexOf(value) + 1);
     else labels.set(cellId, value === '?' ? -1 : Number(value));
   }
-  return { unused, labels, arrows, compass };
+  return { unused, labels, arrows, compass, lengths };
 }
 
-export function divisionMark(value: string | number) {
+export function divisionMark(value: string | number, kind: DivisionClue) {
   if (value === 'unused') return unusedSquare;
   if (value === 'circle' || value === 'question') return '?';
   if (typeof value === 'string') {
-    if (value.startsWith('seq:')) return value.slice(4);
+    if (value.startsWith('seq:')) {
+      if (kind !== 'lengths') return value.slice(4);
+      if (!/^seq:[1-9?](,[1-9?]){0,8}$/.test(value)) throw Error('Invalid list of lengths');
+      return value.slice(4).replaceAll(',', '');
+    }
     const d = ['up', 'down', 'left', 'right'].indexOf(value);
     if (d >= 0) return elbowArrows[d];
   }
