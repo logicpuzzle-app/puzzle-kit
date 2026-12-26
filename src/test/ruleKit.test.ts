@@ -80,7 +80,7 @@ describe('Puzzle Kit rule bridge', () => {
       expect(binding!.tools.filter(tool => !tool.targets.length)).toEqual([]);
       if (pid === 'kakuro') expect(binding!.tools.find(tool => tool.tool === 'outside-sum')?.targets)
         .toEqual(['kakuro.clue-cells']);
-      if (pid === 'sudoku') expect(binding!.solver).toBeNull();
+      if (pid === 'sudoku') expect(binding!.solver).toBe('solver-kit');
     }
   });
 
