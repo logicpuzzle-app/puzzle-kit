@@ -106,6 +106,18 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   Grid snapping is never applied to a topology stroke. The connected-region
   query takes a seed and a mask from a pure cell predicate. Its traversal
   shares the Rust component visitor and preserves discovery order.
+- The `segments` request measures point-to-segment distances, finds the
+  first nearest stroke strictly within the hit radius and merges ordinary
+  snapped strokes with positive overlap. Appearance and typed endpoints
+  are projected by the host. Rust projects candidates onto the incoming
+  axis once and expands both ends in drawing order. For legacy imports it
+  partitions separated coordinate ranges before replaying insertions.
+  Distinct typed anchors at coincident endpoints make a union ambiguous,
+  so it keeps the original records. A contained redraw reuses the existing
+  record, including its edge. A longer replacement drops its obsolete
+  edge reference. The host owns annotation identity and undo/redo.
+  At most 262,144 segments are accepted per batch. Invalid projections and
+  unavailable geometry never cause a guessed merge or selection.
 - The `arrows` request groups existing strokes by incidence or by
   collinearity at a shared endpoint. The host resolves each reference on
   the active layer and supplies temporary slots for typed anchors and
