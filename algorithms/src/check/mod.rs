@@ -32,6 +32,8 @@ pub(crate) struct Report {
     checks: BTreeMap<&'static str, Check>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     highlights: Cells,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    bends: Vec<(usize, paths::terrain::Bend)>,
 }
 
 impl Report {

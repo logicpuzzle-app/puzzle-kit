@@ -4,6 +4,8 @@ use super::loops::{Shape, side, strands};
 use super::*;
 use crate::regions::Pair;
 
+mod fire;
+pub(in crate::check) use fire::Bend;
 #[cfg(test)]
 mod tests;
 
@@ -12,6 +14,7 @@ mod tests;
 enum Kind {
     Barns,
     Icewalk,
+    Firewalk,
     Energywalk,
     Forestwalk,
     Morningwalk,
@@ -94,6 +97,24 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
             })
         });
     }
+    if kind == Firewalk {
+        let bends = fire::bends(g, &p, &marks);
+        c.report.bends = bends
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &b)| b.map(|b| (i, b)))
+            .collect();
+        c.check("terrainCycle", || strands(g, &p, Shape::Fire(&bends)));
+        c.check("terrainFire", || {
+            p.first(|i, d| {
+                if marks[i] {
+                    d == 2 && p.straight(g, i)
+                } else {
+                    d > 2
+                }
+            })
+        });
+    }
     if matches!(kind, Barns | Ringring | Koburin) {
         c.check("terrainCover", || {
             p.first(|i, d| {
@@ -108,7 +129,7 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
     }
     let walk = matches!(
         kind,
-        Icewalk | Energywalk | Forestwalk | Morningwalk | Waterwalk
+        Icewalk | Firewalk | Energywalk | Forestwalk | Morningwalk | Waterwalk
     );
     if walk || kind == Geradeweg {
         c.check("terrainVisit", || {
@@ -181,7 +202,7 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
                 })
             });
         }
-        Icewalk | Morningwalk | Waterwalk => (),
+        Icewalk | Firewalk | Morningwalk | Waterwalk => (),
     }
     c.selected.is_empty().then_some(())
 }
