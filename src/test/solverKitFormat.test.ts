@@ -16,10 +16,10 @@ function example(pid: string) {
   return solverBoard(store.getState());
 }
 
-it('encodes all 104 native example boards and the SDK aliases', () => {
-  expect(sdkProviders.size).toBe(104);
+it('encodes all 107 native example boards and the SDK aliases', () => {
+  expect(sdkProviders.size).toBe(107);
   const aliases = new Map([['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi'],
-    ['canalview', 'canal'], ['minesweeper', 'mines']]);
+    ['litherslink', 'lither'], ['canalview', 'canal'], ['minesweeper', 'mines']]);
   for (const pid of sdkProviders) {
     const { grid, problem } = example(pid);
     const prefix = 'https://puzz.link/p?' + (aliases.get(pid) ?? pid) + '/' + grid.cols + '/' + grid.rows + '/';

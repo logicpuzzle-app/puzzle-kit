@@ -1,7 +1,7 @@
 import { slots } from '../../algorithms/slots.js';
 import { arrowCounts } from '../helpers/arrowCounts';
 import { cellPaths } from '../helpers/cellPaths';
-import { blackCells, cellLabels, isBlackSurface } from '../helpers/lattice';
+import { blackCells, cellLabels, isBlackSurface, plainCellNumbers } from '../helpers/lattice';
 import { slitherlinkBoard } from '../helpers/slitherlinkBoard';
 import { cellSymbols } from '../helpers/validationQueries';
 import type { Checklist } from './core';
@@ -68,8 +68,27 @@ export const yajilin = checklist(view => {
   return rays && unused && paths && { yajilin: { ...rays, paths, unused: view.indices(unused) } };
 });
 
-export const slitherlink: Checklist = ctx => {
-  const board = slitherlinkBoard(ctx);
+export const keywest = checklist(view => {
+  const { b, ctx: { puzzle } } = view;
+  if (!plainCellNumbers(puzzle.problem, 'problem') || !plainCellNumbers(puzzle.answer, 'answer')) return null;
+  const given = numbers(cellLabels(b, puzzle.problem), /^[0-4]$/);
+  const entries = numbers(cellLabels(b, puzzle.answer), /^[0-4]$/);
+  const paths = segments(view);
+  return given && entries && paths && {
+    keywest: { paths, given: view.pairs(given), entries: view.pairs(entries) },
+  };
+});
+
+export const nuriloop = checklist(view => {
+  if (!plainCellNumbers(view.ctx.puzzle.problem, 'problem')) return null;
+  const labels = numbers(cellLabels(view.b, view.ctx.puzzle.problem), /^(?:[1-9]\d*|\?)$/);
+  const paths = segments(view);
+  return labels && paths && { nuriloop: { paths, labels: view.pairs(labels) } };
+});
+
+const edgeChecklist = (forest: boolean): Checklist => ctx => {
+  if (forest && !plainCellNumbers(ctx.puzzle.problem, 'problem')) return null;
+  const board = slitherlinkBoard(ctx, forest);
   if (!board) return null;
   const vertices = slots(board.neighbors.keys());
   const cells = slots(board.cells.keys());
@@ -80,16 +99,22 @@ export const slitherlink: Checklist = ctx => {
     if (board.excluded.has(clue.cellId)) continue;
     const i = cells.byId.get(clue.cellId);
     const n = Number(clue.value);
+    if (forest && (i === undefined || !/^[0-4?]$/.test(clue.value))) return null;
     if (i === undefined) clues.push(null);
     else if (clue.value === '?') clues.push([i, null]);
     else if (/^\d+$/.test(clue.value) && Number.isSafeInteger(n)) clues.push([i, n]);
     else clues.push(null);
   }
-  const slitherlink = {
+  const data = {
     vertices: Array.from(board.neighbors.values(), ids => Array.from(ids, id => vertices.byId.get(id))),
     boundaries: Array.from(board.cells.values(), c => Array.from(new Set(c.edges), id => edges.byId.get(id))),
     drawn: Array.from(board.drawn, id => edges.byId.get(id)),
     clues,
   };
-  return report({ slitherlink }, name => name === 'checkdir4BorderEdge' ? cells : vertices)?.checks ?? null;
+  const request = forest ? { litherslink: data } : { slitherlink: data };
+  return report(request, name => name === 'checkdir4BorderEdge' || name === 'litherCounts'
+    ? cells : vertices)?.checks ?? null;
 };
+
+export const slitherlink = edgeChecklist(false);
+export const litherslink = edgeChecklist(true);

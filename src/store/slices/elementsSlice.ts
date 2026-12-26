@@ -35,7 +35,7 @@ import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
 import { sparseEntry } from '../../constraints/schemas/numberEntries';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
-import { tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
+import { numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
@@ -235,7 +235,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   };
   // One undo restores the old clue and any answer obscured by a new given.
   // The shared store still permits stacked annotations on free drawing boards.
-  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required') => {
+  const clueAction = (cellId: string, addition: PuzzleAction, locks: boolean, slot?: 'background' | 'number' | 'target' | 'sight' | 'required' | 'island') => {
     const { puzzle: { problem, answer } } = get();
     const changes: PuzzleAction[] = [];
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
@@ -246,12 +246,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (allowed.includes(s.symbolType) && atCell(s, cellId))
         changes.push(createRemoveSymbolAction(s.id, s));
     }
-    if (locks && slot !== 'required' && (get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
+    if (locks && slot !== 'required' && (slot === 'island' || get().workspaceNumbers?.answer || entryProfile(get().currentSchemaId))) for (const n of Object.values(answer.numbers)) {
       // Adding a circle excludes black, but a digit may occupy the same cell as its clue.
       if (usesWhiteDigits(get().workspaceCount) && n.value !== '0') continue;
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
-    if (locks && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
+    // A newly printed Key West count replaces the answer digit but the
+    // island itself still exists, so keep all of its incident bridges.
+    if (locks && slot !== 'island' && !linesFromNumbers()) for (const line of Object.values(answer.lines)) {
       if (line.isFree || line.lineTarget !== 'cell') continue;
       const ends = resolveLinePoints(line, get());
       if (ends?.some(p => p.type === 'cell' && p.id === cellId)) changes.push(createRemoveLineAction(line.id, line));
@@ -850,6 +852,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     const entry = entryProfile(get().currentSchemaId);
     const division = divisionProfile(get().currentSchemaId);
+    const numbered = numberedLineProfile(get().currentSchemaId);
+    if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
+        element.angle !== undefined || element.candidates)) return '';
     if ((tilePuzzle() || division) && (element.layer !== 'problem' || !domain || !liveCell(element.cellId) ||
         element.direction !== undefined || element.angle !== undefined || element.candidates)) return '';
     if (entry && (!domain || element.direction || element.angle || !liveCell(element.cellId))) return '';
@@ -896,6 +901,12 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       return id;
     }
     if (division) return placeDivision(fullElement, createAddNumberAction(fullElement)) ? id : '';
+    if (numbered === 'keywest') {
+      const action = createAddNumberAction(fullElement);
+      if (layer === 'problem') placeClue(element.cellId, action, true, 'island');
+      else entryAnswer(element.cellId, action);
+      return id;
+    }
     if (entry) {
       const action = createAddNumberAction(fullElement);
       if (layer === 'problem') placeClue(element.cellId, action, true);
@@ -1019,6 +1030,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const domain = inputDomain(state, layer, element?.cellId, element?.position);
     const fill = fillProfile(state.currentSchemaId);
     const division = divisionProfile(state.currentSchemaId);
+    if (numberedLineProfile(state.currentSchemaId) && (!element || element.id !== id || element.layer !== layer ||
+        !domain || !liveCell(element.cellId))) return;
     if ((tilePuzzle() || division) && (!element || element.id !== id || element.layer !== layer || !domain ||
         !liveCell(element.cellId) || layer !== 'problem')) return;
     if (fill && (!element || layer !== 'problem' || !domain || !liveCell(element.cellId))) return;

@@ -1,3 +1,4 @@
+import { numberedLineById, numberedLines } from '../src/constraints/schemas/numberedLines';
 import { tileById, tilePuzzles } from '../src/constraints/schemas/tilePuzzles';
 import { tileOptions } from '../src/constraints/helpers/answerTiles';
 import { terrainLoops, terrainById } from '../src/constraints/schemas/terrainLoops';
@@ -46,6 +47,7 @@ const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...numberedLines.map(({ genre, pid }) => [genre, pid] as const),
   ...tilePuzzles.map(({ genre, pid }) => [genre, pid] as const),
   ...terrainLoops.map(({ genre, pid }) => [genre, pid] as const),
   ...roomLoops.map(({ genre, pid }) => [genre, pid] as const),
@@ -296,7 +298,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes) {
         const edited = structuredClone(answer.answer);

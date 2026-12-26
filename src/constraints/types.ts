@@ -4,6 +4,7 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
+export type NumberedLine = 'litherslink' | 'nuriloop' | 'keywest';
 export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
   'koburin' | 'morningwalk' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
@@ -75,6 +76,7 @@ export interface ConstraintRule {
     division?: DivisionClue;
     roomLoop?: RoomLoopClue;
     terrain?: TerrainKind;
+    numberedLine?: NumberedLine;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
     outside?: 'outside-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';

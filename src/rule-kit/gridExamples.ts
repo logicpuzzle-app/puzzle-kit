@@ -27,6 +27,33 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['keywest', { h: 5, w: 5,
+    cells: [
+      1, null, null, 2, null,
+      null, 1, null, null, 0,
+      1, 2, 3, null, null,
+      2, null, 4, 3, null,
+      null, 2, null, null, 1,
+    ],
+  }],
+  ['litherslink', { h: 5, w: 5,
+    cells: [
+      2, 2, 2, 2, 2,
+      null, 0, 0, 0, null,
+      2, 2, 2, null, 2,
+      0, 0, null, 1, 0,
+      2, null, 1, 2, 1,
+    ],
+  }],
+  ['nuriloop', { h: 5, w: 5,
+    cells: [
+      null, null, null, null, null,
+      2, null, null, null, null,
+      null, null, null, null, null,
+      null, null, 6, null, null,
+      1, null, null, null, null,
+    ],
+  }],
   ['gokigen', { h: 5, w: 5,
     cells: Array(25).fill(null),
     vertices: [
