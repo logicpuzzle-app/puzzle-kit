@@ -43,7 +43,7 @@ test('no preset needs another solver when optional packs are absent', async ({ p
   await page.goto('/rules?rule=rule-0008');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
-  await expect(page.locator('.rule-report')).toContainText('support 44 of 44 entries. 44 have a solver here.');
+  await expect(page.locator('.rule-report')).toContainText('support 51 of 51 entries. 51 have a solver here.');
   await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
   await expect(page.locator('.rule-gap-search')).toHaveCount(0);
 });

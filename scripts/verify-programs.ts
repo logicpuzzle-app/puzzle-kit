@@ -116,6 +116,22 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     const wrong = { ...state, puzzle: { ...solved, answer: { ...answer, surfaces } } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
+  } else if (mounted.board?.answer === 'number' && original.state.value && mounted.board.digits.blank !== undefined &&
+      isDeepStrictEqual(programRequest(mounted, state, 'judge'), original)) {
+    // A sparse solution may already have all its numbers printed. Check the
+    // unedited submission first, then fill one known blank with a wrong digit.
+    assert.equal(await checkProgram(mounted, state, 'judge', signal), true);
+    const value = [...original.state.value];
+    const { blank, min } = mounted.board.digits;
+    const slot = value.findIndex((n, i) => n === blank && prepared.answerCells[i] === null &&
+      prepared.limits && prepared.limits[i] >= min);
+    assert(slot >= 0, 'Expected a blank with space for an extra digit');
+    value[slot] = min;
+    const changed = view.result(prepared.result({ status: 'unique', facts: { value } })).answer;
+    assert(changed);
+    const wrong = { ...state, puzzle: { ...solved, answer: changed } };
+    assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
+    assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else if (mounted.board?.answer === 'shade' && original.state.shade &&
     isDeepStrictEqual(programRequest(mounted, state, 'judge'), original)) {
     // Numbers and symbols can encode shading without any surface marks.

@@ -6,9 +6,11 @@ import { afterAll, beforeAll, it } from 'vitest';
 import { chromium, type Browser, type Page } from '@playwright/test';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
+import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
+import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
 import { coloringById, colorings } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
-import { readOutsideSlot } from '../src/constraints/helpers/perimeter';
+import { readOutsideSlot, sideAxis } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
 import { lattice, pair } from '../src/constraints/helpers/lattice';
 import { runDataDrivenValidation } from '../src/constraints/validators';
@@ -26,12 +28,14 @@ interface Sample {
   cells: (number | string | null)[];
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | null)[];
+  edgeClues?: ('white' | 'black' | null)[];
   outside?: (number | string | null)[];
 }
 const { dir, version, runtime } = loadManifest('engine');
 const base = createPuzzleStore().useStore.getState().grid;
 const directions = new Map([['up', 1], ['down', 2], ['left', 3], ['right', 4]] as const);
 const sources = [
+  ...numberEntries.map(({ genre, pid }) => [genre, pid] as const),
   ...colorings.map(({ genre, pid }) => [genre, pid] as const),
   ['numberlink', 'numlin'],
   ['fillomino', 'fillomino'], ['akari', 'lightup'], ['simple-loop', 'simpleloop'],
@@ -57,6 +61,8 @@ function fixture(sample: Sample) {
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
     if (genre === 'akari' && value === 'wall' || genre === 'simple-loop' && value === 'unused') {
       problem.surfaces[common.id] = common;
+    } else if (genre === 'bosanowa' && value === 'circle' || genre === 'putteria' && value === 'cross') {
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: value };
     } else if (genre === 'tapa') {
       const values = String(value).split(',').map(Number);
       (problem.tapaClues ??= {})[common.id] = { cellId: common.cellId, values };
@@ -86,9 +92,19 @@ function fixture(sample: Sample) {
     const pos = readOutsideSlot(h, w, slot);
     assert(pos);
     const values = String(clue).replace(/^seq:/, '').split(',').map(n => n === '?' ? '?' as const : Number(n));
-    if (pos.side === 'top') (problem.colClues ??= {})[slot] = { col: pos.index, values };
-    else if (pos.side === 'left') (problem.rowClues ??= {})[slot] = { row: pos.index, values };
-    else assert.fail('Unexpected outside position');
+    if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { col: pos.index, side: pos.side, values };
+    else (problem.rowClues ??= {})[slot] = { row: pos.index, side: pos.side, values };
+  }
+  if (sample.edgeClues) {
+    const slots = dotTargets(ctx, b);
+    assert(slots && slots.size === sample.edgeClues.length);
+    for (const [cellId, slot] of slots) {
+      const clue = sample.edgeClues[slot];
+      if (clue === null) continue;
+      const id = 'edge-clue-' + slot;
+      problem.symbols[id] = { id, cellId, layer: 'problem', pointType: 'edge', rotation: 0, size: 'large',
+        color: '#000000', symbolType: clue === 'white' ? 'circle' : 'circle-filled' };
+    }
   }
   if (sample.vertexClues) {
     const vertices = vertexRows(grid).flat();
@@ -146,9 +162,18 @@ afterAll(async () => {
   assert.deepEqual(errors, []);
 });
 
+function viaSDK(url: string) {
+  return page.evaluate(async input => {
+    const { solve } = window as unknown as {
+      solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
+    };
+    return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
+  }, url);
+}
+
 async function verify(pid: string, samples: Sample[], manifest = version) {
   const failures: string[] = [];
-  let solved = 0, unsupported = 0, rejectedEdits = 0;
+  let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0;
   for (const [index, sample] of samples.entries()) {
     const { grid, problem } = fixture(sample);
     if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w)) {
@@ -158,12 +183,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
     }
     try {
       const url = solverKitUrl(pid, grid, problem);
-      const result = await page.evaluate(async input => {
-        const { solve } = window as unknown as {
-          solve(text: string, options: { threads: number; signal: AbortSignal }): Promise<KitResult>;
-        };
-        return solve(input, { threads: 1, signal: AbortSignal.timeout(30_000) });
-      }, url);
+      const result = await viaSDK(url);
       assert.equal(result.status, 'ok');
       const answer = solverKitResult(pid, grid, problem, result);
       assert.equal(answer.status, 'solved');
@@ -171,13 +191,43 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       const schema = constraintCatalog.getSchema(pid)!;
       const check = runDataDrivenValidation({ problem, answer: answer.answer }, grid, schema, {}, null, 'grid');
       assert(check.complete, JSON.stringify(check));
+      // A Sukoro '?' is a printed, occupied position. Ask the SDK to solve
+      // again with those positions printed. The rendered answer must agree.
+      if (pid === 'sukoro' && Object.keys(answer.answer.numbers).length) {
+        const marked = structuredClone(problem);
+        for (const { cellId, id } of Object.values(answer.answer.numbers)) {
+          marked.symbols[id] = { cellId, id, layer: 'problem', color: '#000000', rotation: 0,
+            symbolType: 'text-clue:?', size: 'large', pointType: 'cell' };
+          requiredCells++;
+        }
+        const reply = await viaSDK(solverKitUrl(pid, grid, marked));
+        const again = solverKitResult(pid, grid, marked, reply);
+        assert.equal(again.status, 'solved');
+        assert(again.answer);
+        const numbers = (a: typeof problem) => new Map(Object.values(a.numbers).map(n => [n.cellId, n.value]));
+        assert.deepEqual(numbers(again.answer), numbers(answer.answer));
+      }
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
-      if (coloringById.has(pid)) {
+      const entry = entryById.get(pid);
+      if (coloringById.has(pid) || entry) {
         const edited = structuredClone(answer.answer);
-        const mark = Object.values(edited.surfaces)[0];
-        assert(mark);
-        mark.displayMode = mark.displayMode === 'dot' ? 'fill' : 'dot';
+        if (entry) {
+          const n = Object.values(edited.numbers)[0];
+          if (n) n.value = String(Number(n.value) % entryMax(entry.clue, sample.h, sample.w) + 1);
+          else {
+            // Some examples need only confirmed blanks. Fill one of them.
+            const blank = Object.values(edited.surfaces)[0];
+            assert(blank);
+            delete edited.surfaces[blank.id];
+            edited.numbers.bad = { id: 'bad', layer: 'answer', color: '#000000', cellId: blank.cellId,
+              value: '1', size: 'large', position: 'center' };
+          }
+        } else {
+          const mark = Object.values(edited.surfaces)[0];
+          assert(mark);
+          mark.displayMode = mark.displayMode === 'dot' ? 'fill' : 'dot';
+        }
         const bad = runDataDrivenValidation({ problem, answer: edited }, grid, schema, {}, null, 'grid');
         assert(!bad.complete && bad.errors.some(e => e.failcode !== 'unavailable'), JSON.stringify(bad));
         rejectedEdits++;
@@ -187,7 +237,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       failures.push('#' + (index + 1) + ' ' + (err instanceof Error ? err.message : String(err)));
     }
   }
-  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, failed: failures.length }));
+  console.log(JSON.stringify({ version: manifest, pid, solved, unsupported, rejectedEdits, requiredCells, failed: failures.length }));
   assert.deepEqual(failures, []);
   assert(solved > 0);
 }

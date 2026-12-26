@@ -2,7 +2,7 @@ import { readCount } from '../../../constraints/helpers/boardCounts';
 import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
-import { answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
+import { entryProfile, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
 /**
@@ -104,7 +104,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   );
 
   // Directional clue rendering for constraint number input (align with keyboard input)
-  const isDirectionalMode = toolSettings.currentTool === 'number-directional' || isConstraintNumberInput;
+  const isDirectionalMode = !entryProfile(currentSchemaId) &&
+    (toolSettings.currentTool === 'number-directional' || isConstraintNumberInput);
   const allowUnknown = !isDirectionalMode || (isEditMode && isConstraintNumberInput &&
     currentSchema?.problem.some(rule => rule.states?.includes('?')));
 

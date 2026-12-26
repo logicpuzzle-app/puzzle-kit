@@ -282,8 +282,17 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       if (!layer) throw Error('Missing relation answer layer for ' + name);
       expect(layer, name).toHaveLength(ids.length);
       if (plan.answer === 'number') {
-        expect(layer, name).toEqual(request.puzzle.cells.map(c =>
-          c === 'unused' || plan.symbolReading === 'wall-arrows' && typeof c === 'string' ? 0 : c));
+        expect(layer, name).toEqual(request.puzzle.cells.map(c => {
+          if (plan.symbolReading === 'wall-arrows' && typeof c === 'string') return 0;
+          if (c === null) return plan.digits.sites === 'circles' || plan.digits.sites === 'stones' ? 0 : null;
+          if (typeof c === 'number') return plan.digits.blank === 23 && c >= 23 ? c + 1 : c;
+          if (['unused', 'wall', 'cross', 'no-number'].includes(c)) return 0;
+          if (c === 'question' && plan.numeric?.clueFrame === 'black') return 0;
+          if (c.startsWith('gray:')) return Number(c.slice(5));
+          if (['question', 'stone', 'circle', 'some-number', 'gray'].includes(c) ||
+              /^(?:room|product):[1-9]\d*$/.test(c)) return null;
+          throw Error('Unrecognized sample hint in ' + name);
+        }));
       } else if (plan.answer === 'tiles') {
         expect(layer, name).toEqual(request.puzzle.cells.map(c => c === null ? null : 0));
       } else if (plan.answer === 'arrows') {
@@ -329,8 +338,15 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
       }
     } else if (program.board.answer === 'number') {
       const placed = Object.values(answer.numbers).find(n => !clues.includes(n.cellId));
-      if (!placed) throw Error('Missing editable answer digit for ' + name);
-      delete changedAnswer.numbers[placed.id];
+      if (placed) delete changedAnswer.numbers[placed.id];
+      else {
+        // In sparse examples the givens can supply every required number.
+        // Prove that a genuine entry on a blank changes the verdict.
+        expect(program.board.digits.blank, name).toBeDefined();
+        expect(run(programRequest(program, state, 'judge')), name).toMatchObject({ solved: true });
+        changedAnswer.numbers.added = { id: 'added', layer: 'answer', color: '#1155aa', cellId,
+          position: 'center', value: String(program.board.digits.min), size: 'large' };
+      }
       digits++;
     } else if (plan.answer === 'tiles' || plan.answer === 'arrows') {
       const placed = Object.values(answer.symbols).find(s =>
@@ -363,7 +379,7 @@ it.runIf(!!backend)('checks installed examples, solves them, submits the restore
   expect(stars).toBeGreaterThanOrEqual(1);
   expect(boundaries).toBeGreaterThanOrEqual(1);
   expect(arrows).toBeGreaterThanOrEqual(1);
-  expect(digits).toBeGreaterThanOrEqual(1);
+  expect(digits).toBeGreaterThanOrEqual(18);
   expect(paths).toBeGreaterThanOrEqual(7);
   expect(shadedPaths).toBeGreaterThanOrEqual(3);
   expect(count).toBeGreaterThanOrEqual(47);

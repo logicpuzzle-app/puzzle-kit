@@ -136,7 +136,15 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
   if (!layer && plan.background === 'allowed')
     return { choices: cellControls(cells, plan.region, false, 'ruleDb.shadeMaskHint') };
   if (!layer) {
-    const hint = plan.answer === 'number' && plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' : undefined;
+    const hint = plan.answer !== 'number' ? undefined :
+      plan.digits.sites === 'stones' ? 'ruleDb.placeStoneNumbers' :
+      plan.digits.sites === 'squares' ? 'ruleDb.placeSquareNumbers' :
+      plan.digits.sites === 'circles' ? 'ruleDb.fillCircles' :
+      plan.digits.limit === 'sectionLength' ? 'ruleDb.fillSectionNumbers' :
+      plan.numeric?.sharedClue === 'room' ? 'ruleDb.placeRoomDigit' :
+      plan.numeric?.sharedClue === 'product' ? 'ruleDb.placeFactors' :
+      plan.numeric?.sharedClue === 'question' ? 'ruleDb.placeQuestionDigits' :
+      plan.digits.blank !== undefined ? 'ruleDb.placeOptionalDigits' : undefined;
     return { choices: cellControls(cells, plan.region || !!plan.outlines, false, hint) };
   }
   const { action, point, tool, edges } = pathActions[layer];
@@ -320,6 +328,7 @@ export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
   if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';
   if (tool === 'wall' && plan?.fixed.includes('wall')) return 'ruleDb.blackCell';
+  if (plan?.numeric?.sharedClue === 'room' && tool === plan.number) return 'ruleDb.roomDigit';
   if (plan?.numeric?.clueFrame === 'black' && tool === plan.number) return 'ruleDb.blackCellNumber';
   if (plan?.numeric?.clueFrame === 'piece' && tool === 'circle') return 'ruleDb.pathPiece';
   if (plan?.numeric?.clueFrame === 'circle') {
@@ -342,6 +351,7 @@ export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
   if (tool === backgroundTool) return 'ruleDb.background';
   if (tool === 'ring-runs' && plan?.ring === 'candidates') return 'ruleDb.candidateDigits';
   const rim = plan && perimeterReading(plan);
+  if ((tool === 'outside-number' || tool === 'outside-number-zero') && rim) return 'ruleDb.rim.' + rim;
   if (tool === perimeterTool && rim) return 'ruleDb.rim.' + rim;
   if (tool === writtenTool && isWritten(plan?.ring)) return 'ruleDb.written.' + plan.ring;
   if (tool === ringRoomTool && plan?.outlines) return 'ruleDb.outline';

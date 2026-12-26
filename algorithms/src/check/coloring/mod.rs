@@ -28,19 +28,6 @@ struct Colors<'a> {
     white: Vec<Cells>,
 }
 
-struct Checks<'a> {
-    report: &'a mut Report,
-    selected: BTreeSet<String>,
-}
-
-impl Checks<'_> {
-    fn check(&mut self, key: &'static str, f: impl FnOnce() -> Violation) {
-        if self.selected.remove(key) {
-            self.report.add(key, f());
-        }
-    }
-}
-
 pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()> {
     if g.len() != g.h * g.w || input.labels.iter().any(|&(_, n)| n < UNKNOWN) {
         return None;

@@ -3,6 +3,7 @@
 //! optional third-party checks. None always means unavailable.
 mod coloring;
 mod digits;
+mod entries;
 pub(crate) mod paths;
 mod shade;
 
@@ -55,6 +56,19 @@ impl Report {
     }
 }
 
+struct Checks<'a> {
+    report: &'a mut Report,
+    selected: std::collections::BTreeSet<String>,
+}
+
+impl Checks<'_> {
+    fn check(&mut self, key: &'static str, f: impl FnOnce() -> Violation) {
+        if self.selected.remove(key) {
+            self.report.add(key, f());
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Board {
@@ -74,6 +88,24 @@ struct Grid {
 }
 
 const DIRS: [(isize, isize); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
+
+#[cfg(test)]
+fn grid(h: usize, w: usize) -> Grid {
+    let cells = (0..h * w)
+        .map(|i| {
+            let adj = (0..h * w)
+                .filter(|j| (i / w).abs_diff(j / w) + (i % w).abs_diff(j % w) == 1)
+                .collect();
+            (i / w, i % w, adj)
+        })
+        .collect();
+    Grid::new(Board {
+        height: h,
+        width: w,
+        cells,
+    })
+    .unwrap()
+}
 
 impl Grid {
     fn new(board: Board) -> Option<Self> {
@@ -247,6 +279,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
     Coloring(coloring::Input),
+    Entries(entries::Input),
     Mashu {
         paths: paths::Links,
         pearls: Option<Labels>,
@@ -369,6 +402,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let r = &mut out;
     match input.rules {
         Coloring(input) => coloring::evaluate(g, r, input)?,
+        Entries(input) => entries::evaluate(g, r, input)?,
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,

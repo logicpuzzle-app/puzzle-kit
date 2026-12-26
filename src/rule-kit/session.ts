@@ -1,4 +1,4 @@
-import { coloringExample, hasColoringExample } from './coloringExamples';
+import { gridExample, hasGridExample } from './gridExamples';
 import { isFaceFormat } from '../constraints/helpers/faceMesh.js';
 import { hexRoomTargets } from '../constraints/helpers/hexRoomBorders.js';
 import { boundaryRunSlot, boundaryRunSymbol } from '../constraints/helpers/boundaryRuns';
@@ -20,6 +20,7 @@ import { boundaryAppearance } from './edgeClues';
 import { vertexRows } from './vertexClues';
 import type { InstalledProgram } from './runtime';
 import { readCellHint } from '../constraints/helpers/cellHints';
+import { roomDigit } from './valueDigits';
 import { clueText, fixedAppearance, fixedClue, grayClueColor, splitClue } from './boardPlan';
 import { lattice, borders } from '../constraints/helpers/lattice';
 import { lineLayout } from './lineSlots';
@@ -90,7 +91,7 @@ function exampleData(pid: string) {
 
 export function hasRuleExample(pid: string) {
   const provider = constraintCatalog.getProvider(pid);
-  return !!provider && (provider === 'kakuro' || hasColoringExample(provider) || compact.has(provider) || !!exampleData(provider));
+  return !!provider && (provider === 'kakuro' || hasGridExample(provider) || compact.has(provider) || !!exampleData(provider));
 }
 
 function kakuroExample(store: ReturnType<typeof createPuzzleStore>['useStore']) {
@@ -113,8 +114,8 @@ export function createRuleSession(schema: ConstraintSchema, example = false, pro
   const { useStore: store } = createPuzzleStore();
   const initial = store.getState();
   const provider = constraintCatalog.getProvider(schema.pid);
-  if (example && provider && hasColoringExample(provider)) {
-    coloringExample(store, schema.pid, provider);
+  if (example && provider && hasGridExample(provider)) {
+    gridExample(store, schema.pid, provider);
   } else if (example && provider && compact.has(provider)) {
     compactExample(store, schema, provider);
   } else if (example && provider === 'kakuro') {
@@ -211,6 +212,9 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
       store.setState({ workspaceNumbers: { answer } });
     }
   }
+  if (plan.answer === 'number' && !plan.numeric) {
+    store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
+  }
   if (plan.symbolReading) store.setState({ workspaceSymbolReading: plan.symbolReading });
   if (plan.background) store.setState({ workspaceBackground: plan.background });
   if (plan.numberClues || plan.fixed.length || (plan.relation && plan.symbolReading)) store.setState({ workspaceFixedClues: plan.numberClues ? 'all' : 'marks' });
@@ -231,7 +235,6 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
     store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { problem: plan.numeric, answer } });
     state.setSavedNormalToolSettings('problem', 'number-normal', 'number');
   } else if (plan.region) {
-    if (plan.answer === 'number') store.setState({ workspaceInlineNumbers: true, workspaceNumbers: { answer: plan.digits } });
     state.setSavedNormalToolSettings('problem', 'edge-normal', 'edge');
   } else if (plan.vertices.length || (plan.relation && plan.symbolReading) || plan.fixed.length && fixedAppearance(plan.fixed[0]).symbolType) state.setSavedNormalToolSettings('problem', 'symbol-circle', 'symbol');
   else if (plan.fixed.length) state.setSavedNormalToolSettings('problem', 'surface-fill', 'surface');
@@ -354,7 +357,7 @@ export function createProgramSession(program: InstalledProgram, name: string, ex
         if (!placed) throw Error('Unresolved sample mark');
         if (!combined) return;
       }
-      const value = combined?.digit ?? clueText(clue);
+      const value = combined?.digit ?? roomDigit(plan.numeric, clue) ?? clueText(clue);
       if (!value) throw Error('Unresolved sample clue');
       if (!state.addNumber({ cellId: cell.id, value, layer: 'problem', position: 'center', color: '#000000', size: 'large' }))
         throw Error('Invalid sample number');

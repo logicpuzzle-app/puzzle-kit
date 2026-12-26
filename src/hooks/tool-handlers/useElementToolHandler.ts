@@ -6,7 +6,7 @@ import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
 import { circleClue } from '../../utils/circleClues';
-import { fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { entryProfile, fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -135,7 +135,7 @@ export function useElementToolHandler({
       const existingId = existingResult?.id;
 
       const isConstraintNumberMode =
-        showConstraintLayer && currentSchemaId !== null && autoModeInfo.isConstraintNumberMode;
+        showConstraintLayer && currentSchemaId !== null && !entryProfile(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
 
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
@@ -203,7 +203,12 @@ export function useElementToolHandler({
       }
 
       // For center/corner/side modes: click +1/-1
-      const domain = inputDomain(store.getState(), dataLayer, cellId, numberPosition);
+      const state = store.getState();
+      const domain = inputDomain(state, dataLayer, cellId, numberPosition);
+      // A tap selects the target for multi-digit input. Cycling an initial
+      // 1 here would turn a subsequent 23 on the keypad into 123.
+      if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
+          (entryProfile(currentSchemaId) || state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing)) return null;
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))
         ? parseInt(existingNumber.value, 10) : null;
       const nonConstraintRange = domain ?? { min: 0, max: 99 };
@@ -274,9 +279,11 @@ export function useElementToolHandler({
       const targetId = target.id;
 
       const clue = dataLayer === 'problem' && fillProfile(currentSchemaId)?.clue;
-      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || clue === 'dots') {
+      const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
+      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || clue === 'dots' || entry) {
         if (live.currentSchemaId !== currentSchemaId) return;
-        const kind = dataLayer === 'problem' && clue !== 'dots' ? 'vertex' : 'cell';
+        const kind = entry ? entry === 'dots' ? 'edge' : 'cell' :
+          dataLayer === 'problem' && clue !== 'dots' ? 'vertex' : 'cell';
         if (target.type !== kind || live.grid !== grid || live.topology !== topology || live.useTopology !== useTopology ||
             live.puzzle[dataLayer] !== layerData || live.activeLayer !== activeLayer) return;
         const marks = Object.values(layerData.symbols).filter(s => s.cellId === targetId &&

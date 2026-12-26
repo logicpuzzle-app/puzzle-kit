@@ -1,4 +1,4 @@
-import { freeDrawing, locksGivens } from '../constraints/inputProfile';
+import { entryProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -172,6 +172,25 @@ export function useNumberKeyboard() {
       }
     }
 
+    // Entry presets store ordinary center digits, including prefilled
+    // examples. Keep their annotation IDs on subsequent keystrokes.
+    if (entryProfile(currentSchemaId)) {
+      const state = store.getState();
+      const domain = inputDomain(state, dataLayer, cellId, 'center');
+      const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
+      if (!domain || !domain.max) return;
+      if (isDelete) {
+        if (old && old.number.value.length <= 1) state.removeNumber(old.id);
+        else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
+        return;
+      }
+      const next = nextDigit(domain, old?.number.value, keyValue);
+      if (!next) return;
+      if (old) state.updateNumber(old.id, next);
+      else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });
+      return;
+    }
+
     const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellId);
     const existingId = existingDirectionalEntry?.id;
     const existingNumber = existingDirectionalEntry?.number;
@@ -251,6 +270,7 @@ export function useNumberKeyboard() {
     });
   }, [
     resolveSelection,
+    store,
     editableLayer,
     puzzle,
     currentSchemaId,

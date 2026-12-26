@@ -1,4 +1,6 @@
 import { circleClue } from '../utils/circleClues';
+import { entryClues } from '../constraints/helpers/entryClues';
+import { entryById, type NumberEntryPreset } from '../constraints/schemas/numberEntries';
 import { coloringClues } from '../constraints/helpers/coloringClues';
 import { coloringById, type Coloring } from '../constraints/schemas/coloring';
 import { encode4CellData, encodeBordersFromWalls, encodeCircleClues, encodeRoomTotals } from '../utils/puzzlinkExporter';
@@ -23,7 +25,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -179,6 +181,56 @@ function checkLayers(pid: string, b: Lattice, grid: GridConfig, problem: PuzzleE
   }
 }
 
+// For single-digit formats the blank run uses the whole alphabet a–z.
+function shortSequence(values: (number | undefined)[]) {
+  let body = '';
+  for (let i = 0; i < values.length;) {
+    const n = values[i++];
+    if (n === undefined) {
+      let size = 1;
+      while (size < 26 && i < values.length && values[i] === undefined) { size++; i++; }
+      body += (9 + size).toString(36);
+    } else body += n === -1 ? '.' : String(n);
+  }
+  return body;
+}
+
+// solver-kit packs the first slot in the most significant place. Each
+// section is padded independently, including the last, incomplete group.
+function multiDigit(digits: number[], radix: 2 | 3) {
+  const length = radix === 2 ? 5 : 3;
+  let body = '';
+  for (let i = 0; i < digits.length; i += length) {
+    let n = 0;
+    for (let j = 0; j < length; j++) n = n * radix + (digits[i + j] ?? 0);
+    body += n.toString(36);
+  }
+  return body;
+}
+
+function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = entryClues(clue, ctx, b);
+  requireInput(hints && [...hints.given.values()].every(n => n <= 4095));
+  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  if (hints.dots) return prefix + multiDigit(hints.dots, 3);
+  const cells = b.rows.flat();
+  if (clue === 'degree') return prefix + shortSequence(cells.map(id => hints.given.get(id)));
+  const numbers = sequence(cells.map(id => {
+    if (clue === 'spot' && hints.blocked.has(id)) return '.';
+    const n = hints.given.get(id);
+    return n === undefined ? undefined : encodeNumber16(n);
+  }));
+  if (hints.sides) {
+    const [top, right, bottom, left] = hints.sides;
+    const outside = sequence([...top, ...bottom, ...left, ...right].map(n => n === null ? undefined : encodeNumber16(n)));
+    return prefix + outside + (hints.given.size ? numbers : '');
+  }
+  if (clue === 'circles') return prefix + multiDigit(cells.map(id => Number(hints.blocked.has(id))), 2) + numbers;
+  const rooms = encodeBordersFromWalls(grid, problem).borderData;
+  return prefix + (clue === 'district' ? numbers + rooms : rooms + numbers);
+}
+
 function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const hints = coloringClues(profile, ctx, b);
@@ -196,20 +248,7 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     return prefix + encodeRoomTotals(grid, problem);
   }
   const values = b.rows.flat().map(id => hints.labels.get(id));
-  if (clue === 'sides') {
-    // Paintarea writes all cell clues after the border bitmap. Its
-    // blank runs start at a (one) and end at z (twenty-six).
-    let body = encodeBordersFromWalls(grid, problem).borderData;
-    for (let i = 0; i < values.length;) {
-      const n = values[i++];
-      if (n === undefined) {
-        let size = 1;
-        while (size < 26 && i < values.length && values[i] === undefined) { size++; i++; }
-        body += (9 + size).toString(36);
-      } else body += n === -1 ? '.' : String(n);
-    }
-    return prefix + body;
-  }
+  if (clue === 'sides') return prefix + encodeBordersFromWalls(grid, problem).borderData + shortSequence(values);
   return prefix + sequence(values.map(n => n === undefined ? undefined : encodeNumber16(n === -1 ? -2 : n)));
 }
 
@@ -218,6 +257,8 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const entry = entryById.get(pid);
+  if (entry) return entryUrl(entry, b, grid, problem);
   const coloring = coloringById.get(pid);
   if (coloring) return coloringUrl(coloring, b, grid, problem);
   checkLayers(pid, b, grid, problem);

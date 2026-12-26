@@ -1,4 +1,4 @@
-//! Connectivity shared by partitions, validation and solving. Work is
+//! Incidence for partitions, validation and display. Work is
 //! iterative, with visit order taken from the scoped incidence lists.
 pub(crate) fn groups(
     adj: &[Vec<usize>],
@@ -43,6 +43,18 @@ pub(crate) fn valid_graph(adj: &[Vec<usize>]) -> bool {
         }
     }
     edges.iter().all(|&(i, j)| edges.contains(&(j, i)))
+}
+
+/// Counts on a supplied occupancy mask. A missing bit is not an empty cell.
+pub(crate) fn neighbor_counts(adj: &[Vec<usize>], occupied: &[bool]) -> Option<Vec<usize>> {
+    if occupied.len() != adj.len() || !valid_graph(adj) {
+        return None;
+    }
+    Some(
+        adj.iter()
+            .map(|row| row.iter().filter(|&&j| occupied[j]).count())
+            .collect(),
+    )
 }
 
 pub(crate) fn components(adj: &[Vec<usize>]) -> Option<Vec<Vec<usize>>> {
@@ -105,6 +117,22 @@ pub(crate) fn tetromino(points: &[[i32; 2]]) -> Option<char> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn neighbor_counts_require_a_complete_mask_and_reciprocal_links() {
+        let adj = [vec![2], vec![2], vec![0, 1], vec![]];
+        assert_eq!(
+            neighbor_counts(&adj, &[true, true, false, false]),
+            Some(vec![0, 0, 2, 0])
+        );
+        assert_eq!(
+            neighbor_counts(&adj, &[false, false, true, true]),
+            Some(vec![1, 1, 0, 0])
+        );
+        assert_eq!(neighbor_counts(&adj, &[true; 3]), None);
+        assert_eq!(neighbor_counts(&[vec![1], vec![]], &[true, true]), None);
+        assert_eq!(neighbor_counts(&[vec![1, 1], vec![0]], &[true, true]), None);
+    }
     #[test]
     fn rejects_bad_graphs() {
         assert!(components(&[vec![0]]).is_none());

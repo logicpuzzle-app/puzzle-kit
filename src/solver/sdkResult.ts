@@ -1,4 +1,8 @@
+import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
+import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
+import { entryClues, entryMax } from '../constraints/helpers/entryClues';
+import { lattice } from '../constraints/helpers/lattice';
 import { coloringById } from '../constraints/schemas/coloring';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { runDataDrivenValidation } from '../constraints/validators';
@@ -37,13 +41,26 @@ function requireAnswer(value: unknown): asserts value {
 
 const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi', 'lits',
   'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', ...coloringById.keys()]);
-const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro']);
+const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
 const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake']);
+
+function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
+  const kind = entryById.get(pid)?.clue;
+  if (!kind) return;
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const b = lattice(ctx);
+  const hints = b && entryClues(kind, ctx, b);
+  requireAnswer(b && hints);
+  const pending = new Set([...b.cells.keys()].filter(id => !hints.blocked.has(id) && (hints.given.get(id) ?? 0) <= 0));
+  const occupied = kind === 'degree' ? new Map(Array.from(hints.given.keys(), id => [id, true])) : undefined;
+  return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w) };
+}
 
 // The IDs allocated here name answer annotations only. Every board reference
 // comes from the current request's Grid slots, including margin-adjusted edges.
 function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const slots = solverSlots(grid);
+  const targets = entryTargets(pid, grid, problem);
   const answer = createEmptyElements();
   const givens = new Map(Object.values(problem.numbers).map(n => [n.cellId, n.value]));
   const clue = coloringById.get(pid)?.clue;
@@ -55,10 +72,21 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     seen.add(key);
     return 'sdk-answer-' + seen.size;
   };
-  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite', digit?: number) {
+  function mark(r: number, c: number, type: 'lamp' | 'shade' | 'number' | 'white' | 'checkWhite' | 'blank', digit?: number) {
     requireAnswer(Number.isInteger(r) && Number.isInteger(c));
     const cellId = slots.cell(r, c);
     const id = record('cell/' + r + '/' + c);
+    if (targets) {
+      requireAnswer(!targets.blocked.has(cellId));
+      targets.pending.delete(cellId);
+      targets.occupied?.set(cellId, type === 'number');
+      if (type === 'blank') {
+        requireAnswer(sparseEntry(targets.kind) && !targets.given.has(cellId));
+        answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer', displayMode: 'dot' };
+        return;
+      }
+      requireAnswer(type === 'number' && digit && digit <= targets.max);
+    }
     if (type === 'white' || type === 'checkWhite') {
       requireAnswer(clue && !(clue === 'island' && givens.has(cellId)));
       if (clue === 'dots' && circles.has(cellId)) {
@@ -106,22 +134,41 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
     };
   }
-  return { answer, mark, line, hasMarks: () =>
+  return { answer, mark, line, targets, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
 
-function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, hasMarks }: Writer, complete: boolean) {
-  // Kakuro boards include the virtual clue row and column used by the SDK.
-  const offset = pid === 'kakuro' ? 1 : 0;
-  requireAnswer(board.height === grid.rows + offset && board.width === grid.cols + offset && Array.isArray(board.data));
+function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, hasMarks, targets }: Writer, complete: boolean) {
+  // The SDK includes outside clues on two (Kakuro) or four (Skyscrapers) sides.
+  const rim = pid === 'skyscrapers' ? 2 : pid === 'kakuro' ? 1 : 0;
+  const offset = Number(rim > 0);
+  requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
   const whites: XY[] = [];
+  const questions = new Map<string, XY>();
   for (const { x, y, color, item } of board.data) {
-    if (color !== 'green') continue; // Original clues and the default grid.
+    // The public SDK draws the original black '?' over a required Sukoro
+    // cell. Its occupancy is explicit, but the number is a display label.
+    const required = complete && targets?.kind === 'degree' && color === 'black' &&
+      typeof item === 'object' && item.kind === 'text' && item.data === '?';
+    if (color !== 'green' && !required) continue; // Printed clues and grid.
     requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 &&
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
+    if (required) {
+      const id = targets.b.cell(r, c)?.id;
+      requireAnswer(x % 2 && y % 2 && id !== undefined && targets.given.get(id) === -1 && !questions.has(id));
+      questions.set(id, [r, c]);
+      continue;
+    }
+    if (targets) {
+      requireAnswer(x % 2 && y % 2 && (kind === 'text' || kind === 'dot'));
+      if (kind === 'dot') {
+        mark(r, c, 'blank');
+        continue;
+      }
+    }
     if (coloringById.has(pid) && (kind === 'dot' || kind === 'circle' && pid === 'yinyang')) {
       requireAnswer(x % 2 && y % 2);
       whites.push([r, c]);
@@ -144,6 +191,20 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, ha
         mark(r, c, 'number', Number(item.data));
       }
     }
+  }
+  if (complete && targets) {
+    // Format labels only after every position is accounted for in one
+    // unique SDK answer. Missing reports are never treated as blank.
+    requireAnswer(targets.pending.size === questions.size);
+    if (questions.size) {
+      const counts = targets.occupied && neighborCounts(targets.b, targets.occupied);
+      requireAnswer(counts);
+      for (const [id, [r, c]] of questions) {
+        requireAnswer(targets.pending.has(id));
+        mark(r, c, 'number', counts.get(id));
+      }
+    }
+    requireAnswer(targets.pending.size === 0);
   }
   // A complete board can consist of the givens and only white answers.
   // Keep those confirmed dots so it remains distinguishable from a blank attempt.
