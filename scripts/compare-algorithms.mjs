@@ -28,6 +28,19 @@ export function compareModules(embedded, rebuilt) {
   check({ components: [[1], []] }, false);
   check({ components: [[2], [], [0]] });
   check({ tetromino: [[1, 1], [1, 2], [1, 3], [2, 2]] });
+  for (const reading of [
+    { roman: 'VIII' }, { roman: 'VV' }, { powers: [0, 2, 0] }, { powers: [2, 0, 0] },
+    { colors: [1, 2, 2, 3] }, { colors: [0, 8] }, { shades: [2, 2, 1, 1] }, { shades: [2, 2, 2, 1] },
+    { circles: [2, 0] }, { circles: [3, 0] }, { groups: { values: [1, 3], capacity: 4 } },
+    { hundredths: [11, 789] }, { hundredths: [3] }, { sums: { unit: 3, values: [8, 9] } },
+    { sums: { unit: 32, values: [64, 96] } }, { sums: { unit: 5, values: [41] } },
+  ]) check({ reading });
+  for (let length = 1; length <= 10; length++) {
+    for (const values of [[0], [1, 2, 3, 4, 5], [3, 3], [15], [2, 2], [8, 7]])
+      check({ reading: { whiteSums: { length, values } } });
+  }
+  check({ reading: { powers: [2, -1, 3] } }, false);
+  check({ reading: { sums: { values: [3] } } }, false);
   check({ expressions: 3 });
   check({ expressions: 14 });
   check({ expressions: 51 }, false);

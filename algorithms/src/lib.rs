@@ -5,6 +5,7 @@ mod check;
 mod clues;
 mod diagnostic;
 mod graph;
+mod readings;
 mod regions;
 mod sections;
 
@@ -14,6 +15,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 enum Request {
     Runs(clues::Runs),
+    Reading(readings::Reading),
     Ratio([u64; 2]),
     Expressions(u8),
     Guides(clues::Guides),
@@ -43,6 +45,7 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),
+        Request::Reading(hint) => serde_json::to_vec(&hint.fits()),
         Request::Ratio(pair) => serde_json::to_vec(&clues::ratio(pair)?),
         Request::Expressions(n) => serde_json::to_vec(&clues::expressions(n)?),
         Request::Guides(input) => serde_json::to_vec(&clues::guides(input)?),
