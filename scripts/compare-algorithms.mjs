@@ -125,6 +125,15 @@ export function compareModules(embedded, rebuilt) {
     const sides = [[0, 1], [1, 2], [3, 4], [4, 5], [0, 3], [1, 4], [2, 5]];
     const boundary = { quota: 1 + code % 2, totals: [1, null, 2, null, 0],
       runs: [[1, 1], null, [2], [0], null], walls: sides.filter((_, i) => borders[i]) };
+    const pointsOnBoard = { ...coloring, dots: [[0,0,'one'],[0,3,'one'],[1,3,'one']],
+      checks: ['fillOneDot','fillNoThree','fillFour','fillCornerNetwork','fillDifferentTouch'] };
+    check({ validate: { board, rules: { coloring: pointsOnBoard } } });
+    for (const [checks, directions] of [
+      [['fillGuide'], { star: 3, entries: [[1,4,-1],[2,0,-1]] }],
+      [['fillArrowShade','fillArrowWhite'], { entries: [[0,4,1],[2,3,0],[5,1,1]] }],
+    ]) check({ validate: { board, rules: { coloring: { ...coloring, checks, directions } } } });
+    check({ validate: { board, rules: { coloring: { ...coloring,
+      dots: [[0,0,'black'],[0,1,'white'],[1,1,'gray']], checks: ['fillChainTone'] } } } });
     const rim = { ...coloring, boundary, checks: ['fillLineQuota', 'fillRoomQuota', 'fillFixedArea',
       'fillApart', 'fillWater', 'fillSnake', 'fillLineCount', 'fillLooseRuns', 'fillCamps'] };
     check({ validate: { board, rules: { coloring: rim } } });

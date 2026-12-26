@@ -46,6 +46,30 @@ impl Colors<'_> {
             .cloned()
     }
 
+    // Compare only pieces that actually touch at a corner. Equal pieces
+    // separated by a different tetromino in the same chain are allowed.
+    fn touching_shapes(&self) -> Violation {
+        let mut owner = vec![None; self.g.len()];
+        let mut shapes = Vec::with_capacity(self.black.len());
+        for (k, piece) in self.black.iter().enumerate() {
+            for &i in piece {
+                owner[i] = Some(k);
+            }
+            shapes.push(shape(self.g, piece));
+        }
+        for (k, piece) in self.black.iter().enumerate() {
+            for &i in piece {
+                for neighbor in self.neighbors(i, false, true) {
+                    let other = owner[neighbor]?;
+                    if other != k && shapes[k] == shapes[other] {
+                        return Some([piece.as_slice(), &self.black[other]].concat());
+                    }
+                }
+            }
+        }
+        None
+    }
+
     fn different_islands(&self) -> Violation {
         let mut owner = vec![None; self.g.len()];
         for (k, group) in self.black.iter().enumerate() {
@@ -107,6 +131,10 @@ impl Colors<'_> {
     }
 
     pub(super) fn shape_checks(&self, checks: &mut Checks) {
+        checks.check("fillFour", || {
+            self.black.iter().find(|cells| cells.len() != 4).cloned()
+        });
+        checks.check("fillDifferentTouch", || self.touching_shapes());
         checks.check("fillBlackSquares", || self.non_square(&self.black));
         checks.check("fillPositiveTouch", || {
             self.g
