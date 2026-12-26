@@ -140,3 +140,28 @@ it('allows a dot on each adjacent cell during a no-adjacent stroke', () => {
   });
   expect(Object.values(store.getState().puzzle.answer.surfaces)).toMatchObject([{ displayMode: 'dot' }, { displayMode: 'dot' }]);
 });
+
+it('switches away from a vertex brush in terrain presets and never stores a secondary color on right click', () => {
+  const { store, result, first, second } = setup();
+  act(() => {
+    const s = store.getState();
+    s.setActiveLayer('problem');
+    s.setToolSettings({ surfaceTarget: 'vertex', secondaryColor: '#f00' });
+    s.setCurrentSchemaId('icewalk');
+    s.setInputMode('ice');
+  });
+  expect(store.getState().toolSettings.surfaceTarget).toBe('cell');
+  const touch = (cell: typeof first, right: boolean) => act(() => {
+    result.current.resetSurfaceFillModes();
+    result.current.handleSurfaceTool(cell.center, right);
+  });
+  touch(first, false);
+  const before = store.getState().puzzle.problem.surfaces;
+  expect(Object.values(before)).toEqual([expect.objectContaining({ cellId: first.id, color: '#C0E0FF' })]);
+  touch(second, true);
+  expect(store.getState().puzzle.problem.surfaces).toEqual(before);
+  touch(first, true);
+  expect(store.getState().puzzle.problem.surfaces).toEqual({});
+  act(() => store.getState().undo());
+  expect(store.getState().puzzle.problem.surfaces).toEqual(before);
+});

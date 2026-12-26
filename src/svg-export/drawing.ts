@@ -1,4 +1,5 @@
-import { gridSides, sideKey, type Board, type Layer, type Point, type Segment } from './import';
+import { centerStrokes, gridGeometry, paths } from './geometry';
+import { sideKey, type Board, type Layer, type Point, type Segment } from './import';
 import type { Settings, fonts } from './settings';
 import { digitStyle, fullWidthAdvance } from './digits';
 import { compassOffset, symbolItems } from './symbols';
@@ -64,70 +65,7 @@ export function groupItems(items: Item[]): ItemGroup {
   return root;
 }
 
-// The import table interns each endpoint. Walk through degree-two points only:
-// at a branch each arm must remain independently editable.
-export function paths(segments: Segment[]) {
-  const neighbors = new Map<Point, Segment[]>();
-  for (const segment of segments)
-    for (const p of segment) {
-      if (!neighbors.has(p)) neighbors.set(p, []);
-      neighbors.get(p)!.push(segment);
-    }
-  const remaining = new Set(segments);
-  const result: Point[][] = [];
-  function walk(start: Point, edge: Segment) {
-    const path = [start];
-    let current = start;
-    while (remaining.delete(edge)) {
-      current = current === edge[0] ? edge[1] : edge[0];
-      path.push(current);
-      const next = neighbors.get(current)!;
-      if (next.length !== 2) break;
-      edge = next[0] === edge ? next[1] : next[0];
-    }
-    if (path.length > 1) result.push(path);
-  }
-  for (const [p, edges] of neighbors) if (edges.length !== 2) for (const edge of edges) walk(p, edge);
-  for (const edge of remaining) walk(edge[0], edge);
-  return result;
-}
-
-// Follow directed sides with the playable cell on the right. At a corner
-// shared by two diagonal cells, turn left around the empty quadrant.
-function perimeterLoops(sides: Segment[]): Point[][] {
-  const outgoing = new Map<Point, Segment[]>();
-  for (const side of sides) {
-    if (!outgoing.has(side[0])) outgoing.set(side[0], []);
-    outgoing.get(side[0])!.push(side);
-  }
-  const loops: Point[][] = [];
-  const remaining = new Set(sides);
-  for (const first of remaining) {
-    let edge = first;
-    const loop: Point[] = [];
-    while (remaining.delete(edge)) {
-      const [a, b] = edge;
-      loop.push(a);
-      const candidates = outgoing.get(b)!;
-      edge =
-        candidates.length === 1
-          ? candidates[0]
-          : candidates.find(([, c]) => c[0] - b[0] === b[1] - a[1] && c[1] - b[1] === a[0] - b[0])!;
-    }
-    loops.push(loop);
-  }
-  return loops;
-}
-
-// The board uses screen coordinates. On a clockwise perimeter a left
-// normal points out of the grid, including at re-entrant corners and holes.
-function offsetFrame(points: Point[], distance: number): Point[] {
-  return points.map(([x, y], i) => {
-    const prev = points[(i + points.length - 1) % points.length];
-    const next = points[(i + 1) % points.length];
-    return [x + Math.sign(next[1] - prev[1]) * distance, y - Math.sign(next[0] - prev[0]) * distance];
-  });
-}
+export { paths } from './geometry';
 
 export function draw(board: Board, s: Settings, includeSolution: boolean): Drawing {
   const cell = s.cell * pt;
@@ -183,27 +121,15 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
       dash: pattern,
     });
   }
-  const { rows, cols, missing } = board;
-  const active = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < cols && y < rows && !missing?.has(y * cols + x);
-
-  // A problem line along the perimeter is already painted by the frame.
-  // Keep only the other spans, so no centred stroke intrudes into the cell.
-  function addBorder(lines: Segment[], segment: Segment) {
-    let start = segment[0];
-    for (const [a, b] of gridSides(segment)) {
-      const x = Math.min(a[0], b[0]),
-        y = Math.min(a[1], b[1]);
-      const adjacent = a[0] === b[0] ? active(x - 1, y) : active(x, y - 1);
-      if (active(x, y) === adjacent) continue;
-      if (start !== a) lines.push([start, a]);
-      start = b;
-    }
-    if (start !== segment[1]) lines.push([start, segment[1]]);
-  }
+  const scale = { cell, margin, origin: [left, top] as Point };
   function drawGrid() {
-    const frame = (points: Point[]) => {
-      const boundary = points.map(pos);
+    const { lines, frames } = gridGeometry(board, outside ? s.frame / 2 : undefined);
+    for (const [x, y, right, down] of lines) {
+      for (let i = 0; i < right; i++) gridLine([x + i, y], [x + i + 1, y]);
+      for (let i = 0; i < down; i++) gridLine([x, y + i], [x, y + i + 1]);
+    }
+    for (const frame of frames) {
+      const boundary = frame.map(([x, y]) => pos([x, y]));
       if (outside) {
         // The inner stroke uses the grid pen but belongs to the frame.
         // Keep both strokes together so hiding the frame removes its entire rim.
@@ -224,87 +150,17 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
         k: s.gridFrame ? s.gridK : s.frameK,
         dash: s.gridFrame ? dash : undefined,
         closed: true,
-        points: outside ? offsetFrame(boundary, s.frame / 2) : boundary,
+        points: outside
+          ? boundary.map(([x, y], i): Point => [x + frame[i][2], y + frame[i][3]])
+          : boundary,
       });
-    };
-    if (!missing?.size) {
-      for (let y = 1; y < rows; y++) for (let x = 0; x < cols; x++) gridLine([x, y], [x + 1, y]);
-      for (let x = 1; x < cols; x++) for (let y = 0; y < rows; y++) gridLine([x, y], [x, y + 1]);
-      frame([
-        [0, 0],
-        [cols, 0],
-        [cols, rows],
-        [0, rows],
-      ]);
-      return;
     }
-    // Each edge touching exactly one playable cell belongs to the perimeter.
-    const corners = Array.from({ length: rows + 1 }, (_, y) =>
-      Array.from({ length: cols + 1 }, (_, x): Point => [x, y]),
-    );
-    const boundary: Segment[] = [];
-    function side(a: Point, b: Point, inside: boolean, adjacent: boolean) {
-      if (inside && adjacent) gridLine(a, b);
-      else if (inside !== adjacent) {
-        const reverse = a[0] === b[0] ? inside : adjacent;
-        boundary.push(reverse ? [b, a] : [a, b]);
-      }
-    }
-    for (let y = 0; y <= rows; y++)
-      for (let x = 0; x <= cols; x++) {
-        const a = corners[y][x],
-          inside = active(x, y);
-        if (x < cols) side(a, corners[y][x + 1], inside, active(x, y - 1));
-        if (y < rows) side(a, corners[y + 1][x], inside, active(x - 1, y));
-      }
-    for (const loop of perimeterLoops(boundary)) frame(loop);
   }
-  const problemCircles = new Set<string>();
+  const problemCircles = new Map<string, Point>();
   const problemText = new Set<Point>();
-  const compass = new Map<string, Map<number, number>>();
+  const compass: [Point, number, number][] = [];
   let problemOnTop = false;
 
-  // Leave a gap in the answer stroke where it crosses a compass digit.
-  // Each gap is a move in the same editable path, with no white rectangles.
-  function centerPath(path: Point[]) {
-    const points: Point[] = [pos(path[0])];
-    const moves = new Set<number>();
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1],
-        b = path[i];
-      // Free lines can cross several cells. Look up intermediate positions
-      // by coordinates because only the original endpoints are interned.
-      for (const [u, v] of gridSides([a, b])) {
-        if (problemCircles.has(String(u)) || problemCircles.has(String(v))) problemOnTop = true;
-        if (!compass.size) continue;
-        const [x, y] = pos(u);
-        const dx = v[0] - u[0],
-          dy = v[1] - u[1];
-        const direction = dx ? (dx > 0 ? 1 : 2) : dy > 0 ? 3 : 0;
-        const gap = (d: number, half?: number) => {
-          if (!half) return;
-          const along = (distance: number): Point => [x + dx * distance, y + dy * distance];
-          points.push(along(d - half));
-          moves.add(points.length);
-          points.push(along(d + half));
-        };
-        gap(compassOffset * cell, compass.get(String(u))?.get(direction));
-        gap((1 - compassOffset) * cell, compass.get(String(v))?.get(3 - direction));
-      }
-      points.push(pos(b));
-    }
-    // Start a broken loop after its first gap, so the original start keeps
-    // its join even when that vertex is a right angle.
-    if (moves.size && path[0] === path.at(-1)) {
-      const start = moves.values().next().value!;
-      return {
-        points: points.slice(start).concat(points.slice(1, start)),
-        moves: new Set([...moves].slice(1).map((i) => i - start)),
-        broken: true,
-      };
-    }
-    return { points, moves, broken: moves.size > 0 };
-  }
   function paint(layer: Layer, items: Item[], answer: boolean) {
     const edge: Segment[] = [],
       center: Segment[] = [];
@@ -316,8 +172,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
     layer.marks.forEach((m, mark) => {
       if ('points' in m) {
         if (m.kind === 'center') center.push(m.points);
-        else if (answer || s.gridFrame) edge.push(m.points);
-        else addBorder(edge, m.points);
+        else edge.push(m.points);
         return;
       }
       const [x, y] = pos(m.at);
@@ -333,11 +188,8 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
           if (!answer && m.layout === 'compass') {
             const digit = shapes[0];
             if (digit.type === 'text') {
-              if (!compass.has(String(m.at))) compass.set(String(m.at), new Map());
               const half = (digit.size * (m.value.length > 1 ? 1.45 : 1) + (digit.outline ?? 0)) / 2;
-              compass
-                .get(String(m.at))!
-                .set(m.direction ?? 0, Math.min((0.5 - compassOffset - 0.005) * cell, half));
+              compass.push([m.at, m.direction ?? 0, Math.min((0.5 - compassOffset - 0.005) * cell, half)]);
             }
           }
         }
@@ -355,7 +207,7 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
           transparent: m.style === 13,
         };
         circles.push(circle);
-        if (!answer) problemCircles.add(String(m.at));
+        if (!answer) problemCircles.set(String(m.at), m.at);
       } else if ('text' in m) {
         const corner = m.kind === 'label' ? (m.corner ?? 3) : undefined;
         const radius = radii.get(m.at);
@@ -410,17 +262,18 @@ export function draw(board: Board, s: Settings, includeSolution: boolean): Drawi
       }
     });
     if (!answer) drawGrid();
-    else if (center.some(([a, b]) => problemCircles.has(String(a)) || problemCircles.has(String(b))))
-      problemOnTop = true;
     for (const [role, lines] of [
       ['edge', edge],
       ['center', center],
     ] as const) {
-      for (const path of s.joinLines ? paths(lines) : lines.map((line) => [...line])) {
-        const stroke =
-          answer && role === 'center' && (compass.size || problemCircles.size)
-            ? centerPath(path)
-            : { points: path.map(pos), moves: undefined, broken: false };
+      const trim = role === 'edge' && !answer && !s.gridFrame;
+      const joined = paths(lines, s.joinLines, trim ? board : undefined);
+      const centers = joined.length && answer && role === 'center' && (compass.length || problemCircles.size)
+        ? centerStrokes(joined, scale, problemCircles.values(), compass, compassOffset)
+        : undefined;
+      if (centers?.overlap) problemOnTop = true;
+      for (const [i, path] of joined.entries()) {
+        const stroke = centers?.strokes[i] ?? { points: path.map(pos), moves: undefined, broken: false };
         const closed = path[0] === path.at(-1) && !stroke.broken;
         if (closed) stroke.points.pop();
         items.push({

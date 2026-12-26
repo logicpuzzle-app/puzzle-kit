@@ -1,3 +1,4 @@
+import { isPresetFile, readPresetFile } from '../rule-kit/presetFile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RuleRuntime, RuntimeFamily } from '../lib/rule-kit';
 import { isBoardFile, readBoardFile } from '../rule-kit/boardFile';
@@ -12,13 +13,26 @@ if (import.meta.env.RULE_KIT_RUNTIME) families.push('engine');
 if (import.meta.env.RULE_TAPA_RUNTIME) families.push('tapa');
 const installed = families.length > 0;
 
-export function useRuleDatabase() {
+// This view keeps the independent presets reachable even when a catalog
+// has a different rule, or an installed board, with the same record key.
+const canSwitch = hasCatalog || installed;
+export function useRuleDatabase(startWithPresets = false) {
+  const [presetsOnly, setPresetsOnly] = useState(canSwitch && startWithPresets);
   const [loadRuntime] = useState(() => createRuntimeLoader(families));
   const [{ snapshot, revision }, setCatalog] = useState(() => ({ snapshot: localPresets(), revision: 0 }));
-  const [loading, setLoading] = useState<'catalog' | 'file' | null>(hasCatalog || installed ? 'catalog' : null);
+  const [loading, setLoading] = useState<'catalog' | 'file' | null>(canSwitch && !presetsOnly ? 'catalog' : null);
   const [error, setError] = useState<string | null>(null);
   const current = useRef<AbortController | null>(null);
-  const needsCatalog = useRef(hasCatalog || installed);
+  const needsCatalog = useRef(canSwitch && !presetsOnly);
+
+  function switchSource() {
+    if (!canSwitch || loading) return;
+    needsCatalog.current = presetsOnly;
+    setPresetsOnly(!presetsOnly);
+    setLoading(presetsOnly ? 'catalog' : null);
+    setError(null);
+    setCatalog(previous => ({ snapshot: localPresets(), revision: previous.revision + 1 }));
+  }
 
   const load = useCallback(async (file?: File, english = false) => {
     current.current?.abort();
@@ -27,7 +41,7 @@ export function useRuleDatabase() {
     setError(null);
     setLoading(file ? 'file' : 'catalog');
     let runtime: RuleRuntime | undefined;
-    if (installed) {
+    if (installed && !presetsOnly) {
       try {
         const result = await loadRuntime(signal);
         if (signal.aborted) return;
@@ -52,7 +66,7 @@ export function useRuleDatabase() {
     }
     async function loadCatalog() {
       try {
-        const next = hasCatalog ? await fetchRules(origin, signal) : localPresets();
+        const next = hasCatalog && !presetsOnly ? await fetchRules(origin, signal) : localPresets();
         if (!signal.aborted) publish(next);
       } catch (err) {
         if (signal.aborted) return;
@@ -76,9 +90,10 @@ export function useRuleDatabase() {
       const text = await file.text();
       if (signal.aborted) return;
       const data: unknown = JSON.parse(text);
-      if (isBoardFile(data)) {
+      if (isBoardFile(data) || isPresetFile(data)) {
         try {
-          return { ...readBoardFile(data, runtime, english), runtime };
+          const board = isPresetFile(data) ? readPresetFile(data, runtime) : readBoardFile(data, runtime, english);
+          return { ...board, runtime };
         } catch {
           setError('invalidBoardFile');
           return;
@@ -96,12 +111,12 @@ export function useRuleDatabase() {
         void loadCatalog();
       } else finish();
     }
-  }, [loadRuntime]);
+  }, [loadRuntime, presetsOnly]);
 
   useEffect(() => {
-    if (hasCatalog || installed) void load();
+    if (canSwitch && !presetsOnly) void load();
     return () => current.current?.abort();
-  }, [load]);
+  }, [load, presetsOnly]);
 
   function cancelFile() {
     if (loading !== 'file') return;
@@ -113,5 +128,6 @@ export function useRuleDatabase() {
     if (needsCatalog.current) void load();
   }
 
-  return { origin, hasCatalog, snapshot, revision, busy: loading !== null, openingFile: loading === 'file', cancelFile, error, load };
+  return { origin, hasCatalog: hasCatalog && !presetsOnly, snapshot, revision, busy: loading !== null,
+    openingFile: loading === 'file', cancelFile, error, load, canSwitch, presetsOnly, switchSource };
 }

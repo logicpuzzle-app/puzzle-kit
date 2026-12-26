@@ -8,8 +8,7 @@ import {
   getChainArrowDirections,
   groupLinesByConnectivity,
   groupLinesByCollinearity,
-  findChainEndpoints,
-  chooseArrowEndpoint,
+  normalizeExistingChain,
   type LineWithPosition,
 } from '../../../../utils/lineMerge';
 
@@ -93,15 +92,7 @@ export function normalizeLineGroupWithExisting(
   const id = groupId || generateGroupId();
   const arrowDirections = new Map<string, 'forward' | 'backward'>();
 
-  const endpoints = findChainEndpoints(groupLines);
-
-  // Use existing arrowDirection if available, otherwise infer from first line
-  let arrowEnd = chooseArrowEndpoint(endpoints, groupLines);
-  if (!arrowEnd && endpoints && groupLines.length > 0) {
-    arrowEnd = inferArrowEndFromFirstLine(groupLines);
-  }
-
-  const normalizedChain = normalizeChain(groupLines, arrowEnd || undefined);
+  const normalizedChain = normalizeExistingChain(groupLines);
 
   if (normalizedChain) {
     const directions = getChainArrowDirections(normalizedChain);
@@ -125,19 +116,6 @@ export function normalizeLineGroupWithExisting(
       arrowDirections,
     };
   }
-}
-
-function inferArrowEndFromFirstLine(
-  groupLines: LineWithPosition[]
-): { x: number; y: number } | null {
-  const firstWithDirection = groupLines.find((l) => l.line.arrowDirection !== undefined);
-  if (!firstWithDirection) return null;
-
-  const dir = firstWithDirection.line.arrowDirection ?? 'forward';
-  if (dir === 'backward') {
-    return { x: firstWithDirection.fromX, y: firstWithDirection.fromY };
-  }
-  return { x: firstWithDirection.toX, y: firstWithDirection.toY };
 }
 
 /**

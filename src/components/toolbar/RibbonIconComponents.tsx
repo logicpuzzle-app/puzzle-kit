@@ -351,6 +351,13 @@ export const EmptyModeIcon: React.FC<{ size?: number; className?: string }> = ({
   </svg>
 );
 
+export const FireModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path d="M11 2c6 4 2 7 6 9l1-4c6 8 1 15-6 15S1 15 6 9l2 4c3-3 5-6 3-11Z"
+      fill="#FFE0E0" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+  </svg>
+);
+
 export const IceModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" className={className}>
     {/* Ice/snowflake - light blue square */}
