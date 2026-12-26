@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures';
-import { coloringSamples, entrySamples, presetSamples } from './fixtures/native-samples';
+import { standardSamples } from './fixtures/native-samples';
 
-const samples = process.env.RULE_KIT_FULL_QA ? [...presetSamples, ...coloringSamples, ...entrySamples] :
+const samples = process.env.RULE_KIT_FULL_QA ? standardSamples :
   ['rule-0007', 'rule-0021', 'rule-0022', 'rule-0026', 'rule-0030', 'rule-0033', 'rule-0072', 'aquapelago', 'rule-0059', 'rule-0070'];
 
 for (const rule of samples) {

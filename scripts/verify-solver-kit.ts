@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, it } from 'vitest';
 import { chromium, type Browser, type Page } from '@playwright/test';
+import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
@@ -28,8 +29,8 @@ interface Sample {
   cells: (number | string | null)[];
   clusterSize?: number;
   borders?: (0 | 1)[];
-  vertexClues?: (0 | 1 | 2 | 3 | 4 | null)[];
-  edgeClues?: ('white' | 'black' | null)[];
+  vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
+  edgeClues?: (keyof typeof dotSymbol | null)[];
   outside?: (number | string | null)[];
 }
 const { dir, version, runtime } = loadManifest('engine');
@@ -78,6 +79,11 @@ function fixture(sample: Sample) {
       const black = String(value).startsWith('black');
       problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
         value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
+    } else if (genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
+      const symbolType = genre === 'guide-arrow'
+        ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];
+      assert(symbolType);
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType };
     } else if (genre === 'tents' && value === 'tree') {
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType: 'treePine' };
     } else if (['masyu', 'yin-yang', 'circles-and-squares', 'isowatari', 'snake'].includes(genre)) {
@@ -86,7 +92,7 @@ function fixture(sample: Sample) {
         symbolType: value === 'white' ? 'circle-empty' : 'circle-filled' };
     } else {
       const number = { ...common, position: 'center' as const, size: 'medium' as const };
-      if (genre === 'yajilin') {
+      if (genre === 'yajilin' || genre === 'tetro-chain-y' || genre === 'yajisan-kazusan') {
         const [name, count] = String(value).split(':');
         const direction = directions.get(name as Parameters<typeof directions.get>[0]);
         assert(direction && /^\d+$/.test(count));
@@ -112,7 +118,7 @@ function fixture(sample: Sample) {
       if (clue === null) continue;
       const id = 'edge-clue-' + slot;
       problem.symbols[id] = { id, cellId, layer: 'problem', pointType: 'edge', rotation: 0, size: 'large',
-        color: '#000000', symbolType: clue === 'white' ? 'circle' : 'circle-filled' };
+        color: '#000000', symbolType: dotSymbol[clue] };
     }
   }
   if (sample.vertexClues) {
@@ -122,7 +128,8 @@ function fixture(sample: Sample) {
       if (value === null) continue;
       const id = 'vertex-clue-' + slot;
       problem.symbols[id] = { id, cellId: vertices[slot], layer: 'problem', pointType: 'vertex',
-        objectKey: vertexClueSlot, symbolType: vertexSymbol(value), color: '#000000', rotation: 0, size: 'large' };
+        ...(typeof value === 'number' ? { objectKey: vertexClueSlot, symbolType: vertexSymbol(value) }
+          : { symbolType: dotSymbol[value] }), color: '#000000', rotation: 0, size: 'large' };
     }
   }
   if (borders) {

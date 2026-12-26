@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures';
-import { presetSamples } from './fixtures/native-samples';
+import { presetSamples, standardSamples } from './fixtures/native-samples';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
@@ -43,7 +43,8 @@ test('no preset needs another solver when optional packs are absent', async ({ p
   await page.goto('/rules?rule=rule-0008');
   await expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('button', { name: 'Kit gaps', exact: true }).click();
-  await expect(page.locator('.rule-report')).toContainText('support 65 of 65 entries. 65 have a solver here.');
+  const n = standardSamples.length;
+  await expect(page.locator('.rule-report')).toContainText(`support ${n} of ${n} entries. ${n} have a solver here.`);
   await expect(page.locator('.rule-report')).toContainText('No outstanding items among the loaded entries.');
   await expect(page.locator('.rule-gap-search')).toHaveCount(0);
 });
