@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, requireRulePack, test } from './fixtures';
-import { blocked, crosses, perimeterBoard, product, question, sequence, visible } from './fixtures/value-boards';
+import { blocked, crosses, hundreds, perimeterBoard, product, question, sequence, visible } from './fixtures/value-boards';
 import { openBoardExample } from './rule-board-example';
 
 requireRulePack('engine');
@@ -66,6 +66,43 @@ for (const [name, make, tool, entries, language] of [
     await verify('correct');
   });
 }
+
+test('three-digit givens, entries and previews fit within their own cells', async ({ page }, info) => {
+  const { mode, button, cell, point, verify } = await openBoardExample(page, info, hundreds(), 'bound-number');
+  const check = async (selector: string, r: number, c: number, value: string) => {
+    const digit = page.locator(selector + ' text').filter({ hasText: value });
+    await expect(digit).toHaveText(value);
+    await page.evaluate(() => document.fonts.ready);
+    const [left] = await point(r, c);
+    const [right] = await point(r, c + 1);
+    const span = await digit.evaluate((node: SVGTextElement) => {
+      const screen = node.getScreenCTM()!;
+      const first = node.getStartPositionOfChar(0).matrixTransform(screen);
+      const last = node.getEndPositionOfChar(node.getNumberOfChars() - 1).matrixTransform(screen);
+      return [first.x, last.x];
+    });
+    expect(span[0]).toBeGreaterThan(left + 1);
+    expect(span[1]).toBeGreaterThan(span[0]);
+    expect(span[1]).toBeLessThan(right - 1);
+  };
+  await check('.number-layer-problem', 0, 0, '100');
+  await cell(0, 1);
+  await expect(page.locator('.number-layer-answer text')).toHaveCount(0);
+  for (const name of '101') {
+    await page.locator('.rule-board-tools').getByRole('button', { name, exact: true }).click();
+  }
+  await cell(1, 0);
+  await cell(0, 1);
+  await check('.number-layer-answer', 0, 1, '101');
+  await button('Undo').click();
+  await expect(page.locator('.number-layer-answer text')).toHaveText('10');
+  await page.keyboard.press('1');
+  await check('.number-layer-answer', 0, 1, '101');
+  await verify('correct');
+  await mode('Editor');
+  await button('Solve').click();
+  await check('.solver-layer', 0, 1, '101');
+});
 
 for (const sandwich of [false, true]) {
   const name = sandwich ? 'Sum between matching numbers' : 'Visible buildings';

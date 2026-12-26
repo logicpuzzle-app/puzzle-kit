@@ -29,6 +29,9 @@ export const crosses = () => valueBoard(['region', 'number', 'cross'], 'number_i
 export const blocked = () => valueBoard(['sum', 'wall', 'question'], 'number_islands::Kind::Sananko', [6, null, null, null]);
 export const sequence = () => valueBoard(['number', 'unused'], 'hidoku::Hidoku', [1, 2, 'unused', null]);
 
+export const hundreds = () => valueBoard(['bound-number', 'region'], 'number_rooms::Numbers::Renban',
+  [100, null, 102, 103], 2, [0, 0, 1, 1]);
+
 export function perimeterBoard(sandwich: boolean) {
   const pack = sandwich ? valueBoard(['outside-number-zero'], 'x_sandwich::XSandwich', Array(4).fill(null)) :
     valueBoard(['outside-number', 'number'], 'rim_clues::Kind::Towers', [1, null, null, null]);
