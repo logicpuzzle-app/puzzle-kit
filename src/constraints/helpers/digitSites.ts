@@ -1,5 +1,3 @@
-import type { SymbolElement } from '../../types';
-
 export const siteSymbols = {
   stone: 'circle-filled',
   circle: 'circle',
@@ -17,7 +15,14 @@ const marks = {
 export type DigitSites = keyof typeof marks;
 export type SiteMark = keyof typeof siteSymbols;
 
-export function siteMark(sites: DigitSites, s: Omit<SymbolElement, 'id'>) {
+export function siteMark(sites: DigitSites, s: {
+  symbolType: string;
+  layer: string;
+  pointType?: string;
+  rotation: number;
+  directions?: readonly boolean[];
+  directionAngles?: readonly number[];
+}) {
   if (s.pointType !== 'cell' || s.rotation !== 0 || s.layer !== 'problem' ||
       s.directions !== undefined || s.directionAngles !== undefined) return;
   return marks[sites].find(key => siteSymbols[key] === s.symbolType);
