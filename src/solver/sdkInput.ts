@@ -1,3 +1,5 @@
+import { roomLoopById, type RoomLoop } from '../constraints/schemas/roomLoops';
+import { roomLoopLayout } from '../constraints/helpers/roomLoopLayout';
 import { divisionById, hasHoles, isPiece, type Division } from '../constraints/schemas/divisions';
 import { divisionLayout } from '../constraints/helpers/divisionLayout';
 import { circleClue } from '../utils/circleClues';
@@ -27,7 +29,7 @@ const existing = new Map<string, PuzzlinkType>([
 ]);
 const additional = ['sudoku', 'kakuro', 'hitori', 'hashikake', 'shikaku',
   'fillomino', 'numlin', 'simplegako', 'tapa', 'nonogram'];
-export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys()]);
+export const sdkProviders = new Set([...existing.keys(), ...additional, ...coloringById.keys(), ...entryById.keys(), ...divisionById.keys(), ...roomLoopById.keys()]);
 const roomProviders = new Set(['heyawake', 'ayeheya', 'akichi', 'lits', 'norinori', 'nanro']);
 const noNumbers = new Set(['mashu', 'lits', 'norinori', 'simpleloop', 'kakuro', 'nonogram']);
 const allowZero = new Set(['yajilin', 'slither', 'lightup', 'heyawake', 'akichi', 'ayeheya', 'hashikake']);
@@ -211,6 +213,26 @@ function multiDigit(digits: number[], radix: 2 | 3 | 4) {
   return body;
 }
 
+function roomLoopUrl({ pid, clue }: RoomLoop, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const hints = roomLoopLayout(ctx, clue, b);
+  requireInput(hints);
+  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  if (clue === 'symbols' || clue === 'unused' || clue === 'all') {
+    const walls = encodeBordersFromWalls(grid, problem).borderData;
+    if (clue === 'all') return prefix + walls;
+    const cells = b.rows.flat();
+    return prefix + walls + (clue === 'symbols' ? multiDigit(cells.map(id => hints.labels.get(id) ?? 0), 3)
+      : multiDigit(cells.map(id => Number(hints.unused.has(id))), 2));
+  }
+  for (const n of hints.labels.values()) requireInput(n <= 4095);
+  // SDK 1.15 takes a literal 0 as a quota in every format. A Country Road
+  // zero leaves the count free. Preserve the editor record and serialize '?'.
+  const numbers = Object.fromEntries(Object.entries(problem.numbers).map(([id, n]) =>
+    [id, hints.labels.get(n.cellId) === -1 ? { ...n, value: '?' } : n]));
+  return prefix + encodeRoomTotals(grid, { ...problem, numbers });
+}
+
 function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const layout = divisionLayout(ctx, clue, b);
@@ -376,6 +398,8 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  const loop = roomLoopById.get(pid);
+  if (loop) return roomLoopUrl(loop, b, grid, problem);
   const division = divisionById.get(pid);
   if (division) return divisionUrl(division, b, grid, problem);
   const entry = entryById.get(pid);

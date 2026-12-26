@@ -1,3 +1,4 @@
+import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
 import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
@@ -42,7 +43,7 @@ function requireAnswer(value: unknown): asserts value {
 }
 
 const shadePids = new Set(['nurikabe', 'heyawake', 'yajilin', 'ayeheya', 'akichi', 'lits',
-  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', ...coloringById.keys()]);
+  'norinori', 'cbanana', 'nurimisaki', 'hitori', 'nonogram', 'tapa', 'yajilin-regions', ...coloringById.keys()]);
 const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro', ...entryById.keys()]);
 // These SDK boards report a positive mark or a dot at each playable
 // position except for printed sites omitted by the SDK for that format.
@@ -52,7 +53,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'],
 ]);
-const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake']);
+const pathPids = new Set(['mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -192,6 +193,42 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
 }
 type Writer = ReturnType<typeof writer>;
 
+// Check the public SDK's doubled grid coordinates before projecting any
+// line. Green crosses are explicit negative edge reports. Yajilin (Regions)
+// omits exactly the sides incident to a reported black cell.
+function drawRoomLoop(board: Board, shaded: boolean, { mark, line }: Writer, complete: boolean) {
+  const stride = 2 * board.width + 1;
+  const sites = new Set<number>(), black = new Set<number>();
+  for (const { x, y, item, color } of board.data) {
+    if (color !== 'green') continue;
+    const key = y * stride + x;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) &&
+      x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height && !sites.has(key));
+    sites.add(key);
+    const r = Math.floor(y / 2), c = Math.floor(x / 2);
+    if (x % 2 && y % 2) {
+      requireAnswer(shaded && (item === 'block' || item === 'dot'));
+      if (item === 'block') {
+        black.add(key);
+        mark(r, c, 'shade');
+      }
+    } else {
+      requireAnswer(x % 2 !== y % 2 && (item === 'line' || item === 'cross'));
+      if (item === 'line') line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0);
+    }
+  }
+  for (let y = 1; y < board.height * 2; y += 2) for (let x = 1; x < board.width * 2; x += 2) {
+    const cell = y * stride + x;
+    if (complete && shaded) requireAnswer(sites.has(cell));
+    const side = (step: number) => {
+      const omitted = black.has(cell) || black.has(cell + step * 2);
+      if (complete || omitted) requireAnswer(sites.has(cell + step) === !omitted);
+    };
+    if (x + 2 < board.width * 2) side(1);
+    if (y + 2 < board.height * 2) side(stride);
+  }
+}
+
 function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, checkCoverage }: Writer, complete: boolean) {
   // The SDK includes perimeter clues on two or four sides for these formats.
   const rim = pid === 'skyscrapers' ? 2 : ['kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
@@ -316,6 +353,11 @@ function drawLinks(data: Raw['answer'], grid: GridConfig, { line }: Writer) {
 function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
   const { raw, engine } = result;
   const board = raw.fallback?.board ?? raw.board;
+  const loop = roomLoopById.get(pid);
+  if (loop) {
+    requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
+    return drawRoomLoop(board, loop.clue === 'shaded', out, result.answerKind === 'full' && result.solutions === '1');
+  }
   if (board) return drawBoard(board, pid, grid, out, result.answerKind === 'full' && result.solutions === '1');
   if (engine === 'numlin' && pid === 'numlin') return drawLinks(raw.answer, grid, out);
   requireAnswer(engine === 'kit' && !out.divider);
@@ -346,6 +388,8 @@ function draw(result: KitResult, pid: string, grid: GridConfig, out: Writer) {
 export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleElements, result: KitResult): SolveResult {
   const time = result.elapsedMs;
   requireAnswer(result.status === 'ok');
+  const loop = roomLoopById.get(pid);
+  if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };
   const out = writer(pid, grid, problem);
   // Never show an example answer as confirmed, even when the SDK rendered it.
