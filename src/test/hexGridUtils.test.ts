@@ -22,6 +22,9 @@ import {
   parsePyramidCellId,
 } from '../utils/hexGridUtils';
 import type { GridConfig } from '../types';
+import { findNearestCell, getCellCenter, getGridDimensions, isPointInGrid } from '../utils/gridUtils';
+import { gridCellAt } from '../utils/gridReferences';
+import { resolveCell } from '../utils/pointResolver';
 
 const createHexGrid = (rows = 5, cols = 5): GridConfig => ({
   rows,
@@ -111,4 +114,75 @@ it.each([
   expect(parse(id)).toEqual({ row: 2, col: 3 });
   expect(parse(wrongPrefix)).toBeNull();
   expect(parse('invalid')).toBeNull();
+});
+
+describe('picking shaped grids', () => {
+  const grid: GridConfig = {
+    ...createHexGrid(6, 2), marginTop: 1, marginLeft: 3, marginBottom: 2, marginRight: 1,
+    cellSize: 31.25, outerPadding: 9.5,
+  };
+
+  it.each(['triangle', 'hex', 'pyramid'] as const)('uses each %s centre, frame and current layout', gridType => {
+    for (const phase of [0, 1] as const) {
+      for (const triangleColumnUnit of ['pair', 'cell'] as const) {
+        const g = { ...grid, gridType, triangleColumnUnit, hexRowOffset: phase, trianglePhase: phase };
+        const ctx = { grid: g, useTopology: false, topology: null };
+        const { width, height } = getGridDimensions(g);
+        const p = { x: width - g.outerPadding, y: height - g.outerPadding };
+        expect(isPointInGrid(p, g)).toBe(true);
+        expect(isPointInGrid({ ...p, x: p.x + 0.001 }, g)).toBe(false);
+        expect(isPointInGrid({ ...p, y: p.y + 0.001 }, g)).toBe(false);
+        for (let row = 0; row < g.rows; row++) {
+          const n = gridType === 'pyramid' ? row + 1
+            : gridType === 'triangle' && triangleColumnUnit === 'pair' ? 2 * g.cols : g.cols;
+          for (let col = 0; col < n; col++) {
+            const center = getCellCenter(row, col, g);
+            expect(findNearestCell(center, g)).toEqual({ row, col });
+            expect(resolveCell(center, ctx)).toEqual({ cellId: gridCellAt(g, row, col), row, col, center });
+          }
+        }
+      }
+    }
+  });
+
+  it.each(['hex', 'triangle', 'pyramid'] as const)('includes the exact rendered %s corner with fractional padding', gridType => {
+    const g = { ...grid, gridType, cellSize: 7.2, outerPadding: 0.2 };
+    const { width, height } = getGridDimensions(g);
+    const at = { x: width - g.outerPadding, y: height - g.outerPadding };
+    expect(isPointInGrid(at, g)).toBe(true);
+    expect(isPointInGrid({ ...at, x: at.x + 0.00001 }, g)).toBe(false);
+  });
+
+  it('includes the right half of the last triangle and the full base of the pyramid', () => {
+    for (const gridType of ['triangle', 'pyramid'] as const) {
+      const g = { ...createHexGrid(6, 2), gridType };
+      const row = 5;
+      const col = gridType === 'triangle' ? 3 : 5;
+      const { x, y } = getCellCenter(row, col, g);
+      const ctx = { grid: g, useTopology: false, topology: null };
+      expect(resolveCell({ x: x + 2, y }, ctx)).toMatchObject({ row, col });
+      expect(resolveCell({ x: x + g.cellSize, y }, ctx)).toBeNull();
+    }
+  });
+
+  it.each(['hex', 'triangle', 'pyramid'] as const)('rejects a tied %s point and chooses either side', gridType => {
+    const g = { ...grid, gridType };
+    const a = getCellCenter(1, 0, g), b = getCellCenter(1, 1, g);
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    expect(findNearestCell(middle, g)).toBeNull();
+    expect(findNearestCell({ ...middle, x: middle.x - 0.001 }, g)).toEqual({ row: 1, col: 0 });
+    expect(findNearestCell({ ...middle, x: middle.x + 0.001 }, g)).toEqual({ row: 1, col: 1 });
+    expect(findNearestCell({ ...middle, y: NaN }, g)).toBeNull();
+    expect(findNearestCell(a, { ...g, rows: 0 })).toBeNull();
+    expect(findNearestCell(a, { ...g, cellSize: 0 })).toBeNull();
+  });
+
+  it('uses declared phases and columns, never adjusting an invalid value', () => {
+    const t = { ...grid, gridType: 'triangle' as const };
+    const p = getTriangleCenter(0, 0, t);
+    expect(findNearestCell(p, { ...t, trianglePhase: 2 as 1 })).toBeNull();
+    expect(findNearestCell(p, { ...t, cols: 2.5 })).toBeNull();
+    expect(findNearestCell(p, { ...t, triangleColumnUnit: 'unknown' as 'pair' })).toBeNull();
+    expect(findNearestCell(getHexCenter(0, 0, grid), { ...grid, hexRowOffset: -1 as 1 })).toBeNull();
+  });
 });
