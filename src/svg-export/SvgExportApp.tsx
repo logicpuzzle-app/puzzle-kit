@@ -41,7 +41,7 @@ export default function SvgExportApp() {
   const [board, setBoard] = useState(emptyBoard);
   const [answer, setAnswer] = useState(false);
   const [url, setUrl] = useState('');
-  const [error, setError] = useState<ExportErrorKey>();
+  const [loadError, setError] = useState<ExportErrorKey>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const [customSettings, setCustomSettings] = useState<Settings>();
@@ -63,8 +63,18 @@ export default function SvgExportApp() {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  const drawing = useMemo(() => draw(board, settings, answer), [board, settings, answer]);
-  const scale = (Math.min((area.w - 72) / drawing.width, (area.h - 72) / drawing.height) * zoom) / 100;
+  const drawing = useMemo(() => {
+    try {
+      return draw(board, settings, answer);
+    } catch (e) {
+      if (e instanceof ExportError) return null;
+      throw e;
+    }
+  }, [board, settings, answer]);
+  const error = loadError ?? (drawing ? undefined : 'print.error.geometry');
+  const scale = drawing
+    ? (Math.min((area.w - 72) / drawing.width, (area.h - 72) / drawing.height) * zoom) / 100
+    : 1;
   const layerNames = { problem: t('print.problem'), solution: t('print.solution') };
   const describeIssues = (layer: keyof typeof layerNames) =>
     board[layer].issues.map(({ name, count }) => t('print.issue', { layer: layerNames[layer], name, count }));
@@ -103,7 +113,7 @@ export default function SvgExportApp() {
   }
 
   async function save(kind: 'pdf' | 'svg') {
-    if (blocked) return;
+    if (blocked || !drawing) return;
     const base = name.trim().replace(/[\\/:*?"<>|]/g, '_') || 'puzzle';
     const filename = base + (answer ? '-solution.' : '-problem.') + kind;
     setBusy(true);
@@ -230,21 +240,25 @@ export default function SvgExportApp() {
               </div>
             </div>
             <div className="sx-stage" ref={view}>
-              <div
-                className="sx-sheet"
-                style={{ width: drawing.width * scale, height: drawing.height * scale }}
-              >
-                <BoardSvg drawing={drawing} svgRef={svg} onMark={changeRole} />
-              </div>
+              {drawing && (
+                <div
+                  className="sx-sheet"
+                  style={{ width: drawing.width * scale, height: drawing.height * scale }}
+                >
+                  <BoardSvg drawing={drawing} svgRef={svg} onMark={changeRole} />
+                </div>
+              )}
             </div>
             <div className="sx-status">
               <div>
                 <Layers size={15} />
                 {answer ? t('print.both') : t('print.problemOnly')}
               </div>
-              <span>
-                {format(drawing.width / pt)} × {format(drawing.height / pt)} mm
-              </span>
+              {drawing && (
+                <span>
+                  {format(drawing.width / pt)} × {format(drawing.height / pt)} mm
+                </span>
+              )}
               <div className="sx-zoom">
                 <button
                   aria-label={t('print.zoomOut')}
