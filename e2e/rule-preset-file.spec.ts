@@ -1,0 +1,175 @@
+import { readFile } from 'node:fs/promises';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { point } from './canvas-point';
+
+type Position = { x: number; y: number };
+type Preset = {
+  format: string;
+  mode: string;
+  board: {
+    state: {
+      answer: { surfaces: Record<string, { cellId: string }> };
+      problem: { symbols: Record<string, { cellId: string; symbolType: string }> };
+    };
+    constraintSettings: { currentSchemaId: string; savedInputModes: { play: string; edit: string } };
+    topologySettings: { topology: {
+      vertices: [string, { position: Position; adjacentCells: string[] }][];
+      cells: [string, { center: Position }][];
+    } };
+  };
+};
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first();
+const catalog = (page: Page) => expect(page.locator('.rule-catalog')).toHaveAttribute('aria-busy', 'false');
+async function save(page: Page) {
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Save with rules').click()]);
+  const buffer = await readFile(await file.path());
+  const data: Preset = JSON.parse(buffer.toString('utf8'));
+  expect(data.format).toBe('puzzle-kit/preset-board');
+  return { data, buffer };
+}
+async function open(page: Page, buffer: Buffer) {
+  await page.locator('.rule-db-bar input[type=file]').setInputFiles({
+    name: 'rule-board.json', mimeType: 'application/json', buffer,
+  });
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('puzzlekit-language', 'en'));
+});
+
+test('a preset board keeps player progress, SDK input, tools and rule feedback after a reload', async ({ page, context, isMobile }) => {
+  const packRequests: string[] = [];
+  context.on('request', r => {
+    const path = new URL(r.url()).pathname;
+    if (/^\/rule-(catalog\.json|engine\/|tapa\/)/.test(path)) packRequests.push(path);
+  });
+  await page.goto('/rules/?source=presets&rule=rule-0030');
+  await catalog(page);
+  await expect(page.locator('[data-source=kit]')).toContainText('solver-kit');
+  await button(page, 'Play example').click();
+  await button(page, 'Editor').click();
+  await button(page, 'Solve').click();
+  const marks = page.locator('#puzzle-canvas .solver-layer polygon');
+  await expect(marks.first()).toBeAttached();
+  const cells = await marks.evaluateAll(nodes => nodes.map(node => {
+    const box = (node as SVGGraphicsElement).getBBox();
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }));
+  expect(cells.length).toBeGreaterThan(1);
+  await expect(button(page, 'Save with rules')).toBeDisabled();
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Shade').click();
+  const paint = async ({ x, y }: Position) => {
+    const p = await point(page, x, y);
+    if (isMobile) await page.touchscreen.tap(p.x, p.y);
+    else await page.mouse.click(p.x, p.y);
+  };
+  await paint(cells[0]);
+  await button(page, 'Undo').click();
+  await button(page, 'Redo').click();
+  const { data, buffer } = await save(page);
+  expect(data.mode).toBe('play');
+  expect(data.board.constraintSettings).toMatchObject({
+    currentSchemaId: 'creek', savedInputModes: { edit: 'intersection-0', play: 'shade' },
+  });
+  expect(Object.values(data.board.state.answer.surfaces)).toHaveLength(1);
+  await button(page, 'Back to rules').click();
+  await page.reload();
+  await catalog(page);
+  const invalid = structuredClone(data);
+  Object.values(invalid.board.state.answer.surfaces)[0].cellId = 'stale-cell';
+  await open(page, Buffer.from(JSON.stringify(invalid)));
+  await expect(page.getByText(/Cannot open this board/)).toBeVisible();
+  await expect(page.locator('#puzzle-canvas')).toHaveCount(0);
+  await open(page, buffer);
+  await expect(button(page, 'Player')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button(page, 'Undo')).toBeDisabled();
+  const next = (await save(page)).data;
+  expect(next.board.state).toEqual(data.board.state);
+  expect(next.board.topologySettings).toEqual(data.board.topologySettings);
+  expect(next.board.constraintSettings).toEqual(data.board.constraintSettings);
+  await button(page, 'Check Answer').click();
+  await expect(page.getByText('Incorrect', { exact: true })).toBeVisible();
+  await button(page, 'Close').click();
+  for (const cell of cells.slice(1)) await paint(cell);
+  await button(page, 'Check Answer').click();
+  await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
+  await button(page, 'Close').click();
+  const solved = (await save(page)).data;
+  expect(Object.values(solved.board.state.answer.surfaces)).toHaveLength(cells.length);
+  expect(solved.board.state.problem).toEqual(data.board.state.problem);
+  expect(packRequests).toEqual([]);
+});
+
+test('change a Creek intersection without changing the adjacent answer, then undo', async ({ page }) => {
+  await page.goto('/rules/?source=presets&rule=rule-0030');
+  await catalog(page);
+  await button(page, 'Play example').click();
+  const start = (await save(page)).data;
+  const hints = start.board.state.problem.symbols;
+  const [id, first] = Object.entries(hints).find(([, s]) => s.symbolType !== 'vertex-count-0')!;
+  const { vertices, cells } = start.board.topologySettings.topology;
+  const [, vertex] = vertices.find(([key]) => key === first.cellId)!;
+  const [key, { center }] = cells.find(([name]) => vertex.adjacentCells.includes(name))!;
+  const cell = await point(page, center.x, center.y);
+  await page.mouse.click(cell.x, cell.y);
+  await button(page, 'Editor').click();
+  const { data } = await save(page);
+  expect(Object.values(data.board.state.answer.surfaces).map(s => s.cellId)).toEqual([key]);
+  await page.getByRole('button', { name: /Vertex number .* 0$/ }).click();
+  const p = await point(page, vertex.position.x, vertex.position.y);
+  await page.mouse.click(p.x, p.y);
+  const updated = (await save(page)).data.board.state;
+  expect(updated.problem.symbols).toEqual({ ...hints, [id]: { ...first, symbolType: 'vertex-count-0' } });
+  expect(updated.answer).toEqual(data.board.state.answer);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+});
+
+test('switches between the catalog and local solver-kit presets without sharing a provider', async ({ page }) => {
+  await page.goto('/rules/');
+  await catalog(page);
+  const enter = button(page, 'Standard puzzles');
+  test.skip(!await enter.count() && !process.env.RULE_KIT_FULL_QA, 'Already running without a catalog or packs');
+  const count = await page.locator('.rule-catalog li button').count();
+  await enter.click();
+  await catalog(page);
+  await expect(page).toHaveURL(/source=presets/);
+  await expect(page.locator('.rule-db-status')).toContainText('44');
+  await expect(page.locator('[data-source=kit]')).toContainText('solver-kit');
+  await page.reload();
+  await catalog(page);
+  await expect(page.locator('.rule-db-status')).toContainText('44');
+  await button(page, 'Back to catalog').click();
+  await catalog(page);
+  await expect(page).not.toHaveURL(/source=presets/);
+  await expect(page.locator('.rule-catalog li button')).toHaveCount(count);
+});
+
+test('a Yin-Yang given stays fixed in the player and changes in one editor action', async ({ page, isMobile }) => {
+  await page.goto('/rules/?source=presets&rule=rule-0072');
+  await catalog(page);
+  await button(page, 'Play example').click();
+  const { data } = await save(page);
+  const before = data.board.state;
+  const white = Object.values(before.problem.symbols).find(s => s.symbolType === 'circle')!;
+  const [, { center }] = data.board.topologySettings.topology.cells.find(([key]) => key === white.cellId)!;
+  const tap = async () => {
+    const p = await point(page, center.x, center.y);
+    if (isMobile) await page.touchscreen.tap(p.x, p.y);
+    else await page.mouse.click(p.x, p.y);
+  };
+  await button(page, 'Shade').click();
+  await tap();
+  expect((await save(page)).data.board.state).toEqual(before);
+  await button(page, 'Editor').click();
+  await button(page, 'Black ●').click();
+  await tap();
+  const updated = (await save(page)).data.board.state;
+  const sameCell = Object.values(updated.problem.symbols).filter(s => s.cellId === white.cellId);
+  expect(sameCell.map(mark => mark.symbolType)).toEqual(['circle-filled']);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(before);
+});
