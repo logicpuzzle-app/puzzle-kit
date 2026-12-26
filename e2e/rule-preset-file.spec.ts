@@ -12,6 +12,7 @@ type Preset = {
     state: {
       answer: { lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
+        lines: Record<string, { edgeId: string }>;
         ruleParameters?: { clusterSize?: number };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; direction?: number; clueShade?: 'black' | 'white' }>;
@@ -486,6 +487,9 @@ test('Yajisan Kazusan lets the player shade a printed number without losing it',
 
 
 for (const [name, key, value, edited] of [
+  ['Tetrominous', 'tetrominous', 'S', 'O'],
+  ['Pentominous', 'pentominous', 'F', 'Z'],
+  ['Lohkous', 'rule-0384', '12', '12?'],
   ['Five Cells', 'rule-0051', '3', '#'],
   ['Compass', 'rule-0152', '0,2,0,0', '0,?,0,0'],
   ['NIKOJI', 'rule-0135', 'A', 'a'],
@@ -507,6 +511,15 @@ for (const [name, key, value, edited] of [
     if (name === 'NIKOJI') {
       if (isMobile) await page.getByRole('combobox', { name: 'Letter', exact: true }).selectOption('a');
       else await page.keyboard.press('a');
+    }
+    if (name === 'Tetrominous' || name === 'Pentominous') {
+      if (isMobile) await button(page, edited).click();
+      else await page.keyboard.press(edited.toLowerCase());
+    }
+    if (name === 'Lohkous') {
+      if (isMobile) await button(page, '?').click();
+      else await page.keyboard.press('?');
+      await expect(page.locator('#puzzle-canvas [data-lengths="12?"]')).toHaveCount(1);
     }
     if (name === 'Sashigane') await button(page, 'Right').click();
     expect((await save(page)).data.board.state.problem.numbers).toEqual({ ...initial, [id]: { ...clue, value: edited } });
@@ -536,4 +549,33 @@ test('a partition wall can begin on the outer half of the frame stroke', async (
   expect(Object.values(state.answer.lines).map(line => line.edgeId)).toEqual([edgeId]);
   await button(page, 'Undo').click();
   expect((await save(page)).data.board.state).toEqual(board.state);
+});
+
+test('a printed piece edge survives reopening and remains outside the player layer', async ({ page }) => {
+  await presetEditor(page, 'pentominous');
+  const { board } = (await save(page)).data;
+  const skipped = new Set(Object.values(board.state.problem.numbers).filter(n => n.value === '#').map(n => n.cellId));
+  const { edges, vertices } = board.topologySettings.topology;
+  const [id, edge] = edges.find(([, e]) => e.adjacentCells.length === 2 && e.adjacentCells.every(c => !skipped.has(c)))!;
+  const byId = new Map(vertices);
+  const draw = async () => {
+    const start = byId.get(edge.startVertex)!.position;
+    const end = byId.get(edge.endVertex)!.position;
+    const first = await point(page, start.x, start.y), last = await point(page, end.x, end.y);
+    await page.mouse.move(first.x, first.y);
+    await page.mouse.down();
+    await page.mouse.move(last.x, last.y, { steps: 5 });
+    await page.mouse.up();
+  };
+  await button(page, 'Border').click();
+  await draw();
+  const { buffer, data } = await save(page);
+  expect(Object.values(data.board.state.problem.lines).map(line => line.edgeId)).toEqual([id]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await open(page, buffer);
+  await expect(button(page, 'Player')).toBeVisible();
+  await button(page, 'Player').click();
+  await draw();
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
 });

@@ -1,4 +1,5 @@
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
+import { isPiece } from '../constraints/schemas/divisions';
 import { divisionProfile, entryProfile, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
@@ -106,8 +107,9 @@ export function useNumberKeyboard() {
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
   const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
-  const roomLetter = editableLayer === 'problem' && divisionProfile(currentSchemaId) === 'letter';
-  const cellLetters = roomLetter || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
+  const division = editableLayer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
+  const roomLetter = division === 'letter';
+  const cellLetters = roomLetter || isPiece(division) || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
     editableLayer === 'problem' && fillProfile(currentSchemaId)?.clue === 'letters';
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -187,7 +189,7 @@ export function useNumberKeyboard() {
         else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
         return;
       }
-      const next = domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
+      const next = !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
       if (!next) return;
       if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
       else if (old) state.updateNumber(old.id, next);
@@ -399,7 +401,7 @@ export function useNumberKeyboard() {
     }
 
     const domain = inputDomain(store.getState(), dataLayerForNumbers, cellId, position);
-    if (domain && /^[0-9]$/.test(value)) {
+    if (domain && (domain.lengths || /^[0-9]$/.test(value))) {
       const next = nextDigit(domain, existingEntry?.number.value, value);
       if (next === undefined) return;
       value = next;

@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 79 presets with a built-in example, editing, answer checks and board files | All 79 use the bundled solver-kit SDK |
+| Standard puzzles | 82 presets with a built-in example, editing, answer checks and board files | All 82 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -119,12 +119,16 @@ rule. To see the solver-kit answer, choose **Editor** and **Solve**.
 | NIKOJI | Choose a letter or type one. Letter case matters. | Each room has one letter. Equal letters match by translation, including the letter position. Distinct letters have different shapes even under rotation and reflection. |
 | Sashigane | Use a circle or number at the bend and arrows at the ends. | Every L is one cell wide. Its number counts all its cells and its arrows point to the bend. |
 | Compass | Enter the counts above, to the right, below and to the left. A blank side has no count. The cross button places a compass with all sides blank. | Each room has one compass. Diagonal cells count in two directions. Zero is an explicit count. |
+| [Tetrominous](/rules/?source=presets&rule=tetrominous) and [Pentominous](/rules/?source=presets&rule=pentominous) | Choose a piece letter, **Hole** or **Border**. Use I L O S T for four cells or F I L N P T U V W X Y Z for five. | Every letter within a piece must describe its shape. A piece can have several matching letters or none. Pieces of the same shape cannot share an edge, even after turning or flipping. |
+| [Lohkous](/rules/?source=presets&rule=rule-0384) | Enter up to nine digits or question marks. Each digit is one length. For example, enter 1, 2 and ? in sequence for three lengths. Backspace removes the last entry. | Each room contains one list of all distinct lengths of its horizontal and vertical runs. Count separate strips on the same line individually. Each ? accounts for one remaining distinct length. |
+
+In the two piece puzzles, a border drawn in **Editor** is a given.
+Drawing it over a player border moves that side to the problem in one edit.
+The solver-kit result must preserve it. The player cannot erase it.
 
 Marking a hole keeps the cell in the board. It replaces the previous clue
-and removes answer walls along that cell in one undoable edit. **Save with
-rules** includes the clues, holes and any borders already drawn. The two
-room sizes in the Five Cells example collection have separate presets and
-solver-kit identifiers.
+and removes given and answer walls along that cell in one undoable edit. **Save with
+rules** includes the clues, holes and any borders already drawn. Each size in the Five Cells and Pentominous example collections has its own preset and solver-kit identifier.
 
 ### Entering numbers
 
@@ -171,8 +175,9 @@ Use `npm run check:solver-sdk` to verify the pinned upstream files. With
 Chromium installed for Playwright and the Engine examples synced,
 `npm run check:solver-examples` exercises the local SDK offline on the
 example data. It checks the Tapa examples as well if that pack is installed.
-The check also changes one answer in each shading and number-entry
-example, including a confirmed blank when there are no free digits.
+The check also changes one answer in each shading, number-entry and
+partition example, including a confirmed blank when there are no free digits.
+It asks the SDK to solve each piece puzzle again with one border printed.
 It requires a failed rule for each edit. It runs without the pack workers.
 
 ### Tapa examples

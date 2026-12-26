@@ -13,10 +13,12 @@ import { LineHint } from '../../rules/PerimeterTools';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import { fillOutside, fillPlacement, fillQuota } from '../../constraints/schemas/coloring';
 import { boardCounts } from '../../constraints/helpers/boardCounts';
+import { isPiece } from '../../constraints/schemas/divisions';
 import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
+  ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
   ['star', '★'], ['tent', '▲'], ['water', '≋'],
@@ -56,7 +58,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const store = usePuzzleStoreApi();
   const division = usePuzzleStore(s => divisionProfile(s.currentSchemaId));
   const divisionMode = division === 'letter' ? 'room-letter' : division === 'elbow' ? 'bend' :
-    division === 'compass' ? 'compass' : undefined;
+    isPiece(division) ? 'piece' : division === 'compass' || division === 'lengths' ? division : undefined;
   const skyline = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode && entryProfile(s.currentSchemaId) === 'skyline');
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
