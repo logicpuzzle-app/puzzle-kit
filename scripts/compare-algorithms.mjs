@@ -25,6 +25,11 @@ export function compareModules(embedded, rebuilt) {
     assert.deepEqual(local(request), expected, JSON.stringify(request));
     count++;
   }
+  for (const faces of ['outlined-cells', 'cube-faces', 'perspective-projection', 'merged-squares',
+    'arched-strips', 'subdivided-squares', 'stacked-cubes', 'irregular-tiling', 'rhombuses']) {
+    check({ faces });
+  }
+  check({ faces: 'unknown' }, false);
   const stroke = { points: [[4,1],[3,0],[3,2],[3,1],[4,2]], edges: [[3,1],[0,3],[2,3],[2,4],[0,4]] };
   for (const geometry of ['centers', 'vertices', { boundary: {
     cells: [[3,1],[3,0],[2,0]], sides: [[2,1],[0,1],[0],[0],[0]],
