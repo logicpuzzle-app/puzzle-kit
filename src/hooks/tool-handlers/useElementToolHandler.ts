@@ -10,7 +10,7 @@ import { contactClue, symbolFill } from '../../constraints/schemas/coloring';
 import { circleClue } from '../../utils/circleClues';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { hasHoles } from '../../constraints/schemas/divisions';
-import { divisionProfile, entryProfile, clueKeypad, fillProfile, clueNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { tileProfile, divisionProfile, entryProfile, clueKeypad, fillProfile, clueNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -301,7 +301,7 @@ export function useElementToolHandler({
       const cellSymbol = symbolFill(clue) || guide;
       const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
-      if (currentSchemaId === null && live.workspaceGeometry || clue === 'vertex' || contact || cellSymbol || entry) {
+      if (currentSchemaId === null && live.workspaceGeometry || tileProfile(currentSchemaId) || clue === 'vertex' || contact || cellSymbol || entry) {
         if (live.currentSchemaId !== currentSchemaId) return;
         const kind = contact ? target.type : entry ? entry === 'dots' ? 'edge' : 'cell' :
           dataLayer === 'problem' && !cellSymbol ? 'vertex' : 'cell';
