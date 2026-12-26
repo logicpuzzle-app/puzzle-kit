@@ -10,7 +10,10 @@ type Preset = {
   board: {
     state: {
       answer: { surfaces: Record<string, { cellId: string }> };
-      problem: { symbols: Record<string, { cellId: string; symbolType: string }> };
+      problem: {
+        symbols: Record<string, { cellId: string; symbolType: string }>;
+        numbers: Record<string, { cellId: string; value: string; clueShade?: 'black' | 'white' }>;
+      };
     };
     constraintSettings: { currentSchemaId: string; savedInputModes: { play: string; edit: string } };
     topologySettings: { topology: {
@@ -138,11 +141,11 @@ test('switches between the catalog and local solver-kit presets without sharing 
   await enter.click();
   await catalog(page);
   await expect(page).toHaveURL(/source=presets/);
-  await expect(page.locator('.rule-db-status')).toContainText('51');
+  await expect(page.locator('.rule-db-status')).toContainText('59');
   await expect(page.locator('[data-source=kit]')).toContainText('solver-kit');
   await page.reload();
   await catalog(page);
-  await expect(page.locator('.rule-db-status')).toContainText('51');
+  await expect(page.locator('.rule-db-status')).toContainText('59');
   await button(page, 'Back to catalog').click();
   await catalog(page);
   await expect(page).not.toHaveURL(/source=presets/);
@@ -191,6 +194,47 @@ async function tap(page: Page, mobile: boolean, at: Position) {
   if (mobile) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);
 }
+
+test('a Light and Shadow clue can change color and area independently', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0150');
+  const original = (await save(page)).data.board;
+  const [id, clue] = Object.entries(original.state.problem.numbers)
+    .find(([, n]) => n.clueShade === 'white' && n.value === '1')!;
+  const [, { center }] = original.topologySettings.topology.cells.find(([cell]) => cell === clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  await button(page, 'Black clue').click();
+  const updated = (await save(page)).data.board.state.problem.numbers;
+  expect(updated).toEqual({ ...original.state.problem.numbers, [id]: { ...clue, clueShade: 'black' } });
+  await page.locator('footer').getByRole('button', { name: '2', exact: true }).click();
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: '12', clueShade: 'black' });
+  await expect(page.locator('[data-clue-shade=black][data-clue-value="12"]')).toHaveCount(1);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state.problem.numbers).toEqual(updated);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(original.state);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(page.locator('[data-clue-shade=black][data-clue-value="12"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
+test('Dominion keeps the letter on the selected cell through keyboard and pad edits', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0412');
+  const original = (await save(page)).data.board;
+  const [id, clue] = Object.entries(original.state.problem.numbers).find(([, n]) => n.value === 'A')!;
+  const [, { center }] = original.topologySettings.topology.cells.find(([cell]) => cell === clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  if (isMobile) await page.locator('footer').getByRole('button', { name: 'Z', exact: true }).tap();
+  else await page.keyboard.press('z');
+  const updated = (await save(page)).data.board.state.problem.numbers;
+  expect(updated).toEqual({ ...original.state.problem.numbers, [id]: { ...clue, value: 'Z' } });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(original.state);
+});
 
 test('a Kropki dot belongs to the selected internal edge and retains its identity on recolor', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0070');
