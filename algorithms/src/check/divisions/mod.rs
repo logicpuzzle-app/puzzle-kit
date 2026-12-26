@@ -4,6 +4,8 @@ use super::*;
 use crate::regions::{self, Pair};
 use std::collections::BTreeSet;
 
+mod pieces;
+
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +22,8 @@ pub(super) struct Input {
     // Up, right, down, left around the printed center. UNKNOWN is unrestricted.
     #[serde(default)]
     compass: Vec<(usize, [i64; 4])>,
+    #[serde(default)]
+    lengths: Vec<(usize, Vec<i64>)>,
     checks: BTreeSet<String>,
 }
 
@@ -38,18 +42,29 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     let values = g.lookup(&input.labels)?;
     let arrows = g.lookup(&input.arrows)?;
     let compass = g.lookup(&input.compass)?;
+    let lists: Vec<_> = input
+        .lengths
+        .iter()
+        .map(|(i, ns)| (*i, ns.as_slice()))
+        .collect();
+    let lengths = g.lookup(&lists)?;
     for i in g.all() {
         if [
             skip[i],
             values[i].is_some(),
             arrows[i].is_some(),
             compass[i].is_some(),
+            lengths[i].is_some(),
         ]
         .into_iter()
         .filter(|&x| x)
         .count()
             > 1
             || values[i].is_some_and(|n| !(UNKNOWN..=1_048_576).contains(&n))
+            || lengths[i].is_some_and(|ns| {
+                !(1..=9).contains(&ns.len())
+                    || ns.iter().any(|&n| n != UNKNOWN && !(1..=9).contains(&n))
+            })
             || arrows[i].is_some_and(|a| !(1..=4).contains(&a))
             || compass[i].is_some_and(|a| a.iter().any(|n| !(UNKNOWN..=1_048_576).contains(n)))
         {
@@ -199,6 +214,7 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
                 .any(|(expect, actual)| expect != UNKNOWN && expect != actual)
         })
     });
+    board.check_pieces(&mut c, &lengths);
     c.selected.is_empty().then_some(())
 }
 

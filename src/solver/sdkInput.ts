@@ -1,5 +1,5 @@
-import { divisionById, hasHoles, type Division } from '../constraints/schemas/divisions';
-import { divisionClues } from '../constraints/helpers/divisionClues';
+import { divisionById, hasHoles, isPiece, type Division } from '../constraints/schemas/divisions';
+import { divisionLayout } from '../constraints/helpers/divisionLayout';
 import { circleClue } from '../utils/circleClues';
 import { entryClues } from '../constraints/helpers/entryClues';
 import { entryById, type NumberEntryPreset } from '../constraints/schemas/numberEntries';
@@ -211,13 +211,33 @@ function multiDigit(digits: number[], radix: 2 | 3 | 4) {
   return body;
 }
 
-function divisionUrl({ pid, clue }: Division, b: Lattice, problem: PuzzleElements) {
-  const hints = divisionClues(clue, b, problem);
-  requireInput(hints);
-  const short = hasHoles(clue) || clue === 'mat';
+function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
+  const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
+  const layout = divisionLayout(ctx, clue, b);
+  requireInput(layout);
+  const { hints } = layout;
+  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  if (clue === 'lengths') {
+    // A separator is required between runs of digits, even for adjacent
+    // clues. Hence 'a' represents one leading space or no intervening space.
+    const parts: (string | undefined)[] = [];
+    let remaining = hints.lengths.size;
+    for (const id of b.rows.flat()) {
+      const list = hints.lengths.get(id);
+      if (!list) parts.push(undefined);
+      else {
+        parts.push(list.map(n => n === -1 ? 0 : n).join(''));
+        if (--remaining === 0) break;
+        parts.push(undefined);
+      }
+    }
+    return prefix + sequence(parts, 'a');
+  }
+  const pieces = isPiece(clue);
+  const short = hasHoles(clue) && !pieces || clue === 'mat';
   const digit = (n: number) => n === -1 ? '.' : encodeNumber16(n);
   const body = sequence(b.rows.flat().map(id => {
-    if (hints.unused.has(id)) return '7';
+    if (hints.unused.has(id)) return pieces ? 'c' : '7';
     const directions = hints.compass.get(id);
     if (directions) {
       // Kit stores the sides clockwise. The SDK expects U, D, L, R.
@@ -229,7 +249,8 @@ function divisionUrl({ pid, clue }: Division, b: Lattice, problem: PuzzleElement
     const n = hints.labels.get(id);
     return n === undefined ? undefined : digit(n);
   }), short ? 'a' : clue === 'elbow' ? 'k' : 'g');
-  return 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/' + body;
+  const fixed = layout.fixed.size ? encodeBordersFromWalls(grid, problem).borderData : '';
+  return prefix + body + fixed;
 }
 
 function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
@@ -356,7 +377,7 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
   const division = divisionById.get(pid);
-  if (division) return divisionUrl(division, b, problem);
+  if (division) return divisionUrl(division, b, grid, problem);
   const entry = entryById.get(pid);
   if (entry) return entryUrl(entry, b, grid, problem);
   const coloring = coloringById.get(pid);

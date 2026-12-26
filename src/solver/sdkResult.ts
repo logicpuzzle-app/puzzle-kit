@@ -62,7 +62,7 @@ function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements)
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const layout = divisionLayout(ctx, kind);
   requireAnswer(layout);
-  return layout.allowed;
+  return { open: layout.allowed, fixed: layout.fixed };
 }
 
 function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
@@ -173,12 +173,17 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
     };
   }
-  function divider(r: number, c: number, horizontal: boolean, wall: boolean) {
-    requireAnswer(dividers?.delete(slots.edge(horizontal ? 'h' : 'v', r, c)));
+  function divider(r: number, c: number, horizontal: boolean, wall: boolean, given: boolean) {
+    const edge = slots.edge(horizontal ? 'h' : 'v', r, c);
+    if (given) {
+      requireAnswer(wall && dividers?.fixed.delete(edge));
+      return; // Already printed in the problem, never add a second stroke.
+    }
+    requireAnswer(dividers?.open.delete(edge));
     if (wall) line(r, c, horizontal);
   }
   function checkCoverage() {
-    if (dividers) requireAnswer(dividers.size === 0);
+    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0);
     if (!placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
@@ -202,7 +207,8 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
     // cell. Its occupancy is explicit, but the number is a display label.
     const required = complete && targets?.kind === 'degree' && color === 'black' &&
       typeof item === 'object' && item.kind === 'text' && item.data === '?';
-    if (color !== 'green' && !required) continue; // Printed clues and grid.
+    const fixed = divider && color === 'black' && (typeof item === 'string' ? item : item.kind) === 'boldWall';
+    if (color !== 'green' && !required && !fixed) continue; // Printed clues and grid.
     requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 &&
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
@@ -210,7 +216,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
     if (divider) {
       requireAnswer(x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
         (kind === 'boldWall' || kind === 'cross'));
-      divider(r, c, y % 2 === 0, kind === 'boldWall');
+      divider(r, c, y % 2 === 0, kind === 'boldWall', !!fixed);
       continue;
     }
     if (required) {

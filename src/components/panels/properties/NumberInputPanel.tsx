@@ -3,6 +3,7 @@ import { letterSet } from '../../../constraints/helpers/cellLetters';
 import { usesWallDigits, wallDigitMax } from '../../../constraints/helpers/wallColors';
 import { RunCluePanel } from './RunCluePanel';
 import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
+import { isPiece } from '../../../constraints/schemas/divisions';
 import { DivisionInput } from './DivisionInput';
 import { elbowArrows } from '../../../constraints/helpers/divisionClues';
 import { divisionProfile, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
@@ -386,7 +387,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     : wallDigitMax(workspaceRing);
   const digits = Array.from({ length: max }, (_, i) => i + 1);
   const division = isEditMode ? divisionProfile(currentSchemaId) : undefined;
-  if (inline && (division === 'compass' || division === 'letter')) {
+  if (inline && (division === 'compass' || division === 'letter' || division === 'lengths' || isPiece(division))) {
     return <DivisionInput kind={division} disabled={isDisabled} current={currentValue} write={updateNumberValue} />;
   }
   if (inline) return <div className="grid grid-cols-6 gap-1 sm:flex sm:flex-wrap sm:justify-center"

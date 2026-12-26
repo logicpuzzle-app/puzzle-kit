@@ -9,8 +9,8 @@ export interface Division {
   checks: string[];
 }
 
-// Both sizes use the five-cells collection. Each local preset has its own
-// selection key and its own solver-kit format.
+// Both the Five Cells and Pentominous collections include different sizes.
+// Each local preset has its own selection key and solver-kit format.
 export const divisions: readonly Division[] = [
   { pid: 'araf', name: 'Araf', genre: 'araf', key: 'rule-0095', clue: 'between',
     checks: ['divideBorders', 'divideBetween'] },
@@ -30,11 +30,18 @@ export const divisions: readonly Division[] = [
     checks: ['divideBorders', 'divideElbow', 'divideCorner', 'divideArrow'] },
   { pid: 'compass', name: 'Compass', genre: 'compass', key: 'rule-0152', clue: 'compass',
     checks: ['divideBorders', 'divideCompass'] },
+  { pid: 'tetrominous', name: 'Tetrominous', genre: 'pentominous', key: 'tetrominous', clue: 'tetra',
+    checks: ['divideBorders', 'divideFour', 'divideTetromino', 'divideDistinct'] },
+  { pid: 'pentominous', name: 'Pentominous', genre: 'pentominous', key: 'pentominous', clue: 'penta',
+    checks: ['divideBorders', 'divideFive', 'dividePentomino', 'divideDistinct'] },
+  { pid: 'lohkous', name: 'Lohkous', genre: 'lohkous', key: 'rule-0384', clue: 'lengths',
+    checks: ['divideBorders', 'divideRuns'] },
 ];
 
 export const divisionById = new Map(divisions.map(p => [p.pid, p]));
 export const divisionChecks = Array.from(new Set(divisions.flatMap(p => p.checks)));
-export const hasHoles = (kind?: DivisionClue) => kind === 'four' || kind === 'five' || kind === 'hetero';
+export const isPiece = (kind?: DivisionClue): kind is 'tetra' | 'penta' => kind === 'tetra' || kind === 'penta';
+export const hasHoles = (kind?: DivisionClue) => kind === 'four' || kind === 'five' || kind === 'hetero' || isPiece(kind);
 
 function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
   const text = (key: string) => ({
@@ -42,12 +49,13 @@ function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
   });
   const edit: InputMode[] = clue === 'hetero' ? [] : ['number'];
   if (hasHoles(clue)) edit.push('division-hole');
+  if (isPiece(clue)) edit.push('border');
   edit.push('clear');
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     inputModes: { edit, play: ['border', 'clear'] },
     problem: [{ id: pid + '.clues', scope: 'problem', ...text(clue), input: { division: clue },
-      targets: ['cell'], toolPalette: edit }],
+      targets: isPiece(clue) ? ['cell', 'edge'] : ['cell'], toolPalette: edit }],
     answer: [{ id: pid + '.borders', scope: 'answer', ...text('borders'),
       targets: ['edge'], states: ['border', 'none'], toolPalette: ['border'] }],
     validation: checks.map(check => ({

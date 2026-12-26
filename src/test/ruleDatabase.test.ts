@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { selectRule } from '../rule-kit/identity';
 import { ruleKitChanges } from '../rule-kit/changes';
 import { createRuleSearch, engineOrigin, fetchRules, filters, importRows, localPresets, searchIndex, searchable } from '../rules/database';
 
@@ -15,9 +16,9 @@ it('limits live connections to an explicit local development origin', () => {
 
 it('uses the live constraint catalog for offline work without creating accepted text', () => {
   const { rows } = localPresets();
-  expect(rows).toHaveLength(79);
-  expect(rows.filter(filters.kit)).toHaveLength(79);
-  expect(rows.filter(filters.solver)).toHaveLength(79);
+  expect(rows).toHaveLength(82);
+  expect(rows.filter(filters.kit)).toHaveLength(82);
+  expect(rows.filter(filters.solver)).toHaveLength(82);
   expect(rows.every(row => row.binding?.solver === 'solver-kit')).toBe(true);
   expect(rows.every(row => !row.doc)).toBe(true);
   const index = searchIndex(rows.find(r => r.id === 'masyu')!, () => 'ましゅ');
@@ -129,4 +130,15 @@ it('reports embedded inputs, legacy data and missing checks without guessing fro
   expect(ruleKitChanges('unrelated', null, invalid)).toContainEqual(expect.objectContaining({
     kind: 'validation', checks: ['requiredCheck'],
   }));
+});
+
+it('opens each preset by its exact key even when a second size shares the collection', () => {
+  const { rows } = localPresets();
+  for (const order of [rows, [...rows].reverse()]) {
+    for (const row of rows) expect(selectRule(order, row.key)).toBe(row);
+    expect(selectRule(order, 'masyu')?.binding?.schema.pid).toBe('mashu');
+    expect(selectRule(order, 'pentominous')?.binding?.schema.pid).toBe('pentominous');
+    expect(selectRule(order, 'tetrominous')?.binding?.schema.pid).toBe('tetrominous');
+    expect(selectRule(order, 'unavailable')).toBeUndefined();
+  }
 });

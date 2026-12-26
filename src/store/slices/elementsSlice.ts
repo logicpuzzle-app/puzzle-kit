@@ -498,7 +498,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const lines = state.puzzle[element.layer].lines;
     const division = divisionProfile(state.currentSchemaId);
     if (division) {
-      // Store one answer per side, even for collinear drags. This keeps
+      // Store one mark per side, even for collinear drags. This keeps
       // independent erasure possible on both sides of a junction.
       let id: string;
       do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
@@ -507,8 +507,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       const path = strokes?.pop()?.edges;
       if (!path || path.length !== 1) return '';
       const existing = strokes?.find(item => item.edges.some(edge => edge.id === path[0].id));
-      if (existing) return existing.line.id;
-      applyClues(createAddLineAction({ ...line, edgeId: path[0].id }));
+      if (existing?.line.layer === line.layer) return existing.line.id;
+      const addition = createAddLineAction({ ...line, edgeId: path[0].id });
+      if (existing) {
+        if (line.layer !== 'problem' || existing.edges.length !== 1) return '';
+        applyClues(createBatchAction([
+          createRemoveLineAction(existing.line.id, existing.line), addition,
+        ], 'Set a given border'));
+      } else applyClues(addition);
       return id;
     }
     if (geometry()) {

@@ -307,3 +307,162 @@ fn compass_counts_whole_half_planes_and_requires_one_mark_per_room() {
     assert!(!input(vec![]));
     assert!(!input(vec![(0, [-1; 4]), (1, [-1; 4])]));
 }
+
+#[test]
+fn recognizes_both_alphabets_and_repeated_letters() {
+    let check = |key, n, sketch: &[&str]| {
+        let width = sketch.iter().map(|r| r.len()).max().unwrap();
+        let g = grid(sketch.len(), width);
+        let cells: Vec<_> = g
+            .all()
+            .map(|i| {
+                let (y, x) = g.pos[i];
+                u8::from(sketch[y].as_bytes().get(x) == Some(&b'#'))
+            })
+            .collect();
+        let mut input = layout(&g, &cells);
+        let active = cells
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &k)| (k == 1).then_some(i));
+        input.labels = active.clone().map(|i| (i, n)).collect();
+        assert!(test(&g, input, key), "{key} {n}");
+        let mut wrong = layout(&g, &cells);
+        wrong.labels = active
+            .enumerate()
+            .map(|(order, i)| (i, if order == 1 { n + 1 } else { n }))
+            .collect();
+        assert!(!test(&g, wrong, key));
+        assert!(test(&g, layout(&g, &cells), key));
+    };
+    check("divideTetromino", 0, &["####"]);
+    check("divideTetromino", 1, &["###", "#"]);
+    check("divideTetromino", 2, &["##", "##"]);
+    check("divideTetromino", 3, &[".##", "##"]);
+    check("divideTetromino", 4, &["###", ".#"]);
+    check("dividePentomino", 0, &[".##", "##.", ".#."]);
+    check("dividePentomino", 1, &["#####"]);
+    check("dividePentomino", 2, &["####", "#"]);
+    check("dividePentomino", 3, &["##..", ".###"]);
+    check("dividePentomino", 4, &["##", "##", "#"]);
+    check("dividePentomino", 5, &["###", ".#", ".#"]);
+    check("dividePentomino", 6, &["#.#", "###"]);
+    check("dividePentomino", 7, &["#..", "#..", "###"]);
+    check("dividePentomino", 8, &["#..", "##.", ".##"]);
+    check("dividePentomino", 9, &[".#.", "###", ".#."]);
+    check("dividePentomino", 10, &[".#..", "####"]);
+    check("dividePentomino", 11, &["##.", ".#.", ".##"]);
+}
+
+#[test]
+fn rotated_or_reflected_neighbors_are_not_distinct() {
+    let g = grid(2, 4);
+    let mut equal = layout(&g, &[1, 1, 1, 2, 1, 2, 2, 2]);
+    equal.labels = vec![(0, 1), (4, 1), (6, 1)];
+    assert!(test(&g, equal, "divideTetromino"));
+    assert!(!test(
+        &g,
+        layout(&g, &[1, 1, 1, 2, 1, 2, 2, 2]),
+        "divideDistinct"
+    ));
+    let g = grid(4, 4);
+    assert!(test(
+        &g,
+        layout(&g, &[1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 2, 2, 0, 0, 2, 2]),
+        "divideDistinct"
+    ));
+    assert!(test(
+        &g,
+        layout(&g, &[1, 1, 0, 0, 1, 1, 0, 0, 2, 2, 2, 2, 0, 0, 0, 0]),
+        "divideDistinct"
+    ));
+}
+
+#[test]
+fn lists_consume_each_distinct_maximal_run_once() {
+    // The top row has runs of length 1 and 3. The lower row has one of
+    // length 5. Columns contribute lengths 1 and 2.
+    let g = grid(2, 5);
+    let base = || layout(&g, &[1, 0, 1, 1, 1, 1, 1, 1, 1, 1]);
+    let check_runs = |clue| {
+        test(
+            &g,
+            Input {
+                lengths: vec![(4, clue)],
+                ..base()
+            },
+            "divideRuns",
+        )
+    };
+    assert!(check_runs(vec![5, 1, 3, 2]));
+    assert!(check_runs(vec![2, -1, -1, 1]));
+    assert!(!check_runs(vec![1, 2, 3]));
+    assert!(!check_runs(vec![1, 2, 4, -1]));
+    assert!(!check_runs(vec![1, 2, 2, -1]));
+    assert!(!check_runs(vec![1, 2, 3, 5, -1]));
+    assert!(!test(&g, base(), "divideRuns"));
+    assert!(!test(
+        &g,
+        Input {
+            lengths: vec![(4, vec![3, 5]), (9, vec![1, 2])],
+            ..base()
+        },
+        "divideRuns"
+    ));
+    assert!(test(
+        &g,
+        Input {
+            lengths: vec![(1, vec![2]), (9, vec![2, 3])],
+            ..layout(&g, &[1, 1, 2, 2, 2, 1, 1, 2, 2, 2])
+        },
+        "divideRuns"
+    ));
+}
+
+#[test]
+fn malformed_run_lists_do_not_become_wildcards() {
+    let g = grid(1, 2);
+    for lengths in [
+        vec![(1, vec![])],
+        vec![(0, vec![0])],
+        vec![(0, vec![-2])],
+        vec![(1, vec![10])],
+        vec![(1, vec![1; 10])],
+        vec![(2, vec![1])],
+        vec![(0, vec![-1]), (0, vec![1])],
+    ] {
+        assert!(
+            evaluate(
+                &g,
+                &mut Report::default(),
+                Input {
+                    lengths,
+                    ..Input::default()
+                }
+            )
+            .is_none()
+        );
+    }
+    for extra in [
+        Input {
+            labels: vec![(0, 1)],
+            ..Input::default()
+        },
+        Input {
+            unused: vec![0],
+            ..Input::default()
+        },
+    ] {
+        assert!(
+            evaluate(
+                &g,
+                &mut Report::default(),
+                Input {
+                    lengths: vec![(0, vec![-1])],
+                    ..extra
+                }
+            )
+            .is_none()
+        );
+    }
+}

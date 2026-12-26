@@ -265,6 +265,19 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
         return;
       }
+      if (spec?.lengths) {
+        const columns = num.value.length < 2 ? 1 : num.value.length <= 4 ? 2 : 3;
+        const rows = Math.ceil(num.value.length / columns);
+        const step = cellSize * 0.92 / Math.max(rows, columns);
+        elements.push(<g key={num.id} data-lengths={num.value} textAnchor="middle"
+          dominantBaseline="central" fill="#171717" fontWeight="bold" fontSize={step * 0.85}>
+          {Array.from({ length: rows }, (_, r) => <text key={r} x={center.x}
+            y={center.y + (r - (rows - 1) / 2) * step} letterSpacing={step * 0.1}>
+            {num.value.slice(r * columns, (r + 1) * columns)}
+          </text>)}
+        </g>);
+        return;
+      }
       if (spec?.compass) {
         const values = compassCounts(num.value);
         elements.push(<g key={num.id} transform={`translate(${center.x} ${center.y}) scale(${cellSize / 100})`}>

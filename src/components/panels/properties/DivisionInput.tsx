@@ -1,10 +1,11 @@
-import { Eraser } from 'lucide-react';
+import { Delete, Eraser } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { compassCounts, compassDirections, emptyCompass } from '../../../constraints/helpers/compassClues';
-import { divisionAlphabet } from '../../../constraints/helpers/divisionClues';
+import { nextDigit } from '../../../constraints/helpers/numberSpec';
+import { divisionAlphabet, divisionDomain, pieceLetters } from '../../../constraints/helpers/divisionClues';
 
 interface Props {
-  kind: 'letter' | 'compass';
+  kind: 'letter' | 'compass' | 'tetra' | 'penta' | 'lengths';
   disabled: boolean;
   current: string | null;
   write: (value: string) => void;
@@ -16,8 +17,27 @@ const directions = ['↑', '→', '↓', '←'];
 // visible on short screens. A compass and its four counts are one clue.
 export function DivisionInput({ kind, current, disabled, write }: Props) {
   const { t } = useTranslation();
-  const clear = <button type="button" disabled={disabled || !current} className="btn-office w-9 justify-center"
+  const clear = <button type="button" disabled={disabled || !current}
+    className={'btn-office w-9 justify-center' + (kind === 'penta' ? ' col-start-7 row-start-1 row-span-2' : '')}
     aria-label={t('action.clear')} onClick={() => write('')}><Eraser size={15} /></button>;
+  if (kind === 'tetra' || kind === 'penta' || kind === 'lengths') {
+    const list = kind === 'lengths';
+    const domain = divisionDomain(kind);
+    const keys = list ? '123456789?' : pieceLetters(kind);
+    const columns = kind === 'penta' ? 'grid-cols-7' : 'grid-cols-6';
+    return <div className={'grid gap-1 sm:flex sm:flex-wrap sm:justify-center ' + columns}
+      role="group" aria-label={t(list ? 'inputMode.lengths' : 'inputMode.piece')}>
+      {[...keys].map(key => {
+        const next = list ? nextDigit(domain, current, key) : key;
+        return <button type="button" key={key} disabled={disabled || !next}
+          className="btn-office w-9 justify-center font-semibold aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+          aria-pressed={list ? undefined : current === key} onClick={() => next && write(next)}>{key}</button>;
+      })}
+      {list && <button type="button" disabled={disabled || !current} className="btn-office w-9 justify-center"
+        aria-label={t('action.backspace')} onClick={() => current && write(current.slice(0, -1))}><Delete size={15} /></button>}
+      {clear}
+    </div>;
+  }
   if (kind === 'letter') return <div className="flex items-center justify-center gap-2">
     <select className="rounded border border-office-border bg-white px-3 py-1 text-base"
       aria-label={t('inputMode.room-letter')} disabled={disabled} value={current ?? ''}

@@ -1,38 +1,66 @@
-import type { LineElement } from '../../types';
+import type { DataLayerType, LineElement } from '../../types';
 import type { DivisionClue } from '../types';
+import { isPiece } from '../schemas/divisions';
 import { divisionClues } from './divisionClues';
 import { borders, lattice, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
 
-/** Resolve untyped legacy strokes through the active board once. Frame
- * edges and edges alongside a hole are already boundaries, never answers. */
+/** Resolve all references against the active board. The outer frame and
+ * edges alongside an unused cell cannot carry a given or a player mark. */
 export function divisionLayout(ctx: LitsContext, kind: DivisionClue,
   board: Lattice | null = lattice({ ...ctx, referenceMode: litsReferenceMode(ctx) })) {
   if (!board) return null;
-  const hints = divisionClues(kind, board, ctx.puzzle.problem);
-  const layout = borders(ctx, board, ctx.puzzle.problem);
+  const { problem } = ctx.puzzle;
+  const hints = divisionClues(kind, board, problem);
+  const layout = borders(ctx, board, problem);
   if (!hints || !layout) return null;
-  const allowed = new Set<string>();
+  const interior = new Set<string>();
   for (const { cells, id } of layout.between.values()) {
-    if (cells.every(cell => !hints.unused.has(cell))) allowed.add(id);
+    if (cells.every(cell => !hints.unused.has(cell))) interior.add(id);
   }
-  const paths = (lines: LineElement[]) => {
-    if (lines.some(l => l.layer !== 'answer' || l.isFree || l.directed ||
+  const paths = (lines: LineElement[], layer: DataLayerType = 'answer') => {
+    if (layer === 'problem' && lines.length && !isPiece(kind)) return null;
+    if (lines.some(l => l.layer !== layer || l.isFree || l.directed ||
       l.boundaryClue || l.lineTarget !== 'wall' && l.lineTarget !== 'edge')) return null;
     const result = layout.resolveLines(lines);
-    if (!result || result.some(path => !path.length || path.some(edge => !allowed.has(edge.id)))) return null;
+    const seen = new Set<string>();
+    if (!result || result.some(path => !path.length)) return null;
+    for (const path of result) for (const edge of path) {
+      if (!interior.has(edge.id) || seen.has(edge.id)) return null;
+      seen.add(edge.id);
+    }
     return result;
   };
-  return { hints, allowed, paths };
+  if (Object.entries(problem.lines).some(([key, line]) => key !== line.id)) return null;
+  const givens = paths(Object.values(problem.lines), 'problem');
+  if (!givens) return null;
+  const fixed = new Set(givens.flat().map(e => e.id));
+  const allowed = new Set([...interior].filter(id => !fixed.has(id)));
+  const answers = (lines: LineElement[]) => {
+    const result = paths(lines);
+    if (!result || result.some(path => path.some(edge => fixed.has(edge.id)))) return null;
+    return result;
+  };
+  return { hints, givens, fixed, allowed, answers, paths };
 }
 
+/** The caller decides whether a new mark replaces an existing one.
+ * Resolve it separately so idempotent clicks can reuse the original ID. */
 export function divisionStrokes(ctx: LitsContext, kind: DivisionClue, candidate?: LineElement, replace?: string) {
   const layout = divisionLayout(ctx, kind);
-  const records = Object.entries(ctx.puzzle.answer.lines);
-  if (!layout || records.some(([key, line]) => key !== line.id)) return null;
-  const lines = records.filter(([key]) => key !== replace).map(([, line]) => line);
-  if (candidate) lines.push(candidate);
-  const paths = layout.paths(lines);
-  if (!paths) return null;
-  return paths.map((edges, i) => ({ line: lines[i], edges }));
+  const { problem, answer } = ctx.puzzle;
+  if (!layout || Object.entries(answer.lines).some(([id, line]) => id !== line.id)) return null;
+  const lines = Object.values(answer.lines);
+  const answers = layout.answers(lines);
+  if (!answers) return null;
+  const clues = Object.values(problem.lines);
+  const records = [...clues, ...lines];
+  const all = [...layout.givens, ...answers].map((edges, i) => ({ line: records[i], edges }))
+    .filter(({ line }) => line.layer !== candidate?.layer || line.id !== replace);
+  if (candidate) {
+    const edges = layout.paths([candidate], candidate.layer)?.[0];
+    if (!edges) return null;
+    all.push({ line: candidate, edges });
+  }
+  return all;
 }
