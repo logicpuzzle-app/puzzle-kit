@@ -87,7 +87,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const { t } = useTranslation();
   const store = usePuzzleStoreApi();
   const division = usePuzzleStore(s => divisionProfile(s.currentSchemaId));
-  const divisionMode = division === 'letter' ? 'room-letter' : division === 'elbow' ? 'bend' :
+  const divisionMode = division === 'sign' ? 'room-sign' : division === 'letter' ? 'room-letter' : division === 'elbow' ? 'bend' :
     isPiece(division) ? 'piece' : division === 'compass' || division === 'lengths' ? division : undefined;
   const entry = usePuzzleStore(s => entryProfile(s.currentSchemaId));
   const rim = entryRim(entry);

@@ -819,6 +819,33 @@ test('a printed piece edge survives reopening and remains outside the player lay
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Narrowfence keeps a question mark for manual checking and resumes automatic solving after undo', async ({ page, isMobile }) => {
+  await presetEditor(page, 'narrowfence');
+  const { board } = (await save(page)).data;
+  const initial = board.state.problem.numbers;
+  const [id, clue] = Object.entries(initial).find(([, n]) => n.value === '△')!;
+  const [, cell] = board.topologySettings.topology.cells.find(([key]) => key === clue.cellId)!;
+  await button(page, 'Sign').click();
+  await tap(page, isMobile, cell.center);
+  await expect(button(page, 'Triangle')).toHaveAttribute('aria-pressed', 'true');
+  for (const [label, value, key] of [
+    ['Circle', '○', '1'], ['Square', '□', '3'], ['Diamond', '◇', '4'], ['Question mark (manual play)', '?', '?'],
+  ]) {
+    if (isMobile || key === '?') await button(page, label).click();
+    else await page.keyboard.press(key);
+    await expect(button(page, label)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#puzzle-canvas [data-room-sign="' + value + '"]').first()).toBeVisible();
+    expect((await save(page)).data.board.state.problem.numbers).toEqual({ ...initial, [id]: { ...clue, value } });
+  }
+  await button(page, 'Solve').click();
+  await expect(page.getByText('Solve boards with question marks by hand.', { exact: false })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+  for (let i = 0; i < 4; i++) await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer line')).toHaveCount(4);
+});
+
 test('Disconnection edits the printed border without adding a room number', async ({ page }) => {
   await presetEditor(page, 'rule-0821');
   const { board } = (await save(page)).data;

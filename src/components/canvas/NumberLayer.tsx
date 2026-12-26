@@ -22,6 +22,7 @@ import { numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, 
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
 import { mirrorClue } from '../../constraints/helpers/reflectClues';
+import { RoomSignIcon } from './RoomSignIcon';
 import { ReflectMark } from './ReflectMark';
 import { DirectionHint } from './DirectionHint';
 import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
@@ -286,6 +287,13 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       if (division && num.position === 'center' && num.value === unusedSquare) {
         elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
+        return;
+      }
+      if (division === 'sign' && num.position === 'center') {
+        elements.push(<g key={num.id} data-room-sign={num.value} color={textColor(num.cellId, num.color)}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          <RoomSignIcon value={num.value} />
+        </g>);
         return;
       }
       if (spec?.lengths) {
