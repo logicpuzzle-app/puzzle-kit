@@ -819,6 +819,34 @@ test('a printed piece edge survives reopening and remains outside the player lay
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Disconnection edits the printed border without adding a room number', async ({ page }) => {
+  await presetEditor(page, 'rule-0821');
+  const { board } = (await save(page)).data;
+  const { lines, numbers } = board.state.problem;
+  expect(numbers).toEqual({});
+  const { edges, vertices } = board.topologySettings.topology;
+  const owners = new Map(Object.entries(lines).map(([id, line]) => [line.edgeId, id]));
+  const [edgeId, edge] = edges.find(([id, e]) => owners.has(id) && e.adjacentCells.length === 2)!;
+  const byId = new Map(vertices);
+  const [a, b] = [edge.startVertex, edge.endVertex].map(id => byId.get(id)!.position);
+  const from = await point(page, a.x, a.y);
+  const to = await point(page, b.x, b.y);
+  await button(page, 'Border').click();
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+  const saved = await save(page);
+  const remaining = { ...lines };
+  delete remaining[owners.get(edgeId)!];
+  expect(saved.data.board.state.problem.lines).toEqual(remaining);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await open(page, saved.buffer);
+  await expect(button(page, 'Border')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
 test('Country Road preserves a zero clue and its borders when editing and undoing', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0052');
   const initial = (await save(page)).data.board;
