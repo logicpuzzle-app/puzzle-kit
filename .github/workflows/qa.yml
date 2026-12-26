@@ -30,7 +30,16 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
           cargo test --locked
-      - run: npm run check:algorithms
+      - name: Compare embedded WASM with the locked build
+        id: compare-wasm
+        run: npm run check:algorithms
+      - name: Preserve the rebuilt module for a byte comparison
+        if: ${{ failure() && steps.compare-wasm.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: kit-algorithms-${{ github.run_id }}-${{ github.run_attempt }}
+          path: algorithms/target/wasm32-unknown-unknown/release/kit_algorithms.wasm
+          retention-days: 2
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
