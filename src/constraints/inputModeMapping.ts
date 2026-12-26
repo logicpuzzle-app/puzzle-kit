@@ -1,4 +1,4 @@
-import { energyColor, iceColor } from './helpers/terrainClues';
+import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol } from './helpers/fillMarks';
 import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
@@ -45,6 +45,13 @@ export interface ToolMapping {
     symbolGridPoints: ('cell' | 'vertex' | 'edge')[];
     lineGridPoints: ('cell' | 'vertex' | 'edge')[];
   }>;
+}
+
+function terrainMark(brush: TerrainBrush): ToolMapping {
+  return {
+    tool: 'surface-fill', category: 'surface', target: 'cell',
+    settings: { color: terrainColors[brush] },
+  };
 }
 
 function entryMark(symbolType: string, target: 'edge' | 'cell'): ToolMapping {
@@ -331,22 +338,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     },
   },
 
-  // Ice cell (pzprjs: icecolor = rgb(192, 224, 255))
-  'ice': {
-    tool: 'surface-fill',
-    category: 'surface',
-    target: 'cell',
-    settings: {
-      color: iceColor,
-    },
-  },
-
-  'energy': {
-    tool: 'surface-fill',
-    category: 'surface',
-    target: 'cell',
-    settings: { color: energyColor },
-  },
+  'ice': terrainMark('ice'),
+  'energy': terrainMark('energy'),
+  'forest': terrainMark('forest'),
+  'tint': terrainMark('tint'),
+  'water': terrainMark('water'),
 
   // Cross dot at intersections
   'crossdot': {
