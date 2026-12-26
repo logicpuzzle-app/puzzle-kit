@@ -62,6 +62,7 @@ impl Colors<'_> {
         r.check("fillDifferent", || {
             boundary(&|i, j| counts[owner[i]] == counts[owner[j]])
         });
+        self.room_shapes(r, rooms, &owner);
         r.check("fillGravity", || self.gravity(&owner, rooms.len()));
         Some(())
     }

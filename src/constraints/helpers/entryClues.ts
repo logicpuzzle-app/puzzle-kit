@@ -1,3 +1,4 @@
+import { upperBound } from '../../algorithms/bounds.js';
 import type { PuzzleElements, SymbolElement } from '../../types';
 import type { EntryClue } from '../types';
 import { orderedAdjacencies } from '../../rule-kit/rooms';
@@ -35,8 +36,8 @@ export function entrySymbol(kind: EntryClue, s: Omit<SymbolElement, 'id'>) {
 
 export function entryMax(kind: EntryClue, h: number, w: number) {
   if (kind === 'degree') return 4;
-  if (kind === 'dots' || kind === 'skyline') return Math.max(h, w);
-  return kind === 'circles' ? 999 : h * w;
+  if (kind === 'circles') return 999;
+  return upperBound(kind === 'dots' || kind === 'skyline' ? 'longSide' : 'area', h, w);
 }
 
 export function entryValues(kind: EntryClue, layer: 'problem' | 'answer', data: PuzzleElements, b: Lattice) {

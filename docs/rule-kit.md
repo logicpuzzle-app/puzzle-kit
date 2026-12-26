@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 51 presets with a built-in example, editing, answer checks and board files | All 51 use the bundled solver-kit SDK |
+| Standard puzzles | 59 presets with a built-in example, editing, answer checks and board files | All 59 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -32,13 +32,28 @@ mark cells and use **Check Answer** to test your solution.
 
 | Clues | Puzzles |
 | --- | --- |
-| Cell numbers | Kurodoko, Kurotto, Cave, Canal View, Context, Minesweeper, Norinuri, Aquapelago, Archipelago, City Space |
-| Room borders and numbers | Aqre, Chocona, Shimaguni, Stostone, Paintarea, Cocktail Lamp, Nuritwin |
+| Cell numbers | Kurodoko, Kurotto, Cave, Canal View, Context, Minesweeper, Norinuri, Aquapelago, Archipelago, City Space, Tasquare, Chained Block, Smullyanic Dynasty |
+| Room borders and numbers | Aqre, Chocona, Shimaguni, Stostone, Paintarea, Cocktail Lamp, Nuritwin, Bramble, Tile City |
+| Room borders only | Inverse LITSO |
+| Letters | Dominion |
+| Colored areas | Light and Shadow |
 | Intersections | Creek |
 | Black and white circles | Circles and Squares, Yin-Yang |
 
-In Paintarea, numbers belong to cells. The other room puzzles above
-allow one total per room. Preserve room boundaries when moving a total.
+In Paintarea and Tile City, numbers belong to cells. The other numbered
+room puzzles above allow one total per room. Preserve room boundaries when
+moving a total.
+
+- In Dominion enter a letter from A through Z on a white cell. In Light
+  and Shadow choose a cell, then set the printed color and area. A question
+  mark keeps the color without fixing the area. Changing the color of a
+  numbered clue preserves the number.
+- In Tasquare a circle with no number requires a neighboring black square.
+  A printed zero requires no adjacent black cells. The local checker accepts
+  both. Solver-kit 1.15.0 represents a zero as an unnumbered circle, so
+  boards with an exact zero require manual play and checking.
+- The base Tile City format uses one digit per clue. Inverse LITSO uses
+  just borders. All eight additional presets use rectangular boards.
 The standard presets cover the base puzzle with its own input types.
 The full catalog includes additional variants and numbered examples.
 

@@ -23,14 +23,14 @@ export const coloring: Checklist = ctx => cellReport(ctx, view => {
     if (mark.id !== id || mark.layer !== 'answer' || !b.cells.has(mark.cellId) || targets.has(mark.cellId) ||
         typeof mark.color !== 'string' || (mark.displayMode !== undefined && mark.displayMode !== 'dot' && mark.displayMode !== 'fill'))
       return null;
-    if ((profile.clue === 'island' || profile.clue === 'dots') && hints.labels.has(mark.cellId)) return null;
+    if ((profile.clue === 'island' || profile.clue === 'dots' || profile.clue === 'dual') && hints.labels.has(mark.cellId)) return null;
     if (isBlackSurface(mark)) black.add(mark.cellId);
     else if (mark.displayMode !== 'dot' && !['#a0ffa0', '#ffffff', '#fff', 'white'].includes(mark.color.toLowerCase()))
       return null;
     targets.add(mark.cellId);
   }
   for (const [id, value] of hints.labels) {
-    if (profile.clue === 'island' || profile.clue === 'dots' && value === 1) black.add(id);
+    if (hints.printedBlack.has(id) || profile.clue === 'island' || profile.clue === 'dots' && value === 1) black.add(id);
   }
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
   const data = { black: indices(black), labels: pairs(hints.labels), vertices: hints.vertices, checks };

@@ -134,3 +134,107 @@ fn a_corner_sees_one_cell_and_slots_cannot_be_guessed() {
         assert!(evaluate(&g, &mut Report::default(), invalid).is_none());
     }
 }
+
+#[test]
+fn chain_shapes_allow_repeats_only_in_different_chains() {
+    let g = grid(4, 6);
+    let unique = |black| {
+        check(&g, input(black, vec![], &["fillDistinctChain"])).checks["fillDistinctChain"].ok
+    };
+    assert!(unique(vec![0, 7, 8, 4, 11, 17]));
+    assert!(!unique(vec![0, 1, 8, 14]));
+    assert!(!unique(vec![0, 1]));
+    // A mirrored L touching another L at a corner.
+    assert!(!unique(vec![0, 6, 12, 13, 20, 21, 15, 9]));
+    assert!(unique(vec![0, 6, 12, 13, 20, 21, 22, 23]));
+}
+
+#[test]
+fn white_and_black_areas_require_independent_labels() {
+    let g = grid(2, 3);
+    for (labels, expected) in [
+        (vec![(0, 2), (1, 4)], [true, true]),
+        (vec![(0, UNKNOWN), (5, UNKNOWN)], [true, true]),
+        (vec![(0, 2), (3, 2)], [false, false]),
+        (vec![(0, 3), (1, 4)], [false, true]),
+    ] {
+        let r = check(&g, input(vec![0, 3], labels, &["fillDarkArea", "fillArea"]));
+        assert_eq!(
+            [r.checks["fillDarkArea"].ok, r.checks["fillArea"].ok],
+            expected
+        );
+    }
+}
+
+#[test]
+fn letters_are_scoped_to_white_components() {
+    let g = grid(2, 3);
+    let letters =
+        |labels| check(&g, input(vec![1, 4], labels, &["fillLetters"])).checks["fillLetters"].ok;
+    assert!(letters(vec![(0, 1), (3, 1), (2, 2)]));
+    assert!(!letters(vec![(0, 1), (2, 1)]));
+    assert!(!letters(vec![(0, 1), (3, 3), (2, 2)]));
+    assert!(!letters(vec![(0, 1)]));
+}
+
+#[test]
+fn black_statement_counts_itself_and_white_counts_the_corners() {
+    let g = grid(2, 2);
+    let truth = |labels| check(&g, input(vec![0], labels, &["fillTruth"])).checks["fillTruth"].ok;
+    assert!(truth(vec![(0, 0), (3, 1)]));
+    assert!(!truth(vec![(0, 1)]));
+    assert!(!truth(vec![(3, 0)]));
+    assert!(truth(vec![(0, UNKNOWN), (3, UNKNOWN)]));
+}
+
+#[test]
+fn short_islands_must_let_white_reach_a_side() {
+    let g = grid(3, 3);
+    let b = |black| {
+        check(
+            &g,
+            input(
+                black,
+                vec![],
+                &["fillShort", "fillSingles", "fillWhiteEdge"],
+            ),
+        )
+    };
+    let report = b(vec![1, 3, 5, 7]);
+    assert!(report.checks["fillShort"].ok);
+    assert!(!report.checks["fillSingles"].ok);
+    assert_eq!(report.checks["fillWhiteEdge"].elements, Some(vec![4]));
+    let report = b(vec![0, 1, 5]);
+    assert!(report.checks.values().all(|v| v.ok));
+    assert!(!b(vec![0, 1, 2]).checks["fillShort"].ok);
+}
+
+#[test]
+fn white_tetrominoes_may_be_square_but_adjacent_shapes_must_differ() {
+    let g = grid(2, 5);
+    let board = |black| {
+        let mut test = input(black, vec![], &["fillFourWhite", "fillDifferentWhite"]);
+        test.rooms = Some(vec![vec![0, 1, 5, 6], vec![2, 3, 4, 7, 8, 9]]);
+        check(&g, test)
+    };
+    let report = board(vec![4, 9]);
+    assert!(report.checks["fillFourWhite"].ok);
+    assert!(!report.checks["fillDifferentWhite"].ok);
+    assert!(board(vec![2, 7]).checks.values().all(|v| v.ok));
+    assert!(board(vec![7, 8]).checks.values().all(|v| v.ok));
+    assert!(!board(vec![3, 8]).checks["fillFourWhite"].ok);
+}
+
+#[test]
+fn tile_city_counts_each_room_once() {
+    let g = grid(2, 3);
+    let board = |rooms, n| {
+        let mut test = input(vec![], vec![(0, n)], &["fillRoomSeries", "fillCityLabels"]);
+        test.rooms = Some(rooms);
+        check(&g, test)
+    };
+    let rooms = vec![vec![0], vec![1, 2], vec![3, 4, 5]];
+    assert!(board(rooms.clone(), 3).checks.values().all(|v| v.ok));
+    assert!(!board(rooms, 2).checks["fillCityLabels"].ok);
+    assert!(!board(vec![vec![0, 1, 2], vec![3, 4, 5]], 3).checks["fillRoomSeries"].ok);
+}

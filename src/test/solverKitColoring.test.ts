@@ -63,3 +63,39 @@ it('keeps confirmed white dots in an all-white solution and rejects contradictor
   expect(() => solve(result(black, ...dots))).toThrow(InvalidSolverOutput);
   expect(() => solve(white)).toThrow(InvalidSolverOutput);
 });
+
+it('never replaces an exact zero with a positive Tasquare clue', () => {
+  const problem = createEmptyElements();
+  problem.numbers.a = hint('a', slots.cell(0, 0), '0');
+  expect(() => solverKitUrl('tasquare', grid, problem)).toThrow(UnsupportedSolverInput);
+  problem.numbers.a.value = '?';
+  expect(solverKitUrl('tasquare', grid, problem)).toMatch(/tasquare\/2\/2\/\.i$/);
+  const clues = [mark(3, 1, 'dot'), mark(3, 3, 'block')];
+  expect(() => solverKitResult('tasquare', grid, problem, result(...clues))).toThrow(InvalidSolverOutput);
+  expect(solverKitResult('tasquare', grid, problem, result(mark(3, 1, 'block'))).status).toBe('solved');
+});
+
+it('packs both the printed color and area and refuses contradicting shading', () => {
+  const problem = createEmptyElements();
+  problem.numbers.a = { ...hint('a', slots.cell(0, 0), '2'), clueShade: 'black' };
+  problem.numbers.b = { ...hint('b', slots.cell(1, 0), '?'), clueShade: 'white' };
+  expect(solverKitUrl('lightshadow', grid, problem)).toMatch(/lightshadow\/2\/2\/5g0g$/);
+  expect(() => solverKitResult('lightshadow', grid, problem, result(mark(3, 1, 'block'), mark(1, 1, 'dot'))))
+    .toThrow(InvalidSolverOutput);
+  const solved = solverKitResult('lightshadow', grid, problem, result(mark(3, 1, 'block')));
+  expect(solved.status).toBe('solved');
+  expect(Object.values(solved.answer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(0, 1)]);
+  delete problem.numbers.b.clueShade;
+  expect(() => solverKitUrl('lightshadow', grid, problem)).toThrow(UnsupportedSolverInput);
+  expect(() => solverKitUrl('invlitso', grid, problem)).toThrow(UnsupportedSolverInput);
+});
+
+it('keeps a literal Dominion letter separate from ordinary printed digits', () => {
+  const problem = createEmptyElements();
+  problem.numbers.a = hint('a', slots.cell(0, 0), 'Z');
+  expect(solverKitUrl('dominion', grid, problem)).toMatch(/dominion\/2\/2\/-1ai$/);
+  for (const bad of ['1', '?', 'XY', ' A', '', 'a']) {
+    problem.numbers.a.value = bad;
+    expect(() => solverKitUrl('dominion', grid, problem)).toThrow(UnsupportedSolverInput);
+  }
+});

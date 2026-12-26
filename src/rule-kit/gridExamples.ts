@@ -10,7 +10,7 @@ import { lineLayout } from './lineSlots';
 interface Sample {
   h: number;
   w: number;
-  cells: (number | 'circle' | 'cross' | '?' | 'black' | 'white' | null)[];
+  cells: (number | string | null)[];
   outside?: (number | null)[];
   edgeClues?: ('white' | 'black' | null)[];
   vertices?: (0 | 1 | 2 | 3 | 4 | null)[];
@@ -20,6 +20,33 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['tasquare', { h: 5, w: 5,
+    cells: [null, 4, null, null, 1, null, null, null, null, null, 4, null, null, null, null, null, null, null, null, 1, null, null, 2, null, null],
+  }],
+  ['chainedb', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, 16, null, null, 2, null, null, null, null, null, null, null, null, null, null, 1],
+  }],
+  ['bramble', { h: 5, w: 5,
+    cells: [2, null, null, 4, null, null, null, null, null, 3, null, null, null, null, null, 0, null, null, null, null, null, null, null, null, null],
+    borders: [1, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0],
+  }],
+  ['smullyan', { h: 5, w: 5,
+    cells: [null, 2, null, 2, 5, null, 0, 2, 3, 2, 1, 2, null, null, null, 1, null, 3, 2, 2, 2, null, 1, 2, 1],
+  }],
+  ['invlitso', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null],
+    borders: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0],
+  }],
+  ['tilecity', { h: 5, w: 5,
+    cells: [null, null, null, null, null, null, null, 1, null, null, null, null, null, null, null, null, 1, null, null, null, null, null, null, null, null],
+    borders: [0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  }],
+  ['dominion', { h: 5, w: 5,
+    cells: [null, null, 'A', null, null, null, 'B', null, 'B', null, null, null, null, null, null, 'B', null, null, 'B', null, null, null, null, null, 'C'],
+  }],
+  ['lightshadow', { h: 5, w: 5,
+    cells: [1, null, 'white', 'black:5', null, null, 'black', null, null, null, null, null, 4, null, null, 4, null, null, null, null, null, null, 'black:4', null, 1],
+  }],
   ['sukoro', { h: 5, w: 5,
     cells: [null, null, null, null, null, 2, 3, null, null, null, null, null, 4, null, null, null, null, 2, 4, 1, null, null, null, null, null],
   }],
@@ -168,6 +195,13 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'lightshadow') {
+      const clueShade = String(value).startsWith('black') ? 'black' : 'white';
+      const digit = value === 'black' || value === 'white' ? '?' : String(value).replace(/^black:/, '');
+      if (!state.addNumber({ ...common, position: 'center', value: digit, clueShade }))
+        throw Error('Unavailable two-color clue');
+      continue;
+    }
     const placed = value === 'circle' || value === 'cross' ?
       state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: value }) :
       value === 'white' || value === 'black' ?

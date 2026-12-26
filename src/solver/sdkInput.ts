@@ -248,7 +248,23 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     return prefix + encodeRoomTotals(grid, problem);
   }
   const values = b.rows.flat().map(id => hints.labels.get(id));
-  if (clue === 'sides') return prefix + encodeBordersFromWalls(grid, problem).borderData + shortSequence(values);
+  if (clue === 'bareRooms') return prefix + encodeBordersFromWalls(grid, problem).borderData;
+  if (clue === 'sides' || clue === 'tiles') {
+    requireInput(values.every(n => n === undefined || n < 10));
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + shortSequence(values);
+  }
+  // In solver-kit 1.15.0 both 0 and . mean a positive sum in Tasquare.
+  // An exact zero is editable and checkable but has no SDK token.
+  if (clue === 'positive') requireInput(!values.includes(0));
+  if (clue === 'dual') {
+    return prefix + sequence(b.rows.flat().map(id => {
+      const n = hints.labels.get(id);
+      if (n === undefined) return;
+      const value = (n === -1 ? 0 : n) * 2 + Number(hints.printedBlack.has(id));
+      requireInput(value <= 4095);
+      return encodeNumber16(value);
+    }));
+  }
   return prefix + sequence(values.map(n => n === undefined ? undefined : encodeNumber16(n === -1 ? -2 : n)));
 }
 

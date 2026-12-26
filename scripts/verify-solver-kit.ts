@@ -71,6 +71,11 @@ function fixture(sample: Sample) {
       assert.equal(sums.length, 2);
       const [vertical, horizontal] = sums.map(n => n === '?' ? null : Number(n));
       (problem.clueCells ??= {})[common.id] = { id: common.id, cellId: common.cellId, horizontal, vertical };
+    } else if (genre === 'light-and-shadow') {
+      const plain = value === 'white' || value === 'black';
+      const black = String(value).startsWith('black');
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
+        value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
     } else if (genre === 'masyu' || genre === 'yin-yang' || genre === 'circles-and-squares') {
       assert(value === 'white' || value === 'black');
       problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large',
@@ -176,7 +181,8 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
   let solved = 0, unsupported = 0, rejectedEdits = 0, requiredCells = 0;
   for (const [index, sample] of samples.entries()) {
     const { grid, problem } = fixture(sample);
-    if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w)) {
+    if (pid === 'sudoku' && ![4, 6, 9, 16, 25].includes(sample.w) ||
+        pid === 'tasquare' && sample.cells.includes(0)) {
       assert.throws(() => solverKitUrl(pid, grid, problem), UnsupportedSolverInput);
       unsupported++;
       continue;

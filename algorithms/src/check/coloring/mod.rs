@@ -2,6 +2,7 @@
 //! of a preset name. The same checks apply to edited constraint sets.
 mod islands;
 mod rooms;
+mod shapes;
 #[cfg(test)]
 mod tests;
 
@@ -46,6 +47,7 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     };
     p.cells(&mut checks, &input.black);
     p.islands(&mut checks);
+    p.shape_checks(&mut checks);
     if let Some(rooms) = input.rooms {
         p.rooms(&mut checks, &rooms)?;
     }
@@ -198,15 +200,7 @@ impl Colors<'_> {
                 .find(|cells| !g.rectangular(cells))
                 .cloned()
         });
-        r.check("fillSquares", || {
-            self.white
-                .iter()
-                .find(|cells| {
-                    let [top, left, bottom, right] = g.bounds(cells);
-                    bottom - top != right - left || !g.rectangular(cells)
-                })
-                .cloned()
-        });
+        r.check("fillSquares", || self.non_square(&self.white));
         r.check("fillTree", || {
             self.white
                 .iter()
@@ -231,15 +225,6 @@ impl Colors<'_> {
         r.check("fillPairs", || {
             self.black.iter().find(|cells| cells.len() != 2).cloned()
         });
-        r.check("fillArea", || {
-            self.white
-                .iter()
-                .find(|cells| {
-                    let mut clues = cells.iter().filter_map(|&i| self.labels[i]);
-                    !matches!(clues.next(), Some(n) if n == UNKNOWN || n == cells.len() as i64)
-                        || clues.next().is_some()
-                })
-                .cloned()
-        });
+        r.check("fillArea", || self.one_area_label(&self.white));
     }
 }

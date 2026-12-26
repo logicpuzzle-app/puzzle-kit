@@ -1,3 +1,4 @@
+import { fitsReading, fitsRuns } from '../../algorithms/clues.js';
 import { outlinedCells } from './outlinedCells.js';
 import { irregularTiling } from './irregularTiling.js';
 import { rhombuses } from './rhombuses.js';
@@ -44,10 +45,10 @@ export function polygonRuns(format: PolygonFormat, raw: string) {
   const parts = raw.normalize('NFKC').trim().split(/\s*[,、·]\s*|\s+/u);
   if (parts.length > 8 || !parts.every(part => /^(0|[1-9]\d?)$/.test(part))) return null;
   const values = parts.map(Number);
-  if (values.includes(0)) return values.length === 1 ? values : null;
   const groups = format === 'stacked-cubes' || format === 'irregular-tiling' || format === 'rhombuses';
-  const gaps = !groups && values.length > 1 ? values.length : 0;
-  return values.reduce((n, v) => n + v, gaps) <= layouts[format].maxRuns ? values : null;
+  const capacity = layouts[format].maxRuns;
+  const valid = groups ? fitsReading({ groups: { values, capacity } }) : fitsRuns(values, capacity);
+  return valid ? values : null;
 }
 
 function samePoint(a: Vertex, b: Vertex) {

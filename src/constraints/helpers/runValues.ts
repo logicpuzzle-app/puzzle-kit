@@ -1,4 +1,4 @@
-import { algorithm } from '../../algorithms/runtime.js';
+import { fitsReading, fitsRuns } from '../../algorithms/clues.js';
 import { isPolygon, polygonRuns, type PolygonFormat } from './polygonBoards.js';
 import { readQuadrantText } from './quadrantHints.js';
 import { readSegmentGroup } from './segmentClues.js';
@@ -98,23 +98,15 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
     // adjust the settings. The solver checks the chosen weight or range.
     const unit = format === 'weighted-holes' ? 32 : wallDigitMax(format);
     const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
-    if (parts.length === 1 && parts[0] === '0') return [0];
-    if (parts.length > 4 || !parts.every(p => /^[1-9][0-9]{0,2}$/.test(p) && Number(p) <= 127)) return null;
-    const sums = parts.map(Number);
-    const gaps = sums.length > 1 ? sums.length : 0;
-    return sums.reduce((total, sum) => total + Math.ceil(sum / unit), gaps) <= 8 ? sums : null;
+    if (parts.length > 4 || !parts.every(p => /^(0|[1-9][0-9]{0,2})$/.test(p))) return null;
+    const values = parts.map(Number);
+    return fitsReading({ sums: { values, unit } }) ? values : null;
   }
   if (format === 'weighted-shades') {
-    // Each group of d copies uses d slots. Unequal groups can touch.
-    // After alternating the most common digit with every other group,
-    // each remaining pair of equal neighbors needs one empty slot.
     const parts = raw.normalize('NFKC').trim().split(/[,、\s]+/u);
-    if (parts.length === 1 && parts[0] === '0') return [0];
-    if (parts.length > 8 || !parts.every(d => /^[1-8]$/.test(d))) return null;
-    const digits = parts.map(Number);
-    const largest = Math.max(...digits.map(d => digits.filter(n => n === d).length));
-    const spaces = digits.length === 1 ? 0 : Math.max(0, 2 * largest - digits.length);
-    return digits.reduce((sum, n) => sum + n, spaces) <= 8 ? digits : null;
+    if (parts.length > 8 || !parts.every(d => /^[0-8]$/.test(d))) return null;
+    const shades = parts.map(Number);
+    return fitsReading({ shades }) ? shades : null;
   }
   if (format === 'paired-walls') {
     const text = readWallHint(raw);
@@ -138,13 +130,8 @@ export function readRingInput(raw: string, format: RingFormat = 'runs'): RingVal
   if (parts.length > 8) return null;
   if (format === 'circle-counts') {
     if (!parts.every(n => /^[0-4]$/.test(n)) || parts.length > 4) return null;
-    // A run with n counted circles needs at least 2n-1 positions plus
-    // a gap. A zero still occupies one position plus a gap. Mixing the
-    // two parities needs two more positions around the closed ring.
-    const counts = parts.map(Number);
-    const mixed = counts.includes(0) && counts.some(Boolean);
-    const pairs = counts.reduce((sum, n) => sum + (n || 1), Number(mixed));
-    return pairs <= 4 ? counts : null;
+    const circles = parts.map(Number);
+    return fitsReading({ circles }) ? circles : null;
   }
   if (format === 'candidates') return parts.every(p => /^[0-8]$/.test(p)) ? parts.map(Number) : null;
   const values: RingValue[] = [];
@@ -198,6 +185,5 @@ export function parseRuns(parts: string[], kind: OutsideKind | 'ring-runs', leng
   if (kind === 'outside-sum') return values.length === 1 && values[0] !== '?' && values[0] > 0 && values[0] <= 45 ? values : null;
   if (!Number.isSafeInteger(length) || length < 0 ||
       values.some(v => v !== '?' && !Number.isSafeInteger(v))) return null;
-  const runs = { length, ring, values: values.map(v => v === '?' ? null : v) };
-  return algorithm<boolean>({ runs }) ? values : null;
+  return fitsRuns(values.map(v => v === '?' ? null : v), length, ring) ? values : null;
 }

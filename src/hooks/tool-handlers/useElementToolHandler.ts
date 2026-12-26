@@ -6,7 +6,7 @@ import { lattice } from '../../constraints/helpers/lattice';
 import { interiorMark, readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { getVertexIndexById } from '../../utils/gridUtils';
 import { circleClue } from '../../utils/circleClues';
-import { entryProfile, fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
+import { entryProfile, fillKeypad, fillProfile, fillNumbers, freeDrawing, locksGivens, numberBounds } from '../../constraints/inputProfile';
 import { useCallback, useMemo, useEffect } from 'react';
 import { usesCluePanel } from '../../utils/kakuro';
 import { inputDomain } from '../../constraints/helpers/numberDomain';
@@ -135,7 +135,8 @@ export function useElementToolHandler({
       const existingId = existingResult?.id;
 
       const isConstraintNumberMode =
-        showConstraintLayer && currentSchemaId !== null && !entryProfile(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
+        showConstraintLayer && currentSchemaId !== null && !entryProfile(currentSchemaId) &&
+        !fillKeypad(currentSchemaId) && autoModeInfo.isConstraintNumberMode;
 
       // Check if in constraint number mode (handled by resolveAutoMode)
       if (isConstraintNumberMode) {
@@ -207,6 +208,7 @@ export function useElementToolHandler({
       const domain = inputDomain(state, dataLayer, cellId, numberPosition);
       // A tap selects the target for multi-digit input. Cycling an initial
       // 1 here would turn a subsequent 23 on the keypad into 123.
+      if (domain && fillKeypad(currentSchemaId) && !isRightClick) return null;
       if (domain && domain.max >= 10 && !isRightClick && numberPosition === 'center' &&
           (entryProfile(currentSchemaId) || state.workspaceInlineNumbers && state.workspaceNumbers?.answer && !workspaceRing)) return null;
       const currentNum = existingNumber && (!domain || isNumericString(existingNumber.value))

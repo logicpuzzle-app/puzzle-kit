@@ -1,7 +1,7 @@
 use super::*;
 
 impl Colors<'_> {
-    fn diagonal_groups(&self, sides: bool) -> Vec<Cells> {
+    pub(super) fn diagonal_groups(&self, sides: bool) -> Vec<Cells> {
         let adj = self
             .g
             .all()

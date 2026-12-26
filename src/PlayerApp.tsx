@@ -277,7 +277,7 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
         <header className="sticky top-0 z-30 flex flex-col gap-2 px-3 pb-2 pt-0 border-b border-office-border bg-white">
           <div
             ref={menuRef}
-            className={`flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
+            className={`kit-menu flex items-center bg-office-ribbon border border-office-border h-7 px-1 -mx-3${temporary ? ' rule-app-menu' : ''}`}
           >
             <div className="flex items-center px-2 mr-2">
               <span className={`font-semibold text-sm ${isConstraintEnabled ? 'text-purple-600' : 'text-office-accent'}`}>
@@ -285,8 +285,9 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
               </span>
             </div>
             {playerMenus.map((menu) => (
-              <div key={menu.labelKey} className="relative">
+              <div key={menu.labelKey} className="kit-menu-group relative">
                 <button
+                  aria-expanded={activeMenu === menu.labelKey}
                   className={`px-3 py-1 text-sm hover:bg-office-ribbon-hover transition-colors ${
                     activeMenu === menu.labelKey ? 'bg-office-ribbon-hover' : ''
                   }`}
@@ -331,9 +332,10 @@ function PlayerApp({ temporary = false, drawingTools }: { temporary?: boolean; d
             ))}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {!drawingTools && <><span className="text-xs text-office-text-secondary">{t('constraint.preset')}</span>
+            {!drawingTools && <><span aria-hidden className="shrink-0 text-xs text-office-text-secondary">{t('constraint.preset')}</span>
             <select
-              className="select-office text-xs"
+              aria-label={t('constraint.preset')}
+              className="select-office min-w-0 text-xs"
               value={currentSchemaId && currentSchemaId !== '__custom__' ? currentSchemaId : ''}
               onChange={(event) => {
                 const value = event.target.value;

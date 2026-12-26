@@ -1,3 +1,5 @@
+import { upperBound } from '../../algorithms/bounds.js';
+
 // The exchange format numbers the sides clockwise. Indexes within a
 // side are always left-to-right or top-to-bottom, even on the far sides.
 export const perimeterSides = ['top', 'right', 'bottom', 'left'] as const;
@@ -70,18 +72,13 @@ export function outsidePositions(kind: unknown, count: number) {
   return kind === 'line-comparison' ? Math.max(0, count - 1) : count;
 }
 
-// A path entering the board may turn and visit any cell once.
 export function outsideLimit(kind: unknown, length: number, count: number) {
   // A shaded cell contributes its one-based position in the row or column.
   if (kind === 'position-sum') return length * (length + 1) / 2;
-  // Each column is used once, at its position within a single grid.
-  if (kind === 'paired-rows') return Math.floor(length / 2);
-  // The largest possible interval omits the two matching 1s.
-  if (kind === 'sandwich') {
-    const half = Math.floor(length / 2);
-    return Math.max(0, half * (half + 1) - 2);
-  }
-  return kind === 'path-length' ? length * count : length;
+  if (kind === 'paired-rows') return upperBound('halfSide', count, length);
+  if (kind === 'sandwich') return upperBound('sandwich', count, length);
+  // A path entering the board may turn and visit any cell once.
+  return kind === 'path-length' ? upperBound('area', count, length) : length;
 }
 
 export function outsideMinimum(kind: OutsideCount | OutsideSymbol) {
