@@ -82,6 +82,17 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     state.undo();
   }
 
+  if (mounted.board?.relation && mounted.board.answer === 'shade') {
+    // The player must be able to enter every dark cell not provided by the problem.
+    state.setActiveLayer('answer');
+    for (const surface of Object.values(answer.surfaces)) {
+      assert(state.addSurface(surface), 'Cannot shade a solution cell');
+    }
+    assert.deepEqual(programRequest(mounted, session.store.getState(), 'judge'),
+      programRequest(mounted, { ...state, puzzle: { ...state.puzzle, answer } }, 'judge'));
+    state.setActiveLayer('problem');
+  }
+
   const solved = { ...state.puzzle, answer };
   const original = programRequest(mounted, { ...state, puzzle: solved }, 'judge');
   if (mounted.board?.edgeCrosses && (number === 1 || number === program.examples.base)) {

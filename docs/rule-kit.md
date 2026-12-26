@@ -134,6 +134,21 @@ Open a rule and look for **Open in Puzzle Kit**. Use **Editor** to select a cell
 
 With `whiteClues` in a shading set, number cells (including 0, `?` and `1+` when available) must remain white. **Black** and **White** skip them. Placing a clue on a marked cell in **Editor** removes the answer mark in the same edit. Undoing the placement restores the mark. Entering a new value on the keypad is a separate edit. Other shading rules can allow players to shade a number.
 
+For installed shading relations the meaning of a circle is part of the board
+profile. In **Nondango**, fill the printed circles. In **Scrin** their cells
+are already black. Both kinds of circle in **Snake** mark black cells. A
+white circle there marks a body cell. **Tents** uses tree clues and tent
+answers. In **Light and Shadow** combine a color with a number to specify
+the area. **Guide Arrow** allows a star on an arrow. Moving the star leaves
+the arrow in place. In **Nuri-Maze** either endpoint can be moved away
+from a shared start and goal. Undo restores the full edit.
+
+For **Box** enter the sums at the top and left. The circled numbers at the
+bottom and right show position weights. An empty sum means zero. Other
+profiles retain their own limits, allowed sides, and meaning of a blank or
+a question mark. Only the actual clues go into the rule file. The editor
+uses the installed checks and analysis for these boards.
+
 The local board uses the complete installed set. The shading palette supports a `shade` layer with a `shade` or `star` action, a numeric tool (`number`, `number-zero`, `neighbor-count` or `side-count`), and optional `question` and `one-plus` clues on a rectangular board. A `region` tool allows an additional `area-total` option for the numeric tool. A region can also stand alone as the only problem input. The same constraints supply the worker with rules for solving, checking and submission. The entry needs no global preset or per-puzzle switch. Renaming or reordering a set preserves its behavior. An unsupported tool or extra layer keeps the embedded workspace available.
 
 Some clue palettes fix a cell's answer. With `givenColors`, a `white` or `black` circle sets that color. With `whiteClues`, a `gray` cell is fixed white. With white `islands`, a `sea` cell is fixed black. In the editor choose the clue and tap a cell to place or remove it. Replacing a number, circle or fixed color on these boards counts as one edit. Undo restores the earlier clue and any player shading it covered. The player cannot recolor a given. Partial checks and final submissions include the given colors, and a solution overlay leaves the original symbols visible.

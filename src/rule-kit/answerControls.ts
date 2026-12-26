@@ -119,6 +119,14 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
       { action: 'shade', kind: 'dot', label: 'ruleDb.whiteDot', hint, settings: { ...settings, color: black } },
     ] };
   }
+  if (!layer && typeof plan.pointCells === 'string') {
+    const discs = plan.pointCells === 'disc';
+    const [positive, negative] = cellControls(cells, plan.region, false, discs ? 'ruleDb.onlyCircles' : 'ruleDb.placePieceHint');
+    return { choices: [
+      { ...positive, label: 'ruleDb.piece.' + plan.pointCells },
+      { ...negative, label: discs ? 'ruleDb.emptyCircle' : 'ruleDb.emptySite' },
+    ] };
+  }
   if (!layer && plan.sheets)
     return { choices: cellControls(cells, false, false, sheetModes[plan.sheets].hint) };
   if (!layer && plan.ring === 'assigned-runs')
@@ -148,7 +156,7 @@ export function answerControls(plan: ProgramBoardPlan): AnswerControls {
     settings: { color: blue, symbolGridPoints: ['edge'], overrideSymbolType: 'cross',
       symbolRotation: 0, symbolSize: centers ? 'medium' : 'small' },
   }], edges };
-  return { choices: cells ? [...cellControls(cells, plan.region, plan.pointCells), path] : [path], edges };
+  return { choices: cells ? [...cellControls(cells, plan.region, !!plan.pointCells), path] : [path], edges };
 }
 
 const namedReadings = new Set([
@@ -292,9 +300,22 @@ export function clueMeaning(tool: string, plan?: ProgramBoardPlan) {
 }
 
 export function clueLabel(tool: string, plan?: ProgramBoardPlan) {
+  if (plan?.numeric?.overlay === 'black') {
+    if (tool === 'white') return 'ruleDb.whiteArea';
+    if (tool === 'black') return 'ruleDb.blackArea';
+    if (tool === 'number') return 'ruleDb.countArea';
+  }
+  if (tool === 'area-total' && plan?.relation && !plan.region) return 'ruleDb.areaCount';
+  if (tool === 'vertex-question' && plan?.vertices.includes(0)) return 'ruleDb.cornerUnknown';
+  if (plan?.circleShade === 'both') {
+    if (tool === 'black') return 'ruleDb.snakeStart';
+    if (tool === 'white') return 'ruleDb.snakeBody';
+    if (tool === 'outside-number-zero') return 'ruleDb.rim.question-count';
+  }
+  if (tool === 'outside-sum' && plan?.runCount === 'position-sum') return 'ruleDb.rim.position-sum';
   if (plan?.symbolReading && cardinalArrows.some(a => a.token === tool)) return 'direction.' + tool;
   if (plan?.symbolReading && isRelationReading(plan.symbolReading) && tool === 'gray') return 'ruleDb.grayPearl';
-  if (plan?.symbolReading === 'region-letters' && tool === 'letter') return 'ruleDb.letter';
+  if (plan?.symbolReading && symbolSet(plan.symbolReading).tool === 'letter' && tool === 'letter') return 'ruleDb.letter';
   if (plan?.symbolReading === 'wall-arrows' && tool === 'wall') return 'ruleDb.blackCell';
   if (plan?.symbolReading === 'bend-arrows' && tool === 'number') return 'ruleDb.bendDigit';
   if (plan?.numeric?.overlay === 'gray' && tool === 'gray') return 'ruleDb.grayCell';

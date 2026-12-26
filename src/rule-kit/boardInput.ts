@@ -45,7 +45,7 @@ export function validateBoardInput(plan: ProgramBoardPlan, problem: PuzzleElemen
       throw Error('Invalid clue list');
   } else if (plan.count) {
     allowed.push('ruleParameters');
-    if (!validParameters(plan.count, params, area)) throw Error('Invalid quota');
+    if ((plan.relation && !params) || !validParameters(plan.count, params, area)) throw Error('Invalid quota');
     if (usesWhiteDigits(plan.count)) {
       const max = params?.[plan.count] ?? 0;
       if (Object.values(problem.numbers).some(n => neededDigit(n.value) > max))

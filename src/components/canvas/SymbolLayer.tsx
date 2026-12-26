@@ -1,3 +1,5 @@
+import { AreaMark } from './AreaMark';
+import { Boat } from './PointMarks';
 import { lineMarker } from '../../constraints/helpers/wallColors';
 import { CellLetter } from './CellLetter';
 import { WallMarker } from './WallMarker';
@@ -21,7 +23,7 @@ interface SymbolLayerProps {
 
 export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
   const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology,
-    currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceNumbers } = useCanvasRenderState();
+    currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceCircleShade, workspacePointCells, workspaceNumbers } = useCanvasRenderState();
   const { cellSize } = grid;
 
   const textColor = useMemo(() => createTextColorResolver(puzzle, showProblemLayer, showAnswerLayer, { backgroundColor: grid.backgroundColor, trialStage, trialStack }), [puzzle, showProblemLayer, showAnswerLayer, grid.backgroundColor, trialStage, trialStack]);
@@ -41,6 +43,29 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       const center = target?.position;
 
       if (!center) return;
+
+      if (layer === 'problem' && currentSchemaId === null && target.type === 'cell') {
+        if (workspaceNumbers?.problem?.overlay === 'black') {
+          if (!Object.values(puzzle.problem.numbers).some(n => n.cellId === symbol.cellId && n.position === 'center'))
+            elements.push(<AreaMark key={symbol.id} x={center.x} y={center.y} size={cellSize} dark={symbol.symbolType === 'circle-filled'} />);
+          return;
+        }
+        if (workspacePointCells === 'boat' && symbol.symbolType === 'boat') {
+          elements.push(<Boat key={symbol.id} x={center.x} y={center.y} size={cellSize} color={symbol.color} />);
+          return;
+        }
+        if (workspaceCircleShade && (symbol.symbolType === 'circle' || symbol.symbolType === 'circle-filled')) {
+          const background = workspaceCircleShade !== 'only';
+          const dark = symbol.symbolType === 'circle-filled';
+          elements.push(<g key={symbol.id} data-circle-shade={workspaceCircleShade}>
+            {background && <rect x={center.x - cellSize * .485} y={center.y - cellSize * .485}
+              width={cellSize * .97} height={cellSize * .97} fill="#252525" />}
+            <circle cx={center.x} cy={center.y} r={cellSize * .345} strokeWidth={cellSize * .043}
+              fill={workspaceCircleShade === 'both' && !dark ? 'white' : 'none'} stroke={background ? 'white' : '#171717'} />
+          </g>);
+          return;
+        }
+      }
 
       const overlay = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.overlay;
       if ((overlay === 'chain' || overlay === 'balance') &&
@@ -76,6 +101,25 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
             <rect x={center.x - cellSize / 2} y={center.y - cellSize / 2} width={cellSize} height={cellSize} fill="#171717" />
             {hint.item.k === 'arrow' && <ArrowBSymbol x={center.x} y={center.y} size={cellSize * 0.82}
               rotation={hint.rotation} color="#ffffff" />}
+          </g>);
+          return;
+        }
+        if (hint?.item.k === 'maze') {
+          elements.push(<text key={symbol.id} data-maze={hint.token}
+            x={center.x} y={center.y} fontSize={cellSize * (hint.token === 'start-finish' ? .42 : .63)}
+            textAnchor="middle" dominantBaseline="central" fill="#171717" fontWeight="bold">{hint.item.t}</text>);
+          return;
+        }
+        if (hint?.item.k === 'target') {
+          const shared = hint.token !== 'star';
+          const right = center.x + cellSize * .23;
+          elements.push(<g key={symbol.id} data-guide={hint.token}>
+            <text x={center.x - cellSize * (shared ? .19 : 0)} y={center.y} textAnchor="middle"
+              dominantBaseline="central" fontSize={cellSize * (shared ? .56 : .73)} fill="#171717">★</text>
+            {shared && (hint.item.t ?
+              <text x={right} y={center.y} fill="#171717" textAnchor="middle" dominantBaseline="central"
+                fontSize={cellSize * .45}>{hint.item.t}</text> :
+              <ArrowBSymbol x={right} y={center.y} size={cellSize * .48} rotation={hint.rotation} color="#171717" />)}
           </g>);
           return;
         }
@@ -156,7 +200,7 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
     });
 
     return elements;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceNumbers]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, textColor, currentSchemaId, workspaceCount, workspaceSymbolReading, workspaceCircleShade, workspacePointCells, workspaceNumbers]);
 
   if (!isVisible) return null;
 

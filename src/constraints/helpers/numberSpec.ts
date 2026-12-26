@@ -5,7 +5,7 @@ import { algorithm } from '../../algorithms/runtime.js';
 export interface NumberSpec {
   clueFrame?: 'circle' | 'black' | 'corner' | 'bend' | 'piece';
   /** A separately editable mark below a number or a question mark. */
-  overlay?: 'gray' | 'circle' | 'chain' | 'balance';
+  overlay?: 'gray' | 'circle' | 'chain' | 'balance' | 'black';
   /** A room clue may carry either answer mark, including a white dot. */
   shadeable?: true;
   /** Independently editable, positive upper-right visibility clue. */

@@ -16,7 +16,7 @@ import { outlineSlots, RoomDigitOverflow } from './rooms';
 import { partitionStyle, type FixedPartition } from '../constraints/helpers/fixedPartition';
 import { fitsSegmentKey } from '../constraints/helpers/segmentClues';
 import { validSteps } from '../constraints/helpers/stepHints';
-import { isRelationReading } from '../constraints/helpers/relationMarks.js';
+import { isRelationReading, validLandmarks } from '../constraints/helpers/relationMarks.js';
 import { placedCellHint, symbolSet } from '../constraints/helpers/cellHints';
 import { boundaryChoices } from '../types/boundaryClue.js';
 import { isRingInput, writtenTool } from './ringPlan';
@@ -104,8 +104,16 @@ export function nativeShape(constraints: readonly Constraint[]) {
         if (plan.outlines) tools.add('cage');
         continue;
       }
-      if (c.tool === 'star') {
-        if (!relation?.fixed.includes('star')) return null;
+      if (c.tool === 'outside-question') {
+        if (relation?.runCount !== 'question-count') return null;
+      } else if (c.tool === 'tree' || c.tool === 'boat') {
+        if (!relation?.fixed.includes(c.tool)) return null;
+      } else if (c.tool === 'corner-count') {
+        if (relation?.number !== c.tool) return null;
+      } else if (c.tool === 'vertex-question') {
+        if (!relation?.vertices.includes('question')) return null;
+      } else if (c.tool === 'star') {
+        if (!relation?.fixed.includes('star') && relation?.symbolReading !== 'guide-marks') return null;
       } else if (!inputs.has(c.tool) && !isVertexTool(c.tool) && !isBoundaryTool(c.tool) &&
           !isRelationReading(relation?.symbolReading) && !relation?.joinMarks) return null;
       tools.add(c.tool);
@@ -159,9 +167,16 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   const labels = requireBoard(cellLabels(b, problem)), black = requireBoard(blackCells(b, problem));
   if (plan?.ring === 'missing-segments' && !fitsSegmentKey(labels.values())) throw Error('Too many segment patterns');
   const marks = new Map<string, Clue>();
+  const colored = new Set<string>();
   function mark(id: string, clue: Clue) {
     if (!b.cells.has(id)) throw Error('Missing clue cell');
     const prior = marks.get(id);
+    if (plan?.numeric?.overlay === 'black' && (clue === 'white' || clue === 'black')) {
+      if (colored.has(id)) throw Error('Duplicate area color');
+      colored.add(id);
+      // The provider writes a numbered white clue as just its number.
+      if (clue === 'white' && typeof prior === 'number') return;
+    }
     if (prior === undefined) marks.set(id, clue);
     else {
       const overlay = plan?.numeric?.overlay;
@@ -190,7 +205,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
       mark(id, ray.name + ':' + value);
     }
   } else {
-    const number = Array.from(tools).some(tool => numeric.has(tool));
+    const number = plan?.number === 'corner-count' || Array.from(tools).some(tool => numeric.has(tool));
     for (const [id, value] of labels) {
       if (value === '1+' && tools.has('one-plus')) mark(id, 'one-plus');
       else if (value === '?' && tools.has('question')) mark(id, 'question');
@@ -259,6 +274,7 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
   }
   if (plan?.ring === 'one-more-hint' && !puzzle.cells.includes(null)) throw Error('No active cells');
   if (plan?.cluePair && !pairedHintsMatch(plan.cluePair, h, w, puzzle.cells)) throw Error('Asymmetric clues');
+  if (!validLandmarks(plan?.symbolReading, puzzle.cells)) throw Error('Duplicate endpoint or star');
   if (plan?.symbolReading === 'toward-star' && !validSteps(puzzle.cells, h, w)) throw Error('Invalid directions or target');
   if (variants) puzzle.variants = variants;
   if ([...sites].some(id => !acceptsBackground(plan?.background, marks.get(id))))
@@ -323,6 +339,10 @@ export function prepareRuleBoard(source: ProgramSource, grid: GridConfig, proble
     for (const side of perimeterSides) {
       for (const [index, run] of outside.sides[side]) {
         const slot = requireBoard(outsideSlot(h, w, side, index));
+        if (reading === 'position-sum' || reading === 'question-count') {
+          rim[slot] = run[0] === '?' ? 'question' : run[0];
+          continue;
+        }
         if (kind === 'outside-sum' && marks.has(side === 'left' ? rows[index][0] : rows[0][index])) throw Error('Blocked outside sum');
         if (kind === 'outside-number-zero' || run[0] !== 0) rim[slot] = kind === 'outside-runs' ? 'seq:' + run.join(',') : run[0];
       }

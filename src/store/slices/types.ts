@@ -334,6 +334,7 @@ export interface ConstraintSlice {
   // Otherwise symbols and surfaces lock the answer. 'all' also protects
   // center numbers. These controls are local to a store, never serialized.
   workspaceFixedClues?: 'marks' | 'all';
+  workspaceCircleShade?: 'black' | 'only' | 'both';
   workspaceBorders?: Partial<Record<DataLayerType, 'interior' | 'all'>>;
   workspaceAreaArrows?: boolean;
   // A set with its own numeric controls should not cover the board with a second pad.
@@ -343,7 +344,7 @@ export interface ConstraintSlice {
   workspaceBounds?: import('../../constraints/helpers/boardBounds').BoardBounds;
   workspacePartition?: import('../../constraints/helpers/fixedPartition').FixedPartition;
   workspaceLineStarts?: true;
-  workspacePointCells?: true;
+  workspacePointCells?: true | 'tent' | 'boat' | 'ball' | 'disc';
   /** Gray and black are separate values, not interchangeable shading. */
   workspaceWallColors?: true;
   workspaceGrids?: boolean;

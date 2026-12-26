@@ -68,7 +68,8 @@ export function outsideClues(layer: PuzzleElements, kind: OutsideKind | OutsideS
         continue;
       }
       if (clue.text !== undefined) return null;
-      if (isOutsideCount(kind) && (clue.values.length !== 1 || !Number.isInteger(clue.values[0]))) return null;
+      if (isOutsideCount(kind) && (clue.values.length !== 1 ||
+          !(Number.isInteger(clue.values[0]) || kind === 'question-count' && clue.values[0] === '?'))) return null;
       const list = readRuns(clue.values.join(',') || '0', kind, outsideLimit(kind, length, count));
       if (!list) return null;
       target.set(index, list);

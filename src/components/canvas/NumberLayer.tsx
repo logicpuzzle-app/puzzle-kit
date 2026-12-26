@@ -1,3 +1,4 @@
+import { AreaMark } from './AreaMark';
 import { SegmentDigit } from './SegmentDigit';
 import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
@@ -87,7 +88,7 @@ function writtenHint(text: string, format: WrittenReading, center: Point, cellSi
 
 export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
   const state = useCanvasRenderState();
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers } = state;
+  const { grid, puzzle, showProblemLayer, showAnswerLayer, trialStage, trialStack, useTopology, topology, currentSchemaId, workspaceRing, workspaceCircleShade, workspaceNumbers } = state;
   const covered = useSolverNumbers(state, layer === 'answer')?.centers;
   const { cellSize } = grid;
 
@@ -246,6 +247,12 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
         return;
       }
+      if (spec?.overlay === 'black') {
+        const dark = Object.values(puzzle.problem.symbols).some(s => s.pointType === 'cell' &&
+          s.cellId === num.cellId && s.symbolType === 'circle-filled');
+        elements.push(<AreaMark key={num.id} x={center.x} y={center.y} size={cellSize} dark={dark} value={num.value} />);
+        return;
+      }
       if (spec?.shadeable) {
         // Keep the number steady when a white dot is placed below it.
         elements.push(<text key={num.id} x={center.x} y={center.y - 0.075 * cellSize}
@@ -285,8 +292,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           {circle ?
             <circle cx={x} cy={y} r={size * 0.39} stroke="#171717" strokeWidth={size * 0.038} fill="white" /> :
             <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}
+          {workspaceCircleShade === 'black' && frame === 'black' &&
+            <circle cx={x} cy={y} r={size * .39} stroke="white" fill="none" strokeWidth={size * .038} />}
           {!empty && <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={circle ? '#171717' : 'white'}
-            fontWeight="bold" fontSize={size * Math.min(circle ? 0.55 : 0.64, (circle ? 0.95 : 1.3) / num.value.length)}>{num.value}</text>}
+            fontWeight="bold" fontSize={size * Math.min(circle || workspaceCircleShade === 'black' ? 0.55 : 0.64,
+              (circle || workspaceCircleShade === 'black' ? 0.95 : 1.3) / num.value.length)}>{num.value}</text>}
         </g>);
         return;
       }
@@ -477,7 +487,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}
     </>;
-  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceNumbers, textColor, covered]);
+  }, [puzzle, layer, grid, cellSize, isVisible, useTopology, topology, currentSchemaId, workspaceRing, workspaceCircleShade, workspaceNumbers, textColor, covered]);
 
   if (!isVisible) return null;
 

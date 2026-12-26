@@ -192,6 +192,7 @@ export function parseRuns(parts: string[], kind: OutsideKind | 'ring-runs', leng
   const ring = kind === 'ring-runs';
   if (!parts.length || !parts.every(v => v === '?' || /^(0|[1-9]\d*)$/.test(v))) return null;
   const values = parts.map((v): Run => v === '?' ? v : Number(v));
+  if (kind === 'question-count' && values.length === 1 && values[0] === '?') return values;
   if (isOutsideCount(kind)) return values.length === 1 && values[0] !== '?' &&
     values[0] >= outsideMinimum(kind) && values[0] <= length ? values : null;
   if (kind === 'outside-sum') return values.length === 1 && values[0] !== '?' && values[0] > 0 && values[0] <= 45 ? values : null;
