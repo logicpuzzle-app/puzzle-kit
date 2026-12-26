@@ -11,7 +11,7 @@ export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths' | 'sign';
 export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
-export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc';
+export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc' | 'signs';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
   'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |

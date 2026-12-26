@@ -18,9 +18,12 @@ export const SolverPanel: React.FC = () => {
     solverStatus,
     solverTime,
     solverError,
+    solverErrorCode,
     exitSolverMode,
   } = usePuzzleStore();
   const { handleCancelSolver, handleRetrySolver } = useBoardSolver();
+
+  const manual = solverStatus === 'error' && solverErrorCode === 'manualSign';
 
   // Don't render if not in solver mode
   if (!isSolving && !isSolverMode && !solverStatus) {
@@ -32,6 +35,7 @@ export const SolverPanel: React.FC = () => {
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
         <div className={`w-2 h-2 rounded-full ${
+          manual ? 'bg-blue-500' :
           solverStatus === 'error' || solverStatus === 'unsolvable' ? 'bg-red-500' :
           solverStatus === 'multiple' || solverStatus === 'timeout' ? 'bg-orange-500' :
           isSolving ? 'bg-yellow-500 animate-pulse' : 'bg-blue-500'
@@ -138,8 +142,13 @@ export const SolverPanel: React.FC = () => {
         </div>
       )}
 
-      {/* Error */}
-      {!isSolving && solverStatus === 'error' && (
+      {!isSolving && manual && (
+        <p role="status" className="mb-3 rounded-sm border border-blue-200 bg-blue-50 p-2 text-xs leading-relaxed text-blue-900">
+          {t('solver.manualSign')}
+        </p>
+      )}
+
+      {!isSolving && solverStatus === 'error' && !manual && (
         <div className="text-xs mb-3 p-2 bg-red-50 rounded-sm border border-red-200">
           <div className="flex justify-between mb-1">
             <span className="text-office-text-secondary">{t('solver.status')}:</span>

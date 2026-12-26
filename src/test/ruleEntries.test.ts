@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { rotateFixture } from './roomFixture';
 import { constraintCatalog } from '../constraints/ConstraintCatalog';
 import { lattice } from '../constraints/helpers/lattice';
 import { runDataDrivenValidation } from '../constraints/validators';
@@ -214,4 +215,67 @@ it('checks black blocks separately from undecided cells and keeps their records 
   expect(check().errors[0].failcode).toBe('valueBetweenBlocks');
   s.undo();
   expect(readPresetFile(JSON.parse(writePresetFile(session, 'play'))).session.store.getState().puzzle).toEqual(valid);
+});
+
+it('keeps a printed sign fixed, restores the covered sign and projects the current room borders', () => {
+  const { s, store, session, check } = board('tontonbeya');
+  const edge = (edgeId: string) => ({ ...base, edgeId, lineTarget: 'wall' as const,
+    style: 'solid' as const, thickness: 'thick' as const });
+  const first = s.addLine(edge('border / 1'));
+  const second = s.addLine(edge('border / 7'));
+  const clue = s.addNumber(number('a|b', '○', 'problem'));
+  expect([first, second, clue].every(Boolean)).toBe(true);
+  expect(url(session)).toMatch(/tontonbeya\/2\/2\/o01c$/);
+  for (const value of ['◇', '1', 'circle', '◯', '☐', '△○', '○ ']) {
+    expect(s.addNumber(number('a', value, 'problem'))).toBe('');
+  }
+  const invalid = number('a', '△', 'problem');
+  expect(s.addNumber({ ...invalid, angle: 0 })).toBe('');
+  expect(s.addNumber({ ...invalid, candidates: [1] })).toBe('');
+  s.setActiveLayer('answer');
+  expect(s.addNumber(number('a|b', '△'))).toBe('');
+  for (const value of ['?', '◇', '3']) expect(s.addNumber(number('A', value))).toBe('');
+  expect(s.addNumber(number('cell-1-1', '□'))).toBe('');
+  const other = s.addNumber(number('cell-0-0', '○'));
+  const replaced = s.addNumber(number('A', '□'));
+  const bottom = s.addNumber(number('a', '□'));
+  expect([other, replaced, bottom].every(Boolean)).toBe(true);
+  expect(check().complete).toBe(true);
+  s.updateNumber(bottom, '△');
+  expect(check().errors.map(e => e.failcode)).toContain('valueSignPair');
+  s.undo();
+  const before = store.getState().puzzle;
+  s.setActiveLayer('problem');
+  const question = s.addNumber(number('A', '?', 'problem'));
+  const after = store.getState().puzzle;
+  expect(after.answer.numbers[replaced]).toBeUndefined();
+  expect(after.answer.numbers[bottom]).toEqual(before.answer.numbers[bottom]);
+  expect(() => url(session)).toThrow(/question marks/);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(after);
+  expect(store.getState().puzzle.problem.numbers[question].value).toBe('?');
+  s.undo();
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/tontonbeya\/2\/2\/o0c1$/);
+  const stale = structuredClone(store.getState().topology!);
+  stale.edges.delete('border / 1');
+  store.setState({ topology: stale });
+  expect(() => url(session)).toThrow();
+});
+
+it('accepts fixed question marks in a manually completed Tontonbeya board', () => {
+  const { s, store, session, check } = board('tontonbeya');
+  for (const edgeId of ['border / 1', 'border / 7']) {
+    expect(s.addLine({ ...base, edgeId, lineTarget: 'wall', style: 'solid', thickness: 'thick' })).toBeTruthy();
+  }
+  for (const cell of ['a|b', 'cell-0-0']) expect(s.addNumber(number(cell, '?', 'problem'))).toBeTruthy();
+  s.setActiveLayer('answer');
+  for (const cell of ['A', 'a']) expect(s.addNumber(number(cell, '△'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const { session: loaded } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(loaded.store.getState().puzzle).toEqual(store.getState().puzzle);
+  expect(loaded.store.getState().checkAnswer()?.complete).toBe(true);
+  expect(() => url(loaded)).toThrow(/question marks/);
 });

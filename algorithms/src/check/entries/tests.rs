@@ -3,6 +3,7 @@ use super::*;
 fn input(values: &[i64], names: &[&str]) -> Input {
     Input {
         given: vec![],
+        signs: false,
         blocked: vec![],
         rooms: None,
         outside: None,
@@ -282,4 +283,67 @@ fn rejects_inapplicable_rims_and_out_of_range_marks() {
     let mut data = blocks();
     data.outside = None;
     assert!(bad(data));
+}
+
+fn signs(values: &[i64], rooms: Vec<Cells>) -> Input {
+    let mut board = input(
+        values,
+        &[
+            "valueSignGroup",
+            "valueSignPair",
+            "valueSignSize",
+            "valueComplete",
+        ],
+    );
+    board.signs = true;
+    board.rooms = Some(rooms);
+    board
+}
+
+#[test]
+fn one_partner_can_share_several_sides() {
+    let g = grid(2, 4);
+    let rooms = vec![vec![0, 1, 2, 3], vec![4, 5, 6, 7]];
+    let valid = signs(&[1, 1, 2, 2, 1, 1, 2, 2], rooms.clone());
+    assert!(check(&g, valid).checks.values().all(|v| v.ok));
+    let split = check(&g, signs(&[1, 2, 2, 1, 1, 1, 2, 2], rooms.clone()));
+    assert!(!split.checks["valueSignGroup"].ok);
+    assert!(!check(&g, signs(&[1, 2, 2, 2, 1, 1, 2, 2], rooms)).checks["valueSignSize"].ok);
+    let three = signs(&[3, 3, 3], vec![vec![0], vec![1], vec![2]]);
+    assert_eq!(
+        check(&grid(1, 3), three).checks["valueSignPair"].elements,
+        Some(vec![1])
+    );
+    let alone = signs(&[1, 2], vec![vec![0], vec![1]]);
+    assert!(!check(&grid(1, 2), alone).checks["valueSignPair"].ok);
+}
+
+#[test]
+fn fixed_questions_match_rooms_not_patches_and_do_not_affect_size() {
+    let g = grid(3, 3);
+    let rooms = vec![vec![0, 1, 2], vec![3, 4, 5], vec![6, 7, 8]];
+    // All three question marks at the top touch the same *room*.
+    let mut board = signs(&[0, 0, 0, 0, 2, 0, 2, 2, 2], rooms);
+    board.given = [0, 1, 2, 3, 5].map(|i| (i, UNKNOWN)).to_vec();
+    assert!(check(&g, board).checks.values().all(|v| v.ok));
+}
+
+#[test]
+fn sign_grids_reject_unknown_answers_overwrites_and_invalid_partitions() {
+    let g = grid(1, 2);
+    let base = || signs(&[1, 1], vec![vec![0], vec![1]]);
+    let mut conflicting = base();
+    conflicting.given = vec![(0, UNKNOWN)];
+    let mut missing = base();
+    missing.rooms = None;
+    let mut invalid = base();
+    invalid.entries[0].1 = 4;
+    let mut unknown = base();
+    unknown.entries[0].1 = UNKNOWN;
+    for data in [conflicting, missing, invalid, unknown] {
+        assert!(evaluate(&g, &mut Report::default(), data).is_none());
+    }
+    let mut unfinished = base();
+    unfinished.entries.pop();
+    assert!(!check(&g, unfinished).checks["valueComplete"].ok);
 }

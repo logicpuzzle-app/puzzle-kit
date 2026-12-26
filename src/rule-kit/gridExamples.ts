@@ -429,6 +429,10 @@ const samples = new Map<string, Sample>([
       null, null, null, null, 'B',
     ],
     outside: ['A', 'B', null, 'C', 'A', 'C', null, 'C', null, null, 'C', null, 'B', 'A', 'B', 'B', null, 'A', null, 'C'] }],
+  ['tontonbeya', { h: 5, w: 5,
+    cells: ['triangle', null, null, null, 'square', null, 'square', null, null, 'circle', null, 'circle', 'triangle', null, null, null, 'triangle', 'square', 'square', null, null, 'square', null, null, 'circle'],
+    borders: [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0],
+  }],
   ['sukoro', { h: 5, w: 5,
     cells: [null, null, null, null, null, 2, 3, null, null, null, null, null, 4, null, null, null, null, 2, 4, 1, null, null, null, null, null],
   }],
@@ -602,8 +606,8 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
       continue;
     }
     const division = divisionById.get(provider);
-    if (division) {
-      if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division.clue) }))
+    if (division || provider === 'tontonbeya') {
+      if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division?.clue ?? 'sign') }))
         throw Error('Unavailable partition clue');
       continue;
     }

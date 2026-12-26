@@ -248,6 +248,17 @@ export function compareModules(embedded, rebuilt) {
   tile({ slant: { vertices: Array(9).fill(null), marks: [[4,1]] } }, false);
   tile({ shakashaka: { given: [[2,0]], marks: [[2,1]] } }, false);
   tile({ slashPack: { given: [], marks: [[0,3]] } }, false);
+  const signs = {
+    checks: ['valueSignGroup', 'valueSignPair', 'valueSignSize', 'valueComplete'], signs: true,
+    given: [], blocked: [], rooms: [[0, 1], [2, 3]],
+  };
+  for (let mask = 0; mask < 256; mask++) {
+    const marks = Array.from({ length: 4 }, (_, i) => [i, (mask >> (2 * i)) & 3]);
+    const entries = { ...signs, entries: marks.filter(([, n]) => n > 0),
+      given: marks.filter(([, n]) => n === 0).map(([i]) => [i, -1]) };
+    check({ validate: { board: two, rules: { entries } } });
+  }
+  check({ validate: { board: two, rules: { entries: { ...signs, entries: [[0, 4]] } } } }, false);
   const towers = { checks: ['valueSkyline'], given: [[3, 1]], entries: [[0, 2], [1, 1], [2, 2]],
     blocked: [], outside: [2, 1, 1, 2, 1, 2, 2, 1] };
   check({ validate: { board: two, rules: { entries: towers } } });

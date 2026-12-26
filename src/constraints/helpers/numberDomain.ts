@@ -1,4 +1,5 @@
 import { upperBound } from '../../algorithms/bounds.js';
+import { pairedSigns } from './roomSigns.js';
 import { abcLetters, entryMax } from './entryClues.js';
 import { numberedLineProfile, entryProfile, clueNumbers } from '../inputProfile.js';
 import { siteMark, siteRole, type SiteMark } from './digitSites.js';
@@ -57,6 +58,8 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
     const mark = cellId != null && Object.values(problem.symbols).some(s => s.pointType === 'cell' && s.cellId === cellId);
     const locked = layer === 'problem' ? kind === 'dots' : fixed ||
       cellId != null && (kind === 'spot' && mark || kind === 'circles' && !mark);
+    if (kind === 'signs') return { min: 1, max: 0, marks: locked ? [] :
+      layer === 'problem' ? [...pairedSigns, '?'] : pairedSigns } as NumberDomain;
     if (kind === 'abc') {
       const letters = locked ? '' : abcLetters(problem, rows, cols);
       return { min: 1, max: letters.length, marks: [...letters], letters: 'white' } as NumberDomain;

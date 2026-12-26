@@ -1,4 +1,5 @@
-import { fillProfile, numberedLineProfile } from '../../constraints/inputProfile';
+import { CellSign } from './RoomSignIcon';
+import { entryProfile, fillProfile, numberedLineProfile } from '../../constraints/inputProfile';
 import { fillPlacement } from '../../constraints/schemas/coloring';
 import { FillPlacement } from './FillPlacement';
 import { WhiteDigit } from './CircleDigit';
@@ -166,6 +167,7 @@ export const SolverLayer: React.FC = () => {
     const elements: React.ReactElement[] = [];
 
     const preset = presetDigits(currentSchemaId);
+    const signs = entryProfile(currentSchemaId) === 'signs';
     const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const circles = workspaceRing === 'circle-lengths' ? circledCells(puzzle.problem) : undefined;
     digits.forEach((num: NumberElement) => {
@@ -192,6 +194,10 @@ export const SolverLayer: React.FC = () => {
         corners = getCellCorners(index.row, index.col, grid);
       }
 
+      if (signs && num.position === 'center') {
+        elements.push(<CellSign key={num.id} value={num.value} center={center} cellSize={cellSize} color={lineColor} />);
+        return;
+      }
       if (shared && shared.has(num.cellId) && num.position === 'center') {
         elements.push(<SharedDigit key={num.id} value={num.value} color={lineColor} center={center} cellSize={cellSize} />);
         return;

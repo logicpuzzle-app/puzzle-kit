@@ -13,6 +13,8 @@ mod tests;
 pub(super) struct Input {
     given: Labels,
     entries: Labels,
+    #[serde(default)]
+    signs: bool,
     blocked: Cells,
     rooms: Option<Vec<Cells>>,
     // Top, right, bottom, left. Each side keeps its natural index direction.
@@ -33,6 +35,15 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
     if g.len() != g.h * g.w {
         return None;
     }
+    if input.signs
+        && (input.rooms.is_none()
+            || !input.blocked.is_empty()
+            || input.outside.is_some()
+            || input.dots.is_some()
+            || input.rim.is_some())
+    {
+        return None;
+    }
     let blocked = g.marked(&input.blocked)?;
     let given = g.lookup(&input.given)?;
     let mut values = g.lookup(&input.entries)?;
@@ -40,13 +51,19 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         if blocked[i] && (given[i].is_some() || values[i].is_some()) {
             return None;
         }
+        if input.signs
+            && (given[i].is_some_and(|n| n != UNKNOWN && !(1..=3).contains(&n))
+                || values[i].is_some_and(|n| !(1..=3).contains(&n)))
+        {
+            return None;
+        }
         if let Some(n) = given[i]
-            && n != UNKNOWN
+            && (input.signs || n != UNKNOWN)
             && values[i].replace(n).is_some()
         {
             return None;
         }
-        if values[i].is_some_and(|n| !(1..=1_048_576).contains(&n)) {
+        if !input.signs && values[i].is_some_and(|n| !(1..=1_048_576).contains(&n)) {
             return None;
         }
     }
@@ -94,7 +111,7 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         })
     });
     if let Some(rooms) = input.rooms {
-        p.rooms(&mut c, &rooms)?;
+        p.rooms(&mut c, &rooms, input.signs)?;
     }
     if let Some(outside) = input.outside {
         p.perimeter(&mut c, input.rim.unwrap_or_default(), &outside)?;
@@ -143,11 +160,83 @@ impl Numbers<'_> {
         None
     }
 
-    fn rooms(&self, c: &mut Checks<'_>, rooms: &[Cells]) -> Option<()> {
+    /// Tontonbeya: ordinary marks form one patch per sign and room, but
+    /// separate question-mark patches in the same room are allowed.
+    fn signs(&self, c: &mut Checks<'_>, rooms: &[Cells], owner: &[usize]) {
+        let values = &self.values;
+        let patches = groups(
+            &self.g.adj,
+            self.g.all().filter(|&i| values[i].is_some()),
+            |i, j| owner[i] == owner[j] && values[i] == values[j],
+        );
+        c.check("valueSignGroup", || {
+            let mut seen = BTreeMap::new();
+            for cells in &patches {
+                let i = cells[0];
+                if values[i] != Some(UNKNOWN)
+                    && let Some(other) = seen.insert((owner[i], values[i]), i)
+                {
+                    return Some(vec![other, i]);
+                }
+            }
+            None
+        });
+        c.check("valueSignSize", || {
+            rooms
+                .iter()
+                .find(|room| {
+                    let mut counts = [0; 3];
+                    for &i in *room {
+                        if let Some(n @ 1..=3) = values[i] {
+                            counts[n as usize - 1] += 1;
+                        }
+                    }
+                    let mut sizes = counts.into_iter().filter(|&n| n > 0);
+                    sizes.next().is_some_and(|size| sizes.any(|n| n != size))
+                })
+                .cloned()
+        });
+        c.check("valueSignPair", || {
+            let mut patch_of = vec![0; self.g.len()];
+            for (index, patch) in patches.iter().enumerate() {
+                for &i in patch {
+                    patch_of[i] = index;
+                }
+            }
+            for cells in &patches {
+                let mut partner = None;
+                for &i in cells {
+                    for &j in &self.g.adj[i] {
+                        if owner[i] != owner[j] && values[i] == values[j] {
+                            // Multiple contacts with the same partner count once.
+                            let key = if values[i] == Some(UNKNOWN) {
+                                owner[j]
+                            } else {
+                                patch_of[j]
+                            };
+                            if partner.replace(key).is_some_and(|other| other != key) {
+                                return Some(cells.clone());
+                            }
+                        }
+                    }
+                }
+                if partner.is_none() {
+                    return Some(cells.clone());
+                }
+            }
+            None
+        });
+    }
+
+    fn rooms(&self, c: &mut Checks<'_>, rooms: &[Cells], signs: bool) -> Option<()> {
         let g = self.g;
         let owner = g.owners(rooms)?;
         if groups(&g.adj, g.all(), |i, j| owner[i] == owner[j]).len() != rooms.len() {
             return None;
+        }
+        if signs {
+            self.signs(c, rooms, &owner);
+            return Some(());
         }
         c.check("valueRoomRange", || {
             self.first(|i, n| n as usize > rooms[owner[i]].len())

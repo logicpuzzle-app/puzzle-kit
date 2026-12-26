@@ -135,7 +135,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = mode === 'number' && entry === 'abc' ? 'abc-letter'
+          const label = mode === 'number' && entry === 'signs' ? 'room-sign'
+            : mode === 'number' && entry === 'abc' ? 'abc-letter'
             : mode === 'number' && divisionMode ? divisionMode
             : mode === 'number' && letters ? 'letters'
             : mode === 'shade' && placement ? placement

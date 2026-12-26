@@ -142,3 +142,32 @@ it('requires an explicit digit or black block on every unprinted Doppelblock cel
   expect(() => solverKitUrl(pid, b, p)).toThrow(UnsupportedSolverInput);
   expect(() => solverKitUrl(pid, grid, createEmptyElements())).toThrow(UnsupportedSolverInput);
 });
+
+it('requires Tontonbeya shapes at distinct empty centers, never over a printed sign', () => {
+  const pid = 'tontonbeya', p = createEmptyElements();
+  p.numbers.x = hint('x', slots.cell(0, 0), '△');
+  for (const col of [0, 1]) {
+    const id = 'line-' + col;
+    p.lines[id] = { id, layer: 'problem', color: '#000000', style: 'solid', thickness: 'thick',
+      edgeId: slots.edge('h', 1, col), lineTarget: 'wall' };
+  }
+  const data = [[3,1], [1,3], [3,3]].map(([x,y], i) => ({ x, y, item: i === 1 ? 'triangle' : 'square', color: 'green' }));
+  const solve = (r: KitResult) => solverKitResult(pid, grid, p, r);
+  expect(solverKitUrl(pid, grid, p)).toMatch(/tontonbeya\/2\/2\/0o2c$/);
+  const saved = solve(result(pid, data));
+  expect(Object.values(saved.answer!.numbers).map(n => [n.cellId, n.value])).toEqual([
+    [slots.cell(0, 1), '□'], [slots.cell(1, 0), '△'], [slots.cell(1, 1), '□']]);
+  const common = (items: typeof data): KitResult => ({ ...result(pid, items), solutions: '2+', answerKind: 'common' });
+  const part = solve(common(data.slice(0, 1)));
+  expect(part.status).toBe('multiple');
+  expect(Object.values(part.partialAnswer!.numbers)).toHaveLength(1);
+  expect(() => solve(result(pid, data.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => solve(result('sukoro', data))).toThrow(InvalidSolverOutput);
+  for (const change of [{ item: 'diamond' }, { item: 'dot' }, { item: '1' }, { x: 1 }, { x: 2 }, { y: 0 }]) {
+    expect(() => solve(common([{ ...data[0], ...change }]))).toThrow(InvalidSolverOutput);
+  }
+  expect(() => solve(common([data[0], data[0]]))).toThrow(InvalidSolverOutput);
+  p.numbers.x.value = '?';
+  expect(() => solve(result(pid, data))).toThrow(InvalidSolverOutput);
+  expect(() => solverKitUrl(pid, grid, p)).toThrow(UnsupportedSolverInput);
+});

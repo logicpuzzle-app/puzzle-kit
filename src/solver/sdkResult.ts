@@ -9,6 +9,7 @@ import type { FireBend } from '../constraints/validators/projection';
 import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
+import { pairedSigns, signNames } from '../constraints/helpers/roomSigns';
 import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
 import { entryClues, entryMax } from '../constraints/helpers/entryClues';
 import { divisionLayout } from '../constraints/helpers/divisionLayout';
@@ -81,6 +82,7 @@ function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const b = lattice(ctx);
   const hints = b && entryClues(kind, ctx, b);
   requireAnswer(b && hints);
+  if (kind === 'signs') requireAnswer(![...hints.given.values()].includes(-1));
   const pending = new Set([...b.cells.keys()].filter(id => !hints.blocked.has(id) && (hints.given.get(id) ?? 0) <= 0));
   const occupied = kind === 'degree' ? new Map(Array.from(hints.given.keys(), id => [id, true])) : undefined;
   return { ...hints, b, occupied, pending, kind, max: entryMax(kind, b.h, b.w, problem) };
@@ -178,7 +180,8 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     }
     if (targets) {
       requireAnswer(!targets.blocked.has(cellId));
-      targets.pending.delete(cellId);
+      const writable = targets.pending.delete(cellId);
+      if (targets.kind === 'signs') requireAnswer(writable);
       targets.occupied?.set(cellId, type === 'number');
       if (type === 'shade') {
         requireAnswer(targets.kind === 'blocks' && !targets.given.has(cellId));
@@ -223,7 +226,8 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
         layer: 'answer', rotation: 0, color: '#008000' };
     } else {
       requireAnswer(digitPids.has(pid) && digit && Number.isSafeInteger(digit) && digit > 0);
-      const value = targets?.letters ? targets.letters[digit - 1] : String(digit);
+      const value = targets?.kind === 'signs' ? pairedSigns[digit - 1] :
+        targets?.letters ? targets.letters[digit - 1] : String(digit);
       const given = givens.get(cellId);
       if (given !== undefined && given !== '?') {
         requireAnswer(given === value);
@@ -378,6 +382,12 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
     }
     if (targets) {
       requireAnswer(x % 2 && y % 2);
+      if (targets.kind === 'signs') {
+        const sign = signNames.findIndex(name => name === item);
+        requireAnswer(sign >= 0 && sign < pairedSigns.length);
+        mark(r, c, 'number', sign + 1);
+        continue;
+      }
       if (targets.kind === 'blocks' && kind === 'block') {
         mark(r, c, 'shade');
         continue;
@@ -557,7 +567,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

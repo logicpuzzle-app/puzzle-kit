@@ -20,7 +20,7 @@ export const entries: Checklist = ctx => cellReport(ctx, view => {
   if (layout === null) return null;
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
   return { entries: {
-    checks, entries: pairs(answers), given: pairs(hints.given), blocked: indices(blocked),
+    checks, ...(kind === 'signs' && { signs: true }), entries: pairs(answers), given: pairs(hints.given), blocked: indices(blocked),
     rim: hints.letters ? { letters: hints.letters.length } : kind === 'blocks' ? 'blocks' : undefined,
     rooms: layout && groups(layout.rooms.values()), outside: hints.sides?.flat(), dots: hints.dots,
   } };
