@@ -15,8 +15,12 @@ export function divisionLayout(ctx: LitsContext, kind: DivisionClue,
   const layout = borders(ctx, board, problem);
   if (!hints || !layout) return null;
   const interior = new Set<string>();
+  // A true value means the SDK must report a boundary between a usable
+  // cell and a hole. A false value is the seam between two holes.
+  const mask = new Map<string, boolean>();
   for (const { cells, id } of layout.between.values()) {
     if (cells.every(cell => !hints.unused.has(cell))) interior.add(id);
+    else if (kind === 'sign') mask.set(id, cells.some(cell => !hints.unused.has(cell)));
   }
   const paths = (lines: LineElement[], layer: DataLayerType = 'answer') => {
     if (layer === 'problem' && lines.length && !isPiece(kind)) return null;
@@ -41,7 +45,7 @@ export function divisionLayout(ctx: LitsContext, kind: DivisionClue,
     if (!result || result.some(path => path.some(edge => fixed.has(edge.id)))) return null;
     return result;
   };
-  return { hints, givens, fixed, allowed, answers, paths };
+  return { hints, givens, fixed, allowed, answers, paths, mask };
 }
 
 /** The caller decides whether a new mark replaces an existing one.

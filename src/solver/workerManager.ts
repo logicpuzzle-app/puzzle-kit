@@ -19,7 +19,8 @@ async function run(pid: string, grid: GridConfig, problem: PuzzleElements, signa
   let url: string;
   try {
     url = solverKitUrl(pid, grid, problem);
-  } catch {
+  } catch (error) {
+    if (error instanceof UnsupportedSolverInput) return failure(error.reason, error.message);
     return failure('unsupportedInput', new UnsupportedSolverInput().message);
   }
   try {

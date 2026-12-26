@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 109 presets with a built-in example, editing, answer checks and board files | All 109 use the bundled solver-kit SDK |
+| Standard puzzles | 110 presets with a built-in example, editing, answer checks and board files | All 110 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -128,6 +128,7 @@ rule. To see the solver-kit answer, choose **Editor** and **Solve**.
 | Four Cells and Five Cells | Enter border counts or toggle **Hole**. | Each room has four or five cells respectively. The frame and holes count towards a cell's bordered sides. |
 | Heteromino | Toggle **Hole** to exclude cells. | Each room has three cells. Rooms sharing an edge must differ in shape or orientation. |
 | Square Jam | Enter side lengths. | Each room is square and agrees with all its clues. Borders cannot cross. |
+| [Narrowfence](/rules/?source=presets&rule=narrowfence) | Choose **Sign** and enter a circle, triangle, square or diamond. Use **Hole** for unused cells. A question mark is for manual play and checking only. | Place one sign in each room. Avoid rectangles. Rooms with the same sign must differ even after rotation and reflection. No 2×2 may belong entirely to rooms with the same sign. A question mark is exempt from those two comparisons. |
 | NIKOJI | Choose a letter or type one. Letter case matters. | Each room has one letter. Equal letters match by translation, including the letter position. Distinct letters have different shapes even under rotation and reflection. |
 | Sashigane | Use a circle or number at the bend and arrows at the ends. | Every L is one cell wide. Its number counts all its cells and its arrows point to the bend. |
 | Compass | Enter the counts above, to the right, below and to the left. A blank side has no count. The cross button places a compass with all sides blank. | Each room has one compass. Diagonal cells count in two directions. Zero is an explicit count. |

@@ -24,6 +24,8 @@ export const divisions: readonly Division[] = [
     checks: ['divideBorders', 'divideThree', 'divideHetero'] },
   { pid: 'squarejam', name: 'Square Jam', genre: 'square-jam', key: 'rule-0406', clue: 'square',
     checks: ['divideBorders', 'divideSquare', 'divideSideLength', 'divideCross'] },
+  { pid: 'narrowfence', name: 'Narrowfence', genre: 'narrowfence', key: 'narrowfence', clue: 'sign',
+    checks: ['divideBorders', 'divideMark', 'divideNonRect', 'divideCongruent', 'divideBlock'] },
   { pid: 'nikoji', name: 'NIKOJI', genre: 'nikoji', key: 'rule-0135', clue: 'letter',
     checks: ['divideBorders', 'divideLetter'] },
   { pid: 'sashigane', name: 'Sashigane', genre: 'sashigane', key: 'rule-0040', clue: 'elbow',
@@ -41,7 +43,7 @@ export const divisions: readonly Division[] = [
 export const divisionById = new Map(divisions.map(p => [p.pid, p]));
 export const divisionChecks = Array.from(new Set(divisions.flatMap(p => p.checks)));
 export const isPiece = (kind?: DivisionClue): kind is 'tetra' | 'penta' => kind === 'tetra' || kind === 'penta';
-export const hasHoles = (kind?: DivisionClue) => kind === 'four' || kind === 'five' || kind === 'hetero' || isPiece(kind);
+export const hasHoles = (kind?: DivisionClue) => kind === 'four' || kind === 'five' || kind === 'hetero' || kind === 'sign' || isPiece(kind);
 
 function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
   const text = (key: string) => ({

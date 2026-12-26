@@ -1,4 +1,5 @@
 import { hasArrowPad, writeCountArrow } from './countArrowInput';
+import { roomSigns } from '../constraints/helpers/roomSigns';
 import { isPiece } from '../constraints/schemas/divisions';
 import { divisionProfile, entryProfile, answerKeypad, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
@@ -184,7 +185,8 @@ export function useNumberKeyboard() {
       const state = store.getState();
       const domain = inputDomain(state, dataLayer, cellId, 'center');
       const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
-      if (!domain || !domain.max) return;
+      const sign = divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
+      if (!domain || !domain.max && !sign) return;
       if (isDelete) {
         if (old && domain.clueFrame === 'reflect') {
           const next = eraseMirrorDigit(old.number.value);
@@ -196,7 +198,8 @@ export function useNumberKeyboard() {
         else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
         return;
       }
-      const next = !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
+      const next = sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
+        !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
       if (!next) return;
       if (hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
       else if (old) state.updateNumber(old.id, next);

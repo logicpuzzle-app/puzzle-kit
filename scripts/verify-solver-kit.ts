@@ -14,6 +14,7 @@ import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
 import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
+import { divisionLayout } from '../src/constraints/helpers/divisionLayout';
 import { divisionMark } from '../src/constraints/helpers/divisionClues';
 import { entryById, numberEntries } from '../src/constraints/schemas/numberEntries';
 import { dotTargets, entryMax } from '../src/constraints/helpers/entryClues';
@@ -310,8 +311,19 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
           symbol.symbolType = other.symbol;
         } else if (strokes) {
           const [id] = Object.keys(edited.lines);
-          assert(id);
-          delete edited.lines[id];
+          if (!id && pid === 'narrowfence') {
+            // A mask can separate every room. In that case split an actual
+            // usable region rather than removing an absent wall.
+            const layout = divisionLayout({ grid, puzzle: { problem, answer: edited },
+              topology: null, referenceMode: 'grid' }, 'sign');
+            const edgeId = layout?.allowed.values().next().value;
+            assert(edgeId !== undefined);
+            edited.lines.extra = { id: 'extra', layer: 'answer', edgeId, lineTarget: 'wall',
+              style: 'solid', thickness: 'normal', color: '#000000' };
+          } else {
+            assert(id);
+            delete edited.lines[id];
+          }
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
           if (n && entry.clue === 'abc') {

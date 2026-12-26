@@ -43,7 +43,12 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  constructor() { super('This board cannot be represented by solver-kit.'); }
+  readonly reason: 'unsupportedInput' | 'manualSign';
+  constructor(reason: 'unsupportedInput' | 'manualSign' = 'unsupportedInput') {
+    super(reason === 'manualSign' ? 'Remove question marks to use automatic solving.' :
+      'This board cannot be represented by solver-kit.');
+    this.reason = reason;
+  }
 }
 function requireInput(valid: unknown): asserts valid {
   if (!valid) throw new UnsupportedSolverInput();
@@ -279,7 +284,19 @@ function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, prob
   const layout = divisionLayout(ctx, clue, b);
   requireInput(layout);
   const { hints } = layout;
-  const prefix = 'https://puzz.link/p?' + pid + '/' + b.w + '/' + b.h + '/';
+  const name = pid === 'narrowfence' ? 'narrow' : pid;
+  const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (clue === 'sign') {
+    const cells = b.rows.flat();
+    // SDK 1.15 parses a period here but does not implement the
+    // shape and 2×2 exemptions of the unspecified sign.
+    const marks = cells.map(id => {
+      const n = hints.labels.get(id);
+      if (n === -1) throw new UnsupportedSolverInput('manualSign');
+      return n === undefined ? undefined : encodeNumber16(n);
+    });
+    return prefix + sequence(marks) + multiDigit(cells.map(id => Number(hints.unused.has(id))), 2);
+  }
   if (clue === 'lengths') {
     // A separator is required between runs of digits, even for adjacent
     // clues. Hence 'a' represents one leading space or no intervening space.
