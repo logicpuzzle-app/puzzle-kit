@@ -1,4 +1,5 @@
 import { emptySheets } from '../../constraints/helpers/clueSheets';
+import { outsidePadding } from '../../constraints/inputProfile';
 import { usesOutsideList } from '../../constraints/helpers/perimeter';
 import { boardLists } from '../../constraints/helpers/boardLists.js';
 import { boardCounts, countKeys } from '../../constraints/helpers/boardCounts.js';
@@ -43,6 +44,7 @@ export const createPuzzleIOSlice: SliceCreator<PuzzleIOSlice> = (set, get) => ({
       cols,
       cellSize,
       // Multi-character expressions on row ends need more room than counts.
+      ...outsidePadding(schemaId ?? null, { cellSize }),
       outerPadding: !schemaId && (state.workspaceOutside === 'run-arithmetic' || usesOutsideList(state.workspaceOutside)) ? 48 : 20,
       showGrid: true,
       gridStyle: 'normal',

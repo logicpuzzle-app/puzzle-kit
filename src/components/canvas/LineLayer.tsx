@@ -1,3 +1,4 @@
+import { FireBends } from './FireBends';
 import { isPairClue } from '../../types/boundaryClue.js';
 import { resolveLinePoints } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
@@ -13,7 +14,7 @@ import {
   buildPathFromPoints,
   shortenPathEnds,
 } from '../../utils/lineRender';
-import type { DataLayerType, LineElement, Point } from '../../types';
+import type { DataLayerType, Point } from '../../types';
 import type { GridTopology } from '../../utils/gridTopology';
 
 interface LineLayerProps {
@@ -43,7 +44,7 @@ const findSharedEdgeMidpoint = (
 };
 
 export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
-  const { grid, puzzle, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = useCanvasRenderState();
+  const { grid, puzzle, currentSchemaId, showProblemLayer, showAnswerLayer, useTopology, topology, highlightedLineIds, drawingLineIds } = useCanvasRenderState();
 
   const isVisible =
     (layer === 'problem' && showProblemLayer) ||
@@ -91,9 +92,11 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
     // First pass: collect all lines with their positions
     const linesWithPos: LineWithPosition[] = [];
 
-    Object.values(layerData.lines).forEach((line: LineElement) => {
+    Object.entries(layerData.lines).forEach(([record, line]) => {
+      if (record !== line.id || layer !== line.layer) return;
       let fromX: number, fromY: number, toX: number, toY: number;
       let midpoint: Point | null = null;
+      let anchors: LineWithPosition['anchors'];
 
       if (line.isFree && line.fromX !== undefined && line.fromY !== undefined && line.toX !== undefined && line.toY !== undefined) {
         // Free line - use raw coordinates
@@ -104,6 +107,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
       } else {
         const points = resolveLinePoints(line, { grid, topology, useTopology });
         if (!points) return;
+        anchors = points;
         const [a, b] = points;
         fromX = a.position.x; fromY = a.position.y;
         toX = b.position.x; toY = b.position.y;
@@ -133,7 +137,7 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      linesWithPos.push({ line, fromX, fromY, toX, toY, midpoint });
+      linesWithPos.push({ line, fromX, fromY, toX, toY, midpoint, anchors });
     });
 
     // Merge lines based on line groups
@@ -323,6 +327,9 @@ export const LineLayer: React.FC<LineLayerProps> = ({ layer }) => {
   return (
     <g className={`line-layer-${layer}`}>
       {lines}
+      {layer === 'answer' && currentSchemaId === 'firewalk' &&
+        <FireBends grid={grid} useTopology={useTopology} topology={topology}
+          problem={puzzle.problem} answer={puzzle.answer} />}
     </g>
   );
 };
