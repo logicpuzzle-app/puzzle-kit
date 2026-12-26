@@ -38,6 +38,15 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   The SDK adapter requires a wall or a cross for every playable interior
   edge of a unique solution. Omitted, repeated and out-of-scope edges
   invalidate that result.
+  For room loops, every submitted edge crossing a printed side counts
+  once at each endpoint. The Rust checker keeps cuts inside rooms,
+  skips blocked cells during room traversal and distinguishes missed
+  turns, repeated visits and omitted symbols. At a Nagenawa crossing it
+  continues straight and checks each closed strand for repeated cells
+  and exactly four bends. It only follows the supplied edges.
+  The solver-kit adapter requires a line or cross on every interior side
+  of a unique room-loop answer. Yajilin (Regions) also reports a block or
+  dot per cell and omits precisely the sides touching a black cell.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.
