@@ -52,6 +52,13 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   are junctions. The other connections form white sections. Two ends of
   a white section cannot return to the same energy cell. A row and column
   sweep measures straight spans through each Geradeweg circle in edges.
+  In Firewalk, sweep each row just above the centers. Every vertical
+  segment going up toggles the parity. Just before a four-way cell this
+  gives the inside of its upper-left quadrant. If inside, join up to right
+  and down to left. Otherwise join up to left and down to right.
+  The same bends drive strand traversal, display and comparison with
+  solver-kit. Leave double turns open while endpoints remain unmatched.
+  A partial SDK answer cannot contribute strokes via an unknown bend.
   Forest Walk requires degree three at every visited forest cell. Count
   connected sections along the submitted lines, keeping a separate size
   for each color run. Water Walk limits water runs to two cells. Morning

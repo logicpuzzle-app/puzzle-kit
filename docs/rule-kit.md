@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 98 presets with a built-in example, editing, answer checks and board files | All 98 use the bundled solver-kit SDK |
+| Standard puzzles | 99 presets with a built-in example, editing, answer checks and board files | All 99 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -165,12 +165,19 @@ when the answer is cleared. These presets use the standard rules.
 | [Barns](/rules/?source=presets&rule=rule-0122) | Choose **Ice** or **Border**. Draw one loop through every cell without crossing a wall. Go straight on ice. Strands can cross only on ice. |
 | [Ice Walk](/rules/?source=presets&rule=rule-0173) | Mark ice and enter numbers. Draw one loop through all clues, going straight on ice. A crossing on ice keeps the two strands separate. |
 | [Energy Walk](/rules/?source=presets&rule=energy-walk) | Use **Energy** for yellow cells. Connect the lines into a network. A visited yellow cell connects to every neighbor. Do not return to that cell through white cells alone. |
+| [Firewalk](/rules/?source=presets&rule=fire-walk) | Choose **Fire** to mark red cells. Always turn on fire. You may visit a red cell twice. Draw all four lines and close the loop to see the two turns. White cells may only be visited once. |
 | [Forest Walk](/rules/?source=presets&rule=forest-walk) | Use **Forest** for green cells. Join all lines in one network. Draw three lines at each visited forest cell and two at each visited white cell. |
 | [Morning Walk](/rules/?source=presets&rule=morning-walk) | Use **Tint** for purple cells. Draw a single loop. At each color change, the two sections must have different lengths. |
 | [Water Walk](/rules/?source=presets&rule=water-walk) | Use **Water** for blue cells. Draw one loop that visits at most two consecutive water cells. |
 | [Geradeweg](/rules/?source=presets&rule=rule-0130) | Draw one loop through every circle. Count edges along each straight section touching a circle. The two sections of a turn must have the same length, even for a question mark or zero. |
 | [Koburin](/rules/?source=presets&rule=rule-0488) | Enter 0 to 4 for the number of adjacent black cells or **?** for a slash without a count. Avoid clues, keep black cells apart and connect all remaining cells in one loop. |
 | [Ring-Ring](/rules/?source=presets&rule=rule-0097) | Mark blocked cells with **Unused cells**. Cover the rest with rectangular loops. Straight sides of separate rectangles may cross. |
+
+Firewalk uses the fifteenth generated example to show a double turn.
+Draw the four ordinary lines meeting at the fire cell. The loop must
+surround its center, so each closed drawing determines the two turns.
+Opening the loop removes the pairing until it closes again. Saving the
+board stores the strokes and terrain. No extra symbol is required.
 
 In these Walk puzzles, visit every digit and question mark. A
 number on white counts the white cells in its section, including itself.
@@ -229,7 +236,7 @@ partition and line example, including a confirmed blank when there are no free d
 It asks the SDK to solve each piece puzzle again with one border printed.
 It requires a failed rule for each edit. It runs without the pack workers.
 
-Larger Forest Walk, Morning Walk and Water Walk examples can exceed the
+Larger Firewalk, Forest Walk, Morning Walk and Water Walk examples can exceed the
 30-second limit. The default check builds their SDK input for every size
 and solves examples up to 6 × 6. Run
 `RULE_KIT_SLOW_WALKS=1 npm run check:solver-examples` to attempt the
