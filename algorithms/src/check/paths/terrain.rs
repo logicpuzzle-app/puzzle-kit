@@ -13,6 +13,9 @@ enum Kind {
     Barns,
     Icewalk,
     Energywalk,
+    Forestwalk,
+    Morningwalk,
+    Waterwalk,
     Geradeweg,
     Koburin,
     Ringring,
@@ -67,7 +70,10 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
         report,
         selected: input.checks,
     };
-    if matches!(kind, Barns | Icewalk | Geradeweg | Koburin) {
+    if matches!(
+        kind,
+        Barns | Icewalk | Geradeweg | Koburin | Morningwalk | Waterwalk
+    ) {
         c.check("terrainCycle", || {
             if !matches!(kind, Barns | Icewalk)
                 && let Some(i) = p.first(|_, d| d > 2)
@@ -100,13 +106,24 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
             })
         });
     }
-    if matches!(kind, Icewalk | Energywalk | Geradeweg) {
+    let walk = matches!(
+        kind,
+        Icewalk | Energywalk | Forestwalk | Morningwalk | Waterwalk
+    );
+    if walk || kind == Geradeweg {
         c.check("terrainVisit", || {
             p.first(|i, d| values[i].is_some() && d == 0)
         });
     }
-    if matches!(kind, Icewalk | Energywalk) {
-        c.check("terrainLength", || lengths(g, &p, &marks, &values));
+    if walk {
+        let sections = Sections::new(g, &p, &marks);
+        c.check("terrainLength", || sections.numbers(&p, &marks, &values));
+        if kind == Morningwalk {
+            c.check("terrainChange", || sections.changes(&p, &marks));
+        }
+        if kind == Waterwalk {
+            c.check("terrainWater", || sections.water(&marks));
+        }
     }
     match kind {
         Barns => c.check("terrainWalls", || {
@@ -118,15 +135,34 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
                 .map(Vec::from)
         }),
         Ringring => c.check("terrainBoxes", || strands(g, &p, Shape::Rectangles)),
-        Energywalk => {
-            c.check("terrainNetwork", || {
-                if p.active.is_empty() {
-                    return Some(vec![]);
-                }
-                p.first(|i, d| d > 0 && (d < 2 || d != if marks[i] { g.adj[i].len() } else { 2 }))
+        Energywalk | Forestwalk => {
+            let forest = kind == Forestwalk;
+            c.check(
+                if forest {
+                    "terrainForest"
+                } else {
+                    "terrainNetwork"
+                },
+                || {
+                    if p.active.is_empty() {
+                        return Some(vec![]);
+                    }
+                    p.first(|i, d| {
+                        let required = if !marks[i] {
+                            2
+                        } else if forest {
+                            3
+                        } else {
+                            g.adj[i].len()
+                        };
+                        d > 0 && (d < 2 || d != required)
+                    })
                     .or_else(|| p.groups.get(1).cloned())
-            });
-            c.check("terrainReturn", || returns(g, &p, &marks));
+                },
+            );
+            if !forest {
+                c.check("terrainReturn", || returns(g, &p, &marks));
+            }
         }
         Geradeweg => c.check("terrainMeasure", || measure(g, &p, &input.labels)),
         Koburin => {
@@ -145,28 +181,62 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
                 })
             });
         }
-        Icewalk => (),
+        Icewalk | Morningwalk | Waterwalk => (),
     }
     c.selected.is_empty().then_some(())
 }
 
-// Count cells along the submitted links only. Neighbouring white cells
-// across a missing edge need not belong to the same stretch.
-fn lengths(g: &Grid, p: &Lines, marks: &[bool], values: &[Option<i64>]) -> Violation {
-    for cells in groups(&g.adj, p.active.iter().copied(), |i, j| {
-        marks[i] == marks[j] && p.links[i].contains(&(j, 1))
-    }) {
-        let exact = !marks[cells[0]] || cells.iter().all(|&i| p.links[i].len() == 2);
-        for &i in &cells {
-            if let Some(n) = values[i]
-                && n != UNKNOWN
-                && (cells.len() as i64 > n || (exact && cells.len() as i64 != n))
-            {
-                return Some(vec![i]);
+// Count cells along the submitted links only. A cell on the other
+// side of a missing line may belong to a different stretch of the same color.
+struct Sections {
+    groups: Vec<Cells>,
+    lengths: Cells,
+}
+
+impl Sections {
+    fn new(g: &Grid, p: &Lines, marks: &[bool]) -> Self {
+        let groups = groups(&g.adj, p.active.iter().copied(), |i, j| {
+            marks[i] == marks[j] && p.links[i].contains(&(j, 1))
+        });
+        let mut lengths = vec![0; g.len()];
+        for group in &groups {
+            for &i in group {
+                lengths[i] = group.len();
             }
         }
+        Self { groups, lengths }
     }
-    None
+
+    fn numbers(&self, p: &Lines, marks: &[bool], values: &[Option<i64>]) -> Violation {
+        for cells in &self.groups {
+            let exact = !marks[cells[0]] || cells.iter().all(|&i| p.links[i].len() == 2);
+            for &i in cells {
+                if let Some(n) = values[i]
+                    && n != UNKNOWN
+                    && (cells.len() as i64 > n || (exact && cells.len() as i64 != n))
+                {
+                    return Some(vec![i]);
+                }
+            }
+        }
+        None
+    }
+
+    fn changes(&self, p: &Lines, marks: &[bool]) -> Violation {
+        p.active.iter().find_map(|&i| {
+            p.links[i]
+                .iter()
+                .find(|&&(j, _)| marks[i] != marks[j] && self.lengths[i] == self.lengths[j])
+                .map(|&(j, _)| vec![i, j])
+        })
+    }
+
+    fn water(&self, marks: &[bool]) -> Violation {
+        self.groups
+            .iter()
+            .find(|v| marks[v[0]] && v.len() > 2)
+            .cloned()
+    }
 }
 
 // Any two ends of a white stretch incident to the same energy cell
