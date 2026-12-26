@@ -10,6 +10,43 @@ concurrency:
   group: qa-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
+  algorithms:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      RUSTUP_TOOLCHAIN: 1.99.0
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: rustup toolchain install 1.99.0 --profile minimal --component rust-src,rustfmt,clippy --target wasm32-unknown-unknown
+      - name: Check native and WebAssembly code
+        working-directory: algorithms
+        run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+          cargo test --locked
+      - name: Compare compiled and shipped results
+        run: node scripts/build-algorithms.mjs --compare
+      - name: Compare embedded WASM with the release build
+        if: runner.os == 'macOS'
+        id: compare-wasm
+        run: npm run check:algorithms
+      - name: Preserve the rebuilt module for a byte comparison
+        if: ${{ failure() && steps.compare-wasm.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: kit-algorithms-${{ github.run_id }}-${{ github.run_attempt }}
+          path: algorithms/target/wasm32-unknown-unknown/release/kit_algorithms.wasm
+          retention-days: 2
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,10 +1,5 @@
 import { test, expect } from './fixtures';
 import type { Page } from '@playwright/test';
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { solverSlots } from '../src/solver/gridSlots';
-import { parsePuzzlinkUrl } from '../src/utils/penpaCompat';
-import type { SolveResult } from '../src/solver/types';
 
 async function importPuzzle(page: Page, path = 'nurikabe/3/3/1g1i1g1', icon = false) {
   await page.goto('/master');
@@ -41,18 +36,24 @@ test('solver: toolbar and menu imports support Nurikabe solving and impossible p
 });
 
 test('solver: retries after the first Wasm download fails', { tag: '@production' }, async ({ page, context }) => {
-  let requests = 0;
-  await context.route('**/solver/cspuz_solver_backend.wasm', async route => {
-    requests++;
-    if (requests === 1) await route.abort('failed');
+  const requests: string[] = [];
+  let unavailable = true;
+  await context.route('**/solver-kit/**/*.wasm', async route => {
+    requests.push(new URL(route.request().url()).pathname);
+    // Simulate a failed primary and fallback WASM on the first request.
+    if (unavailable) await route.fulfill({ status: 503 });
     else await route.continue();
   });
   await importPuzzle(page);
   await clickSolve(page);
   await expect(page.getByText('Failed to solve', { exact: true })).toBeVisible();
+  expect(requests).toContain('/solver-kit/pkg/solver_wasm_bg.wasm');
+  expect(requests).toContain('/solver-kit/numlin/cspuz_solver_backend.wasm');
+  unavailable = false;
+  requests.length = 0;
   await clickSolve(page);
   await expect(page.getByText('Solved', { exact: true })).toBeVisible();
-  expect(requests).toBe(2);
+  expect(requests).toEqual(['/solver-kit/pkg/solver_wasm_bg.wasm']);
 });
 
 test('solver: displays confirmed cells for multiple solutions', { tag: '@production' }, async ({ page }) => {
@@ -64,35 +65,21 @@ test('solver: displays confirmed cells for multiple solutions', { tag: '@product
   await expect(page.locator('.solver-layer [fill="#F97316"]').first()).toBeVisible();
 });
 
-test('solver: bundled Heyawake respects room walls from parsed input', { tag: ['@production', '@desktop'] }, async ({ page }, testInfo) => {
-  const path = 'heyawake/2/2/o8010';
-  await page.goto('/master');
-  const puzzle = parsePuzzlinkUrl(`https://puzz.link/p?${path}`)!;
-  const expectedCell = solverSlots(puzzle.grid).cell(0, 1);
-  const development = await page.locator('script[type="module"][src="/@vite/client"]').count();
-  let workerURL = '/src/solver/solver.worker.ts?worker_file&type=module';
-  if (!development) {
-    const assets = join(process.env.QA_STATIC_DIR ?? 'dist', 'assets');
-    const workers = readdirSync(assets).filter(name => /^solver\.worker-[\w-]+\.js$/.test(name));
-    expect(workers, 'Expected one bundled solver worker').toHaveLength(1);
-    workerURL = '/assets/' + workers[0];
-  }
-  await testInfo.attach('solver-worker-url', { body: workerURL, contentType: 'text/plain' });
-  const result = await page.evaluate(async ({ workerURL, grid, problem }) => {
-    const worker = new Worker(workerURL, { type: 'module' });
-    try {
-      return await new Promise<SolveResult>((resolve, reject) => {
-        worker.onmessage = event => resolve(event.data.result);
-        worker.onerror = event => reject(new Error(`Cannot run ${workerURL}: ${event.message}`));
-        worker.postMessage({ id: 'qa', pid: 'heyawake', grid, problem });
-      });
-    } finally {
-      worker.terminate();
-    }
-  }, { workerURL, grid: puzzle.grid, problem: puzzle.state.problem });
-  await testInfo.attach('bundled-worker-result', { body: JSON.stringify(result), contentType: 'application/json' });
-  expect(result.status).toBe('solved');
-  expect(Object.values(result.answer!.surfaces).map(cell => cell.cellId)).toEqual([expectedCell]);
+test('solver: bundled Heyawake respects room walls and loads the SDK on demand', { tag: '@production' }, async ({ page }) => {
+  const resources: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.hostname === 'puzz.link' || url.pathname.startsWith('/solver-kit/')) resources.push(url.pathname);
+  });
+  await importPuzzle(page, 'heyawake/2/2/o8010');
+  expect(resources).toEqual([]);
+  await clickSolve(page);
+  await expect(page.getByText('Solved', { exact: true })).toBeVisible();
+  const mark = page.locator('.solver-layer rect, .solver-layer polygon');
+  await expect(mark).toHaveCount(1);
+  expect(resources).toContain('/solver-kit/sdk/v1/index.js');
+  expect(resources).toContain('/solver-kit/pkg/solver_wasm_bg.wasm');
+  expect(resources.every(url => url.startsWith('/solver-kit/'))).toBe(true);
 });
 
 test('solver: cancels loading and solves again with a fresh worker', { tag: '@production' }, async ({ page, context }) => {
@@ -100,7 +87,7 @@ test('solver: cancels loading and solves again with a fresh worker', { tag: '@pr
   const requestStarted = new Promise<void>(resolve => { started = resolve; });
   let release!: () => void;
   const released = new Promise<void>(resolve => { release = resolve; });
-  await context.route('**/solver/cspuz_solver_backend.wasm', async route => {
+  await context.route('**/solver-kit/pkg/solver_wasm_bg.wasm', async route => {
     started();
     await released;
     await route.abort();
@@ -121,14 +108,15 @@ test('solver: cancels loading and solves again with a fresh worker', { tag: '@pr
 });
 
 test('solver: displays worker startup errors and recovers on retry', { tag: '@production' }, async ({ page, context }) => {
-  await context.route(url => url.pathname.includes('/cspuz.worker') &&
-    (url.searchParams.has('worker_file') || url.pathname.startsWith('/assets/')), route =>
-    route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("QA worker startup failure");' }),
-  { times: 1 });
+  for (const script of ['/solver-kit/worker.js', '/solver-kit/sdk/cspuz-worker.js']) {
+    await context.route('**' + script, route =>
+      route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("QA worker startup failure");' }),
+    { times: 1 });
+  }
   await importPuzzle(page);
   await clickSolve(page);
   await expect(page.getByText('Failed to solve', { exact: true })).toBeVisible();
-  await expect(page.getByText(/Cspuz worker error:.*QA worker startup failure/)).toBeVisible();
+  await expect(page.getByText(/Could not run the solver/)).toBeVisible();
   await clickSolve(page);
   await expect(page.getByText('Solved', { exact: true })).toBeVisible();
 });

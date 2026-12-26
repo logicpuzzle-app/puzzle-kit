@@ -1,3 +1,4 @@
+import { hasArrowPad, writeCountArrow } from './countArrowInput';
 import { useCallback, useEffect, useRef } from 'react';
 import { usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import type { PuzzleStore } from '../store/slices/types';
@@ -81,6 +82,13 @@ export function useDirectionalNumberGesture(handleNumberTool: (point: Point, rig
     if (gesture.right) return;
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode)!;
     const dx = point.x - gesture.start.x, dy = point.y - gesture.start.y, threshold = state.grid.cellSize * 0.3;
+    if (layer === 'problem' && hasArrowPad(state.currentSchemaId)) {
+      const { direction } = calculateSimpleFlickDirection(dx, dy, threshold);
+      if (!direction) return;
+      gesture.inputted = true;
+      writeCountArrow(state, gesture.cellId, undefined, direction);
+      return;
+    }
     // Area hints use the four logical directions on a square grid. A flick on
     // a blank cell places an arrow whose group size is still unspecified.
     if (state.workspaceAreaArrows && state.currentSchemaId === null && layer === 'problem') {
@@ -114,6 +122,10 @@ export function useDirectionalNumberGesture(handleNumberTool: (point: Point, rig
       const inputMode = mode(state);
       const cell = resolveCell(point, state, { allowOutboard: inputMode === 'constraint' ? state.activeLayer === 'problem' : shouldAllowOutboardForTool(state.toolSettings.currentTool, state.activeLayer) });
       if (cell?.cellId !== gesture.cellId) return;
+      if (state.activeLayer === 'problem' && hasArrowPad(state.currentSchemaId)) {
+        if (gesture.right) writeCountArrow(state, gesture.cellId, '');
+        return;
+      }
       if (inputMode === 'constraint') {
         handleNumberTool(gesture.center, gesture.right, { cellId: gesture.cellId });
       } else if (!gesture.right) {

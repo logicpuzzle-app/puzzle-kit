@@ -128,6 +128,19 @@ export type DataDrivenCheckFn = (ctx: ValidationContext) => CheckResult;
  */
 const checkFunctionRegistry: Map<string, DataDrivenCheckFn> = new Map();
 
+export type Checklist = (ctx: ValidationContext) => Map<string, CheckResult> | null;
+const batches = new WeakMap<DataDrivenCheckFn, Checklist>();
+
+/** All enabled checks in a family can use the same calculation. Custom
+ * overrides keep their original single-function API and registration order. */
+export function registerChecklist(names: string[], evaluate: Checklist) {
+  for (const name of names) {
+    const check: DataDrivenCheckFn = ctx => evaluate(ctx)?.get(name) ?? { ok: false, unavailable: true };
+    batches.set(check, evaluate);
+    registerCheckFunction(name, check);
+  }
+}
+
 /**
  * Register a check function
  */
@@ -222,6 +235,16 @@ export function runDataDrivenValidation(
     },
   };
 
+  // Scope shared results to this invocation. Calling a registered function
+  // directly, including after a board edit, always gets a fresh result.
+  const reports = new Map<Checklist, ReturnType<Checklist>>();
+  function run(fn: DataDrivenCheckFn, name: string): CheckResult {
+    const evaluate = batches.get(fn);
+    if (!evaluate) return fn(ctx);
+    if (!reports.has(evaluate)) reports.set(evaluate, evaluate(ctx));
+    return reports.get(evaluate)?.get(name) ?? { ok: false, unavailable: true };
+  }
+
   // Run checks in order defined by schema's validation rules
   for (const rule of schema.validation) {
     if (!enabledRules.has(rule.id)) continue;
@@ -237,7 +260,7 @@ export function runDataDrivenValidation(
       }
 
       queries.beginCheck();
-      const result = checkFn(ctx);
+      const result = run(checkFn, checkName);
       if (result.unavailable || queries.unresolved()) {
         unavailable = true;
         errors.push({ ruleId: rule.id, failcode: 'unavailable', messageKey: 'validation.unavailable', elements: result.elements });
@@ -270,8 +293,12 @@ export function runDataDrivenValidation(
         Object.values(normalizedPuzzle.multicolorSurfaces).some((surface) => surface.layer === 'answer')
     );
 
-  const complete = errors.length === 0 && hasAnswerElements;
-  const undecided = unavailable || !hasAnswerElements;
+  // A complete partition can be a single room with no internal walls.
+  // Only a full set of checks can certify an empty answer.
+  const partition = schema.problem.some(rule => rule.input?.division) &&
+    enabledRules.size > 0 && enabledRules.size === schema.validation.length;
+  const complete = errors.length === 0 && (hasAnswerElements || partition);
+  const undecided = unavailable || !hasAnswerElements && !complete;
 
   return { complete, undecided, errors };
 }

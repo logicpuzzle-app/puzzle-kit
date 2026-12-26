@@ -4,6 +4,8 @@
  * Functions for querying and navigating the topology.
  */
 
+import { algorithm } from '../../algorithms/runtime.js';
+import { slots } from '../../algorithms/slots.js';
 import type { Point } from '../../types';
 import type {
   GridTopology,
@@ -306,7 +308,7 @@ export function areCellsDiagonallyAdjacent(
  *
  * @param topology The topology
  * @param startCellId Starting cell ID
- * @param predicate Optional predicate to filter cells
+ * @param predicate Optional pure predicate, evaluated once per live cell
  * @returns Set of cell IDs in the region
  */
 export function getConnectedRegion(
@@ -314,28 +316,17 @@ export function getConnectedRegion(
   startCellId: string,
   predicate?: (cell: TopologyCell) => boolean
 ): Set<string> {
-  const visited = new Set<string>();
-  const queue = [startCellId];
-
-  while (queue.length > 0) {
-    const cellId = queue.shift()!;
-    if (visited.has(cellId)) continue;
-
-    const cell = topology.cells.get(cellId);
-    if (!cell) continue;
-
-    if (predicate && !predicate(cell)) continue;
-
-    visited.add(cellId);
-
-    for (const adjacentId of cell.adjacentCells) {
-      if (!visited.has(adjacentId)) {
-        queue.push(adjacentId);
-      }
-    }
+  const scope = slots(topology.cells.keys());
+  if (!scope || !scope.byId.has(startCellId)) return new Set();
+  const adj = [], included = [];
+  for (const id of scope.ids) {
+    const cell = topology.cells.get(id);
+    if (!cell || cell.id !== id) return new Set();
+    adj.push(cell.adjacentCells.map(key => scope.byId.get(key)));
+    included.push(predicate ? !!predicate(cell) : true);
   }
-
-  return visited;
+  const group = algorithm<number[]>({ region: { start: scope.byId.get(startCellId), adj, included } });
+  return new Set((group && scope.resolve(group)) ?? []);
 }
 
 /**

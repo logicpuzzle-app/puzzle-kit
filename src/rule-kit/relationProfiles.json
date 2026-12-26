@@ -1,5 +1,109 @@
 [
   {
+    "tools": ["number", "unused"],
+    "layer": "value",
+    "style": "sequence",
+    "operators": ["hidoku::Hidoku", "jadium::Jadium"]
+  },
+  {
+    "tools": ["tetro-count", "question"],
+    "layer": "value",
+    "style": "neighbourDigits",
+    "operators": ["number_islands::Kind::Sukoro"]
+  },
+  {
+    "tools": ["region", "tetro-count", "question"],
+    "layer": "value",
+    "style": "neighbourDigits",
+    "operators": ["number_islands::Kind::SukoroRoom"]
+  },
+  {
+    "tools": ["region", "number"],
+    "layer": "value",
+    "style": "onePerRoom",
+    "operators": ["number_islands::Kind::Hanare"]
+  },
+  {
+    "tools": ["region", "number", "cross"],
+    "layer": "value",
+    "style": "onePerRoom",
+    "operators": ["number_islands::Kind::Putteria"]
+  },
+  {
+    "tools": ["region", "gray", "number"],
+    "layer": "value",
+    "style": "onePerRoom",
+    "operators": ["number_islands::Kind::Twin"]
+  },
+  {
+    "tools": ["region", "number"],
+    "layer": "value",
+    "style": "markedRoom",
+    "operators": ["number_islands::Kind::Toichika"]
+  },
+  {
+    "tools": ["product", "region"],
+    "layer": "value",
+    "style": "roomProduct",
+    "operators": ["number_rooms::Numbers::Factors"]
+  },
+  {
+    "tools": ["sum", "wall"],
+    "layer": "value",
+    "style": "sumCells",
+    "operators": ["number_rooms::Numbers::Kakuru"]
+  },
+  {
+    "tools": ["sum", "wall", "question"],
+    "layer": "value",
+    "style": "sumCells",
+    "operators": ["number_islands::Kind::Sananko"]
+  },
+  {
+    "tools": ["number-zero", "question"],
+    "layer": "value",
+    "style": "viewDigits",
+    "operators": ["number_islands::Kind::View"]
+  },
+  {
+    "tools": ["outside-number", "number"],
+    "profile": {"outsideClue": ["number"]},
+    "layer": "value",
+    "style": "heights",
+    "operators": ["rim_clues::Kind::Towers"]
+  },
+  {
+    "tools": ["outside-number-zero"],
+    "profile": {"outsideClue": ["number-zero"]},
+    "layer": "value",
+    "style": "sandwich",
+    "operators": ["x_sandwich::XSandwich"]
+  },
+  {
+    "tools": ["bound-number", "region"],
+    "layer": "value",
+    "style": "boundedDigits",
+    "operators": ["number_rooms::Numbers::Renban"]
+  },
+  {
+    "tools": ["stone"],
+    "layer": "value",
+    "style": "stoneSequence",
+    "operators": ["number_islands::Kind::Goishi"]
+  },
+  {
+    "tools": ["circle", "bound-number"],
+    "layer": "value",
+    "style": "circleDigits",
+    "operators": ["number_rooms::Numbers::Bosanowa"]
+  },
+  {
+    "tools": ["number", "no-number", "some-number", "unused"],
+    "layer": "value",
+    "style": "pairedDigits",
+    "operators": ["soulmates::Soulmates"]
+  },
+  {
     "tools": ["vertex-side-count"],
     "profile": { "topology": "square-diagonal", "vertexClue": ["side-count"] },
     "style": "diagonal",
