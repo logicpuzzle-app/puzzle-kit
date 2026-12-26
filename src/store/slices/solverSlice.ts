@@ -78,7 +78,7 @@ export function syncSolverInput(state: PuzzleStore, patch: Partial<PuzzleStore>)
 }
 
 export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
-  solverBackend: 'cspuz',
+  solverBackend: 'solver-kit',
   ...clearSolver,
 
   setSolverBackend: (backend: SolverBackend) =>

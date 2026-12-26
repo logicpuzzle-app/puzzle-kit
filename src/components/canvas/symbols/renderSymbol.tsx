@@ -174,8 +174,11 @@ export const renderSymbol = (type: string, props: SymbolProps): React.ReactEleme
 
   switch (type) {
     // Circles
+    case 'circle-empty':
+    case 'circle-unshade':
     case 'circle':
       return <CircleSymbol {...props} />;
+    case 'circle-shade':
     case 'circle-filled':
       return <FilledCircleSymbol {...props} />;
     case 'circle-double':

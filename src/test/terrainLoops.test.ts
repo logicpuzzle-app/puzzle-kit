@@ -1,0 +1,185 @@
+import { board, open, rotateFixture, url } from './roomFixture';
+import { solverSlots } from '../solver/gridSlots';
+import { expect, it } from 'vitest';
+import { terrainLoops } from '../constraints/schemas/terrainLoops';
+import { terrainColors, terrainFill, colorForTerrain } from '../constraints/helpers/terrainClues';
+import { solverKitResult, type KitResult, InvalidSolverOutput } from '../solver/sdkResult';
+import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
+import { solverBoard } from '../rule-kit/solverBoard';
+import { solverKitUrl, UnsupportedSolverInput } from '../solver/sdkInput';
+
+const base = { layer: 'problem' as const, color: '#000000', size: 'large' as const };
+const number = (cellId: string, value: string, layer: 'answer' | 'problem' = 'problem') =>
+  ({ ...base, position: 'center' as const, cellId, layer, value });
+const wall = (edgeId: string) => ({
+  edgeId, layer: 'problem' as const, lineTarget: 'wall' as const, style: 'solid' as const,
+  thickness: 'normal' as const, color: '#000000',
+});
+
+const path = (from: string, to: string) => ({
+  from, to, lineTarget: 'cell' as const, fromType: 'cell' as const, toType: 'cell' as const, layer: 'answer' as const,
+  color: '#008000', style: 'solid' as const, thickness: 'normal' as const,
+});
+
+const green = (x: number, y: number, item = 'line') => ({ x, y, item, color: 'green' });
+const ring = [green(2,1), green(2,3), green(1,2), green(3,2)];
+const sdk = (kind: string, data = ring): KitResult => ({
+  kind, status: 'ok', solutions: '1', answerKind: 'full', engine: 'cspuz', elapsedMs: 1,
+  raw: { board: { width: 2, height: 2, data } },
+});
+
+it('keeps each terrain brush scoped to its preset and rejects non-brush values', () => {
+  for (const value of ['constructor', '__proto__', ' Water', 'blue', {}, 0, undefined])
+    expect(terrainFill(value)).toBeUndefined();
+  for (const { pid, tools } of terrainLoops) expect(colorForTerrain(pid)).toBe(terrainFill(tools[0]));
+});
+
+it.each(terrainLoops)('retains the terrain, walls and labels for $pid when reopening a file', ({ pid, checks }) => {
+  const original = open(pid, true);
+  const { session } = readPresetFile(JSON.parse(writePresetFile(original, 'play')));
+  const s = session.store.getState();
+  expect(s.puzzle).toEqual(original.store.getState().puzzle);
+  expect(s.activeLayer).toBe('answer');
+  expect(s.currentInputMode).toBe('line');
+  expect(s.canUndo()).toBe(false);
+  expect(url(session)).toBe(url(original));
+  expect(s.checkAnswer()!.errors.some(e => checks.includes(e.failcode))).toBe(true);
+});
+
+it('keeps the same ice and wall IDs when the live graph rotates', () => {
+  const { session, s, store } = board('barns');
+  const mark = s.addSurface({ layer: 'problem', cellId: 'a|b', color: terrainColors.ice });
+  const border = s.addLine(wall('border / 2'));
+  const view = solverBoard(store.getState());
+  expect(url(session)).toMatch(/barns\/2\/2\/g0g$/);
+  const topology = rotateFixture(s.topology!);
+  store.setState({ topology });
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/barns\/2\/2\/208$/);
+  expect(store.getState().puzzle.problem.surfaces[mark].cellId).toBe('a|b');
+  expect(store.getState().puzzle.problem.lines[border].edgeId).toBe('border / 2');
+  const stale = structuredClone(topology);
+  stale.edges.delete('border / 2');
+  store.setState({ topology: stale });
+  expect(() => url(session)).toThrow();
+});
+
+it.each([
+  ['icewalk', terrainColors.ice], ['energywalk', terrainColors.energy], ['forestwalk', terrainColors.forest],
+  ['morningwalk', terrainColors.tint], ['waterwalk', terrainColors.water],
+])('allows a number and %s terrain at one actual cell', (pid, color) => {
+  const { session, store, s } = board(pid);
+  const id = s.addSurface({ color, layer: 'problem', cellId: 'a|b' });
+  const n = s.addNumber(number('a|b', '?'));
+  expect(url(session)).toMatch(/\/g\.i$/);
+  const view = solverBoard(store.getState());
+  s.undo();
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/\/gj$/);
+  s.redo();
+  expect(store.getState().puzzle.problem.surfaces[id].cellId).toBe('a|b');
+  expect(store.getState().puzzle.problem.numbers[n].value).toBe('?');
+  expect(url(session)).toMatch(/\/g\.i$/);
+  const { problem, grid } = view;
+  const [a] = Object.values(problem.surfaces);
+  const [b] = Object.values(problem.numbers);
+  const refuse = (input: typeof problem) => expect(() => solverKitUrl(pid, grid, input)).toThrow(UnsupportedSolverInput);
+  refuse({ ...problem, surfaces: { ...problem.surfaces, again: { ...a, id: 'again' } } });
+  refuse({ ...problem, numbers: { ...problem.numbers, again: { ...b, id: 'again' } } });
+  for (const patch of [{ color: '#000000' }, { id: 'bad' }, { displayMode: 'dot' as const },
+    { cellId: 'cell-99-99' }, { layer: 'answer' as const }]) {
+    refuse({ ...problem, surfaces: { [a.id]: { ...a, ...patch } } });
+  }
+  refuse({ ...problem, numbers: { [b.id]: { ...b, value: '0' } } });
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/\/2i\.$/);
+  expect(store.getState().puzzle.problem.surfaces[id].cellId).toBe('a|b');
+});
+
+it.each([
+  ['forestwalk', terrainColors.forest, 1, 'terrainForest'],
+  ['morningwalk', terrainColors.tint, 2, 'terrainChange'],
+  ['waterwalk', terrainColors.water, 3, 'terrainWater'],
+] as const)('rejects the same %s ring when the problem terrain makes it invalid', (pid, color, count, code) => {
+  const { store, s, check } = board(pid);
+  const view = solverBoard(store.getState());
+  const { answer } = view.result(solverKitResult(pid, view.grid, view.problem, sdk(pid)));
+  expect(check({ ...store.getState().puzzle, answer: answer! }).complete).toBe(true);
+  for (const cellId of ['a|b', 'cell-0-0', 'a'].slice(0, count))
+    s.addSurface({ color, layer: 'problem', cellId });
+  const { grid, problem } = solverBoard(store.getState());
+  expect(view.matches(store.getState())).toBe(false);
+  expect(() => solverKitResult(pid, grid, problem, sdk(pid))).toThrow(InvalidSolverOutput);
+  expect(check({ ...store.getState().puzzle, answer: answer! }).errors.map(e => e.failcode)).toContain(code);
+});
+
+it('maps Geradeweg zero to an unknown, and keeps zero exact in Koburin', () => {
+  for (const pid of ['geradeweg', 'koburin']) {
+    const { session, store, s } = board(pid);
+    const n = s.addNumber(number('a|b', '0'));
+    const zero = url(session);
+    expect(store.getState().puzzle.problem.numbers[n].value).toBe('0');
+    s.removeNumber(n);
+    s.addNumber(number('a|b', '?'));
+    expect(url(session)).toMatch(/\/\.i$/);
+    expect(zero === url(session)).toBe(pid === 'geradeweg');
+  }
+});
+
+it('refuses conflicting or incomplete results even for a locally valid partial loop', () => {
+  const { s, store, check } = board('icewalk');
+  s.addNumber(number('a|b', '4'));
+  const view = solverBoard(store.getState());
+  const read = (result: KitResult) => view.result(solverKitResult('icewalk', view.grid, view.problem, result));
+  const { answer } = read(sdk('icewalk'));
+  expect(check({ ...store.getState().puzzle, answer: answer! }).complete).toBe(true);
+  expect(Object.values(answer!.lines)).toContainEqual(expect.objectContaining(path('a|b', 'cell-0-0')));
+  expect(read({ ...sdk('icewalk', [ring[0]]), solutions: '2+', answerKind: 'common' }).status).toBe('multiple');
+  for (const bad of [sdk('energywalk'), sdk('icewalk', ring.slice(1)), sdk('icewalk', [...ring,ring[0]]),
+    sdk('icewalk', [...ring,green(1,1,'dot')]), sdk('icewalk', [green(2,1,'cross'), ...ring.slice(1)]),
+    sdk('icewalk', [...ring,green(4,1)])]) {
+    expect(() => read(bad)).toThrow(InvalidSolverOutput);
+  }
+  s.removeNumber(Object.keys(store.getState().puzzle.problem.numbers)[0]);
+  expect(view.matches(store.getState())).toBe(false);
+});
+
+it('does not accept marks at a printed wall, omitted cell, clue or unreported playable cell', () => {
+  for (const pid of ['barns', 'ringring', 'koburin']) {
+    const { store, s } = board(pid);
+    if (pid === 'barns') s.addLine(wall('border / 1'));
+    else if (pid === 'ringring') s.addSurface({ layer: 'problem', cellId: 'a|b', color: '#000000' });
+    else s.addNumber(number('a|b', '0'));
+    const view = solverBoard(store.getState());
+    const result = sdk(pid, pid === 'koburin' ? [green(1,1,'dot')] : ring);
+    expect(() => solverKitResult(pid, view.grid, view.problem, { ...result, solutions: '2+', answerKind: 'common' })).toThrow(InvalidSolverOutput);
+  }
+  const { store } = board('koburin');
+  const { grid, problem } = solverBoard(store.getState());
+  const given = [...ring, ...[1,3].flatMap(x => [1,3].map(y => green(x, y, 'dot')))];
+  expect(solverKitResult('koburin', grid, problem, sdk('koburin', given)).status).toBe('solved');
+  expect(() => solverKitResult('koburin', grid, problem, sdk('koburin', given.slice(0,-1)))).toThrow(InvalidSolverOutput);
+});
+
+it('preserves input order in the grid bridge without accepting unrelated frame or symbol records', () => {
+  const { s, store, check } = board('barns');
+  const { grid, problem } = solverBoard(store.getState());
+  const frame = solverSlots(grid).edge('h',0,0);
+  expect(() => solverKitUrl('barns', grid, { ...problem, lines: { bad: { ...wall(frame), id: 'bad' } } })).toThrow();
+  s.setActiveLayer('answer');
+  const ids = ['a|b', 'cell-0-0', 'a', 'A'];
+  const records = ids.map((id, i) => s.addLine(path(id,ids[(i+1)%4])));
+  const puzzle = store.getState().puzzle;
+  expect(check().complete).toBe(true);
+  s.undo();
+  expect(check().complete).toBe(false);
+  s.redo();
+  expect(store.getState().puzzle).toEqual(puzzle);
+  for (const patch of [{ from: 'cell-1-1' }, { fromType: 'vertex' as const }, { lineTarget: 'wall' as const },
+    { layer: 'problem' as const }, { id: 'a|b' }, { edgeId: 'a|b' }]) {
+    const bad = structuredClone(puzzle);
+    Object.assign(bad.answer.lines[records[0]], patch);
+    expect(check(bad).errors.map(e => e.failcode)).toContain('unavailable');
+  }
+});

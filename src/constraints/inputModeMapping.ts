@@ -1,3 +1,6 @@
+import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
+import { dotSymbol, guideSymbol } from './helpers/fillMarks';
+import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
  *
@@ -44,10 +47,60 @@ export interface ToolMapping {
   }>;
 }
 
+function terrainMark(brush: TerrainBrush): ToolMapping {
+  return {
+    tool: 'surface-fill', category: 'surface', target: 'cell',
+    settings: { color: terrainColors[brush] },
+  };
+}
+
+function entryMark(symbolType: string, target: 'edge' | 'cell'): ToolMapping {
+  return {
+    tool: 'symbol-circle', category: 'symbol', target, symbolType,
+    settings: { color: '#000000', symbolSize: 'large', symbolGridPoints: [target] },
+  };
+}
+
+function contactMark(symbolType: string): ToolMapping {
+  const base = entryMark(symbolType, 'cell');
+  return { ...base, settings: { ...base.settings, symbolGridPoints: ['cell', 'edge', 'vertex'] } };
+}
+
+function intersection(n: 0 | 1 | 2 | 3 | 4): ToolMapping {
+  return {
+    tool: 'symbol-circle', category: 'symbol', target: 'vertex', symbolType: vertexSymbol(n),
+    settings: { color: '#000000', symbolSize: 'large', symbolGridPoints: ['vertex'] },
+  };
+}
+
 /**
  * Map pzprjs inputModes to puzzle-kit tools
  */
 export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
+  'point-circle': contactMark(dotSymbol.circle),
+  'point-white': contactMark(dotSymbol.white),
+  'point-black': contactMark(dotSymbol.black),
+  'point-gray': contactMark(dotSymbol.gray),
+  'guide-star': entryMark(guideSymbol.star, 'cell'),
+  'guide-up': entryMark(guideSymbol.up, 'cell'),
+  'guide-down': entryMark(guideSymbol.down, 'cell'),
+  'guide-left': entryMark(guideSymbol.left, 'cell'),
+  'guide-right': entryMark(guideSymbol.right, 'cell'),
+  'guide-question': entryMark(guideSymbol.question, 'cell'),
+  'white-edge-dot': entryMark('circle', 'edge'),
+  'black-edge-dot': entryMark('circle-filled', 'edge'),
+  'entry-circle': entryMark('circle', 'cell'),
+  'entry-cross': entryMark('cross', 'cell'),
+  'division-hole': {
+    tool: 'number-normal', category: 'number', target: 'cell',
+    settings: { color: '#000000' },
+  },
+  'entry-question': entryMark('text-clue:?', 'cell'),
+  'intersection-0': intersection(0),
+  'intersection-1': intersection(1),
+  'intersection-2': intersection(2),
+  'intersection-3': intersection(3),
+  'intersection-4': intersection(4),
   // Auto mode - behavior depends on autoModePlay/autoModeEdit in schema
   // Default: cycle through states (none -> shade -> unshade -> none) for black cell puzzles
   // This is overridden by getToolForInputMode() based on schema.autoModePlay/autoModeEdit
@@ -225,6 +278,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     },
   },
 
+  'tree-clue': {
+    tool: 'symbol-circle', category: 'symbol', target: 'cell', symbolType: 'treePine',
+    settings: { color: '#155032', symbolSize: 'large' },
+  },
+
   // Circle placement (for Mashu, etc.)
   // Both use black color - the difference is filled vs outlined
   'circle-unshade': {
@@ -280,15 +338,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
     },
   },
 
-  // Ice cell (pzprjs: icecolor = rgb(192, 224, 255))
-  'ice': {
-    tool: 'surface-fill',
-    category: 'surface',
-    target: 'cell',
-    settings: {
-      color: '#C0E0FF', // pzprjs icecolor
-    },
-  },
+  'ice': terrainMark('ice'),
+  'energy': terrainMark('energy'),
+  'forest': terrainMark('forest'),
+  'tint': terrainMark('tint'),
+  'water': terrainMark('water'),
 
   // Cross dot at intersections
   'crossdot': {
