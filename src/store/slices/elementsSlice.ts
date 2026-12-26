@@ -292,7 +292,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (!strokes) return false;
     const removals = strokes.filter(({ edges }) => edges.some(edge => edge.cells.includes(n.cellId)))
       .map(({ line }) => createRemoveLineAction(line.id, line));
-    const action = clueAction(n.cellId, addition, kind === 'domino');
+    const action = clueAction(n.cellId, addition, kind === 'domino', kind === 'chocolate' ? 'number' : undefined);
     applyClues(removals.length ? createBatchAction([...removals, action], 'Mark unused cell') : action);
     return true;
   };
@@ -365,6 +365,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   // Surface operations
   addSurface: (element) => {
     const division = divisionProfile(get().currentSchemaId);
+    if (division === 'chocolate') {
+      if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
+          typeof element.color !== 'string' || element.color.toLowerCase() !== grayClueColor ||
+          element.displayMode !== undefined && element.displayMode !== 'fill') return '';
+      const id = generateSurfaceId();
+      placeClue(element.cellId, createAddSurfaceAction({ ...element, id }), false, 'background');
+      return id;
+    }
     if (tilePuzzle() || division && division !== 'domino') return '';
     const entry = entryProfile(get().currentSchemaId);
     if (entry || division === 'domino') {

@@ -1,6 +1,6 @@
 import type { DataLayerType, LineElement } from '../../types';
 import type { DivisionClue } from '../types';
-import { isPiece } from '../schemas/divisions';
+import { givenDividers } from '../schemas/divisions';
 import { divisionClues } from './divisionClues';
 import { borders, lattice, type Lattice } from './lattice';
 import { litsReferenceMode, type LitsContext } from './litsBorders';
@@ -23,7 +23,7 @@ export function divisionLayout(ctx: LitsContext, kind: DivisionClue,
     else if (kind === 'sign') mask.set(id, cells.some(cell => !hints.unused.has(cell)));
   }
   const paths = (lines: LineElement[], layer: DataLayerType = 'answer') => {
-    if (layer === 'problem' && lines.length && !isPiece(kind)) return null;
+    if (layer === 'problem' && lines.length && !givenDividers(kind)) return null;
     if (lines.some(l => l.layer !== layer || l.isFree || l.directed ||
       l.boundaryClue || l.lineTarget !== 'wall' && l.lineTarget !== 'edge')) return null;
     const result = layout.resolveLines(lines);

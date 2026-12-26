@@ -286,6 +286,14 @@ function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, prob
   const { hints } = layout;
   const name = pid === 'narrowfence' ? 'narrow' : pid;
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
+  if (clue === 'cities') {
+    const provinces = gridRooms(grid, ctx.puzzle);
+    requireInput(provinces);
+    const owners = Array.from(hints.labels.keys(), id => provinces.roomMap[id]);
+    requireInput(owners.every(n => n !== undefined) && new Set(owners).size === owners.length);
+    requireInput(layout.givens.flat().every(({ cells: [a, c] }) => provinces.roomMap[a] !== provinces.roomMap[c]));
+    return prefix + encodeRoomTotals(grid, problem);
+  }
   if (clue === 'sign') {
     const cells = b.rows.flat();
     // SDK 1.15 parses a period here but does not implement the
@@ -329,6 +337,7 @@ function divisionUrl({ pid, clue }: Division, b: Lattice, grid: GridConfig, prob
     const n = hints.labels.get(id);
     return n === undefined ? undefined : digit(n);
   }), short ? 'a' : clue === 'elbow' ? 'k' : 'g');
+  if (clue === 'chocolate') return prefix + multiDigit(b.rows.flat().map(id => Number(hints.gray.has(id))), 2) + body;
   const fixed = layout.fixed.size ? encodeBordersFromWalls(grid, problem).borderData : '';
   return prefix + body + fixed;
 }

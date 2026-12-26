@@ -1,3 +1,4 @@
+import { grayClueColor } from './helpers/cellBackground';
 import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol } from './helpers/fillMarks';
 import { vertexSymbol } from '../utils/vertexClueSymbols';
@@ -98,6 +99,10 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'triangle-white': entryMark('triangle-white', 'cell'),
   'entry-circle': entryMark('circle', 'cell'),
   'entry-cross': entryMark('cross', 'cell'),
+  'division-gray': {
+    tool: 'surface-fill', category: 'surface', target: 'cell',
+    settings: { color: grayClueColor },
+  },
   'division-hole': {
     tool: 'number-normal', category: 'number', target: 'cell',
     settings: { color: '#000000' },

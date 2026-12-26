@@ -24,6 +24,10 @@ export const divisions: readonly Division[] = [
     checks: ['divideBorders', 'divideThree', 'divideHetero'] },
   { pid: 'squarejam', name: 'Square Jam', genre: 'square-jam', key: 'rule-0406', clue: 'square',
     checks: ['divideBorders', 'divideSquare', 'divideSideLength', 'divideCross'] },
+  { pid: 'dbchoco', name: 'Double Choco', genre: 'double-choco', key: 'rule-0065', clue: 'chocolate',
+    checks: ['divideBorders', 'divideHalves', 'divideTwins', 'divideHalfArea'] },
+  { pid: 'sendai', name: 'Sendai-Miyagi', genre: 'sendai-miyagi', key: 'rule-0476', clue: 'cities',
+    checks: ['divideBorders', 'divideProvince', 'divideCities', 'divideNeighbour'] },
   { pid: 'lapaz', name: 'La Paz', genre: 'la-paz', key: 'rule-0484', clue: 'domino',
     checks: ['divideBorders', 'divideWhiteClue', 'divideIsolated', 'divideDomino', 'divideBlackCount'] },
   { pid: 'narrowfence', name: 'Narrowfence', genre: 'narrowfence', key: 'narrowfence', clue: 'sign',
@@ -45,6 +49,7 @@ export const divisions: readonly Division[] = [
 export const divisionById = new Map(divisions.map(p => [p.pid, p]));
 export const divisionChecks = Array.from(new Set(divisions.flatMap(p => p.checks)));
 export const isPiece = (kind?: DivisionClue): kind is 'tetra' | 'penta' => kind === 'tetra' || kind === 'penta';
+export const givenDividers = (kind?: DivisionClue) => isPiece(kind) || kind === 'cities';
 export const hasHoles = (kind?: DivisionClue) => kind === 'four' || kind === 'five' || kind === 'hetero' || kind === 'sign' || isPiece(kind);
 
 function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
@@ -53,14 +58,15 @@ function schema({ pid, name, clue, checks }: Division): ConstraintSchema {
   });
   const edit: InputMode[] = clue === 'hetero' ? [] : ['number'];
   if (hasHoles(clue)) edit.push('division-hole');
-  if (isPiece(clue)) edit.push('border');
+  if (givenDividers(clue)) edit.push('border');
+  if (clue === 'chocolate') edit.push('division-gray');
   edit.push('clear');
   const play: InputMode[] = clue === 'domino' ? ['border', 'shade', 'clear'] : ['border', 'clear'];
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     inputModes: { edit, play },
     problem: [{ id: pid + '.clues', scope: 'problem', ...text(clue), input: { division: clue },
-      targets: isPiece(clue) ? ['cell', 'edge'] : ['cell'], toolPalette: edit }],
+      targets: givenDividers(clue) ? ['cell', 'edge'] : ['cell'], toolPalette: edit }],
     answer: [{ id: pid + '.borders', scope: 'answer', ...text('borders'),
       targets: ['edge'], states: ['border', 'none'], toolPalette: ['border'] },
     ...(clue === 'domino' ? [{

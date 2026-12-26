@@ -76,7 +76,10 @@ function divisionTargets(pid: string, grid: GridConfig, problem: PuzzleElements)
   // other cell and every interior side in a full answer.
   const pending = kind === 'domino' ?
     new Set([...layout.board.cells.keys()].filter(id => !layout.hints.labels.has(id))) : undefined;
-  return { open: layout.allowed, fixed: layout.fixed, mask: layout.mask, pending };
+  // solver-kit 1.15 draws each Sendai province edge twice in black.
+  // Consume both print passes independently of the green city boundaries.
+  const reprint = kind === 'cities' ? new Set(layout.fixed) : undefined;
+  return { open: layout.allowed, fixed: layout.fixed, reprint, mask: layout.mask, pending };
 }
 
 function entryTargets(pid: string, grid: GridConfig, problem: PuzzleElements) {
@@ -266,7 +269,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   function divider(r: number, c: number, horizontal: boolean, wall: boolean, given: boolean) {
     const edge = slots.edge(horizontal ? 'h' : 'v', r, c);
     if (given) {
-      requireAnswer(wall && dividers?.fixed.delete(edge));
+      requireAnswer(wall && (dividers?.fixed.delete(edge) || dividers?.reprint?.delete(edge)));
       return; // Already printed in the problem, never add a second stroke.
     }
     if (dividers?.mask.has(edge)) {
@@ -280,7 +283,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   function checkCoverage() {
     if (tiles) requireAnswer(tiles.pending.size === 0);
     if (dividers?.pending) requireAnswer(!dividers.pending.size);
-    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0 && !dividers.mask.size);
+    if (dividers) requireAnswer(dividers.open.size === 0 && dividers.fixed.size === 0 && !dividers.reprint?.size && !dividers.mask.size);
     if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
@@ -385,7 +388,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       continue;
     }
     if (divider) {
-      requireAnswer((pid !== 'lapaz' || typeof item === 'string') && x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
+      requireAnswer((!['lapaz', 'dbchoco', 'sendai'].includes(pid) || typeof item === 'string') && x % 2 !== y % 2 && x > 0 && y > 0 && x < 2 * board.width && y < 2 * board.height &&
         (kind === 'boldWall' || kind === 'cross'));
       divider(r, c, y % 2 === 0, kind === 'boldWall', !!fixed);
       continue;
@@ -583,7 +586,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   requireAnswer(result.status === 'ok');
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
-  if (pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
+  if (pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')
     requireAnswer(result.kind === (pid === 'invlitso' ? 'inverse_litso' : pid));
   if (result.solutions === '0') return { success: false, status: 'unsolvable', solutionCount: 0, time };

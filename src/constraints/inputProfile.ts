@@ -44,7 +44,8 @@ export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule =>
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
 /** These presets store surfaces on cells only. Keep the free Paint tools independent. */
-export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s) || divisionProfile(s) === 'domino');
+export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s) ||
+  divisionProfile(s) === 'domino' || divisionProfile(s) === 'chocolate');
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
   if (numberedLineProfile(s) || entryProfile(s) === 'abc' || entryProfile(s) === 'signs' || divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;

@@ -25,6 +25,8 @@ export const divisions: Checklist = ctx => cellReport(ctx, ({ b, indices, pairs 
   const walls = [...layout.givens, ...paths].flat().map(edge => indices(edge.cells));
   const checks = ctx.schema.validation.flatMap(rule => rule.pzpr?.checklist ?? []).filter(name => supported.has(name));
   return { divisions: {
+    ...(kind === 'chocolate' && { gray: indices(hints.gray) }),
+    ...(kind === 'cities' && { provinceBorders: layout.givens.flat().map(edge => indices(edge.cells)) }),
     ...(kind === 'domino' && { shaded: indices(black) }),
     checks, borders: walls, unused: indices(hints.unused), labels: pairs(hints.labels),
     arrows: pairs(hints.arrows), compass: pairs(hints.compass), lengths: pairs(hints.lengths),

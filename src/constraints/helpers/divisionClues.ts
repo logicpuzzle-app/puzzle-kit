@@ -1,6 +1,7 @@
 import type { PuzzleElements } from '../../types';
 import type { DivisionClue } from '../types';
-import { hasHoles, isPiece } from '../schemas/divisions';
+import { grayClueColor } from './cellBackground';
+import { givenDividers, hasHoles, isPiece } from '../schemas/divisions';
 import { roomSign, roomSigns, sampleSign } from './roomSigns';
 import { alphabet } from './cellLetters';
 import { compassCounts } from './compassClues';
@@ -33,7 +34,15 @@ export function divisionDomain(kind: DivisionClue): NumberDomain {
  * of a compass. An unused square is a given, never a deleted board cell. */
 export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleElements) {
   if (board.cells.size !== board.h * board.w || Object.entries(layer)
-    .some(([k, v]) => k !== 'numbers' && !(k === 'lines' && isPiece(kind)) && v && Object.keys(v).length)) return null;
+    .some(([k, v]) => k !== 'numbers' && !(k === 'lines' && givenDividers(kind)) &&
+      !(k === 'surfaces' && kind === 'chocolate') && v && Object.keys(v).length)) return null;
+  const gray = new Set<string>();
+  if (kind === 'chocolate') for (const [id, s] of Object.entries(layer.surfaces)) {
+    if (s.id !== id || s.layer !== 'problem' || !board.cells.has(s.cellId) || gray.has(s.cellId) ||
+        typeof s.color !== 'string' || s.color.toLowerCase() !== grayClueColor ||
+        s.displayMode !== undefined && s.displayMode !== 'fill') return null;
+    gray.add(s.cellId);
+  }
   const spec = divisionDomain(kind);
   const unused = new Set<string>();
   const labels = new Map<string, number>();
@@ -59,7 +68,17 @@ export function divisionClues(kind: DivisionClue, board: Lattice, layer: PuzzleE
     else if (kind === 'elbow' && elbowArrows.includes(value)) arrows.set(cellId, elbowArrows.indexOf(value) + 1);
     else labels.set(cellId, value === '?' ? -1 : Number(value));
   }
-  return { unused, labels, arrows, compass, lengths };
+  return { unused, gray, labels, arrows, compass, lengths };
+}
+
+/** A sample may encode a number and gray background in one field.
+ * Keep the two independent when editing or saving the problem. */
+export function chocolateClue(value: string | number) {
+  if (value === 'gray') return { gray: true };
+  const gray = typeof value === 'string' && value.startsWith('gray:');
+  const number = gray ? String(value).slice(5) : String(value);
+  if (!inDomain(divisionDomain('chocolate'), number)) throw Error('Invalid Double Choco clue');
+  return { gray, number };
 }
 
 export function divisionMark(value: string | number, kind: DivisionClue) {
