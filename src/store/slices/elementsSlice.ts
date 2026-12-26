@@ -1,3 +1,4 @@
+import { fillQuota, symbolFill } from '../../constraints/schemas/coloring';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { circleClue } from '../../utils/circleClues';
@@ -189,8 +190,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const { currentSchemaId, puzzle } = get();
     if (fixedFillNumber(currentSchemaId) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
-    if (fillProfile(currentSchemaId)?.clue === 'dots' && Object.values(puzzle.problem.symbols)
-      .some(s => atCell(s, id) && circleClue(s.symbolType))) return true;
+    const clue = fillProfile(currentSchemaId)?.clue;
+    if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
+      .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
     // Its domain excludes the black mark even when a number is replaced.
     const allowsDigit = forNumber && usesWhiteDigits(get().workspaceCount);
@@ -629,8 +631,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   setRuleCount: (key, size) => {
     const state = get();
-    const count = state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined);
-    if (!countKeys(count).includes(key) || state.currentSchemaId !== null ||
+    const clue = fillProfile(state.currentSchemaId)?.clue;
+    const count = state.currentSchemaId === null
+      ? state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined)
+      : fillQuota(clue) ? 'clusterSize' : undefined;
+    const { rows, cols } = state.grid;
+    if (!countKeys(count).includes(key) || (clue === 'stars' && size > Math.min(rows, cols)) ||
+        (clue === 'shoals' && size > rows * cols) ||
         !validCount(key, size, state.grid.rows * state.grid.cols) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
@@ -712,8 +719,11 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const symbol = isOutsideSymbol(kind) ? readOutsideSymbol(kind, text, length, side) : null;
     const values = isOutsideSymbol(kind) ? (symbol ? [] : null) : readRuns(text, kind, outsideLimit(kind, length, axis === 'row' ? rows : cols));
     if (!values && text.trim()) return false;
+    if (fillProfile(state.currentSchemaId)?.clue === 'coral' && values?.includes('?')) return false;
     const field = axis === 'row' ? 'rowClues' : 'colClues';
     const old = state.puzzle.problem[field];
+    if (kind === 'line-count' && values && Object.values(old ?? {}).some(clue =>
+      clue?.[axis] === index && (clue.side ?? leadingSide(axis)) !== side && clue.values[0] !== values[0])) return false;
     // A single pivot can move to another column in one undoable edit.
     const move = kind === 'balanced-counts' && !!symbol;
     const entries = Object.entries(old ?? {}).filter(([, clue]) => (move || clue?.[axis] === index) &&
@@ -1029,8 +1039,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const fill = fillProfile(get().currentSchemaId);
     if (fill) {
       if (element.layer !== 'problem' || !target) return '';
-      if (fill.clue === 'dots') {
-        if (pointType !== 'cell' || !circleClue(element.symbolType) || !liveCell(element.cellId)) return '';
+      if (symbolFill(fill.clue)) {
+        const valid = fill.clue === 'camps' ? element.symbolType === 'treePine' : !!circleClue(element.symbolType);
+        if (pointType !== 'cell' || !valid || !liveCell(element.cellId)) return '';
         const id = generateSymbolId();
         placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
         return id;
