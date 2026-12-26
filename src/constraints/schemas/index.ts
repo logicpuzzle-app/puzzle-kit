@@ -1,3 +1,4 @@
+export { coloringSchemas } from './coloring';
 /**
  * Constraint Schemas - Export all puzzle constraint schemas
  */

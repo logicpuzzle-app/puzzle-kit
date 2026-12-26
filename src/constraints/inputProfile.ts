@@ -26,4 +26,5 @@ export function answerDigits(s: Selection) {
 
 export const outsideKind = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.outside)?.input?.outside;
 export const usesRingClues = (s: Selection) => !!schema(s)?.problem.some(rule => rule.input?.clue === 'ring-runs');
+export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
 export const givenShading = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.shading)?.input?.shading;

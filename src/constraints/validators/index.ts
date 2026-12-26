@@ -18,6 +18,8 @@ export {
 } from './core';
 
 // Import validators and preserve the public checklist order.
+import { coloringChecks } from '../schemas/coloring';
+import { coloring } from './coloring';
 import { registerChecklist } from './core';
 import * as shading from './shading';
 import * as numberBoards from './numberBoards';
@@ -107,3 +109,4 @@ registerChecklist([
   'checkNumCountOver', 'checkNumCountLack',
   'checkNoEmptyArea',
 ], numberBoards.nanro);
+registerChecklist(coloringChecks, coloring);
