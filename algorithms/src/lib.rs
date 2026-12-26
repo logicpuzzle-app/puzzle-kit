@@ -2,12 +2,14 @@
 //! identifiers, browser state, clock, host imports or global puzzle state.
 mod check;
 mod graph;
+mod solve;
 
 use serde::Deserialize;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Request {
+    Solve(solve::Request),
     Validate(check::Request),
     Slitherlink(check::paths::Slitherlink),
     Components(Vec<Vec<usize>>),
@@ -19,6 +21,7 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::Solve(request) => serde_json::to_vec(&solve::solve(request)?),
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::Components(graph) => serde_json::to_vec(&graph::components(&graph)?),
