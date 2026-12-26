@@ -1,0 +1,95 @@
+import { slots } from '../../algorithms/slots.js';
+import { arrowCounts } from '../helpers/arrowCounts';
+import { cellPaths } from '../helpers/cellPaths';
+import { blackCells, cellLabels, isBlackSurface } from '../helpers/lattice';
+import { slitherlinkBoard } from '../helpers/slitherlinkBoard';
+import { cellSymbols } from '../helpers/validationQueries';
+import type { Checklist } from './core';
+import { checklist, numbers, report, type View } from './projection';
+
+export function segments({ b, ctx, index }: View, double = false) {
+  const paths = cellPaths(ctx, b, double);
+  return paths && Array.from(b.cells.keys(), id =>
+    Array.from(paths.neighbors.get(id)!, ([next, weight]) => [index(next), weight]));
+}
+
+export const mashu = checklist(view => {
+  const paths = segments(view);
+  if (!paths) return null;
+  const symbols = cellSymbols(view.b, view.ctx.puzzle.problem.symbols);
+  const pearls = symbols && view.pairs(symbols).flatMap(([i, s]) => {
+    if (['circle', 'circle-empty', 'circle-unshade'].includes(s.symbolType)) return [[i, 1]];
+    if (['circle-filled', 'circle-shade'].includes(s.symbolType)) return [[i, 2]];
+    return [];
+  });
+  return { mashu: { paths, pearls } };
+});
+
+export const hashikake = checklist(view => {
+  const labels = numbers(cellLabels(view.b, view.ctx.puzzle.problem), /^[0-8?○]$/);
+  const paths = segments(view, true);
+  return labels && paths && { hashikake: { labels: view.pairs(labels), paths } };
+});
+
+export const numlin = checklist(view => {
+  const labels = numbers(cellLabels(view.b, view.ctx.puzzle.problem), /^(?:[1-9]\d*|\?)$/);
+  const paths = segments(view);
+  return labels && paths && { numlin: { labels: view.pairs(labels), paths } };
+});
+
+export const simpleloop = checklist(view => {
+  const paths = segments(view);
+  const skipped = new Set<string>();
+  for (const s of Object.values(view.ctx.puzzle.problem.surfaces)) {
+    if (view.b.excluded.has(s.cellId) || (s.displayMode !== 'dot' && !isBlackSurface(s))) continue;
+    skipped.add(s.cellId);
+  }
+  return paths && { simpleloop: { paths, skipped: view.indices(skipped) } };
+});
+
+function rayData({ b, ctx, index, indices }: View) {
+  const black = blackCells(b, ctx.puzzle.answer);
+  const arrows = arrowCounts(b, ctx.puzzle.problem);
+  return black && arrows && {
+    black: indices(black),
+    arrows: Array.from(arrows, ([id, { value, ray }]) => [index(id), value === '?' ? -1 : value, ray.dr, ray.dc]),
+  };
+}
+
+export function arrowGuide(view: View) {
+  const arrows = rayData(view);
+  return arrows && { arrows };
+}
+
+export const yajilin = checklist(view => {
+  const rays = rayData(view);
+  const unused = blackCells(view.b, view.ctx.puzzle.problem);
+  const paths = segments(view);
+  return rays && unused && paths && { yajilin: { ...rays, paths, unused: view.indices(unused) } };
+});
+
+export const slitherlink: Checklist = ctx => {
+  const board = slitherlinkBoard(ctx);
+  if (!board) return null;
+  const vertices = slots(board.neighbors.keys());
+  const cells = slots(board.cells.keys());
+  const edges = slots(new Set(Array.from(board.cells.values()).flatMap(cell => cell.edges)));
+  if (!vertices || !cells || !edges) return null;
+  const clues = [];
+  for (const clue of Object.values(ctx.puzzle.problem.numbers)) {
+    if (board.excluded.has(clue.cellId)) continue;
+    const i = cells.byId.get(clue.cellId);
+    const n = Number(clue.value);
+    if (i === undefined) clues.push(null);
+    else if (clue.value === '?') clues.push([i, null]);
+    else if (/^\d+$/.test(clue.value) && Number.isSafeInteger(n)) clues.push([i, n]);
+    else clues.push(null);
+  }
+  const slitherlink = {
+    vertices: Array.from(board.neighbors.values(), ids => Array.from(ids, id => vertices.byId.get(id))),
+    boundaries: Array.from(board.cells.values(), c => Array.from(new Set(c.edges), id => edges.byId.get(id))),
+    drawn: Array.from(board.drawn, id => edges.byId.get(id)),
+    clues,
+  };
+  return report({ slitherlink }, name => name === 'checkdir4BorderEdge' ? cells : vertices)?.checks ?? null;
+};

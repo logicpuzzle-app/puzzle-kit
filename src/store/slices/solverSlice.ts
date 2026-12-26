@@ -19,6 +19,7 @@ export type SolverBackend = 'solver-kit' | 'cspuz' | 'rule-engine' | 'rule-tapa'
 export interface SolverSlice {
   /** Current solver backend */
   solverBackend: SolverBackend;
+  isExtendedSolve: boolean;
   /** Whether solver mode is active */
   isSolverMode: boolean;
   /** Whether solver is currently running */
@@ -45,7 +46,7 @@ export interface SolverSlice {
   /** Exit solver mode */
   exitSolverMode: () => void;
   /** Set solving state */
-  setSolving: (solving: boolean) => void;
+  setSolving: (solving: boolean, extended?: boolean) => void;
   /** Set solver error */
   setSolverError: (error: string | null) => void;
   /** Cancel solver execution */
@@ -54,6 +55,7 @@ export interface SolverSlice {
 
 const clearSolver = {
   solverRequest: null,
+  isExtendedSolve: false,
   isSolverMode: false,
   isSolving: false,
   solverResult: null,
@@ -78,7 +80,7 @@ export function syncSolverInput(state: PuzzleStore, patch: Partial<PuzzleStore>)
 }
 
 export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
-  solverBackend: 'cspuz',
+  solverBackend: 'solver-kit',
   ...clearSolver,
 
   setSolverBackend: (backend: SolverBackend) =>
@@ -101,9 +103,9 @@ export const createSolverSlice: SliceCreator<SolverSlice> = (set) => ({
 
   exitSolverMode: () => set(clearSolver),
 
-  setSolving: (solving: boolean) =>
-    set(solving ? { ...clearSolver, isSolving: true, solverRequest: Symbol('solve') }
-      : { isSolving: false, solverRequest: null }),
+  setSolving: (solving: boolean, extended = false) =>
+    set(solving ? { ...clearSolver, isSolving: true, isExtendedSolve: extended, solverRequest: Symbol('solve') }
+      : { isSolving: false, isExtendedSolve: false, solverRequest: null }),
 
   setSolverError: (error: string | null) =>
     set({ solverError: error }),
