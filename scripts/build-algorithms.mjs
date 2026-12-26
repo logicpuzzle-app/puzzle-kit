@@ -37,7 +37,7 @@ for (const path of [cwd, sysroot, cargoHome, homedir()]) {
 const module = new WebAssembly.Module(bytes);
 if (WebAssembly.Module.imports(module).length) throw new Error('Unexpected host imports');
 const names = new Set(WebAssembly.Module.exports(module).map(item => item.name));
-for (const name of ['reserve', 'run', 'hit', 'result_len', 'memory']) {
+for (const name of ['reserve', 'run', 'hit', 'grid', 'result_len', 'memory']) {
   if (!names.has(name)) throw new Error('Missing export: ' + name);
 }
 const checksum = createHash('sha256').update(bytes).digest('hex');

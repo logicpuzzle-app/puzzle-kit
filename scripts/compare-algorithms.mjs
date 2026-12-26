@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 
 function client(bytes) {
-  const { memory, reserve, run, hit, result_len: length } =
+  const { memory, reserve, run, hit, grid, result_len: length } =
     new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
   const call = request => {
     const data = Buffer.from(JSON.stringify(request));
@@ -22,6 +22,17 @@ function client(bytes) {
     const index = hit(kind, x, y, r);
     assert.equal(length(), 0);
     return index;
+  };
+  call.grid = (kind, x, y, radius, values) => {
+    const ptr = reserve(values.length * 8);
+    assert(ptr);
+    const view = new DataView(memory.buffer, ptr, values.length * 8);
+    values.forEach((v, i) => view.setFloat64(8 * i, v, true));
+    const out = grid(kind, x, y, radius);
+    if (!out) { assert.equal(length(), 0); return null; }
+    assert(length() % 8 === 0 && length() <= 64);
+    const data = new DataView(memory.buffer, out, length());
+    return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
   return call;
 }
@@ -47,6 +58,31 @@ export function compareModules(embedded, rebuilt) {
     pick(-1, 0, k, 0, k, [0,0]);
     pick(-1, 0, 0, 0, Infinity, [p,0,-p,0]);
     pick(-2, 0, 0, 0, Infinity, [0,0,0,NaN]);
+  }
+  for (let i = 1; i <= 64; i++) {
+    const size = i / 2, pad = 3, mid = pad + size / 2;
+    const rect = [2, 3, size, pad, 1, 2, 0, 3];
+    function sample(expected, kind, x, y, radius = 0, fields = rect) {
+      for (const api of [shipped, local]) assert.deepEqual(api.grid(kind, x, y, radius, fields), expected);
+      count++;
+    }
+    sample(null, 0, mid, mid);
+    sample([0,0], 0, mid + 3*size, mid + size);
+    sample([-1,-3], 1, mid, mid);
+    sample([0,0], 2, pad, pad);
+    sample(null, 2, mid, pad, Infinity);
+    sample([0,0,0], 3, mid, pad);
+    sample([0,0,1], 3, pad, mid);
+    sample(null, 3, pad, pad, size);
+    sample([1], 4, pad + 8*size, pad + 3*size);
+    sample([-1,-3], 5, mid, mid);
+    sample([1,1], 6, mid, mid);
+    sample([1,0], 7, mid, mid);
+    sample([0,1], 8, mid, mid);
+    sample([1,1,0,0,0,2], 9, 1, 0);
+    sample([1,0,1,2], 10, 1, 0);
+    sample(null, 3, mid, pad, size, rect.slice(1));
+    sample(null, 3, NaN, pad, size);
   }
   function check(request, valid = true) {
     const expected = shipped(request);
