@@ -1,3 +1,7 @@
+export { roomLoopSchemas } from './roomLoops';
+export { divisionSchemas } from './divisions';
+export { numberEntrySchemas } from './numberEntries';
+export { coloringSchemas } from './coloring';
 /**
  * Constraint Schemas - Export all puzzle constraint schemas
  */

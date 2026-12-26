@@ -1,29 +1,57 @@
+import { algorithm } from '../algorithms/runtime.js';
+import { slots } from '../algorithms/slots.js';
 import type { GridTopology } from './gridTopology';
-import type { LineDirection } from '../types';
-
+import type { LineDirection, LineGridPoint, Point } from '../types';
 import type { BoardPointRef } from './lineReferences';
-import { sameBoardPoint } from './lineReferences';
-import type { LineGridPoint, Point } from '../types';
+import { sameBoardPoint } from './lineReferences.js';
+import { directions } from './gridPath.js';
 
-/** Do the two edges run the same way? Used to tell a straight continuation from a bend. */
-function isParallel(topology: GridTopology, edgeAId: string, edgeBId: string): boolean {
-  const a = topology.edges.get(edgeAId);
-  const b = topology.edges.get(edgeBId);
-  if (!a || !b) return false;
-  const a1 = topology.vertices.get(a.startVertex)?.position;
-  const a2 = topology.vertices.get(a.endVertex)?.position;
-  const b1 = topology.vertices.get(b.startVertex)?.position;
-  const b2 = topology.vertices.get(b.endVertex)?.position;
-  if (!a1 || !a2 || !b1 || !b2) return false;
-  const ax = a2.x - a1.x;
-  const ay = a2.y - a1.y;
-  const bx = b2.x - b1.x;
-  const by = b2.y - b1.y;
-  const lenA = Math.hypot(ax, ay);
-  const lenB = Math.hypot(bx, by);
-  if (lenA === 0 || lenB === 0) return false;
-  // |cross product| of the unit vectors; 0 means the edges point the same way.
-  return Math.abs((ax * by - ay * bx) / (lenA * lenB)) < 1e-6;
+function uniqueKind(topology: GridTopology, id: string): LineGridPoint | null {
+  const kinds: LineGridPoint[] = [];
+  if (topology.cells.has(id)) kinds.push('cell');
+  if (topology.vertices.has(id)) kinds.push('vertex');
+  if (topology.edges.has(id)) kinds.push('edge');
+  return kinds.length === 1 ? kinds[0] : null;
+}
+
+const xy = (p: Point | undefined) => p && [p.x, p.y];
+
+/** Resolve only the one-hop incidence lists of this stroke. In particular
+ * a drag between adjacent cells does not serialize the entire board. */
+function touches(t: GridTopology, path: readonly BoardPointRef[], allowed: LineDirection[], half: boolean) {
+  function index(collection: ReadonlyMap<string, { id: string }>) {
+    const seen = new Map<string, number>();
+    return (id: string) => {
+      if (collection.get(id)?.id !== id) return null;
+      if (!seen.has(id)) seen.set(id, seen.size);
+      return seen.get(id);
+    };
+  }
+  const cell = index(t.cells), vertex = index(t.vertices), edge = index(t.edges);
+  const nodes = [];
+  for (const { type, id } of path) {
+    // An unresolved link enters the typed Rust request as null, which
+    // rejects the entire stroke. Never drop it from an incidence list.
+    if (type === 'cell') {
+      const c = t.cells.get(id);
+      if (!c) return false;
+      nodes.push({ cell: { slot: cell(id), neighbors: c.adjacentCells.map(cell),
+        vertices: c.boundaryVertices.map(vertex), edges: c.boundaryEdges.map(edge) } });
+    } else if (type === 'vertex') {
+      const v = t.vertices.get(id);
+      if (!v) return false;
+      nodes.push({ vertex: { slot: vertex(id), neighbors: v.adjacentVertices.map(vertex),
+        cells: v.adjacentCells.map(cell), edges: v.adjacentEdges.map(edge) } });
+    } else if (type === 'edge') {
+      const e = t.edges.get(id);
+      if (!e) return false;
+      const a = t.vertices.get(e.startVertex), b = t.vertices.get(e.endVertex);
+      if (!a || !b) return false;
+      nodes.push({ edge: { slot: edge(id), cells: e.adjacentCells.map(cell),
+        vertices: [vertex(e.startVertex), vertex(e.endVertex)], ends: [xy(a.position), xy(b.position)] } });
+    } else return false;
+  }
+  return algorithm<boolean>({ touches: { nodes, directions: directions(allowed, half) } }) === true;
 }
 
 export function resolveTopologyPath(
@@ -35,128 +63,36 @@ export function resolveTopologyPath(
   fromType?: LineGridPoint,
   toType?: LineGridPoint,
 ): string[] | null {
-  const fromKind = fromType ?? uniqueKind(topology, fromId);
-  const toKind = toType ?? uniqueKind(topology, toId);
-  if (!fromKind || !toKind || (fromId === toId && fromKind === toKind)) return null;
-  const orthogonal = allowedDirections.includes('orthogonal');
-  const diagonal = allowedDirections.includes('diagonal');
-
-  const fromCell = fromKind === 'cell' ? topology.cells.get(fromId) : undefined;
-  const toCell = toKind === 'cell' ? topology.cells.get(toId) : undefined;
-  const fromVertex = fromKind === 'vertex' ? topology.vertices.get(fromId) : undefined;
-  const toVertex = toKind === 'vertex' ? topology.vertices.get(toId) : undefined;
-  const fromEdge = fromKind === 'edge' ? topology.edges.get(fromId) : undefined;
-  const toEdge = toKind === 'edge' ? topology.edges.get(toId) : undefined;
-
-  // Cell to cell: sharing an edge is orthogonal, sharing only a corner is diagonal.
-  if (fromCell && toCell) {
-    const edgeAdjacent = fromCell.adjacentCells.includes(toId);
-    if (edgeAdjacent) return orthogonal ? [toId] : null;
-    const sharesVertex = fromCell.boundaryVertices.some((v) => toCell.boundaryVertices.includes(v));
-    if (sharesVertex) return diagonal ? [toId] : null;
-    return null;
-  }
-
-  // Vertex to vertex: connected by an edge is orthogonal, sharing only a cell is diagonal.
-  if (fromVertex && toVertex) {
-    const edgeConnected = fromVertex.adjacentVertices.includes(toId);
-    if (edgeConnected) return orthogonal ? [toId] : null;
-    const sharesCell = fromVertex.adjacentCells.some((c) => toVertex.adjacentCells.includes(c));
-    if (sharesCell) return diagonal ? [toId] : null;
-    return null;
-  }
-
-  // Edge to edge. This mirrors the square-grid rules that only ran outside topology mode:
-  // - two walls of the same cell: the segment crosses that cell -> orthogonal
-  //   (edge-h(r,c) <-> edge-h(r+1,c) in index terms)
-  // - two walls meeting at a corner and pointing the same way: a straight continuation
-  //   -> orthogonal (edge-h(r,c) <-> edge-h(r,c+1))
-  // - two walls meeting at a corner at an angle: -> diagonal (edge-h <-> edge-v)
-  if (fromEdge && toEdge) {
-    const sharesCell = fromEdge.adjacentCells.some((c) => toEdge.adjacentCells.includes(c));
-    if (sharesCell) return orthogonal ? [toId] : null;
-
-    const sharesVertex =
-      fromEdge.startVertex === toEdge.startVertex ||
-      fromEdge.startVertex === toEdge.endVertex ||
-      fromEdge.endVertex === toEdge.startVertex ||
-      fromEdge.endVertex === toEdge.endVertex;
-    if (!sharesVertex) return null;
-
-    return isParallel(topology, fromId, toId)
-      ? orthogonal
-        ? [toId]
-        : null
-      : diagonal
-        ? [toId]
-        : null;
-  }
-
-  // Mixed point types are only allowed in half mode.
-  if (!halfMode) return null;
-
-  const cell = fromCell ?? toCell;
-  const vertex = fromVertex ?? toVertex;
-  const edge = fromEdge ?? toEdge;
-
-  // Cell to edge (orthogonal): the edge must be one of the cell's own walls.
-  if (cell && edge) {
-    if (!orthogonal) return null;
-    return cell.boundaryEdges.includes(edge.id) ? [toId] : null;
-  }
-
-  // Vertex to edge (orthogonal): the vertex must be an endpoint of the edge.
-  if (vertex && edge) {
-    if (!orthogonal) return null;
-    return edge.startVertex === vertex.id || edge.endVertex === vertex.id ? [toId] : null;
-  }
-
-  // Cell to vertex (diagonal): the vertex must sit on the cell boundary.
-  if (cell && vertex) {
-    if (!diagonal) return null;
-    return cell.boundaryVertices.includes(vertex.id) ? [toId] : null;
-  }
-
-  return null;
+  const a = fromType ?? uniqueKind(topology, fromId), b = toType ?? uniqueKind(topology, toId);
+  if (!a || !b) return null;
+  const step = [{ id: fromId, type: a }, { id: toId, type: b }];
+  return touches(topology, step, allowedDirections, halfMode) ? [toId] : null;
 }
 
-function uniqueKind(topology: GridTopology, id: string): LineGridPoint | null {
-  const kinds: LineGridPoint[] = [];
-  if (topology.cells.has(id)) kinds.push('cell');
-  if (topology.vertices.has(id)) kinds.push('vertex');
-  if (topology.edges.has(id)) kinds.push('edge');
-  return kinds.length === 1 ? kinds[0] : null;
-}
-
-/** Keep kinds throughout interpolation. Every returned point is an existing node. */
+/** Keep the kind throughout interpolation. The Rust kernel projects
+ * existing positions, then checks every step on the same topology. */
 export function resolveTopologyPointPath(
   topology: GridTopology, from: BoardPointRef, to: BoardPointRef,
-  directions: LineDirection[], halfMode: boolean,
+  allowed: LineDirection[], halfMode: boolean,
 ): BoardPointRef[] | null {
   if (sameBoardPoint(from, to)) return null;
-  const adjacent = (a: BoardPointRef, b: BoardPointRef) => resolveTopologyPath(topology, a.id, b.id, directions, halfMode, a.type, b.type) !== null;
-  if (adjacent(from, to)) return [to];
+  if (touches(topology, [from, to], allowed, halfMode)) return [to];
   if (from.type !== to.type) return null;
-  const nodes: Array<{ id: string; position: Point }> = from.type === 'cell'
-    ? [...topology.cells.values()].filter(c => !c.outboard).map(c => ({ id: c.id, position: c.center }))
-    : from.type === 'vertex' ? [...topology.vertices.values()]
-    : [...topology.edges.values()].map(e => ({ id: e.id, position: e.midpoint }));
-  const a = nodes.find(n => n.id === from.id)?.position, b = nodes.find(n => n.id === to.id)?.position;
-  if (!a || !b) return null;
-  const dx = b.x - a.x, dy = b.y - a.y, length2 = dx * dx + dy * dy;
-  if (length2 < 1e-12) return null;
-  // Interpolate skipped pointer samples along actual geometry, not manufactured IDs.
-  const candidates = nodes.map(n => ({ ...n, t: ((n.position.x - a.x) * dx + (n.position.y - a.y) * dy) / length2 }))
-    .filter(n => n.t >= -1e-8 && n.t <= 1 + 1e-8 && Math.abs((n.position.x - a.x) * dy - (n.position.y - a.y) * dx) / Math.sqrt(length2) < 1e-6)
-    .sort((x, y) => x.t - y.t);
-  if (candidates[0]?.id !== from.id || candidates.at(-1)?.id !== to.id) return null;
-  const path: BoardPointRef[] = [];
-  let previous = from;
-  for (let i = 1; i < candidates.length; i++) {
-    if (Math.abs(candidates[i].t - candidates[i - 1].t) < 1e-8) return null;
-    const next = { id: candidates[i].id, type: from.type };
-    if (!adjacent(previous, next)) return null;
-    path.push(next); previous = next;
+  const positions = new Map<string, Point>();
+  if (from.type === 'cell') {
+    for (const [id, c] of topology.cells) if (!c.outboard) positions.set(id, c.center);
+  } else if (from.type === 'vertex') {
+    for (const [id, v] of topology.vertices) positions.set(id, v.position);
+  } else if (from.type === 'edge') {
+    for (const [id, e] of topology.edges) positions.set(id, e.midpoint);
   }
-  return path.length ? path : null;
+  const scope = slots(positions.keys());
+  if (!scope || !scope.byId.has(from.id) || !scope.byId.has(to.id)) return null;
+  const indices = algorithm<number[]>({ collinear: {
+    from: scope.byId.get(from.id), to: scope.byId.get(to.id), points: Array.from(positions.values(), xy),
+  } });
+  const ids = indices && scope.resolve(indices);
+  if (!ids || ids.length < 2 || ids.at(-1) !== to.id) return null;
+  const path = ids.map(id => ({ id, type: from.type }));
+  return touches(topology, [from, ...path], allowed, halfMode) ? path : null;
 }
