@@ -37,7 +37,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
     <div className="flex items-center gap-2">
       {/* Primary input mode buttons */}
       <div className="flex flex-wrap items-center gap-1">
-        {displayModes.includes('intersection-0') && <span className="text-xs mr-1">{t('ruleDb.tool.vertex-side-count')}</span>}
+        {displayModes.includes('intersection-0') && <span className="text-xs mr-1 max-[364px]:sr-only">{t('ruleDb.tool.vertex-side-count')}</span>}
         {displayModes.map((mode) => {
           if (mode.startsWith('intersection-')) {
             const value = mode.slice('intersection-'.length);

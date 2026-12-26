@@ -117,7 +117,7 @@ export function RuleWorkspace({ session, initialMode, imported, runtime, onClose
         <PuzzleStoreProvider store={useBoard}>
           <ModalStoreProvider store={modals}>
             <RuleSolverContext.Provider value={active}>
-              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={'plan' in session && shortScreen} /> : <PlayerApp temporary drawingTools={drawingTools} />}
+              {mode === 'edit' ? <EditApp temporary drawingTools={drawingTools} compactSolver={shortScreen && ('plan' in session || !!schema && preview)} /> : <PlayerApp temporary drawingTools={drawingTools} />}
             </RuleSolverContext.Provider>
           </ModalStoreProvider>
         </PuzzleStoreProvider>
