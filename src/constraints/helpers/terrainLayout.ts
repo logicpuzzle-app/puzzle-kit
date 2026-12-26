@@ -3,7 +3,7 @@ import { isBlackSurface } from './lattice';
 import type { LitsContext } from './litsBorders';
 import { inDomain, numberDomain } from './numberSpec';
 import { onlyLoopFields, loopWalls } from './roomLoopLayout';
-import { terrainNumbers, iceColor, energyColor } from './terrainClues';
+import { terrainNumbers, colorForTerrain } from './terrainClues';
 import type { TerrainKind } from '../types';
 
 export function terrainLayout(ctx: LitsContext, kind: TerrainKind, b: Lattice) {
@@ -24,7 +24,7 @@ export function terrainLayout(ctx: LitsContext, kind: TerrainKind, b: Lattice) {
     const unknown = n.value === '?' || (kind === 'geradeweg' && n.value === '0');
     labels.set(n.cellId, unknown ? -1 : Number(n.value));
   }
-  const color = kind === 'icewalk' || kind === 'barns' ? iceColor : kind === 'energywalk' ? energyColor : undefined;
+  const color = colorForTerrain(kind);
   for (const [id, s] of Object.entries(problem.surfaces)) {
     if (s.id !== id || s.layer !== 'problem' || !b.cells.has(s.cellId) || marks.has(s.cellId) ||
         s.displayMode && s.displayMode !== 'fill' || typeof s.color !== 'string') return null;

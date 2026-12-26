@@ -1,4 +1,4 @@
-import { iceColor, energyColor } from '../constraints/helpers/terrainClues';
+import { terrainFill } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
 import { divisionMark } from '../constraints/helpers/divisionClues';
 import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
@@ -25,6 +25,27 @@ interface Sample {
 // First generated problem per preset from the engine pack (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['forestwalk', { h: 4, w: 4,
+    cells: [
+      2, 'forest', 'forest', 4,
+      2, 'forest', 'forest', 4,
+      'forest', 'forest', null, 4,
+      null, 'forest', 'forest', 4,
+    ] }],
+  ['morningwalk', { h: 4, w: 4,
+    cells: [
+      5, 5, 2, 2,
+      'tint', null, 'tint', 'tint',
+      2, 5, null, null,
+      2, 'tint', 3, 3,
+    ] }],
+  ['waterwalk', { h: 4, w: 4,
+    cells: [
+      null, 'water', 4, 'water',
+      4, 'water', 4, 3,
+      4, null, 4, 3,
+      4, 'water', 'water', 3,
+    ] }],
   ['barns', { h: 4, w: 4,
     cells: [
       null, 'ice', null, null,
@@ -456,8 +477,8 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
-    if (value === 'ice' || value === 'energy') {
-      const color = value === 'ice' ? iceColor : energyColor;
+    const color = terrainFill(value);
+    if (color) {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color }))
         throw Error('Unavailable terrain mark');
       continue;

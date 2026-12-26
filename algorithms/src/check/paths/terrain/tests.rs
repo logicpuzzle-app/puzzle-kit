@@ -220,3 +220,69 @@ fn reject_duplicate_marks_absent_sides_and_unknown_capabilities() {
     half.paths[1].clear();
     bad(half);
 }
+
+#[test]
+fn a_visited_forest_has_three_neighbors_even_at_an_interior_cell() {
+    let g = grid(3, 3);
+    let branches = &[&[1, 4, 7][..], &[1, 2, 5, 8, 7], &[1, 0, 3, 6, 7]];
+    let board = |marks: &[usize]| example(&g, Forestwalk, branches, marks, &[(4, 1), (3, 3)]);
+    let checks = ["terrainForest", "terrainLength", "terrainVisit"];
+    assert!(verify(&g, board(&[1, 7]), &checks));
+    assert!(!verify(&g, board(&[1, 4, 7]), &checks));
+    assert!(!verify(&g, board(&[7]), &checks));
+    assert!(!verify(
+        &g,
+        example(&g, Forestwalk, &[], &[4], &[]),
+        &checks
+    ));
+    let g = grid(4, 4);
+    let two = example(
+        &g,
+        Forestwalk,
+        &[&[0, 1, 5, 4, 0], &[10, 11, 15, 14, 10]],
+        &[],
+        &[],
+    );
+    assert!(!verify(&g, two, &checks));
+}
+
+#[test]
+fn morning_compares_lengths_at_each_traversed_change_only() {
+    let g = grid(2, 4);
+    let ring = &[0, 1, 2, 3, 7, 6, 5, 4, 0];
+    let board = |marks: &[usize]| example(&g, Morningwalk, &[ring], marks, &[]);
+    let checks = ["terrainCycle", "terrainChange", "terrainLength"];
+    assert!(verify(&g, board(&[0, 3]), &checks));
+    // Top and bottom sections of length four share two changes.
+    assert!(!verify(&g, board(&[0, 1, 2, 3]), &checks));
+    // Matching lengths on just one change are enough to fail.
+    assert!(!verify(&g, board(&[0, 2, 3]), &checks));
+    // Marked neighbours on opposite sides do not join without a line.
+    assert!(verify(&g, board(&[1, 5]), &checks));
+}
+
+#[test]
+fn water_sections_of_two_cells_can_touch_without_becoming_a_longer_section() {
+    let g = grid(2, 4);
+    let ring = &[0, 1, 2, 3, 7, 6, 5, 4, 0];
+    let board = |marks: &[usize]| example(&g, Waterwalk, &[ring], marks, &[(0, 2), (2, -1)]);
+    let checks = [
+        "terrainCycle",
+        "terrainWater",
+        "terrainLength",
+        "terrainVisit",
+    ];
+    assert!(verify(&g, board(&[1, 2, 5, 6]), &checks));
+    assert!(!verify(&g, board(&[1, 2, 3, 5]), &["terrainWater"]));
+    assert!(!verify(&g, board(&[1, 0, 4]), &["terrainWater"]));
+    assert!(!verify(&g, board(&[1, 2]), &["terrainLength"]));
+}
+
+#[test]
+fn inactive_color_groups_do_not_satisfy_question_marks() {
+    let g = grid(2, 3);
+    for kind in [Forestwalk, Morningwalk, Waterwalk] {
+        let unused = example(&g, kind, &[&[0, 1, 4, 3, 0]], &[2], &[(2, -1)]);
+        assert!(!verify(&g, unused, &["terrainVisit"]));
+    }
+}

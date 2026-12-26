@@ -215,6 +215,10 @@ export function compareModules(embedded, rebuilt) {
     tc('barns', ['terrainCycle', 'terrainIce', 'terrainCover', 'terrainWalls'], { marks: black, borders: divisions.borders });
     tc('icewalk', ['terrainCycle', 'terrainIce', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
     tc('energywalk', ['terrainNetwork', 'terrainReturn', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('forestwalk', ['terrainForest', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('morningwalk', ['terrainCycle', 'terrainChange', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('waterwalk', ['terrainCycle', 'terrainWater', 'terrainLength', 'terrainVisit'], { marks: black, ...numbered });
+    tc('waterwalk', ['terrainForest'], {}, false);
     tc('geradeweg', ['terrainCycle', 'terrainMeasure', 'terrainVisit'], numbered);
     tc('koburin', ['terrainCycle', 'terrainBlack', 'terrainAdjacent', 'terrainCover'], { black, ...numbered });
     tc('ringring', ['terrainBoxes', 'terrainCover'], { marks: black });

@@ -2,7 +2,7 @@ import { board, open, rotateFixture, url } from './roomFixture';
 import { solverSlots } from '../solver/gridSlots';
 import { expect, it } from 'vitest';
 import { terrainLoops } from '../constraints/schemas/terrainLoops';
-import { iceColor, energyColor } from '../constraints/helpers/terrainClues';
+import { terrainColors, terrainFill, colorForTerrain } from '../constraints/helpers/terrainClues';
 import { solverKitResult, type KitResult, InvalidSolverOutput } from '../solver/sdkResult';
 import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
 import { solverBoard } from '../rule-kit/solverBoard';
@@ -28,6 +28,12 @@ const sdk = (kind: string, data = ring): KitResult => ({
   raw: { board: { width: 2, height: 2, data } },
 });
 
+it('keeps each terrain brush scoped to its preset and rejects non-brush values', () => {
+  for (const value of ['constructor', '__proto__', ' Water', 'blue', {}, 0, undefined])
+    expect(terrainFill(value)).toBeUndefined();
+  for (const { pid, tools } of terrainLoops) expect(colorForTerrain(pid)).toBe(terrainFill(tools[0]));
+});
+
 it.each(terrainLoops)('retains the terrain, walls and labels for $pid when reopening a file', ({ pid, checks }) => {
   const original = open(pid, true);
   const { session } = readPresetFile(JSON.parse(writePresetFile(original, 'play')));
@@ -42,7 +48,7 @@ it.each(terrainLoops)('retains the terrain, walls and labels for $pid when reope
 
 it('keeps the same ice and wall IDs when the live graph rotates', () => {
   const { session, s, store } = board('barns');
-  const mark = s.addSurface({ layer: 'problem', cellId: 'a|b', color: iceColor });
+  const mark = s.addSurface({ layer: 'problem', cellId: 'a|b', color: terrainColors.ice });
   const border = s.addLine(wall('border / 2'));
   const view = solverBoard(store.getState());
   expect(url(session)).toMatch(/barns\/2\/2\/g0g$/);
@@ -58,7 +64,10 @@ it('keeps the same ice and wall IDs when the live graph rotates', () => {
   expect(() => url(session)).toThrow();
 });
 
-it.each([['icewalk', iceColor], ['energywalk', energyColor]])('allows a number and %s terrain at one actual cell', (pid, color) => {
+it.each([
+  ['icewalk', terrainColors.ice], ['energywalk', terrainColors.energy], ['forestwalk', terrainColors.forest],
+  ['morningwalk', terrainColors.tint], ['waterwalk', terrainColors.water],
+])('allows a number and %s terrain at one actual cell', (pid, color) => {
   const { session, store, s } = board(pid);
   const id = s.addSurface({ color, layer: 'problem', cellId: 'a|b' });
   const n = s.addNumber(number('a|b', '?'));
@@ -82,6 +91,27 @@ it.each([['icewalk', iceColor], ['energywalk', energyColor]])('allows a number a
     refuse({ ...problem, surfaces: { [a.id]: { ...a, ...patch } } });
   }
   refuse({ ...problem, numbers: { [b.id]: { ...b, value: '0' } } });
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/\/2i\.$/);
+  expect(store.getState().puzzle.problem.surfaces[id].cellId).toBe('a|b');
+});
+
+it.each([
+  ['forestwalk', terrainColors.forest, 1, 'terrainForest'],
+  ['morningwalk', terrainColors.tint, 2, 'terrainChange'],
+  ['waterwalk', terrainColors.water, 3, 'terrainWater'],
+] as const)('rejects the same %s ring when the problem terrain makes it invalid', (pid, color, count, code) => {
+  const { store, s, check } = board(pid);
+  const view = solverBoard(store.getState());
+  const { answer } = view.result(solverKitResult(pid, view.grid, view.problem, sdk(pid)));
+  expect(check({ ...store.getState().puzzle, answer: answer! }).complete).toBe(true);
+  for (const cellId of ['a|b', 'cell-0-0', 'a'].slice(0, count))
+    s.addSurface({ color, layer: 'problem', cellId });
+  const { grid, problem } = solverBoard(store.getState());
+  expect(view.matches(store.getState())).toBe(false);
+  expect(() => solverKitResult(pid, grid, problem, sdk(pid))).toThrow(InvalidSolverOutput);
+  expect(check({ ...store.getState().puzzle, answer: answer! }).errors.map(e => e.failcode)).toContain(code);
 });
 
 it('maps Geradeweg zero to an unknown, and keeps zero exact in Koburin', () => {

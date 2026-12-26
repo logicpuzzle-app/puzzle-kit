@@ -4,7 +4,8 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-export type TerrainKind = 'barns' | 'energywalk' | 'geradeweg' | 'icewalk' | 'koburin' | 'ringring';
+export type TerrainKind = 'barns' | 'energywalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
+  'koburin' | 'morningwalk' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths';
@@ -148,6 +149,9 @@ export type InputMode =
   | 'empty'
   | 'ice'
   | 'energy'
+  | 'forest'
+  | 'tint'
+  | 'water'
   | 'crossdot'
   | 'objblank'
   | 'info-line'

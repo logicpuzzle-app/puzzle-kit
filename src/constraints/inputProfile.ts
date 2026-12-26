@@ -37,6 +37,8 @@ export const terrainProfile = (s: Selection) => schema(s)?.problem.find(rule => 
 export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.roomLoop)?.input?.roomLoop;
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
+/** These presets store surfaces on cells only. Keep the free Paint tools independent. */
+export const cellSurfacesOnly = (s: Selection) => !!(fillProfile(s) || terrainProfile(s) || roomLoopProfile(s));
 export function clueKeypad(s: Selection) {
   if (divisionProfile(s) || hasRoomCount(roomLoopProfile(s)) || terrainNumbers(terrainProfile(s))) return true;
   const clue = fillProfile(s)?.clue;
