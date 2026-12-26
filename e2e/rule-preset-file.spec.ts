@@ -137,11 +137,11 @@ test('switches between the catalog and local solver-kit presets without sharing 
   await enter.click();
   await catalog(page);
   await expect(page).toHaveURL(/source=presets/);
-  await expect(page.locator('.rule-db-status')).toContainText('44');
+  await expect(page.locator('.rule-db-status')).toContainText('51');
   await expect(page.locator('[data-source=kit]')).toContainText('solver-kit');
   await page.reload();
   await catalog(page);
-  await expect(page.locator('.rule-db-status')).toContainText('44');
+  await expect(page.locator('.rule-db-status')).toContainText('51');
   await button(page, 'Back to catalog').click();
   await catalog(page);
   await expect(page).not.toHaveURL(/source=presets/);
