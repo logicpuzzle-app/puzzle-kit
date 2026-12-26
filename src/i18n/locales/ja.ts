@@ -1363,6 +1363,8 @@ export const ja = {
   'inputMode.double-line.desc': 'マスの中心を二重線で結ぶ',
   'inputMode.auto': '自動',
   'inputMode.auto.desc': 'クリック位置に応じて自動入力',
+  'inputMode.letters': '文字',
+  'inputMode.letters.desc': 'セルに文字を入力',
   'inputMode.number': '数字',
   'inputMode.number.desc': 'セルに数字を入力',
   'inputMode.number-': '数字(反転)',

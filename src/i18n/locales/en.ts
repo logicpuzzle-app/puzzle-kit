@@ -1363,6 +1363,8 @@ export const en = {
   'inputMode.double-line.desc': 'Connect cell centers with a double line',
   'inputMode.auto': 'Auto',
   'inputMode.auto.desc': 'Automatic input based on click position',
+  'inputMode.letters': 'Letter',
+  'inputMode.letters.desc': 'Enter a letter in a cell',
   'inputMode.number': 'Number',
   'inputMode.number.desc': 'Enter numbers in cells',
   'inputMode.number-': 'Number (R)',

@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { InputMode } from '../../constraints/types';
 import { LineHint } from '../../rules/PerimeterTools';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
-import { entryProfile, givenShading } from '../../constraints/inputProfile';
+import { entryProfile, fillProfile, givenShading } from '../../constraints/inputProfile';
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 interface ToolModeSelectorProps {
@@ -30,6 +30,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const { t } = useTranslation();
   const store = usePuzzleStoreApi();
   const skyline = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode && entryProfile(s.currentSchemaId) === 'skyline');
+  const letters = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode && fillProfile(s.currentSchemaId)?.clue === 'letters');
   const shading = usePuzzleStore(s => givenShading(s.currentSchemaId));
 
   // Filter out info modes for display (they're not primary input modes)
@@ -54,7 +55,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}>{value}</button>;
           }
           const IconComponent = INPUT_MODE_ICONS[mode];
-          const label = mode === 'empty' && shading === 'unused' ? 'unused' : mode;
+          const label = mode === 'number' && letters ? 'letters'
+            : mode === 'empty' && shading === 'unused' ? 'unused' : mode;
           return (
             <button
               key={mode}
@@ -67,7 +69,8 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
               onClick={() => onModeChange(mode)}
               title={t(`inputMode.${label}.desc`, t(`inputMode.${label}`))}
             >
-              {IconComponent ? <IconComponent size={14} /> : <span aria-hidden>?</span>}
+              {label === 'letters' ? <span aria-hidden className="font-semibold">A</span>
+                : IconComponent ? <IconComponent size={14} /> : <span aria-hidden>?</span>}
               <span>{t(`inputMode.${label}`)}</span>
             </button>
           );
