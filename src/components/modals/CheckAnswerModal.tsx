@@ -40,7 +40,7 @@ export const CheckAnswerModal: React.FC = () => {
   if (complete) {
     statusIcon = '\u2713'; // checkmark
     statusColor = 'text-green-600';
-    statusMessage = t('validation.complete');
+    statusMessage = t(showCorrectMessage ? 'validation.correctOnce' : 'validation.complete');
   } else if (!undecided && errors.length > 0) {
     statusIcon = '\u2717'; // X mark
     statusColor = 'text-red-600';
@@ -66,8 +66,8 @@ export const CheckAnswerModal: React.FC = () => {
         {/* Content */}
         <div className="p-4 bg-white">
           {/* Status */}
-          <div className="flex items-center gap-3 mb-3">
-            <span className={`text-2xl ${statusColor}`}>{statusIcon}</span>
+          <div role="status" className={`flex items-center gap-3${errors.length ? ' mb-3' : ''}`}>
+            <span aria-hidden className={`text-2xl ${statusColor}`}>{statusIcon}</span>
             <span className={`text-sm font-medium ${statusColor}`}>
               {statusMessage}
             </span>
@@ -97,13 +97,6 @@ export const CheckAnswerModal: React.FC = () => {
                   </li>
                 ))}
               </ul>
-            </div>
-          )}
-
-          {/* Complete message */}
-          {complete && showCorrectMessage && (
-            <div className="text-xs text-green-600 text-center">
-              {t('validation.correctOnce')}
             </div>
           )}
         </div>

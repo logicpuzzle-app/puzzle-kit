@@ -1,3 +1,4 @@
+import { algorithm } from '../../algorithms/runtime.js';
 import type { Lattice } from './lattice.js';
 import type { RingFormat } from './runValues.js';
 import { isPolygon, polygonForGrid, type Polygon, type PolygonFormat, type Vertex } from './polygonBoards.js';
@@ -23,31 +24,39 @@ const validGrid = (format: MeshFormat, h: number, w: number) =>
   format === 'hex-runs' ? h === w && hexSides.includes(h) :
   format === 'hex-rooms' ? h === w && roomSides.includes(h) : isPolygon(format) && !!polygonForGrid(format, h, w);
 
-/** Commit the origin first and allocate a pair of storage coordinates
- * for each new radius. Growing the playable hexagon then preserves the
- * current row and column of every survivor, including its annotations. */
-const axis = (x: number) => x < 0 ? -2 * x - 1 : 2 * x;
+type HexFormat = 'hex-runs' | 'hex-rooms';
+interface HexBoard {
+  size: number;
+  faces: Face[];
+  edges: { first: number; second: number; points: readonly [Vertex, Vertex] }[];
+}
 
-function hexagons(format: 'hex-runs' | 'hex-rooms', h: number, w: number) {
+// No entity references are cached. Each board maps the returned positions
+// to its own cells before accepting input or drawing a border.
+const cache = new Map<HexFormat, Map<number, HexBoard>>();
+export function hexagons(format: HexFormat, h: number, w: number) {
   if (!validGrid(format, h, w)) throw Error('Unsupported hexagon');
-  const radius = (h - 1) / 2;
-  // The fixed room puzzle keeps the provider's entire padded rectangle.
-  // The resizable ring layout keeps its original center-first mapping.
-  const position = format === 'hex-rooms' ? (v: number) => v + radius : axis;
-  const faces: Face[] = [];
-  const r = 1 / Math.sqrt(3);
-  // Axial order is defined by the provider. Consecutive rows shift by
-  // half a cell in the drawing. The six vertices lie on shared edges.
-  for (let y = -radius; y <= radius; y++) for (let x = -radius; x <= radius; x++) {
-    if (Math.abs(x + y) > radius) continue;
-    const cx = x + y / 2, cy = 1.5 * r * y;
-    const points: Vertex[] = [
-      [cx, cy - r], [cx + .5, cy - r / 2], [cx + .5, cy + r / 2],
-      [cx, cy + r], [cx - .5, cy + r / 2], [cx - .5, cy - r / 2],
-    ];
-    faces.push({ row: position(y), col: position(x), center: [cx, cy], points, span: 1 });
+  const sizes = cache.get(format) ?? new Map<number, HexBoard>();
+  const previous = sizes.get(h);
+  if (previous) return previous;
+  const board = algorithm<HexBoard>({ hexagons: { rooms: format === 'hex-rooms', side: h } });
+  if (!board) throw Error('Unavailable hexagon');
+  for (const face of board.faces) {
+    face.points.forEach(p => Object.freeze(p));
+    Object.freeze(face.points);
+    Object.freeze(face.center);
+    Object.freeze(face);
   }
-  return { size: radius + 1, faces };
+  for (const edge of board.edges) {
+    edge.points.forEach(p => Object.freeze(p));
+    Object.freeze(edge.points);
+    Object.freeze(edge);
+  }
+  Object.freeze(board.faces);
+  Object.freeze(board.edges);
+  sizes.set(h, Object.freeze(board));
+  cache.set(format, sizes);
+  return board;
 }
 
 export function faceMesh(format: MeshFormat, h: number, w: number) {

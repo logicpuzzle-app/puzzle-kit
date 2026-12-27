@@ -19,7 +19,7 @@ test('native public IO restores the preset, settings-only autosave and effective
   await expect(checkButton).toBeVisible();
   const check = async (result: 'Correct!' | 'Incorrect') => {
     if (isMobile) await checkButton.tap(); else await checkButton.click();
-    await expect(page.getByText(result, { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(result, { exact: true })).toBeVisible();
   };
   const close = () => page.getByRole('button', { name: 'Close', exact: true }).click();
   await check('Correct!');
