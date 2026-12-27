@@ -1,5 +1,5 @@
 import { captureConstraintSettings } from '../../utils/constraintPersistence';
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
@@ -13,7 +13,6 @@ import {
 import { getExportDimensions, prepareSvgForExport } from './menu/exportHandlers';
 import { createImportHandlers, loadPuzzleData } from './menu/importHandlers';
 import { captureTopologySettings } from '../../utils/topologyPersistence';
-import { NewPuzzleDialog } from '../dialogs/NewPuzzleDialog';
 
 // SVG Icon components
 const NewIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
@@ -137,9 +136,8 @@ const ToolbarDivider: React.FC = () => (
   <div className="w-px h-5 bg-office-border mx-1" />
 );
 
-export const IconToolbar: React.FC<{ zoom: (factor?: number) => void }> = ({ zoom }) => {
+export const IconToolbar: React.FC<{ zoom: (factor?: number) => void; onNew: () => void }> = ({ zoom, onNew }) => {
   const { t } = useTranslation();
-  const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
 
   const {
     grid,
@@ -227,126 +225,118 @@ export const IconToolbar: React.FC<{ zoom: (factor?: number) => void }> = ({ zoo
   });
 
   return (
-    <>
-      <div className="flex items-center bg-office-ribbon border-b border-office-border h-8 px-2 gap-0.5 shrink-0 max-md:overflow-x-auto max-md:[&>*]:shrink-0">
-        {/* File actions */}
-        <ToolbarButton
-          icon={<NewIcon />}
-          onClick={() => setIsNewPuzzleOpen(true)}
-          title={`${t('file.new')} (Ctrl+N)`}
-        />
-        <ToolbarButton
-          icon={<OpenIcon />}
-          onClick={handleImportJson}
-          title={`${t('file.open')} (Ctrl+O)`}
-        />
-        <ToolbarButton
-          icon={<SaveIcon />}
-          onClick={handleExportJson}
-          title={`${t('file.save')} (Ctrl+S)`}
-        />
-
-        <ToolbarDivider />
-
-        {/* Edit actions */}
-        <ToolbarButton
-          icon={<UndoIcon />}
-          onClick={undo}
-          title={`${t('edit.undo')} (Ctrl+Z)`}
-          disabled={!canUndo()}
-        />
-        <ToolbarButton
-          icon={<RedoIcon />}
-          onClick={redo}
-          title={`${t('edit.redo')} (Ctrl+Y)`}
-          disabled={!canRedo()}
-        />
-
-        <ToolbarDivider />
-
-        {/* View actions */}
-        <ToolbarButton
-          icon={<ZoomInIcon />}
-          onClick={() => zoom(1.2)}
-          title={`${t('view.zoomIn')} (Ctrl++)`}
-        />
-        <ToolbarButton
-          icon={<ZoomOutIcon />}
-          onClick={() => zoom(1 / 1.2)}
-          title={`${t('view.zoomOut')} (Ctrl+-)`}
-        />
-        <ToolbarButton
-          icon={<PanIcon />}
-          onClick={() => setPanMode(!canvas.panMode)}
-          title={t('view.panMode') || 'Pan Mode (H)'}
-          active={canvas.panMode}
-        />
-        <button
-          className="h-6 px-2 text-xs border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
-          onClick={() => zoom()}
-          title={`${t('view.zoom100')} (Ctrl+0)`}
-        >
-          {Math.round(canvas.zoom * 100)}%
-        </button>
-
-        <ToolbarDivider />
-
-        {/* Export/Import */}
-        <ToolbarButton
-          icon={<ImageIcon />}
-          onClick={handleExportPng}
-          title={t('file.exportPng')}
-        />
-        <ToolbarButton
-          icon={<ShareIcon />}
-          onClick={handleShareUrl}
-          title={t('file.shareUrl')}
-        />
-        <ToolbarButton
-          icon={<ImportIcon />}
-          onClick={handleImportPenpaUrl}
-          title={t('file.importPenpa')}
-        />
-
-        <ToolbarDivider />
-
-        {/* Clear actions */}
-        <ToolbarButton
-          icon={<TrashIcon />}
-          onClick={() => {
-            showConfirm({
-              title: t('confirm.clearAll.title'),
-              message: t('confirm.clearAll.message'),
-              variant: 'danger',
-              confirmLabel: t('common.delete'),
-              onConfirm: () => clearAll(),
-            });
-          }}
-          title={t('edit.clearAll')}
-        />
-
-        {/* Spacer to push language button to right */}
-        <div className="flex-1" />
-
-        {/* Language toggle - shows current language */}
-        <button
-          className="h-6 px-2 text-xs font-medium border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
-          onClick={() => {
-            const newLang = i18n.language === 'ja' ? 'en' : 'ja';
-            i18n.changeLanguage(newLang);
-          }}
-          title={t('menu.language')}
-        >
-          {i18n.language === 'ja' ? 'JA' : 'EN'}
-        </button>
-      </div>
-
-      {/* New Puzzle Dialog */}
-      <NewPuzzleDialog
-        isOpen={isNewPuzzleOpen}
-        onClose={() => setIsNewPuzzleOpen(false)}
+    <div className="flex items-center bg-office-ribbon border-b border-office-border h-8 px-2 gap-0.5 shrink-0 max-md:overflow-x-auto max-md:[&>*]:shrink-0">
+      {/* File actions */}
+      <ToolbarButton
+        icon={<NewIcon />}
+        onClick={onNew}
+        title={`${t('file.new')} (Ctrl+N)`}
       />
-    </>
+      <ToolbarButton
+        icon={<OpenIcon />}
+        onClick={handleImportJson}
+        title={`${t('file.open')} (Ctrl+O)`}
+      />
+      <ToolbarButton
+        icon={<SaveIcon />}
+        onClick={handleExportJson}
+        title={`${t('file.save')} (Ctrl+S)`}
+      />
+
+      <ToolbarDivider />
+
+      {/* Edit actions */}
+      <ToolbarButton
+        icon={<UndoIcon />}
+        onClick={undo}
+        title={`${t('edit.undo')} (Ctrl+Z)`}
+        disabled={!canUndo()}
+      />
+      <ToolbarButton
+        icon={<RedoIcon />}
+        onClick={redo}
+        title={`${t('edit.redo')} (Ctrl+Y)`}
+        disabled={!canRedo()}
+      />
+
+      <ToolbarDivider />
+
+      {/* View actions */}
+      <ToolbarButton
+        icon={<ZoomInIcon />}
+        onClick={() => zoom(1.2)}
+        title={`${t('view.zoomIn')} (Ctrl++)`}
+      />
+      <ToolbarButton
+        icon={<ZoomOutIcon />}
+        onClick={() => zoom(1 / 1.2)}
+        title={`${t('view.zoomOut')} (Ctrl+-)`}
+      />
+      <ToolbarButton
+        icon={<PanIcon />}
+        onClick={() => setPanMode(!canvas.panMode)}
+        title={t('view.panMode') || 'Pan Mode (H)'}
+        active={canvas.panMode}
+      />
+      <button
+        className="h-6 px-2 text-xs border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
+        onClick={() => zoom()}
+        title={`${t('view.zoom100')} (Ctrl+0)`}
+      >
+        {Math.round(canvas.zoom * 100)}%
+      </button>
+
+      <ToolbarDivider />
+
+      {/* Export/Import */}
+      <ToolbarButton
+        icon={<ImageIcon />}
+        onClick={handleExportPng}
+        title={t('file.exportPng')}
+      />
+      <ToolbarButton
+        icon={<ShareIcon />}
+        onClick={handleShareUrl}
+        title={t('file.shareUrl')}
+      />
+      <ToolbarButton
+        icon={<ImportIcon />}
+        onClick={handleImportPenpaUrl}
+        title={t('file.importPenpa')}
+      />
+
+      <ToolbarDivider />
+
+      {/* Clear actions */}
+      <ToolbarButton
+        icon={<TrashIcon />}
+        onClick={() => {
+          showConfirm({
+            title: t('confirm.clearAll.title'),
+            message: t('confirm.clearAll.message'),
+            variant: 'danger',
+            confirmLabel: t('common.delete'),
+            onConfirm: () => clearAll(),
+          });
+        }}
+        title={t('edit.clearAll')}
+      />
+
+      {/* Spacer to push language button to right */}
+      <div className="flex-1" />
+
+      {/* Language toggle - shows current language */}
+      <button
+        className="h-6 px-2 text-xs font-medium border border-office-border rounded hover:bg-office-ribbon-hover transition-colors"
+        onClick={() => {
+          const newLang = i18n.language === 'ja' ? 'en' : 'ja';
+          i18n.changeLanguage(newLang);
+        }}
+        title={t('menu.language')}
+      >
+        {i18n.language === 'ja' ? 'JA' : 'EN'}
+      </button>
+    </div>
   );
 };
 
