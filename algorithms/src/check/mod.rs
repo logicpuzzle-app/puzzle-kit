@@ -301,6 +301,10 @@ enum Family {
         paths: paths::Links,
         labels: Labels,
     },
+    Timebomb {
+        paths: paths::Links,
+        labels: Labels,
+    },
     Mintonette {
         paths: paths::Links,
         labels: Labels,
@@ -436,6 +440,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Coffeemilk { paths, labels } => paths::pairs::coffee(g, r, paths, labels)?,
+        Timebomb { paths, labels } => paths::bombs::submitted(g, r, paths, labels)?,
         Mintonette { paths, labels } => paths::pairs::mintonette(g, r, paths, labels)?,
         Numlin { paths, labels } => paths::numlin(g, r, paths, labels)?,
         Keywest {

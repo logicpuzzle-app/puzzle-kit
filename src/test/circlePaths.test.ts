@@ -138,3 +138,75 @@ it('an open Mintonette endpoint survives a new orientation while stale or malfor
     expect(() => solverKitUrl('mintonette', grid, bad)).toThrow(UnsupportedSolverInput);
   }
 });
+
+const tick = (x: number, y: number, data: string) => ({ x, y, color: 'green', item: { kind: 'text', data } });
+const bombResult = (data: (ReturnType<typeof tick> | ReturnType<typeof mark>)[]): KitResult => ({
+  ...sdk('timebomb', []), raw: { board: { width: 2, height: 2, data } },
+});
+
+it('maps a complete countdown to cell centers and requires a report for every blank', () => {
+  const { session, s, store, check } = board('timebomb');
+  expect(url(open('timebomb', true))).toMatch(/timebomb\/5\/5\/h0h0g0023h0000g0i201$/);
+  expect(s.addNumber(number('a|b','2'))).toBeTruthy();
+  expect(s.addNumber(number('A','0'))).toBeTruthy();
+  expect(url(session)).toMatch(/timebomb\/2\/2\/2g0g$/);
+  const view = solverBoard(store.getState());
+  const read = (r: KitResult) => solverKitResult('timebomb', view.grid, view.problem, r);
+  const data = [tick(3, 1, '1'), tick(3, 3, '0')];
+  const result = view.result(read(bombResult(data)));
+  expect(result.status).toBe('solved');
+  const lines = Object.values(result.answer!.lines);
+  expect(lines).toHaveLength(2);
+  expect(lines).toContainEqual(expect.objectContaining(path('a|b','cell-0-0')));
+  expect(lines).toContainEqual(expect.objectContaining(path('cell-0-0','a')));
+  expect(check({ ...store.getState().puzzle, answer: result.answer! }).complete).toBe(true);
+  for (const wrong of [
+    [data[1]], [...data,data[0]], [...data,tick(1,1,'2')], [...data,mark(1,3,'dot')],
+    [tick(3,1,'01'),data[1]], [tick(3,1,'1.0'),data[1]], [mark(3,1,'line'),data[1]],
+    [tick(3,1,'0'),data[1]], [tick(2,1,'1'),data[1]], [tick(5,1,'1'),data[1]],
+    [mark(3,1,'dot'),data[1]], [tick(3,1,'4095'),data[1]],
+  ]) expect(() => read(bombResult(wrong))).toThrow(InvalidSolverOutput);
+  expect(() => read(sdk('mintonette',[]))).toThrow(InvalidSolverOutput);
+  const partial = (index: number) => read({ ...bombResult([data[index]]), answerKind: 'common', solutions: '2+' });
+  expect(partial(1).partialAnswer).toBeUndefined();
+  expect(Object.keys(partial(0).partialAnswer!.lines)).toHaveLength(1);
+  expect(read({ ...bombResult(data), answerKind: 'example', solutions: '2+' }).partialAnswer).toBeUndefined();
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(view.matches(store.getState())).toBe(false);
+  expect(url(session)).toMatch(/timebomb\/2\/2\/g0g2$/);
+});
+
+it('keeps manual Time Bomb moves available for unnumbered bombs while rejecting a stationary one', () => {
+  const { s, session, store, check } = board('timebomb');
+  expect(s.addNumber(number('a|b','?'))).toBeTruthy();
+  expect(s.addNumber(number('a','0'))).toBeTruthy();
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+  expect(check().errors.map(e => e.failcode)).toContain('bombPaths');
+  s.setActiveLayer('answer');
+  expect(s.addLine(path('a|b', 'cell-0-0'))).toBeTruthy();
+  expect(check().complete).toBe(true);
+  const saved = store.getState().puzzle;
+  const { session: loaded } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(loaded.store.getState().puzzle).toEqual(saved);
+  expect(() => url(loaded)).toThrow(UnsupportedSolverInput);
+  s.setActiveLayer('problem');
+  expect(s.addNumber(number('a|b','1'))).toBeTruthy();
+  expect(url(session)).toMatch(/timebomb\/2\/2\/1h0$/);
+  expect(s.addNumber(number('A','1'))).toBeTruthy();
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+  s.undo();
+  expect(url(session)).toMatch(/timebomb\/2\/2\/1h0$/);
+  s.redo();
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+});
+
+it('draws a stopped bomb next to a rock diagonally and skips an explicit dot', () => {
+  const { s, store, check } = board('timebomb');
+  s.addNumber(number('a|b','1'));
+  s.addNumber(number('A','0'));
+  const view = solverBoard(store.getState());
+  const data = [tick(3, 1, '0'), mark(3, 3, 'dot')];
+  const r = view.result(solverKitResult('timebomb',view.grid,view.problem,bombResult(data)));
+  expect(Object.values(r.answer!.lines)).toEqual([expect.objectContaining(path('a|b','cell-0-0'))]);
+  expect(check({ ...store.getState().puzzle, answer: r.answer! }).complete).toBe(true);
+});

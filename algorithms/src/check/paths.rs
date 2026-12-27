@@ -1,3 +1,4 @@
+pub(crate) mod bombs;
 pub(super) mod loops;
 pub(super) mod numbered;
 pub(super) mod pairs;

@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 117 presets with a built-in example, editing, answer checks and board files | All 117 use the bundled solver-kit SDK |
+| Standard puzzles | 118 presets with a built-in example, editing, answer checks and board files | All 118 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -209,11 +209,17 @@ A full answer must also pass the checks on the board that requested it.
 
 | Puzzle | Editor | Player |
 | --- | --- | --- |
+| [Time Bomb](/rules/?source=presets&rule=rule-0281) | Use **0** for a rock and a positive number for the number of steps. **?** allows any positive distance. | Draw separate paths from the bombs. Paths may touch along a shared side only at two starts. Each rock needs a stop in one of its eight neighboring cells. |
 | [Coffee Milk](/rules/?source=presets&rule=rule-0401) | Place white, black and gray circles. | Connect visible circles with straight strokes. Never directly connect black to white, or cross or turn between circles. Each group needs one gray and equal numbers of black and white circles. Gray may stand alone. |
 | [Mintonette](/rules/?source=presets&rule=mintonette) | Enter a turn count or **?** for an open circle. Zero requires a straight path. | Pair circles using all cells exactly once. Do not branch or cross. Count each change of direction between the two endpoints. |
 | [Litherslink](/rules/?source=presets&rule=rule-0413) | Give the number of sides to use, or use **?** for an open count. | Draw on grid edges, including the rim. Use one, three or four lines at every dot. Make at least two separate groups and no cycle. |
 | [Nurikabe Loop](/rules/?source=presets&rule=rule-0355) | Place one size or **?** in each region the loop will leave unused. | Join cell centers to make one loop avoiding all clues. Count the clue itself when measuring the region. |
 | [Key West](/rules/?source=presets&rule=rule-0341) | Give any bridge counts from 0 to 4. Clear a count to leave an island open. | Connect neighboring islands with a single bridge and enter the missing counts. Adjacent counts differ, including across a gap. All islands with bridges form one network. |
+
+Time Bomb supports manual play and checking with adjacent starts and **?**.
+The public SDK treats both cases differently. Automatic solving is available
+for numbered, nonadjacent starts. The SDK reports the remaining distance at
+each visited cell. The display joins consecutive counts without filling gaps.
 
 Key West uses an empty island to represent an unknown count. A printed
 zero is a fixed count. The period marker in solver-kit 1.15.0 does not

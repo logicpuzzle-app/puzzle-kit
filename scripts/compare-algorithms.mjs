@@ -268,10 +268,15 @@ export function compareModules(embedded, rebuilt) {
     const west = check({ validate: { board, rules: { keywest: { paths, given: [], entries } } } });
     assert(west.checks.westBridges.ok);
     check({ validate: { board, rules: { coffeemilk: { paths, labels: [[0,1],[2,3],[5,2]] } } } });
+    check({ validate: { board, rules: { timebomb: { paths, labels: [[0,2],[2,0],[5,-1]] } } } });
     check({ validate: { board, rules: { mintonette: { paths, labels: [[0,1],[2,-1],[3,0],[5,0]] } } } });
     check({ validate: { board, rules: { nuriloop: { paths, labels: [[1,-1],[2,2]] } } } });
     check({ litherslink: { vertices, drawn, boundaries: [[0,2,4,5],[1,3,5,6]], clues: [[1,2]] } });
   }
+  const timer = { width: 3, height: 2, given: [2,null,null,null,null,0], complete: true };
+  assert.deepEqual(check({ countdown: { ...timer, reports: [null,1,-1,-1,0,null] } }), [[0,0,true],[0,1,false]]);
+  check({ countdown: { ...timer, reports: [null,1,-1,-1,null,null] } }, false);
+  check({ countdown: { ...timer, given: [2,1,null,null,null,0], complete: false } }, false);
   const checks = [
     'fillBlackSquares', 'fillPositiveTouch', 'fillDarkArea', 'fillDistinctChain',
     'fillLetters', 'fillTruth', 'fillShort', 'fillSingles', 'fillWhiteEdge',

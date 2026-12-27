@@ -1266,3 +1266,33 @@ test('Mintonette can replace a printed zero with an open circle', async ({ page,
   await open(page, edit.buffer);
   await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(3);
 });
+
+test('Time Bomb keeps unknown moves playable and accepts the SDK again on undo', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0281');
+  const { board } = (await save(page)).data;
+  const initial = board.state.problem.numbers;
+  const [id, clue] = Object.entries(initial).find(([, n]) => n.value === '2')!;
+  const center = new Map(board.topologySettings.topology.cells).get(clue.cellId)!.center;
+  const rocks = page.locator('#puzzle-canvas [data-bomb-rock]');
+  await expect(rocks).toHaveCount(10);
+  await tap(page, isMobile, center);
+  await button(page, '?').click();
+  const manual = await save(page);
+  expect(manual.data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: '?' });
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Automatic solving requires numbered bombs' })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+  await expect(page.getByText('Failed to solve', { exact: true })).toHaveCount(0);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer line')).toHaveCount(8);
+  await button(page, 'Exit').click();
+  await button(page, 'Back to rules').click();
+  await open(page, manual.buffer);
+  await expect(page.locator('[data-clue-circle="?"]')).toHaveCount(1);
+  await tap(page, isMobile, center);
+  await page.getByTitle('Rock (0)', { exact: true }).first().click();
+  await expect(rocks).toHaveCount(11);
+  expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: '0' });
+});

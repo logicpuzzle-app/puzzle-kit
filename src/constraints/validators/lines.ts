@@ -1,4 +1,4 @@
-import { circleClues } from '../helpers/circlePaths';
+import { circleClues, type CirclePath } from '../helpers/circlePaths';
 import { onlyLoopFields } from '../helpers/roomLoopLayout';
 import { slots } from '../../algorithms/slots.js';
 import { arrowCounts } from '../helpers/arrowCounts';
@@ -81,7 +81,7 @@ export const yajilin = checklist(view => {
   return rays && unused && paths && { yajilin: { ...rays, paths, unused: view.indices(unused) } };
 });
 
-function circlePaths(pid: 'coffeemilk' | 'mintonette'): Checklist {
+function circlePaths(pid: CirclePath): Checklist {
   return checklist(view => {
     const { problem, answer } = view.ctx.puzzle;
     if (!onlyLoopFields(answer, ['lines', 'symbols']) || Object.entries(answer.lines).some(([id, line]) =>
@@ -93,6 +93,7 @@ function circlePaths(pid: 'coffeemilk' | 'mintonette'): Checklist {
   });
 }
 
+export const timebomb = circlePaths('timebomb');
 export const coffeemilk = circlePaths('coffeemilk');
 export const mintonette = circlePaths('mintonette');
 

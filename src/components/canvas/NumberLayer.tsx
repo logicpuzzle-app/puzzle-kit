@@ -368,6 +368,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.39, 0.65 / num.value.length)}>{num.value}</text>);
         return;
       }
+      if (frame && numberedLineProfile(currentSchemaId) === 'timebomb' && num.value === '0') {
+        elements.push(<circle key={num.id} data-bomb-rock="true" cx={center.x} cy={center.y}
+          r={cellSize * 0.4} fill="#171717" />);
+        return;
+      }
       if (frame) {
         const shared = sightCells?.has(num.cellId);
         const offset = shared ? cellSize * 0.17 : 0;

@@ -93,6 +93,14 @@ security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
   direction between the ends. Zero is an exact count. An unnumbered
   circle imposes no turn count. Both use solver-kit's explicit line and
   cross reports for each neighboring pair on a fully solved board.
+  Time Bomb uses an explicit countdown at each occupied cell returned by
+  solver-kit. The SDK omits starts and rocks. On full boards each other
+  cell must have one distance or a dot. Adjacent consecutive distances
+  determine one edge because different paths cannot touch. On partial
+  boards only explicit pairs are drawn. No search fills a missing step.
+  Rust independently checks paths drawn by the player, allowing adjacent
+  starts and positive moves of unspecified length. These last two cases
+  are manual because the SDK and this rule differ on them.
   The perimeter checks take counts or run lengths in row order followed
   by column order. Aquarium carries the individual blocked edges so that
   a short wall can prevent equalization even within a single room.
