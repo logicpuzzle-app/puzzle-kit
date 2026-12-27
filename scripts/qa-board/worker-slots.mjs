@@ -3,7 +3,8 @@ export const after = [120, 70, 220, 170]
 
 export async function run(page) {
   await page.evaluate(async () => {
-    const { slitherlinkSolverAdapter } = await import('/src/solver/adapters/slitherlink.ts')
+    const { solverRegistry } = await import('/src/solver/index.ts')
+    const slitherlinkSolverAdapter = solverRegistry.get('slither')
     const { gridCellAt } = await import('/src/utils/gridReferences.ts')
     const store = window.qaStore
     const grid = { ...store.getState().grid, gridType: 'square', gridStyle: 'dots', rows: 2, cols: 2,

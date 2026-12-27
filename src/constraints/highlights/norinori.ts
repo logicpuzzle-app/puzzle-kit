@@ -1,12 +1,9 @@
-import { registerHighlightProvider, type HighlightFill } from './core';
-import { shadedRooms } from '../helpers/rooms';
+import { registerHighlightProvider } from './core';
+import { cellReport } from '../validators/projection';
+import { roomShading } from '../validators/shading';
 
 registerHighlightProvider('norinori.room-complete', ctx => {
-  const state = shadedRooms(ctx);
-  const fills: HighlightFill[] = [];
-  if (state) for (const cells of state.rooms.values()) {
-    if (cells.filter(id => state.black.has(id)).length !== 2) continue;
-    for (const cellId of cells) fills.push({ cellId, color: '#60ffa0', opacity: 1, layer: 'under-surfaces' });
-  }
-  return { fills };
+  const result = cellReport(ctx, roomShading);
+  return { fills: (result?.highlights ?? []).map(cellId =>
+    ({ cellId, color: '#60ffa0', opacity: 1, layer: 'under-surfaces' as const })) };
 });
