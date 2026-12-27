@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 135 presets with a built-in example, editing, answer checks and board files | All 135 use the bundled solver-kit SDK |
+| Standard puzzles | 136 presets with a built-in example, editing, answer checks and board files | All 136 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -50,6 +50,7 @@ mark cells and use **Check Answer** to test your solution.
 | Star and arrows | Guide Arrow |
 | Boxes and counts | [Yajisan-Sokoban](/rules/?source=presets&rule=rule-0490) |
 | Gates in order | [Slalom](/rules/?source=presets&rule=rule-0006) |
+| Strings and outlines | [Balloon Box](/rules/?source=presets&rule=balloon-box) |
 | Pencil bodies and strokes | [Pencils](/rules/?source=presets&rule=rule-0049) |
 | Pillars and pairs | [School Trip](/rules/?source=presets&rule=rule-0058) |
 | Rooms, S, G, circles and triangles | [Nurimaze](/rules/?source=presets&rule=rule-0016) |
@@ -113,6 +114,13 @@ The full catalog includes additional variants and numbered examples.
   direction from S works if all numbers agree. The SDK needs a separate
   black post for each numbered gate. A board edge counts as a post.
   Use Check Answer for layouts without enough posts or orders above 255.
+- In **Balloon Box**, use **Gray cell** for a balloon and a number
+  or **?** for the start of a string. In **Player**, outline rectangular
+  balloons with **Border**. Draw each string with **Line**. Where it
+  enters a balloon, add both strokes on the same side. The frame already
+  supplies the outside borders. **Keep folds apart** requires adjacent
+  white cells of the same string to be directly connected. The example
+  leaves this option off, corresponding to the SDK's `balloon/a/` form.
 - In **Pencils**, choose a triangle pointing away from the wood. Use
   **Border** between vertices for the body outline and **Line** between
   cell centers for the stroke. The base of a triangle is already a border.

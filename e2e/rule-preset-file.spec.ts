@@ -1453,6 +1453,60 @@ test('Pencils restores a printed tip and saves a hand-drawn tip on the same cell
   expect((await save(page)).data.board.state).toEqual(data.board.state);
 });
 
+test('Balloon Box preserves a string and its outline on the same side and remembers folds', async ({ page, isMobile }) => {
+  await presetEditor(page, 'balloon-box');
+  const option = page.getByRole('checkbox', { name: 'Keep folds apart' });
+  await expect(option).not.toBeChecked();
+  await option.check();
+  const original = (await save(page)).data.board;
+  const { topology } = original.topologySettings;
+  const clue = Object.values(original.state.problem.numbers)[0];
+  const center = topology.cells.find(([id]) => id === clue.cellId)![1].center;
+  await button(page, 'Gray cell').click();
+  await tap(page, isMobile, center);
+  const problem = (await save(page)).data.board.state.problem;
+  expect(Object.values(problem.numbers).some(n => n.cellId === clue.cellId)).toBe(false);
+  expect(Object.values(problem.surfaces).some(s => s.cellId === clue.cellId)).toBe(true);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(original.state);
+  const [edgeId, edge] = topology.edges.find(([, e]) => e.adjacentCells.length === 2 &&
+    e.adjacentCells.filter(c => Object.values(original.state.problem.surfaces).some(s => s.cellId === c)).length === 1)!;
+  const cells = new Map(topology.cells), vertices = new Map(topology.vertices);
+  const drag = async (tool: string, start: Position, end: Position) => {
+    await button(page, tool).click();
+    const a = await point(page, start.x, start.y), b = await point(page, end.x, end.y);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await button(page, 'Player').click();
+  const [a,b] = edge.adjacentCells.map(id => cells.get(id)!.center);
+  await drag('Line', a, b);
+  const path = (await save(page)).data.board.state;
+  expect(Object.values(path.answer.lines)).toEqual([expect.objectContaining({ edgeId, lineTarget: 'cell' })]);
+  await drag('Border', vertices.get(edge.startVertex)!.position, vertices.get(edge.endVertex)!.position);
+  const outline = (await save(page)).data.board.state;
+  expect(Object.values(outline.answer.lines)).toHaveLength(2);
+  expect(Object.values(outline.answer.lines)).toEqual(expect.arrayContaining([
+    expect.objectContaining({ edgeId, lineTarget: 'edge' }),
+    expect.objectContaining({ edgeId, lineTarget: 'cell' }),
+  ]));
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state).toEqual(path);
+  await button(page, 'Redo').click();
+  const saved = await save(page);
+  expect(saved.data.board.state).toEqual(outline);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(page.locator('footer').getByText('Keep folds apart')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(outline);
+  await drag('Line', b, a);
+  expect(Object.values((await save(page)).data.board.state.answer.lines))
+    .toEqual([expect.objectContaining({ edgeId, lineTarget: 'edge' })]);
+});
+
 test('Pencils distinguishes a center line and a body border across the same side', async ({ page }) => {
   await presetEditor(page, 'rule-0049');
   const { topology } = (await save(page)).data.board.topologySettings;
