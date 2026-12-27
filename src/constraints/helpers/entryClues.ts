@@ -6,7 +6,8 @@ import { orderedAdjacencies } from '../../rule-kit/rooms';
 import { pairedSigns, roomSign } from './roomSigns.js';
 import { alphabet } from './cellLetters.js';
 import { boardCounts, validParameters } from './boardCounts.js';
-import { entryRim, entryRooms, sparseEntry } from '../schemas/numberEntries';
+import { streamTokens } from './outsideSymbol.js';
+import { blockEntry, entryRim, entryRooms, sparseEntry } from '../schemas/numberEntries';
 import { borders, cellLabels, isBlackSurface, pair, type Lattice } from './lattice';
 import type { LitsContext } from './litsBorders';
 import { outsideClues } from './runClues';
@@ -56,7 +57,19 @@ export function abcFits({ problem, answer }: PuzzleState, letters: string) {
     [problem.rowClues, problem.colClues].every(side => Object.values(side ?? {}).every(c => fits(c.text)));
 }
 
+export function sumLimit(problem: PuzzleElements, h: number, w: number) {
+  const params = problem.ruleParameters;
+  if (params === undefined) return boardCounts.sumDigits.initial;
+  return validParameters('sumDigits', params, h * w) ? params.sumDigits! : 0;
+}
+
+export function sumDigitsFit({ problem, answer }: PuzzleState, max: number) {
+  return [problem, answer].every(layer => Object.values(layer.numbers)
+    .every(n => /^[1-9]$/.test(n.value) && Number(n.value) <= max));
+}
+
 export function entryMax(kind: EntryClue, h: number, w: number, problem?: PuzzleElements) {
+  if (kind === 'sums') return problem ? sumLimit(problem, h, w) : boardCounts.sumDigits.max();
   if (kind === 'abc') return problem ? abcLetters(problem, h, w).length : upperBound('alphabetLimit', h, w);
   if (kind === 'blocks') return h === w ? upperBound('blockDigits', h, w) : 0;
   if (kind === 'directions') return roomArrows.length;
@@ -68,7 +81,7 @@ export function entryMax(kind: EntryClue, h: number, w: number, problem?: Puzzle
 
 export function entryValues(kind: EntryClue, layer: 'problem' | 'answer', data: PuzzleElements, b: Lattice, problem = data) {
   if (layer === 'answer' && Object.entries(data).some(([key, value]) =>
-      key !== 'numbers' && !(key === 'surfaces' && (sparseEntry(kind) || kind === 'blocks')) && value && Object.keys(value).length)) return null;
+      key !== 'numbers' && !(key === 'surfaces' && (sparseEntry(kind) || blockEntry(kind))) && value && Object.keys(value).length)) return null;
   const labels = cellLabels(b, data);
   if (!labels || labels.size !== Object.keys(data.numbers).length) return null;
   const max = entryMax(kind, b.h, b.w, problem);
@@ -77,6 +90,8 @@ export function entryValues(kind: EntryClue, layer: 'problem' | 'answer', data: 
   for (const [id, n] of Object.entries(data.numbers)) {
     if (typeof n.value !== 'string' || kind === 'abc' && n.value.length !== 1) return null;
     if (n.id !== id || n.layer !== layer || n.direction || n.angle || n.position !== 'center') return null;
+    if (kind === 'sums' && (n.direction !== undefined || n.angle !== undefined || n.clueShade !== undefined ||
+        n.sightOrder !== undefined || n.candidates)) return null;
     if (kind === 'signs' || kind === 'directions') {
       if (n.direction !== undefined || n.angle !== undefined || n.clueShade !== undefined ||
           n.sightOrder !== undefined || n.candidates) return null;
@@ -96,24 +111,24 @@ export function entryValues(kind: EntryClue, layer: 'problem' | 'answer', data: 
 }
 
 // Dots confirm an empty cell on a sparse board. Only a filled black
-// answer in Doppelblock contributes an actual block to the checklist.
+// answer in Doppelblock or Japanese Sums contributes an actual block to the checklist.
 export function entryMarks(kind: EntryClue, data: PuzzleElements, b: Lattice, hints: NonNullable<ReturnType<typeof entryClues>>,
   values: Map<string, number>) {
   const seen = new Set<string>();
   for (const [id, s] of Object.entries(data.surfaces)) {
-    const valid = kind === 'blocks'
+    const valid = blockEntry(kind)
       ? typeof s.color === 'string' && (s.displayMode === undefined || s.displayMode === 'fill') && isBlackSurface(s)
       : sparseEntry(kind) && s.displayMode === 'dot';
     if (id !== s.id || s.layer !== 'answer' || !valid || !b.cells.has(s.cellId) ||
         hints.given.has(s.cellId) || hints.blocked.has(s.cellId) || values.has(s.cellId) || seen.has(s.cellId)) return null;
     seen.add(s.cellId);
   }
-  return kind === 'blocks' ? seen : hints.blocked;
+  return blockEntry(kind) ? seen : hints.blocked;
 }
 
 export function entryClues(kind: EntryClue, ctx: LitsContext, b: Lattice) {
   const rim = entryRim(kind);
-  if (b.cells.size !== b.h * b.w || (rim && b.h !== b.w)) return null;
+  if (b.cells.size !== b.h * b.w || (rim && kind !== 'sums' && b.h !== b.w)) return null;
   const { problem } = ctx.puzzle;
   const fields = new Set(['numbers', 'symbols']);
   if (entryRooms(kind)) {
@@ -128,6 +143,7 @@ export function entryClues(kind: EntryClue, ctx: LitsContext, b: Lattice) {
     if (!letters) return null;
     fields.add('ruleParameters');
   }
+  if (kind === 'sums') fields.add('ruleParameters');
   if (rim) {
     fields.add('rowClues');
     fields.add('colClues');
@@ -161,12 +177,19 @@ export function entryClues(kind: EntryClue, ctx: LitsContext, b: Lattice) {
   }
   const outside = rim ? outsideClues(problem, rim, b.h, b.w) : undefined;
   if (outside === null) return null;
-  const sides = outside && perimeterSides.map(side =>
+  const readSums = (side: 'top' | 'left', count: number) => Array.from({ length: count }, (_, index) => {
+    const value = outside?.sides[side].get(index)?.[0];
+    return value === undefined ? null : streamTokens(String(value));
+  });
+  const sums = kind === 'sums' ? {
+    max: sumLimit(problem, b.h, b.w), top: readSums('top', b.w), left: readSums('left', b.h),
+  } : undefined;
+  const sides = !sums && outside ? perimeterSides.map(side =>
     Array.from({ length: sideAxis(side) === 'row' ? b.h : b.w }, (_, index) => {
       const value = outside.sides[side].get(index)?.[0];
       if (value === undefined) return null;
       return letters ? letters.indexOf(String(value)) + 1 : Number(value);
-    }));
+    })) : undefined;
   if (letters && sides?.some(row => row.includes(0))) return null;
-  return { given, blocked, dots, sides, letters };
+  return { given, blocked, dots, sides, letters, sums };
 }

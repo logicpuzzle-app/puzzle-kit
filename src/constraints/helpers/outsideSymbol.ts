@@ -1,4 +1,4 @@
-import { fitsStream } from '../../algorithms/clues.js';
+import { fitsReading, fitsStream } from '../../algorithms/clues.js';
 import { alphabet } from './cellLetters.js';
 import { readWhiteSums } from './whiteDigits.js';
 import { readExpression } from './lineExpressions.js';
@@ -16,6 +16,11 @@ export function readOutsideSymbol(kind: OutsideSymbol, raw: unknown, length: num
   if (kind === 'white-run-sums') return side === 'left' || side === 'top' ? readWhiteSums(raw, length) : null;
   if (kind === 'run-arithmetic') return readExpression(raw, length);
   const text = raw.normalize('NFKC').trim();
+  if (kind === 'sum-runs') {
+    if (side !== 'left' && side !== 'top' || !/^(?:[1-9]\d?|\?)(?:(?:\s*[,、]\s*|\s+)(?:[1-9]\d?|\?))*$/u.test(text)) return null;
+    const value = text.split(/[,、\s]+/u).join(',');
+    return fitsReading({ sumRuns: { length, values: streamTokens(value) } }) ? value : null;
+  }
   if (kind === 'stream-runs') {
     if (side !== 'left' && side !== 'top') return null;
     const parts = text.split(/[,、]/u).flatMap(v => v.trim().split(/\s+/u));

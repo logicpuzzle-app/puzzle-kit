@@ -35,8 +35,8 @@ import { allowedSides, isOutsideSymbol, leadingSide, outsideLimit, outsidePositi
 import { readRuns, storedRings } from '../../constraints/helpers/runClues';
 import { inDomain, inputDomain } from '../../constraints/helpers/numberDomain';
 import { entrySymbol, dotTargets } from '../../constraints/helpers/entryClues';
-import { abcFits, abcLetters } from '../../constraints/helpers/entryClues';
-import { sparseEntry } from '../../constraints/schemas/numberEntries';
+import { abcFits, abcLetters, sumDigitsFit } from '../../constraints/helpers/entryClues';
+import { blockEntry, sparseEntry } from '../../constraints/schemas/numberEntries';
 import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
 import { terrainProfile, numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
@@ -392,7 +392,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const entry = entryProfile(get().currentSchemaId);
     if (entry || division === 'domino') {
       const { cellId } = element;
-      const allowed = entry === 'blocks' || division === 'domino'
+      const allowed = blockEntry(entry) || division === 'domino'
         ? (element.displayMode === undefined || element.displayMode === 'fill') && typeof element.color === 'string' && isBlackSurface(element)
         : entry && sparseEntry(entry) && element.displayMode === 'dot';
       if (!allowed || element.layer !== 'answer' || !canEditLayer(element.layer) ||
@@ -798,13 +798,15 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const clue = fillProfile(state.currentSchemaId)?.clue;
     const count = state.currentSchemaId === null
       ? state.workspaceCount ?? (state.workspaceClusterSize ? 'clusterSize' : undefined)
-      : entryProfile(state.currentSchemaId) === 'abc' ? 'abcSize' : fillQuota(clue) ? 'clusterSize' : undefined;
+      : entryProfile(state.currentSchemaId) === 'abc' ? 'abcSize' :
+        entryProfile(state.currentSchemaId) === 'sums' ? 'sumDigits' : fillQuota(clue) ? 'clusterSize' : undefined;
     const { rows, cols } = state.grid;
     if (!countKeys(count).includes(key) || (clue === 'stars' && size > Math.min(rows, cols)) ||
         (clue === 'shoals' && size > rows * cols) ||
         !validCount(key, size, state.grid.rows * state.grid.cols) ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
     const before = state.puzzle.problem.ruleParameters;
+    if (key === 'sumDigits' && !sumDigitsFit(state.puzzle, size)) return false;
     if (key === 'abcSize') {
       const letters = abcLetters({ ...state.puzzle.problem, ruleParameters: { ...before, abcSize: size } }, rows, cols);
       if (!abcFits(state.puzzle, letters)) return false;

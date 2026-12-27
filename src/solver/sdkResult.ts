@@ -19,7 +19,7 @@ import { roomLoopById } from '../constraints/schemas/roomLoops';
 import { neighborCounts } from '../algorithms/slots';
 import { circleClue } from '../utils/circleClues';
 import { pairedSigns, signNames } from '../constraints/helpers/roomSigns';
-import { entryById, sparseEntry } from '../constraints/schemas/numberEntries';
+import { blockEntry, entryById, sparseEntry } from '../constraints/schemas/numberEntries';
 import { entryClues, entryMax } from '../constraints/helpers/entryClues';
 import { divisionLayout } from '../constraints/helpers/divisionLayout';
 import { divisionById } from '../constraints/schemas/divisions';
@@ -230,10 +230,10 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (targets) {
       requireAnswer(!targets.blocked.has(cellId));
       const writable = targets.pending.delete(cellId);
-      if (targets.kind === 'signs' || targets.kind === 'directions') requireAnswer(writable);
+      if (targets.kind === 'signs' || targets.kind === 'directions' || targets.kind === 'sums') requireAnswer(writable);
       targets.occupied?.set(cellId, type === 'number');
       if (type === 'shade') {
-        requireAnswer(targets.kind === 'blocks' && !targets.given.has(cellId));
+        requireAnswer(blockEntry(targets.kind) && !targets.given.has(cellId));
         answer.surfaces[id] = { id, cellId, color: '#000000', layer: 'answer' };
         return;
       }
@@ -472,7 +472,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
         mark(r, c, 'number', sign + 1);
         continue;
       }
-      if (targets.kind === 'blocks' && kind === 'block') {
+      if (blockEntry(targets.kind) && kind === 'block') {
         mark(r, c, 'shade');
         continue;
       }
@@ -808,6 +808,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'shugaku') requireAnswer(result.kind === 'school_trip');
   if (pid === 'cts') requireAnswer(result.kind === 'cross_the_streams');
+  if (pid === 'japanesesums') requireAnswer(result.kind === 'japanese_sums');
   if (pid === 'castle' || pid === 'loopsp') requireAnswer(result.kind === (pid === 'castle' ? 'castle_wall' : 'loop_special'));
   else if (isArrowPuzzle(pid) || pid === 'roma' || pid === 'nurimaze' || pid === 'dbchoco' || pid === 'sendai' || pid === 'lapaz' || pid === 'tontonbeya' || pid === 'narrowfence' || terrainById.has(pid) || tileById.has(pid) || numberedLineById.has(pid)) requireAnswer(result.kind === pid);
   if (coloringById.get(pid)?.clue === 'bareRooms')

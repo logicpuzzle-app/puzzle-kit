@@ -77,7 +77,7 @@ export function inputDomain(board: Board, layer: DataLayerType | null, cellId?: 
       const letters = locked ? '' : abcLetters(problem, rows, cols);
       return { min: 1, max: letters.length, marks: [...letters], letters: 'white' } as NumberDomain;
     }
-    return { min: 1, max: locked ? 0 : entryMax(kind, rows, cols), marks: [] } as NumberDomain;
+    return { min: 1, max: locked ? 0 : entryMax(kind, rows, cols, problem), marks: [] } as NumberDomain;
   }
   const spec = board.currentSchemaId === null ? board.workspaceNumbers?.[layer] :
     layer === 'problem' ? clueNumbers(board.currentSchemaId) : undefined;

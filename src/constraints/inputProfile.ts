@@ -41,7 +41,8 @@ export function answerDigits(s: Selection) {
 // Reserve room only on the two printed sides. Export padding moves the
 // whole view with the board transform, without creating margin cells.
 export function outsidePadding(s: Selection, grid: { cellSize: number; exportPaddingLeft?: number; exportPaddingTop?: number }) {
-  if (outsideKind(s) !== 'stream-runs') return {};
+  const kind = outsideKind(s);
+  if (kind !== 'stream-runs' && kind !== 'sum-runs') return {};
   const span = Math.ceil(grid.cellSize * 1.4);
   return {
     exportPaddingLeft: Math.max(grid.exportPaddingLeft ?? 0, span),

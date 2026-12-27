@@ -21,6 +21,7 @@ interface Sample {
   cells: (number | string | null)[];
   clusterSize?: number;
   abcSize?: number;
+  sumDigits?: number;
   outside?: (number | string | null)[];
   edgeClues?: (keyof typeof dotSymbol | null)[];
   vertices?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
@@ -585,6 +586,16 @@ const samples = new Map<string, Sample>([
   ['lightshadow', { h: 5, w: 5,
     cells: [1, null, 'white', 'black:5', null, null, 'black', null, null, null, null, null, 4, null, null, 4, null, null, null, null, null, null, 'black:4', null, 1],
   }],
+  ['japanesesums', { h: 5, w: 5, sumDigits: 3,
+    cells: [
+      null, null, null, null, null,
+      3, 2, null, null, null,
+      null, null, 1, null, null,
+      null, null, null, null, null,
+      null, null, null, null, null,
+    ],
+    outside: ['?,3', '3,3', '3,3', '2,1', '3,3', null, null, null, null, null,
+      null, null, null, null, null, '6', '5,1', '1,2', '6', '2,?'] }],
   ['doppelblock', { h: 5, w: 5,
     cells: [
       null, null, null, null, 1,
@@ -710,7 +721,7 @@ const samples = new Map<string, Sample>([
 export const hasGridExample = (provider: string) => samples.has(provider);
 
 export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStore'], pid: string, provider: string) {
-  const { h, w, cells, vertices, outside, edgeClues, clusterSize, abcSize, borders: sides } = samples.get(provider)!;
+  const { h, w, cells, vertices, outside, edgeClues, clusterSize, abcSize, sumDigits, borders: sides } = samples.get(provider)!;
   store.getState().newPuzzle({ rows: h, cols: w, gridType: 'square' });
   store.getState().setCurrentSchemaId(pid);
   store.getState().setActiveLayer('problem');
@@ -718,6 +729,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
   const board = lattice(ctx);
   if (!board || board.cells.size !== h*w || cells.length !== h*w) throw Error('Unavailable example board');
+  if (sumDigits !== undefined && !state.setRuleCount('sumDigits', sumDigits)) throw Error('Unavailable example digits');
   if (abcSize !== undefined && !state.setRuleCount('abcSize', abcSize)) throw Error('Unavailable example alphabet');
   if (clusterSize !== undefined && !state.setClusterSize(clusterSize)) throw Error('Unavailable example quota');
   if (sides) {

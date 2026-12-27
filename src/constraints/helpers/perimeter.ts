@@ -17,11 +17,11 @@ export const isHintGroup = (kind: unknown): kind is HintGroup =>
   typeof kind === 'string' && Object.hasOwn(hintGroups, kind);
 
 export function orderedRuns(kind: unknown, side: PerimeterSide) {
-  return (kind === 'white-run-sums' || kind === 'outside-hints' || kind === 'stream-runs') && (side === 'left' || side === 'top');
+  return (kind === 'sum-runs' || kind === 'white-run-sums' || kind === 'outside-hints' || kind === 'stream-runs') && (side === 'left' || side === 'top');
 }
 
 export function usesOutsideList(kind: unknown) {
-  return isHintGroup(kind) || kind === 'white-run-sums' || kind === 'stream-runs';
+  return isHintGroup(kind) || kind === 'sum-runs' || kind === 'white-run-sums' || kind === 'stream-runs';
 }
 
 export function poleSign(side: PerimeterSide) {
@@ -32,6 +32,7 @@ const symbols = {
   'first-letter': { sides: perimeterSides },
   'pole-counts': { sides: perimeterSides },
   'white-run-sums': { sides: leading },
+  'sum-runs': { sides: leading },
   'stream-runs': { sides: leading },
   ...hintGroups,
   'line-comparison': { sides: ['right', 'bottom'] },

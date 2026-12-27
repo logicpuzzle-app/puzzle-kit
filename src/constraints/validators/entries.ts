@@ -23,6 +23,6 @@ export const entries: Checklist = ctx => cellReport(ctx, view => {
     checks, ...(kind === 'signs' && { signs: true }), ...(kind === 'directions' && { arrows: true }),
     entries: pairs(answers), given: pairs(hints.given), blocked: indices(blocked),
     rim: hints.letters ? { letters: hints.letters.length } : kind === 'blocks' ? 'blocks' : undefined,
-    rooms: layout && groups(layout.rooms.values()), outside: hints.sides?.flat(), dots: hints.dots,
+    rooms: layout && groups(layout.rooms.values()), outside: hints.sides?.flat(), sums: hints.sums, dots: hints.dots,
   } };
 })?.checks ?? null;

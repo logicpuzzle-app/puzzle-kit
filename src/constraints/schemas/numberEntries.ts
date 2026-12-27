@@ -11,6 +11,8 @@ export interface NumberEntryPreset {
 
 // Metadata for local puzzles only. Imported sets keep their own semantics.
 export const numberEntries: readonly NumberEntryPreset[] = [
+  { pid: 'japanesesums', name: 'Japanese Sums', genre: 'japanese-sums', key: 'japanese-sums',
+    clue: 'sums', checks: ['valueComplete', 'valueLineOnce', 'valueRunSums'] },
   { pid: 'doppelblock', name: 'Doppelblock', genre: 'doppelblock', key: 'rule-0167',
     clue: 'blocks', checks: ['valueTwoBlocks', 'valueLineOnce', 'valueComplete', 'valueBetweenBlocks'] },
   { pid: 'easyasabc', name: 'Easy as ABC', genre: 'easy-as-abc', key: 'rule-0090',
@@ -39,10 +41,12 @@ export const entryById = new Map(numberEntries.map(p => [p.pid, p]));
 export const entryChecks = Array.from(new Set(numberEntries.flatMap(p => p.checks)));
 export const entryRooms = (kind: EntryClue) => kind === 'permutation' || kind === 'district' || kind === 'spot' || kind === 'signs' || kind === 'directions';
 
+export const blockEntry = (kind?: EntryClue) => kind === 'blocks' || kind === 'sums';
 export const sparseEntry = (kind: EntryClue) => kind === 'spot' || kind === 'degree' || kind === 'abc';
 export function entryRim(kind?: EntryClue) {
   if (kind === 'skyline') return 'heights';
   if (kind === 'blocks') return 'block-sum';
+  if (kind === 'sums') return 'sum-runs';
   if (kind === 'abc') return 'first-letter';
 }
 
@@ -68,19 +72,19 @@ function entrySchema({ pid, name, clue, checks }: NumberEntryPreset): Constraint
     input: { entry: clue, ...(outside && { outside }) },
     targets: [clue === 'dots' ? 'border' : 'cell'], toolPalette: edit,
   });
-  const play: InputMode[] = clue === 'blocks' ? ['auto', 'number', 'shade', 'clear'] :
+  const play: InputMode[] = blockEntry(clue) ? ['auto', 'number', 'shade', 'clear'] :
     sparseEntry(clue) ? ['auto', 'number', 'objblank', 'clear'] : ['auto', 'number', 'clear'];
   return {
     pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
     ...(clue !== 'dots' && { autoModeEdit: rooms ? 'border-number' : 'number' }),
     autoModePlay: 'number', inputModes: { edit, play }, problem,
     answer: [{
-      id: pid + '.entries', scope: 'answer', ...text(clue === 'directions' ? 'fillDirections' : clue === 'signs' ? 'fillSigns' : clue === 'abc' ? 'letters' : clue === 'blocks' ? 'twoBlocks' : sparseEntry(clue) ? 'optional' : 'entries'),
-      input: { lockGivens: true, numbers: clue === 'abc' || clue === 'signs' || clue === 'directions' ? undefined : { min: 1, max: clue === 'degree' ? 4 : clue === 'circles' ? 999 : 2500 } },
-      targets: ['cell'], states: clue === 'blocks' ? ['number', 'shade', 'none'] : ['number', 'none'], toolPalette: play.slice(1),
+      id: pid + '.entries', scope: 'answer', ...text(clue === 'directions' ? 'fillDirections' : clue === 'signs' ? 'fillSigns' : clue === 'abc' ? 'letters' : clue === 'sums' ? 'fillSums' : clue === 'blocks' ? 'twoBlocks' : sparseEntry(clue) ? 'optional' : 'entries'),
+      input: { lockGivens: true, numbers: clue === 'abc' || clue === 'signs' || clue === 'directions' ? undefined : { min: 1, max: clue === 'sums' ? 9 : clue === 'degree' ? 4 : clue === 'circles' ? 999 : 2500 } },
+      targets: ['cell'], states: blockEntry(clue) ? ['number', 'shade', 'none'] : ['number', 'none'], toolPalette: play.slice(1),
     }],
     validation: checks.map(check => ({
-      id: pid + '.' + check, scope: 'validation', defaultOn: true, ...text(check === 'valueComplete' && clue === 'directions' ? 'allDirections' : check),
+      id: pid + '.' + check, scope: 'validation', defaultOn: true, ...text(check === 'valueComplete' && clue === 'sums' ? 'completeSums' : check === 'valueComplete' && clue === 'directions' ? 'allDirections' : check),
       targets: ['cell'], pzpr: { pid, checklist: [check], failcodes: [check] },
     })),
   };

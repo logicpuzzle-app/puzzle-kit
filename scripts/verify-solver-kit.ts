@@ -46,6 +46,7 @@ interface Sample {
   pieceSize?: number;
   clusterSize?: number;
   alphabet?: string;
+  numbers?: number[];
   borders?: (0 | 1)[];
   vertexClues?: (0 | 1 | 2 | 3 | 4 | keyof typeof dotSymbol | null)[];
   edgeClues?: (keyof typeof dotSymbol | 'wall' | null)[];
@@ -66,6 +67,10 @@ function fixture(sample: Sample, pid: string) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const b = lattice(ctx);
   assert(b && b.cells.size === h*w && cells.length === h*w);
+  if (genre === 'japanese-sums') {
+    assert(sample.numbers?.length && sample.numbers.every((n, i) => n === i + 1));
+    problem.ruleParameters = { sumDigits: sample.numbers.length };
+  }
   if (genre === 'easy-as-abc') {
     assert(sample.alphabet && 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.startsWith(sample.alphabet));
     problem.ruleParameters = { abcSize: sample.alphabet.length };
@@ -163,7 +168,7 @@ function fixture(sample: Sample, pid: string) {
     if (clue === null) continue;
     const pos = readOutsideSlot(h, w, slot);
     assert(pos);
-    if (genre === 'easy-as-abc' || genre === 'cross-the-streams') {
+    if (genre === 'easy-as-abc' || genre === 'cross-the-streams' || genre === 'japanese-sums') {
       assert(typeof clue === 'string');
       const hint = { side: pos.side, text: clue.replace(/^seq:/, ''), values: [] };
       if (sideAxis(pos.side) === 'col') (problem.colClues ??= {})[slot] = { ...hint, col: pos.index };
@@ -326,7 +331,10 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
           delete edited.numbers[n.id];
         } else if (entry) {
           const n = Object.values(edited.numbers)[0];
-          if (n && entry.clue === 'directions') {
+          if (n && entry.clue === 'sums') {
+            delete edited.numbers[n.id];
+            edited.surfaces.bad = { id: 'bad', layer: 'answer', cellId: n.cellId, color: '#000000' };
+          } else if (n && entry.clue === 'directions') {
             const direction = roomDirection(n.value);
             assert(direction >= 1 && direction <= 4);
             n.value = roomArrows[direction % 4];

@@ -403,6 +403,17 @@ function entryUrl({ pid, clue }: NumberEntryPreset, b: Lattice, grid: GridConfig
     const n = hints.given.get(id);
     return n === undefined ? undefined : encodeNumber16(n);
   }));
+  if (hints.sums) {
+    // Each SDK slot starts at the frame and proceeds outwards. The Kit
+    // displays and checks runs in reading order (top to bottom, left to right).
+    const side = (lists: (number[] | null)[], span: number) => lists.flatMap(list =>
+      Array.from({ length: Math.ceil(span / 2) }, (_, index) => {
+        const n = list?.at(-1 - index);
+        return n === undefined ? undefined : n === -1 ? '.' : encodeNumber16(n);
+      }));
+    const { top, left, max } = hints.sums;
+    return prefix + max + '/' + sequence([...side(top, b.h), ...side(left, b.w)]) + (hints.given.size ? numbers : '');
+  }
   if (hints.sides) {
     const [top, right, bottom, left] = hints.sides;
     const rim = clue === 'blocks' ? [...top, ...left] : [...top, ...bottom, ...left, ...right];

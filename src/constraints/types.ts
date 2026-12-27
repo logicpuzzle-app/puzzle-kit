@@ -11,7 +11,7 @@ export type RoomLoopClue = 'rail' | 'diagonal' | 'pass' | 'turns' | 'unused' | '
 export type DivisionClue = 'between' | 'mat' | 'five' | 'four' | 'hetero' | 'square' | 'letter' | 'elbow' | 'compass' |
   'tetra' | 'penta' | 'lengths' | 'sign' | 'domino' | 'chocolate' | 'cities';
 export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
-export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc' | 'signs' | 'directions';
+export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'sums' | 'abc' | 'signs' | 'directions';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
   'contact' | 'majority' | 'arrowWhite' | 'guide' | 'maze' | 'pillars' | 'arrowShade' |
@@ -79,7 +79,7 @@ export interface ConstraintRule {
     numberedLine?: NumberedLine;
     fill?: { clue: FillClue; min: number; max?: number };
     clue?: 'split-sums' | 'ring-runs';
-    outside?: 'outside-runs' | 'stream-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';
+    outside?: 'sum-runs' | 'outside-runs' | 'stream-runs' | 'outside-sum' | 'heights' | 'line-count' | 'block-sum' | 'first-letter';
     shading?: 'fixed' | 'unused';
     lockGivens?: boolean;
     numbers?: { min: number; max: number };
