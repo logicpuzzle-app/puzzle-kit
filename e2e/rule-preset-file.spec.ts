@@ -1438,3 +1438,96 @@ for (const [pid, rule, label, remove, manual] of [
     expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
   });
 }
+
+test('Castle Wall edits the side, direction and count on the same wall across a reload', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0119');
+  const { board } = (await save(page)).data;
+  const [id, clue] = Object.entries(board.state.problem.numbers)
+    .find(([, n]) => n.value === '2' && n.direction === 4)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, new Map(board.topologySettings.topology.cells).get(clue.cellId)!.center);
+  await button(page, 'Gray wall').click();
+  await expect(button(page, 'Gray wall')).toHaveAttribute('aria-pressed', 'true');
+  expect((await save(page)).data.board.state.problem.numbers[id]).not.toHaveProperty('clueShade');
+  await button(page, 'White wall').click();
+  await button(page, 'Left').click();
+  await button(page, '?').click();
+  if (isMobile) await button(page, '0').click();
+  else await page.keyboard.press('0');
+  const white = page.locator('[data-arrow-site="castle"][data-clue="0"][data-direction="3"] [data-castle-wall="white"]');
+  await expect(white).toHaveCount(1);
+  await button(page, 'Black wall').click();
+  await expect(white).toHaveCount(0);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(white).toHaveCount(1);
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers[id]).toMatchObject({
+    cellId: clue.cellId, clueShade: 'white', direction: 3, value: '0',
+  });
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(white).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
+test('Loop Special can replace a pipe with a blank or numbered circle and restore it', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0091');
+  const { board } = (await save(page)).data;
+  const [id, clue] = Object.entries(board.state.problem.numbers).find(([, n]) => n.value === 'pipe-rd')!;
+  await tap(page, isMobile, new Map(board.topologySettings.topology.cells).get(clue.cellId)!.center);
+  await button(page, 'Cross pipe').click();
+  const cross = page.locator('[data-loop-pipe="pipe-cross"]');
+  await expect(cross).toHaveCount(1);
+  await button(page, '○').click();
+  await expect(cross).toHaveCount(0);
+  await expect(page.locator('[data-clue-circle="?"]')).toHaveCount(1);
+  await button(page, '0').click();
+  await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: '0' });
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(cross).toHaveCount(1);
+  const saved = await save(page);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(cross).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+});
+
+test('Loop Special solves the same printed class with zero and leaves its label intact', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0091');
+  const { board } = (await save(page)).data;
+  const cells = new Map(board.topologySettings.topology.cells);
+  const circles = Object.values(board.state.problem.numbers).filter(n => n.value === '1');
+  expect(circles).toHaveLength(3);
+  for (const circle of circles) {
+    await tap(page, isMobile, cells.get(circle.cellId)!.center);
+    await button(page, '○').click();
+    await button(page, '0').click();
+  }
+  await button(page, 'Solve').click();
+  await expect(page.getByText('Solved', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer line')).toHaveCount(26);
+  await button(page, 'Exit').click();
+  await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(3);
+  const saved = await save(page);
+  expect(Object.values(saved.data.board.state.problem.numbers).filter(n => n.value === '0')).toHaveLength(3);
+});
+
+test('Castle Wall explains why a board that permits an empty SDK result needs manual play', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0119');
+  const { board } = (await save(page)).data;
+  const cells = new Map(board.topologySettings.topology.cells);
+  await button(page, 'Number').click();
+  for (const wall of Object.values(board.state.problem.numbers)) {
+    if (wall.clueShade !== 'white' && !(Number(wall.value) > 0)) continue;
+    await tap(page, isMobile, cells.get(wall.cellId)!.center);
+    await button(page, 'Gray wall').click();
+    await button(page, '?').click();
+  }
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Automatic solving needs a white wall' })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+});
