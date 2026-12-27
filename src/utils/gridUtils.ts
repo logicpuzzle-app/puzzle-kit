@@ -1,5 +1,6 @@
 import { GridConfig, GridPoint, Point, GridPointType, GridType } from '../types';
 import { edgeLocation, gridLocation, gridNeighbors, snapPosition, withinFrame } from '../algorithms/grid.js';
+import { squareCorners, squareDimensions, squarePosition } from '../algorithms/squareDrawing.js';
 import { triangleColumns } from './triangleLayout';
 import {
   getHexCenter,
@@ -155,65 +156,23 @@ export function getEdgeIndexMap(grid: GridConfig): Map<string, EdgeIndex> {
 }
 
 export function generateGridPoints(grid: GridConfig): GridPoint[] {
-  const { rows, cols, cellSize, outerPadding } = grid;
+  const { rows, cols } = grid;
   const points: GridPoint[] = [];
-
-  // Cell centers (type 0)
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      points.push({
-        id: `cell-${row}-${col}`,
-        row,
-        col,
-        type: 'cell',
-        x: outerPadding + col * cellSize + cellSize / 2,
-        y: outerPadding + row * cellSize + cellSize / 2,
-      });
+  // Preserve the physical point order of this generator. Margins affect
+  // the separate logical cell API, never the identities emitted here.
+  function add(type: GridPointType, height: number, width: number, allocate: (r: number, c: number) => string) {
+    const target = type === 'cell' ? 'physical-cell' : type;
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const { x, y } = squarePosition(grid, row, col, target);
+        points.push({ id: allocate(row, col), row, col, type, x, y });
+      }
     }
   }
-
-  // Vertices (type 1) - includes outer boundary vertices
-  for (let row = 0; row <= rows; row++) {
-    for (let col = 0; col <= cols; col++) {
-      points.push({
-        id: `vertex-${row}-${col}`,
-        row,
-        col,
-        type: 'vertex',
-        x: outerPadding + col * cellSize,
-        y: outerPadding + row * cellSize,
-      });
-    }
-  }
-
-  // Horizontal edge centers (type 2)
-  for (let row = 0; row <= rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      points.push({
-        id: `edge-h-${row}-${col}`,
-        row,
-        col,
-        type: 'edge-h',
-        x: outerPadding + col * cellSize + cellSize / 2,
-        y: outerPadding + row * cellSize,
-      });
-    }
-  }
-
-  // Vertical edge centers (type 3)
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col <= cols; col++) {
-      points.push({
-        id: `edge-v-${row}-${col}`,
-        row,
-        col,
-        type: 'edge-v',
-        x: outerPadding + col * cellSize,
-        y: outerPadding + row * cellSize + cellSize / 2,
-      });
-    }
-  }
-
+  add('cell', rows, cols, getCellId);
+  add('vertex', rows + 1, cols + 1, getVertexId);
+  add('edge-h', rows + 1, cols, getEdgeHId);
+  add('edge-v', rows, cols + 1, getEdgeVId);
   return points;
 }
 
@@ -323,23 +282,11 @@ export function getCellCenter(row: number, col: number, grid: GridConfig): Point
     return getPyramidCenter(row, col, grid);
   }
 
-  // Square grid
-  const { cellSize, outerPadding, marginTop = 0, marginLeft = 0 } = grid;
-  // Adjust for margins - row/col are relative to main grid origin (can be negative for margin cells)
-  const actualCol = col + marginLeft;
-  const actualRow = row + marginTop;
-  return {
-    x: outerPadding + actualCol * cellSize + cellSize / 2,
-    y: outerPadding + actualRow * cellSize + cellSize / 2,
-  };
+  return squarePosition(grid, row, col, 'cell');
 }
 
 export function getVertexPosition(row: number, col: number, grid: GridConfig): Point {
-  const { cellSize, outerPadding } = grid;
-  return {
-    x: outerPadding + col * cellSize,
-    y: outerPadding + row * cellSize,
-  };
+  return squarePosition(grid, row, col, 'vertex');
 }
 
 export function getEdgePosition(
@@ -348,19 +295,7 @@ export function getEdgePosition(
   col: number,
   grid: GridConfig
 ): Point {
-  const { cellSize, outerPadding } = grid;
-
-  if (type === 'h') {
-    return {
-      x: outerPadding + col * cellSize + cellSize / 2,
-      y: outerPadding + row * cellSize,
-    };
-  } else {
-    return {
-      x: outerPadding + col * cellSize,
-      y: outerPadding + row * cellSize + cellSize / 2,
-    };
-  }
+  return squarePosition(grid, row, col, type === 'h' ? 'edge-h' : 'edge-v');
 }
 
 export function getAdjacentCells(
@@ -384,18 +319,7 @@ export function getCellCorners(
   col: number,
   grid: GridConfig
 ): Point[] {
-  const { cellSize, outerPadding, marginTop = 0, marginLeft = 0 } = grid;
-  const actualCol = col + marginLeft;
-  const actualRow = row + marginTop;
-  const x = outerPadding + actualCol * cellSize;
-  const y = outerPadding + actualRow * cellSize;
-
-  return [
-    { x, y },                           // top-left
-    { x: x + cellSize, y },              // top-right
-    { x: x + cellSize, y: y + cellSize }, // bottom-right
-    { x, y: y + cellSize },              // bottom-left
-  ];
+  return squareCorners(grid, row, col);
 }
 
 export function getGridDimensions(grid: GridConfig): { width: number; height: number } {
@@ -410,27 +334,7 @@ export function getGridDimensions(grid: GridConfig): { width: number; height: nu
     return getPyramidGridDimensions(grid);
   }
 
-  // Square grid
-  const {
-    rows,
-    cols,
-    cellSize,
-    outerPadding,
-    marginTop = 0,
-    marginBottom = 0,
-    marginLeft = 0,
-    marginRight = 0,
-    exportPaddingTop = 0,
-    exportPaddingBottom = 0,
-    exportPaddingLeft = 0,
-    exportPaddingRight = 0,
-  } = grid;
-  const totalRows = rows + marginTop + marginBottom;
-  const totalCols = cols + marginLeft + marginRight;
-  return {
-    width: totalCols * cellSize + outerPadding * 2 + exportPaddingLeft + exportPaddingRight,
-    height: totalRows * cellSize + outerPadding * 2 + exportPaddingTop + exportPaddingBottom,
-  };
+  return squareDimensions(grid);
 }
 
 export function isPointInGrid(point: Point, grid: GridConfig): boolean {
