@@ -145,3 +145,18 @@ it('keeps a surviving vertex line when a different cell with the same ID is trim
   expect(store.getState().topology!.cells.has('cell-99-99')).toBe(true);
   expect(store.getState().puzzle.problem.lines).toEqual(lines);
 });
+
+it('resolves an edge-only record and rejects a conflicting or missing edge on a typed line', () => {
+  const { store, cell, drag } = setup();
+  const a = cell(0, 0), b = cell(0, 1);
+  drag(b.center, a.center);
+  const ctx = store.getState();
+  const line = Object.values(ctx.puzzle.problem.lines)[0];
+  expect(line.edgeId).toBeDefined();
+  const edgeLine = { ...line, fromType: undefined, toType: undefined, from: undefined, to: undefined };
+  expect(resolveLinePoints(edgeLine, ctx)?.map(p => p.id)).toEqual(expect.arrayContaining([a.id, b.id]));
+  expect(resolveLinePosition(edgeLine, ctx)!.anchors?.map(p => p.type)).toEqual(['cell', 'cell']);
+  expect(resolveLinePoints({ ...line, edgeId: 'edge-v-999-99' }, ctx)).toBeNull();
+  expect(resolveLinePoints({ ...line, from: cell(0, 2).id }, ctx)).toBeNull();
+  expect(resolveLinePoints({ ...line, toType: 'edge' }, ctx)).toBeNull();
+});

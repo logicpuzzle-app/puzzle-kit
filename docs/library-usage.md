@@ -28,6 +28,19 @@ This is exposed as **entrypoints** under `src/lib` (logical split, no package pu
   - `PuzzleStoreProvider` + `ModalStoreProvider` for supplying custom store instances.
   - `createModalStore` for per-embed modal state.
 
+## Browser solvers
+
+When using `solverRegistry` or `solverWorkerManager`, copy the complete
+`public/solver-kit/` directory from the package to `/solver-kit/` on your
+application's origin. Serve JavaScript modules with a JavaScript MIME type
+and `.wasm` with `application/wasm`. Keep the notices and license files with
+the SDK. Module workers and WebAssembly must be permitted by the host.
+The editor loads the SDK on demand. Importing the library does not launch a
+worker. `cspuzWorkerManager` remains a compatibility entry point for its
+original 14 presets and routes through the same SDK.
+
+See the [preset restrictions and verification steps](rule-kit.md#built-in-solver).
+
 ## Example (Headless)
 
 ```ts
