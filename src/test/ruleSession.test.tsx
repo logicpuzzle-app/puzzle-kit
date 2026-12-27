@@ -43,7 +43,7 @@ it('opens only built-in problem data and leaves answers empty on a playable boar
     const store = open(pid, true);
     store.getState().setActiveLayer('answer');
     const state = store.getState();
-    if ([...arrowPuzzles, ...numberedLines, ...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops].some(p => p.pid === pid)) expect(state.useTopology).toBe(true);
+    if (pid === 'kouchoku' || [...arrowPuzzles, ...numberedLines, ...colorings, ...numberEntries, ...tilePuzzles, ...divisions, ...roomLoops, ...terrainLoops].some(p => p.pid === pid)) expect(state.useTopology).toBe(true);
     else if (!['kakuro', 'hitori', 'hashikake', 'shikaku', 'fillomino', 'tapa', 'nonogram'].includes(pid))
       expect(state.useTopology).toBe(false);
     expect(state.currentSchemaId).toBe(pid);
