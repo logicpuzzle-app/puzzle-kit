@@ -155,9 +155,187 @@ pub(super) fn evaluate(g: &Grid, r: &mut Report, input: Input) -> Option<()> {
     Some(())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Fleet {
+    black: Cells,
+    labels: Labels,
+    bank: Vec<String>,
+    totals: Vec<Option<usize>>,
+}
+
+// The SDK names the exposed end of a ship. Bits here describe the
+// neighbors occupied by the ship, clockwise starting from north.
+fn fits(mask: u8, clue: i64) -> bool {
+    match clue {
+        -1 => true,
+        1 => mask == 4,
+        2 => mask == 1,
+        3 => mask == 2,
+        4 => mask == 8,
+        5 => mask & 5 == 5 || mask & 10 == 10,
+        6 => mask == 0,
+        7 => mask == 6,
+        8 => mask == 12,
+        9 => mask == 3,
+        10 => mask == 9,
+        _ => false,
+    }
+}
+
+pub(super) fn fleet(g: &Grid, r: &mut Report, input: Fleet) -> Option<()> {
+    if g.len() != g.h * g.w || input.labels.iter().any(|&(_, n)| !(-1..=10).contains(&n)) {
+        return None;
+    }
+    let dark = g.marked(&input.black)?;
+    let labels = g.lookup(&input.labels)?;
+    let groups = g.components(input.black);
+    pieces(g, r, &input.bank, &groups)?;
+    r.add("fillLineCount", g.line_totals(&dark, &input.totals)?);
+    r.add(
+        "shipPart",
+        g.all().find_map(|i| {
+            let n = labels[i]?;
+            if n == 0 {
+                return dark[i].then(|| vec![i]);
+            }
+            let mut mask = 0;
+            for (bit, delta) in [(-1, 0), (0, 1), (1, 0), (0, -1)].into_iter().enumerate() {
+                if g.step(i, delta).is_some_and(|j| dark[j]) {
+                    mask |= 1 << bit;
+                }
+            }
+            (!dark[i] || !fits(mask, n)).then(|| vec![i])
+        }),
+    );
+    let mut owners = vec![None; g.len()];
+    for (id, group) in groups.iter().enumerate() {
+        for &i in group {
+            owners[i] = Some(id);
+        }
+    }
+    r.add(
+        "shipCorner",
+        g.all().filter(|&i| dark[i]).find_map(|i| {
+            [(1, -1), (1, 1)].into_iter().find_map(|d| {
+                let j = g.step(i, d)?;
+                (dark[j] && owners[i] != owners[j]).then(|| vec![i, j])
+            })
+        }),
+    );
+    Some(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn check_fleet(
+        g: &Grid,
+        black: &[usize],
+        labels: &[(usize, i64)],
+        bank: &[&str],
+        totals: &[Option<usize>],
+    ) -> Option<Report> {
+        let mut r = Report::default();
+        fleet(
+            g,
+            &mut r,
+            Fleet {
+                black: black.to_vec(),
+                labels: labels.to_vec(),
+                bank: bank.iter().map(|s| s.to_string()).collect(),
+                totals: totals.to_vec(),
+            },
+        )?;
+        Some(r)
+    }
+
+    #[test]
+    fn recognizes_all_ship_parts_including_junctions() {
+        for (clue, exact) in [
+            (1, 4),
+            (2, 1),
+            (3, 2),
+            (4, 8),
+            (6, 0),
+            (7, 6),
+            (8, 12),
+            (9, 3),
+            (10, 9),
+        ] {
+            for m in 0..16 {
+                assert_eq!(fits(m, clue), m == exact);
+            }
+        }
+        for m in 0..16 {
+            assert!(fits(m, -1));
+            assert_eq!(fits(m, 5), [5, 7, 10, 11, 13, 14, 15].contains(&m));
+        }
+    }
+
+    #[test]
+    fn separates_adjacent_ships_but_not_diagonals_inside_one_ship() {
+        let g = grid(2, 2);
+        let c = |b: &[usize], bank: &[&str]| check_fleet(&g, b, &[], bank, &[None; 4]).unwrap();
+        let r = c(&[0, 3], &["#", "#"]);
+        assert!(r.checks["bankMatch"].ok);
+        assert_eq!(r.checks["shipCorner"].elements, Some(vec![0, 3]));
+        assert!(!c(&[1, 2], &["#", "#"]).checks["shipCorner"].ok);
+        assert!(c(&[0, 1, 2], &["##/#."]).checks.values().all(|c| c.ok));
+        assert!(c(&[0, 1, 2, 3], &["##/##"]).checks.values().all(|c| c.ok));
+        assert!(!c(&[0, 1], &["#", "#"]).checks["bankMatch"].ok);
+    }
+
+    #[test]
+    fn fleet_observes_water_any_hull_and_partial_perimeter_totals() {
+        let g = grid(2, 3);
+        let c = |labels: &[(usize, i64)], totals: &[Option<usize>]| {
+            check_fleet(&g, &[0, 1, 2], labels, &["###"], totals)
+        };
+        let t = [Some(3), Some(0), None, Some(1), None];
+        assert!(
+            c(&[(0, 3), (1, 5), (2, -1), (4, 0)], &t)
+                .unwrap()
+                .checks
+                .values()
+                .all(|v| v.ok)
+        );
+        for clue in [(3, -1), (1, 0), (0, 4), (1, 6), (2, 5)] {
+            assert_eq!(
+                c(&[clue], &t).unwrap().checks["shipPart"].elements,
+                Some(vec![clue.0])
+            );
+        }
+        let mut t = t;
+        t[4] = Some(0);
+        assert_eq!(
+            c(&[], &t).unwrap().checks["fillLineCount"].elements,
+            Some(vec![2, 5])
+        );
+        t[4] = Some(3);
+        assert!(c(&[], &t).is_none());
+        for labels in [&[(0, 0), (0, 1)][..], &[(0, -2)], &[(1, 11)], &[(6, 1)]] {
+            assert!(c(labels, &[None; 5]).is_none());
+        }
+        assert!(c(&[], &[None; 4]).is_none());
+    }
+
+    #[test]
+    fn arbitrary_ship_shapes_and_rectangular_total_order() {
+        let g = grid(5, 5);
+        let filled = [4, 6, 7, 9, 11, 12, 19, 21, 22, 23, 24];
+        let totals = [1, 3, 2, 1, 4, 0, 3, 3, 1, 4].map(Some);
+        let r = check_fleet(
+            &g,
+            &filled,
+            &[(0, 0), (7, 8), (11, 9), (19, 1), (22, 5), (23, 5)],
+            &["##/##", "...#/####", "#/#"],
+            &totals,
+        )
+        .unwrap();
+        assert!(r.checks.values().all(|c| c.ok));
+    }
+
     fn check(g: &Grid, black: &[usize], bank: &[&str]) -> Option<Report> {
         let mut r = Report::default();
         evaluate(

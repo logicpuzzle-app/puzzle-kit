@@ -395,6 +395,10 @@ export function compareModules(embedded, rebuilt) {
     } } } });
     const bank = mask & 64 ? ['##', '#'] : ['##/#.'];
     check({ pieceBank: [...bank, '.../.#./.##'] });
+    check({ validate: { board, rules: { battleship: {
+      black: [0,1,2,3,4,5].filter(i => mask & (1 << i)), bank, labels:[[2,mask%12-1]],
+      totals:[mask%4,null,1,(mask>>2)%3,0],
+    } } } });
     check({ validate: { board, rules: { statuepark: {
       black: [0,1,2,3,4,5].filter(i => mask & (1 << i)), bank,
     } } } });

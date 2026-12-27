@@ -267,6 +267,25 @@ impl Grid {
             .iter()
             .find_map(|&i| self.adj[i].iter().find(|&&j| flags[j]).map(|&j| vec![i, j]))
     }
+    fn line_totals(&self, dark: &[bool], totals: &[Option<usize>]) -> Option<Violation> {
+        if totals.len() != self.h + self.w
+            || self
+                .lines()
+                .zip(totals)
+                .any(|(line, n)| n.is_some_and(|v| v > line.len()))
+        {
+            return None;
+        }
+        Some(
+            self.lines()
+                .zip(totals.iter().copied())
+                .find_map(|(line, n)| {
+                    let count = n?;
+                    (line.iter().filter(|&&i| dark[i]).count() != count).then(|| line.clone())
+                }),
+        )
+    }
+
     fn lines(&self) -> impl Iterator<Item = &Cells> {
         self.rows.iter().chain(&self.cols)
     }
@@ -292,6 +311,7 @@ enum Family {
     Slalom(paths::slalom::Input),
     Balloon(paths::balloon::Input),
     Pencils(paths::pencils::Input),
+    Battleship(bank::Fleet),
     Statuepark(bank::Input),
     Evolmino(growth::Input),
     Shugaku(school::Input),
@@ -472,6 +492,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Slalom(input) => paths::slalom::evaluate(g, r, input)?,
         Balloon(input) => paths::balloon::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
+        Battleship(input) => bank::fleet(g, r, input)?,
         Statuepark(input) => bank::evaluate(g, r, input)?,
         Evolmino(input) => growth::evaluate(g, r, input)?,
         Shugaku(input) => school::evaluate(g, r, input)?,

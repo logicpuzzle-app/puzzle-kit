@@ -80,18 +80,8 @@ impl Colors<'_> {
             });
         }
         if let Some(totals) = input.totals {
-            if totals.len() != g.h + g.w
-                || g.lines()
-                    .zip(&totals)
-                    .any(|(line, n)| n.is_some_and(|v| v > line.len()))
-            {
-                return None;
-            }
-            r.check("fillLineCount", || {
-                g.lines()
-                    .zip(totals)
-                    .find_map(|(line, n)| (self.count(line) != n?).then(|| line.clone()))
-            });
+            let result = g.line_totals(&self.dark, &totals)?;
+            r.check("fillLineCount", || result);
         }
         if let Some(runs) = input.runs {
             if runs.len() != g.h + g.w {
