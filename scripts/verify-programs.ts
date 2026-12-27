@@ -16,6 +16,7 @@ import { createProgramSession } from '../src/rule-kit/session';
 import { solverBoard } from '../src/rule-kit/solverBoard';
 import { loadProgramExample, requestProgram } from '../src/rule-kit/worker';
 
+import { captureProblem } from './qa-pack-files';
 import { compare, loadWasm, type Exchange, type Request } from './pack-provider';
 import { digest, loadManifest } from './pack-input';
 import { checkEngineInput } from './engine-input';
@@ -23,11 +24,12 @@ import { packReport, savePackReport, type PackHeader, type PackSeries } from './
 
 const report = (row: object) => console.log(JSON.stringify(row));
 
-async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number) {
+async function verify(runtime: RuleRuntime, program: InstalledProgram, number: number, inline = false) {
   const signal = new AbortController().signal;
-  const mounted = program.branch ? program : await loadProgramExample(program, number, signal);
+  const mounted = inline || program.branch ? program : await loadProgramExample(program, number, signal);
   const session = createProgramSession(mounted, program.name, true);
   const state = session.store.getState();
+  const capture = captureProblem(session, number, runtime);
   const view = solverBoard(state);
   const prepared = prepareRuleBoard(mounted, view.grid, view.problem);
   const data = await requestProgram(prepared.request, signal);
@@ -92,10 +94,14 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
   assert.deepEqual(programRequest(restored.program, reopened, 'judge'), original);
   assert.equal(await checkProgram(restored.program, reopened, 'judge', signal), true);
 
+  let negative = state.puzzle.answer;
+  let change = '解答の記入をすべて外す';
   const mark = Object.values(answer.surfaces)[0];
   if (mark) {
     const surfaces = { ...answer.surfaces, [mark.id]: { ...mark, displayMode: 'dot' as const } };
-    const wrong = { ...state, puzzle: { ...solved, answer: { ...answer, surfaces } } };
+    negative = { ...answer, surfaces };
+    change = '塗りを1か所、点に置き換える';
+    const wrong = { ...state, puzzle: { ...solved, answer: negative } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else if (mounted.board?.answer === 'number' && original.state.value && mounted.board.digits.blank !== undefined &&
@@ -109,9 +115,11 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
       prepared.limits && prepared.limits[i] >= min);
     assert(slot >= 0, 'Expected a blank with space for an extra digit');
     value[slot] = min;
+    change = '空きマスに数字を1つ追加する';
     const changed = view.result(prepared.result({ status: 'unique', facts: { value } })).answer;
     assert(changed);
-    const wrong = { ...state, puzzle: { ...solved, answer: changed } };
+    negative = changed;
+    const wrong = { ...state, puzzle: { ...solved, answer: negative } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else if (mounted.board?.answer === 'shade' && original.state.shade &&
@@ -122,14 +130,17 @@ async function verify(runtime: RuleRuntime, program: InstalledProgram, number: n
     const slot = shade.findIndex((color, i) => color === 0 && prepared.answerCells[i] === null);
     assert(slot >= 0, 'Expected an editable white cell in a solution with no player marks');
     shade[slot] = 1;
+    change = '空きマスを1か所塗る';
     const changed = view.result(prepared.result({ status: 'unique', facts: { shade } })).answer;
     assert(changed);
-    const wrong = { ...state, puzzle: { ...solved, answer: changed } };
+    negative = changed;
+    const wrong = { ...state, puzzle: { ...solved, answer: negative } };
     assert.equal(await checkProgram(mounted, wrong, 'judge', signal), false);
     assert.equal(await checkProgram(mounted, wrong, 'check', signal), false);
   } else {
     assert.equal(await checkProgram(mounted, state, 'judge', signal), false);
   }
+  await capture?.(saved, negative, change, signal);
 }
 
 // Only these opt-in checks load trusted provider files. No dev server or active database is used.
@@ -146,7 +157,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
   const { dir, data, version, runtime } = loadManifest(family);
   const programs = branches ? runtime.programs.filter(p => p.branchExamples?.length) :
     engine ? runtime.programs.filter(p => p.board?.sample &&
-    p.examples.base > 1 && !runtime.adapters.resolve(p.constraints, puzzleKitHost, p.doc)) : runtime.programs;
+    (p.examples.base > 1 || process.env.KIT_QA_PACK_OUT && p.examples.base === 1) && !runtime.adapters.resolve(p.constraints, puzzleKitHost, p.doc)) : runtime.programs;
   if (branches) {
     const declared = data.records.flatMap((row: { variantSamples?: unknown[] }) => row.variantSamples ?? []);
     assert.equal(programs.flatMap(p => p.branchExamples!).length, declared.length, 'Variant rejected by runtime');
@@ -184,9 +195,12 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
       outcomes.set(id, null);
       const request = { op: 'describe', constraints: program.constraints, ...(engine && { puzzle: {} }) };
       const description = invoke(request);
-      const path = (branches ? engineVariantFile : engine ? engineExampleFile : exampleFile)(program, description);
-      const bytes = readFileSync(join(dir, path.slice(('/rule-' + family + '/').length)));
-      const checkInput = engine ? checkEngineInput(program, JSON.parse(bytes.toString()), branches) : undefined;
+      // Some packs include a single board in the manifest with no separate series.
+      const inline = engine && !branches && program.examples.base === 1 && !program.exampleDigest;
+      const path = inline ? null : (branches ? engineVariantFile : engine ? engineExampleFile : exampleFile)(program, description);
+      const bytes = path ? readFileSync(join(dir, path.slice(('/rule-' + family + '/').length))) :
+        Buffer.from(JSON.stringify(program.board!.sample));
+      const checkInput = engine && !inline ? checkEngineInput(program, JSON.parse(bytes.toString()), branches) : undefined;
       const count = program.examples.base;
       assert(count > 0);
       const cases = branches ? program.branchExamples!.map(e => e.number) :
@@ -229,7 +243,7 @@ export async function registerPack(family: RuntimeFamily, branches = false) {
             const mounted = branchProgram(program, entry.node, number);
             assert(mounted?.branch);
             await verify(runtime, mounted, number);
-          } else await verify(runtime, program, number);
+          } else await verify(runtime, program, number, inline);
         }
         catch (cause) { throw Error(id + ' #' + number, { cause }); }
       }
