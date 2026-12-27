@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 118 presets with a built-in example, editing, answer checks and board files | All 118 use the bundled solver-kit SDK |
+| Standard puzzles | 119 presets with a built-in example, editing, answer checks and board files | All 119 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -48,6 +48,7 @@ mark cells and use **Check Answer** to test your solution.
 | Circles on cells, edges and intersections | No Three, Tetrochain K |
 | Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
 | Star and arrows | Guide Arrow |
+| Rooms, S, G, circles and triangles | [Nurimaze](/rules/?source=presets&rule=rule-0016) |
 | Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
 | Line and room quota | Star Battle |
 | Walls and outside counts | Aquarium |
@@ -93,6 +94,15 @@ The full catalog includes additional variants and numbered examples.
   leaves the count open. The number counts black cells ahead of the
   arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
   Kazusan shading the clue cell cancels its count.
+- In **Nurimaze**, separate rooms with borders. Place **Start** and
+  **Goal**, then add circles and triangles. A room has one color and a
+  2×2 square must contain both colors. Leave every clue white. The white
+  cells must form a single tree. Follow the path from S to G without
+  backtracking. Visit every circle and avoid every triangle.
+  **Shared** puts S and G in one cell, so the path has just that cell.
+  Use **Check Answer** to play this variant by hand. Automatic solving
+  needs separate endpoints. Moving one endpoint away from a shared cell
+  keeps the other in place.
 - In **Guide Arrow**, place one **Star**. Selecting a different cell
   moves the star there and keeps any arrow in either cell. An arrow on
   a white cell other than the star points along the route to the star.

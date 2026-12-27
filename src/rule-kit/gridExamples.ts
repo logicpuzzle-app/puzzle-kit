@@ -2,7 +2,7 @@ import { terrainFill } from '../constraints/helpers/terrainClues';
 import { divisionById } from '../constraints/schemas/divisions';
 import { grayClueColor } from '../constraints/helpers/cellBackground';
 import { chocolateClue, divisionMark } from '../constraints/helpers/divisionClues';
-import { dotSymbol, guideSymbol } from '../constraints/helpers/fillMarks';
+import { dotSymbol, guideSymbol, mazeSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
 import type { createPuzzleStore } from '../store/puzzleStore';
@@ -28,6 +28,10 @@ interface Sample {
 // example 15, which shows a double bend (see docs/rule-kit.md).
 // Only clue positions and borders are included. No saved IDs or answers.
 const samples = new Map<string, Sample>([
+  ['nurimaze', { h: 5, w: 5,
+    cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
+    borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
+  }],
   ['timebomb', { h: 5, w: 5,
     cells: [
       null, null, 'rock', null, null,
@@ -673,6 +677,12 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
     if (division || provider === 'tontonbeya') {
       if (!state.addNumber({ ...common, position: 'center', value: divisionMark(value, division?.clue ?? 'sign') }))
         throw Error('Unavailable partition clue');
+      continue;
+    }
+    if (provider === 'nurimaze') {
+      const symbolType = mazeSymbol[value as keyof typeof mazeSymbol];
+      if (!symbolType || !state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType }))
+        throw Error('Unavailable maze mark');
       continue;
     }
     if (provider === 'coffeemilk' || provider === 'guidearrow' || provider === 'nothree' || provider === 'tetrochaink') {

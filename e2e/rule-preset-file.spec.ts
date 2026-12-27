@@ -696,6 +696,42 @@ test('Tetrochain K recolors an edge in place without changing the adjacent cells
   expect((await save(page)).data.board.state).toEqual(before.state);
 });
 
+test('Nurimaze moves a shared start and goal in one edit and resumes solver-kit after undo', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0016');
+  const before = (await save(page)).data.board;
+  const initial = before.state.problem.symbols;
+  const cells = new Map(before.topologySettings.topology.cells);
+  const start = Object.values(initial).find(s => s.symbolType === 'text-clue:S')!;
+  const circle = Object.values(initial).find(s => s.symbolType === 'circle')!;
+  const at = cells.get(circle.cellId)!.center;
+  await expect(page.locator('#puzzle-canvas [data-maze-clue]')).toHaveCount(7);
+  await button(page, 'Shared').click();
+  await tap(page, isMobile, at);
+  const shared = await save(page);
+  const symbols = shared.data.board.state.problem.symbols;
+  const [combined, mark] = Object.entries(symbols).find(([, s]) => s.symbolType === 'text-clue:SG')!;
+  expect(mark.cellId).toBe(circle.cellId);
+  expect(Object.keys(symbols)).toHaveLength(5);
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'one S and one G in separate cells' })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+  await button(page, 'Start').click();
+  await tap(page, isMobile, cells.get(start.cellId)!.center);
+  const split = (await save(page)).data.board.state.problem.symbols;
+  expect(split[combined]).toMatchObject({ cellId: circle.cellId, symbolType: 'text-clue:G' });
+  expect(Object.values(split)).toContainEqual(expect.objectContaining({ cellId: start.cellId, symbolType: 'text-clue:S' }));
+  for (const expected of [symbols, initial]) {
+    await page.getByTitle('Undo', { exact: true }).first().click();
+    expect((await save(page)).data.board.state.problem.symbols).toEqual(expected);
+  }
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toBeVisible();
+  await button(page, 'Exit').click();
+  await button(page, 'Back to rules').click();
+  await open(page, shared.buffer);
+  expect((await save(page)).data.board.state.problem.symbols).toEqual(symbols);
+});
+
 test('Guide Arrow moves its star onto an arrow, edits that arrow, then restores both', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0526');
   const before = (await save(page)).data.board;

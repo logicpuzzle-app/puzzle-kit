@@ -25,6 +25,7 @@ import { INPUT_MODE_ICONS } from './RibbonIcons';
 const markIcons = new Map<string, string>([
   ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['division-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
+  ['maze-start', 'S'], ['maze-goal', 'G'], ['maze-circle', '○'], ['maze-triangle', '△'], ['maze-both', 'S/G'],
   ['guide-star', '★'], ['guide-up', '↑'], ['guide-down', '↓'], ['guide-left', '←'], ['guide-right', '→'],
   ['star', '★'], ['tent', '▲'], ['water', '≋'],
 ]);

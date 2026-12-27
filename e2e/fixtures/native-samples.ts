@@ -7,7 +7,7 @@ export const presetSamples = [
 ];
 
 export const coloringSamples = [
-  'rule-0176', 'tetro-chain-k', 'rule-0504', 'rule-0526', 'rule-0035',
+  'rule-0176', 'tetro-chain-k', 'rule-0504', 'rule-0016', 'rule-0526', 'rule-0035',
   'rule-0067', 'isowatari', 'rule-0139', 'rule-0142', 'rule-0479', 'coral', 'rule-0168',
   'rule-0029', 'rule-0377', 'bramble', 'smullyanic-dynasty',
   'rule-0821', 'inverse-litso', 'rule-0386', 'rule-0412', 'rule-0150',
