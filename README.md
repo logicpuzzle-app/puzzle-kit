@@ -42,6 +42,8 @@ See [Publishing the catalog on Firebase Hosting](docs/rule-kit.md#publishing-the
 
 ## Development and QA
 
+Generate the [offline QA list](docs/qa-list.md) with `npm run qa:list -- /path/to/new-qa-directory` to compare standard examples, UI actions and saved results.
+
 Board and reference changes follow the [board ID contract](docs/board-id-contract.md)
 and its [migration inventory](docs/board-id-migration.md).
 
