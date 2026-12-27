@@ -51,7 +51,10 @@ test('Kakuro keeps clue selection, sums and native references on opaque cells @p
   await page.getByRole('button', { name: 'Problem', exact: true }).click();
   await page.getByRole('button', { name: 'Number', exact: true }).click();
   if (await closeProperties.isVisible()) await closeProperties.click();
-  const rotatedPoint = await point(page, 120, 80);
+  const rotatedPoint = await point(page, 80, 40);
+  const expected = await point(page, 120, 80, 'viewport');
+  expect(rotatedPoint.x).toBeCloseTo(expected.x, 2);
+  expect(rotatedPoint.y).toBeCloseTo(expected.y, 2);
   if (isMobile) await page.touchscreen.tap(rotatedPoint.x, rotatedPoint.y);
   else await page.mouse.click(rotatedPoint.x, rotatedPoint.y);
   if (await properties.isVisible()) await properties.click();
