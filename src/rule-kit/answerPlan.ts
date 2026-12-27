@@ -1,9 +1,9 @@
 import type { TileKind } from '../constraints/helpers/answerTiles.js';
 import { valueReadings, type ValueReading } from './valueReadings.js';
-import { orderedAdjacencies, sampleRooms, slotRows } from './rooms.js';
-import { sectionLimits } from '../constraints/helpers/sectionLimits.js';
+import { algorithm } from '../algorithms/runtime.js';
+import { sampleSectionLimits } from '../constraints/helpers/sectionLimits.js';
 import { matchingOutputs, pathActions, type PathLayer } from './answerLayers.js';
-import { districtRankLimit, type NumberSpec } from '../constraints/helpers/numberSpec.js';
+import { digitMeasure, type NumberSpec } from '../constraints/helpers/numberSpec.js';
 import type { Constraint, RulePredicate } from './sets.js';
 
 export type AnswerPlan =
@@ -111,40 +111,19 @@ export function answerPlan(constraints: readonly Constraint[], tools: string[], 
       !rules.some(r => ['numberRange', 'allDifferent', 'differentNeighbors'].includes(r.type))) return { answer };
 }
 
-/** Solver slots only. Borders enumerate horizontal pairs before vertical pairs. */
-export function sectionGrid({ h, w, borders }: { h: number; w: number; borders?: number[] }) {
-  const rows = slotRows(h, w);
-  const pairs = orderedAdjacencies(rows);
-  if (!borders || borders.length !== pairs.length) throw Error('Missing section walls');
-  // Both the lookup and the scan run from left to right and top to bottom.
-  const walls = rows.flat().map(() => new Set<number>());
-  pairs.forEach(([a, b], i) => {
-    if (borders[i] === 1) walls[a].add(b);
-    else if (borders[i] !== 0) throw Error('Invalid section wall');
-  });
-  return { rows, blocked: (a: number, b: number) => walls[a].has(b) };
-}
-
 export function digitLimits(spec: NumberSpec, { h, w, borders, cells }: {
   h: number; w: number; borders?: number[]; cells?: readonly unknown[];
 }): number[] {
-  const size = h * w;
-  if (spec.limit === 'sectionLength') {
-    const { rows, blocked } = sectionGrid({ h, w, borders });
-    const limits = sectionLimits(rows, blocked);
-    return rows.flat().map(slot => limits.get(slot)!);
-  }
-  if (spec.limit !== 'roomSize' && spec.limit !== 'activeRoomSize' && spec.limit !== 'districtRank')
-    return Array(size).fill(spec.max ?? Math.max(h, w));
-  let excluded: Set<number> | undefined;
-  if (spec.limit === 'activeRoomSize') {
-    if (cells?.length !== size) throw Error('Missing room cells');
-    excluded = new Set(cells.flatMap((c, i) => c === 'unused' ? [i] : []));
-  }
-  const limits = Array<number>(size).fill(0);
-  for (const room of sampleRooms(h, w, borders, false, excluded)) {
-    const max = spec.limit === 'districtRank' ? districtRankLimit(room.length) : room.length;
-    for (const slot of room) limits[slot] = max;
-  }
+  const { limit } = spec;
+  if (limit === 'sectionLength') return sampleSectionLimits(h, w, borders);
+  if (limit === 'activeCells' && cells?.length !== h * w) throw Error('Missing playable cells');
+  if (limit === 'activeRoomSize' && cells?.length !== h * w) throw Error('Missing room cells');
+  const unused = cells?.flatMap((c, i) => c === 'unused' ? [i] : []) ?? [];
+  const room = limit === 'roomSize' || limit === 'activeRoomSize' || limit === 'districtRank';
+  const uniform = limit === 'activeCells' ? limit : digitMeasure(spec, limit ? 'area' : 'longSide');
+  const domain = room ? limit : { uniform };
+  const digitLimits = { h, w, domain, unused, borders: room ? borders : undefined };
+  const limits = algorithm<number[]>({ digitLimits });
+  if (!limits || limits.length !== h * w) throw Error(room ? 'Invalid room border' : 'Invalid digit range');
   return limits;
 }

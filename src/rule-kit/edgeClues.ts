@@ -17,9 +17,12 @@ export function boundaryAppearance(boundaryClue?: BoundaryClue):
  * indexes the resulting values by its ordered cell pairs. */
 export function projectBoundaryClues(problem: PuzzleElements, edges: LitsBorders, pairs: PointPair[], mode?: PairMode) {
   const clues = new Map<string, BoundaryClue>();
-  for (const line of Object.values(problem.lines)) {
-    const resolved = edges.resolveLine(line);
-    if (!isBoundaryClue(line.boundaryClue, mode) || resolved?.length !== 1 ||
+  const lines = Object.values(problem.lines);
+  const paths = edges.resolveLines(lines);
+  if (!paths) throw Error('Invalid or overlapping boundary clue');
+  for (const [i, line] of lines.entries()) {
+    const resolved = paths[i];
+    if (!isBoundaryClue(line.boundaryClue, mode) || resolved.length !== 1 ||
         resolved[0].cells.length !== 2 || clues.has(resolved[0].id))
       throw Error('Invalid or overlapping boundary clue');
     clues.set(resolved[0].id, line.boundaryClue);
