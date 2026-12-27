@@ -11,7 +11,7 @@ function placement(layer: PathLayer, edge: LitsEdge, [from, to]: PointPair) {
   return { edgeId: edge.id, from, to, fromType: point, toType: point, lineTarget: target };
 }
 
-export type LineSlot = { key: string; placement: ReturnType<typeof placement>; fixed?: boolean };
+export type LineSlot = { placement: ReturnType<typeof placement>; fixed?: boolean };
 
 export function sharedEdge(edges: LitsBorders, cells: PointPair) {
   const edge = edges.between.get(pair(...cells));
@@ -20,7 +20,7 @@ export function sharedEdge(edges: LitsBorders, cells: PointPair) {
 }
 
 function cellSegment(edges: LitsBorders, cells: PointPair): LineSlot {
-  return { key: pair(...cells), placement: placement('line', sharedEdge(edges, cells), cells) };
+  return { placement: placement('line', sharedEdge(edges, cells), cells) };
 }
 
 function bridgeSegments(rows: string[][], labels: Map<string, string>) {
@@ -52,7 +52,7 @@ export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorder
     }
     if (scope === 'interior') return pairs.map(cells => {
       const edge = sharedEdge(edges, cells);
-      return { key: edge.id, placement: placement(layer, edge, [edge.from, edge.to]), fixed: edges.blocked.has(pair(...cells)) };
+      return { placement: placement(layer, edge, [edge.from, edge.to]), fixed: edges.blocked.has(pair(...cells)) };
     });
 
     const vertices = vertexRows(ctx.grid, {
@@ -61,7 +61,7 @@ export function lineLayout(ctx: LitsContext, rows: string[][], edges: LitsBorder
     return orderedAdjacencies(vertices).map(points => {
       const edge = edges.byEndpoints.get(pair(...points));
       if (!edge) throw Error('Missing vertex edge');
-      return { key: edge.id, placement: placement(layer, edge, [edge.from, edge.to]) };
+      return { placement: placement(layer, edge, [edge.from, edge.to]) };
     });
   }
 

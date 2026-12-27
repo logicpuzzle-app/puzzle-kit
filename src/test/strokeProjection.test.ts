@@ -76,6 +76,7 @@ it('preserves weights and directions through a turn and rejects partial overlaps
   expect(cellPaths(ctx, board)).toBeNull();
   const trace = cellPaths(ctx, board, true)!;
   expect(trace.segments.size).toBe(5);
+  for (const id of trace.segments.keys()) expect(trace.edges.edges.get(id)?.cells).toHaveLength(2);
   expect([...trace.neighbors.get(inner)!.values()]).toEqual([2, 2]);
   const { getCellLines } = validationQueries(ctx).methods;
   const turn = getCellLines(0, 0);

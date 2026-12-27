@@ -1,3 +1,4 @@
+import { PairSet } from '../../utils/endpointPairs.js';
 import { algorithm } from '../../algorithms/runtime.js';
 import type { GridConfig } from '../../types';
 import { getLitsMappedRooms } from './lits';
@@ -18,7 +19,7 @@ export function numberRooms(ctx: LitsContext, b: Lattice, unused: Set<string>) {
   const map = ctx.puzzle.problem.roomMap;
   const mapped = map && Object.keys(map).length ? getLitsMappedRooms(ctx, b) : undefined;
   if (mapped === null) return null;
-  const blocked = new Set(edges.blocked);
+  const blocked = new PairSet(edges.blocked);
   const custom = blocked.size || mapped && mapped.size > 1;
   const size = blockSize(ctx.grid);
   if (!size) return null;

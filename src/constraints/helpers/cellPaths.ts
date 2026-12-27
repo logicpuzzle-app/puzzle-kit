@@ -1,5 +1,6 @@
 import { traceCenters, type Endpoints } from '../../algorithms/strokes.js';
-import { borders, pair, type Lattice } from './lattice';
+import { samePair } from '../../utils/endpointPairs.js';
+import { borders, type Lattice } from './lattice';
 import type { LitsContext } from './litsBorders';
 
 /** Resolve center-to-center segments by endpoint kind and incidence. A line
@@ -23,7 +24,7 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
       if (edge?.cells.length !== 2) return null;
       const [u, v] = edge.cells;
       if (from === undefined && to === undefined) { from = u; to = v; }
-      else if (from === undefined || to === undefined || pair(u, v) !== pair(from, to)) return null;
+      else if (from === undefined || to === undefined || !samePair([u, v], [from, to])) return null;
     }
     if (from === undefined || to === undefined || from === to) return null;
     if (!line.lineTarget && (!line.fromType || !line.toType) && ctx.referenceMode !== 'grid' &&
@@ -32,7 +33,8 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
     lines.push([from, to]);
     weights.push(weight);
   }
-  const links = Array.from(edges.between.values(), ({ cells }): Endpoints => [cells[0], cells[1]]);
+  const shared = [...edges.between.values()];
+  const links = shared.map(({ cells }): Endpoints => [cells[0], cells[1]]);
   const trace = traceCenters(b, links, lines);
   if (!trace) return null;
   for (const [i, path] of trace.paths.entries()) {
@@ -41,7 +43,7 @@ export function cellPaths(ctx: LitsContext, b: Lattice, double = false) {
       const link = links[slot];
       if (!link) return null;
       const [a, c] = link;
-      segments.set(pair(a, c), weight);
+      segments.set(shared[slot].id, weight);
       neighbors.get(a)!.set(c, weight);
       neighbors.get(c)!.set(a, weight);
     }

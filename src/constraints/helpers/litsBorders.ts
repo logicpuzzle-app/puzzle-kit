@@ -1,3 +1,4 @@
+import { pair as litsBorderKey, PairMap, PairSet } from '../../utils/endpointPairs.js';
 import { vertexPaths } from './vertexPaths.js';
 import type { GridConfig, LineElement, PuzzleState } from '../../types';
 import type { GridTopology, Index } from '../../utils/topology';
@@ -10,15 +11,15 @@ export type LitsContext = {
 };
 export const litsReferenceMode = (ctx: LitsContext) => ctx.referenceMode
   ?? (ctx.useTopology === undefined ? (ctx.topology ? 'topology' : 'grid') : (ctx.useTopology ? 'topology' : 'grid'));
-export const litsBorderKey = (a: string, b: string) => JSON.stringify([a, b].sort());
+export { litsBorderKey };
 const indexKey = (row: number, col: number) => JSON.stringify([row, col]);
 
 export interface LitsEdge { id: string; from: string; to: string; cells: string[] }
 export interface LitsBorders {
   edges: Map<string, LitsEdge>;
-  between: Map<string, LitsEdge>;
-  byEndpoints: ReadonlyMap<string, LitsEdge>;
-  blocked: Set<string>;
+  between: PairMap<LitsEdge>;
+  byEndpoints: PairMap<LitsEdge>;
+  blocked: PairSet;
   resolveLines: (lines: LineElement[]) => LitsEdge[][] | null;
 }
 
@@ -58,7 +59,7 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
       edges.set(id, { id, from: edge.startVertex, to: edge.endVertex, cells });
     }
   }
-  const between = new Map<string, LitsEdge>(), byEndpoints = new Map<string, LitsEdge>();
+  const between = new PairMap<LitsEdge>(), byEndpoints = new PairMap<LitsEdge>();
   for (const edge of edges.values()) {
     const pair = litsBorderKey(edge.from, edge.to);
     if (byEndpoints.has(pair)) return null;
@@ -77,7 +78,7 @@ export function getLitsBorders(ctx: LitsContext, board: RectangularBoard): LitsB
     vertices, edges, mode: board, edgeAt: (a, b) => byEndpoints.get(litsBorderKey(a, b)),
   }, lines);
 
-  const blocked = new Set<string>();
+  const blocked = new PairSet();
   for (const wall of Object.values(ctx.puzzle.problem.walls ?? {})) {
     if (wall.edgeId === undefined) return null;
     const edge = edges.get(wall.edgeId);
