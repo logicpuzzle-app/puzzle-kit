@@ -490,12 +490,14 @@ export function useTouchHandlers({
           toolDispatchers.dispatchLongPress(tool, point);
         }
 
-        // Handle straight line on touch end
+        // Complete a single-finger stroke at the actual release point
         if (initialTouches === 1) {
           const tool = toolSettings.currentTool;
           if (tool.startsWith('line')) {
             const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
-            if (allowedDirections.includes('straight')) {
+            if (allowedDirections.includes('freehand') && store.getState().currentSchemaId === 'paint') {
+              if (touchState.isDragging) handleLineTool(getCanvasPoint(e.clientX, e.clientY), false, false, false, true);
+            } else if (allowedDirections.includes('straight')) {
               handleStraightLineEnd(point, false, false);
             }
           } else if (tool.startsWith('special-') && !(touchDuration > 500 && !touchState.isDragging)) {
@@ -534,6 +536,7 @@ export function useTouchHandlers({
       toolSettings.lineDirections,
       finalizeLineSelection,
       cancelLineSelection,
+      handleLineTool,
       handleStraightLineEnd,
       setCanvasState,
       endHistoryGroup,

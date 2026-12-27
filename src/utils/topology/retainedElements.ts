@@ -35,6 +35,7 @@ function retainElements(elements: PuzzleElements, old: ReferenceKeys, next: Refe
         : item.lineTarget === 'edge' || item.lineTarget === 'wall' ? (id: unknown) => removed('vertices', id) : removedPoint;
       return !endpointRemoved(item.from) && !endpointRemoved(item.to);
     }
+    if (collection === 'borders') return !removed('edges', item.edgeId);
     if (removed('vertices', item.vertexId)) return false;
     if (collection === 'symbols' && item.pointType !== undefined) {
       if (item.pointType === 'cell' ? removed('cells', item.cellId) : item.pointType === 'vertex' ? removed('vertices', item.cellId) : removed('edges', item.cellId)) return false;
@@ -45,13 +46,13 @@ function retainElements(elements: PuzzleElements, old: ReferenceKeys, next: Refe
   };
   const result = { ...elements };
   // Preserve optional genre data instead of rebuilding a fixed subset of fields.
-  for (const collection of ['surfaces', 'vertexSurfaces', 'lines', 'edges', 'walls', 'numbers', 'symbols', 'cages', 'specials', 'boxLines', 'clueCells']) {
+  for (const collection of ['surfaces', 'vertexSurfaces', 'lines', 'edges', 'walls', 'numbers', 'symbols', 'cages', 'specials', 'boxLines', 'clueCells', 'tapaClues', 'borders']) {
     const entries = (elements as unknown as Record<string, unknown>)[collection];
     if (entries && typeof entries === 'object') (result as unknown as Record<string, unknown>)[collection] =
       Object.fromEntries(Object.entries(entries).filter(([, item]) => keep(item, collection)));
   }
   if (elements.lineGroups) result.lineGroups = Object.fromEntries(Object.entries(elements.lineGroups).flatMap(([id, group]) => {
-    const lineIds = group.lineIds.filter(id => result.lines[id]);
+    const lineIds = group.lineIds.filter(id => Object.hasOwn(result.lines, id));
     return lineIds.length ? [[id, { ...group, lineIds }]] : [];
   }));
   if (elements.roomMap) result.roomMap = Object.fromEntries(Object.entries(elements.roomMap).filter(([id]) => !removed('cells', id)));

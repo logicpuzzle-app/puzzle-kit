@@ -1,3 +1,4 @@
+import { puzzlinkRooms } from './puzzlinkRooms.js';
 import { getEdgeBetweenVertices } from './gridTopology';
 import { gridSlots } from './gridReferences';
 import { decodePenpaBattleship } from './penpaBattleship';
@@ -9,7 +10,8 @@ import { penroseP3FromPenpa, penpaIndexToCellId } from './topology/special/penro
 import { COMPRESS_SUBSTITUTIONS } from './penpaCompression';
 import { resolveLinePoints } from './lineReferences';
 import { getCellIndexById, getVertexIndexById } from './gridUtils';
-import { generateSurfaceId } from './idGenerator';
+import { decodeSudokuData, encodeSudokuData } from '../algorithms/sudoku.js';
+import { generateNumberId, generateSurfaceId } from './idGenerator';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from './numberEntries';
 import {
   mergeDirectionalCluesIntoNumbers,
@@ -1008,7 +1010,11 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
 
     const width = parseInt(parts[partIndex]);
     const height = parseInt(parts[partIndex + 1]);
-    const data = parts.slice(partIndex + 2).join('/');
+    let data = parts.slice(partIndex + 2).join('/');
+    if (puzzleType === 'sudoku') {
+      if (partIndex !== 1 || ![parts[1], parts[2]].every(x => /^[1-9]\d{0,2}$/.test(x))) return null;
+      if (data.endsWith('./')) data = data.slice(0, -1);
+    }
 
     if (isNaN(width) || isNaN(height) || width <= 0 || height <= 0) {
       console.error('Invalid dimensions in puzz.link URL');
@@ -1080,7 +1086,7 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
     };
 
     // Parse puzzle-type specific data
-    if (data) {
+    if (data || puzzleType === 'sudoku') {
       parsePuzzlinkData(puzzleType, data, grid, state);
     }
 
@@ -1296,43 +1302,17 @@ function parseYajilinData(
  * Parse sudoku data from puzz.link
  */
 function parseSudokuData(data: string, grid: GridConfig, state: PuzzleStateWithDirectionalClues): void {
+  const values = decodeSudokuData(grid.rows, grid.cols, data);
+  if (!values) throw new Error('Invalid Sudoku URL data');
   const slots = gridSlots(grid);
-  // Sudoku uses a simple character-based encoding
-  // '.' or '0' = empty, '1'-'9' = given numbers
-  // Some variants use 'a'-'i' for 10-18 in larger puzzles
-
-  let col = 0;
-  let row = 0;
-
-  for (const char of data) {
-    if (char >= '1' && char <= '9') {
-      const cellId = slots.cell(row, col);
-      const id = `number-${row}-${col}`;
-      state.problem.numbers[id] = {
-        id,
-        cellId,
-        value: char,
-        size: 'medium',
-        position: 'center',
-        color: '#000000',
-        layer: 'problem',
-      };
-      col++;
-    } else if (char === '.' || char === '0') {
-      col++;
-    } else if (char >= 'a' && char <= 'z') {
-      // Skip cells (run-length encoding)
-      col += char.charCodeAt(0) - 'a'.charCodeAt(0) + 1;
-    } else if (char >= 'g' && char <= 'z') {
-      // Alternative: skip cells
-      col += char.charCodeAt(0) - 'f'.charCodeAt(0);
-    }
-
-    // Handle row overflow
-    while (col >= grid.cols) {
-      col -= grid.cols;
-      row++;
-    }
+  for (const [slot, value] of values.entries()) {
+    if (!value) continue;
+    const cellId = slots.cell(Math.floor(slot / grid.cols), slot % grid.cols);
+    const id = generateNumberId();
+    state.problem.numbers[id] = {
+      id, cellId, value: String(value), size: 'medium',
+      position: 'center', color: '#000000', layer: 'problem',
+    };
   }
 }
 
@@ -1766,49 +1746,8 @@ function parseHeyawakeData(
     }
   }
 
-  // Build rooms from borders using flood fill
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-  const roomTopLeftCells: { row: number; col: number }[] = [];
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        // Found unvisited cell - flood fill to find room
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-        roomTopLeftCells.push({ row, col });
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          // Check up (no horizontal border above)
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          // Check down (no horizontal border below)
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          // Check left (no vertical border to the left)
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          // Check right (no vertical border to the right)
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
+  const { rooms } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
+  const roomId = rooms.length;
 
   // Parse room numbers using decodeNumber16 (same as genericDecodeNumber16)
   const roomNumbers: (number | null)[] = Array(roomId).fill(null);
@@ -1853,7 +1792,7 @@ function parseHeyawakeData(
   for (let r = 0; r < roomId; r++) {
     const num = roomNumbers[r];
     if (num !== null && num >= 0) {
-      const { row, col } = roomTopLeftCells[r];
+      const row = Math.floor(rooms[r][0] / width), col = rooms[r][0] % width;
       const id = `number-${row}-${col}`;
       state.problem.numbers[id] = {
         id,
@@ -1958,46 +1897,11 @@ function parseLitsData(
     }
   }
 
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
-
+  const { labels } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[slots.cell(row, col)] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = labels[row * width + col];
     }
   }
   state.problem.roomMap = roomMap;
@@ -2099,47 +2003,11 @@ function parseNanroData(
     }
   }
 
-  // Build rooms from borders using flood fill
-  const cellRoom: number[][] = Array.from({ length: height }, () =>
-    Array(width).fill(-1)
-  );
-  let roomId = 0;
-
-  for (let row = 0; row < height; row++) {
-    for (let col = 0; col < width; col++) {
-      if (cellRoom[row][col] === -1) {
-        const queue: { r: number; c: number }[] = [{ r: row, c: col }];
-        cellRoom[row][col] = roomId;
-
-        while (queue.length > 0) {
-          const { r, c } = queue.shift()!;
-
-          if (r > 0 && !horizontalBorders[r - 1][c] && cellRoom[r - 1][c] === -1) {
-            cellRoom[r - 1][c] = roomId;
-            queue.push({ r: r - 1, c });
-          }
-          if (r < height - 1 && !horizontalBorders[r][c] && cellRoom[r + 1][c] === -1) {
-            cellRoom[r + 1][c] = roomId;
-            queue.push({ r: r + 1, c });
-          }
-          if (c > 0 && !verticalBorders[r][c - 1] && cellRoom[r][c - 1] === -1) {
-            cellRoom[r][c - 1] = roomId;
-            queue.push({ r, c: c - 1 });
-          }
-          if (c < width - 1 && !verticalBorders[r][c] && cellRoom[r][c + 1] === -1) {
-            cellRoom[r][c + 1] = roomId;
-            queue.push({ r, c: c + 1 });
-          }
-        }
-        roomId++;
-      }
-    }
-  }
-
+  const { labels } = puzzlinkRooms(height, width, verticalBorders, horizontalBorders);
   const roomMap: Record<string, number> = {};
   for (let row = 0; row < height; row++) {
     for (let col = 0; col < width; col++) {
-      roomMap[slots.cell(row, col)] = cellRoom[row][col];
+      roomMap[slots.cell(row, col)] = labels[row * width + col];
     }
   }
   state.problem.roomMap = roomMap;
@@ -2218,6 +2086,27 @@ export function generatePuzzlinkUrl(
   puzzleType: string = 'edit'
 ): string {
   const { cols, rows } = grid;
+
+  if (puzzleType === 'sudoku') {
+    if ((grid.gridType ?? 'square') !== 'square' || grid.disabledCells?.length ||
+      ![rows, cols].every(n => Number.isInteger(n) && n > 0 && n <= 255)) {
+      throw new Error('Invalid Sudoku grid');
+    }
+    const values = new Array<number>(rows * cols).fill(0);
+    for (const n of Object.values(state.problem.numbers)) {
+      const cell = getCellIndexById(n.cellId, grid);
+      if (!cell || n.position !== 'center' || n.direction || !/^[1-9]\d*$/.test(n.value) ||
+        cell.row < 0 || cell.row >= rows || cell.col < 0 || cell.col >= cols) {
+        throw new Error('Invalid Sudoku clue');
+      }
+      const at = cell.row * cols + cell.col;
+      if (values[at]) throw new Error('Duplicate Sudoku clue');
+      values[at] = Number(n.value);
+    }
+    const data = encodeSudokuData(rows, cols, values);
+    if (!data) throw new Error('Invalid Sudoku data');
+    return `https://puzz.link/p?sudoku/${cols}/${rows}/${data}`;
+  }
 
   const slots = gridSlots(grid);
   // Encode numbers

@@ -1,91 +1,54 @@
-/**
- * Snub Trihexagonal Tiling (3⁴.6)
- * Twisted hexagons with paired triangles as bridges.
- * Uses a triangular lattice with spacing s*sqrt(7) and a twist angle atan(sqrt(3)/5).
- */
-
-import type { GridConfig } from '../../../types';
+import type { GridConfig, Point } from '../../../types';
+import { gridSample } from '../../../algorithms/runtime.js';
 import type { CellDefinition, GridTopology } from '../types';
 import { buildTopologyFromCells } from '../builder';
-import { regularPolygonVertices } from '../helpers';
 
-export function snubTrihexagonalGridToTopology(config: GridConfig): GridTopology {
+// Only the board generator allocates IDs. A slot is local to a lattice
+// period and never obtained by inspecting an existing board reference.
+const faceNames = [
+  'hex', 'tri1-right', 'tri2-right', 'tri1-bottom-right', 'tri2-bottom-right',
+  'tri1-bottom-left', 'tri2-bottom-left', 'gap-below', 'gap-above',
+];
+
+function snub(config: GridConfig, kind: 54 | 56): GridTopology {
   const { rows, cols, cellSize, outerPadding, disabledCells = [] } = config;
-
-  const disabledSet = new Set(disabledCells);
-  const cellDefs: CellDefinition[] = [];
-
-  const s = cellSize;
-  const twistAngle = -Math.atan(Math.sqrt(3) / 5); // approx -19.1 degrees
-
-  const gridSpacing = s * Math.sqrt(7);
-  const colSpacing = gridSpacing;
-  const rowSpacing = gridSpacing * (Math.sqrt(3) / 2);
-
-  const r6 = (s * Math.sqrt(3)) / 2;
-  const r3 = (s * Math.sqrt(3)) / 6;
-  const R3 = s / Math.sqrt(3);
-  const distToT1 = r6 + r3;
-  const distT1toT2 = r3 + r3;
-
+  const disabled = new Set(disabledCells);
+  const defs: CellDefinition[] = [];
+  if (![rows, cols].every(n => Number.isSafeInteger(n) && n >= 0)) throw new RangeError('Invalid snub grid');
   for (let row = 0; row < rows; row++) {
-    const isOddRow = row % 2 === 1;
-    const rowOffsetX = isOddRow ? colSpacing / 2 : 0;
-
-    for (let col = 0; col < cols; col++) {
-      const cx = outerPadding + s * 2 + col * colSpacing + rowOffsetX;
-      const cy = outerPadding + s * 2 + row * rowSpacing;
-      const baseId = `${row}-${col}`;
-
-      // Hexagon (twisted)
-      const hexId = `hex-${baseId}`;
-      if (!disabledSet.has(hexId)) {
-        cellDefs.push({
-          id: hexId,
-          vertices: regularPolygonVertices(cx, cy, s, 6, twistAngle + Math.PI / 6),
-          row,
-          col,
-        });
+    const records = gridSample(kind, 0, 0, cellSize, [cols, rows, outerPadding, row, 0, 0, 0, 0], 'records');
+    if (!records) throw new RangeError('Invalid or unavailable snub grid');
+    let previous = -1;
+    for (let i = 0; i < records.length;) {
+      const col = records[i++], slot = records[i++];
+      const ordinal = col * faceNames.length + slot;
+      const count = slot === 0 ? 6 : 3;
+      if (!Number.isInteger(col) || col < 0 || col >= cols || !Number.isInteger(slot) || slot < 0 ||
+          slot >= faceNames.length || ordinal <= previous || i + 2 + 2 * count > records.length) {
+        throw new RangeError('Malformed snub face');
       }
-
-      const addBridge = (faceIndex: number, idSuffix: string) => {
-        const faceAngle = twistAngle + (faceIndex * 60 * Math.PI) / 180;
-
-        if (col === cols - 1 && faceIndex === 0) return;
-        if (row === rows - 1 && (faceIndex === 1 || faceIndex === 2)) return;
-
-        const t1x = cx + Math.cos(faceAngle) * distToT1;
-        const t1y = cy + Math.sin(faceAngle) * distToT1;
-        const t1Id = `tri1-${idSuffix}-${baseId}`;
-        if (!disabledSet.has(t1Id)) {
-          cellDefs.push({
-            id: t1Id,
-            vertices: regularPolygonVertices(t1x, t1y, R3, 3, faceAngle),
-            row,
-            col,
-          });
-        }
-
-        const t2x = t1x + Math.cos(faceAngle) * distT1toT2;
-        const t2y = t1y + Math.sin(faceAngle) * distT1toT2;
-        const t2Id = `tri2-${idSuffix}-${baseId}`;
-        if (!disabledSet.has(t2Id)) {
-          cellDefs.push({
-            id: t2Id,
-            vertices: regularPolygonVertices(t2x, t2y, R3, 3, faceAngle + Math.PI),
-            row,
-            col,
-          });
-        }
-      };
-
-      addBridge(0, 'right');
-      addBridge(1, 'bottom-right');
-      if (!(col === 0 && !isOddRow)) {
-        addBridge(2, 'bottom-left');
-      }
+      previous = ordinal;
+      const center = { x: records[i++], y: records[i++] };
+      const vertices: Point[] = [];
+      for (let j = 0; j < count; j++) vertices.push({ x: records[i++], y: records[i++] });
+      const id = `${faceNames[slot]}-${row}-${col}`;
+      if (!disabled.has(id)) defs.push({ id, row, col, center, vertices });
     }
   }
+  const board = buildTopologyFromCells(defs, config);
+  for (const cell of board.cells.values()) {
+    if (new Set(cell.boundaryVertices).size !== cell.boundaryVertices.length) {
+      throw new RangeError('Collapsed snub face');
+    }
+  }
+  return board;
+}
 
-  return buildTopologyFromCells(cellDefs, config);
+export function snubTrihexagonalGridToTopology(config: GridConfig): GridTopology {
+  return snub(config, 54);
+}
+
+/** Used only when opening a pre-snapshot file. Keep its original faces. */
+export function restoreLegacySnub(config: GridConfig): GridTopology {
+  return snub(config, 56);
 }

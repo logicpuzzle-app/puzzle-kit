@@ -20,6 +20,18 @@ export const vertexClues = [0, 1, 2, 3, 4, 'white', 'black', 'checker', 'center'
 export type VertexClue = typeof vertexClues[number];
 export const vertexClueSlot = 'vertex-clue';
 
+// Each editor tool is a typed mark, independent of the vertex it occupies.
+export const jointLabels = ['dot', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] as const;
+export type JointLabel = typeof jointLabels[number];
+export const joints = jointLabels.map((label, index) => ({ label, index, mode: `joint-${label}` as const }));
+export type JointMode = typeof joints[number]['mode'];
+export const jointMark = (symbol: string | null | undefined) => joints.find(j => j.mode === symbol);
+export function jointSymbol(label: unknown) {
+  const mark = joints.find(j => j.label === label);
+  if (!mark) throw Error('Unknown marked vertex');
+  return mark.mode;
+}
+
 const shapes: Record<Exclude<VertexClue, typeof segmentMarks[number]>, string> = {
   0: 'vertex-count-0', 1: 'vertex-count-1', 2: 'vertex-count-2', 3: 'vertex-count-3', 4: 'vertex-count-4',
   acute: 'vertex-acute', 'right-angle': 'vertex-right-angle', obtuse: 'vertex-obtuse', question: 'vertex-question',
