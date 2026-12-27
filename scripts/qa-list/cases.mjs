@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 
-const totals = { APP: 4, DB: 8, ED: 6, GRID: 8, SHAPE: 22, IO: 9, OUT: 6, NP: 6, DRAW: 9, PAINT: 15, PLAY: 8, EDIT: 8 };
+const totals = { APP: 4, DB: 8, ED: 6, GRID: 8, SHAPE: 22, IO: 9, OUT: 6, NP: 12, DRAW: 9, PAINT: 15, PLAY: 8, EDIT: 8 };
 const required = Object.entries(totals).flatMap(([section, count]) =>
   Array.from({ length: count }, (_, i) => section + '-' + String(i + 1).padStart(2, '0')));
-export const issues = { 'GRID-06': 692, 'GRID-07': 692, 'GRID-08': 692, 'IO-08': 676, 'IO-09': 677, 'PLAY-05': 679, 'PAINT-10': 682, 'EDIT-08': 683, 'SHAPE-10': 684, 'SHAPE-18': 685 };
+export const issues = {
+  'NP-07': 672, 'NP-08': 701, 'NP-09': 672, 'NP-10': 701, 'NP-11': 701, 'NP-12': 701,
+  'GRID-06': 692, 'GRID-07': 692, 'GRID-08': 692, 'IO-08': 676, 'IO-09': 677, 'PLAY-05': 679, 'PAINT-10': 682, 'EDIT-08': 683, 'SHAPE-10': 684, 'SHAPE-18': 685 };
 
 // A negative test passes when the UI reports the expected error. A known
 // defect remains a finding until its own acceptance criteria have been met.

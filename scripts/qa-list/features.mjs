@@ -7,6 +7,7 @@ import { offlineOrigin, serveRuleAssets } from '../../e2e/offline-rules.ts';
 import { point } from '../../e2e/canvas-point.ts';
 import { suites } from './registry.mjs';
 import './start.mjs';
+import './npgen.mjs';
 import './editor.mjs';
 import './geometry.mjs';
 import './exchange.mjs';
