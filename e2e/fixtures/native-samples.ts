@@ -7,7 +7,7 @@ export const presetSamples = [
 ];
 
 export const coloringSamples = [
-  'kurarin', 'sansa-road',
+  'evolmino', 'kurarin', 'sansa-road',
   'rule-0058',
   'rule-0176', 'tetro-chain-k', 'rule-0504', 'rule-0016', 'rule-0526', 'rule-0035',
   'rule-0067', 'isowatari', 'rule-0139', 'rule-0142', 'rule-0479', 'coral', 'rule-0168',

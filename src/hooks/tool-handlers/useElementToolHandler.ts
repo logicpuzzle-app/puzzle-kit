@@ -301,7 +301,7 @@ export function useElementToolHandler({
       const live = store.getState();
       const clue = dataLayer === 'problem' ? fillProfile(currentSchemaId)?.clue : undefined;
       const guide = clue === 'guide';
-      const cellSymbol = currentSchemaId === 'pencils' || symbolFill(clue) || guide || dataLayer === 'problem' &&
+      const cellSymbol = clue === 'growth' || currentSchemaId === 'pencils' || symbolFill(clue) || guide || dataLayer === 'problem' &&
         (currentSchemaId === 'coffeemilk' || currentSchemaId === 'nanameguri');
       const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);

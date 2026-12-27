@@ -87,6 +87,14 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           fill={tone === 'gray' ? '#b5b5b5' : tone === 'white' ? 'white' : '#171717'} />);
         return;
       }
+      if (shading === 'growth' && target.type === 'cell') {
+        const blocked = symbol.symbolType === 'cross';
+        const extent = cellSize * (blocked ? 0.96 : 0.54);
+        elements.push(<rect key={symbol.id} data-growth-given={blocked ? 'blocked' : 'square'}
+          x={center.x - extent / 2} y={center.y - extent / 2} width={extent} height={extent}
+          fill={blocked ? '#858b93' : '#151515'} />);
+        return;
+      }
       if (shading === 'roadMajority' && target.type === 'cell' && symbol.symbolType === 'triangle') {
         elements.push(<g key={symbol.id} data-road-junction="" transform={`translate(${center.x} ${center.y}) scale(${cellSize / 100})`}>
           <path d="M0 -31 L31 24 H-31 Z" fill="white" stroke="#171717" strokeWidth={5} strokeLinejoin="round" />

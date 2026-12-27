@@ -13,7 +13,7 @@ type Preset = {
       answer: { symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>; numbers: Record<string, { cellId: string; value: string }>; lines: Record<string, { edgeId: string }>; surfaces: Record<string, { cellId: string }> };
       problem: {
         surfaces: Record<string, { cellId: string }>;
-        lines: Record<string, { edgeId: string }>;
+        lines: Record<string, { edgeId: string; from?: string; to?: string }>;
         ruleParameters?: { clusterSize?: number; unlimitedFloors?: boolean };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; direction?: number; clueShade?: 'black' | 'white' }>;
@@ -768,6 +768,52 @@ test('add a tree, save the clue, undo and check the tent overlay', async ({ page
   expect((await save(page)).data.board.state.problem.symbols).toEqual(before.state.problem.symbols);
   await button(page, 'Solve').click();
   await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
+});
+
+test('Evolmino keeps each segment of a bend through blocking, redrawing and reloading', async ({ page, isMobile }) => {
+  await presetEditor(page, 'evolmino');
+  const initial = (await save(page)).data.board;
+  const { lines } = initial.state.problem;
+  const centers = new Map(initial.topologySettings.topology.cells.map(([id,c]) => [id,c.center]));
+  const arrows = Object.values(lines);
+  const incoming = arrows.find(l => arrows.some(next => {
+    if (next.from !== l.to) return false;
+    const a = centers.get(l.from!)!, b = centers.get(next.to!)!;
+    return a.x !== b.x && a.y !== b.y;
+  }))!;
+  const turn = incoming.to!;
+  const end = arrows.find(l => l.from === turn)!.to!;
+  expect(arrows).toHaveLength(6);
+  await button(page, 'Block cell').click();
+  await tap(page, isMobile, centers.get(turn)!);
+  const blocked = (await save(page)).data.board.state.problem;
+  expect(Object.values(blocked.lines)).toHaveLength(4);
+  expect(Object.values(blocked.symbols)).toContainEqual(expect.objectContaining({ cellId: turn, symbolType: 'cross' }));
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(initial.state);
+  await page.getByTitle('Redo', { exact: true }).first().click();
+  await tap(page, isMobile, centers.get(turn)!);
+  await button(page, 'Arrow').click();
+  const positions = await Promise.all([incoming.from!,turn,end].map(id => {
+    const c = centers.get(id)!;
+    return point(page, c.x, c.y);
+  }));
+  await page.mouse.move(positions[0].x, positions[0].y);
+  await page.mouse.down();
+  for (const c of positions.slice(1)) await page.mouse.move(c.x, c.y, { steps: 5 });
+  await page.mouse.up();
+  const { data, buffer } = await save(page);
+  const restored = data.board.state.problem;
+  expect(Object.values(restored.lines)).toHaveLength(6);
+  for (const { from, to } of arrows) {
+    expect(Object.values(restored.lines)).toContainEqual(expect.objectContaining({
+      from, to, fromType:'cell', toType:'cell', directed:'midpoint', arrowDirection:'forward' }));
+  }
+  expect(restored.symbols).toEqual(initial.state.problem.symbols);
+  await open(page, buffer);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await button(page, 'Solve').click();
+  await expect(page.locator('.solver-layer [data-placement="growth"]')).toHaveCount(8);
 });
 
 test('Kurarin edits a dot without moving other marks and preserves the loop through a shade edit', async ({ page, isMobile }) => {

@@ -164,6 +164,9 @@ export function useLineToolHandler({
     const addedIds = [...new Set(ids)].filter(id => Object.hasOwn(layerData.lines, id));
     if (addedIds.length > 0) {
       setHighlightedLineIds(addedIds);
+      // In Evolmino each side carries its own direction. The complete
+      // arrow is determined by incidence even after separate drags.
+      if (current.currentSchemaId === 'evolmino') return;
       const lineGroups = layerData.lineGroups || {};
 
       // Filter to only directed (arrow) lines that were added
