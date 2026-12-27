@@ -6,8 +6,8 @@ export const after = Array(before.length).fill(0)
 export const viewport = { width: 980, height: 1008 }
 
 export async function run(page) {
-  const files = ['utils/pzprv3Parser.ts', 'utils/penpaCompat.ts', 'solver/solver.worker.ts',
-    'solver/cspuz.worker.ts', 'npgen/puzzleAdapter.ts', 'hooks/useGridPointUtils.ts',
+  const files = ['utils/pzprv3Parser.ts', 'utils/penpaCompat.ts', 'solver/sdkInput.ts',
+    'solver/sdkResult.ts', 'npgen/puzzleAdapter.ts', 'hooks/useGridPointUtils.ts',
     'components/canvas/TrialStackLayer.tsx', 'utils/lineUtils.ts', 'utils/topology/resize.ts',
     'constraints/validators/core.ts', 'constraints/validators/akari.ts', 'constraints/validators/yajilin.ts',
     'constraints/validators/heyawake.ts', 'constraints/validators/tapa.ts']

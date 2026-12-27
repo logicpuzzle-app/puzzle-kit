@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['scripts/verify-tapa.ts', 'scripts/verify-engine.ts', 'scripts/verify-branches.ts',
-      'scripts/verify-catalog.ts', 'scripts/verify-violations.ts', 'scripts/verify-relation-feedback.ts'],
+      'scripts/verify-catalog.ts', 'scripts/verify-violations.ts', 'scripts/verify-relation-feedback.ts', 'scripts/verify-solver-kit.ts'],
     environment: 'jsdom',
     disableConsoleIntercept: true,
     testTimeout: 600_000,
