@@ -1,0 +1,217 @@
+//! Only provider-local slots cross this boundary. A corner clue lives on
+//! a vertex, a gate and the end of a line live on a side of the frame.
+use serde::{Deserialize, Serialize};
+
+#[derive(Serialize)]
+pub(super) struct Frame {
+    pub sides: Vec<[usize; 3]>,
+    pub corners: [usize; 4],
+}
+
+pub(super) fn frame([h, w]: [usize; 2]) -> Option<Frame> {
+    if !(1..=50).contains(&h) || !(1..=50).contains(&w) {
+        return None;
+    }
+    let vertex = |row: usize, col: usize| row * (w + 1) + col;
+    let mut sides = Vec::with_capacity(2 * (h + w));
+    // All four groups are ordered by increasing row or column.
+    for col in 0..w {
+        sides.push([vertex(0, col), vertex(0, col + 1), col]);
+    }
+    for row in 0..h {
+        sides.push([vertex(row, w), vertex(row + 1, w), (row + 1) * w - 1]);
+    }
+    for col in 0..w {
+        sides.push([vertex(h, col), vertex(h, col + 1), (h - 1) * w + col]);
+    }
+    for row in 0..h {
+        sides.push([vertex(row, 0), vertex(row + 1, 0), row * w]);
+    }
+    Some(Frame {
+        sides,
+        corners: [0, w, vertex(h, w), vertex(h, 0)],
+    })
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum Phase {
+    Check,
+    Judge,
+    Unique,
+    Multiple,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Layer {
+    phase: Phase,
+    max: u16,
+    fixed: Vec<Option<u16>>,
+    values: Vec<Option<u16>>,
+}
+
+impl Layer {
+    // Player marks must not replace givens. A provider returns a full
+    // solution, but only editable marks belong on the Kit answer layer.
+    pub fn project(self) -> Option<Vec<Option<u16>>> {
+        if self.fixed.len() != self.values.len() || self.values.len() > 2 * 50 * 51 {
+            return None;
+        }
+        let mut out = Vec::with_capacity(self.values.len());
+        for (fixed, value) in self.fixed.into_iter().zip(self.values) {
+            // A printed sum may be larger than any digit a player can enter.
+            if fixed.is_none() && value.is_some_and(|n| n > self.max) {
+                return None;
+            }
+            let cell = match self.phase {
+                Phase::Check | Phase::Judge => {
+                    if fixed.is_some() && value.is_some() {
+                        return None;
+                    }
+                    fixed
+                        .or(value)
+                        .or(matches!(self.phase, Phase::Judge).then_some(0))
+                }
+                Phase::Unique | Phase::Multiple => {
+                    if value.is_none() && matches!(self.phase, Phase::Unique) {
+                        return None;
+                    }
+                    if fixed.is_some() {
+                        if value.is_some() && fixed != value {
+                            return None;
+                        }
+                        None
+                    } else {
+                        value
+                    }
+                }
+            };
+            out.push(cell);
+        }
+        Some(out)
+    }
+}
+
+#[derive(Deserialize)]
+pub(super) enum Direction {
+    Left,
+    Right,
+    Up,
+    Down,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Cursor {
+    points: Vec<[f64; 2]>,
+    at: usize,
+    direction: Direction,
+}
+
+impl Cursor {
+    /// Prefer the next position on the same axis. The two edge families and
+    /// outside corners need not form a rectangular array. Ties use screen
+    /// order so the choice does not depend on topology iteration order.
+    pub fn navigate(self) -> Option<usize> {
+        use Direction::*;
+        if self.points.len() > 2 * 50 * 51
+            || self
+                .points
+                .iter()
+                .flatten()
+                .any(|v| !v.is_finite() || v.abs() > 1e6)
+        {
+            return None;
+        }
+        let [x, y] = *self.points.get(self.at)?;
+        let mut best = (f64::INFINITY, y, x);
+        let mut position = self.at;
+        for (i, [u, v]) in self.points.into_iter().enumerate() {
+            let (along, across) = match self.direction {
+                Left => (x - u, (y - v).abs()),
+                Right => (u - x, (y - v).abs()),
+                Up => (y - v, (x - u).abs()),
+                Down => (v - y, (x - u).abs()),
+            };
+            let rank = (along + 2.0 * across, v, u);
+            if along > 0.0 && along >= across && rank < best {
+                position = i;
+                best = rank;
+            }
+        }
+        Some(position)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn focus_across_alternating_edges() {
+        let step = |at, direction| {
+            Cursor {
+                points: vec![[0., 0.], [1., 1.], [1., -1.], [2., 0.]],
+                at,
+                direction,
+            }
+            .navigate()
+        };
+        assert_eq!(step(0, Direction::Right), Some(3));
+        assert_eq!(step(0, Direction::Left), Some(0));
+        assert_eq!(step(3, Direction::Up), Some(2));
+        assert_eq!(step(3, Direction::Down), Some(1));
+        assert_eq!(step(4, Direction::Down), None);
+    }
+    #[test]
+    fn perimeter_order_and_limits() {
+        let layout = frame([2, 3]).unwrap();
+        assert_eq!(layout.corners, [0, 3, 11, 8]);
+        assert_eq!(layout.sides[0], [0, 1, 0]);
+        assert_eq!(layout.sides[4], [7, 11, 5]);
+        assert_eq!(layout.sides[5], [8, 9, 3]);
+        assert_eq!(layout.sides[9], [4, 8, 3]);
+        assert_eq!(frame([1, 1]).unwrap().sides.len(), 4);
+        assert!(frame([0, 1]).is_none());
+        assert!(frame([51, 1]).is_none());
+    }
+    #[test]
+    fn keep_unknowns_separate_from_explicit_zero_and_givens() {
+        let project = |phase, first, last| {
+            Layer {
+                phase,
+                max: 1,
+                fixed: vec![Some(1), None, None],
+                values: vec![first, Some(0), last],
+            }
+            .project()
+        };
+        assert_eq!(
+            project(Phase::Check, None, None).unwrap(),
+            [Some(1), Some(0), None]
+        );
+        assert_eq!(
+            project(Phase::Judge, None, None).unwrap(),
+            [Some(1), Some(0), Some(0)]
+        );
+        assert_eq!(
+            project(Phase::Unique, Some(1), Some(0)).unwrap(),
+            [None, Some(0), Some(0)]
+        );
+        assert_eq!(
+            project(Phase::Multiple, Some(1), None).unwrap(),
+            [None, Some(0), None]
+        );
+        let sum = Layer {
+            phase: Phase::Unique,
+            max: 9,
+            fixed: vec![Some(15)],
+            values: vec![Some(15)],
+        };
+        assert_eq!(sum.project().unwrap(), [None]);
+        assert!(project(Phase::Check, Some(1), None).is_none());
+        assert!(project(Phase::Judge, None, Some(2)).is_none());
+        assert!(project(Phase::Unique, Some(1), None).is_none());
+        assert!(project(Phase::Multiple, Some(0), None).is_none());
+    }
+}
