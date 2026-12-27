@@ -23,9 +23,7 @@ export const SolverPanel: React.FC = () => {
   } = usePuzzleStore();
   const { handleCancelSolver, handleRetrySolver } = useBoardSolver();
 
-  const manual = solverStatus === 'error' && (solverErrorCode === 'manualSlalom' || solverErrorCode === 'manualRegions' || solverErrorCode === 'manualPencil' || solverErrorCode === 'manualFloors' || solverErrorCode === 'manualGolf' ||
-    solverErrorCode === 'manualCastle' || solverErrorCode === 'manualBoxes' || solverErrorCode === 'manualFirefly' || solverErrorCode === 'manualHebi' ||
-    solverErrorCode === 'manualSign' || solverErrorCode === 'manualBomb' || solverErrorCode === 'manualAnt' || solverErrorCode === 'manualMaze');
+  const manual = solverStatus === 'error' && solverErrorCode?.startsWith('manual');
 
   // Don't render if not in solver mode
   if (!isSolving && !isSolverMode && !solverStatus) {

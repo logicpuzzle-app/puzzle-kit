@@ -1,4 +1,4 @@
-import { arrowMessages, numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { arrowMessages, numberedLineMessages, kouchokuMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * English translations for PuzzleKit
@@ -1602,6 +1602,10 @@ export const en = {
   'puzzle.dominion': 'Dominion',
   'puzzle.lightshadow': 'Light and Shadow',
   'puzzle.nuritwin': 'Nuritwin',
+  'puzzle.kouchoku': 'Kouchoku',
+  'inputMode.joint-dot': 'Dot',
+  'inputMode.jointLetter': 'Letter',
+  'ruleDb.jointMarks': 'Dots and letters',
   'puzzle.gokigen': 'Slant',
   'puzzle.shakashaka': 'Shakashaka',
   'puzzle.slashpack': 'Slash Pack',
@@ -1648,6 +1652,7 @@ export const en = {
   'yajisoko.box': 'Box',
   'yajisoko.wall': 'Forbidden square',
   'yajisoko.∞': 'Must cover',
+  'solver.manualJoints': 'Add a dot or a letter in Editor before solving.',
   'solver.manualBoxes': 'For boards with forbidden squares, draw the box movements in Player and use Check Answer.',
   'puzzle.slalom': 'Slalom',
   'slalom.start': 'Start S',
@@ -1800,6 +1805,15 @@ export const en = {
     westBridges: ['Bridge count', 'Match each island’s number to the number of bridges that reach it.'],
     westDifferent: ['Different neighbors', 'Horizontally or vertically adjacent islands must have different numbers.'],
     westConnected: ['Bridge network', 'Connect all islands that have at least one bridge.'],
+  }),
+  ...kouchokuMessages({
+    points: ['Marked intersections', 'Place a dot or a letter on an intersection. Repeat the same mark to remove it.'],
+    segments: ['Join marks', 'Select two marks or drag from one to the other. Join the same pair again to erase the segment.'],
+    straightDegree: ['Two lines per mark', 'Join exactly two segments at each mark.'],
+    straightMarks: ['Skipped mark', 'End each segment at the next mark. Do not overlap segments or draw through a mark.'],
+    straightAngle: ['Right angles', 'Segments must cross at right angles.'],
+    straightLetters: ['Groups of letters', 'Join equal letters in a single group with a dot at each end. Different letters cannot connect directly.'],
+    straightLoop: ['One loop', 'Connect all marks in one closed loop.'],
   }),
   ...tileMessages({
     slant: ['Vertex clues', 'Enter the number of diagonals touching a vertex, from 0 to 4.'],

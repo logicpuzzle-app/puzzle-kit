@@ -305,7 +305,7 @@ export function useElementToolHandler({
         (currentSchemaId === 'coffeemilk' || currentSchemaId === 'nanameguri');
       const contact = contactClue(clue);
       const entry = dataLayer === 'problem' && entryProfile(currentSchemaId);
-      if (currentSchemaId === null && live.workspaceGeometry || tileProfile(currentSchemaId) || clue === 'vertex' || contact || cellSymbol || entry) {
+      if (currentSchemaId === 'kouchoku' || currentSchemaId === null && live.workspaceGeometry || tileProfile(currentSchemaId) || clue === 'vertex' || contact || cellSymbol || entry) {
         if (live.currentSchemaId !== currentSchemaId) return;
         const kind = contact ? target.type : entry ? entry === 'dots' ? 'edge' : 'cell' :
           dataLayer === 'problem' && !cellSymbol ? 'vertex' : 'cell';

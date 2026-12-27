@@ -301,7 +301,7 @@ export function RuleDetails({ row, comparisons, compare, citation, branches, tit
             const modes = scope === 'problem' ? schema.inputModes.edit : scope === 'answer' ? schema.inputModes.play : [];
             return <div key={scope} className="rule-scope">
               <h4>{t('ruleDb.' + scope)}
-                <span>{modes.includes('intersection-0')
+                <span>{modes.includes('joint-dot') ? t('ruleDb.jointMarks') : modes.includes('intersection-0')
                   ? t('ruleDb.tool.vertex-side-count')
                   : modes.map(m => t(tileLabels.get(m) ?? 'inputMode.' + m, m)).join(' / ')}</span>
               </h4>

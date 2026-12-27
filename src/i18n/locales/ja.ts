@@ -1,4 +1,4 @@
-import { arrowMessages, numberedLineMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
+import { arrowMessages, numberedLineMessages, kouchokuMessages, tileMessages, coloringMessages, entryMessages, divisionMessages, roomLoopMessages, terrainMessages } from './coloring';
 
 /**
  * Japanese translations for PuzzleKit
@@ -1602,6 +1602,10 @@ export const ja = {
   'puzzle.dominion': 'ドミニオン',
   'puzzle.lightshadow': 'Light and Shadow',
   'puzzle.nuritwin': 'ぬりツイン',
+  'puzzle.kouchoku': '交差は直角に限る',
+  'inputMode.joint-dot': '無字の点',
+  'inputMode.jointLetter': '文字',
+  'ruleDb.jointMarks': '無字の点・文字',
   'puzzle.gokigen': 'ごきげんななめ',
   'puzzle.shakashaka': 'シャカシャカ',
   'puzzle.slashpack': 'Slash Pack',
@@ -1648,6 +1652,7 @@ export const ja = {
   'yajisoko.box': '箱',
   'yajisoko.wall': '禁止マス',
   'yajisoko.∞': '箱で覆う',
+  'solver.manualJoints': '自動解答には、作問画面で黒い点か文字を置いてください。',
   'solver.manualBoxes': '禁止マスがある場合は、解答画面で箱の移動を描いて「解答をチェック」を押してください。',
   'puzzle.slalom': 'スラローム',
   'slalom.start': '出発点 S',
@@ -1800,6 +1805,15 @@ export const ja = {
     westBridges: ['橋の本数', '各島の数字と、そこに架かる橋の本数を合わせます。'],
     westDifferent: ['隣り合う島', '縦横に並ぶ隣どうしの島には違う数字を入れます。'],
     westConnected: ['島のつながり', '橋が架かった島をすべて、橋を渡って行き来できるようにします。'],
+  }),
+  ...kouchokuMessages({
+    points: ['印の位置', '格子点に無字の点か文字を置きます。同じ印をもう一度置くと消せます。'],
+    segments: ['印をつなぐ', '印を2つ選ぶか、一方から他方へドラッグします。同じ2点を選び直すと線が消えます。'],
+    straightDegree: ['印に集まる線', 'すべての印に2本ずつ線をつないでください。'],
+    straightMarks: ['印の飛び越し', '途中の印を飛び越えたり線を重ねたりせず、印ごとに線を区切ってください。'],
+    straightAngle: ['直角の交差', '線の途中で交差するところは直角にしてください。'],
+    straightLetters: ['文字のつながり', '同じ文字をひと続きに結び、その両端を無字の点につないでください。異なる文字は直接結べません。'],
+    straightLoop: ['一つの輪', 'すべての印を一つの輪につないでください。'],
   }),
   ...tileMessages({
     slant: ['格子点の数字', 'その点を端とする斜線の本数を0〜4で指定します。'],

@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { jointMark, joints } from '../../utils/vertexClueSymbols';
 import { tileLabels } from '../../constraints/helpers/answerTiles';
 import { tileGlyph } from '../canvas/symbols/GeometrySymbols';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,7 @@ import { divisionProfile, entryProfile, fillProfile, givenShading } from '../../
 import { INPUT_MODE_ICONS } from './RibbonIcons';
 
 const markIcons = new Map<string, string>([
-  ['room-arrow', '↑'], ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
+  ['joint-dot', '●'], ['room-arrow', '↑'], ['abc-letter', 'A'], ['forest', '▲'], ['tint', '◇'], ['water', '≋'], ['energy', 'ϟ'], ['piece', 'L'], ['lengths', '1?'],
   ['division-hole', '■'], ['division-gray', '▨'], ['point-circle', '○'], ['point-black', '●'], ['point-gray', '◍'], ['point-white', '○'],
   ['pencil-up', '▲'], ['pencil-down', '▼'], ['pencil-left', '◀'], ['pencil-right', '▶'],
   ['maze-start', 'S'], ['maze-goal', 'G'], ['maze-circle', '○'], ['maze-triangle', '△'], ['maze-both', 'S/G'],
@@ -137,6 +138,20 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       <div className="flex flex-wrap items-center gap-1">
         {displayModes.includes('intersection-0') && <span className="text-xs mr-1 max-[364px]:sr-only">{t('ruleDb.tool.vertex-side-count')}</span>}
         {displayModes.map((mode) => {
+          if (mode === 'joint-A') {
+            const active = jointMark(currentMode);
+            return <label key={mode} className="flex items-center text-sm gap-1">{t('inputMode.jointLetter')}
+              <select className={`input-office min-w-16 min-h-9 ${active?.index ? 'border-purple-600 text-purple-800' : ''}`}
+                value={active?.index ? active.mode : ''} onChange={e => {
+                  const letter = jointMark(e.target.value);
+                  if (letter?.index) onModeChange(letter.mode);
+                }}>
+                <option disabled value="">A–Z</option>
+                {joints.slice(1).map(({ mode, label }) => <option key={mode} value={mode}>{label}</option>)}
+              </select>
+            </label>;
+          }
+          if (jointMark(mode)?.index) return null;
           const tile = tileLabels.get(mode);
           if (tile) {
             const selected = currentMode === mode;

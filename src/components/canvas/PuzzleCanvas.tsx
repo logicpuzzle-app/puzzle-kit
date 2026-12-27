@@ -97,7 +97,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
   // Some cell symbols are themselves endpoints. Keep them above the
   // solver's path just as they are above the player's strokes.
   const mirrors = currentSchemaId === 'reflect';
-  const clueOnTop = currentSchemaId === 'nanameguri' || tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
+  const clueOnTop = currentSchemaId === 'kouchoku' || currentSchemaId === 'nanameguri' || tileProfile(currentSchemaId) === 'slant' || currentSchemaId === null && (isSolverMode && !!workspaceSymbolReading ||
     workspaceGeometry === 'diagonal' || workspaceGeometry === 'marked-pairs');
 
   // Trial mode opacity for current answer layer:
@@ -373,7 +373,7 @@ export const PuzzleCanvas: React.FC<PuzzleCanvasProps> = ({
           {currentSchemaId === null && <ViolationLayer />}
           {clueOnTop && <SymbolLayer layer="problem" />}
           <AnnotationSelectionLayer />
-          {currentSchemaId === null && workspaceGeometry === 'marked-pairs' && <MarkedVertexInput />}
+          {(currentSchemaId === 'kouchoku' || currentSchemaId === null && workspaceGeometry === 'marked-pairs') && <MarkedVertexInput />}
           </g>
         </g>
       </InputHandlerLayer>

@@ -317,7 +317,7 @@ export function useLineToolHandler({
       if (!editableLayer) return;
       if (isStart) clearDrag();
       const state = store.getState();
-      if (state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') return;
+      if (state.currentSchemaId === 'kouchoku' || state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') return;
       const resolvedStart = isStart ? null : resolveStart();
       const vertexId = findVertexId(point);
       if (!vertexId) return;

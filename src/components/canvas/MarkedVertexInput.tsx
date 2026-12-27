@@ -5,16 +5,18 @@ import { markedSegment, vertexTargets } from '../../constraints/helpers/markedVe
 import { usePuzzleStore, usePuzzleStoreApi } from '../../store/puzzleStoreContext';
 import type { PuzzleStore } from '../../store/slices/types';
 import type { LineElement, Point } from '../../types';
+import { singleTarget } from '../../utils/topology/hit';
 import { resolveBoardPoint } from '../../utils/lineReferences';
 
 function editable(state: PuzzleStore) {
-  return state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs' &&
+  return (state.currentSchemaId === 'kouchoku' || state.currentSchemaId === null && state.workspaceGeometry === 'marked-pairs') &&
     state.activeLayer === 'answer' && state.toolSettings.currentTool === 'edge-normal' &&
     state.showProblemLayer && state.showAnswerLayer && !state.isSolverMode && !state.isSolving &&
     !state.previewGrid && !state.canvas.panMode;
 }
 function sameBoard(a: PuzzleStore, b: PuzzleStore) {
-  return a.grid === b.grid && a.topology === b.topology && a.useTopology === b.useTopology &&
+  return a.currentSchemaId === b.currentSchemaId && a.workspaceGeometry === b.workspaceGeometry &&
+    a.grid === b.grid && a.topology === b.topology && a.useTopology === b.useTopology &&
     a.puzzle.problem === b.puzzle.problem && a.puzzle.answer === b.puzzle.answer &&
     a.trialStage === b.trialStage && a.isPlayerMode === b.isPlayerMode;
 }
@@ -28,6 +30,7 @@ export function MarkedVertexInput() {
   const store = usePuzzleStoreApi();
   const state = usePuzzleStore();
   const { grid, topology, useTopology, puzzle } = state;
+  const kind = state.currentSchemaId === 'kouchoku' ? 'kouchoku' : 'marked-pairs';
   const [start, setStart] = useState<Start>();
   const [preview, setPreview] = useState<Point>();
   const down = useRef<(Start & { pointer: number; selected: boolean }) | null>(null);
@@ -40,14 +43,14 @@ export function MarkedVertexInput() {
 
   const targets = useMemo(() => {
     const board = { grid, topology, useTopology, puzzle };
-    const layout = vertexTargets(board, 'marked-pairs');
+    const layout = vertexTargets(board, kind);
     if (!layout) return [];
     return [...layout.marked].flatMap(id => {
       const at = layout.points.get(id);
       const point = resolveBoardPoint(id, 'vertex', board);
       return at && point ? [{ id, ...at, ...point.position }] : [];
     });
-  }, [grid, topology, useTopology, puzzle]);
+  }, [grid, topology, useTopology, puzzle, kind]);
   if (!editable(state) || !targets.length) return null;
   const first = start && sameBoard(start.board, state) ? targets.find(p => p.id === start.id) : undefined;
   const radius = grid.cellSize * .46;
@@ -55,7 +58,7 @@ export function MarkedVertexInput() {
   const toggle = (from: string, to: string) => {
     const live = store.getState();
     if (!editable(live) || !sameBoard(live, state)) return;
-    const layout = vertexTargets(live, 'marked-pairs');
+    const layout = vertexTargets(live, kind);
     if (!layout) return;
     const stroke: Omit<LineElement, 'id'> = {
       layer: 'answer', from, to, fromType: 'vertex', toType: 'vertex', lineTarget: 'edge',
@@ -118,12 +121,12 @@ export function MarkedVertexInput() {
           cancel();
           return;
         }
-        const hits = targets.filter(p => Math.hypot(p.x - end.x, p.y - end.y) <= radius);
+        const hit = singleTarget(targets, end, radius);
         const from = first?.id ?? pressed.id;
-        if (hits.length !== 1) { cancel(); return; }
-        if (hits[0].id !== from) {
+        if (!hit) { cancel(); return; }
+        if (hit.id !== from) {
           setStart(undefined);
-          toggle(from, hits[0].id);
+          toggle(from, hit.id);
         } else if (pressed.selected) cancel();
         else setStart({ board: state, id: from });
       }}
