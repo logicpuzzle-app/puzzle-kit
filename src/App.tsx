@@ -4,7 +4,7 @@ import './i18n';
 import { PuzzleCanvas } from './components/canvas';
 import { MenuBar, IconToolbar, Ribbon } from './components/toolbar';
 import { PropertiesPanel, StatusBar } from './components/panels';
-import { TextInputDialog, StorageErrorDialog } from './components/dialogs';
+import { NewPuzzleDialog, TextInputDialog, StorageErrorDialog } from './components/dialogs';
 import { CheckAnswerModal, ConfirmModal, AlertModal, ShortcutsModal, UrlImportModal } from './components/modals';
 import { usePuzzleStore } from './store/puzzleStoreContext';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
@@ -14,6 +14,8 @@ import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 
 function App() {
   const canvasRef = React.useRef<SVGSVGElement | null>(null);
+  const [isNewPuzzleOpen, setIsNewPuzzleOpen] = React.useState(false);
+  const openNewPuzzle = React.useCallback(() => setIsNewPuzzleOpen(true), []);
   const zoom = useViewportZoom(canvasRef);
   const { addSymbol, removeSymbol, activeLayer, toolSettings, setPlayerMode, grid, topology, useTopology } = usePuzzleStore();
 
@@ -35,10 +37,10 @@ function App() {
   return (
     <div className="flex flex-col h-screen bg-office-bg font-segoe">
       {/* Menu Bar */}
-      <MenuBar />
+      <MenuBar onNew={openNewPuzzle} />
 
       {/* Icon Toolbar */}
-      <IconToolbar zoom={zoom} />
+      <IconToolbar zoom={zoom} onNew={openNewPuzzle} />
 
       {/* Ribbon */}
       <Ribbon />
@@ -52,11 +54,13 @@ function App() {
         />
 
         {/* Properties Panel */}
-        <PropertiesPanel suspended={isStorageErrorOpen || dialogProps.isOpen} />
+        <PropertiesPanel suspended={isNewPuzzleOpen || isStorageErrorOpen || dialogProps.isOpen} />
       </div>
 
       {/* Status Bar */}
       <StatusBar />
+
+      <NewPuzzleDialog isOpen={isNewPuzzleOpen} onClose={() => setIsNewPuzzleOpen(false)} />
 
       {/* Text Input Dialog */}
       <TextInputDialog {...dialogProps} />

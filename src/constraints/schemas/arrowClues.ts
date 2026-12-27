@@ -1,0 +1,36 @@
+import type { ConstraintSchema, InputMode } from '../types';
+
+export const arrowPuzzles = [
+  { pid: 'firefly', name: 'Firefly', genre: 'hotaru-beam', key: 'rule-0081',
+    checks: ['beamDegree', 'beamDirection', 'beamSource', 'beamTurns', 'beamConnected'] },
+  { pid: 'hebiichigo', name: 'Hebi-Ichigo', genre: 'hebi-ichigo', key: 'rule-0025',
+    checks: ['snakeNumber', 'snakeGroup', 'snakeOrder', 'snakeSight', 'snakeHead'] },
+] as const;
+
+export type ArrowPuzzle = typeof arrowPuzzles[number]['pid'];
+export function isArrowPuzzle(pid: unknown): pid is ArrowPuzzle {
+  return pid === 'firefly' || pid === 'hebiichigo';
+}
+
+export const arrowSchemas = arrowPuzzles.map<ConstraintSchema>(({pid, name, checks}) => {
+  const beam = pid === 'firefly';
+  const play: InputMode[] = beam ? ['line', 'peke'] : ['number'];
+  const text = (key: string) => ({
+    title: 'constraint.arrows.' + key + '.title', description: 'constraint.arrows.' + key + '.description',
+  });
+  return {
+    pid, name, nameKey: 'puzzle.' + pid, grid: 'square', gridStyle: 'normal', frameStyle: 'thick',
+    autoModeEdit: 'direc', ...(beam && { lineTarget: 'cell' as const }),
+    inputModes: { edit: ['auto', 'direc', 'number', 'clear'], play: [...play, 'clear'] },
+    problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ['cell'],
+      toolPalette: ['direc','number'] }],
+    answer: [{ id: pid + '.answer', scope: 'answer', ...text(pid + 'Play'),
+      targets: beam ? ['edge'] : ['cell'], toolPalette: play,
+      ...(!beam && { input: { numbers: { min: 1, max: 5 }, lockGivens: true } }),
+    }],
+    validation: checks.map(check => ({
+      id: pid + '.' + check, scope: 'validation', defaultOn: true, ...text(check),
+      targets: ['cell'], pzpr: { pid, checklist: [check], failcodes: [check] },
+    })),
+  };
+});
