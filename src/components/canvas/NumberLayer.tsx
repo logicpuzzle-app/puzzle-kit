@@ -405,7 +405,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.55, 1.32 / num.value.length)}>{num.value}</text>);
         return;
       }
-      if ((division || currentSchemaId === 'railpool') && num.position === 'center' && num.value === unusedSquare) {
+      if ((division || currentSchemaId === 'curvedata' || currentSchemaId === 'railpool') && num.position === 'center' && num.value === unusedSquare) {
         elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
         return;

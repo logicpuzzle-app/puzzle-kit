@@ -14,7 +14,7 @@ type Preset = {
       problem: {
         surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string; from?: string; to?: string }>;
-        ruleParameters?: { shapeBank?: string[]; clusterSize?: number; unlimitedFloors?: boolean };
+        ruleParameters?: { curves?: {h:number; w:number; edges:number[]}[]; shapeBank?: string[]; clusterSize?: number; unlimitedFloors?: boolean };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; direction?: number; clueShade?: 'black' | 'white' }>;
       };
@@ -768,6 +768,71 @@ test('add a tree, save the clue, undo and check the tent overlay', async ({ page
   expect((await save(page)).data.board.state.problem.symbols).toEqual(before.state.problem.symbols);
   await button(page, 'Solve').click();
   await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
+});
+
+test('Curve Data accepts only existing diagram numbers and preserves the unused square', async ({ page, isMobile }) => {
+  await presetEditor(page,'rule-0133');
+  const { board } = (await save(page)).data;
+  const [cell,{center}] = board.topologySettings.topology.cells.find(([id]) =>
+    !Object.values(board.state.problem.numbers).some(n => n.cellId === id))!;
+  await button(page,'Number').click();
+  await tap(page,isMobile,center);
+  await button(page,'Unused cells').click();
+  const read = async () => Object.values((await save(page)).data.board.state.problem.numbers).find(n => n.cellId === cell)?.value;
+  expect(await read()).toBe('#');
+  await button(page,'?').click();
+  expect(await read()).toBe('?');
+  if (isMobile) await button(page,'2').click();
+  else await page.keyboard.press('2');
+  expect(await read()).toBe('2');
+  if (isMobile) await expect(button(page,'6')).toBeDisabled();
+  else await page.keyboard.press('6');
+  expect(await read()).toBe('2');
+});
+
+test('Curve Data preserves the diagram number when a player returns to edit the drawing', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0133');
+  const list = page.getByRole('group', { name: 'Diagrams', exact:true });
+  const dlg = page.getByRole('dialog');
+  const before = (await save(page)).data.board.state.problem;
+  await expect(list.locator('svg')).toHaveCount(5);
+  await button(page,'Edit diagram 1').click();
+  await expect(button(page,'Delete')).toBeDisabled();
+  await button(page,'Clear drawing').click();
+  await expect(button(page,'Save changes')).toBeDisabled();
+  await button(page,'Cancel').click();
+  await button(page,'Add diagram').click();
+  const draw = async (name:string) => {
+    const edge = button(page,name);
+    if (isMobile) await edge.tap(); else await edge.click();
+  };
+  const add = dlg.getByRole('button',{ name:'Add diagram',exact:true });
+  await draw('Right from row 1, column 1');
+  await draw('Down from row 1, column 3');
+  await expect(add).toBeDisabled();
+  await expect(dlg.getByRole('status')).toContainText('Connect all');
+  await draw('Right from row 1, column 2');
+  await button(page,'Expand grid').click();
+  await expect(dlg.locator('button[aria-pressed=true]')).toHaveCount(3);
+  await add.click();
+  const { data, buffer } = await save(page);
+  expect(data.board.state.problem.ruleParameters!.curves).toEqual([
+    ...before.ruleParameters!.curves!,{ h:2,w:3,edges:[0,1,6] },
+  ]);
+  await open(page,buffer);
+  await button(page,'Edit diagram 6').click();
+  await button(page,'Delete').click();
+  expect((await save(page)).data.board.state.problem).toEqual(before);
+  await page.getByTitle('Undo',{ exact:true }).first().click();
+  await expect(list.locator('svg')).toHaveCount(6);
+  await button(page,'Player').click();
+  await button(page,'Diagram 6').click();
+  await expect(dlg.locator('svg line')).toHaveCount(3);
+  await expect(dlg.getByRole('button')).toHaveCount(1);
+  await button(page,'Close').click();
+  await button(page,'Editor').click();
+  await button(page,'Solve').click();
+  await expect(page.locator('.solver-layer line')).toHaveCount(20);
 });
 
 test('Battleship edits a ship part and a column total without changing the fleet', async ({ page, isMobile }) => {

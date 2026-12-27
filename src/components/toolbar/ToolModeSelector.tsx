@@ -8,6 +8,7 @@
 import React from 'react';
 import { shipParts } from '../../constraints/helpers/fleet';
 import { BattleshipSymbol } from '../canvas/symbols/BattleshipSymbols';
+import { CurveList } from './CurveList';
 import { PieceList } from './PieceList';
 import { jointMark, joints } from '../../utils/vertexClueSymbols';
 import { tileLabels } from '../../constraints/helpers/answerTiles';
@@ -139,6 +140,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const rim = entryRim(entry);
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
+  const curve = usePuzzleStore(s => s.currentSchemaId === 'curvedata');
   const balloon = usePuzzleStore(s => s.currentSchemaId === 'balloon');
   const floors = usePuzzleStore(s => s.currentSchemaId === 'bdwalk');
   const outside = edit && fillOutside(clue);
@@ -249,6 +251,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
       {(clue === 'park' || clue === 'fleet') && <PieceList edit={edit} />}
+      {curve && <CurveList edit={edit} />}
       {balloon && <SeparateString edit={edit} />}
       {floors && <FloorLimit edit={edit} />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}

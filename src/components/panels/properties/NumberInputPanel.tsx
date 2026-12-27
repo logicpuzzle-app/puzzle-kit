@@ -501,6 +501,10 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         <Circle size={15} fill={shade} stroke="#171717" aria-hidden="true" />
       </button>;
     })}
+    {count === 'curvedata' && domain?.marks.includes(unusedSquare) && <button type="button"
+      className="btn-office justify-center w-10 sm:w-8" disabled={isDisabled}
+      title={t('inputMode.unused')} aria-label={t('inputMode.unused')} aria-pressed={currentValue === unusedSquare}
+      onClick={() => updateNumberValue(unusedSquare)}><Square size={14} fill="currentColor" /></button>}
     {fillInput && domain?.marks.includes('?') && <button type="button"
       className={'btn-office justify-center sm:w-8 ' + (arrows && !isArrowPuzzle(currentSchemaId) ? 'col-span-2 w-full' : 'w-10')}
       disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' || count === 'loopsp' || count === 'herugolf' || currentSchemaId === 'shugaku' ? '○' : '?'}</button>}

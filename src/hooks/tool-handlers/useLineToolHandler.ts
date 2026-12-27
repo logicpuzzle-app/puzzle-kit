@@ -86,7 +86,7 @@ export function useLineToolHandler({
 
   const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
   const interior = currentSchemaId === 'pencils' || currentSchemaId === 'balloon' || scope === 'interior' || !!divisionProfile(currentSchemaId) ||
-    (editableLayer === 'problem' && (!!roomLoopProfile(currentSchemaId) || terrainProfile(currentSchemaId) === 'barns' || !!toolSettings.boundaryClue));
+    (editableLayer === 'problem' && (currentSchemaId === 'curvedata' || !!roomLoopProfile(currentSchemaId) || terrainProfile(currentSchemaId) === 'barns' || !!toolSettings.boundaryClue));
   const frameEndpoints = interior || scope === 'all' || numberedLineProfile(currentSchemaId) === 'litherslink';
 
   // Helper to find vertex ID considering topology mode
