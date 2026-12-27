@@ -1,0 +1,63 @@
+import { readFileSync } from 'node:fs';
+import { expect, isRecordingQA, test } from './fixtures';
+import { openPuzzleFile, savePuzzleFile } from './puzzle-file';
+import { point } from './canvas-point';
+
+test('old Grid file drops cropped marks on save, keeps them in undo only @production', async ({ page, isMobile }, info) => {
+  await page.goto('/master');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const properties = page.getByTitle('Properties', { exact: true });
+  const close = page.getByTitle('Close', { exact: true });
+  const marks = page.locator('.surface-layer-answer > *');
+  const crop = async (cols: number) => {
+    for (const name of ['Problem', 'Grid', 'Type', 'Preset']) await button(name).click();
+    if (await properties.isVisible()) await properties.click();
+    await page.getByText('Columns', { exact: true }).locator('..').getByRole('spinbutton').fill(String(cols));
+    await button('Apply').click();
+    if (await close.isVisible()) await close.click();
+  };
+  const capture = async (file: string) => {
+    if (isRecordingQA(info)) await page.screenshot({ path: info.outputPath(file + '.png') });
+  };
+  await openPuzzleFile(page, readFileSync(new URL('./fixtures/legacy-grid-crop.json', import.meta.url)));
+  await button('Answer').click();
+  await button('Surface').click();
+  if (await close.isVisible()) await close.click();
+  const mark = async (x: number, y: number) => {
+    const p = await point(page, x, y);
+    if (isMobile) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y);
+  };
+  await mark(80, 80);
+  await expect(marks).toHaveCount(1);
+  const survivor = (await savePuzzleFile(page)).state.answer.surfaces;
+  await mark(200, 40);
+  await expect(marks).toHaveCount(2);
+  const start = await savePuzzleFile(page);
+  expect(start.topologySettings?.useTopology).toBe(false);
+  expect(start.grid.cols).toBe(5);
+  await capture('before');
+  await crop(3);
+  const saved = await savePuzzleFile(page);
+  expect(saved.grid.cols).toBe(3);
+  expect(saved.state.answer.surfaces).toEqual(survivor);
+  await expect(marks).toHaveCount(1);
+  await capture('cropped');
+  const undo = page.getByTitle(/Undo \(Ctrl\+Z\)/).first();
+  await undo.click();
+  await expect(marks).toHaveCount(2);
+  expect((await savePuzzleFile(page)).state).toEqual(start.state);
+  await page.getByTitle(/Redo/).first().click();
+  await expect(marks).toHaveCount(1);
+  expect((await savePuzzleFile(page)).state).toEqual(saved.state);
+  await undo.click();
+  await expect(marks).toHaveCount(2);
+  await openPuzzleFile(page, Buffer.from(JSON.stringify(saved)));
+  await expect(marks).toHaveCount(1);
+  await crop(5);
+  const grown = await savePuzzleFile(page);
+  expect(grown.grid.cols).toBe(5);
+  expect(grown.topologySettings?.useTopology).toBe(false);
+  expect(grown.state.answer.surfaces).toEqual(survivor);
+  await expect(marks).toHaveCount(1);
+  await capture('reopened-grown');
+});
