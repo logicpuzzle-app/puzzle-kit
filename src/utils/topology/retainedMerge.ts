@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid';
 import type { Point } from '../../types';
-import { isPointInPolygon } from './helpers';
+import { inPolygon } from './hit';
 import { projectCells } from './projectCells';
 import type { GridTopology, TopologyCell } from './types';
 
@@ -107,8 +107,16 @@ function sourceBoundaryLoops(base: GridTopology, members: TopologyCell[]): { ver
  * preset reset can move a clue into another cell. No reference is reassigned. */
 function mergeCenter(centers: Point[], polygon: Point[]): Point | undefined {
   const mean = centers.reduce((p, c) => ({ x: p.x + c.x / centers.length, y: p.y + c.y / centers.length }), { x: 0, y: 0 });
-  if (isPointInPolygon(mean, polygon)) return mean;
-  return centers.filter(p => isPointInPolygon(p, polygon))
+  const inside = inPolygon(mean, polygon);
+  if (inside === null) return;
+  if (inside) return mean;
+  const candidates: Point[] = [];
+  for (const p of centers) {
+    const valid = inPolygon(p, polygon);
+    if (valid === null) return;
+    if (valid) candidates.push(p);
+  }
+  return candidates
     .sort((a, b) => Math.hypot(a.x - mean.x, a.y - mean.y) - Math.hypot(b.x - mean.x, b.y - mean.y))[0];
 }
 
