@@ -1,3 +1,7 @@
+import { resolveBoardPoint } from '../../utils/lineReferences';
+import { fillPlacement } from '../../constraints/schemas/coloring';
+import { FillPlacement } from './FillPlacement';
+import { clueNumbers, fillProfile } from '../../constraints/inputProfile';
 import { readRingInput } from '../../constraints/helpers/runValues';
 import { hintDotOffset } from './ringHintLayout';
 import { symbolSet } from '../../constraints/helpers/cellHints';
@@ -34,6 +38,10 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   // Only lay out the clue marks again when their layer changes.
   const offsets = useMemo(() => {
     const result = new Map<string, [number, number]>();
+    if (layer === 'answer' && currentSchemaId && showProblemLayer && clueNumbers(currentSchemaId)?.shadeable) {
+      for (const clue of Object.values(puzzle.problem.numbers))
+        if (clue.position === 'center') result.set(clue.cellId, [0, 0.36]);
+    }
     if (layer === 'answer' && currentSchemaId === null && showProblemLayer) {
       if (workspaceSymbolReading && !symbolSet(workspaceSymbolReading).white) {
         for (const symbol of Object.values(puzzle.problem.symbols))
@@ -57,9 +65,14 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
   const surfaces = useMemo(() => {
     if (!isVisible) return null;
     if (pointsOnly) return <PointMarks marks={layer === 'answer' ? surfacesData : undefined} />;
+    const clue = layer === 'answer' ? fillProfile(currentSchemaId)?.clue : undefined;
     return Object.values(surfacesData).map((surface: SurfaceElement) => {
       // Check if this surface should be displayed as a dot
       const isDot = surface.displayMode === 'dot';
+      if (!isDot && clue && fillPlacement(clue)) {
+        const center = resolveBoardPoint(surface.cellId, 'cell', { grid, useTopology, topology })?.position;
+        return center ? <FillPlacement key={surface.id} clue={clue} center={center} size={cellSize} /> : null;
+      }
       const dotRadius = cellSize * DOT_SIZE_RATIO;
       const offset = isDot ? offsets.get(surface.cellId) : undefined;
       const dx = (offset?.[0] ?? 0) * cellSize, dy = (offset?.[1] ?? 0) * cellSize;
@@ -145,7 +158,7 @@ export const SurfaceLayer: React.FC<SurfaceLayerProps> = ({ layer }) => {
         />
       );
     });
-  }, [pointsOnly, layer, surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
+  }, [currentSchemaId, pointsOnly, layer, surfacesData, isVisible, grid, cellSize, useTopology, topology, offsets]);
 
   if (!isVisible) return null;
 
