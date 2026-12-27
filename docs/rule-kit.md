@@ -341,7 +341,7 @@ SDK reports an all-black board as solved, the Kit check rejects it.
 
 ### Entering numbers, letters, signs and arrows
 
-These ten entry presets also work without a collection. Try
+These twelve entry presets also work without a collection. Try
 `/rules/?source=presets&rule=rule-0059`. Use **Editor** to place clues
 and **Player** to fill cells. A tap selects a cell for multi-digit input.
 For single-digit ranges it also cycles the value. The keypad below the
@@ -350,6 +350,7 @@ with its rules to continue in another tab.
 
 | Puzzle | Editor and player |
 | --- | --- |
+| [Japanese Sums](/rules/?source=presets&rule=japanese-sums) | Choose the largest digit with **Digit range**. Enter the sums of successive digit runs from the top or left. Each **?** means one run of any sum. An empty clue leaves the line unrestricted. Fill each cell with a digit or a black block. Do not repeat a digit in a row or column, even across blocks. Rectangular boards are supported. |
 | [Doppelblock](/rules/?source=presets&rule=rule-0167) | Use a square board of side N ≥ 3. Set sums at the top and left. Enter two black blocks and each number from 1 to N−2 once per line. Adjacent blocks give a sum of zero. |
 | [Easy as ABC](/rules/?source=presets&rule=rule-0090) | Choose **Letters** and place the first visible letter on any side of a square grid. Enter each chosen letter once per row and column. You can leave the other cells empty or mark them with dots. |
 | [Roma](/rules/?source=presets&rule=rule-0100) | Draw room borders. Use **Arrow** to place fixed arrows (1–4 for up, down, left and right), goals (5) and optional **?** marks. Fill every empty or **?** cell with an arrow. Directions in a room must be distinct. Following any arrow must lead to a goal. |
