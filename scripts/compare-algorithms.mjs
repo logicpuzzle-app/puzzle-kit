@@ -393,6 +393,10 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { pencils: {
       paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
     } } } });
+    check({ validate: { board, rules: { evolmino: {
+      black: [0,1,2,3,4,5].filter(i => mask & (1 << i)), blocked: [],
+      arrows: mask & 64 ? [[2,1],[1,0]] : [[1,2],[0,1]],
+    } } } });
     check({ validate: { board, rules: { shugaku: {
       pillars:[[0,(mask%6)-1]], beds: mask&1 ? [[4,1]] : [[1,4]], black:[2,3,5].filter((_,i) => mask & (2 << i)),
     } } } });

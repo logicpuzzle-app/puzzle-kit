@@ -5,6 +5,7 @@ mod coloring;
 mod digits;
 mod divisions;
 mod entries;
+mod growth;
 mod kouchoku;
 pub(crate) mod paths;
 mod school;
@@ -290,6 +291,7 @@ enum Family {
     Slalom(paths::slalom::Input),
     Balloon(paths::balloon::Input),
     Pencils(paths::pencils::Input),
+    Evolmino(growth::Input),
     Shugaku(school::Input),
     Kouchoku(kouchoku::Input),
     Coloring(coloring::Input),
@@ -468,6 +470,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Slalom(input) => paths::slalom::evaluate(g, r, input)?,
         Balloon(input) => paths::balloon::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
+        Evolmino(input) => growth::evaluate(g, r, input)?,
         Shugaku(input) => school::evaluate(g, r, input)?,
         Kouchoku(input) => kouchoku::evaluate(g, r, input)?,
         Coloring(input) => coloring::evaluate(g, r, input)?,
