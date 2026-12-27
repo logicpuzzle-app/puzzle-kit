@@ -37,6 +37,10 @@ const samples = new Map<string, Sample>([
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
   }],
+  ['armyants', { h: 5, w: 5,
+    cells: [1, null, null, null, 3, null, null, 1, 2, null, null, null, null, null, 4, 2, 2, null, 1, 3, null, null, null, null, null],
+    borders: [0, 0, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0],
+  }],
   ['timebomb', { h: 5, w: 5,
     cells: [
       null, null, 'rock', null, null,

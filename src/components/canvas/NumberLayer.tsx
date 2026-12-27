@@ -11,6 +11,9 @@ import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { AntRank } from './AntRank';
+import { antArrivals } from '../../constraints/validators/lines';
+import { resolveBoardPoint } from '../../utils/lineReferences';
 import { useSolverNumbers } from './useSolverNumbers';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { NumberElement, LayerType, Point } from '../../types';
@@ -136,6 +139,20 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
+    if (currentSchemaId === 'armyants' && layer === 'answer' && !covered) {
+      const context = { grid, useTopology, topology };
+      const ends = antArrivals({ ...context, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      if (ends?.size) {
+        const written = new Set(Object.values(layerData.numbers).map(n => n.cellId));
+        const starts = new Set(Object.values(puzzle.problem.numbers).map(n => n.cellId));
+        elements.push(<g key="arrivals" className="ant-arrivals">{Array.from(ends, ([id, rank]) => {
+          if (written.has(id) || starts.has(id)) return null;
+          const point = resolveBoardPoint(id, 'cell', context)?.position;
+          return point && <AntRank key={id} point={point} size={cellSize} text={rank === -1 ? '?' : String(rank)}
+            color={textColor(id, '#008000')} />;
+        })}</g>);
+      }
+    }
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
       if (num.position === 'center' && (stored?.has(num.cellId) || covered?.has(num.cellId))) return;
       if (isDirectionalNumber(num)) {
@@ -353,6 +370,11 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           textAnchor="middle" dominantBaseline="central" fontWeight="bold"
           fill={textColor(num.cellId, num.color)}
           fontSize={cellSize * Math.min(0.39, 0.65 / num.value.length)}>{num.value}</text>);
+        return;
+      }
+      if (currentSchemaId === 'armyants' && num.position === 'center') {
+        elements.push(<AntRank key={num.id} point={center} size={cellSize} text={num.value}
+          color={layer === 'problem' ? '#171717' : textColor(num.cellId, num.color)} start={layer === 'problem'} />);
         return;
       }
       if (frame && numberedLineProfile(currentSchemaId) === 'timebomb' && num.value === '0') {

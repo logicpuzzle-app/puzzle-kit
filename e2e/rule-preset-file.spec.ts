@@ -1322,6 +1322,41 @@ test('Mintonette can replace a printed zero with an open circle', async ({ page,
   await expect(page.locator('[data-clue-circle="0"]')).toHaveCount(3);
 });
 
+test('Army Ants projects paths and lets the player assign a stationary ant a rank', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0163');
+  const { board } = (await save(page)).data;
+  const cells = new Map(board.topologySettings.topology.cells);
+  const top = Math.min(...Array.from(cells.values(), c => c.center.y));
+  const fixed = Object.entries(board.state.problem.numbers).find(([, n]) =>
+    n.value === '3' && cells.get(n.cellId)!.center.y === top)!;
+  const center = cells.get(fixed[1].cellId)!.center;
+  await button(page, 'Solve').click();
+  await expect(page.locator('#puzzle-canvas .solver-layer line')).toHaveCount(12);
+  await expect(page.locator('#puzzle-canvas .solver-layer [data-ant="end"]')).toHaveCount(8);
+  await button(page, 'Exit').click();
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  await button(page, '?').click();
+  const manual = await save(page);
+  expect(manual.data.board.state.problem.numbers[fixed[0]].value).toBe('?');
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'The solver left a stationary ant unnumbered.' })).toBeVisible();
+  await expect(page.locator('.solver-layer')).toHaveCount(0);
+  await button(page, 'Player').click();
+  await button(page, 'Number').click();
+  await tap(page, isMobile, center);
+  if (isMobile) await button(page, '3').click();
+  else await page.keyboard.press('3');
+  const ready = await save(page);
+  expect(ready.data.board.state.problem).toEqual(manual.data.board.state.problem);
+  expect(Object.values(ready.data.board.state.answer.numbers)).toMatchObject([{ cellId: fixed[1].cellId, value: '3' }]);
+  await button(page, 'Undo').click();
+  expect((await save(page)).data.board.state.answer.numbers).toEqual({});
+  await open(page, ready.buffer);
+  await expect(page.locator('#puzzle-canvas .number-layer-answer [data-ant="end"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(ready.data.board.state);
+});
+
 test('Time Bomb keeps unknown moves playable and accepts the SDK again on undo', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0281');
   const { board } = (await save(page)).data;
