@@ -307,6 +307,7 @@ enum Family {
         paths: paths::Links,
         labels: Labels,
     },
+    Yajisoko(paths::boxes::Input),
     Armyants(paths::ants::Input),
     Bdwalk(paths::walk::Building),
     Herugolf {
@@ -487,6 +488,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         } => paths::special::loopsp(g, r, paths, circles, pipes)?,
         Firefly { paths, clues } => paths::sight::firefly(g, r, paths, clues)?,
         Hebiichigo { clues, entries } => paths::sight::hebi(g, r, clues, entries)?,
+        Yajisoko(input) => paths::boxes::evaluate(g, r, input)?,
         Armyants(input) => paths::ants::evaluate(g, r, input)?,
         Timebomb { paths, labels } => paths::bombs::submitted(g, r, paths, labels)?,
         Mintonette { paths, labels } => paths::pairs::mintonette(g, r, paths, labels)?,

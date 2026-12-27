@@ -1,5 +1,6 @@
 pub(super) mod ants;
 pub(crate) mod bombs;
+pub(super) mod boxes;
 pub(super) mod loops;
 pub(super) mod numbered;
 pub(super) mod pairs;

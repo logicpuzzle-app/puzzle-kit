@@ -577,3 +577,21 @@ are allocated. The adapter translates the returned green items by
 one square and checks coverage of every non-wall interior side.
 It rejects unexpected sides and rechecks a full answer on the original
 course. Puzzle Kit does not choose any of the loop edges.
+
+## Yajisan-Sokoban
+
+WASM checks every drawn component for one origin at an endpoint,
+one destination, a straight track and no forbidden squares. Isolated
+boxes stay at their origins. Only complete paths contribute to the
+destination overlay. Row and column prefix counts include stationary
+boxes. They skip the clue square itself. A box at the end of a path
+covers any clue there. A path passing over an arrow leaves it visible.
+
+For solver-kit, a question mark uses the unspecified count direction.
+An infinity sign requires a box on its square. To encode that condition,
+the adapter uses a count equal to the longer board dimension. That
+many boxes can never be ahead of an uncovered arrow. Larger printed
+counts have the same meaning. A forbidden square cannot be represented
+in this SDK, so the adapter stops before sending a query in that case.
+The adapter checks every returned interior side before revalidating
+the answer on the original board.
