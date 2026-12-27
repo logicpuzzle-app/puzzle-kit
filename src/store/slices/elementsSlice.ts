@@ -2246,6 +2246,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       }
       set({
         puzzle: createEmptyState(),
+        trialStage: 0, trialStack: [],
       });
       get().historyManager.clear();
       resetIdCounters();

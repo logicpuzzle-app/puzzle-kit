@@ -44,15 +44,19 @@ suite('play', '/play', async ({ page, canvas, button, text, input, record, save,
   await record('PLAY-04', '仮置きの確定', '1段階目を確定し、残った黒マスの数を確認する。',
     '仮置きを終了し、2個の黒マスが残る。', '確定が無効に戻り、2マスの塗りを保持した。', [link]);
   await button('元に戻す').click();
-  const before = await shades.count();
+  await expect(shades).toHaveCount(1);
+  const undone = save('play-undo.png', await page.screenshot({ animations: 'disabled', scale: 'css' }));
   await button('やり直す').click();
-  const after = await shades.count();
-  assert.equal(await button('確定').isDisabled(), true);
-  const ok = before === 1 && after === 2;
-  await record('PLAY-05', '仮置きを取り消した後の履歴', '2段階目だけを取り消し、1段階目を確定した後、元に戻す、やり直すの順に1回ずつ押す。',
+  await expect(shades).toHaveCount(2);
+  await expect(button('確定')).toBeDisabled();
+  await expect(button('やり直す')).toBeDisabled();
+  assert.deepEqual(await clues.allTextContents(), printed);
+  await button('白マス').click();
+  await record('PLAY-05', '仮置きを取り消した後の履歴', '2段階目だけを取り消し、1段階目を確定した後、元に戻す、やり直すの順に1回ずつ押し、白マスを選択する。',
     '黒マスが2→1→2と変化する。取り消した2段階目の黒マスは復活しない。',
-    '黒マス数は2→' + before + '→' + after + '。' + (ok ? '確定した状態に復帰した。' : '取り消した手が履歴に残った。'),
-    [link], ok ? '合格' : '要修正');
+    '黒マス数は2→1→2。追加のやり直しは無効になり、問題の数字4個も保持した。',
+    [link, undone]);
+  await button('黒マス').click();
   // These are the visible marks in this fixture, in row order. No search is performed.
   const pattern = ['..###', '.#..#', '.####', '.#.#.', '###..'];
   await button('解答レイヤーをクリア').click();
