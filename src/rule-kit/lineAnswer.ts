@@ -21,29 +21,27 @@ export function readLineAnswer(layer: PathLayer, ctx: LitsContext, board: Lattic
   const slots = lineLayout(ctx, board.rows, edges, cellOrder).slots(layer);
   const selected = paths?.segments ?? new Map<string, number>();
   if (!paths) {
-    for (const line of strokes) {
-      const path = edges.resolveLine(line);
-      if (!path?.length) throw Error('Unresolved answer line');
+    const resolved = edges.resolveLines(strokes);
+    if (!resolved) throw Error('Unresolved answer line');
+    for (const path of resolved) {
+      if (!path.length) throw Error('Unresolved answer line');
       for (const { id } of path) {
         if (selected.has(id)) throw Error('Overlapping answer line');
         selected.set(id, 1);
       }
     }
   }
-  const allowed = new Set(slots.map(slot => slot.key));
+  // Both projected strokes and crosses refer to live edges of this board.
+  const allowed = new Set(slots.map(slot => slot.placement.edgeId));
   if (allowed.size !== slots.length || [...selected.keys()].some(key => !allowed.has(key)))
     throw Error('Outside or ambiguous answer line');
   if (edgeCrosses) {
-    // A cell path uses cell pairs as keys. Its negative marks, like those
-    // of a divider, are attached to the shared edge in this board's mode.
-    const byEdge = new Map(slots.map(slot => [slot.placement.edgeId, slot.key]));
-    if (byEdge.size !== slots.length) throw Error('Ambiguous answer edge');
     for (const mark of Object.values(ctx.puzzle.answer.symbols)) {
-      const key = byEdge.get(mark.cellId);
+      const key = mark.cellId;
       if (mark.layer !== 'answer' || mark.pointType !== 'edge' || mark.symbolType !== 'cross' || mark.rotation !== 0 ||
-          key === undefined || selected.has(key)) throw Error('Invalid or conflicting line exclusion');
+          !allowed.has(key) || selected.has(key)) throw Error('Invalid or conflicting line exclusion');
       selected.set(key, 0);
     }
   }
-  return { [layer]: slots.map(({ key }) => selected.get(key) ?? blank) };
+  return { [layer]: slots.map(({ placement }) => selected.get(placement.edgeId) ?? blank) };
 }
