@@ -143,3 +143,46 @@ test('half line retains cell and vertex endpoints sharing the same ID @productio
   await openPuzzleFile(page, Buffer.from(JSON.stringify(freehand)));
   expect((await savePuzzleFile(page)).state).toEqual(freehand.state);
 });
+
+test('scrambled arrow members retain one tip after reload, and separate on a stale reference @production', async ({ page }, info) => {
+  const board = structuredClone(fixture);
+  const cells = board.topologySettings!.topology!.cells;
+  const [a, b, c, d] = [[0, 0], [0, 1], [1, 1], [1, 2]].map(([r, col]) =>
+    cells.find(([, cell]) => cell.index?.[0] === r && cell.index[1] === col)!);
+  const style = { layer: 'problem', directed: 'endpoint', color: '#226085', thickness: 'normal',
+    style: 'solid', lineTarget: 'cell', fromType: 'cell', toType: 'cell' } as const;
+  const first = { ...style, id: '   start ', from: a[0], to: b[0], arrowDirection: 'forward' as const };
+  const second = { ...style, id: 'cell-0-0', from: c[0], to: b[0], arrowDirection: 'backward' as const };
+  const third = { ...style, id: 'finish | 矢印', from: c[0], to: d[0], arrowDirection: 'forward' as const };
+  const group = { id: a[0], layer: 'problem' as const, groupType: 'arrow' as const, lineIds: [second.id, third.id, first.id] };
+  board.state.problem.lines = Object.fromEntries([third, first, second].map(line => [line.id, line]));
+  board.state.problem.lineGroups = { [group.id]: group };
+  await page.goto('/master');
+  await openPuzzleFile(page, Buffer.from(JSON.stringify(board)));
+  const paths = page.locator('.line-layer-problem path:not([stroke-opacity])');
+  const tips = page.locator('.line-layer-problem polygon');
+  await expect(paths).toHaveCount(1);
+  await expect(tips).toHaveCount(1);
+  const saved = await savePuzzleFile(page);
+  expect(saved.state.problem.lineGroups?.[group.id]?.lineIds).toEqual(group.lineIds);
+  await openPuzzleFile(page, Buffer.from(JSON.stringify(saved)));
+  await expect(tips).toHaveCount(1);
+  expect(await tips.evaluate(el => Math.max(...[...(el as SVGPolygonElement).points].map(p => p.x)))).toBeCloseTo(d[1].center.x);
+  const viewport = await paths.evaluate(el => {
+    const path = el as SVGPathElement;
+    const pos = path.getPointAtLength(0);
+    return { x: pos.x, y: pos.y };
+  });
+  expect(viewport).toEqual(a[1].center);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all([...document.images].filter(img => img.getClientRects().length).map(img => img.decode()));
+  });
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('line-group.png') });
+
+  second.from = 'cell-999-999';
+  await openPuzzleFile(page, Buffer.from(JSON.stringify(board)));
+  await expect(paths).toHaveCount(2);
+  await expect(tips).toHaveCount(2);
+  await page.screenshot({ animations: 'disabled', path: info.outputPath('line-separate.png') });
+});
