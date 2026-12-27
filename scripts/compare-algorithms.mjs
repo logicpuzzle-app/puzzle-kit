@@ -67,6 +67,13 @@ export function compareModules(embedded, rebuilt) {
       count++;
     }
     sample(null, 0, mid, mid);
+    const choices = [3, 0, 3*size, 4*size, -3*size, 4*size, size, 0];
+    sample([2, size], 19, 0, 0, size, choices);
+    sample(null, 19, 0, 0, size, [3,1,...choices.slice(2)]);
+    sample([0, 5*size], 19, 0, 0, Infinity, [2,0,...choices.slice(2)]);
+    sample([2, size], 19, 0, 0, size*2, [3,3,...choices.slice(2)]);
+    sample(null, 19, 0, 0, size*2, [3,4,...choices.slice(2)]);
+    sample(null, 19, 0, 0, size, [3,1,...choices.slice(2,-1),NaN]);
     sample([0,0], 0, mid + 3*size, mid + size);
     sample([-1,-3], 1, mid, mid);
     sample([0,0], 2, pad, pad);

@@ -84,3 +84,21 @@ export function gridNeighbors(grid: GridConfig, mode: 'adjacent' | 'diagonal', r
   }
   return result;
 }
+
+// The input array is at most one independently resolved point per kind.
+// Its order expresses tie priority. IDs and kinds stay in the caller.
+const targetModes = { inclusive: 0, exclusive: 1, single: 2, half: 3, mixed: 4 } as const;
+export function orderedTarget<T extends { position: Point }>(
+  at: Point, candidates: readonly T[], radius: number, mode: keyof typeof targetModes,
+) {
+  if (!candidates.length || candidates.length > 3) return null;
+  const fields = [candidates.length, targetModes[mode], 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < candidates.length; i++) {
+    fields[2 + i * 2] = candidates[i].position.x;
+    fields[3 + i * 2] = candidates[i].position.y;
+  }
+  const result = gridSample(19, at.x, at.y, radius, fields, true);
+  if (result?.length !== 2 || !Number.isInteger(result[0]) || result[1] < 0) return null;
+  const target = candidates[result[0]];
+  return target ? { target, distance: result[1] } : null;
+}
