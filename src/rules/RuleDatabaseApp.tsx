@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { refersToRule } from '../rule-kit/identity';
+import { refersToRule, selectRule } from '../rule-kit/identity';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, FileUp, Home, RefreshCw, Search } from 'lucide-react';
 import { createDrawingSession, createProgramSession, createRuleSession, type BoardSession } from '../rule-kit/session';
@@ -46,7 +46,8 @@ const RuleResult = memo(function RuleResult({ row, active, focusable, children, 
 export default function RuleDatabaseApp() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language.startsWith('ja') ? 'ja' : 'en';
-  const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog } = useRuleDatabase();
+  const { snapshot, revision, busy, openingFile, cancelFile, error, load, origin, hasCatalog,
+    canSwitch, presetsOnly, switchSource } = useRuleDatabase(params.get('source') === 'presets');
   const [report, setReport] = useState(params.get('view') === 'changes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RuleFilter>(params.get('view') === 'tapa' ? 'tapa' : 'all');
@@ -86,7 +87,7 @@ export default function RuleDatabaseApp() {
   const hits = useMemo(() => search(query, filter, category), [search, query, filter, category]);
   const missing = route.get('rule') === selection && snapshot.source !== 'file' &&
     !query && filter === 'all' && !rows.some(row => refersToRule(row, selection));
-  const selected = missing ? undefined : hits.find(row => refersToRule(row, selection)) ?? hits[0];
+  const selected = missing ? undefined : selectRule(hits, selection) ?? hits[0];
   const cited = citation && citation.target === selected && rows.includes(citation.source) ? citation : undefined;
   const title = useCallback(({ doc, binding, key }: RuleRow) => {
     if (lang === 'en' && doc?.enName) return doc.enName;
@@ -173,6 +174,20 @@ export default function RuleDatabaseApp() {
   function clear() {
     setQuery('');
     changeFilter('all');
+  }
+  function changeSource() {
+    clear();
+    setReport(false);
+    setExpanded(false);
+    setCitation(undefined);
+    setSelection('rule-0008');
+    const url = new URL(window.location.href);
+    url.searchParams.delete('rule');
+    url.searchParams.delete('branch');
+    if (presetsOnly) url.searchParams.delete('source');
+    else url.searchParams.set('source', 'presets');
+    history.replaceState(null, '', url);
+    switchSource();
   }
   function clearSearch() {
     clear();
@@ -264,6 +279,9 @@ export default function RuleDatabaseApp() {
           <button type="button" className="btn-office" onClick={() => showReport(!report)}>
             {t(report ? 'ruleDb.back' : 'ruleDb.report')}
           </button>
+          {canSwitch && <button type="button" className="btn-office" disabled={busy} onClick={changeSource}>
+            {t(presetsOnly ? 'ruleDb.showCatalog' : 'ruleDb.showPresets')}
+          </button>}
           {(hasCatalog || snapshot.source === 'file') &&
             <button type="button" className="btn-office" onClick={() => { clear(); void load(); }} disabled={busy}>
               <RefreshCw size={15} aria-hidden />{t(hasCatalog ? 'ruleDb.reload' : 'ruleDb.toLocal')}

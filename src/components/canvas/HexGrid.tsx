@@ -1,3 +1,4 @@
+import { shapedOutline } from '../../algorithms/shapedDrawing';
 import { gridCellAt } from '../../utils/gridReferences';
 import React, { useMemo } from 'react';
 import { triangleColumns } from '../../utils/triangleLayout';
@@ -26,13 +27,21 @@ function CellPaths({ grid, cells, children }: NonSquareGridProps & { cells: Reac
   );
 }
 
+function OuterFrame({ shape, grid }: NonSquareGridProps & { shape: 'hex' | 'triangle' | 'pyramid' }) {
+  if (grid.frameStyle === 'none') return null;
+  const frame = shapedOutline(shape, grid);
+  if (!frame) return null;
+  const style = { fill: 'none', stroke: grid.frameColor, strokeWidth: grid.frameStyle === 'thick' ? 4 : 2 };
+  return shape === 'pyramid'
+    ? <polygon points={frame.join(' ')} {...style} />
+    : <rect x={frame[0]} y={frame[1]} width={frame[2]} height={frame[3]} {...style} />;
+}
+
 export const HexGrid: React.FC<NonSquareGridProps> = ({ grid, children }) => {
   const {
     rows,
     cols,
     showGrid,
-    frameStyle,
-    frameColor,
   } = grid;
 
   const cells = useMemo(() => {
@@ -62,44 +71,10 @@ export const HexGrid: React.FC<NonSquareGridProps> = ({ grid, children }) => {
     return elements;
   }, [rows, cols, grid, showGrid]);
 
-  // Outer frame for hex grid
-  const outerFrame = useMemo(() => {
-    if (frameStyle === 'none') return null;
-
-    // Calculate bounding box of all hexes
-    const allVertices: { x: number; y: number }[] = [];
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        allVertices.push(...getHexVertices(row, col, grid));
-      }
-    }
-
-    if (allVertices.length === 0) return null;
-
-    const minX = Math.min(...allVertices.map(v => v.x));
-    const maxX = Math.max(...allVertices.map(v => v.x));
-    const minY = Math.min(...allVertices.map(v => v.y));
-    const maxY = Math.max(...allVertices.map(v => v.y));
-
-    const strokeWidth = frameStyle === 'thick' ? 4 : 2;
-
-    return (
-      <rect
-        x={minX - 2}
-        y={minY - 2}
-        width={maxX - minX + 4}
-        height={maxY - minY + 4}
-        fill="none"
-        stroke={frameColor}
-        strokeWidth={strokeWidth}
-      />
-    );
-  }, [rows, cols, grid, frameStyle, frameColor]);
-
   return (
     <g className="grid-layer hex-grid">
       <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
-      {outerFrame}
+      <OuterFrame grid={grid} shape="hex" />
     </g>
   );
 };
@@ -108,8 +83,6 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid, children }) =
   const {
     rows,
     showGrid,
-    frameStyle,
-    frameColor,
   } = grid;
 
   const triColsPerRow = triangleColumns(grid, 'pair');
@@ -141,43 +114,10 @@ export const TriangleGrid: React.FC<NonSquareGridProps> = ({ grid, children }) =
     return elements;
   }, [rows, triColsPerRow, grid, showGrid]);
 
-  // Outer frame
-  const outerFrame = useMemo(() => {
-    if (frameStyle === 'none') return null;
-
-    const allVertices: { x: number; y: number }[] = [];
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < triColsPerRow; col++) {
-        allVertices.push(...getTriangleVertices(row, col, grid));
-      }
-    }
-
-    if (allVertices.length === 0) return null;
-
-    const minX = Math.min(...allVertices.map(v => v.x));
-    const maxX = Math.max(...allVertices.map(v => v.x));
-    const minY = Math.min(...allVertices.map(v => v.y));
-    const maxY = Math.max(...allVertices.map(v => v.y));
-
-    const strokeWidth = frameStyle === 'thick' ? 4 : 2;
-
-    return (
-      <rect
-        x={minX - 2}
-        y={minY - 2}
-        width={maxX - minX + 4}
-        height={maxY - minY + 4}
-        fill="none"
-        stroke={frameColor}
-        strokeWidth={strokeWidth}
-      />
-    );
-  }, [rows, triColsPerRow, grid, frameStyle, frameColor]);
-
   return (
     <g className="grid-layer triangle-grid">
       <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
-      {outerFrame}
+      <OuterFrame grid={grid} shape="triangle" />
     </g>
   );
 };
@@ -186,8 +126,6 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid, children }) =>
   const {
     rows,
     showGrid,
-    frameStyle,
-    frameColor,
   } = grid;
 
   const cells = useMemo(() => {
@@ -218,44 +156,10 @@ export const PyramidGrid: React.FC<NonSquareGridProps> = ({ grid, children }) =>
     return elements;
   }, [rows, grid, showGrid]);
 
-  // Outer frame - triangular shape
-  const outerFrame = useMemo(() => {
-    if (frameStyle === 'none') return null;
-
-    const allVertices: { x: number; y: number }[] = [];
-    for (let row = 0; row < rows; row++) {
-      const colsInRow = getPyramidRowCols(row);
-      for (let col = 0; col < colsInRow; col++) {
-        allVertices.push(...getPyramidVertices(row, col, grid));
-      }
-    }
-
-    if (allVertices.length === 0) return null;
-
-    const minX = Math.min(...allVertices.map(v => v.x));
-    const maxX = Math.max(...allVertices.map(v => v.x));
-    const minY = Math.min(...allVertices.map(v => v.y));
-    const maxY = Math.max(...allVertices.map(v => v.y));
-
-    const strokeWidth = frameStyle === 'thick' ? 4 : 2;
-
-    // For pyramid, draw a triangular frame
-    const centerX = (minX + maxX) / 2;
-
-    return (
-      <polygon
-        points={`${centerX},${minY - 4} ${maxX + 4},${maxY + 4} ${minX - 4},${maxY + 4}`}
-        fill="none"
-        stroke={frameColor}
-        strokeWidth={strokeWidth}
-      />
-    );
-  }, [rows, grid, frameStyle, frameColor]);
-
   return (
     <g className="grid-layer pyramid-grid">
       <CellPaths grid={grid} cells={cells}>{children}</CellPaths>
-      {outerFrame}
+      <OuterFrame grid={grid} shape="pyramid" />
     </g>
   );
 };

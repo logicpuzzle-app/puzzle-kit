@@ -1,4 +1,8 @@
-import { freeDrawing, locksGivens } from '../constraints/inputProfile';
+import { directionClues } from '../constraints/helpers/roomDirections';
+import { hasArrowPad, writeCountArrow } from './countArrowInput';
+import { roomSigns } from '../constraints/helpers/roomSigns';
+import { isPiece } from '../constraints/schemas/divisions';
+import { numberedLineProfile, divisionProfile, entryProfile, answerKeypad, clueKeypad, fillProfile, freeDrawing, locksGivens } from '../constraints/inputProfile';
 import type { CellSelection } from '../utils/cellSelection';
 /**
  * useNumberKeyboard - Hook for Excel-like keyboard input for number tools
@@ -16,6 +20,9 @@ import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCellFinder } from './useCellFinder';
 import { getEditableDataLayer } from '../utils/editPolicy';
+import { eraseGateDigit } from '../constraints/helpers/gateMarks';
+import { eraseFloor } from '../constraints/helpers/floorMarks';
+import { eraseMirrorDigit } from '../constraints/helpers/reflectClues';
 import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { toPenpaDirection } from '../utils/directionalClue';
 import {
@@ -105,7 +112,10 @@ export function useNumberKeyboard() {
   const editableLayer = getEditableDataLayer(activeLayer, isPlayerMode);
 
   const pairSymbols = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.pairSymbols;
-  const cellLetters = currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters;
+  const division = editableLayer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
+  const roomLetter = division === 'letter';
+  const cellLetters = entryProfile(currentSchemaId) === 'abc' || roomLetter || isPiece(division) || currentSchemaId === null && editableLayer === 'answer' && workspaceNumbers?.answer?.letters ||
+    editableLayer === 'problem' && fillProfile(currentSchemaId)?.clue === 'letters';
   const romajiBufferRef = useRef('');
   const romajiTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const romajiTargetRef = useRef<CellSelection | null>(null);
@@ -164,12 +174,44 @@ export function useNumberKeyboard() {
     if (!cellId) return;
     const dataLayer = editableLayer;
 
-    if (locksGivens(currentSchemaId) && dataLayer === 'answer') {
+    const directions = entryProfile(currentSchemaId) === 'directions';
+    if (locksGivens(currentSchemaId) && dataLayer === 'answer' && !directions && numberedLineProfile(currentSchemaId) !== 'armyants') {
       const hasProblemNumber = hasNumberAtCell(puzzle.problem.numbers, cellId) ||
         Boolean(findDirectionalNumberByCellId(puzzle.problem.numbers, cellId));
       if (hasProblemNumber) {
         return;
       }
+    }
+
+    // Entry presets store ordinary center digits, including prefilled
+    // examples. Keep their annotation IDs on subsequent keystrokes.
+    if (answerKeypad(currentSchemaId) || dataLayer === 'problem' && clueKeypad(currentSchemaId)) {
+      const state = store.getState();
+      const domain = inputDomain(state, dataLayer, cellId, 'center');
+      const old = findNumberEntry(state.puzzle[dataLayer].numbers, cellId, 'center');
+      const sign = entryProfile(currentSchemaId) === 'signs' ||
+        divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
+      if (!domain || !domain.max && !sign && !directions || directions && !domain.marks.length) return;
+      if (isDelete) {
+        if (old && (domain.clueFrame === 'gate' || domain.clueFrame === 'reflect' || domain.clueFrame === 'floor')) {
+          const next = domain.clueFrame === 'gate' ? eraseGateDigit(old.number.value) :
+            domain.clueFrame === 'floor' ? eraseFloor(old.number.value) : eraseMirrorDigit(old.number.value);
+          if (next) state.updateNumber(old.id, next);
+          else state.removeNumber(old.id);
+          return;
+        }
+        if (old && (domain.compass || old.number.value.length <= 1)) state.removeNumber(old.id);
+        else if (old) state.updateNumber(old.id, old.number.value.slice(0, -1));
+        return;
+      }
+      const next = directions && /^[1-5]$/.test(keyValue) ? directionClues[Number(keyValue) - 1] :
+        sign && /^[1-4]$/.test(keyValue) ? roomSigns[Number(keyValue) - 1] :
+        !domain.lengths && domain.marks.includes(keyValue) ? keyValue : nextDigit(domain, old?.number.value, keyValue);
+      if (!next || (sign || directions) && !domain.marks.includes(next)) return;
+      if (dataLayer === 'problem' && hasArrowPad(currentSchemaId)) writeCountArrow(state, cellId, next);
+      else if (old) state.updateNumber(old.id, next);
+      else state.addNumber({ cellId, value: next, layer: dataLayer, position: 'center', size: 'large', color: toolSettings.color });
+      return;
     }
 
     const existingDirectionalEntry = findDirectionalNumberByCellId(puzzle[dataLayer].numbers, cellId);
@@ -251,6 +293,7 @@ export function useNumberKeyboard() {
     });
   }, [
     resolveSelection,
+    store,
     editableLayer,
     puzzle,
     currentSchemaId,
@@ -375,7 +418,7 @@ export function useNumberKeyboard() {
     }
 
     const domain = inputDomain(store.getState(), dataLayerForNumbers, cellId, position);
-    if (domain && /^[0-9]$/.test(value)) {
+    if (domain && (domain.lengths || /^[0-9]$/.test(value))) {
       const next = nextDigit(domain, existingEntry?.number.value, value);
       if (next === undefined) return;
       value = next;
@@ -682,9 +725,9 @@ export function useNumberKeyboard() {
     {
       keys: 'abcdefghijklmnopqrstuvwxyz'.split(''),
       preventDefault: true,
-      when: ctx => !!cellLetters && ctx.isNumberTool && ctx.target !== null,
-      run: (ctx, key) => {
-        if (ctx.target) handleNormalNumber(ctx.target, key.toUpperCase(), false, true);
+      when: ctx => !!cellLetters && (ctx.isNumberTool || ctx.isConstraintNumberInput) && ctx.target !== null,
+      run: (ctx, key, event) => {
+        if (ctx.target) handleNormalNumber(ctx.target, roomLetter ? event.key : key.toUpperCase(), false, true);
       },
     },
     // Single character input (non-digit)
@@ -731,7 +774,7 @@ export function useNumberKeyboard() {
     handleDirectionalNumber,
     handleNormalNumber,
     handleDeleteInput,
-    cellLetters,
+    cellLetters, roomLetter,
     pairSymbols,
     handleRomajiKeyInput,
     applyTextInput,

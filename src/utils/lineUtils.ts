@@ -3,11 +3,13 @@
  * Extracted from useLineToolHandler for reusability and testability
  */
 
+import { orderedTarget } from '../algorithms/grid.js';
+import { algorithm } from '../algorithms/runtime.js';
 import { getEdgeBetweenVertices } from './gridTopology';
 import { gridEdgeAt, gridEndpoints } from './gridReferences';
 import { getVertexIndexById, getCellIndexById } from './gridUtils';
 import type { ResolveContext } from './pointResolver';
-import type { LineStyle, LineThickness } from '../types';
+import type { LineStyle, LineThickness, Point } from '../types';
 
 /**
  * Action to take on a line element
@@ -200,9 +202,7 @@ export function pointDistance(
   p1: { x: number; y: number },
   p2: { x: number; y: number }
 ): number {
-  const dx = p2.x - p1.x;
-  const dy = p2.y - p1.y;
-  return Math.sqrt(dx * dx + dy * dy);
+  return orderedTarget(p1, [{ position: p2 }], Infinity, 'inclusive')?.distance ?? Number.NaN;
 }
 
 /**
@@ -223,27 +223,21 @@ export function pointToLineSegmentDistance(
   lineStart: { x: number; y: number },
   lineEnd: { x: number; y: number }
 ): number {
-  const dx = lineEnd.x - lineStart.x;
-  const dy = lineEnd.y - lineStart.y;
-  const lengthSquared = dx * dx + dy * dy;
+  return algorithm<number>({ segments: {
+    distance: [[point.x, point.y], [[lineStart.x, lineStart.y], [lineEnd.x, lineEnd.y]]],
+  } }) ?? Number.POSITIVE_INFINITY;
+}
 
-  // If the line segment is actually a point, return distance to that point
-  if (lengthSquared === 0) {
-    return pointDistance(point, lineStart);
-  }
-
-  // Calculate projection of point onto line (clamped to segment)
-  const t = Math.max(0, Math.min(1,
-    ((point.x - lineStart.x) * dx + (point.y - lineStart.y) * dy) / lengthSquared
-  ));
-
-  // Find the closest point on the segment
-  const closestPoint = {
-    x: lineStart.x + t * dx,
-    y: lineStart.y + t * dy,
-  };
-
-  return pointDistance(point, closestPoint);
+/** Return an index into exactly this list. All candidates are evaluated
+ * together so a long drawing needs one WebAssembly call per hit test. */
+export function nearestSegment(point: Point, limit: number, lines: [Point, Point][]) {
+  if (!lines.length || !(limit > 0)) return null;
+  const hit = algorithm<{ nearest: number | null }>({ segments: {
+    nearest: { point: [point.x, point.y], limit,
+      lines: lines.map(([a,b]) => [[a.x,a.y],[b.x,b.y]]),
+    },
+  } });
+  return hit?.nearest ?? null;
 }
 
 /**
