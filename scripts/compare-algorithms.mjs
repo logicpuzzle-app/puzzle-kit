@@ -409,6 +409,11 @@ export function compareModules(embedded, rebuilt) {
     ]) check({ validate: { board, rules: { coloring: { ...coloring, checks, directions } } } });
     check({ validate: { board, rules: { coloring: { ...coloring,
       dots: [[0,0,'black'],[0,1,'white'],[1,1,'gray']], checks: ['fillChainTone'] } } } });
+    for (const symbols of [[[0,1],[2,2],[1,3],[5,4]],[[4,5],[0,4]],[[0,2],[2,1],[3,3]]]) {
+      const maze = { ...coloring, labels: symbols, checks: ['fillMaze', 'fillRoomColor', 'fillWhite',
+        'fillTree', 'fillDarkSquare', 'fillLightSquare', 'fillGiveWhite'] };
+      check({ validate: { board, rules: { coloring: maze } } });
+    }
     const streams = { ...coloring, checks: ['fillStreams'], boundary: { runs: [[-2,1], [-1], null, [-2], [1]] } };
     check({ validate: { board, rules: { coloring: streams } } });
     const rim = { ...coloring, boundary, checks: ['fillLineQuota', 'fillRoomQuota', 'fillFixedArea',
