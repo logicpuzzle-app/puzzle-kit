@@ -1,10 +1,26 @@
 import { resolveLinePoints } from '../../utils/lineReferences';
 import { useCallback, useRef } from 'react';
-import type { GridConfig, PuzzleState } from '../../types';
+import type { GridConfig, LineElement, Point, PuzzleState } from '../../types';
+import type { ResolveContext } from '../../utils/pointResolver';
 import type { GridTopology } from '../../utils/gridTopology';
-import type { Point } from '../../types';
-import { pointToLineSegmentDistance } from '../../utils/lineUtils';
+import { nearestSegment } from '../../utils/lineUtils';
 import { toDataLayer } from '../../types';
+
+function freePoints(line: LineElement): [Point, Point] | null {
+  const { fromX, fromY, toX, toY } = line;
+  if (!line.isFree || fromX === undefined || fromY === undefined ||
+      toX === undefined || toY === undefined || ![fromX, fromY, toX, toY].every(Number.isFinite))
+    return null;
+  return [{ x: fromX, y: fromY }, { x: toX, y: toY }];
+}
+
+function endpoints(line: LineElement, context: ResolveContext): [Point, Point] | null {
+  if (line.isFree) return freePoints(line);
+  const pair = resolveLinePoints(line, context);
+  if (!pair) return null;
+  const [{ position: a }, { position: b }] = pair;
+  return [a.x, a.y, b.x, b.y].every(Number.isFinite) ? [a, b] : null;
+}
 
 interface LineSelectionOptions {
   grid: GridConfig;
@@ -38,40 +54,18 @@ export function useLineSelection({
   const findNearestLineAtPoint = useCallback((point: Point, threshold: number): string | null => {
     const dataLayer = toDataLayer(activeLayer);
     const layerData = puzzle[dataLayer];
-    const lines = Object.values(layerData.lines);
-
-    let nearestId: string | null = null;
-    let nearestDistance = threshold;
-
-    for (const line of lines) {
-      if (line.isFree) {
-        if (line.fromX !== undefined && line.fromY !== undefined &&
-            line.toX !== undefined && line.toY !== undefined) {
-          const dist = pointToLineSegmentDistance(
-            point,
-            { x: line.fromX, y: line.fromY },
-            { x: line.toX, y: line.toY }
-          );
-          if (dist < nearestDistance) {
-            nearestDistance = dist;
-            nearestId = line.id;
-          }
-        }
-        continue;
-      }
-
-      const resolved = resolveLinePoints(line, { grid, topology, useTopology });
-      if (!resolved) continue;
-      const fromPos = resolved[0].position, toPos = resolved[1].position;
-
-      const dist = pointToLineSegmentDistance(point, fromPos, toPos);
-      if (dist < nearestDistance) {
-        nearestDistance = dist;
-        nearestId = line.id;
-      }
+    const context = { grid, topology, useTopology };
+    const records: string[] = [];
+    const lines: [Point, Point][] = [];
+    for (const [key, line] of Object.entries(layerData.lines)) {
+      if (line.id !== key || line.layer !== dataLayer) continue;
+      const pair = endpoints(line, context);
+      if (!pair) continue;
+      records.push(key);
+      lines.push(pair);
     }
-
-    return nearestId;
+    const index = nearestSegment(point, threshold, lines);
+    return index === null ? null : records[index] ?? null;
   }, [activeLayer, grid, puzzle, topology, useTopology]);
 
   const getLineSelectionIds = useCallback((lineId: string): string[] => {
@@ -81,7 +75,8 @@ export function useLineSelection({
     if (!line) return [lineId];
     if (line.isFree && line.strokeId) {
       return Object.entries(layerLines)
-        .filter(([, entry]) => entry.isFree && entry.strokeId === line.strokeId)
+        .filter(([id, entry]) => entry.id === id && entry.layer === dataLayer &&
+          entry.strokeId === line.strokeId && freePoints(entry) !== null)
         .map(([id]) => id);
     }
     return [lineId];
@@ -116,7 +111,7 @@ export function useLineSelection({
       const lineThreshold = grid.cellSize * 0.3;
       const nearestLineId = findNearestLineAtPoint(point, lineThreshold);
 
-      if (nearestLineId) {
+      if (nearestLineId !== null) {
         const selectionIds = getLineSelectionIds(nearestLineId);
         const allSelected = selectionIds.every((id) => highlightedLineIds.includes(id));
         if (isMultiSelect) {

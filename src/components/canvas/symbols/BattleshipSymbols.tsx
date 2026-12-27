@@ -11,6 +11,15 @@ export function BattleshipSymbol({ type, x, y, size, color, fillColor, rotation 
     shape = <circle r={size * 0.4} />;
   } else if (type === 'ship_middle_h' || type === 'ship_middle_v') {
     shape = <rect x={-r} y={-r} width={2 * r} height={2 * r} />;
+  } else if (type === 'ship_hull') {
+    shape = <g>
+      <rect x={-r} y={-r} width={r * 2} height={r * 2} rx={r / 4} />
+      <text y={r * .59} textAnchor="middle" fontSize={r * 1.65} fontWeight="bold" fill="white" stroke="none">?</text>
+    </g>;
+  } else if (type === 'ship_tl' || type === 'ship_tr' || type === 'ship_bl' || type === 'ship_br') {
+    const turns = { ship_tl: 0, ship_tr: 90, ship_br: 180, ship_bl: 270 };
+    shape = <path transform={`rotate(${turns[type]})`}
+      d={`M ${-r} ${r} V 0 A ${r} ${r} 0 0 1 0 ${-r} H ${r} V ${r} Z`} />;
   } else if (type === 'ship_dot') {
     shape = <circle r={size * 0.05} fill={color} stroke="none" />;
   } else if (type === 'water') {
