@@ -5,9 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, realpathSync, renameSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 
-const withPacks = process.argv[2] === '--packs';
+const dedicated = process.argv[2] === '--dedicated';
+const withPacks = dedicated || process.argv[2] === '--packs';
 const [name, ...rest] = process.argv.slice(withPacks ? 3 : 2);
-assert(name && !rest.length, 'Usage: npm run qa:list -- [--packs] NEW_OUTPUT_DIRECTORY');
+assert(name && !name.startsWith('--') && !rest.length, 'Usage: npm run qa:list -- [--packs|--dedicated] NEW_OUTPUT_DIRECTORY');
 const output = resolve(name);
 const parent = realpathSync(dirname(output));
 const original = realpathSync('public');
@@ -35,6 +36,7 @@ delete env.KIT_QA_BOARDS;
 delete env.KIT_QA_PACKS;
 delete env.KIT_QA_PACK_OUT;
 delete env.KIT_QA_PACK_MENU;
+delete env.KIT_QA_WORKBENCH_BUILD;
 const run = (file, args, extra) =>
   execFileSync(process.execPath, [file, ...args], { env: { ...env, ...extra }, stdio: 'inherit' });
 
@@ -58,6 +60,10 @@ if (withPacks) {
       RULE_KIT_PACK_REPORT: folder + '.json', KIT_QA_PACK_OUT: folder,
     });
     run('scripts/qa-preset-screens.ts', ['--pack', build, folder, folder + '-pc', 'ja', 'pc']);
+  }
+  if (dedicated) {
+    run('scripts/qa-list/workbench.mjs', [build, join(packs, 'menu.json'), join(packs, 'dedicated')]);
+    env.KIT_QA_WORKBENCH_BUILD = build;
   }
   env.KIT_QA_PACKS = packs;
 }

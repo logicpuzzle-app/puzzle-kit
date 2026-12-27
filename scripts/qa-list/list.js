@@ -6,6 +6,8 @@
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const groups = { feature: data.features, standard: data.presets };
   if (data.packs) Object.assign(groups, { pack: data.packs.samples, catalog: data.packs.catalog });
+  const screens = data.packs?.workbenches;
+  if (screens) groups.dedicated = screens;
   const all = Object.values(groups).flat();
   const issueRows = data.features.filter(item => item.status !== '合格');
   const newRows = data.presets.filter(item => item.recent);
@@ -21,9 +23,16 @@
   let device = 'ja', pair = 'boards', active = [];
   const search = get('search'), filter = get('filter');
   const tabTypes = { feature: '機能一覧', standard: '標準パズル' };
+  let initialCheck = false;
   let packCompare = 'boards';
   if (data.packs) {
-    Object.assign(tabTypes, { pack: '追加例題', catalog: '対応表' });
+    tabTypes.pack = '追加例題';
+    if (screens) {
+      tabTypes.dedicated = '専用画面';
+      get('tabs').classList.add('full');
+      get('metrics').classList.add('full');
+    }
+    tabTypes.catalog = '対応表';
     get('tabs').classList.add('extended');
   }
   const compare = { boards: '問題と正答', edit: '変更前後', check: '判定画面', sdk: '自動解答' };
@@ -47,6 +56,8 @@
       metric('standard', '標準例題', data.presets.length + '種', '日本語PCと英語スマホ') +
       (data.packs ? metric('pack', '追加パック', data.packs.samples.length + '問', 'Engine・Tapa・分岐') :
         metric('undecided', '変更後に未確定', data.presets.filter(r => r.changed.undecided).length + '件', '未入力に戻る例題')) +
+      (screens ? metric('dedicated', '専用画面', screens.length + '問', '初期判定と解析') +
+        metric('catalog', '対応表', groups.catalog.length + '件', 'ルールと検証先') : '') +
       metric('issue', '要修正', issueRows.length + '件', '共通機能で見つかった問題', issueRows.length > 0);
   }
   const isPuzzle = () => mode === 'standard';
@@ -58,8 +69,15 @@
       if (newRows.length) options.push(['recent', '前版から追加した' + newRows.length + '種']);
       options.push(['undecided', '変更後に未確定'], ['incorrect', '変更後に不正解']);
     } else if (mode === 'feature') options.push(['issue', '要修正のみ']);
-    else if (mode === 'catalog') options.push(['tested', '追加例題あり']);
-    for (const group of new Set(base().map(item => item.group))) options.push(['g-' + group, group]);
+    else if (mode === 'catalog') {
+      options.push(['tested', '追加例題あり']);
+      if (screens) options.push(['screens', '専用画面で検証済み']);
+    } else if (mode === 'dedicated') {
+      options.push(['initial', '初期状態で正解'], ['unsolved', '入力が必要'], ['violation', '初期状態で違反あり']);
+    }
+    if (mode !== 'dedicated') {
+      for (const group of new Set(base().map(item => item.group))) options.push(['g-' + group, group]);
+    }
     filter.innerHTML = options.map(([value, label]) => '<option value="' + esc(value) + '">' + esc(label) + '</option>').join('');
   }
   const normalize = text => text.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,
@@ -67,11 +85,15 @@
   function matches(item) {
     const query = normalize(search.value.trim());
     const target = normalize([item.code, item.name, item.group, item.pid, item.en, item.genre, item.sdk?.kind,
-      item.program, item.parent, item.branch, item.change, item.labels?.join(' '), item.needs?.join(' '),
+      item.program, item.parent, item.number && '例題 ' + item.number, item.branch, item.change, item.labels?.join(' '), item.needs?.join(' '),
       item.action, item.actual, item.expected, item.status, item.issue, item.edit, item.runs?.ja?.[1],
       item.rules?.map(r => r.title).join(' '), item.changed?.errors.map(e => e.ja + ' ' + e.failcode).join(' ')].join(' '));
     if (query && !query.split(/\s+/).every(part => target.includes(part))) return false;
     switch (filter.value) {
+      case 'initial': return item.initiallySolved;
+      case 'violation': return item.initialViolation;
+      case 'unsolved': return !item.initiallySolved;
+      case 'screens': return !!item.workbenches?.length;
       case 'tested': return !!item.items.length;
       case 'issue': return item.status !== '合格';
       case 'undecided': return item.changed.undecided;
@@ -85,8 +107,11 @@
     get('found').textContent = active.length + ' / ' + base().length + '件';
     if (!active.includes(selected)) { selected = active[0]; replace = true; }
     get('cases').innerHTML = active.map(item => {
-      const label = isPuzzle() ? item.code + '　' + item.rows + '×' + item.cols : item.code + '　' + item.group;
-      const flag = mode === 'catalog' ? item.items.length ? tag(item.items.length + '問') : '' :
+      const label = isPuzzle() ? item.code + '　' + item.rows + '×' + item.cols :
+        item.code + '　' + (mode === 'dedicated' ? '例題 ' + item.number : item.group);
+      const count = (item.items?.length ?? 0) + (item.workbenches?.length ?? 0);
+      const flag = mode === 'catalog' ? count ? tag(count + '問') : '' :
+        item.initiallySolved ? tag('初期正解') : item.initialViolation ? tag('初期違反') :
         item.status !== '合格' ? '<span class="tail bad">' + esc(item.status) + '</span>' :
         item.recent ? '<span class="tail tag new">追加</span>' :
         item.changed?.undecided ? '<span class="tail tag">未確定</span>' : '';
@@ -174,6 +199,7 @@
       (r.links.length ? '<p class="sub">同じ手順で確認できる入力例と出力ファイルです。URLのテキストはコピーして入力してください。</p>' : '');
   }
   const packLookup = new Map(data.packs?.samples.map(r => [r.key, r]));
+  const workbenchLookup = new Map(screens?.map(r => [r.key, r]));
   const catalogLookup = new Map(data.packs?.catalog.map(r => [r.key, r]));
   const jump = (item, label) => '<a class="link" href="#' + anchor(item) + '">' + esc(label) + '</a>';
   function pack(r) {
@@ -204,13 +230,47 @@
       '<p class="sub">この例題は追加パックの処理と、Kitでのファイルの再現・判定を確認しました。標準パズルのsolver-kit試験とは別集計です。</p>' +
       '<div class="actions">' + link(r.path + 'result.json', '判定と入力の照合記録', r.key + '.json') + '</div>';
   }
+  function dedicated(r) {
+    const source = catalogLookup.get(r.code);
+    const first = initialCheck ? 'empty' : 'input';
+    const title = r.name + '　例題 ' + r.number;
+    const special = r.initiallySolved ? '固定の境界だけで正解になります。手入力が必要な例題は同じルールの2問目で確認できます。' :
+      r.genre === 'nikakoku' ? '線の端がなく、白丸と黒丸も分かれていないため、入力前は違反が2件表示されます。' : '';
+    return '<div class="cardtop"><div><div class="eyebrow">専用画面　' + esc(r.code) + '</div><h2>' +
+      esc(title) + '</h2></div>' + tag('PCで合格', 'ok') + '</div>' +
+      '<div class="tags">' + tag(r.rows + '行 × ' + r.cols + '列') + tag('Engine') +
+      (r.initiallySolved ? tag('初期状態で正解', 'new') : '') + esc(r.en && r.en !== r.name ? r.en : r.genre) + '</div>' +
+      '<div class="between compare"><div class="seg">' +
+      keys({ board: '入力と解析', verdict: '初期判定と解析' }, 'initial', initialCheck ? 'verdict' : 'board') +
+      '</div><span class="sub">日本語 PC　Chromium</span></div>' +
+      '<div class="grid">' + figure(r.path + first + '.png', initialCheck ? '入力前の解答チェック' : '例題の初期状態', '原寸表示') +
+      figure(r.path + 'analyzed.png', '解析で表示された解答', '原寸表示') + '</div>' +
+      '<div class="actions">' + jump(source, '対応表で見る') + direct('/rules/?rule=' + encodeURIComponent(r.code)) +
+      (source.workbenches.length > 1 ? source.workbenches.filter(id => id !== r.key).map(id => {
+        const item = workbenchLookup.get(id); return jump(item, '例題 ' + item.number + ' を見る');
+      }).join('') : '') + '</div>' +
+      (special ? '<p>' + esc(special) + '</p>' : '') +
+      '<h3>テスト結果</h3>' + table([
+        ['例題 ' + r.number + ' を開く', '配布元の同じ番号の問題と一致', '盤面データが一致'],
+        ['解答チェック', r.initiallySolved ? '固定の境界で正解' : r.initialViolation ? '初期状態の違反を検出' : '未完成と判定', r.labels[0]],
+        ['チェック → 解析', '一意解を表示', r.labels[1]],
+        ['解析結果を再判定', '正解で矛盾がない', '正解、矛盾なし（API）'],
+      ]) + '<details open><summary>同じ盤面で再現する</summary><ol>' +
+      '<li>Engineを導入したKitで追加パックを含むルール一覧を開き、「' + esc(r.name) + '」を選びます。</li>' +
+      '<li>「例題」を開き、' + r.number + '問目で何も記入せず「解答チェック」を押します。</li>' +
+      '<li>上部の「チェック」に切り替えて「解析」を押し、解答と判定を見比べます。</li></ol></details>' +
+      '<h3>専用画面の検証データ</h3><p class="sub">入力には制約・問題・固定記号、解答には解析結果を収録しました。' +
+      'これらのJSONはEngineのAPI用です。Kitの「JSON を開く」では使えません。</p>' +
+      '<div class="actions">' + ['input', 'answer', 'result'].map((stage, i) => link(r.path + stage + '.json',
+        ['入力 JSON', '解答 JSON', '照合記録'][i], r.code + '-' + r.number + '-' + stage + '.json')).join('') + '</div>';
+  }
   function catalog(r) {
     const base = r.pid && data.presets.find(p => p.pid === r.pid);
     const label = r.family === 'tapa' ? 'Tapa' : r.family ? 'Engine' : '標準';
     const routes = {
       preset: '標準の操作で開きます。リンク先は追加パックを使わない標準例題の結果です。',
       board: 'Kitの盤面で開きます。下の例題から入力と判定を確認できます。',
-      embedded: '専用の画面で開きます。Kitの盤面用のJSONによる判定試験には含めていません。',
+      embedded: r.workbenches ? '専用画面の例題で初期判定と解析を確認しました。下のリンクから試験記録を開けます。' : '専用の画面で開きます。Kitの盤面用のJSONによる判定試験には含めていません。',
       manual: 'ルールを参照し、手作業で確認します。この一覧での自動判定はありません。',
     };
     return '<div class="cardtop"><div><div class="eyebrow">対応表　' + esc(r.code) + '</div><h2>' +
@@ -223,6 +283,9 @@
       (base ? '<h3>標準パズル</h3><div class="actions">' + jump(base, base.name + 'の結果') + '</div>' : '') +
       (r.items.length ? '<h3>追加パックで検証した例題（' + r.items.length + '問）</h3><div class="actions">' +
         r.items.map(key => { const item = packLookup.get(key); return jump(item, item.branch ? item.name : '基本例題 ' + item.number); }).join('') +
+        '</div>' : '') +
+      (r.workbenches?.length ? '<h3>専用画面で検証した例題</h3><div class="actions">' +
+        r.workbenches.map(id => { const item = workbenchLookup.get(id); return jump(item, '例題 ' + item.number); }).join('') +
         '</div>' : '') +
       '<div class="actions">' + direct('/rules/?rule=' + encodeURIComponent(r.key)) + '</div>' +
       '<p class="sub">標準と追加パックを合わせて開いた場合の一覧です。収録数と実際に試験した件数は異なります。対応表の行は合格件数に含めません。</p>';
@@ -237,6 +300,8 @@
       '対応表は検証版に導入したパックと標準の定義を使用しています。外部のルールDBや個人の編集は含みません。</p>' +
       '<p>総合一覧 ' + fmt(menu.total) + '件。Kitの盤面 ' + fmt(menu.kit) + '件、専用画面 ' + fmt(menu.embedded) +
       '件、手動確認 ' + fmt(menu.manual) + '件。</p>' +
+      (screens ? '<p>専用画面は' + fmt(menu.embedded) + '件で計' + fmt(screens.length) + '問の初期判定と解析を日本語PCで確認しました。' +
+        'EngineのAPIで解答と整合性も確認しました。専用画面のJSONはKitの読込対象外です。</p>' : '') +
       Object.entries(manifests).map(([id, hash]) => '<p>' + esc(id) + '　manifest SHA-256</p><code class="code">' +
         esc(hash) + '</code>').join('') +
       '<div class="actions">' + Object.keys(counts).map(id => link('packs/' + id + '.json', id + ' の検査記録', id + '.json')).join('') + '</div>';
@@ -244,7 +309,7 @@
   function details() {
     const i = active.indexOf(selected);
     get('details').innerHTML = !selected ? '<p class="empty">検索語や絞り込み条件を変えてください。</p>' :
-      ({ standard, feature, catalog, pack })[mode](selected) +
+      ({ standard, feature, catalog, pack, dedicated })[mode](selected) +
       '<div class="footnav">' + (i > 0 ? '<a href="#' + anchor(active[i - 1]) + '">前の項目</a>' : '<span></span>') +
       '<span class="sub">' + (i + 1) + ' / ' + active.length + '</span>' +
       (i < active.length - 1 ? '<a href="#' + anchor(active[i + 1]) + '">次の項目</a>' : '<span></span>') + '</div>';
@@ -263,7 +328,11 @@
     if (!el) return;
     const opt = el.dataset;
     if (opt.show || opt.tab) show(opt.show ?? opt.tab);
-    else if (opt.compare) {
+    else if (opt.initial) {
+      initialCheck = opt.initial === 'verdict';
+      details();
+      get('details').querySelector('[data-initial="' + opt.initial + '"]').focus({ preventScroll: true });
+    } else if (opt.compare) {
       packCompare = opt.compare;
       details();
       get('details').querySelector('[data-compare="' + packCompare + '"]').focus({ preventScroll: true });

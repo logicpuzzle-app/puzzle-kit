@@ -17,6 +17,18 @@ const keys = [...rows.presets.map(r => 'standard/' + r.pid), ...rows.features.ma
 if (rows.packs) {
   keys.push(...rows.packs.samples.map(r => 'pack/' + r.key), ...rows.packs.catalog.map(r => 'catalog/' + r.key));
 }
+const screens = rows.packs?.workbenches;
+if (screens) {
+  const linked = rows.packs.catalog.flatMap(r => (r.workbenches ?? []).map(key => [key, r.key]));
+  assert.deepEqual(linked.toSorted(), screens.map(r => [r.key, r.code]).toSorted());
+  for (const row of screens) {
+    for (const file of ['input', 'answer', 'result']) assert(files[row.path + file + '.json']);
+    assert.deepEqual(JSON.parse(read(row.path + 'input.json')), JSON.parse(read(row.path + 'result.json')).input);
+    assert.deepEqual(JSON.parse(read(row.path + 'answer.json')), JSON.parse(read(row.path + 'result.json')).answer);
+    keys.push('dedicated/' + row.key);
+  }
+}
+assert.equal(new Set(keys).size, keys.length);
 const url = pathToFileURL(join(dir, 'index.html')).href;
 const problems = rows.features.filter(row => row.status !== '合格');
 for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844], [chromium, 320, 640]]) {
@@ -58,6 +70,27 @@ for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844]
         checked.push('catalog/' + catalog.toSorted((a, b) => b.items.length - a.items.length)[0].key);
       }
     }
+    if (screens?.length) {
+      await page.locator('#filter').selectOption('screens');
+      assert.equal(await page.locator('#cases a').count(), rows.packs.menu.embedded);
+      await page.locator('[data-tab=dedicated]').click();
+      assert.equal(await page.locator('#cases a').count(), screens.length);
+      await page.locator('[data-initial=verdict]').click();
+      assert.match(await page.locator('#details img').first().getAttribute('src'), /empty\.png$/);
+      await page.locator('[data-initial=board]').click();
+      assert.match(await page.locator('#details img').first().getAttribute('src'), /input\.png$/);
+      await page.locator('#filter').selectOption('initial');
+      assert.equal(await page.locator('#cases a').count(), screens.filter(r => r.initiallySolved).length);
+      await page.locator('#filter').selectOption('');
+      const screen = screens.find(r => r.number === 2) ?? screens[0];
+      await page.locator('#cases a[href="#dedicated/' + screen.key + '"]').click();
+      await page.locator('#details a[href="#catalog/' + screen.code + '"]').click();
+      await page.locator('#details a[href="#dedicated/' + screen.key + '"]').click();
+      await page.locator('#details a[href="#catalog/' + screen.code + '"]').waitFor();
+      if (width !== 1440) {
+        checked.push('catalog/' + screen.code, 'dedicated/' + screen.key, 'dedicated/' + screens[0].key);
+      }
+    }
     for (const key of checked) {
       const ok = await page.evaluate(async key => {
         if (location.hash !== '#' + key) {
@@ -73,7 +106,7 @@ for (const [engine, width, height] of [[chromium, 1440, 960], [webkit, 390, 844]
         const valid = key.startsWith('catalog/') ? imgs.length === 0 :
           imgs.length > 0 && imgs.every(i => i.naturalWidth > 0);
         return valid && attached.every(a => a.hash.startsWith('#pack/') || a.hash.startsWith('#standard/') ||
-          a.hash.startsWith('#catalog/')) &&
+          a.hash.startsWith('#catalog/') || a.hash.startsWith('#dedicated/')) &&
           document.documentElement.scrollWidth <= innerWidth &&
           document.querySelector('#cases a[aria-current]')?.getAttribute('href') === '#' + key;
       }, key);

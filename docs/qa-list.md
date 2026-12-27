@@ -44,6 +44,24 @@ The optional check uses the local Engine and Tapa programs and the installed Web
 - **対応表** lists the combined menu. It links the standard fixtures and optional examples to the relevant entries. An embedded editor, a manual review or a matching standard puzzle does not count as a successful optional board test. A branch can be tested separately from its base program. The menu is an inventory and adds no test cases to the pass count.
 - The generator checks matching build and pack hashes, distinct series, preconditions and results. `packs/*.json` records the pack checks. Each test folder contains the three replay files, three screenshots and an execution record. A saved board requires a compatible pack to reopen. Generated reports and intermediates can be large. Keep them separate from the app distribution.
 
+## Include dedicated editors
+
+```sh
+npm run qa:list -- --dedicated /path/to/new-qa-directory
+```
+
+This includes the `--packs` stages. The additional **専用画面** tab exercises every remaining installed Engine editor in the inventory. Open the named rule and select **例題**. On the indicated example use **解答チェック** before adding marks, then **チェック** and **解析**. The viewer includes the initial board, the initial verdict and the analysis. It links each record to the corresponding catalog row. A rule with two tests still has a single row in the catalog.
+
+Each editor starts in an isolated Japanese Chromium context. The test checks the first numbered example against the provider data, including its type and constraints. Narrowfence example 1 passes with the fixed borders alone, so the test also covers example 2. Five examples flag a violation before input, including the missing path in Nikakoku. The run checks the actual initial state, analyzes the board, then submits the returned facts to the provider for grading and a consistency check. Setting `RULE_KIT_TEST_ENGINE` also checks all four responses against the CLI. The checks use the installed editor and its normal API. Automatic solving of the standard examples uses solver-kit.
+
+**These JSON files use the Engine API format.** Reopen the numbered example in its editor to replay the test. The input JSON stores constraints, the puzzle and the fixed initial state. The answer JSON contains the facts from the analysis. The result JSON adds the verdicts, source and runtime digests, browser version and screenshot hashes. Kit's **JSON を開く** accepts the regular board files from the standard and additional examples only.
+
+For a focused rerun, use a new output path and exact rule keys from that run's menu.
+
+```sh
+node scripts/qa-list/workbench.mjs "$QA/app" "$QA/packs/menu.json" "$QA/editor-test" narrowfence
+```
+
 ## Inspect or rerun individual stages
 
 The generator retains each intermediate directory. To narrow a failure, reuse the same build and choose fresh output directories. For example, from the Kit checkout with `QA` pointing to a previous run,
