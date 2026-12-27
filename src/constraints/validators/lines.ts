@@ -1,3 +1,4 @@
+import { buildingClues, golfClues } from '../helpers/routeClues';
 import { castleClues, pipeClues } from '../helpers/wallPipes';
 import { directedClues } from '../helpers/directedClues';
 import { circleClues, type CirclePath } from '../helpers/circlePaths';
@@ -93,6 +94,27 @@ function circlePaths(pid: CirclePath): Checklist {
     return labels && paths && { [pid]: { paths, labels: view.pairs(labels) } };
   });
 }
+
+export const bdwalk = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines','symbols']) || !singleCellLines(answer.lines)) return null;
+  const layout = buildingClues(view.b, problem);
+  const paths = segments(view, false, true);
+  return layout && paths && { bdwalk: {
+    paths, labels: view.pairs(layout.labels), start: view.indices(layout.start), goal: view.indices(layout.goal),
+    unlimited: layout.unlimited,
+  } };
+});
+
+export const herugolf = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines','symbols']) || !singleCellLines(answer.lines)) return null;
+  const layout = golfClues(view.b, problem);
+  const paths = segments(view, false, true);
+  return layout && paths && { herugolf: {
+    paths, labels: view.pairs(layout.labels), water: view.indices(layout.water),
+  } };
+});
 
 export const castle = checklist(view => {
   const { problem, answer } = view.ctx.puzzle;

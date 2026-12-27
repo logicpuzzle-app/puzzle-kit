@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 125 presets with a built-in example, editing, answer checks and board files | All 125 use the bundled solver-kit SDK |
+| Standard puzzles | 127 presets with a built-in example, editing, answer checks and board files | All 127 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -219,6 +219,8 @@ A full answer must also pass the checks on the board that requested it.
 
 | Puzzle | Editor | Player |
 | --- | --- | --- |
+| [Building Walk](/rules/?source=presets&rule=rule-0385) | Set S and G. Enter a floor on either or both. Place numbers and lifts. The highest printed number limits the floor unless you check the box. | Draw one path from S to G through all numbers and lifts. Change floors at every lift. |
+| [Herugolf](/rules/?source=presets&rule=rule-0015) | Place numbered or blank balls, water and holes (H). | Join each ball to a different hole. Shorten each stroke by one cell. Fly over water, never land on it. |
 | [Castle Wall](/rules/?source=presets&rule=rule-0119) | Select a white, gray or black wall. Add a direction and an optional count. | Draw one loop around white walls, outside black walls and through no wall. Count parallel unit segments in the arrow direction to the edge, including beyond walls. |
 | [Loop Special](/rules/?source=presets&rule=rule-0091) | Pick one of seven pipes, a blank circle or a number, including zero. | Follow all pipes and pass through every cell. Go straight at crossings. Each loop visits at least one circle. Keep equal numbers together and different numbers apart. |
 | [Firefly](/rules/?source=presets&rule=rule-0081) | Choose a direction to put a dot on a firefly. Enter the number of turns or **?** to leave it open. Use **No dot** for a receiver. | Draw one beam per dot to an unmarked side of a firefly. A beam may return to its source. All beams must connect. |
@@ -230,6 +232,11 @@ A full answer must also pass the checks on the board that requested it.
 | [Litherslink](/rules/?source=presets&rule=rule-0413) | Give the number of sides to use, or use **?** for an open count. | Draw on grid edges, including the rim. Use one, three or four lines at every dot. Make at least two separate groups and no cycle. |
 | [Nurikabe Loop](/rules/?source=presets&rule=rule-0355) | Place one size or **?** in each region the loop will leave unused. | Join cell centers to make one loop avoiding all clues. Count the clue itself when measuring the region. |
 | [Key West](/rules/?source=presets&rule=rule-0341) | Give any bridge counts from 0 to 4. Clear a count to leave an island open. | Connect neighboring islands with a single bridge and enter the missing counts. Adjacent counts differ, including across a gap. All islands with bridges form one network. |
+
+Use manual play and **Check Answer** for Building Walk without a printed
+floor limit and for blank balls in Herugolf. The editor uses one mark per
+cell in Herugolf. A second clue at the same position in an imported board
+is ambiguous and prevents loading.
 
 For Castle Wall, automatic solving requires at least one white wall or
 a positive count to rule out the empty drawing accepted by the SDK.

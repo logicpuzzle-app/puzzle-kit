@@ -20,6 +20,7 @@ import { useEffect, useCallback, useMemo, useRef } from 'react';
 import { usePuzzleStore, usePuzzleStoreApi } from '../store/puzzleStoreContext';
 import { useCellFinder } from './useCellFinder';
 import { getEditableDataLayer } from '../utils/editPolicy';
+import { eraseFloor } from '../constraints/helpers/floorMarks';
 import { eraseMirrorDigit } from '../constraints/helpers/reflectClues';
 import { inputDomain, nextDigit } from '../constraints/helpers/numberDomain';
 import { toPenpaDirection } from '../utils/directionalClue';
@@ -191,8 +192,8 @@ export function useNumberKeyboard() {
         divisionProfile(currentSchemaId) === 'sign' && dataLayer === 'problem';
       if (!domain || !domain.max && !sign && !directions || directions && !domain.marks.length) return;
       if (isDelete) {
-        if (old && domain.clueFrame === 'reflect') {
-          const next = eraseMirrorDigit(old.number.value);
+        if (old && (domain.clueFrame === 'reflect' || domain.clueFrame === 'floor')) {
+          const next = domain.clueFrame === 'floor' ? eraseFloor(old.number.value) : eraseMirrorDigit(old.number.value);
           if (next) state.updateNumber(old.id, next);
           else state.removeNumber(old.id);
           return;

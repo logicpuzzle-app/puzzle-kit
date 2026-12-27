@@ -304,6 +304,12 @@ enum Family {
         labels: Labels,
     },
     Armyants(paths::ants::Input),
+    Bdwalk(paths::walk::Building),
+    Herugolf {
+        paths: paths::Links,
+        labels: Labels,
+        water: Cells,
+    },
     Castle {
         paths: paths::Links,
         walls: paths::special::Walls,
@@ -460,6 +466,12 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Mashu { paths, pearls } => paths::mashu(g, r, paths, pearls)?,
         Hashikake { paths, labels } => paths::hashikake(g, r, paths, labels)?,
         Coffeemilk { paths, labels } => paths::pairs::coffee(g, r, paths, labels)?,
+        Bdwalk(input) => paths::walk::building(g, r, input)?,
+        Herugolf {
+            paths,
+            labels,
+            water,
+        } => paths::walk::golf(g, r, paths, labels, water)?,
         Castle { paths, walls } => paths::special::castle(g, r, paths, walls)?,
         Loopsp {
             paths,

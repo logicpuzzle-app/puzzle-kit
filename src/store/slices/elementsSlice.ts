@@ -191,7 +191,8 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return tile ? tileOptions(tile).map(t => t.symbol as string) :
       get().currentSchemaId === null ? get().workspaceCellAnswers : undefined;
   };
-  const cellLoop = (pid: string | null) => pid === 'firefly' || pid === 'castle' || pid === 'loopsp';
+  const plainPath = (pid: string | null | undefined) => pid === 'loopsp' || pid === 'bdwalk' || pid === 'herugolf';
+  const cellLoop = (pid: string | null) => pid === 'firefly' || pid === 'castle' || plainPath(pid);
   const exclusiveEdge = () => {
     const state = get();
     if (state.currentSchemaId === null) return state.workspaceEdgeChoice;
@@ -385,7 +386,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (isArrowPuzzle(get().currentSchemaId) || get().currentSchemaId === 'loopsp') return '';
+    if (isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId)) return '';
     const division = divisionProfile(get().currentSchemaId);
     if (division === 'chocolate') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
@@ -727,6 +728,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return updateParameters({ sheets: copySheets(sheets) });
   },
 
+  setUnlimitedFloors: unlimited => {
+    const state = get();
+    if (state.currentSchemaId !== 'bdwalk' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+        typeof unlimited !== 'boolean' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    return (state.puzzle.problem.ruleParameters?.unlimitedFloors ?? false) === unlimited ||
+      updateParameters({ unlimitedFloors: unlimited });
+  },
+
   setRuleShape: shape => {
     const state = get();
     if (state.workspaceSymbolReading !== 'bend-arrows' || state.currentSchemaId !== null ||
@@ -917,7 +926,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
         element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
-    if ((sightPuzzle === 'castle' || numbered === 'loopsp') &&
+    if ((sightPuzzle === 'castle' || plainPath(numbered)) &&
         (element.layer !== 'problem' || element.position !== 'center' || element.sightOrder !== undefined)) return '';
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
@@ -975,7 +984,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       else entryAnswer(element.cellId, action);
       return id;
     }
-    if (numbered === 'loopsp') {
+    if (plainPath(numbered)) {
       placeClue(element.cellId, createAddNumberAction(fullElement), false, 'pathNumber');
       return id;
     }

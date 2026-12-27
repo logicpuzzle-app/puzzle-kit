@@ -460,3 +460,30 @@ digest. CI compares the complete generated file on the release host. Linux
 and macOS also compare computed results with the shipped module, as LLVM
 can produce different instruction streams by host. A mismatch requires reviewing
 the compiler revision, lockfile and source before updating the artifact.
+
+## Building Walk and Herugolf
+
+Both reports read only the cell strokes in the supplied answer. The
+TypeScript boundary resolves the current lattice, the centers of printed
+clues and current line endpoints. The SDK boundary uses that same order
+for `bdwalk/m` start and goal positions and for the `herugolf` water bits.
+The editor's cell and annotation keys never enter the SDK query. Keeping
+a floor on S or G changes the value of that one annotation.
+
+In `bdwalk` the start and goal must be distinct. Rust checks degrees,
+connectivity and coverage before following the drawn route. At any point
+the possible floors are an interval with at most one excluded value.
+A lift without an arrow excludes a floor only if it was the sole possible
+floor before the lift. In unlimited mode, one extra floor for each lift
+suffices above the highest printed number, since comparisons only require
+strict changes of floor. The bundled SDK accepts a printed ceiling.
+
+In `herugolf` each nonempty component must link one ball and one hole.
+Rust walks it in that order and checks that every turn is a landing,
+each stroke loses one cell and no landing is on water. A straight run
+can contain several strokes. For a blank ball, the length L of the
+submitted path and the number k of strokes have to satisfy
+`2L = k(2d - k + 1)` for a positive initial distance d with d ≥ k.
+This bounds k by the triangular sum and fixes d for each k. The checker
+never adds a segment or tries a different path. The SDK requires numbered
+balls. Manual play and board files support both kinds.

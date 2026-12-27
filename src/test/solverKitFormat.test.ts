@@ -16,9 +16,9 @@ function example(pid: string) {
   return solverBoard(store.getState());
 }
 
-it('encodes all 125 native example boards and the SDK aliases', () => {
-  expect(sdkProviders.size).toBe(125);
-  const aliases = new Map([['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi'],
+it('encodes all 127 native example boards and the SDK aliases', () => {
+  expect(sdkProviders.size).toBe(127);
+  const aliases = new Map([['bdwalk', 'bdwalk/m'], ['mashu', 'masyu'], ['lightup', 'akari'], ['hashikake', 'hashi'],
     ['hebiichigo', 'hebi'], ['narrowfence', 'narrow'], ['litherslink', 'lither'], ['canalview', 'canal'], ['minesweeper', 'mines']]);
   for (const pid of sdkProviders) {
     const { grid, problem } = example(pid);

@@ -1,4 +1,5 @@
 import { countdown } from '../algorithms/countdown';
+import { buildingClues, golfClues } from '../constraints/helpers/routeClues';
 import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPipes';
 import { directedClues } from '../constraints/helpers/directedClues';
 import { arrowPuzzles, isArrowPuzzle } from '../constraints/schemas/arrowClues';
@@ -48,9 +49,11 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
-    super(reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
+    super(reason === 'manualFloors' ? 'Automatic solving needs a printed upper floor limit.' :
+      reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
+      reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
       reason === 'manualFirefly' ? 'Automatic solving requires a dot on every firefly.' :
       reason === 'manualHebi' ? 'Automatic solving requires a printed number on at least one wall.' :
       reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
@@ -68,7 +71,7 @@ function encodeArrow([d, n]: readonly [number, number]) {
   return String(d + (n >= 16 ? 5 : 0)) + (n === -1 ? '.' : n.toString(16));
 }
 
-function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'k' | 'n' = 'g') {
+function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'i' | 'k' | 'n' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
     if (blanksFrom !== 'g') {
@@ -513,6 +516,35 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (pid === 'bdwalk') {
+    const hints = buildingClues(b, problem);
+    requireInput(hints && hints.start.length === 1 && hints.goal.length === 1);
+    // The SDK accepts only the 'm' variant with a printed highest floor.
+    if (hints.unlimited || ![...hints.labels.values()].some(n => n > 0))
+      throw new UnsupportedSolverInput('manualFloors');
+    const ends = [hints.start[0], hints.goal[0]].map(id => {
+      const stop = b.cells.get(id);
+      requireInput(stop && stop.col < 4095 && stop.row < 4095);
+      return encodeNumber16(stop.col + 1) + encodeNumber16(stop.row + 1);
+    });
+    const body = sequence(b.rows.flat().map(id => {
+      const n = hints.labels.get(id);
+      return n === undefined ? undefined : n === -1 ? '.' : n === -2 ? '0' : n === -3 ? '1' : encodeNumber16(n + 1);
+    }));
+    return 'https://puzz.link/p?bdwalk/m/' + b.w + '/' + b.h + '/' + ends.join('') + body;
+  }
+  if (pid === 'herugolf') {
+    const hints = golfClues(b, problem);
+    requireInput(hints);
+    const cells = b.rows.flat();
+    const water = multiDigit(cells.map(id => Number(hints.water.has(id))), 2);
+    const body = sequence(cells.map(id => {
+      const n = hints.labels.get(id);
+      if (n === -1) throw new UnsupportedSolverInput('manualGolf');
+      return n === undefined ? undefined : n === 0 ? 'h' : encodeNumber16(n);
+    }), 'i');
+    return 'https://puzz.link/p?herugolf/' + b.w + '/' + b.h + '/' + water + body;
+  }
   if (pid === 'castle') {
     const walls = castleClues(b, problem);
     requireInput(walls);

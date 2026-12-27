@@ -38,6 +38,23 @@ const samples = new Map<string, Sample>([
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
   }],
+  ['bdwalk', { h: 4, w: 4,
+    cells: [
+      3, 3, 3, 'start/3',
+      'lift', 5, 'lift', 2,
+      4, 5, 2, 2,
+      4, 'lift-up', 2, 'finish/2',
+    ],
+  }],
+  ['herugolf', { h: 5, w: 5,
+    cells: [
+      null, null, 'hole', 4, null,
+      null, 'hole', 'water', 'water', 2,
+      null, 2, null, null, 'water',
+      2, null, 'water', null, null,
+      'hole', null, 4, 'hole', 'hole',
+    ],
+  }],
   ['castle', { h: 5, w: 5,
     cells: [
       null, 'outer-wall/right:2', null, null, null,
@@ -702,7 +719,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable chocolate clue');
       continue;
     }
-    const color = terrainFill(value);
+    const color = provider === 'herugolf' ? undefined : terrainFill(value);
     if (color) {
       if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color }))
         throw Error('Unavailable terrain mark');
@@ -743,7 +760,7 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
         throw Error('Unavailable example mark');
       continue;
     }
-    if (provider === 'castle' || provider === 'loopsp') {
+    if (provider === 'bdwalk' || provider === 'herugolf' || provider === 'castle' || provider === 'loopsp') {
       const clue = provider === 'castle' ? wallExample(value) : { value: value === 'circle' ? '?' : String(value) };
       if (!state.addNumber({ ...common, position: 'center', ...clue })) throw Error('Unavailable loop clue');
       continue;

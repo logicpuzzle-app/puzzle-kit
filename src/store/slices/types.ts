@@ -178,6 +178,7 @@ export interface ElementsSlice {
   addWall: (element: Omit<WallElement, 'id'>) => string;
   removeWall: (id: string) => void;
   setRuleSheets: (sheets: import('../../constraints/helpers/clueSheets').ClueSheet[]) => boolean;
+  setUnlimitedFloors: (unlimited: boolean) => boolean;
   setRuleShape: (shape: 'sashigane' | 'l-route') => boolean;
   setRuleList: (entries: string[]) => boolean;
   setRuleCount: (key: import('../../constraints/helpers/boardCounts').BoardCount, size: number) => boolean;
