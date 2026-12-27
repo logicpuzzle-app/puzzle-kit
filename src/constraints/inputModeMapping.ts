@@ -1,3 +1,4 @@
+import { pencilTips } from './helpers/pencilMarks.js';
 import { grayClueColor } from './helpers/cellBackground';
 import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol, mazeSymbol } from './helpers/fillMarks';
@@ -82,6 +83,10 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'point-white': contactMark(dotSymbol.white),
   'point-black': contactMark(dotSymbol.black),
   'point-gray': contactMark(dotSymbol.gray),
+  'pencil-up': entryMark(pencilTips[0].symbol, 'cell'),
+  'pencil-down': entryMark(pencilTips[1].symbol, 'cell'),
+  'pencil-left': entryMark(pencilTips[2].symbol, 'cell'),
+  'pencil-right': entryMark(pencilTips[3].symbol, 'cell'),
   'maze-start': entryMark(mazeSymbol.start, 'cell'),
   'maze-goal': entryMark(mazeSymbol.goal, 'cell'),
   'maze-circle': entryMark(mazeSymbol.circle, 'cell'),

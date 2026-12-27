@@ -1,3 +1,4 @@
+import { pencilExample } from '../constraints/helpers/pencilMarks.js';
 import { wallExample } from '../constraints/helpers/wallPipes.js';
 import { sampleDirection } from '../constraints/helpers/roomDirections';
 import { terrainFill } from '../constraints/helpers/terrainClues';
@@ -47,6 +48,16 @@ const samples = new Map<string, Sample>([
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
   }],
+  ['pencils', { h: 5, w: 5,
+    cells: [
+      'length:2', 'length:2', 'right', null, null,
+      null, null, 'left', 'length:2', 'length:2',
+      'length:2', 'length:2', 'right', null, null,
+      null, null, 'length:2', 'right', null,
+      null, 'left', 'length:2', 'length:2', null,
+    ],
+  }],
+
   ['bdwalk', { h: 4, w: 4,
     cells: [
       3, 3, 3, 'start/3',
@@ -724,6 +735,13 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'pencils') {
+      const clue = pencilExample(value);
+      const id = clue.symbol ? state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: clue.symbol })
+        : state.addNumber({ ...common, position: 'center', value: clue.number });
+      if (!id) throw Error('Unavailable pencil clue');
+      continue;
+    }
     if (provider === 'dbchoco') {
       const { gray, number } = chocolateClue(value);
       if (gray && !state.addSurface({ layer: 'problem', cellId: common.cellId, color: grayClueColor }))

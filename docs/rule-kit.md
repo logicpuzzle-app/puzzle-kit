@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 129 presets with a built-in example, editing, answer checks and board files | All 129 use the bundled solver-kit SDK |
+| Standard puzzles | 130 presets with a built-in example, editing, answer checks and board files | All 130 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -48,6 +48,7 @@ mark cells and use **Check Answer** to test your solution.
 | Circles on cells, edges and intersections | No Three, Tetrochain K |
 | Arrows and numbers | Tetrochain Y, Yajisan Kazusan |
 | Star and arrows | Guide Arrow |
+| Pencil bodies and strokes | [Pencils](/rules/?source=presets&rule=rule-0049) |
 | Pillars and pairs | [School Trip](/rules/?source=presets&rule=rule-0058) |
 | Rooms, S, G, circles and triangles | [Nurimaze](/rules/?source=presets&rule=rule-0016) |
 | Black and white circles | Circles and Squares, Yin-Yang, Isowatari, Snake |
@@ -95,6 +96,12 @@ The full catalog includes additional variants and numbered examples.
   leaves the count open. The number counts black cells ahead of the
   arrow. In Tetrochain Y the clue cell must stay white. In Yajisan
   Kazusan shading the clue cell cancels its count.
+- In **Pencils**, choose a triangle pointing away from the wood. Use
+  **Border** between vertices for the body outline and **Line** between
+  cell centers for the stroke. The base of a triangle is already a border.
+  A positive number gives the length of the body, a question mark marks
+  wood, and a zero only forbids a tip. Use manual checking for problems with
+  a printed zero. The SDK rejects even valid examples with that mark.
 - In **School Trip**, enter 0 through 4 for pillars with a pillow
   count, or ○ to leave the count open. In Player, select **Futon**
   and drag from a pillow to its neighboring foot. Drag upwards for a

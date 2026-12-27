@@ -337,6 +337,9 @@ export function compareModules(embedded, rebuilt) {
       checks: ['roomLoopDegree','roomLoopSingle','diagonalTurn','diagonalRooms'],
     } } } });
     check({ validate: { board, rules: { bdwalk: { paths, start:[0], goal:[4], labels:[[0,1],[2,-2],[5,3]], unlimited:!!(mask&1) } } } });
+    check({ validate: { board, rules: { pencils: {
+      paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
+    } } } });
     check({ validate: { board, rules: { shugaku: {
       pillars:[[0,(mask%6)-1]], beds: mask&1 ? [[4,1]] : [[1,4]], black:[2,3,5].filter((_,i) => mask & (2 << i)),
     } } } });

@@ -1,3 +1,4 @@
+import { PencilTip } from './PencilTip';
 import { CellSign } from './RoomSignIcon';
 import { entryProfile, fillProfile, numberedLineProfile } from '../../constraints/inputProfile';
 import { fillPlacement } from '../../constraints/schemas/coloring';
@@ -135,6 +136,10 @@ export const SolverLayer: React.FC = () => {
       const center = resolveBoardPoint(symbol.cellId, symbol.pointType, { grid, useTopology, topology })?.position;
       if (!center) return;
 
+      if (currentSchemaId === 'pencils' && symbol.pointType === 'cell') {
+        elements.push(<PencilTip key={symbol.id} shape={symbol.symbolType} center={center} cellSize={cellSize} color={lineColor} />);
+        return;
+      }
       if (workspaceCount && lineMarker(workspaceCount) && symbol.pointType === 'cell') {
         elements.push(<WallMarker key={symbol.id} count={workspaceCount}
           shape={symbol.symbolType} center={center} cellSize={cellSize} />);
@@ -162,7 +167,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing, workspaceCount]);
+  }, [isSolverMode, solverResult, grid, useTopology, topology, cellSize, lineColor, workspaceRing, workspaceCount, currentSchemaId]);
 
   // Render numbers
   const numbers = useMemo(() => {

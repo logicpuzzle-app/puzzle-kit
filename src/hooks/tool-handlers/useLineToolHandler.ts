@@ -85,7 +85,7 @@ export function useLineToolHandler({
     findLineByReferences(lines, candidate, { grid, useTopology, topology }), [grid, useTopology, topology]);
 
   const scope = currentSchemaId === null && editableLayer ? workspaceBorders?.[editableLayer] : undefined;
-  const interior = scope === 'interior' || !!divisionProfile(currentSchemaId) ||
+  const interior = currentSchemaId === 'pencils' || scope === 'interior' || !!divisionProfile(currentSchemaId) ||
     (editableLayer === 'problem' && (!!roomLoopProfile(currentSchemaId) || terrainProfile(currentSchemaId) === 'barns' || !!toolSettings.boundaryClue));
   const frameEndpoints = interior || scope === 'all' || numberedLineProfile(currentSchemaId) === 'litherslink';
 

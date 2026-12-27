@@ -1,3 +1,4 @@
+import { pencilTips } from '../constraints/helpers/pencilMarks';
 import { roomArrows, sdkArrows } from '../constraints/helpers/roomDirections';
 import { castleClues } from '../constraints/helpers/wallPipes';
 import { isArrowPuzzle, type ArrowPuzzle } from '../constraints/schemas/arrowClues';
@@ -68,7 +69,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -289,6 +290,20 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
       style: double ? 'double' : 'solid', thickness: wall ? 'thick' : 'normal', color: '#008000',
     };
   }
+  function pencilTip(r: number, c: number, symbolType: string) {
+    const cellId = slots.cell(r, c);
+    requireAnswer(!givens.has(cellId) && !circles.has(cellId));
+    const id = record('cell/' + r + '/' + c);
+    answer.symbols[id] = { id, cellId, pointType: 'cell', layer: 'answer', symbolType,
+      size: 'large', rotation: 0, color: '#008000' };
+  }
+  function pencilWall(r: number, c: number, horizontal: boolean) {
+    const axis = horizontal ? 'h' : 'v';
+    const id = record('wall/' + axis + '/' + r + '/' + c);
+    answer.lines[id] = { id, layer: 'answer', lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
+      from: slots.vertex(r, c), to: slots.vertex(r + Number(!horizontal), c + Number(horizontal)),
+      edgeId: slots.edge(axis, r, c), style: 'solid', thickness: 'normal', color: '#008000' };
+  }
   function divider(r: number, c: number, horizontal: boolean, wall: boolean, given: boolean) {
     const edge = slots.edge(horizontal ? 'h' : 'v', r, c);
     if (given) {
@@ -310,7 +325,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, pencilTip, pencilWall, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
@@ -630,6 +645,29 @@ function drawNumberedLines(board: Board, pid: string, out: Writer, complete: boo
 // The SDK marks pillows with a square, feet with a dot, and the one
 // internal edge of each futon with a cross. Coordinates are positions in
 // this SDK response, never board IDs. Adjacent bedding must stay separate.
+function drawPencils({ data, width, height }: Board, { line, pencilTip, pencilWall }: Writer, full: boolean) {
+  const sides = new Set<number>();
+  for (const { x, y, item, color } of data) {
+    if (color !== 'green') continue;
+    requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x > 0 && y > 0 &&
+      x < 2 * width && y < 2 * height && typeof item === 'string');
+    const r = Math.floor(y/2), c = Math.floor(x/2);
+    if (x % 2 && y % 2) {
+      const tip = pencilTips.find(t => t.item === item);
+      requireAnswer(tip);
+      pencilTip(r, c, tip.symbol);
+      continue;
+    }
+    const site = y * (2*width + 1) + x;
+    requireAnswer(x % 2 !== y % 2 && !sides.has(site));
+    sides.add(site);
+    if (item === 'boldWall') pencilWall(r, c, y % 2 === 0);
+    else if (item === 'line') line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0);
+    else requireAnswer(item === 'cross'); // Includes the implicit boundary at a tip's base.
+  }
+  if (full) requireAnswer(sides.size === 2*width*height - width - height);
+}
+
 function drawFutons(board: Board, grid: GridConfig, problem: PuzzleElements, { line, mark }: Writer, full: boolean) {
   const { width, height } = board;
   const stride = 2 * width + 1;
@@ -693,6 +731,7 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     const full = result.answerKind === 'full' && result.solutions === '1';
+    if (pid === 'pencils') return drawPencils(board, out, full);
     if (pid === 'timebomb') return drawCountdown(board, grid, problem, out, full);
     return drawNumberedLines(board, pid, out, full);
   }

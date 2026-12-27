@@ -3,6 +3,7 @@ pub(crate) mod bombs;
 pub(super) mod loops;
 pub(super) mod numbered;
 pub(super) mod pairs;
+pub(super) mod pencils;
 pub(super) mod sight;
 pub(super) mod special;
 pub(super) mod terrain;

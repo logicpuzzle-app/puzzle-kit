@@ -9,6 +9,8 @@ interface Preset {
 }
 
 export const numberedLines: readonly Preset[] = [
+  { pid: 'pencils', name: 'Pencils', genre: 'pencils', key: 'rule-0049',
+    checks: ['pencilTrace', 'pencilBody', 'pencilOutline', 'pencilClue', 'pencilLength'] },
   { pid: 'bdwalk', name: 'Building Walk', genre: 'building-walk', key: 'rule-0385',
     checks: ['floorEnds','floorPath','floorVisit','floorLimit','floorChange'] },
   { pid: 'herugolf', name: 'Herugolf', genre: 'herugolf', key: 'rule-0015',
@@ -37,8 +39,10 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
   const edge = pid === 'litherslink';
   const islands = pid === 'keywest';
   const ants = pid === 'armyants';
-  const edit: InputMode[] = ants ? ['border', 'number'] : pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
-  const play: InputMode[] = islands || ants ? ['line', 'number', 'peke'] : ['line', 'peke'];
+  const pencils = pid === 'pencils';
+  const tips: InputMode[] = ['pencil-up', 'pencil-down', 'pencil-left', 'pencil-right'];
+  const edit: InputMode[] = pencils ? ['number', ...tips] : ants ? ['border', 'number'] : pid === 'coffeemilk' ? ['circle-unshade', 'circle-shade', 'circle-gray'] : ['number'];
+  const play: InputMode[] = pencils ? ['line', 'border', ...tips] : islands || ants ? ['line', 'number', 'peke'] : ['line', 'peke'];
   const text = (key: string) => ({
     title: 'constraint.numberedLine.' + key + '.title',
     description: 'constraint.numberedLine.' + key + '.description',
@@ -51,7 +55,7 @@ function schema({ pid, name, checks }: Preset): ConstraintSchema {
     problem: [{ id: pid + '.clues', scope: 'problem', ...text(pid), targets: ants ? ['cell', 'border'] : ['cell'],
       toolPalette: edit, ...(pid !== 'coffeemilk' && { input: { numberedLine: pid, ...(ants && { rooms: 'grid' as const }) } }) }],
     answer: [{ id: pid + '.lines', scope: 'answer', ...text(pid + 'Play'),
-      targets: islands || ants ? ['edge', 'cell'] : ['edge'], toolPalette: play,
+      targets: pencils ? ['cell', 'edge', 'border'] : islands || ants ? ['edge', 'cell'] : ['edge'], toolPalette: play,
       ...(ants && { input: { numbers: { min: 1, max: 4095 }, lockGivens: true } }),
       ...(islands && { input: { numbers: { min: 0, max: 4 }, lockGivens: true } }),
     }],

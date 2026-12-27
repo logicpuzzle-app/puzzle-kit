@@ -1,3 +1,5 @@
+import { pencilClues } from '../constraints/helpers/pencilClues';
+import { pencilTips } from '../constraints/helpers/pencilMarks';
 import { countdown } from '../algorithms/countdown';
 import { buildingClues, golfClues } from '../constraints/helpers/routeClues';
 import { castleClues, pipeClues, pipeTypes } from '../constraints/helpers/wallPipes';
@@ -49,9 +51,10 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' | 'manualRegions' | 'manualPencil' | 'manualFloors' | 'manualGolf' | 'manualCastle' | 'manualFirefly' | 'manualHebi';
   constructor(reason: UnsupportedSolverInput['reason'] = 'unsupportedInput') {
     super(reason === 'manualRegions' ? 'Draw a diagonal or separate the board into regions for automatic solving.' :
+      reason === 'manualPencil' ? 'Pencils with a printed zero require manual checking.' :
       reason === 'manualFloors' ? 'Automatic solving needs a printed upper floor limit.' :
       reason === 'manualGolf' ? 'Automatic solving needs a number on every ball.' :
       reason === 'manualCastle' ? 'Add a white wall or a positive segment count for automatic solving.' :
@@ -524,6 +527,17 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   const problem = mergeDirectionalCluesIntoNumbersForLayer(input);
   const b = lattice({ grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' });
   requireInput(b && b.cells.size === b.w * b.h && b.rows.every(row => row.length === b.w));
+  if (pid === 'pencils') {
+    const clues = pencilClues(b, problem);
+    requireInput(clues);
+    if ([...clues.labels.values()].includes(0)) throw new UnsupportedSolverInput('manualPencil');
+    const body = sequence(b.rows.flat().map(id => {
+      const tip = clues.tips.get(id), n = clues.labels.get(id);
+      if (tip) return pencilTips[tip - 1].token;
+      return n === undefined ? undefined : n === -1 ? '.' : encodeNumber16(n);
+    }), 'k');
+    return 'https://puzz.link/p?pencils/' + b.w + '/' + b.h + '/' + body;
+  }
   if (pid === 'bdwalk') {
     const hints = buildingClues(b, problem);
     requireInput(hints && hints.start.length === 1 && hints.goal.length === 1);

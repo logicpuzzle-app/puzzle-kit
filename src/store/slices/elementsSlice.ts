@@ -1,3 +1,4 @@
+import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
 import { dotTone, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
@@ -267,6 +268,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if (slot !== 'background' && slot !== 'sight') for (const n of Object.values(problem.numbers)) {
       if (n.cellId === cellId && n.position === 'center') changes.push(createRemoveNumberAction(n.id, n));
     }
+    if (get().currentSchemaId === 'pencils') for (const s of Object.values(answer.symbols)) {
+      if (atCell(s, cellId)) changes.push(createRemoveSymbolAction(s.id, s));
+    }
     const allowed = cellAnswers();
     if (locks && allowed) for (const s of Object.values(answer.symbols)) {
       if (allowed.includes(s.symbolType) && atCell(s, cellId))
@@ -332,7 +336,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id || tilePuzzle() || geometry() || entryProfile(state.currentSchemaId)) return;
+    if (!before || before.id !== id || state.currentSchemaId === 'pencils' || tilePuzzle() || geometry() || entryProfile(state.currentSchemaId)) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -387,7 +391,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   // Surface operations
   addSurface: (element) => {
-    if (isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId)) return '';
+    if (isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId) || get().currentSchemaId === 'pencils') return '';
     const division = divisionProfile(get().currentSchemaId);
     if (division === 'chocolate') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
@@ -546,6 +550,38 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
+    if (state.currentSchemaId === 'pencils') {
+      const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
+      const board = lattice(ctx);
+      const sides = board && getLitsBorders(ctx, board);
+      if (!sides) return '';
+      const sideOf = (line: LineElement) => {
+        const center = line.lineTarget === 'cell';
+        if (line.layer !== 'answer' || line.isFree || line.directed || line.boundaryClue || line.style !== 'solid' ||
+            (!center && line.lineTarget !== 'edge' && line.lineTarget !== 'wall')) return null;
+        const ends = resolveLinePoints(line, state);
+        if (!ends || ends.some(p => p.type !== (center ? 'cell' : 'vertex'))) return null;
+        const side = (center ? sides.between : sides.byEndpoints).get(litsBorderKey(ends[0].id, ends[1].id));
+        return side?.cells.length === 2 && (line.edgeId === undefined || side.id === line.edgeId) ? side : null;
+      };
+      let id: string;
+      do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
+      const side = sideOf({ ...element, id });
+      if (!side) return '';
+      // The two tools share a side. Switching between them is one undoable edit.
+      let old: LineElement | undefined;
+      for (const [key, line] of Object.entries(lines)) {
+        const previous = sideOf(line);
+        if (!previous || key !== line.id) return '';
+        if (previous.id !== side.id) continue;
+        if (old) return '';
+        old = line;
+      }
+      if (old && (old.lineTarget === 'cell') === (element.lineTarget === 'cell')) return old.id;
+      const add = createAddLineAction({ ...element, id, edgeId: side.id });
+      applyClues(old ? createBatchAction([createRemoveLineAction(old.id, old), add], 'Change pencil side') : add);
+      return id;
+    }
     if (state.currentSchemaId === 'shugaku') {
       const { from, to } = element;
       if (element.layer !== 'answer' || element.isFree || element.directed || element.boundaryClue ||
@@ -959,7 +995,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
         element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
-    if ((sightPuzzle === 'castle' || plainPath(numbered)) &&
+    if ((sightPuzzle === 'castle' || numbered === 'pencils' || plainPath(numbered)) &&
         (element.layer !== 'problem' || element.position !== 'center' || element.sightOrder !== undefined)) return '';
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
@@ -1017,7 +1053,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       else entryAnswer(element.cellId, action);
       return id;
     }
-    if (plainPath(numbered)) {
+    if (numbered === 'pencils' || plainPath(numbered)) {
       placeClue(element.cellId, createAddNumberAction(fullElement), false, 'pathNumber');
       return id;
     }
@@ -1250,6 +1286,25 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const tile = tilePuzzle();
+    if (get().currentSchemaId === 'pencils') {
+      const { cellId, layer, symbolType } = element;
+      if (element.pointType !== 'cell' || target?.type !== 'cell' || !liveCell(cellId) ||
+          element.rotation !== 0 || element.directions || element.directionAngles ||
+          !pencilTips.some(t => t.symbol === symbolType)) return '';
+      const { problem, answer } = get().puzzle;
+      if (layer === 'answer' && (Object.values(problem.numbers).some(n => n.cellId === cellId) ||
+          Object.values(problem.symbols).some(s => atCell(s, cellId)))) return '';
+      const symbols = layer === 'problem' ? problem.symbols : answer.symbols;
+      const previous = Object.values(symbols).filter(s => atCell(s, cellId));
+      if (previous.length > 1) return '';
+      const [old] = previous;
+      if (old?.symbolType === symbolType) return old.id;
+      const id = old?.id ?? generateSymbolId();
+      const add = createAddSymbolAction({ ...element, id });
+      if (layer === 'problem') placeClue(cellId, add, false, 'pathNumber');
+      else applyClues(old ? createBatchAction([createRemoveSymbolAction(id, old), add], 'Turn pencil tip') : add);
+      return id;
+    }
     const diagonal = get().currentSchemaId === 'nanameguri';
     if (diagonal && (element.layer !== 'problem' || !target || !liveCell(element.cellId) ||
         tileValue('diagonal', element) === undefined)) return '';
