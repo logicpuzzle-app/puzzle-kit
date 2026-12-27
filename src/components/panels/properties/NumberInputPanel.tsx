@@ -40,6 +40,7 @@ import { toDataLayer } from '../../../types';
 import { getEditableDataLayer } from '../../../utils/editPolicy';
 import { toPenpaDirection } from '../../../utils/directionalClue';
 import { entryMax } from '../../../constraints/helpers/entryClues';
+import { eraseFloor, lifts, stopClue, stops, toggleStop } from '../../../constraints/helpers/floorMarks';
 import { eraseMirrorDigit, mirrorClue, mirrorTypes, setMirror } from '../../../constraints/helpers/reflectClues';
 import { ReflectMark } from '../../canvas/ReflectMark';
 import { inputDomain, nextDigit } from '../../../constraints/helpers/numberDomain';
@@ -297,6 +298,8 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
 
     if (domain?.clueFrame === 'reflect') {
       updateNumberValue(eraseMirrorDigit(currentValue));
+    } else if (domain?.clueFrame === 'floor') {
+      updateNumberValue(eraseFloor(currentValue));
     } else if (currentValue.length <= 1 || (inline && !isNumericString(currentValue))) {
       // Remove entirely if only one character
       updateNumberValue('');
@@ -422,6 +425,19 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
         onClick={() => effectiveCellId && writeCountArrow(state, effectiveCellId, undefined, undefined, shade)}>
         <Square size={16} fill={shade === 'gray' ? '#c4c4c4' : shade} stroke="#171717" />
       </button>)}
+    {count === 'bdwalk' && stops.map(mark =>
+      <button key={mark} type="button" disabled={isDisabled} title={t('bdwalk.' + mark)} aria-label={t('bdwalk.' + mark)}
+        className="btn-office w-10 justify-center font-bold sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={stopClue(currentValue)?.stop === mark} onClick={() => updateNumberValue(toggleStop(currentValue, mark))}>
+        {mark === 'start' ? 'S' : 'G'}
+      </button>)}
+    {(count === 'bdwalk' || count === 'herugolf') && (count === 'bdwalk' ? lifts : ['hole', 'water'] as const).map(mark => {
+      const glyph = { 'lift-up': '↑', 'lift-down': '↓', lift: '↕', hole: 'H', water: '≈' };
+      const name = t(count + '.' + mark);
+      return <button key={mark} type="button" disabled={isDisabled} title={name} aria-label={name}
+        className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
+        aria-pressed={currentValue === mark} onClick={() => updateNumberValue(mark)}>{glyph[mark]}</button>;
+    })}
     {count === 'loopsp' && pipeTypes.map(({ mark, glyph }) =>
       <button key={mark} type="button" disabled={isDisabled} title={t('loopsp.' + mark)} aria-label={t('loopsp.' + mark)}
         className="btn-office w-10 justify-center text-lg sm:w-8 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-purple-600"
@@ -468,7 +484,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
     })}
     {fillInput && domain?.marks.includes('?') && <button type="button"
       className={'btn-office justify-center sm:w-8 ' + (arrows && !isArrowPuzzle(currentSchemaId) ? 'col-span-2 w-full' : 'w-10')}
-      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' || count === 'loopsp' ? '○' : '?'}</button>}
+      disabled={isDisabled} onClick={() => updateNumberValue('?')}>{division === 'elbow' || count === 'loopsp' || count === 'herugolf' ? '○' : '?'}</button>}
     {!fillInput && !abc && (letters || white) && [['?', pairs ? 'ruleDb.unknownPole' : white ? 'ruleDb.unknownWhite' : 'ruleDb.unknownLetter'],
       ['0', white || letters === 'white' ? 'ruleDb.ink' : 'ruleDb.whiteDot']].map(([value, title]) =>
       <button key={value} type="button" className="btn-office w-10 justify-center sm:w-8"

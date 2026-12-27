@@ -11,6 +11,7 @@ import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { lifts, stopClue } from '../../constraints/helpers/floorMarks';
 import { pipeTypes } from '../../constraints/helpers/wallPipes';
 import { ArrowSite } from './ArrowSite';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
@@ -273,6 +274,39 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       }
       const spec = layer === 'problem' && num.position === 'center' ?
         (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec?.clueFrame === 'floor') {
+        const mark = stopClue(num.value);
+        const lift = lifts.find(key => key === num.value);
+        const label = mark ? (mark.stop === 'start' ? 'S' : 'G') + mark.floor : num.value;
+        // Place floor numbers above the route so turns stay visible.
+        elements.push(<g key={num.id} data-floor-clue={num.value}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          {lift ? <>
+            <rect x={-47} y={-47} width={94} height={94} fill="#526477" opacity={0.21} />
+            <g fill="none" stroke="#101e31" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M-26 -42V-10" />
+              {lift !== 'lift-down' && <path d="M-37 -31L-26 -42L-15 -31" />}
+              {lift !== 'lift-up' && <path d="M-37 -21L-26 -10L-15 -21" />}
+            </g>
+          </> : <text x={-43} y={-10} fill="#151923" fontWeight="bold"
+            stroke="white" paintOrder="stroke" strokeWidth={3}
+            fontSize={Math.min(39,132/label.length)}>{label}</text>}
+        </g>);
+        return;
+      }
+      if (spec && numberedLineProfile(currentSchemaId) === 'herugolf' && (num.value === 'water' || num.value === 'hole')) {
+        elements.push(<g key={num.id} data-golf-clue={num.value}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          {num.value === 'hole' ? <>
+            <circle r={36} fill="#273648" />
+            <text textAnchor="middle" dominantBaseline="central" fill="white" fontWeight="bold" fontSize={46}>H</text>
+          </> : <>
+            <rect x={-48} y={-48} width={96} height={96} fill="#52b3e7" opacity={0.33} />
+            <path d="M-40 22q10 -8 20 0t20 0t20 0t20 0M-40 33q10 -8 20 0t20 0t20 0t20 0" fill="none" stroke="#116897" strokeWidth={4} />
+          </>}
+        </g>);
+        return;
+      }
       if (spec && numberedLineProfile(currentSchemaId) === 'loopsp') {
         const pipe = pipeTypes.find(p => p.mark === num.value);
         if (pipe) {

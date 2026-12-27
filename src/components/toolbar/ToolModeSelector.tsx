@@ -39,6 +39,17 @@ interface ToolModeSelectorProps {
   onModeChange: (mode: InputMode) => void;
 }
 
+function FloorLimit({ edit }: { edit: boolean }) {
+  const { t } = useTranslation();
+  const unlimited = usePuzzleStore(s => s.puzzle.problem.ruleParameters?.unlimitedFloors ?? false);
+  const setUnlimited = usePuzzleStore(s => s.setUnlimitedFloors);
+  if (!edit) return unlimited ? <span className="text-sm">{t('bdwalk.unlimited')}</span> : null;
+  return <label className="inline-flex items-center gap-1.5 py-1 text-sm">
+    <input type="checkbox" checked={unlimited} onChange={event => setUnlimited(event.target.checked)} />
+    {t('bdwalk.unlimited')}
+  </label>;
+}
+
 function LetterSet({ edit }: { edit: boolean }) {
   const { t } = useTranslation();
   const { rows, cols } = usePuzzleStore(s => s.grid);
@@ -94,6 +105,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
   const rim = entryRim(entry);
   const clue = usePuzzleStore(s => fillProfile(s.currentSchemaId)?.clue);
   const edit = usePuzzleStore(s => s.activeLayer === 'problem' && !s.isPlayerMode);
+  const floors = usePuzzleStore(s => s.currentSchemaId === 'bdwalk');
   const outside = edit && fillOutside(clue);
   const placement = fillPlacement(clue);
   const shading = usePuzzleStore(s => givenShading(s.currentSchemaId));
@@ -164,6 +176,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
+      {floors && <FloorLimit edit={edit} />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}
 
       {/* Info mode buttons - shown separately, disabled until implemented */}
