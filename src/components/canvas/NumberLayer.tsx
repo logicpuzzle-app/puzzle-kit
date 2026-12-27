@@ -3,20 +3,32 @@ import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
 import { CircleClue, WhiteDigit } from './CircleDigit';
 import { usesWallDigits } from '../../constraints/helpers/wallColors';
+import { digitSize, presetDigits, sharedDigitCells } from './digitSize';
+import { SharedDigit } from './SharedDigit';
 import { CellLetter } from './CellLetter';
 import { WallDigit } from './WallDigit';
 import { circledCells, hintPosition } from './ringHintLayout';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
+import { ArrowSite } from './ArrowSite';
+import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { AntRank } from './AntRank';
+import { antArrivals } from '../../constraints/validators/lines';
+import { resolveBoardPoint } from '../../utils/lineReferences';
 import { useSolverNumbers } from './useSolverNumbers';
 import { getCellCenter, getCellCorners, getCellIndexById } from '../../utils/gridUtils';
 import type { NumberElement, LayerType, Point } from '../../types';
 import type { TopologyVertex } from '../../utils/gridTopology';
 import { isDirectionalNumber } from '../../utils/numberEntries';
-import { usesRingClues } from '../../constraints/inputProfile';
+import { elbowArrows, unusedSquare } from '../../constraints/helpers/divisionClues';
+import { compassCounts } from '../../constraints/helpers/compassClues';
+import { entryProfile, numberedLineProfile, roomLoopProfile, terrainProfile, divisionProfile, clueNumbers, usesRingClues } from '../../constraints/inputProfile';
 import { lattice } from '../../constraints/helpers/lattice';
 import { isWritten, type WrittenReading } from '../../constraints/helpers/writtenClues';
+import { mirrorClue } from '../../constraints/helpers/reflectClues';
+import { CellSign } from './RoomSignIcon';
+import { ReflectMark } from './ReflectMark';
 import { DirectionHint } from './DirectionHint';
 import { concentricClue, hasWallCaption, isDirectionFormat, readRingInput, wallCaptionKeys, wallHintParts } from '../../constraints/helpers/runValues';
 import { storedRings } from '../../constraints/helpers/runClues';
@@ -24,19 +36,6 @@ import { storedRings } from '../../constraints/helpers/runClues';
 interface NumberLayerProps {
   layer: LayerType;
 }
-
-const getFontSize = (size: 'large' | 'medium' | 'small', cellSize: number): number => {
-  switch (size) {
-    case 'large':
-      return cellSize * 0.7;
-    case 'medium':
-      return cellSize * 0.5;
-    case 'small':
-      return cellSize * 0.3;
-    default:
-      return cellSize * 0.5;
-  }
-};
 
 type DominantBaseline = 'auto' | 'middle' | 'hanging' | 'ideographic';
 
@@ -102,6 +101,8 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
     const layerData = puzzle[layer];
     const elements: React.ReactElement[] = [];
+    const preset = presetDigits(currentSchemaId);
+    const shared = currentSchemaId === null && sharedDigitCells(workspaceNumbers, puzzle.problem);
     const sightCells = layer === 'problem' && currentSchemaId === null && workspaceNumbers?.problem?.sight
       ? new Set(Object.values(layerData.numbers).filter(n => n.position === 'corner' && n.cornerIndex === 1)
         .map(n => n.cellId)) : undefined;
@@ -125,11 +126,39 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fill={textColor(id, '#000000')}>{text}</text>);
       }
     }
+    const islands: React.ReactElement[] = [];
+    if (layer === 'problem' && numberedLineProfile(currentSchemaId) === 'keywest') {
+      const board = lattice({ grid, topology, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      for (const [id, cell] of board?.cells ?? []) {
+        const center = useTopology ? topology?.cells.get(id)?.center : getCellCenter(cell.row, cell.col, grid);
+        if (center) islands.push(<circle key={id} cx={center.x} cy={center.y} r={cellSize * 0.34}
+          fill="#fff" stroke="#171717" strokeWidth={cellSize * 0.035} />);
+      }
+    }
+    const division = layer === 'problem' ? divisionProfile(currentSchemaId) : undefined;
+    const entry = entryProfile(currentSchemaId);
+    const signs = division === 'sign' || entry === 'signs' || entry === 'directions';
+    const presetClues = layer === 'problem' && currentSchemaId ? preset ?? clueNumbers(currentSchemaId) : undefined;
     const showNurimisakiCircles = currentSchemaId === 'nurimisaki' && layer === 'problem';
 
+    if (currentSchemaId === 'armyants' && layer === 'answer' && !covered) {
+      const context = { grid, useTopology, topology };
+      const ends = antArrivals({ ...context, puzzle, referenceMode: useTopology ? 'topology' : 'grid' });
+      if (ends?.size) {
+        const written = new Set(Object.values(layerData.numbers).map(n => n.cellId));
+        const starts = new Set(Object.values(puzzle.problem.numbers).map(n => n.cellId));
+        elements.push(<g key="arrivals" className="ant-arrivals">{Array.from(ends, ([id, rank]) => {
+          if (written.has(id) || starts.has(id)) return null;
+          const point = resolveBoardPoint(id, 'cell', context)?.position;
+          return point && <AntRank key={id} point={point} size={cellSize} text={rank === -1 ? '?' : String(rank)}
+            color={textColor(id, '#008000')} />;
+        })}</g>);
+      }
+    }
+    const site = layer === 'problem' && isArrowPuzzle(currentSchemaId) ? currentSchemaId : null;
     Object.values(layerData.numbers).forEach((num: NumberElement) => {
       if (num.position === 'center' && (stored?.has(num.cellId) || covered?.has(num.cellId))) return;
-      if (isDirectionalNumber(num)) {
+      if (!site && isDirectionalNumber(num)) {
         return;
       }
       let center: Point;
@@ -160,6 +189,16 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
 
         center = getCellCenter(index.row, index.col, grid);
         corners = getCellCorners(index.row, index.col, grid);
+      }
+      if (site && num.position === 'center') {
+        elements.push(<ArrowSite key={num.id} pid={site} point={center} size={cellSize}
+          value={num.value} direction={num.direction} />);
+        return;
+      }
+      if (shared && shared.has(num.cellId) && num.position === 'center') {
+        elements.push(<SharedDigit key={num.id} value={num.value} hint={layer === 'problem'}
+          color={textColor(num.cellId, num.color)} center={center} cellSize={cellSize} />);
+        return;
       }
       if (circles && num.position === 'center') {
         elements.push(<WhiteDigit key={num.id} value={num.value} circle={circles.has(num.cellId)}
@@ -218,7 +257,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const fontSize = getFontSize(num.size, cellSize);
+      const fontSize = digitSize(num, cellSize, currentSchemaId === null ? workspaceNumbers?.answer : preset);
 
       if (sightCells && num.position === 'corner' && num.cornerIndex === 1) {
         const x = center.x + cellSize * 0.26, y = center.y - cellSize * 0.26;
@@ -231,13 +270,37 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
         </g>);
         return;
       }
-      const spec = layer === 'problem' && currentSchemaId === null && num.position === 'center' ?
-        workspaceNumbers?.problem : undefined;
+      const spec = layer === 'problem' && num.position === 'center' ?
+        (currentSchemaId === null ? workspaceNumbers?.problem : presetClues) : undefined;
+      if (spec?.clueFrame === 'reflect') {
+        const hint = mirrorClue(num.value);
+        if (!hint) return;
+        elements.push(<g key={num.id} data-mirror={num.value} color={textColor(num.cellId, num.color)}
+          transform={'translate(' + center.x + ' ' + center.y + ') scale(' + cellSize / 100 + ')'}>
+          <ReflectMark {...hint} />
+        </g>);
+        return;
+      }
+      if (spec && terrainProfile(currentSchemaId) === 'koburin' && num.value === '?') {
+        const offset = cellSize * .38;
+        elements.push(<line key={num.id} data-clue-slash="" stroke={textColor(num.cellId, num.color)}
+          strokeWidth={cellSize * .055} x1={center.x - offset} y1={center.y + offset}
+          x2={center.x + offset} y2={center.y - offset} />);
+        return;
+      }
       if (spec?.overlay === 'circle') {
         // Keep both a printed number and '?' legible under a removable ring.
         elements.push(<text key={num.id} x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
           fill={textColor(num.cellId, num.color)} fontWeight="bold"
           fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
+        return;
+      }
+      if (spec && roomLoopProfile(currentSchemaId)) {
+        // Leave the center clear for the player's line, including a turn.
+        elements.push(<text key={num.id} x={center.x - 0.405 * cellSize} y={center.y - 0.255 * cellSize}
+          textAnchor="start" dominantBaseline="central" fill={textColor(num.cellId, num.color)}
+          fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold"
+          fontSize={cellSize * Math.min(0.36, 0.65 / num.value.length)}>{num.value}</text>);
         return;
       }
       if (spec?.shadeable) {
@@ -248,7 +311,66 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.55, 1.32 / num.value.length)}>{num.value}</text>);
         return;
       }
+      if (division && num.position === 'center' && num.value === unusedSquare) {
+        elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
+          width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
+        return;
+      }
+      if (entry === 'directions' && layer === 'problem' && num.position === 'center' && num.value === '?') {
+        // Leave the centre for the player's (or solver-kit's) arrow.
+        elements.push(<text data-room-sign="?" key={num.id} x={center.x - 0.32 * cellSize}
+          y={center.y - 0.3 * cellSize} textAnchor="middle" dominantBaseline="central"
+          fontWeight="bold" fontSize={cellSize * 0.3} fill={textColor(num.cellId, num.color)}>?</text>);
+        return;
+      }
+      if (signs && num.position === 'center') {
+        elements.push(<CellSign key={num.id} value={num.value} center={center} cellSize={cellSize}
+          color={textColor(num.cellId, num.color)} />);
+        return;
+      }
+      if (spec?.lengths) {
+        const columns = num.value.length < 2 ? 1 : num.value.length <= 4 ? 2 : 3;
+        const rows = Math.ceil(num.value.length / columns);
+        const step = cellSize * 0.92 / Math.max(rows, columns);
+        elements.push(<g key={num.id} data-lengths={num.value} textAnchor="middle"
+          dominantBaseline="central" fill="#171717" fontWeight="bold" fontSize={step * 0.85}>
+          {Array.from({ length: rows }, (_, r) => <text key={r} x={center.x}
+            y={center.y + (r - (rows - 1) / 2) * step} letterSpacing={step * 0.1}>
+            {num.value.slice(r * columns, (r + 1) * columns)}
+          </text>)}
+        </g>);
+        return;
+      }
+      if (spec?.compass) {
+        const values = compassCounts(num.value);
+        elements.push(<g key={num.id} transform={`translate(${center.x} ${center.y}) scale(${cellSize / 100})`}>
+          <path d="M-50 -50 L50 50 M-50 50 L50 -50" stroke="#252525" strokeWidth={2.5} />
+          {values ? values.map((value, i) => value < 0 ? null :
+            <text key={i} x={[0, 31, 0, -31][i]} y={[-31, 0, 31, 0][i]}
+              textAnchor="middle" dominantBaseline="central" fill="#151515" fontWeight="bold"
+              fontSize={Math.min(29, (i % 2 ? 45 : 68) / String(value).length)}>{value}</text>) :
+            <text textAnchor="middle" dominantBaseline="central" fontSize={40} fill="#b91c1c">!</text>}
+        </g>);
+        return;
+      }
+      if (division === 'elbow' && elbowArrows.includes(num.value)) {
+        elements.push(<text key={num.id} x={center.x} y={center.y}
+          textAnchor="middle" dominantBaseline="central" fill="#171717"
+          fontSize={cellSize * 0.78} fontWeight="bold">{num.value}</text>);
+        return;
+      }
       const frame = spec?.clueFrame;
+      if (frame === 'dual') {
+        const dark = num.clueShade === 'black';
+        const ink = dark ? '#fff' : '#171717';
+        elements.push(<g key={num.id} data-clue-shade={num.clueShade} data-clue-value={num.value}>
+          <circle cx={center.x} cy={center.y} r={cellSize * .42} fill={dark ? '#171717' : '#fff'}
+            stroke="#171717" strokeWidth={cellSize * .04} />
+          {num.value !== '?' && <text x={center.x} y={center.y} textAnchor="middle" dominantBaseline="central"
+            fill={ink} fontWeight="bold" fontSize={cellSize * Math.min(.55, 1.05 / num.value.length)}>{num.value}</text>}
+        </g>);
+        return;
+      }
       if (frame === 'corner') {
         // The clue still belongs to the cell. Leave both center lines clear.
         elements.push(<text key={num.id} data-room-count={num.value}
@@ -258,15 +380,25 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.39, 0.65 / num.value.length)}>{num.value}</text>);
         return;
       }
+      if (currentSchemaId === 'armyants' && num.position === 'center') {
+        elements.push(<AntRank key={num.id} point={center} size={cellSize} text={num.value}
+          color={layer === 'problem' ? '#171717' : textColor(num.cellId, num.color)} start={layer === 'problem'} />);
+        return;
+      }
+      if (frame && numberedLineProfile(currentSchemaId) === 'timebomb' && num.value === '0') {
+        elements.push(<circle key={num.id} data-bomb-rock="true" cx={center.x} cy={center.y}
+          r={cellSize * 0.4} fill="#171717" />);
+        return;
+      }
       if (frame) {
         const shared = sightCells?.has(num.cellId);
         const offset = shared ? cellSize * 0.17 : 0;
         const x = center.x - offset, y = center.y + offset;
         const size = shared ? cellSize * 0.68 : frame === 'bend' ? cellSize * 0.85 : cellSize;
         const circle = frame === 'circle' || frame === 'bend';
-        const empty = circle && num.value === '?';
+        const empty = (circle || presetClues?.clueFrame === 'black') && num.value === '?';
         elements.push(<g key={num.id} data-clue-circle={circle ? num.value : undefined}
-          data-black-clue={circle ? undefined : num.value} aria-label={empty ? '○' : num.value}>
+          data-black-clue={circle ? undefined : num.value} aria-label={empty ? (circle ? '○' : '■') : num.value}>
           {circle ?
             <circle cx={x} cy={y} r={size * 0.39} stroke="#171717" strokeWidth={size * 0.038} fill="white" /> :
             <rect x={x - cellSize * 0.5} y={y - cellSize * 0.5} width={cellSize} height={cellSize} fill="#171717" />}
@@ -458,6 +590,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
     });
 
     return <>
+      {islands.length > 0 && <g className="bridge-islands">{islands}</g>}
       {elements}
       {hints.length > 0 && <g className="ring-hints" textAnchor="middle"
         fontFamily="Helvetica, Verdana, Arial, sans-serif" fontWeight="bold">{hints}</g>}

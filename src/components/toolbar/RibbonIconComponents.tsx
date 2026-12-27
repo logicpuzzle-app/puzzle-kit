@@ -313,6 +313,12 @@ export const CircleUnshadeModeIcon: React.FC<{ size?: number; className?: string
   </svg>
 );
 
+export const CircleGrayModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="#b5b5b5" stroke="currentColor" strokeWidth="2" className={className}>
+    <circle cx="12" cy="12" r="7" />
+  </svg>
+);
+
 export const CircleShadeModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className}>
     {/* Black/filled circle */}
@@ -348,6 +354,13 @@ export const EmptyModeIcon: React.FC<{ size?: number; className?: string }> = ({
     {/* Empty set symbol */}
     <circle cx="12" cy="12" r="8" />
     <line x1="5" y1="19" x2="19" y2="5" />
+  </svg>
+);
+
+export const FireModeIcon: React.FC<{ size?: number; className?: string }> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
+    <path d="M11 2c6 4 2 7 6 9l1-4c6 8 1 15-6 15S1 15 6 9l2 4c3-3 5-6 3-11Z"
+      fill="#FFE0E0" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
   </svg>
 );
 
