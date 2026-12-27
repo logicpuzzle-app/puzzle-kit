@@ -4,7 +4,7 @@ import { resolveBoardPoint } from '../../utils/lineReferences';
 import { vertexRows } from './vertexRows';
 import type { TileKind } from './answerTiles';
 import { angleMarks, readVertexSymbol } from '../../utils/vertexClueSymbols.js';
-import { litsBorderKey } from './litsBorders';
+import { pair } from '../../utils/endpointPairs.js';
 
 export function angleSymbol(symbolType: string) {
   const mark = readVertexSymbol(symbolType);
@@ -45,5 +45,5 @@ export function markedSegment(line: Omit<LineElement, 'id'>, marked: ReadonlySet
       line.lineTarget !== 'edge' || line.edgeId !== undefined || line.style !== 'solid' ||
       line.isFree || line.directed || line.boundaryClue !== undefined ||
       from === undefined || to === undefined || from === to || !marked.has(from) || !marked.has(to)) return;
-  return litsBorderKey(from, to);
+  return pair(from, to);
 }

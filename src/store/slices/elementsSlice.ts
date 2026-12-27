@@ -39,6 +39,7 @@ import { unusedSquare } from '../../constraints/helpers/divisionClues';
 import { divisionStrokes } from '../../constraints/helpers/divisionLayout';
 import { terrainProfile, numberedLineProfile, tileProfile, divisionProfile, entryProfile, fillProfile, fixedFillNumber, givenShading, locksGivens, outsideKind, usesRingClues, validAnswerNumber } from '../../constraints/inputProfile';
 import { tileOptions, tileValue } from '../../constraints/helpers/answerTiles';
+import { samePair } from '../../utils/endpointPairs';
 import { markedSegment, vertexMark, vertexTargets } from '../../constraints/helpers/markedVertices';
 import { isBlackSurface, lattice } from '../../constraints/helpers/lattice';
 import { findLineByReferences, resolveLinePoints, resolveBoardPoint } from '../../utils/lineReferences';
@@ -543,7 +544,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       if (!targets) return '';
       const key = markedSegment(element, targets.marked);
       if (key === undefined) return '';
-      const existing = Object.values(lines).filter(line => markedSegment(line, targets.marked) === key);
+      const existing = Object.values(lines).filter(line => samePair(markedSegment(line, targets.marked), key));
       if (existing.length) return existing.length === 1 ? existing[0].id : '';
       // One annotation per pair. Adjacent, collinear segments have distinct
       // meanings when the middle mark allows a straight continuation.
