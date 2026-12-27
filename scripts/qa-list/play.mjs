@@ -89,23 +89,6 @@ suite('play', '/play', async ({ page, canvas, button, text, input, record, save,
 
 
 const padHeader = page => page.locator('.cursor-move').filter({ hasText: '123' }).first();
-async function coveredClues(page, digits) {
-  if (!await padHeader(page).isVisible()) return 0;
-  const panel = await padHeader(page).locator('..').boundingBox();
-  return digits.evaluateAll((elements, panel) => elements.filter(digit => {
-    const r = digit.getBoundingClientRect();
-    return r.right > panel.x && r.left < panel.x + panel.width && r.bottom > panel.y && r.top < panel.y + panel.height;
-  }).length, panel);
-}
-async function movePad(page, digits) {
-  const bounds = await padHeader(page).boundingBox();
-  const x = bounds.x + 20, y = bounds.y + bounds.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 290, y - 105, { steps: 12 });
-  await page.mouse.up();
-  assert.equal(await coveredClues(page, digits), 0);
-}
 const sizeEdit = async (page, button, count) => {
   await page.getByRole('combobox').first().selectOption({ label: 'ぬりかべ' });
   await button('グリッド設定').click();
@@ -158,10 +141,11 @@ suite('edit', '/edit', async ({ page, button, canvas, tap, title, text, input, r
   await title('解く').click();
   await text('解決').waitFor({ timeout: 60_000 });
   await canvas.locator('.solver-layer').waitFor();
-  const blocked = await coveredClues(page, clues);
-  if (blocked) await movePad(page, clues);
-  await record('EDIT-06', '作った問題を自動で解く', '入力した5×5のぬりかべで「解く」を押す。数字パッドが重なれば見出しを横にドラッグして移動する。',
-    'solver-kitが解答し、問題を残して解答を重ねる。', '「解決」と表示し、解答を専用のレイヤーに描画した。', [problem, answer]);
+  await expect(padHeader(page)).toHaveCount(0);
+  assert.deepEqual(await clues.allTextContents(), expected);
+  for (const clue of await clues.all()) await expect(clue).toBeInViewport({ ratio: 0.99 });
+  await record('EDIT-06', '作った問題を自動で解く', '入力した5×5のぬりかべで「解く」を押す。',
+    'solver-kitが解答し、問題を残して解答を重ねる。', '「解決」と表示。数字パッドが隠れ、4個の数字と解答を同時に確認できた。', [problem, answer]);
 });
 
 suite('impossible', '/edit', async ({ page, button, canvas, title, text, save, record, tap }) => {
@@ -173,14 +157,17 @@ suite('impossible', '/edit', async ({ page, button, canvas, title, text, save, r
   await title('解く').click();
   await text('解が存在しません').waitFor({ timeout: 60_000 });
   await expect(canvas.locator('.solver-layer')).toHaveCount(0);
-  const obstructed = await coveredClues(page, clueList(canvas));
   const example = save('impossible-url.txt', 'https://puzz.link/p?nurikabe/2/2/1111');
-  await record('EDIT-08', '解答時の数字パッドの位置', '2×2のぬりかべの全マスに1を入れ、数字の道具を使った直後に「解く」を押す。',
-    'ソルバーの結果と問題の数字4個を同時に見られる。', obstructed
-      ? '数字パッドが数字' + obstructed + '個に重なった。見出しを横にドラッグすれば確認できる。'
-      : '問題の数字4個は数字パッドに隠れなかった。', [example], obstructed ? '要修正' : '合格');
-  if (obstructed) await movePad(page, clueList(canvas));
-  await record('EDIT-07', '解のない問題', 'ぬりかべを2×2で作り、4マス全部に1を入れて「解く」を押す。数字パッドが重なれば横に動かす。',
-    '隣り合う1を分離できないため、解なしと判定する。', '「解が存在しません」と表示し、解答は描画しなかった。',
-    [example]);
+  const clues = clueList(canvas);
+  await expect(padHeader(page)).toHaveCount(0);
+  assert.deepEqual(await clues.allTextContents(), ['1', '1', '1', '1']);
+  for (const clue of await clues.all()) await expect(clue).toBeInViewport({ ratio: 0.99 });
+  await record('EDIT-07', '解のない問題', 'ぬりかべを2×2で作り、4マス全部に1を入れて「解く」を押す。',
+    '隣り合う1を分離できないため、解なしと判定する。', '「解が存在しません」と表示。解答は描画せず、4個の数字がすべて見えた。', [example]);
+  await text('終了').click();
+  await expect(padHeader(page)).toBeVisible();
+  await expect(text('解が存在しません')).toHaveCount(0);
+  assert.deepEqual(await clues.allTextContents(), ['1', '1', '1', '1']);
+  await record('EDIT-08', '解答時の数字パッドの表示と復帰', '直前の解なし画面で、問題の数字と結果を確認し、「終了」を押す。',
+    '結果表示中は数字パッドを隠し、終了後は問題を保ったまま数字入力に戻る。', '結果と問題は同時に見えた。「終了」で数字パッドが戻り、4マスの1は変わらなかった。', [example]);
 });

@@ -61,6 +61,7 @@ type InputPanelMode = 'number' | 'alphabet' | 'hiragana' | 'custom';
 
 type NumberInputPanelProps = {
   inline?: boolean;
+  docked?: boolean;
   onLayoutChange?: (height: number) => void;
 };
 
@@ -72,7 +73,7 @@ export const NumberInputPanel: React.FC<NumberInputPanelProps> = props => {
     ? <KakuroCluePanel {...props} /> : <NumericInputPanel {...props} />;
 };
 
-const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, inline }) => {
+const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, inline, docked }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const { t } = useTranslation();
   const [customInput, setCustomInput] = useState('');
@@ -534,7 +535,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   </div>;
 
   return (
-    <div className="space-y-1" ref={panelRef}>
+    <div className={docked ? 'grid grid-cols-6 gap-1 sm:grid-cols-12' : 'space-y-1'} ref={panelRef}>
       {panelMode !== 'number' && (
         <>
           <div className="flex items-center gap-1">
@@ -596,7 +597,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       {panelMode === 'number' ? (
         <>
           {/* Number pad grid - tenkey layout, compact size */}
-          <div className="grid grid-cols-3 gap-0.5">
+          <div className={docked ? 'contents' : 'grid grid-cols-3 gap-0.5'}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
               <button
                 key={num}
@@ -614,7 +615,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
           </div>
 
           {/* Bottom row: ?, 0, Backspace */}
-          <div className="grid grid-cols-3 gap-0.5">
+          <div className={docked ? 'contents' : 'grid grid-cols-3 gap-0.5'}>
             <button
               disabled={isDisabled || !allowUnknown}
               className={`w-full h-7 text-sm font-medium border rounded-sm transition-colors ${
@@ -865,7 +866,7 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
       {/* Clear button - compact */}
       <button
         disabled={isDisabled}
-        className={`w-full h-6 text-xs font-medium border rounded-sm transition-colors ${
+        className={`${docked ? 'col-span-full ' : ''}w-full h-6 text-xs font-medium border rounded-sm transition-colors ${
           isDisabled
             ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'
             : 'bg-red-50 text-red-600 border-red-200 hover:bg-red-100'

@@ -7,16 +7,17 @@ import { useBoardCentering } from './useBoardCentering';
 import { boardFrame, sameView, viewAfterResize, type BoardFrame } from './workspaceViewport';
 
 /** Embedded tools and the rule text can resize the canvas without changing
- * the window. Standalone editors keep their existing resize policy. */
-export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | null>, temporary: boolean, recenter = true) {
+ * the window. A docked editor keypad also changes the available height. */
+export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | null>, temporary: boolean, recenter = true, docked = false) {
+  const observeLayout = temporary || docked;
   const store = usePuzzleStoreApi();
   const guide = useContext(FeedbackContext)?.guide;
   const grid = usePuzzleStore(s => s.grid);
   const topology = usePuzzleStore(s => s.topology);
   const useTopology = usePuzzleStore(s => s.useTopology);
   const getCurrentZoom = useCallback(() => store.getState().canvas.zoom, [store]);
-  const tool = usePuzzleStore(s => temporary ? s.toolSettings.currentTool : undefined);
-  const layer = usePuzzleStore(s => temporary ? s.activeLayer : undefined);
+  const tool = usePuzzleStore(s => observeLayout ? s.toolSettings.currentTool : undefined);
+  const layer = usePuzzleStore(s => observeLayout ? s.activeLayer : undefined);
   const zoomLimit = usePuzzleStore(s => temporary && ((s.workspaceBounds && !workspaceFace(s)) ||
     fillProfile(s.currentSchemaId) || entryProfile(s.currentSchemaId)) ? 1.5 : 1);
   const refresh = useRef<() => void>(undefined);
@@ -26,19 +27,19 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
   });
 
   useEffect(() => {
-    if (!temporary) centerBoard(true);
-  }, [centerBoard, temporary]);
+    if (!observeLayout) centerBoard(true);
+  }, [centerBoard, observeLayout]);
 
   useEffect(() => {
-    if (temporary || !recenter) return;
+    if (observeLayout || !recenter) return;
     const resize = () => centerBoard(false);
     window.addEventListener('resize', resize);
     return () => window.removeEventListener('resize', resize);
-  }, [centerBoard, recenter, temporary]);
+  }, [centerBoard, recenter, observeLayout]);
 
   useLayoutEffect(() => {
     const wrapper = canvasWrapperRef.current;
-    if (!temporary || !wrapper) return;
+    if (!observeLayout || !wrapper) return;
     const controls = wrapper.querySelector('[data-canvas-zoom]');
     let previous: BoardFrame | undefined;
     const update = () => {
@@ -72,7 +73,7 @@ export function useBoardViewport(canvasWrapperRef: RefObject<HTMLDivElement | nu
       if (observer) observer.disconnect();
       else window.removeEventListener('resize', update);
     };
-  }, [canvasWrapperRef, getBoardDimensions, guide, store, temporary, zoomLimit]);
+  }, [canvasWrapperRef, getBoardDimensions, guide, observeLayout, store, zoomLimit]);
 
   // An inline number pad can disappear when the tool changes. Reconcile
   // the board before the next input, using the same frame history as the

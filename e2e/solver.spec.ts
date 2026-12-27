@@ -42,7 +42,8 @@ test('solver: retries after the first Wasm download fails', { tag: '@production'
     requests.push(new URL(route.request().url()).pathname);
     // Simulate a failed primary and fallback WASM on the first request.
     if (unavailable) await route.fulfill({ status: 503 });
-    else await route.continue();
+    // On retry use the normal asset handler, including the offline build.
+    else await route.fallback();
   });
   await importPuzzle(page);
   await clickSolve(page);
