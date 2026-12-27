@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import { createTextColorResolver } from '../../utils/textContrast';
 import React, { useMemo } from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
@@ -190,8 +191,9 @@ export const DirectionalClueLayer: React.FC<DirectionalClueLayerProps> = ({
       const cellId = clue.cellId;
 
       let center: { x: number; y: number };
-      if (useTopology) {
-        const cell = topology?.cells.get(cellId);
+      const context = { grid, useTopology, topology };
+      if (drawsRetainedCells(context)) {
+        const cell = retainedCell(cellId, context);
         if (!cell) return;
         center = cell.center;
       } else {

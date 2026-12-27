@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import { cellArea } from './cellArea';
 import { CellPaint } from './CellPaint';
 import { PencilTip } from './PencilTip';
@@ -53,7 +54,6 @@ export const SolverLayer: React.FC = () => {
   const digits = useSolverNumbers(state)?.numbers;
 
   const pointsOnly = currentSchemaId === null && workspacePointCells;
-  const activeTopology = useTopology ? topology : null;
   const { cellSize } = grid;
 
   // Choose colors based on whether result is partial
@@ -159,13 +159,14 @@ export const SolverLayer: React.FC = () => {
       let center: Point;
       let corners: Point[];
 
-      if (activeTopology) {
-        const cell = activeTopology.cells.get(num.cellId);
-        if (!cell) return;
+      const context = { grid, useTopology, topology };
+      if (drawsRetainedCells(context)) {
+        const cell = retainedCell(num.cellId, context);
+        if (!cell || !topology) return;
 
         center = cell.center;
         corners = cell.boundaryVertices
-          .map((vId) => activeTopology.vertices.get(vId))
+          .map((vId) => topology.vertices.get(vId))
           .filter((v): v is TopologyVertex => v !== undefined)
           .map((v) => v.position);
 
@@ -285,7 +286,7 @@ export const SolverLayer: React.FC = () => {
     });
 
     return elements;
-  }, [digits, grid, activeTopology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem, currentSchemaId]);
+  }, [digits, grid, useTopology, topology, cellSize, lineColor, workspaceRing, workspaceNumbers, puzzle.problem, currentSchemaId]);
 
   if (!isSolverMode || !solverResult || (useTopology && !topology)) return null;
 

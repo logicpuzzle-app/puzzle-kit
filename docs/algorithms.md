@@ -460,6 +460,25 @@ grid points, vertices and edge midpoints retains the physical origin.
 Export padding changes the output size only. The adapter reuses bounded
 numeric axis data, never Point objects, annotation keys or board IDs.
 
+### Stacked square pyramid
+
+Operations 58 and 59 refer to the square cells of the editor pyramid.
+They use the height in rows, square size, outer padding and five reserved
+zeros. Operation 58 takes a first local column, row and length up to 256.
+It returns the row width and a record per square containing the physical
+column, centre and four bounds. Operation 59 takes a physical column, row
+and zero. It returns the row and local column only for an existing slot.
+
+A Grid-format annotation starts at column zero on each row. The retained
+graph centres each row, so physical columns may be half-integers. The
+editor resolves the current graph slot in the declared mode for hits,
+polygons, numbers and visibility. The graph's cell and vertex keys stay in
+the graph. A missing or ambiguous slot cannot fall back to a different
+cell. Loading a saved Grid exclusion mask migrates only a confirmed legacy
+projection on a complete matching pyramid. An already correct mask or an
+unrelated custom selection is left alone. Standalone triangular-pitch Grid coordinates without a retained
+graph and the packed triangle pyramid used by Penpa keep their own layout.
+
 ## Cairo pentagons
 
 Grid operation 40 takes the cell size and the fields

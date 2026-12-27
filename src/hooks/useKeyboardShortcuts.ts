@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../utils/retainedCell';
 import { isTextInputTarget } from '../utils/textInputTarget';
 import { useEffect, useCallback } from 'react';
 import { usePuzzleStore } from '../store/puzzleStoreContext';
@@ -112,8 +113,9 @@ export function useKeyboardShortcuts(options: KeyboardShortcutOptions = {}) {
 
   const canEditCursorCell = useCallback(() => {
     if (!editableLayer || cursorCell === null) return false;
-    if (useTopology) {
-      const cell = topology?.cells.get(cursorCell);
+    const context = { grid, topology, useTopology };
+    if (drawsRetainedCells(context)) {
+      const cell = retainedCell(cursorCell, context);
       return !!cell && (!cell.outboard || shouldAllowOutboardForTool(toolSettings.currentTool, activeLayer));
     }
     return resolveBoardPoint(cursorCell, 'cell', { grid, topology, useTopology }) !== null;

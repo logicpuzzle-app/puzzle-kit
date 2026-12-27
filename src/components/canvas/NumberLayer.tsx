@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import { SegmentDigit } from './SegmentDigit';
 import { readSegmentGroup } from '../../constraints/helpers/segmentClues';
 import { ConcentricHint } from './ConcentricHint';
@@ -173,10 +174,10 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
       let center: Point;
       let corners: Point[];
 
-      // In topology mode, use topology positions
-      if (useTopology) {
-        const cell = topology?.cells.get(num.cellId);
-        if (!topology || !cell || cell.id !== num.cellId) return;
+      const context = { grid, useTopology, topology };
+      if (drawsRetainedCells(context)) {
+        const cell = retainedCell(num.cellId, context);
+        if (!topology || !cell) return;
 
         center = cell.center;
 

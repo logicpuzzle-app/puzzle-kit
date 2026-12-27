@@ -1,3 +1,4 @@
+import { retainedCell } from '../../utils/retainedCell';
 import { boundaryRunSlot, readBoundaryRun } from '../../constraints/helpers/boundaryRuns';
 import { jointMark, readVertexSymbol, vertexClueSlot } from '../../utils/vertexClueSymbols';
 import { MULTI_DIRECTION_ARROWS, SINGLE_DIRECTION_ARROWS } from '../../utils/directionSymbols';
@@ -272,6 +273,12 @@ export function areCellsAdjacent(
 
   // For standard grid, use a lookup derived from the current grid configuration.
   if (!grid) return false;
+  if (grid.gridType === 'pyramid' && topology) {
+    const context = { grid, topology, useTopology };
+    const a = retainedCell(cellId1, context);
+    const b = retainedCell(cellId2, context);
+    return !!a && !!b && a.adjacentCells.includes(b.id);
+  }
   const coords1 = getCellIndexById(cellId1, grid);
   const coords2 = getCellIndexById(cellId2, grid);
   if (!coords1 || !coords2) return false;

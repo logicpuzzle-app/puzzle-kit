@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from './retainedCell';
 import type { LineElement, LineGridPoint, Point } from '../types';
 import { gridEndpoints } from './gridReferences';
 import type { ResolveContext } from './pointResolver';
@@ -24,8 +25,11 @@ export function resolveBoardPoint(id: string, type: LineGridPoint | undefined, c
     } else {
       // Explicit legacy Grid adapter. No fallback from failed topology resolution.
       if (kind === 'cell') {
-        const p = getCellIndexById(id, ctx.grid);
-        if (p) position = getCellCenter(p.row, p.col, ctx.grid);
+        if (drawsRetainedCells(ctx)) position = retainedCell(id, ctx)?.center;
+        else {
+          const p = getCellIndexById(id, ctx.grid);
+          if (p) position = getCellCenter(p.row, p.col, ctx.grid);
+        }
       } else if (kind === 'vertex') {
         const p = getVertexIndexById(id, ctx.grid);
         if (p) position = getVertexPosition(p.row, p.col, ctx.grid);

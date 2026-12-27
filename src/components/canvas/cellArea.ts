@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import type { Point } from '../../types';
 import type { ResolveContext } from '../../utils/pointResolver';
 import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
@@ -11,11 +12,12 @@ export interface Area {
 
 /** Resolve just the requested cell in the active reference mode. Never
  * connect the vertices on either side of a missing or repeated corner. */
-export function cellArea(cellId: string, { grid, useTopology, topology }: ResolveContext): Area | null {
-  if (useTopology) {
-    const cell = topology?.cells.get(cellId);
+export function cellArea(cellId: string, ctx: ResolveContext): Area | null {
+  const { grid, topology } = ctx;
+  if (drawsRetainedCells(ctx)) {
+    const cell = retainedCell(cellId, ctx);
     if (!topology || !cell || !Number.isFinite(cell.center?.x) || !Number.isFinite(cell.center.y)) return null;
-    const polygon = getCellPolygon(topology, cellId);
+    const polygon = getCellPolygon(topology, cell.id);
     if (!polygon.length || new Set(cell.boundaryVertices).size !== polygon.length) return null;
     return { center: cell.center, polygon };
   }
@@ -24,9 +26,7 @@ export function cellArea(cellId: string, { grid, useTopology, topology }: Resolv
   const { row, col } = index;
   const center = getCellCenter(row, col, grid);
   const shape = grid.gridType;
-  // Grid.tsx renders the triangular pyramid only without a retained
-  // topology. The editor's other pyramid layout uses rectangular cells.
-  if (shape === 'hex' || shape === 'triangle' || (shape === 'pyramid' && !topology))
+  if (shape === 'hex' || shape === 'triangle' || shape === 'pyramid')
     return { center, polygon: shapedVertices(shape, row, col, grid) };
   return { center };
 }

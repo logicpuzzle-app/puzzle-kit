@@ -32,7 +32,7 @@ function client(bytes) {
     if (!out) { assert.equal(length(), 0); return null; }
     const maxBytes = kind === 54 || kind === 56 ? 96*8*values[0] :
       kind === 55 || kind === 57 ? 96*8*values[1] :
-      kind === 53 ? 769*8 : (kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 :
+      kind === 58 ? 1793*8 : kind === 53 ? 769*8 : (kind >= 30 && kind <= 32 || kind >= 39 && kind <= 45) ? 16*1024*1024 :
       kind === 35 || kind === 36 ? 96 : 64;
     assert(length() % 8 === 0 && length() <= maxBytes);
     const data = new DataView(memory.buffer, out, length());
@@ -201,6 +201,19 @@ export function compareModules(embedded, rebuilt) {
     sample(batch,53,0,0,256,axis);
     sample(null,53,0,0,257,axis);
     sample(null,53,0,1.5,1,axis);
+    const stacked = [9,size,pad,0,0,0,0,0];
+    for (let row = 0; row < 9; row++) {
+      const strip = [row + 1];
+      for (let j = 0; j <= row; j++) {
+        const col = (8 - row) / 2 + j;
+        const x = mid + col * size, y = mid + row * size;
+        strip.push(col, x, y, x - size/2, y - size/2, x + size/2, y + size/2);
+        sample([row,j],59,col,row,0,stacked);
+        sample(null,59,col+0.5,row,0,stacked);
+      }
+      sample(strip,58,0,row,row+1,stacked);
+      sample(null,58,0,row,row+2,stacked);
+    }
     const hexFields = [4,3,0,3,3,0,0,0];
     const width = Math.sqrt(3)*size;
     sample([0,1],33,width/2,1.5*size,size,hexFields);

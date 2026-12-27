@@ -7,7 +7,7 @@ import type { GridTopology, TopologyPreset } from './gridTopology';
 import { applyTopologyPreset } from './gridTopology';
 import { restorePreSnapshotTopology } from './topology/converter';
 import { deserializeTopology, serializeTopology } from './serialization';
-import { createGridReferenceTopology } from './topology/gridExclusions';
+import { createGridReferenceTopology, restorePyramidMask } from './topology/gridExclusions';
 import { prepareLegacyMerges } from './topology/legacyMerges';
 import { prepareExclusionBase } from './topology/legacyExclusions';
 import { prepareLegacyEditedExclusions } from './topology/legacyEditedExclusions';
@@ -52,6 +52,7 @@ export function restoreBoard(grid: GridConfig, settings: Settings): { topology: 
         intensity: settings.topologyIntensity,
       })
     : createGridReferenceTopology(grid, restorePreSnapshotTopology);
+  if (!settings.useTopology && settings.topology !== undefined) topology = restorePyramidMask(topology, grid);
   if (legacyTriangle && settings.topology !== undefined) topology = restoreLegacyTriangleFootprint(topology, grid);
   if (grid.gridType === 'triangle' && grid.triangleColumnUnit !== (topology.sourceConfig?.triangleColumnUnit ?? 'cell')) {
     throw new Error('Grid and topology disagree on triangle column units');

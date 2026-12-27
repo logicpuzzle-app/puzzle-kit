@@ -1,3 +1,4 @@
+import { drawsRetainedCells, pyramidGridTarget } from './retainedCell';
 import { orderedTarget } from '../algorithms/grid';
 import { gridCellAt, gridVertexAt, gridEdgeAt } from './gridReferences';
 import type { ResolvedBoardPoint } from './lineReferences';
@@ -65,7 +66,7 @@ function getTopologyRowCol(cell: TopologyCell): { row?: number; col?: number } {
 export function isPointInBounds(point: Point, ctx: ResolveContext): boolean {
   const { grid, useTopology, topology } = ctx;
   if (useTopology && !topology) return false;
-  if (useTopology && topology) {
+  if (drawsRetainedCells(ctx) && topology) {
     const { bounds } = topology;
     return (
       point.x >= bounds.minX &&
@@ -84,11 +85,12 @@ export function resolveCell(point: Point, ctx: ResolveContext, options: ResolveO
 function cellInBounds(point: Point, ctx: ResolveContext, options: ResolveOptions): ResolvedCell | null {
   const { grid, useTopology, topology } = ctx;
   const allowOutboard = options.allowOutboard ?? false;
-  if (useTopology && topology) {
+  if (drawsRetainedCells(ctx) && topology) {
     const snapRadius = options.maxDistance ?? grid.cellSize * CELL_SNAP_RADIUS_RATIO;
     const topoCell = findNearestCellInTopology(topology, point, snapRadius);
     if (!topoCell) return null;
     if (topoCell.outboard && !allowOutboard) return null;
+    if (!useTopology) return pyramidGridTarget(grid, topology, topoCell);
     const { row, col } = getTopologyRowCol(topoCell);
     return {
       cellId: topoCell.id,
@@ -209,10 +211,12 @@ export function resolveGridPoint(
   // Line input always gives the cell priority over a vertex, then an
   // edge. Unlike resolveTarget, it has one strict radius across all kinds.
   if (allowedTypes.includes('cell')) {
-    if (useTopology && topology) {
+    if (drawsRetainedCells(ctx) && topology) {
       const cell = findNearestCellInTopology(topology, point);
-      if (cell && (!cell.outboard || allowOutboard))
-        candidates.push({ id: cell.id, type: 'cell', position: cell.center });
+      if (cell && (!cell.outboard || allowOutboard)) {
+        const id = useTopology ? cell.id : pyramidGridTarget(grid, topology, cell)?.cellId;
+        if (id !== undefined) candidates.push({ id, type: 'cell', position: cell.center });
+      }
     } else {
       const cell = findNearestCell(point, grid, allowOutboard);
       if (cell) candidates.push({

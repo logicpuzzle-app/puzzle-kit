@@ -1,3 +1,4 @@
+import { pyramidSquare } from '../algorithms/stackedPyramid';
 import type { GridConfig, LineElement, LineGridPoint, Point, PuzzleElements, PuzzleState } from '../types';
 import type { GridTopology } from './gridTopology';
 import { gridConfigToTopology, applyTopologyPreset } from './gridTopology';
@@ -146,9 +147,12 @@ export function createGridReferenceMaps(grid: GridConfig, topology: GridTopology
   const maps = emptyMaps();
   const margins = (grid.gridType ?? 'square') === 'square' || grid.gridType === 'hex' || grid.gridType === 'triangle';
   for (const [id, p] of getCellIndexMap(grid)) {
-    const target = byIndex.get(JSON.stringify([p.row + (margins ? grid.marginTop ?? 0 : 0), p.col + (margins ? grid.marginLeft ?? 0 : 0)]));
+    const square = grid.gridType === 'pyramid' ? pyramidSquare(grid, p.row, p.col) : null;
+    if (grid.gridType === 'pyramid' && !square) fail('Invalid pyramid coordinates.');
+    const target = byIndex.get(JSON.stringify([p.row + (margins ? grid.marginTop ?? 0 : 0),
+      square?.col ?? p.col + (margins ? grid.marginLeft ?? 0 : 0)]));
     const cell = target === undefined ? undefined : actual.cells.get(target);
-    if (!cell || !close(cell.baseCenter ?? cell.center, getCellCenter(p.row, p.col, grid))) fail('Grid cell coordinates do not match the retained board.');
+    if (!cell || !close(cell.baseCenter ?? cell.center, square?.center ?? getCellCenter(p.row, p.col, grid))) fail('Grid cell coordinates do not match the retained board.');
     maps.cell.set(id, cell.id);
   }
   for (const [id, p] of getVertexIndexMap(grid)) maps.vertex.set(id, findVertex(getVertexPosition(p.row, p.col, grid)));
@@ -184,7 +188,10 @@ export function projectBoardReferences(
     const cell = topologyId === undefined ? undefined : full.cells.get(topologyId);
     const index = gridId === undefined ? null : getCellIndexById(gridId, sourceGrid);
     if (!cell || !index) fail('Unresolved number placement.');
-    const corners = getCellCorners(index.row, index.col, sourceGrid);
+    const corners = sourceGrid.gridType === 'pyramid'
+      ? pyramidSquare(sourceGrid, index.row, index.col)?.vertices
+      : getCellCorners(index.row, index.col, sourceGrid);
+    if (!corners) fail('Missing cell boundary.');
     if (cell.boundaryVertices.length !== corners.length || corners.some((p, i) => {
       const vertex = full.vertices.get(cell.boundaryVertices[i]);
       const q = vertex?.basePosition ?? vertex?.position;

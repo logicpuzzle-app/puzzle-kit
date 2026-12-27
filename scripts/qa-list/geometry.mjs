@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { expect } from '@playwright/test';
 import { suite } from './registry.mjs';
@@ -165,4 +166,77 @@ suite('shapes', '/master', async ({ page, button, title, canvas, master, record,
       'グリッドと構造は再保存後も一致。' + report.cells + 'マス、辺の交差' + crossings + '組。' + parts + detail,
       [save(file, bytes), dataFile], correct ? '合格' : '要修正');
   }
+});
+
+suite('pyramid', '/master', async ({ page, button, title, tap, canvas, upload, master, record, save }) => {
+  const original = readFileSync(new URL('../../e2e/fixtures/pyramid-grid.json', import.meta.url));
+  await upload(title('開く (Ctrl+O)'), 'pyramid-grid.json', original);
+  await expect(page.locator('select').first()).toHaveValue('pyramid');
+  await button('解答').click();
+  await button('塗り').click();
+  await tap(200, 360);
+  await button('問題').click();
+  await button('数字').click();
+  await tap(140, 240);
+  await page.keyboard.press('5');
+  await button('解答').click();
+  const board = await master();
+  const { state, topologySettings } = JSON.parse(board);
+  assert.equal(topologySettings.useTopology, false);
+  const expected = (x, y) => topologySettings.topology.cells.find(([, c]) =>
+    c.center.x === x && c.center.y === y);
+  assert(expected(200, 360) && expected(140, 240));
+  const fills = Object.values(state.answer.surfaces);
+  const numbers = Object.values(state.problem.numbers);
+  const text = canvas.locator('.number-layer-problem text');
+  assert.equal(numbers.length, 1);
+  assert.equal(await text.textContent(), '5');
+  const good = fills.length === 1 && numbers.length === 1;
+  if (good) {
+    const box = await canvas.locator('.surface-layer-answer > *').first().evaluate(n => {
+      const b = n.getBBox();
+      return [b.x, b.y, b.width, b.height];
+    });
+    assert.deepEqual(box, [180, 340, 40, 40]);
+    await expect(text).toHaveAttribute('x', '140');
+    assert(Math.abs(Number(await text.getAttribute('y')) - 240) <= 3);
+  } else {
+    assert.equal(fills.length, 0);
+    await expect(text).toHaveAttribute('x', '200');
+    assert(Math.abs(Number(await text.getAttribute('y')) - 40) <= 3);
+  }
+  await record('SHAPE-23', '旧形式のピラミッドに入力', '9段のGrid形式を開き、最下段の中央を塗り、上から6段目の左から2マス目に5を入力して保存する。',
+    '塗りと数字が押したマスに表示され、Grid形式で両方保存される。',
+    good ? '最下段中央に40×40の塗り、半マスずれた6段目に5。Grid形式で各1個を保存。'
+      : '最下段に塗りが残らず、6段目を押してから入力した5が最上段に表示された。',
+    [save('pyramid-grid.json', original), save('pyramid-saved.json', board)], good ? '合格' : '要修正');
+});
+
+suite('pyramidholes', '/master', async ({ page, title, canvas, upload, master, record, save }) => {
+  const original = readFileSync(new URL('../../e2e/fixtures/pyramid-legacy-holes.json', import.meta.url));
+  await upload(title('開く (Ctrl+O)'), 'pyramid-legacy-holes.json', original);
+  await expect(page.locator('select').first()).toHaveValue('pyramid');
+  const board = await master();
+  const { grid, topologySettings } = JSON.parse(board);
+  assert.equal(topologySettings.useTopology, false);
+  assert.deepEqual(grid.voidCells, JSON.parse(original).grid.voidCells);
+  const { cells, exclusionBase } = topologySettings.topology;
+  const visible = new Map(cells);
+  assert.equal(exclusionBase.cells.length, 15);
+  const hidden = exclusionBase.cells.filter(([id]) => !visible.has(id)).map(([, cell]) => cell.center);
+  const good = hidden.length === 2;
+  const holes = good ? [{ x: 100, y: 80 }, { x: 120, y: 120 }] : [{ x: 80, y: 120 }];
+  assert.deepEqual(new Set(hidden), new Set(holes));
+  const polygons = canvas.locator('.topology-grid-layer > polygon');
+  await expect(polygons).toHaveCount(15 - holes.length);
+  const centres = await polygons.evaluateAll(nodes => nodes.map(node => {
+    const b = node.getBBox();
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  }));
+  assert.deepEqual(new Set(centres), new Set(cells.map(([, cell]) => cell.center)));
+  await record('SHAPE-24', 'ピラミッドの除外マスを復元', '2段目の左と3段目の中央を除外して旧版で保存した5段の盤面を開き、再保存する。',
+    '指定した2マスだけ空き、画面と保存ファイルに13マスが残る。',
+    good ? '指定どおり2マスが空き、画面と再保存したファイルの両方で13マス。'
+      : '3段目の左だけが空き、画面と再保存したファイルに14マス残った。',
+    [save('pyramid-legacy-holes.json', original), save('pyramid-holes-saved.json', board)], good ? '合格' : '要修正');
 });

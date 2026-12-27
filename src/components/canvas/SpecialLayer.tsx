@@ -1,3 +1,4 @@
+import { drawsRetainedCells, retainedCell } from '../../utils/retainedCell';
 import { getEditableDataLayer } from '../../utils/editPolicy';
 import { resolveCellPath } from '../../utils/lineReferences';
 import React, { useMemo } from 'react';
@@ -14,17 +15,18 @@ function cageSegments(cells: string[], grid: GridConfig, useTopology: boolean, t
   const { cellSize } = grid;
   if (cells.length === 0) return [];
 
-  const cellIdSet = new Set(cells);
+  const context = { grid, useTopology, topology };
 
   // Build edge segments
   const segments: { x1: number; y1: number; x2: number; y2: number }[] = [];
 
-  if (useTopology) {
+  if (drawsRetainedCells(context)) {
     if (!topology) return [];
-    // Topology mode: use cell boundary edges from topology
-    for (const cellId of cells) {
-      const topoCell = topology.cells.get(cellId);
+    const members = cells.map(id => retainedCell(id, context));
+    const cellIdSet = new Set(members.map(cell => cell?.id));
+    for (const topoCell of members) {
       if (!topoCell) return [];
+      const cellId = topoCell.id;
 
       // Check each boundary edge
       for (const edgeId of topoCell.boundaryEdges) {
@@ -132,8 +134,9 @@ export const CageRenderer: React.FC<{
   const labelPos = useMemo(() => {
     if (!cage.label || !cage.cells.length) return null;
 
-    if (useTopology) {
-      const topoCell = topology?.cells.get(cage.cells[0]);
+    const context = { grid, useTopology, topology };
+    if (drawsRetainedCells(context)) {
+      const topoCell = retainedCell(cage.cells[0], context);
       if (!topology || !topoCell) return null;
       // Find top-left vertex
       let minX = Infinity, minY = Infinity;

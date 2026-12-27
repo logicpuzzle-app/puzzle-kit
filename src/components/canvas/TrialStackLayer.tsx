@@ -12,7 +12,6 @@ import { VertexSurfaceLayer } from './VertexSurfaceLayer';
 import React from 'react';
 import { useCanvasRenderState } from '../../hooks/useCanvasRenderState';
 import { useSolverNumbers } from './useSolverNumbers';
-import { getCellCenter, getCellIndexById } from '../../utils/gridUtils';
 import type { PuzzleElements, SurfaceElement, SymbolElement, NumberElement } from '../../types';
 import { cellArea } from './cellArea';
 import { CellPaint } from './CellPaint';
@@ -107,13 +106,7 @@ const TrialLayer: React.FC<TrialStackLayerProps> = ({ elements, opacity, layerIn
       {Object.values(elements.numbers)
         .filter(num => !isDirectionalNumber(num) && !(num.position === 'center' && covered?.has(num.cellId)))
         .map((num: NumberElement) => {
-        const center = (() => {
-          if (useTopology && topology) {
-            return topology.cells.get(num.cellId)?.center ?? null;
-          }
-          const index = getCellIndexById(num.cellId, grid);
-          return index ? getCellCenter(index.row, index.col, grid) : null;
-        })();
+        const center = resolveBoardPoint(num.cellId, 'cell', context)?.position;
 
         if (!center) return null;
 

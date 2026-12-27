@@ -6,7 +6,9 @@
  * Top row has 1 cell, bottom row has `rows` cells.
  */
 
-import type { GridConfig, Point } from '../../../types';
+import type { GridConfig } from '../../../types';
+import { pyramidSquares } from '../../../algorithms/stackedPyramid';
+import { pyramidCounts } from '../../../algorithms/shapedDrawing';
 import type { GridTopology, CellDefinition } from '../types';
 import { buildTopologyFromCells } from '../builder';
 
@@ -17,41 +19,19 @@ import { buildTopologyFromCells } from '../builder';
  * @returns GridTopology
  */
 export function pyramidGridToTopology(config: GridConfig): GridTopology {
-  const {
-    rows,
-    cellSize,
-    outerPadding,
-    disabledCells = [],
-  } = config;
-
-  const height = Math.max(1, rows);
-  const baseWidth = height;
-  const disabledSet = new Set(disabledCells);
+  const disabled = new Set(config.disabledCells);
   const cellDefs: CellDefinition[] = [];
-
-  for (let r = 0; r < height; r++) {
-    // Grow width as we go down (top is narrow, bottom is wide)
-    const width = Math.max(1, r + 1);
-    const startCol = (baseWidth - width) / 2; // center
-
-    for (let c = 0; c < width; c++) {
-      const col = startCol + c;
-      const cellId = `cell-${r}-${col}`;
-      if (disabledSet.has(cellId)) continue;
-
-      // Row-based shift: bottom row shift=0, each upper row shifts +0.5 cells
-      const rowShiftCells = 0;
-      const centerX = outerPadding + (col + rowShiftCells) * cellSize + cellSize / 2;
-      const centerY = outerPadding + r * cellSize + cellSize / 2;
-
-      const vertices: Point[] = [
-        { x: centerX - cellSize / 2, y: centerY - cellSize / 2 },
-        { x: centerX + cellSize / 2, y: centerY - cellSize / 2 },
-        { x: centerX + cellSize / 2, y: centerY + cellSize / 2 },
-        { x: centerX - cellSize / 2, y: centerY + cellSize / 2 },
-      ];
-
-      cellDefs.push({ id: cellId, vertices, row: r, col });
+  for (let r = 0; r < config.rows; r++) {
+    const [width] = pyramidCounts(r);
+    for (let start = 0; start < width; start += 256) {
+      const strip = pyramidSquares(config, r, start, Math.min(width - start, 256));
+      if (!strip) throw new RangeError('Invalid pyramid geometry');
+      for (const { col, vertices, center } of strip) {
+        // Initial allocation only. Keep the historic keys of pre-snapshot
+        // Topology files. Consumers use the actual graph, never this format.
+        const cellId = `cell-${r}-${col}`;
+        if (!disabled.has(cellId)) cellDefs.push({ id: cellId, vertices, center, row: r, col });
+      }
     }
   }
 

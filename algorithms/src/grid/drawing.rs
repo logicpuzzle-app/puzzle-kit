@@ -218,3 +218,115 @@ pub(super) fn query(
     }
     out.iter().all(|v| v.is_finite()).then_some(out)
 }
+
+/// The editor's retained pyramid is a stack of squares. Its physical
+/// column may be a half-integer. The legacy Grid column starts at zero in
+/// each row. Keep both distinct from the packed Penpa triangle pyramid.
+pub(super) fn stacked(
+    kind: u32,
+    [col, row]: [f64; 2],
+    count: f64,
+    [height, size, pad, a, b, c, d, e]: [f64; 8],
+) -> Option<Vec<f64>> {
+    if !integer(height)
+        || !integer(row)
+        || row < 0.
+        || row >= height
+        || !size.is_finite()
+        || size <= 0.
+        || !pad.is_finite()
+        || [a, b, c, d, e] != [0.; 5]
+    {
+        return None;
+    }
+    let width = row + 1.;
+    let first = (height - width) / 2.;
+    if kind == 59 {
+        let local = col - first;
+        return (count == 0. && integer(local) && local >= 0. && local < width)
+            .then(|| vec![row, local]);
+    }
+    if kind != 58
+        || !integer(col)
+        || col < 0.
+        || col >= width
+        || !integer(count)
+        || !(0. ..=256.).contains(&count)
+        || col + count > width
+    {
+        return None;
+    }
+    let mut result = Vec::with_capacity(1 + 7 * count as usize);
+    result.push(width);
+    let half = size / 2.;
+    let y = pad + row * size + half;
+    for i in 0..count as usize {
+        let position = first + col + i as f64;
+        let x = pad + position * size + half;
+        result.extend([position, x, y, x - half, y - half, x + half, y + half]);
+    }
+    result.iter().all(|n| n.is_finite()).then_some(result)
+}
+
+#[cfg(test)]
+mod stacked_tests {
+    use super::stacked;
+    const NINE: [f64; 8] = [9., 40., 20., 0., 0., 0., 0., 0.];
+
+    #[test]
+    fn row_increases_by_one_and_square_faces_land_on_the_rendered_rows() {
+        assert_eq!(
+            stacked(58, [0., 0.], 1., NINE).unwrap(),
+            [1., 4., 200., 40., 180., 20., 220., 60.]
+        );
+        assert_eq!(
+            stacked(58, [1., 5.], 1., NINE).unwrap(),
+            [6., 2.5, 140., 240., 120., 220., 160., 260.]
+        );
+        assert_eq!(
+            stacked(58, [4., 8.], 1., NINE).unwrap(),
+            [9., 4., 200., 360., 180., 340., 220., 380.]
+        );
+        for rows in 1..=36 {
+            let mut fields = NINE;
+            fields[0] = f64::from(rows);
+            for row in 0..rows {
+                let r = f64::from(row);
+                let strip = stacked(58, [0., r], r + 1., fields).unwrap();
+                assert_eq!(strip[0], r + 1.);
+                for (col, cell) in strip[1..].as_chunks::<7>().0.iter().enumerate() {
+                    assert_eq!(
+                        stacked(59, [cell[0], r], 0., fields).unwrap(),
+                        [r, col as f64]
+                    );
+                    assert!(stacked(59, [cell[0] + 0.5, r], 0., fields).is_none());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn reject_bad_columns_rows_sizes_and_partial_strips() {
+        for (col, row, n) in [
+            (1., 0., 1.),
+            (0., 9., 1.),
+            (-1., 4., 2.),
+            (0.5, 1., 1.),
+            (1., 1., 2.),
+            (0., 2., 1.5),
+        ] {
+            assert!(stacked(58, [col, row], n, NINE).is_none());
+        }
+        assert!(stacked(59, [0., 0.], 0., NINE).is_none());
+        assert!(stacked(59, [9., 8.], 0., NINE).is_none());
+        assert!(stacked(59, [4., 0.], 1., NINE).is_none());
+        for (field, value) in [(0, 0.), (1, 0.), (1, f64::MAX), (2, f64::NAN), (3, 1.)] {
+            let mut fields = NINE;
+            fields[field] = value;
+            assert!(stacked(58, [0., 0.], 1., fields).is_none());
+        }
+        let mut fields = NINE;
+        fields[0] = 257.;
+        assert!(stacked(58, [0., 256.], 257., fields).is_none());
+    }
+}

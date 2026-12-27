@@ -297,6 +297,9 @@ pub fn grid_sample(kind: u32, at: [f64; 2], radius: f64, data: &[u8]) -> Option<
     if (54..=57).contains(&kind) {
         return crate::snub::faces(kind, radius, fields);
     }
+    if kind == 58 || kind == 59 {
+        return drawing::stacked(kind, at, radius, fields);
+    }
     if kind == 53 {
         return drawing::square_axis(at, radius, fields);
     }
