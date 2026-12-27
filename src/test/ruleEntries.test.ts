@@ -50,6 +50,62 @@ it.each(numberEntries)('keeps $pid example references and validation across save
   expect(s.addNumber(number(b.cell(0, 0)!.id, '0'))).toBe('');
 });
 
+it('keeps the Japanese Sums range, directed hints, opaque cells and player blocks independent', () => {
+  const { s, store, check, session } = board('japanesesums');
+  expect(s.setRuleCount('sumDigits', 2)).toBe(true);
+  const shade = (cellId: string) => s.addSurface({ ...blank(cellId), displayMode: 'fill' });
+  for (const value of ['0', '-1', '46', '?,?', '1,', '2*']) expect(s.setOutsideClue('row', 0, value)).toBe(false);
+  expect(s.setOutsideClue('row', 0, '3', 'right')).toBe(false);
+  expect(s.setOutsideClue('col', 0, '?', 'left')).toBe(false);
+  expect(s.setOutsideClue('row', 0, '３')).toBe(true);
+  expect(s.setOutsideClue('col', 0, '？')).toBe(true);
+  const given = s.addNumber(number('a|b', '1', 'problem'));
+  expect(given).toBeTruthy();
+  for (const cell of ['a|b', 'cell-1-1', 'border / 1']) {
+    expect(shade(cell)).toBe('');
+    expect(s.addNumber(number(cell, '1'))).toBe('');
+  }
+  const request = solverBoard(store.getState());
+  expect(url(session)).toMatch(/japanesesums\/2\/2\/2\/\.g3g1i$/);
+  expect(s.addNumber(number('cell-0-0', '3'))).toBe('');
+  expect(s.addNumber(number('cell-0-0', '2'))).toBeTruthy();
+  expect(s.setRuleCount('sumDigits', 1)).toBe(false);
+  expect(shade('A')).toBeTruthy();
+  const block = shade('a');
+  expect(block).toBeTruthy();
+  expect(check().complete).toBe(true);
+  expect(request.matches(store.getState())).toBe(true);
+  expect(s.addNumber(number('a', '2'))).toBeTruthy();
+  expect(check().errors[0].failcode).toBe('valueLineOnce');
+  s.undo();
+  expect(store.getState().puzzle.answer.surfaces[block].cellId).toBe('a');
+  expect(s.setOutsideClue('row', 1, '?')).toBe(true);
+  expect(request.matches(store.getState())).toBe(false);
+  expect(check().errors[0].failcode).toBe('valueRunSums');
+  expect(s.setOutsideClue('row', 1, '')).toBe(true);
+  expect(check().complete).toBe(true);
+  const old = solverBoard(store.getState());
+  expect(s.setRuleCount('sumDigits', 4)).toBe(true);
+  expect(old.matches(store.getState())).toBe(false);
+  s.undo();
+  const saved = JSON.parse(writePresetFile(session, 'play'));
+  const state = readPresetFile(saved).session.store.getState();
+  expect(state.puzzle).toEqual(store.getState().puzzle);
+  expect(state.puzzle.problem.ruleParameters).toEqual({ sumDigits: 2 });
+  for (const params of [{}, { sumDigits: 1 }, { sumDigits: 10 }, { sumDigits: 2, abcSize: 2 }]) {
+    saved.board.state.problem.ruleParameters = params;
+    expect(() => readPresetFile(saved)).toThrow();
+  }
+});
+
+it('sends the Japanese Sums example in SDK order and keeps the original printed order', () => {
+  const session = open('japanesesums', true);
+  expect(url(session)).toMatch(/japanesesums\/5\/5\/3\/3\.g33g33g12g33g6h15g21g6h\.2gk32k1r$/);
+  const s = session.store.getState();
+  expect(s.setRuleCount('sumDigits', 2)).toBe(false);
+  expect(Object.values(s.puzzle.problem.colClues!).find(c => c.col === 0)?.text).toBe('?,3');
+});
+
 it('uses the four live internal edges, replaces a dot in place and rejects stale and wrong-kind targets', () => {
   const { s, store, check, session } = board('kropki');
   expect(s.addSymbol(symbol('a|b', 'circle', 'edge'))).toBe(''); // boundary and namesake cell

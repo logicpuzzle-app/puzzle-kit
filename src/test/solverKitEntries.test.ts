@@ -38,6 +38,30 @@ it('separates the four outside sides and the inner givens, accepting only playab
   expect(() => solverKitUrl(pid, grid, p)).toThrow(UnsupportedSolverInput);
 });
 
+it('reads Japanese Sums digits and blocks without filling missing cells or overwriting a printed number', () => {
+  const p = createEmptyElements();
+  const pid = 'japanesesums', kind = 'japanese_sums';
+  p.numbers.n = hint('n', slots.cell(0, 0), '1');
+  p.ruleParameters = { sumDigits: 2 };
+  p.rowClues = { x: { row: 0, side: 'left', values: [], text: '3' } };
+  const block = (x: number, y: number) => ({ ...text(x, y), item: 'block' });
+  const data = [text(3, 1, '2'), block(1, 3), block(3, 3)];
+  const solve = (r: KitResult) => solverKitResult(pid, grid, p, r);
+  const answer = solve(result(kind, data)).answer!;
+  expect(Object.values(answer.numbers)).toMatchObject([{ cellId: slots.cell(0, 1), value: '2' }]);
+  expect(Object.values(answer.surfaces)).toHaveLength(2);
+  const partial = solve({ ...result(kind, [data[1]]), answerKind: 'common', solutions: '2+' });
+  expect(Object.values(partial.partialAnswer!.surfaces)).toHaveLength(1);
+  expect(partial.partialAnswer!.numbers).toEqual({});
+  for (const bad of [data.slice(1), [...data, data[0]], [...data, block(1, 1)], [...data, text(1, 1, '1')],
+    [text(3, 1, '3'), ...data.slice(1)], [text(3, 1, '1'), ...data.slice(1)],
+    [text(3, 1), ...data.slice(1)], [block(2, 1), ...data.slice(1)]])
+    expect(() => solve(result(kind, bad))).toThrow(InvalidSolverOutput);
+  expect(() => solve(result('doppelblock', data))).toThrow(InvalidSolverOutput);
+  p.rowClues.y = { ...p.rowClues.x };
+  expect(() => solverKitUrl(pid, grid, p)).toThrow(UnsupportedSolverInput);
+});
+
 it('keeps confirmed blanks distinct from unknowns and never guesses missing digits', () => {
   const pid = 'sukoro', p = createEmptyElements();
   const solve = (r: KitResult) => solverKitResult(pid, grid, p, r);
@@ -195,4 +219,24 @@ it('requires Tontonbeya shapes at distinct empty centers, never over a printed s
   p.numbers.x.value = '?';
   expect(() => solve(result(pid, data))).toThrow(InvalidSolverOutput);
   expect(() => solverKitUrl(pid, grid, p)).toThrow(UnsupportedSolverInput);
+});
+
+it('uses the rectangular span for each Japanese Sums side including double-digit sums and givens', () => {
+  const rect = { ...grid, cols: 3 };
+  const ids = solverSlots(rect);
+  const p = createEmptyElements();
+  p.ruleParameters = { sumDigits: 9 };
+  for (const [i, n] of [9, 0, 8, 0, 8, 9].entries()) {
+    const id = 'given-' + i;
+    if (n) p.numbers[id] = hint(id, ids.cell(Math.floor(i / 3), i % 3), String(n));
+  }
+  p.colClues = { x: { col: 0, values: [], text: '9' }, y: { col: 1, values: [], text: '8' },
+    z: { col: 2, values: [], text: '17' } };
+  p.rowClues = { x: { row: 0, values: [], text: '9,?' }, y: { row: 1, values: [], text: '17' } };
+  expect(solverKitUrl('japanesesums', rect, p)).toMatch(/japanesesums\/3\/2\/9\/98-11\.9-11g9g8g89$/);
+  const data = [text(3, 1), text(1, 3)].map(n => ({ ...n, item: 'block' }));
+  const solved = solverKitResult('japanesesums', rect, p, { ...result('japanese_sums', data),
+    raw: { board: { width: 3, height: 2, data } } });
+  expect(Object.values(solved.answer!.surfaces).map(v => v.cellId)).toEqual([ids.cell(0, 1), ids.cell(1, 0)]);
+  expect(solved.answer!.numbers).toEqual({});
 });

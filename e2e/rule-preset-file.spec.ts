@@ -449,6 +449,53 @@ test('Doppelblock uses two sides, accepts zero and restores a block when a numbe
   expect((await save(page)).data.board.state).toEqual(entered);
 });
 
+test('Japanese Sums reads top and left lists, constrains the digits and preserves both types of player entry', async ({ page, isMobile }) => {
+  await presetEditor(page, 'japanese-sums');
+  const range = page.getByRole('combobox', { name: 'Digit range' });
+  const side = page.getByRole('combobox', { name: 'Side of grid' });
+  const sum = page.getByRole('textbox', { name: 'Run sums' });
+  const first = await save(page);
+  await expect(range).toHaveValue('3');
+  await expect(range.locator('option[value="2"]')).toHaveJSProperty('disabled', true);
+  await expect(side.locator('option')).toHaveCount(2);
+  await expect(sum).toHaveValue('?,3');
+  await side.selectOption('left');
+  await expect(sum).toHaveValue('6');
+  const apply = button(page, 'Apply to board');
+  for (const value of ['0', '1,*,2', '1,,2', '1,?,1,2']) {
+    await sum.fill(value);
+    await expect(apply).toBeDisabled();
+  }
+  await sum.fill('１、？、３');
+  await apply.click();
+  const left = page.locator('[data-clue-side="left"][data-clue-index="0"]');
+  await expect(left).toHaveAttribute('aria-label', '1,?,3');
+  await expect(page.locator('[data-clue-side="top"][data-clue-index="0"] text')).toHaveText(['?', '3']);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(left).toHaveAttribute('aria-label', '6');
+  await range.selectOption('4');
+  await button(page, 'Player').click();
+  const given = Object.values(first.data.board.state.problem.numbers);
+  const [[id, digit], [, block]] = first.data.board.topologySettings.topology.cells.filter(([key]) => !given.some(n => n.cellId === key));
+  await button(page, 'Number').click();
+  await tap(page, isMobile, digit.center);
+  if (isMobile) await page.locator('footer').getByRole('button', { name: '4', exact: true }).tap();
+  else await page.keyboard.press('4');
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, block.center);
+  const progress = await save(page);
+  const answer = progress.data.board.state.answer;
+  expect(Object.values(answer.numbers)).toMatchObject([{ cellId: id, value: '4' }]);
+  expect(Object.values(answer.surfaces)).toHaveLength(1);
+  await button(page, 'Editor').click();
+  await expect(range.locator('option[value="3"]')).toHaveJSProperty('disabled', true);
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, progress.buffer);
+  await expect(page.locator('footer').getByText('Digit range 1–4')).toBeVisible();
+  expect((await save(page)).data.board.state).toEqual(progress.data.board.state);
+});
+
 test('Easy as ABC changes the alphabet without hiding a given or a player letter', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0090');
   const first = await save(page);
