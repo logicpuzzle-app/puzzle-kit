@@ -386,6 +386,26 @@ retains its offset. On a nonempty grid the last padded width minus one
 vertices follow the edges. Invalid dimensions, excessive rows and
 nonfinite coordinates raise RangeError before a point list is returned.
 
+### Original editor shapes
+
+Operations 41–45 take a starting column, row and strip length (1 to 64)
+with the rectangular grid fields. They return the center and vertices
+of each consecutive cell in SVG order. 41 and 42 use hexagonal rows
+with phase 0 and 1. 43 and 44 use triangular rows with the corresponding
+phase and the number of actual triangle columns. 45 uses the editor's
+pyramid layout, with a half-height center and no margins. Signed drawing
+positions confer no access to a cell. A single numeric strip may be reused
+when all layout values still match. Each call returns fresh point objects.
+
+46 returns the altitude, side and upward flag for the given size, column
+and row. 47 takes a nonnegative row n and returns the number of cells in
+that row and the total in the preceding n rows. Both use zero-filled fields.
+48–52 take the same rectangular fields as 41–45 with zero scalar arguments
+and return the visible frame as a rectangle (x, y, width, height) or the
+three pyramid corners. The first two rows account for both stagger offsets.
+Checking the last row as well covers every extreme, without expanding
+the board into a list of vertices.
+
 ## Cairo pentagons
 
 Grid operation 40 takes the cell size and the fields
