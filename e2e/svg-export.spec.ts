@@ -7,6 +7,21 @@ const fleet = readFileSync('e2e/fixtures/penpa-battleships.url.txt', 'utf8').tri
 
 test.use({ locale: 'ja-JP' });
 
+test('a blocked geometry module disables both exports and removes the preview', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'WebAssembly', { value: undefined });
+  });
+  await page.goto('/svg-export');
+  await expect(page.getByText(/WebAssembly/)).toBeVisible();
+  await expect(page.locator('.sx-sheet svg')).toHaveCount(0);
+  for (const name of ['SVG', 'PDFを保存']) {
+    await expect(page.getByRole('button', { name })).toBeDisabled();
+  }
+  await loadLoop(page);
+  await expect(page.locator('.sx-sheet svg')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'SVG' })).toBeDisabled();
+});
+
 async function loadLoop(page: Page) {
   await page.locator('#sx-url').fill(loop);
   await page.getByRole('button', { name: '読み込む', exact: true }).click();

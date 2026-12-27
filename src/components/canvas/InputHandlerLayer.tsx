@@ -19,10 +19,11 @@ import { useCanvasInputRouter } from '../../hooks/useCanvasInputRouter';
 import { useCellFinder } from '../../hooks/useCellFinder';
 import { useSpecialPreview } from '../../hooks/useSpecialPreview';
 import { useNumberKeyboard } from '../../hooks/useNumberKeyboard';
-import { getCellCorners, getCellIndexById, getEdgeIndexById } from '../../utils/gridUtils';
+import { cellArea, cellCursor } from './cellArea';
+import { getEdgeIndexById } from '../../utils/gridUtils';
 import type { Point } from '../../types';
 import type { NumberClickInfo, TextClickInfo } from '../../types/canvasInput';
-import type { TopologyVertex } from '../../utils/gridTopology';
+import { getCellPolygon } from '../../utils/topology/queries';
 import { CanvasCursors } from './CanvasCursors';
 import { SpecialToolPreview } from './SpecialToolPreview';
 import { getEdgeLineDrawInfo } from '../../utils/gridTopology';
@@ -149,69 +150,14 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     return { x1: x, y1, x2: x, y2 };
   }, [grid, symbolHoverId, symbolHoverPoint, showSymbolEdgeLine, topology, useTopology]);
 
-  // For topology mode, get polygon points for hover cell
-  const hoverCellPolygon = useMemo(() => {
-    // Use overlay config to determine if cell cursor should be shown
-    if (!overlayConfig.showCellCursor) return null;
-    if (!hoverCell) return null;
-    if (!useTopology || !topology) return null;
-    // Hide cursor during topology preview (but not in grid mode)
-    if (previewTopology && !isGridMode) return null;
-
-    const cell = topology.cells.get(hoverCell);
-    if (!cell) return null;
-
-    const points = cell.boundaryVertices
-      .map(vId => topology.vertices.get(vId))
-      .filter((v): v is TopologyVertex => v !== undefined)
-      .map(v => `${v.position.x},${v.position.y}`)
-      .join(' ');
-
-    return points;
-  }, [hoverCell, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
-
-  const hoverCellRect = useMemo(() => {
-    // Use overlay config to determine if cell cursor should be shown
-    if (!overlayConfig.showCellCursor) return null;
-    if (!hoverCell) return null;
-    if (useTopology && topology) return null; // Use polygon instead
-    // Hide cursor during topology preview (but not in grid mode)
-    if (previewTopology && !isGridMode) return null;
-    const index = getCellIndexById(hoverCell, grid);
-    if (!index) return null;
-    const [topLeft] = getCellCorners(index.row, index.col, grid);
-    return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
+  const { polygon: hoverCellPolygon, rect: hoverCellRect } = useMemo(() => {
+    const shown = overlayConfig.showCellCursor && (!previewTopology || isGridMode);
+    return cellCursor(shown ? hoverCell : null, { grid, useTopology, topology });
   }, [hoverCell, grid, overlayConfig.showCellCursor, useTopology, topology, previewTopology, isGridMode]);
 
-  // Cursor cell (last tapped) - for direction panel
-  const cursorCellPolygon = useMemo(() => {
-    // Use overlay config to determine if cursor cell highlight should be shown
-    if (!overlayConfig.showCursorCellHighlight) return null;
-    if (!cursorCell) return null;
-    if (!useTopology || !topology) return null;
-
-    const cell = topology.cells.get(cursorCell);
-    if (!cell) return null;
-
-    const points = cell.boundaryVertices
-      .map(vId => topology.vertices.get(vId))
-      .filter((v): v is TopologyVertex => v !== undefined)
-      .map(v => `${v.position.x},${v.position.y}`)
-      .join(' ');
-
-    return points;
-  }, [cursorCell, overlayConfig.showCursorCellHighlight, useTopology, topology]);
-
-  const cursorCellRect = useMemo(() => {
-    // Use overlay config to determine if cursor cell highlight should be shown
-    if (!overlayConfig.showCursorCellHighlight) return null;
-    if (!cursorCell) return null;
-    if (useTopology && topology) return null; // Use polygon instead
-    const index = getCellIndexById(cursorCell, grid);
-    if (!index) return null;
-    const [topLeft] = getCellCorners(index.row, index.col, grid);
-    return { x: topLeft.x, y: topLeft.y, size: grid.cellSize };
-  }, [cursorCell, overlayConfig.showCursorCellHighlight, grid, useTopology, topology]);
+  const { polygon: cursorCellPolygon, rect: cursorCellRect } = useMemo(() =>
+    cellCursor(overlayConfig.showCursorCellHighlight ? cursorCell : null, { grid, useTopology, topology }),
+  [cursorCell, overlayConfig.showCursorCellHighlight, grid, useTopology, topology]);
 
   // Use special preview hook for thermo/arrow/cage/boxline tools
   const {
@@ -260,16 +206,9 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     if (!topology) return [];
 
     return mergingCells.map(cellId => {
-      const cell = topology.cells.get(cellId);
-      if (!cell) return null;
-
-      const points = cell.boundaryVertices
-        .map(vId => topology.vertices.get(vId))
-        .filter((v): v is TopologyVertex => v !== undefined)
-        .map(v => `${v.position.x},${v.position.y}`)
-        .join(' ');
-
-      return { cellId, points };
+      const vertices = getCellPolygon(topology, cellId);
+      if (!vertices.length) return null;
+      return { cellId, points: vertices.map(v => `${v.x},${v.y}`).join(' ') };
     }).filter((p): p is { cellId: string; points: string } => p !== null);
   }, [mergingCells, topology]);
 
@@ -293,26 +232,13 @@ export const InputHandlerLayer: React.FC<InputHandlerLayerProps> = ({
     } else if (hoverCell) {
       targetCellId = hoverCell;
     }
-    if (!targetCellId) return null;
-
-    // In topology mode, use topology vertex positions
-    if (useTopology && topology) {
-      const cell = topology.cells.get(targetCellId);
-      if (!cell) return null;
-
-      const vertices = cell.boundaryVertices
-        .map(vId => topology.vertices.get(vId))
-        .filter((v): v is TopologyVertex => v !== undefined);
-
-      if (vertices.length < 3) return null;
-
-      return `M ${vertices.map(v => `${v.position.x} ${v.position.y}`).join(' L ')} Z`;
-    }
-
-    const index = getCellIndexById(targetCellId, grid);
-    if (!index) return null;
-    const corners = getCellCorners(index.row, index.col, grid);
-    return `M ${corners[0].x} ${corners[0].y} L ${corners[1].x} ${corners[1].y} L ${corners[2].x} ${corners[2].y} L ${corners[3].x} ${corners[3].y} Z`;
+    if (targetCellId === null) return null;
+    const area = cellArea(targetCellId, { grid, useTopology, topology });
+    if (!area) return null;
+    if (area.polygon) return `M ${area.polygon.map(p => `${p.x} ${p.y}`).join(' L ')} Z`;
+    const { x, y } = area.center;
+    const half = grid.cellSize/2;
+    return `M ${x-half} ${y-half} L ${x+half} ${y-half} L ${x+half} ${y+half} L ${x-half} ${y+half} Z`;
   }, [hoverCell, numberSelection, grid, toolSettings, useTopology, topology, resolveSelection]);
 
   return (

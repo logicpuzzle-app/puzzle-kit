@@ -10,5 +10,5 @@
     "noEmit": true,
     "esModuleInterop": true
   },
-  "include": ["playwright*.config.ts", "e2e/**/*.ts", "scripts/qa-rule-screens.ts"]
+  "include": ["playwright*.config.ts", "e2e/**/*.ts", "scripts/qa-rule-screens.ts", "scripts/qa-preset-screens.ts"]
 }
