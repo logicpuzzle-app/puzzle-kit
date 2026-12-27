@@ -1,4 +1,4 @@
-import { dotTone, guideDirection, guideSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
+import { dotTone, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
 import { coffeeCircles, hasCirclePaths } from '../../constraints/helpers/circlePaths';
 import { contactClue, countedArrow, fillQuota, symbolFill } from '../../constraints/schemas/coloring';
 import { vertexRows } from '../../constraints/helpers/vertexRows';
@@ -219,7 +219,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((tilePuzzle() || fixedFillNumber(currentSchemaId)) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
-    if (clue === 'guide' && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
+    if ((clue === 'guide' || clue === 'maze') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
     if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
       .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
@@ -1229,6 +1229,39 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         }
         actions.push(createAddSymbolAction({ ...element, pointType, id }));
         applyClues(actions.length === 1 ? actions[0] : createBatchAction(actions, 'Replace point clue'));
+        return id;
+      }
+      if (fill.clue === 'maze') {
+        const next = element.symbolType;
+        if (!mazeCode(next) || pointType !== 'cell' || !liveCell(element.cellId) ||
+            element.rotation !== 0 || element.directions || element.directionAngles) return '';
+        const problem = get().puzzle.problem;
+        const movesStart = next === mazeSymbol.start || next === mazeSymbol.both;
+        const movesGoal = next === mazeSymbol.goal || next === mazeSymbol.both;
+        const actions: PuzzleAction[] = [];
+        let moving: string | undefined;
+        let start = false, goal = false;
+        const occupied = new Set<string>();
+        for (const [id, s] of Object.entries(problem.symbols)) {
+          if (s.id !== id || s.layer !== 'problem' || s.pointType !== 'cell' || !atCell(s, s.cellId) ||
+              !mazeCode(s.symbolType) || occupied.has(s.cellId)) return '';
+          occupied.add(s.cellId);
+          const wasStart = s.symbolType === mazeSymbol.start || s.symbolType === mazeSymbol.both;
+          const wasGoal = s.symbolType === mazeSymbol.goal || s.symbolType === mazeSymbol.both;
+          if (wasStart && start || wasGoal && goal) return '';
+          start ||= wasStart;
+          goal ||= wasGoal;
+          if (s.cellId === element.cellId || !(movesStart && wasStart || movesGoal && wasGoal)) continue;
+          actions.push(createRemoveSymbolAction(id, s));
+          // Splitting S/G leaves the other endpoint in its current cell.
+          if (wasStart && wasGoal && next !== mazeSymbol.both) {
+            actions.push(createAddSymbolAction({ ...s, symbolType: movesStart ? mazeSymbol.goal : mazeSymbol.start }));
+          } else if (s.symbolType === next) moving = id;
+        }
+        const id = moving ?? generateSymbolId();
+        const add = createAddSymbolAction({ ...element, pointType, id });
+        actions.push(clueAction(element.cellId, add, true));
+        applyClues(actions.length === 1 ? actions[0] : createBatchAction(actions, 'Move maze endpoint'));
         return id;
       }
       if (symbolFill(fill.clue)) {

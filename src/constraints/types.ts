@@ -14,7 +14,7 @@ export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'abc' | 'signs';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
-  'contact' | 'majority' | 'arrowWhite' | 'guide' | 'arrowShade' |
+  'contact' | 'majority' | 'arrowWhite' | 'guide' | 'maze' | 'arrowShade' |
   'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'streams' | 'camps';
 
 /** Constraint scope within the editor. */
@@ -144,6 +144,7 @@ export type InputMode =
   | 'subcircle'
   | 'subcross'
   | 'point-circle' | 'point-black' | 'point-white' | 'point-gray'
+  | 'maze-start' | 'maze-goal' | 'maze-circle' | 'maze-triangle' | 'maze-both'
   | 'guide-star' | 'guide-up' | 'guide-down' | 'guide-left' | 'guide-right' | 'guide-question'
   | 'tree-clue'
   | 'circle-unshade'  // white circle

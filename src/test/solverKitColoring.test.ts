@@ -1,3 +1,4 @@
+import { mazeSymbol } from '../constraints/helpers/fillMarks';
 import { board, rotateFixture, url } from './roomFixture';
 import { readPresetFile, writePresetFile } from '../rule-kit/presetFile';
 import { expect, it } from 'vitest';
@@ -268,4 +269,88 @@ it('requires one report per cell for a unique Cross the Streams solution', () =>
   expect(many.status).toBe('multiple');
   expect(Object.values(many.partialAnswer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(0, 0)]);
   expect(() => run({ ...common, raw: sdk(cells[0], cells[0]).raw })).toThrow(InvalidSolverOutput);
+});
+
+it('binds maze clues, color and room walls by current kind and rejects incomplete or contradictory replies', () => {
+  const pid = 'nurimaze';
+  const { session, store, s, check } = board(pid);
+  const put = (cellId: string, symbolType: string) => s.addSymbol({
+    cellId, symbolType, layer: 'problem', pointType: 'cell', size: 'large', rotation: 0, color: '#000000',
+  });
+  const start = put('a|b', mazeSymbol.start);
+  const goal = put('a', mazeSymbol.goal);
+  const circle = put('A', mazeSymbol.circle);
+  for (const edgeId of ['border / 1', 'border / 6']) {
+    expect(s.addLine({ edgeId, layer: 'problem', lineTarget: 'wall', style: 'solid',
+      thickness: 'normal', color: '#000000' })).toBeTruthy();
+  }
+  expect(url(session)).toMatch(/nurimaze\/2\/2\/g81532$/);
+  const view = solverBoard(store.getState());
+  const run = (r: KitResult) => solverKitResult(pid, view.grid, view.problem, r);
+  const cells = [mark(1, 1, 'dot'), mark(3, 1, 'fill'), mark(1, 3, 'dot'), mark(3, 3, 'dot')];
+  const reply = (...data: typeof cells) => ({ ...result(...data), kind: pid });
+  const solved = run(reply(...cells));
+  expect(solved.status).toBe('solved');
+  expect(Object.values(solved.answer!.surfaces).map(v => v.cellId)).toEqual([solverSlots(view.grid).cell(0, 1)]);
+  expect(() => run(result(...cells))).toThrow(InvalidSolverOutput);
+  expect(() => run(reply(...cells.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => run(reply(...cells, cells[0]))).toThrow(InvalidSolverOutput);
+  expect(() => run(reply(mark(1, 1, 'fill'), ...cells.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(() => run(reply(mark(1, 1, 'circle'), ...cells.slice(1)))).toThrow(InvalidSolverOutput);
+  expect(run({ ...reply(...cells), solutions: '2+', answerKind: 'example' }).partialAnswer).toBeUndefined();
+
+  const fill = { layer: 'answer' as const, color: '#000000' };
+  expect(s.addSurface({ ...fill, cellId: 'a|b' })).toBe('');
+  const ink = s.addSurface({ ...fill, cellId: 'cell-0-0' });
+  expect(check().errors).toHaveLength(0);
+  const before = store.getState().puzzle;
+  const { session: restored } = readPresetFile(JSON.parse(writePresetFile(session, 'play')));
+  expect(url(restored)).toBe(url(session));
+  expect(restored.store.getState().puzzle.answer.surfaces[ink].cellId).toBe('cell-0-0');
+  put('A', mazeSymbol.triangle);
+  expect(check().errors.length).toBeGreaterThan(0);
+  s.undo();
+  expect(store.getState().puzzle.problem.symbols[circle].cellId).toBe('A');
+  expect(put('cell-0-0', mazeSymbol.start)).toBe(start);
+  expect(view.matches(store.getState())).toBe(false);
+  expect(store.getState().puzzle.answer.surfaces[ink]).toBeUndefined();
+  expect(store.getState().puzzle.problem.symbols[goal].cellId).toBe('a');
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  store.setState({ topology: rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/nurimaze\/2\/2\/8g2351$/);
+  const bad = structuredClone(view.problem);
+  const [symbol] = Object.values(bad.symbols);
+  for (const update of [{ pointType: 'edge' as const }, { cellId: 'cell-96-42' }, { rotation: 90 },
+    { symbolType: 'question' }, { id: 'missing' }]) {
+    const symbols = { ...bad.symbols, [symbol.id]: { ...symbol, ...update } };
+    expect(() => solverKitUrl(pid, view.grid, { ...bad, symbols })).toThrow(UnsupportedSolverInput);
+  }
+});
+
+it('allows a shared S/G in manual play, then splits it and can undo both changes', () => {
+  const { session, store, s } = board('nurimaze');
+  const put = (cellId: string, symbolType: string) => s.addSymbol({
+    cellId, symbolType, layer: 'problem', pointType: 'cell', size: 'large', rotation: 0, color: '#000000',
+  });
+  put('A', mazeSymbol.start);
+  expect(() => url(session)).toThrow(UnsupportedSolverInput);
+  put('a', mazeSymbol.goal);
+  const before = store.getState().puzzle;
+  const both = put('a|b', mazeSymbol.both);
+  expect(Object.keys(store.getState().puzzle.problem.symbols)).toEqual([both]);
+  expect(() => url(session)).toThrow(/distinct cells/);
+  const merged = store.getState().puzzle;
+  const start = put('cell-0-0', mazeSymbol.start);
+  const split = store.getState().puzzle;
+  expect(split.problem.symbols[both]).toMatchObject({ cellId: 'a|b', symbolType: mazeSymbol.goal });
+  expect(split.problem.symbols[start]).toMatchObject({ cellId: 'cell-0-0', symbolType: mazeSymbol.start });
+  expect(url(session)).toMatch(/nurimaze\/2\/2\/00216$/);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(merged);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  s.redo();
+  s.redo();
+  expect(store.getState().puzzle).toEqual(split);
 });

@@ -118,15 +118,12 @@ impl Colors<'_> {
         })
     }
 
-    fn guide(&self, star: usize, entries: &[(usize, u8, i64)]) -> Violation {
-        if self.dark[star] {
-            return Some(vec![star]);
-        }
-        // fillWhite and fillTree check the topology of the submitted white
-        // cells. Orient its existing edges once, toward the printed star.
+    // Orient the white edges on the submitted board. Neither this nor
+    // the two consumers below choose colors for any cell.
+    fn white_parents(&self, root: usize) -> Vec<Option<usize>> {
         let mut parent = vec![None; self.g.len()];
-        parent[star] = Some(star);
-        let mut stack = vec![star];
+        parent[root] = Some(root);
+        let mut stack = vec![root];
         while let Some(i) = stack.pop() {
             for &j in &self.g.adj[i] {
                 if !self.dark[j] && parent[j].is_none() {
@@ -135,6 +132,60 @@ impl Colors<'_> {
                 }
             }
         }
+        parent
+    }
+
+    pub(super) fn maze_marks(&self) -> Violation {
+        let (mut start, mut goal) = (None, None);
+        for (i, &label) in self.labels.iter().enumerate() {
+            let Some(value) = label else {
+                continue;
+            };
+            // 1 = S, 2 = G, 3 = circle, 4 = triangle. The local print
+            // format additionally permits both endpoints in one cell.
+            if !(1..=5).contains(&value) || self.dark[i] {
+                return Some(vec![i]);
+            }
+            if matches!(value, 1 | 5)
+                && let Some(previous) = start.replace(i)
+            {
+                return Some(vec![previous, i]);
+            }
+            if matches!(value, 2 | 5)
+                && let Some(previous) = goal.replace(i)
+            {
+                return Some(vec![previous, i]);
+            }
+        }
+        let (Some(start), Some(goal)) = (start, goal) else {
+            return Some(vec![]);
+        };
+        // The separate white connectivity and acyclicity checks identify
+        // bad components. Never choose an arbitrary route through a cycle.
+        if self.white.len() != 1 || !self.white_tree(&self.white[0]) {
+            return None;
+        }
+        let parent = self.white_parents(goal);
+        let mut path = vec![false; self.g.len()];
+        let mut current = start;
+        path[goal] = true;
+        while current != goal {
+            path[current] = true;
+            let Some(next) = parent[current] else {
+                return Some(vec![start, goal]);
+            };
+            current = next;
+        }
+        self.labels.iter().enumerate().find_map(|(i, &v)| {
+            ((v == Some(3) && !path[i]) || (v == Some(4) && path[i])).then(|| vec![i])
+        })
+    }
+
+    fn guide(&self, star: usize, entries: &[(usize, u8, i64)]) -> Violation {
+        if self.dark[star] {
+            return Some(vec![star]);
+        }
+        let parent = self.white_parents(star);
         entries.iter().find_map(|&(i, dir, _)| {
             let valid = parent[i].is_some()
                 && (i == star

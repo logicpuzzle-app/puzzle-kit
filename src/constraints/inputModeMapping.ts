@@ -1,6 +1,6 @@
 import { grayClueColor } from './helpers/cellBackground';
 import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
-import { dotSymbol, guideSymbol } from './helpers/fillMarks';
+import { dotSymbol, guideSymbol, mazeSymbol } from './helpers/fillMarks';
 import { vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
@@ -82,6 +82,11 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'point-white': contactMark(dotSymbol.white),
   'point-black': contactMark(dotSymbol.black),
   'point-gray': contactMark(dotSymbol.gray),
+  'maze-start': entryMark(mazeSymbol.start, 'cell'),
+  'maze-goal': entryMark(mazeSymbol.goal, 'cell'),
+  'maze-circle': entryMark(mazeSymbol.circle, 'cell'),
+  'maze-triangle': entryMark(mazeSymbol.triangle, 'cell'),
+  'maze-both': entryMark(mazeSymbol.both, 'cell'),
   'guide-star': entryMark(guideSymbol.star, 'cell'),
   'guide-up': entryMark(guideSymbol.up, 'cell'),
   'guide-down': entryMark(guideSymbol.down, 'cell'),

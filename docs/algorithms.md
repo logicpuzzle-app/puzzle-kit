@@ -285,6 +285,17 @@ A null pointer means invalid input or no unique target.
   that one pointer event. No candidate can resolve an ambiguous hit
   within its own kind.
 
+### Nurimaze
+
+The submitted coloring already defines the white graph. Require uniform
+rooms, no monochrome 2×2 square and one connected acyclic white component.
+Check the printed start and goal, then orient the existing tree toward G
+and follow the parent links from S. Every circle must lie on this chain
+and every triangle must lie outside it. A shared S/G is a chain of length
+zero. The SDK URL can only encode distinct endpoints. Its white reports
+cover the printed cells too, so count them but keep the answer layer clear
+at those positions.
+
 ### Public triangles and packed pyramids
 
 The public point helpers retain their original layout and coordinate

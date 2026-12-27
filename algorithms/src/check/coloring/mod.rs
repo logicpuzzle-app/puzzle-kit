@@ -158,6 +158,14 @@ impl Colors<'_> {
         })
     }
 
+    fn white_tree(&self, cells: &[usize]) -> bool {
+        let degree = cells
+            .iter()
+            .map(|&i| self.g.adj[i].iter().filter(|&&j| !self.dark[j]).count())
+            .sum::<usize>();
+        degree == 2 * (cells.len() - 1)
+    }
+
     fn cells(&self, r: &mut Checks, black: &[usize]) {
         let g = self.g;
         r.check("fillGiveWhite", || {
@@ -220,15 +228,10 @@ impl Colors<'_> {
         r.check("fillTree", || {
             self.white
                 .iter()
-                .find(|cells| {
-                    let degree = cells
-                        .iter()
-                        .map(|&i| g.adj[i].iter().filter(|&&j| !self.dark[j]).count())
-                        .sum::<usize>();
-                    degree != 2 * (cells.len() - 1)
-                })
+                .find(|cells| !self.white_tree(cells))
                 .cloned()
         });
+        r.check("fillMaze", || self.maze_marks());
         r.check("fillBars", || {
             self.black
                 .iter()

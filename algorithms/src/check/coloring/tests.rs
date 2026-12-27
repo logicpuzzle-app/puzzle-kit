@@ -591,3 +591,74 @@ fn arrows_point_along_the_existing_white_tree_toward_the_star() {
     assert!(!guide(1, vec![(0, 4, -1)]));
     assert!(!guide(8, vec![]));
 }
+
+#[test]
+fn maze_marks_follow_the_unique_submitted_path_not_every_white_cell() {
+    let g = grid(3, 3);
+    let run =
+        |labels| check(&g, input(vec![0, 2, 6, 8], labels, &["fillMaze"])).checks["fillMaze"].ok;
+    assert!(run(vec![(1, 1), (7, 2), (4, 3), (5, 4), (3, 4)]));
+    assert!(run(vec![(1, 2), (7, 1), (4, 3)]));
+    assert!(!run(vec![(1, 1), (7, 2), (5, 3)]));
+    assert!(!run(vec![(1, 1), (7, 2), (4, 4)]));
+    assert!(!run(vec![(1, 1), (7, 2), (6, 4)]));
+    assert!(!run(vec![(1, 1), (7, 2), (3, 6)]));
+    assert!(run(vec![(4, 5), (5, 4)]));
+    assert!(!run(vec![(4, 5), (5, 3)]));
+    assert!(!run(vec![(4, 5), (5, 1)]));
+    assert!(!run(vec![(4, 2), (1, 2), (7, 1)]));
+    assert!(!run(vec![(1, 1)]));
+    assert!(!run(vec![]));
+}
+
+#[test]
+fn maze_tree_uniform_squares_and_room_consistency_are_independent() {
+    let g = grid(3, 3);
+    let run = |black: Cells, rooms| {
+        let mut v = input(
+            black,
+            vec![(1, 1), (7, 2)],
+            &[
+                "fillWhite",
+                "fillDarkSquare",
+                "fillLightSquare",
+                "fillRoomColor",
+                "fillTree",
+                "fillMaze",
+            ],
+        );
+        v.rooms = Some(rooms);
+        check(&g, v)
+    };
+    let separate = || g.all().map(|i| vec![i]).collect();
+    assert!(
+        run(vec![0, 2, 6, 8], separate())
+            .checks
+            .values()
+            .all(|r| r.ok)
+    );
+    let ring = run(vec![4], separate());
+    assert!(!ring.checks["fillTree"].ok && ring.checks["fillLightSquare"].ok);
+    assert!(!run(vec![], separate()).checks["fillLightSquare"].ok);
+    assert!(!run(vec![0, 1, 3, 4], separate()).checks["fillDarkSquare"].ok);
+    assert!(!run(vec![3, 4, 5], separate()).checks["fillWhite"].ok);
+    assert!(!run(vec![0, 2, 6, 8], vec![g.all().collect()]).checks["fillRoomColor"].ok);
+}
+
+#[test]
+fn single_cell_exit_and_long_white_corridors_do_not_recurse() {
+    for w in [1, 4096] {
+        let g = grid(1, w);
+        let labels = if w == 1 {
+            vec![(0, 5)]
+        } else {
+            vec![(0, 2), (w - 1, 1), (10, 3)]
+        };
+        assert!(
+            check(&g, input(vec![], labels, &["fillTree", "fillMaze"]))
+                .checks
+                .values()
+                .all(|r| r.ok)
+        );
+    }
+}

@@ -45,9 +45,10 @@ const allowUnknown = new Set(['litherslink', 'nuriloop', 'nurikabe', 'nurimisaki
   'slither', 'lightup', 'cbanana', 'shikaku', 'fillomino', 'hashikake']);
 
 export class UnsupportedSolverInput extends Error {
-  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb';
-  constructor(reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' = 'unsupportedInput') {
-    super(reason === 'manualBomb' ? 'Automatic solving requires numbered bombs with no adjacent starts.' :
+  readonly reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze';
+  constructor(reason: 'unsupportedInput' | 'manualSign' | 'manualBomb' | 'manualMaze' = 'unsupportedInput') {
+    super(reason === 'manualMaze' ? 'Automatic solving needs one start and one goal in distinct cells.' :
+      reason === 'manualBomb' ? 'Automatic solving requires numbered bombs with no adjacent starts.' :
       reason === 'manualSign' ? 'Remove question marks to use automatic solving.' :
       'This board cannot be represented by solver-kit.');
     this.reason = reason;
@@ -57,12 +58,11 @@ function requireInput(valid: unknown): asserts valid {
   if (!valid) throw new UnsupportedSolverInput();
 }
 
-function sequence(values: (string | undefined)[], blanksFrom: 'a' | 'g' | 'k' = 'g') {
+function sequence(values: (string | undefined)[], blanksFrom: '5' | 'a' | 'g' | 'k' = 'g') {
   let body = '', blanks = 0;
   const flush = () => {
     if (blanksFrom !== 'g') {
-      // Letters encode a run of empty positions, starting at a or k.
-      const start = blanksFrom === 'a' ? 10 : 20;
+      const start = parseInt(blanksFrom, 36);
       while (blanks) {
         const n = Math.min(blanks, 36 - start);
         body += (start + n - 1).toString(36);
@@ -465,6 +465,11 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     return prefix + encodeBordersFromWalls(grid, problem).borderData + '/' + exterior;
   }
   const values = b.rows.flat().map(id => hints.labels.get(id));
+  if (clue === 'maze') {
+    if (values.includes(5) || values.filter(v => v === 1).length !== 1 || values.filter(v => v === 2).length !== 1)
+      throw new UnsupportedSolverInput('manualMaze');
+    return prefix + encodeBordersFromWalls(grid, problem).borderData + sequence(values.map(n => n?.toString()), '5');
+  }
   if (clue === 'bareRooms') return prefix + encodeBordersFromWalls(grid, problem).borderData;
   if (clue === 'sides' || clue === 'tiles') {
     requireInput(values.every(n => n === undefined || n < 10));

@@ -3,7 +3,7 @@ import { Boat } from './PointMarks';
 import { contactClue } from '../../constraints/schemas/coloring';
 import { coffeeTone } from '../../constraints/helpers/circlePaths';
 import { dotTone, guideSymbol } from '../../constraints/helpers/fillMarks';
-import { ContactDot, GuideMark } from './ContactDot';
+import { ContactDot, GuideMark, MazeMark } from './ContactDot';
 import { circleClue } from '../../utils/circleClues';
 import { entryProfile, fillProfile } from '../../constraints/inputProfile';
 import { entrySymbol } from '../../constraints/helpers/entryClues';
@@ -108,6 +108,10 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
       if (shading && contactClue(shading)) {
         const tone = dotTone(shading, symbol.symbolType);
         if (tone) elements.push(<ContactDot key={symbol.id} center={center} size={cellSize} tone={tone} />);
+        return;
+      }
+      if (shading === 'maze' && target.type === 'cell') {
+        elements.push(<MazeMark key={symbol.id} center={center} size={cellSize} symbol={symbol.symbolType} />);
         return;
       }
       if (shading === 'guide' && target.type === 'cell') {

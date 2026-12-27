@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, it } from 'vitest';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import { dotSymbol, guideSymbol } from '../src/constraints/helpers/fillMarks';
+import { dotSymbol, guideSymbol, mazeSymbol } from '../src/constraints/helpers/fillMarks';
 import { vertexRows } from '../src/constraints/helpers/vertexRows';
 import { vertexClueSlot, vertexSymbol } from '../src/utils/vertexClueSymbols';
 import { divisions, divisionById, isPiece } from '../src/constraints/schemas/divisions';
@@ -121,6 +121,10 @@ function fixture(sample: Sample, pid: string) {
       const black = String(value).startsWith('black');
       problem.numbers[common.id] = { ...common, position: 'center', size: 'medium',
         value: plain ? '?' : String(value).replace(/^black:/, ''), clueShade: black ? 'black' : 'white' };
+    } else if (genre === 'nuri-maze') {
+      const symbolType = mazeSymbol[value as keyof typeof mazeSymbol];
+      assert(symbolType);
+      problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0, size: 'large', symbolType };
     } else if (genre === 'coffee-milk' || genre === 'guide-arrow' || genre === 'no-three' || genre === 'tetro-chain-k') {
       const symbolType = genre === 'guide-arrow'
         ? guideSymbol[value as keyof typeof guideSymbol] : dotSymbol[value as keyof typeof dotSymbol];

@@ -1,4 +1,4 @@
-import { contactPoints, fillDirections, type Dot, type ClueDirections } from './fillMarks';
+import { contactPoints, fillDirections, mazeCode, type Dot, type ClueDirections } from './fillMarks';
 import { circleClue } from '../../utils/circleClues';
 import { readVertexSymbol } from '../../utils/vertexClueSymbols';
 import { alphabet } from './cellLetters';
@@ -112,8 +112,15 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
     for (const [id, symbol] of Object.entries(problem.symbols)) {
       const { cellId, symbolType } = symbol;
       if (symbol.id !== id || symbol.layer !== 'problem' || (symbol.pointType ?? 'cell') !== 'cell' ||
-        !b.cells.has(cellId) || labels.has(cellId) ||
-        (clue === 'camps' ? symbolType !== 'treePine' : !circleClue(symbolType))) return null;
+        !b.cells.has(cellId) || labels.has(cellId)) return null;
+      if (clue === 'maze') {
+        const code = mazeCode(symbolType);
+        if (!code || symbol.pointType !== 'cell' || symbol.rotation !== 0 ||
+            symbol.directions || symbol.directionAngles) return null;
+        labels.set(cellId, code);
+        continue;
+      }
+      if (clue === 'camps' ? symbolType !== 'treePine' : !circleClue(symbolType)) return null;
       const black = circleClue(symbolType) === 'black';
       labels.set(cellId, Number(black));
       if (clue === 'snake' || black) printedBlack.add(cellId);
