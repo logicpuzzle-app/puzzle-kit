@@ -14,7 +14,7 @@ type Preset = {
       problem: {
         surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string }>;
-        ruleParameters?: { clusterSize?: number };
+        ruleParameters?: { clusterSize?: number; unlimitedFloors?: boolean };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; direction?: number; clueShade?: 'black' | 'white' }>;
       };
@@ -1438,6 +1438,67 @@ for (const [pid, rule, label, remove, manual] of [
     expect((await save(page)).data.board.state).toEqual(changed.data.board.state);
   });
 }
+
+test('Building Walk edits floors at S and G and restores the floor limit', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0385');
+  const { board } = (await save(page)).data;
+  const [id, clue] = Object.entries(board.state.problem.numbers).find(([, n]) => n.value === 'start/3')!;
+  await tap(page, isMobile, new Map(board.topologySettings.topology.cells).get(clue.cellId)!.center);
+  await expect(button(page, 'Start S')).toHaveAttribute('aria-pressed', 'true');
+  if (isMobile) await button(page, 'Backspace').click();
+  else await page.keyboard.press('Backspace');
+  await expect(page.locator('[data-floor-clue="start"]')).toHaveCount(1);
+  await button(page, 'Goal G').click();
+  await button(page, '4').click();
+  await expect(page.locator('[data-floor-clue="finish/4"]')).toHaveCount(1);
+  await button(page, 'Lift down').click();
+  await expect(page.locator('[data-floor-clue="lift-down"]')).toHaveCount(1);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await button(page, 'Start S').click();
+  const limit = page.getByRole('checkbox', { name: 'Allow floors above the largest number' });
+  await limit.check();
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers[id]).toMatchObject({ cellId: clue.cellId, value: 'start/4' });
+  expect(saved.data.board.state.problem.ruleParameters?.unlimitedFloors).toBe(true);
+  await page.getByTitle('Undo', { exact: true }).first().click();
+  await expect(limit).not.toBeChecked();
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  await expect(limit).toBeChecked();
+  await expect(page.locator('[data-floor-clue="start/4"]')).toHaveCount(1);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'Automatic solving needs a printed number' })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+});
+
+test('Herugolf can replace water with a hole or a ball and keep unnumbered balls for manual play', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0015');
+  const { board } = (await save(page)).data;
+  const cells = new Map(board.topologySettings.topology.cells);
+  const clues = Object.entries(board.state.problem.numbers);
+  const [, water] = clues.find(([, n]) => n.value === 'water')!;
+  const [bid, ball] = clues.find(([, n]) => n.value === '4')!;
+  await tap(page, isMobile, cells.get(water.cellId)!.center);
+  await expect(button(page, 'Water')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Hole').click();
+  await expect(page.locator('[data-golf-clue="hole"]')).toHaveCount(6);
+  await button(page, 'Water').click();
+  await expect(page.locator('[data-golf-clue="hole"]')).toHaveCount(5);
+  await tap(page, isMobile, cells.get(ball.cellId)!.center);
+  await button(page, '○').click();
+  await expect(page.locator('[data-clue-circle="?"]')).toHaveCount(1);
+  const saved = await save(page);
+  expect(saved.data.board.state.problem.numbers[bid]).toMatchObject({ cellId: ball.cellId, value: '?' });
+  await button(page, 'Back to rules').click();
+  await catalog(page);
+  await open(page, saved.buffer);
+  expect((await save(page)).data.board.state).toEqual(saved.data.board.state);
+  await button(page, 'Solve').click();
+  await expect(page.getByRole('status').filter({ hasText: 'For unnumbered balls' })).toBeVisible();
+  await expect(page.locator('#puzzle-canvas .solver-layer')).toHaveCount(0);
+});
 
 test('Castle Wall edits the side, direction and count on the same wall across a reload', async ({ page, isMobile }) => {
   await presetEditor(page, 'rule-0119');

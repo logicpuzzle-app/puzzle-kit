@@ -73,7 +73,7 @@ function fixture(sample: Sample, pid: string) {
   const ids = b.rows.flat();
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
-    const fill = terrainFill(value);
+    const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
     if (genre === 'time-bomb' && value === 'rock') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: '0' };
@@ -127,7 +127,7 @@ function fixture(sample: Sample, pid: string) {
       const number = { ...common, position: 'center' as const, size: 'medium' as const };
       if (genre === 'castle-wall') {
         problem.numbers[common.id] = { ...number, ...wallExample(value) };
-      } else if (genre === 'loop-special') {
+      } else if (genre === 'loop-special' || genre === 'herugolf' || genre === 'building-walk') {
         problem.numbers[common.id] = { ...number, value: value === 'circle' ? '?' : String(value) };
       } else if (genre === 'hebi-ichigo' && value === 'wall') {
         problem.numbers[common.id] = { ...number, value: '?', direction: 0 };
