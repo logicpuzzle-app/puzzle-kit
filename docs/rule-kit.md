@@ -445,7 +445,11 @@ while it waits for another board to finish.
 
 Use `npm run check:solver-sdk` to verify the pinned upstream files. With
 Playwright Chromium installed, `npm run check:solver-presets` needs only
-the Kit checkout. It solves each built-in example offline, checks the
+the Kit checkout. It maps each example URL through the SDK's
+`supportedKind` and compares the resulting set with the bundled catalog.
+Numberlink has a separate backend and is included explicitly. The check
+reports missing kinds, unrecognized URLs, duplicate aliases and mismatched
+result kinds. It solves each built-in example offline, checks the
 restored answer in both solver and manual modes, and submits a changed
 answer. Fillomino accepts either digits or borders, so its edit contradicts
 a region size. CI runs this check in the production smoke job.
