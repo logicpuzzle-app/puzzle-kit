@@ -1,348 +1,106 @@
-/**
- * Hex Grid Point System
- *
- * Implements Penpa-compatible Point generation for hexagonal grids.
- * Uses pointy-top orientation with axial coordinates.
- */
+/** Penpa-compatible pointy-top hexes. Positions in the returned array
+ * belong to that list only. They never refer to editor entities. */
+import { PointType, PointUse, type GridPoints, type Point } from './point.js';
+import { gridSample } from '../algorithms/runtime.js';
 
-import {
-  PointType,
-  PointUse,
-  createPoint,
-  type Point,
-  type GridPoints,
-  createGridPoints,
-} from './point';
+const op = { locate: 33, center: 34, vertices: 35, neighbors: 36, distance: 37, dimensions: 38, row: 39 };
+const fields = [0, 0, 0, 0, 0, 0, 0, 0];
 
-// ========================================
-// Hex Grid Constants
-// ========================================
-
-/** Square root of 3 (used for hex geometry) */
-const SQRT3 = Math.sqrt(3);
-
-/** Half of sqrt(3) */
-const SQRT3_2 = SQRT3 / 2;
-
-// ========================================
-// Hex Grid Point Generation
-// ========================================
-
-/**
- * Generate points for a hex grid (Penpa-compatible)
- *
- * Hex grids use pointy-top orientation:
- * - Cells are hexagons with vertices at top and bottom
- * - 6 adjacent neighbors per cell
- * - 6 vertices per cell (shared with neighbors)
- * - 6 edges per cell (shared with neighbors)
- */
-export function generateHexGridPoints(
-  nx: number,
-  ny: number,
-  size: number,
-  border: number = 2
-): GridPoints {
-  const grid = createGridPoints(nx, ny, size, border);
-  const { nx0, ny0 } = grid;
-
-  // Hex geometry
-  const hexWidth = size * SQRT3;
-  const hexHeight = size * 2;
-  const rowHeight = hexHeight * 0.75; // Vertical distance between row centers
-
-  // Calculate offsets for cell positions
-  const points: Point[] = [];
-  const centerList: number[] = [];
-
-  // Generate cell center points
-  let cellIndex = 0;
-  for (let row = 0; row < ny0; row++) {
-    for (let col = 0; col < nx0; col++) {
-      const isOddRow = row % 2 === 1;
-      const xOffset = isOddRow ? hexWidth / 2 : 0;
-
-      const x = col * hexWidth + xOffset + hexWidth / 2;
-      const y = row * rowHeight + hexHeight / 2;
-
-      const isInside =
-        col >= border &&
-        col < nx0 - border &&
-        row >= border &&
-        row < ny0 - border;
-
-      const point = createPoint({
-        x,
-        y,
-        type: PointType.CELL,
-        use: isInside ? PointUse.INSIDE : PointUse.OUTSIDE,
-        index: isInside ? [row - border, col - border] : null,
-        degree: 6,
-      });
-
-      // Calculate adjacent cells (6 neighbors)
-      const adjacent: number[] = [];
-
-      // For pointy-top hexagons, neighbors depend on row parity
-      if (isOddRow) {
-        // Odd rows are shifted right
-        if (row > 0) {
-          adjacent.push((row - 1) * nx0 + col); // NW
-          if (col < nx0 - 1) adjacent.push((row - 1) * nx0 + col + 1); // NE
-        }
-        if (col > 0) adjacent.push(row * nx0 + col - 1); // W
-        if (col < nx0 - 1) adjacent.push(row * nx0 + col + 1); // E
-        if (row < ny0 - 1) {
-          adjacent.push((row + 1) * nx0 + col); // SW
-          if (col < nx0 - 1) adjacent.push((row + 1) * nx0 + col + 1); // SE
-        }
-      } else {
-        // Even rows
-        if (row > 0) {
-          if (col > 0) adjacent.push((row - 1) * nx0 + col - 1); // NW
-          adjacent.push((row - 1) * nx0 + col); // NE
-        }
-        if (col > 0) adjacent.push(row * nx0 + col - 1); // W
-        if (col < nx0 - 1) adjacent.push(row * nx0 + col + 1); // E
-        if (row < ny0 - 1) {
-          if (col > 0) adjacent.push((row + 1) * nx0 + col - 1); // SW
-          adjacent.push((row + 1) * nx0 + col); // SE
-        }
-      }
-
-      point.adjacent = adjacent.filter((i) => i >= 0 && i < nx0 * ny0);
-
-      points.push(point);
-
-      if (isInside) {
-        centerList.push(cellIndex);
-      }
-      cellIndex++;
-    }
-  }
-
-  const cellCount = nx0 * ny0;
-
-  // Penpa's compatibility array has a fixed edge block. The old rectangular
-  // vertex block is short by nx0 - 1 corners. Keep the old center/edge slots
-  // and put overflow vertices at the end. These offsets are local to this array.
-  const edgeOffset = cellCount + (nx0 + 1) * (2 * ny0 + 1);
-  const afterEdges = edgeOffset + 3 * cellCount;
-  const vertexRows = new Map<number, Map<number, number>>();
-  let nextVertex = cellCount;
-
-  // Count half-widths and half-radii. An integer lattice lets incident cells
-  // find one shared vertex even with a fractional radius. Start at the top.
-  const offsets = [[0, -2], [1, -1], [1, 1], [0, 2], [-1, 1], [-1, -1]] as const;
-  for (let row = 0; row < ny0; row++) {
-    for (let col = 0; col < nx0; col++) {
-      const cell = points[row * nx0 + col];
-      const centerX = 2 * col + 1 + row % 2;
-      const centerY = 3 * row + 2;
-      cell.surround = offsets.map(([dx, dy]) => {
-        const x = centerX + dx;
-        const y = centerY + dy;
-        let columns = vertexRows.get(y);
-        if (!columns) {
-          columns = new Map<number, number>();
-          vertexRows.set(y, columns);
-        }
-        const shared = columns.get(x);
-        if (shared !== undefined) {
-          if (cell.use === PointUse.INSIDE) points[shared].use = PointUse.INSIDE;
-          return shared;
-        }
-        if (nextVertex === edgeOffset) nextVertex = afterEdges;
-        const slot = nextVertex++;
-        points[slot] = createPoint({
-          x: x * hexWidth / 2,
-          y: y * size / 2,
-          type: PointType.VERTEX,
-          use: cell.use,
-          degree: 3,
-        });
-        columns.set(x, slot);
-        return slot;
-      });
-    }
-  }
-
-  // Generate edge points (6 edges per hex, but shared)
-  let edgeCount = 0;
-
-  for (let row = 0; row < ny0; row++) {
-    for (let col = 0; col < nx0; col++) {
-      const cellIdx = row * nx0 + col;
-      const cell = points[cellIdx];
-
-      // 6 edge directions from center
-      const edgeAngles = [
-        Math.PI / 6,   // NE
-        Math.PI / 2,   // N
-        5 * Math.PI / 6, // NW
-        7 * Math.PI / 6, // SW
-        3 * Math.PI / 2, // S
-        11 * Math.PI / 6, // SE
-      ];
-
-      const edgeDist = size * SQRT3_2;
-
-      for (let e = 0; e < 3; e++) {
-        // Only create 3 edges per cell to avoid duplicates
-        const angle = edgeAngles[e];
-        const ex = cell.x + Math.cos(angle) * edgeDist;
-        const ey = cell.y - Math.sin(angle) * edgeDist;
-
-        const isInside =
-          col >= border &&
-          col < nx0 - border &&
-          row >= border &&
-          row < ny0 - border;
-
-        const edgeIdx = edgeOffset + edgeCount;
-        points[edgeIdx] = createPoint({
-          x: ex,
-          y: ey,
-          type: PointType.EDGE_H, // Using EDGE_H for all hex edges
-          use: isInside ? PointUse.INSIDE : PointUse.OUTSIDE,
-          degree: 2,
-        });
-        edgeCount++;
-      }
-    }
-  }
-
-  grid.points = points;
-  grid.centerList = centerList;
-
-  return grid;
+function invalid(): never {
+  throw new RangeError('Hex geometry is unavailable or outside the supported range');
 }
 
-// ========================================
-// Hex Grid Utilities
-// ========================================
-
-/**
- * Convert pixel coordinates to hex grid coordinates
- */
-export function pixelToHex(
-  x: number,
-  y: number,
-  size: number
-): { q: number; r: number } {
-  const hexWidth = size * SQRT3;
-  const hexHeight = size * 2;
-  const rowHeight = hexHeight * 0.75;
-
-  // Approximate row
-  const row = Math.floor(y / rowHeight);
-  const isOddRow = row % 2 === 1;
-  const xOffset = isOddRow ? hexWidth / 2 : 0;
-
-  // Approximate column
-  const col = Math.floor((x - xOffset) / hexWidth);
-
-  return { q: col, r: row };
+/** Select the rectangular row and column strip, without clipping to a board. */
+export function pixelToHex(x: number, y: number, size: number) {
+  const p = gridSample(op.locate, x, y, size, fields);
+  if (p?.length !== 2) return invalid();
+  return { q: p[0], r: p[1] };
 }
 
-/**
- * Convert hex grid coordinates to pixel center
- */
-export function hexToPixel(
-  q: number,
-  r: number,
-  size: number
-): { x: number; y: number } {
-  const hexWidth = size * SQRT3;
-  const hexHeight = size * 2;
-  const rowHeight = hexHeight * 0.75;
+export function hexToPixel(q: number, r: number, size: number) {
+  const p = gridSample(op.center, q, r, size, fields, 'pixels');
+  if (p?.length !== 2) return invalid();
+  return { x: p[0], y: p[1] };
+}
 
-  const isOddRow = r % 2 === 1;
-  const xOffset = isOddRow ? hexWidth / 2 : 0;
+/** Clockwise from the top. */
+export function getHexVertices(centerX: number, centerY: number, size: number) {
+  const v = gridSample(op.vertices, centerX, centerY, size, fields, 'pixels');
+  if (v?.length !== 12) return invalid();
+  return Array.from({ length: 6 }, (_, i) => ({ x: v[2*i], y: v[2*i+1] }));
+}
 
+export function getHexNeighbors(q: number, r: number, nx: number, ny: number) {
+  const n = gridSample(op.neighbors, q, r, 1, [nx, ny, 0, 0, 0, 0, 0, 0], 'pixels');
+  if (!n || n.length % 2) return invalid();
+  return Array.from({ length: n.length / 2 }, (_, i) => ({ q: n[2*i], r: n[2*i+1] }));
+}
+
+export function hexDistance(q1: number, r1: number, q2: number, r2: number): number {
+  const d = gridSample(op.distance, q1, r1, 1, [0, 0, 0, q2, r2, 0, 0, 0], 'pixels');
+  if (d?.length !== 1) return invalid();
+  return d[0];
+}
+
+function boundary(type: PointType, x: number, y: number, use: PointUse): Point {
   return {
-    x: q * hexWidth + xOffset + hexWidth / 2,
-    y: r * rowHeight + hexHeight / 2,
+    x, y, type, adjacent: [], adjacent_dia: [], surround: [], neighbor: [], use, index: null,
+    degree: type === PointType.VERTEX ? 3 : 2,
   };
 }
 
-/**
- * Get the 6 vertices of a hexagon at given center
- */
-export function getHexVertices(
-  centerX: number,
-  centerY: number,
-  size: number
-): Array<{ x: number; y: number }> {
-  const vertices: Array<{ x: number; y: number }> = [];
+const cellWidth = 22, vertexWidth = 4;
+const slot = (v: number, a: number, b: number) => Number.isInteger(v) && v >= a && v < b;
 
-  for (let i = 0; i < 6; i++) {
-    const angle = (Math.PI / 3) * i - Math.PI / 2;
-    vertices.push({
-      x: centerX + Math.cos(angle) * size,
-      y: centerY + Math.sin(angle) * size,
-    });
-  }
-
-  return vertices;
-}
-
-/**
- * Get adjacent hex cells for a given cell
- */
-export function getHexNeighbors(
-  q: number,
-  r: number,
-  nx: number,
-  ny: number
-): Array<{ q: number; r: number }> {
-  const isOddRow = r % 2 === 1;
-  const neighbors: Array<{ q: number; r: number }> = [];
-
-  // Neighbor offsets for pointy-top hexagons
-  const evenRowOffsets = [
-    [-1, -1], [0, -1], // NW, NE
-    [-1, 0], [1, 0],   // W, E
-    [-1, 1], [0, 1],   // SW, SE
-  ];
-
-  const oddRowOffsets = [
-    [0, -1], [1, -1],  // NW, NE
-    [-1, 0], [1, 0],   // W, E
-    [0, 1], [1, 1],    // SW, SE
-  ];
-
-  const offsets = isOddRow ? oddRowOffsets : evenRowOffsets;
-
-  for (const [dq, dr] of offsets) {
-    const nq = q + dq;
-    const nr = r + dr;
-
-    if (nq >= 0 && nq < nx && nr >= 0 && nr < ny) {
-      neighbors.push({ q: nq, r: nr });
+/** One ABI call per padded row. The fixed edge block separates the
+ * rectangular vertex block from any overflow on the outer boundary. */
+export function generateHexGridPoints(nx: number, ny: number, size: number, border = 2): GridPoints {
+  const options = [nx, ny, border, 0, 0, 0, 0, 0];
+  const dims = gridSample(op.dimensions, 0, 0, size, options);
+  if (dims?.length !== 5 || dims.some(n => n < 0)) return invalid();
+  const [nx0, ny0, cells, edgeStart, end] = dims;
+  const afterEdges = edgeStart + 3 * cells;
+  if (cells !== nx0 * ny0 || edgeStart < cells || afterEdges > end || end > 0xffffffff) return invalid();
+  const points: Point[] = new Array(end);
+  const centerList: number[] = [];
+  const vertexStart = nx0 * cellWidth;
+  let cell = 0, edge = edgeStart, vertices = 0;
+  const isVertex = (n: number) => slot(n, cells, edgeStart) || slot(n, afterEdges, end);
+  for (let row = 0; cells && row < ny0; row++) {
+    const line = gridSample(op.row, 0, row, size, options, 'records');
+    if (!line || line.length < vertexStart || (line.length - vertexStart) % vertexWidth) return invalid();
+    for (let k = vertexStart; k < line.length; k += vertexWidth) {
+      const key = line[k], inside = line[k+3];
+      if (!isVertex(key) || points[key] || (inside !== 0 && inside !== 1)) return invalid();
+      points[key] = boundary(PointType.VERTEX, line[k+1], line[k+2], inside ? PointUse.INSIDE : PointUse.OUTSIDE);
+      vertices++;
+    }
+    for (let k = 0; k < vertexStart; k += cellWidth) {
+      const r = line[k+2], c = line[k+3], inside = r !== -1;
+      if (inside ? !slot(r, 0, ny) || !slot(c, 0, nx) : c !== -1) return invalid();
+      const use = inside ? PointUse.INSIDE : PointUse.OUTSIDE;
+      const adjacent: number[] = [], surround: number[] = [];
+      for (let j = 0; j < 6; j++) {
+        const neighbor = line[k+4+j], corner = line[k+10+j];
+        if (neighbor !== -1) {
+          if (!slot(neighbor, 0, cells)) return invalid();
+          adjacent.push(neighbor);
+        }
+        if (!isVertex(corner) || !points[corner]) return invalid();
+        surround.push(corner);
+      }
+      if (inside) centerList.push(cell);
+      points[cell++] = {
+        x: line[k], y: line[k+1], type: PointType.CELL, adjacent, adjacent_dia: [], surround, neighbor: [],
+        use, index: inside ? [r, c] : null, degree: 6,
+      };
+      for (let j = 16; j < cellWidth; j += 2) {
+        points[edge++] = boundary(PointType.EDGE_H, line[k+j], line[k+j+1], use);
+      }
     }
   }
-
-  return neighbors;
-}
-
-/**
- * Calculate distance between two hex cells (in hex units)
- */
-export function hexDistance(
-  q1: number,
-  r1: number,
-  q2: number,
-  r2: number
-): number {
-  // Convert to cube coordinates
-  const x1 = q1 - Math.floor(r1 / 2);
-  const z1 = r1;
-  const y1 = -x1 - z1;
-
-  const x2 = q2 - Math.floor(r2 / 2);
-  const z2 = r2;
-  const y2 = -x2 - z2;
-
-  return Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2), Math.abs(z1 - z2));
+  if (cell !== cells || edge !== afterEdges || 4 * cells + vertices !== end || centerList.length !== nx * ny) {
+    return invalid();
+  }
+  return { points, centerList, nx0, ny0, nx, ny, size, border };
 }

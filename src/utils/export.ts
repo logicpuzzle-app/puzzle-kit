@@ -284,31 +284,34 @@ export function exportToJson(
   return JSON.stringify(exportData, null, 2);
 }
 
-/**
- * Copy text to clipboard
- */
-export async function copyToClipboard(text: string): Promise<boolean> {
+/** Share links can be selected directly if the browser denies clipboard access. */
+export async function tryWriteText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
-    // Fallback for older browsers
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    const previous = document.activeElement;
-    try {
-      document.body.appendChild(textarea);
-      textarea.select();
-      return document.execCommand('copy') === true;
-    } catch {
-      return false;
-    } finally {
-      textarea.remove();
-      if (previous instanceof HTMLElement && previous.isConnected && document.activeElement !== previous) {
-        previous.focus({ preventScroll: true });
-      }
+    return false;
+  }
+}
+
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (await tryWriteText(text)) return true;
+  // Fallback for older browsers
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  const previous = document.activeElement;
+  try {
+    document.body.appendChild(textarea);
+    textarea.select();
+    return document.execCommand('copy') === true;
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+    if (previous instanceof HTMLElement && previous.isConnected && document.activeElement !== previous) {
+      previous.focus({ preventScroll: true });
     }
   }
 }

@@ -272,7 +272,10 @@ export const createGridSlice: SliceCreator<GridSlice> = (set, get) => ({
       if (hasTopologyChange && !hasLayoutChange) {
         // The retained geometry paths above handle supported edits. A new
         // tiling cannot adopt data just because its generator reused keys.
-        return recordGeometryEdit(state, {
+        // Replacing an empty tiling ends every level. Neither side of
+        // the edit can resume a trial owned by the old board.
+        if (state.trialStage) state.historyManager.finishTrial(true, true);
+        return recordGeometryEdit({ ...state, trialStack: [], trialStage: 0 }, {
           grid: newGrid, topology: newTopology, useTopology: nextUseTopology,
           puzzle: { ...state.puzzle }, cursorCell: null, hoverCell: null, numberSelection: null,
           selectedElements: [], annotationSelection: null, highlightedLineIds: [], drawingLineIds: [],
