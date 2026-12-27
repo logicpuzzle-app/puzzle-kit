@@ -1277,6 +1277,67 @@ test('Koburin distinguishes a slash from a printed zero after reopening', async 
   await expect(page.locator('#puzzle-canvas [data-clue-slash]')).toHaveCount(0);
 });
 
+test('School Trip keeps the pillow end through a passage edit, undo and reload', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0058');
+  await button(page, 'Solve').click();
+  const sdk = page.locator('#puzzle-canvas .solver-layer');
+  await expect(sdk.locator('[data-futon]')).toHaveCount(3);
+  const beds = await sdk.locator('[data-futon] line').evaluateAll(lines => lines.map(line => {
+    const read = (name: string) => Number(line.getAttribute(name));
+    return [read('x1'), read('y1'), read('x2'), read('y2')];
+  }));
+  const passage = await sdk.locator(':scope > polygon').evaluateAll(nodes => nodes.map(node => {
+    const r = (node as SVGGraphicsElement).getBBox();
+    return { x: r.x + r.width/2, y: r.y + r.height/2 };
+  }));
+  expect(passage).toHaveLength(6);
+  expect(beds.filter(([,y,,v]) => y > v)).toHaveLength(2);
+  await button(page, 'Exit').click();
+  await button(page, 'Player').click();
+  await button(page, 'Futon').click();
+  const placed = page.locator('#puzzle-canvas .line-layer-answer [data-futon]');
+  for (const [x,y,u,v] of beds) {
+    const a = await point(page, x, y), b = await point(page, u, v);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await page.mouse.up();
+  }
+  await expect(placed).toHaveCount(3);
+  await button(page, 'Passage').click();
+  for (const at of passage) await tap(page, isMobile, at);
+  const { buffer, data } = await save(page);
+  expect(Object.values(data.board.state.answer.lines)).toHaveLength(3);
+  expect(Object.values(data.board.state.answer.surfaces)).toHaveLength(6);
+  const [x,y] = beds[0];
+  await tap(page, isMobile, { x,y });
+  await expect(placed).toHaveCount(2);
+  await button(page, 'Undo').click();
+  await expect(placed).toHaveCount(3);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await button(page, 'Redo').click();
+  await expect(placed).toHaveCount(2);
+  await open(page, buffer);
+  await expect(placed).toHaveCount(3);
+  expect((await save(page)).data.board.state).toEqual(data.board.state);
+  await button(page, 'Check Answer').click();
+  await expect(page.getByText('Correct!', { exact: true }).first()).toBeVisible();
+});
+
+test('School Trip switches between an unnumbered pillar and a printed zero', async ({ page,isMobile }) => {
+  await presetEditor(page, 'rule-0058');
+  const { board } = (await save(page)).data;
+  const [id,clue] = Object.entries(board.state.problem.numbers).find(([,n]) => n.value === '?')!;
+  const cell = new Map(board.topologySettings.topology.cells).get(clue.cellId)!;
+  await button(page, 'Number').click();
+  await tap(page, isMobile, cell.center);
+  if (isMobile) await button(page,'0').click();
+  else await page.keyboard.press('0');
+  expect((await save(page)).data.board.state.problem.numbers[id]).toMatchObject({ cellId:clue.cellId, value:'0' });
+  await button(page,'○').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+});
+
 test('Firewalk renders the same double turn after drawing, undo, redo and reload', async ({ page }) => {
   await presetEditor(page, 'fire-walk');
   await button(page, 'Solve').click();

@@ -508,3 +508,22 @@ The SDK query uses border bits followed by base-three groups of whole
 cells, backslashes and slashes. It needs a diagonal or more than one
 region to rule out the empty drawing. The manual checker always requires
 a nonempty cycle.
+
+## School Trip
+
+The `shugaku` query represents a pillar with a digit from 0 to 4 or
+a blank pillar with 5. In a public solver-kit `school_trip` reply the
+square and dot identify the pillow and foot, and the cross between them
+explicitly joins the two cells. A thick border keeps adjacent futons
+apart. A full reply must cover every free cell and every side incident
+to a futon. Partial results show a passage or a futon only where the
+corresponding marks are present. An isolated pillow does not establish
+the orientation or the position of a second cell.
+
+The editor stores one ordered cell stroke for a futon, starting at the
+pillow. The same stroke drives display and validation. The stroke and
+any optional side reference must agree on the current board. The Rust
+check uses the submitted pairs, the pillars and the passage to verify
+coverage, orientation, pillow counts, access, connectivity and the 2×2
+restriction. A passage needs at least one cell. A pillar cannot also be
+a bed or a passage. Overlapping pairs are ambiguous and fail validation.

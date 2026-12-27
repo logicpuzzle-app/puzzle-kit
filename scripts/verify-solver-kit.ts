@@ -75,7 +75,11 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'time-bomb' && value === 'rock') {
+    if (genre === 'school-trip') {
+      assert(typeof value === 'string' && (value === 'wall' || /^@[0-4]$/.test(value)));
+      problem.numbers[common.id] = { ...common, position: 'center', size: 'large',
+        value: value === 'wall' ? '?' : value.slice(1) };
+    } else if (genre === 'time-bomb' && value === 'rock') {
       problem.numbers[common.id] = { ...common, position: 'center', size: 'large', value: '0' };
     } else if (genre === 'double-choco') {
       const { gray, number } = chocolateClue(value);
@@ -272,7 +276,7 @@ async function verify(pid: string, samples: Sample[], manifest = version) {
       // An independent negative control for each unique SDK solution.
       // A single flipped free cell must break at least one checked rule.
       const entry = entryById.get(pid);
-      const strokes = pid === 'castle' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
+      const strokes = pid === 'shugaku' && Object.keys(answer.answer.lines).length > 0 || pid === 'castle' || pid === 'firefly' || numberedLineById.has(pid) || divisionById.has(pid) || roomLoopById.has(pid) || terrainById.has(pid);
       const tile = tileById.get(pid);
       if (coloringById.has(pid) || entry || tile || strokes || pid === 'hebiichigo' || pid === 'ayeheya') {
         if (pid === 'lapaz') {
