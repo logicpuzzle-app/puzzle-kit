@@ -30,3 +30,13 @@ it('never substitutes a matching Grid-formatted name for a deleted cell', () => 
   answer.surfaces.one.cellId = 'cell-1-0';
   expect(run('checkShadeRect').undecided).toBe(true);
 });
+
+it('retains the first size error before a later malformed label', () => {
+  const { answer, problem, run } = validationFixture();
+  answer.surfaces.one = shade('a|b');
+  problem.numbers.first = clue('a|b', '3');
+  problem.numbers.second = { ...clue('A', '0'), id: 'later' };
+  expect(run('checkNumberSize').errors[0]).toMatchObject({ failcode: 'checkNumberSize', elements: ['a|b'] });
+  problem.numbers.first.value = '1';
+  expect(run('checkNumberSize').errors[0].failcode).toBe('unavailable');
+});
