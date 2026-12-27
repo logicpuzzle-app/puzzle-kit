@@ -22,7 +22,12 @@ pub(super) struct Directions {
 impl Colors<'_> {
     // Coordinates in the doubled lattice alternate between centers and
     // the spaces between them. The outer frame is not a valid point clue.
-    pub(super) fn points(&self, checks: &mut Checks, dots: Vec<(usize, usize, Dot)>) -> Option<()> {
+    pub(super) fn points(
+        &self,
+        checks: &mut Checks,
+        dots: Vec<(usize, usize, Dot)>,
+        allow_gray_cell: bool,
+    ) -> Option<()> {
         let mut seen = BTreeSet::new();
         let mut first = None;
         let one = dots
@@ -48,7 +53,7 @@ impl Colors<'_> {
             let ok = match dot {
                 Dot::One => n == 1,
                 Dot::White => cmp == Ordering::Less,
-                Dot::Gray if cells.len() == 1 => return None,
+                Dot::Gray if !allow_gray_cell && cells.len() == 1 => return None,
                 Dot::Gray => cmp == Ordering::Equal,
                 Dot::Black => cmp == Ordering::Greater,
             };

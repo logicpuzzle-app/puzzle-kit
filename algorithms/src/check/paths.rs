@@ -195,6 +195,26 @@ pub(super) fn numlin(g: &Grid, r: &mut Report, links: Links, labels: Labels) -> 
     Some(())
 }
 
+/// Kurarin has a submitted route and a submitted shading. A shaded
+/// square may not carry a line, every remaining square must carry two.
+pub(super) fn white_loop(
+    g: &Grid,
+    checks: &mut Checks,
+    links: Links,
+    black: &[bool],
+) -> Option<()> {
+    let p = Lines::new(g, links, false)?;
+    checks.check("fillLoopDegree", || {
+        p.first(|i, n| n != if black[i] { 0 } else { 2 })
+    });
+    checks.check("fillLoopSingle", || match p.groups.as_slice() {
+        [] => Some(vec![]),
+        [_] => None,
+        [_, other, ..] => Some(other.clone()),
+    });
+    Some(())
+}
+
 pub(super) fn simpleloop(g: &Grid, r: &mut Report, links: Links, skipped: Cells) -> Option<()> {
     let p = Lines::new(g, links, false)?;
     let skip = g.marked(&skipped)?;

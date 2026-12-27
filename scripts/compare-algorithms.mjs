@@ -573,6 +573,10 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { divisions: { ...divisions, borders: [[0, 1], [1, 0]] } } } }, false);
     const paths = adj.map((ns, i) => ns.filter(j => borders[sides.findIndex(([a, b]) =>
       a === Math.min(i, j) && b === Math.max(i, j))]).map(j => [j, 1]));
+    check({ validate: { board, rules: { coloring: { black, labels: [], paths,
+      dots: [[2,4,'gray'],[0,1,'black']], checks: ['fillChainTone','fillLoopDegree','fillLoopSingle'] } } } });
+    check({ validate: { board, rules: { coloring: { black, labels: [[code % 6,3]],
+      dots: [[1,1,'white']], checks: ['fillChainTone','fillRoadJoin','fillRoadDegree','fillLightSquare'] } } } });
     const tc = (kind, checks, extra = {}, valid = true) =>
       check({ validate: { board, rules: { terrain: { kind, checks, paths, ...extra } } } }, valid);
     const numbered = { labels: [[1, 2], [4, -1]] };

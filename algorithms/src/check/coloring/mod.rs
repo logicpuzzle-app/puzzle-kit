@@ -21,6 +21,7 @@ pub(super) struct Input {
     rooms: Option<Vec<Cells>>,
     vertices: Option<Vec<Option<u8>>>,
     boundary: Option<boundary::Boundary>,
+    paths: Option<paths::Links>,
     dots: Option<Vec<(usize, usize, marks::Dot)>>,
     directions: Option<marks::Directions>,
     checks: BTreeSet<String>,
@@ -50,12 +51,18 @@ pub(super) fn evaluate(g: &Grid, report: &mut Report, input: Input) -> Option<()
         report,
         selected: input.checks,
     };
+    if checks.selected.contains("fillRoadDegree") && input.labels.iter().any(|&(_, n)| n != 3) {
+        return None;
+    }
     p.cells(&mut checks, &input.black);
     p.islands(&mut checks);
     p.shape_checks(&mut checks);
     checks.check("fillNoThree", || p.no_three());
     if let Some(dots) = input.dots {
-        p.points(&mut checks, dots)?;
+        p.points(&mut checks, dots, input.paths.is_some())?;
+    }
+    if let Some(links) = input.paths {
+        paths::white_loop(g, &mut checks, links, &p.dark)?;
     }
     if let Some(directions) = input.directions {
         p.directions(&mut checks, directions)?;
@@ -179,6 +186,22 @@ impl Colors<'_> {
                 .find(|&i| self.labels[i].is_some_and(|n| n != i64::from(self.dark[i])))
                 .map(|i| vec![i])
         });
+        // Sansa Road uses adjacency of all remaining white squares.
+        // A printed triangle requires three white neighbors and is white
+        // itself. An ordinary white cell must have two neighbors.
+        r.check("fillRoadDegree", || {
+            g.all().find_map(|i| {
+                let triangle = self.labels[i].is_some();
+                let bad = if self.dark[i] {
+                    triangle
+                } else {
+                    let degree = g.adj[i].iter().filter(|&&j| !self.dark[j]).count();
+                    degree != if triangle { 3 } else { 2 }
+                };
+                bad.then(|| vec![i])
+            })
+        });
+        r.check("fillRoadJoin", || self.white.get(1).cloned());
         r.check("fillSome", || black.is_empty().then(Vec::new));
         r.check("fillSeparate", || g.adjacent(black, &self.dark));
         r.check("fillWhite", || match self.white.len() {

@@ -7,6 +7,7 @@ fn input(black: Cells, labels: Labels, names: &[&str]) -> Input {
         rooms: None,
         vertices: None,
         boundary: None,
+        paths: None,
         dots: None,
         directions: None,
         checks: names.iter().map(|&s| s.to_owned()).collect(),
@@ -661,4 +662,93 @@ fn single_cell_exit_and_long_white_corridors_do_not_recurse() {
                 .all(|r| r.ok)
         );
     }
+}
+
+#[test]
+fn a_white_loop_is_one_nonempty_cycle_covering_exactly_the_unshaded_cells() {
+    let g = grid(2, 5);
+    let test = |black: Cells, cycles: &[&[usize]]| {
+        let mut q = input(black, vec![], &["fillLoopDegree", "fillLoopSingle"]);
+        let mut paths = vec![vec![]; 10];
+        for cycle in cycles {
+            for (&i, &j) in cycle.iter().zip(cycle.iter().cycle().skip(1)) {
+                paths[i].push((j, 1));
+                paths[j].push((i, 1));
+            }
+        }
+        q.paths = Some(paths);
+        check(&g, q)
+    };
+    let left: &[usize] = &[0, 1, 6, 5];
+    let right: &[usize] = &[3, 4, 9, 8];
+    assert!(
+        test(vec![2, 3, 4, 7, 8, 9], &[left])
+            .checks
+            .values()
+            .all(|c| c.ok)
+    );
+    assert!(!test(vec![2, 7], &[left, right]).checks["fillLoopSingle"].ok);
+    assert!(!test(vec![2, 7], &[left]).checks["fillLoopDegree"].ok);
+    assert!(!test(vec![1, 2, 3, 4, 7, 8, 9], &[left]).checks["fillLoopDegree"].ok);
+    assert!(!test((0..10).collect(), &[]).checks["fillLoopSingle"].ok);
+}
+
+#[test]
+fn gray_center_is_a_contradiction_in_a_loop_and_cannot_be_dropped() {
+    let mut q = input(vec![], vec![], &["fillChainTone"]);
+    q.dots = Some(vec![(2, 2, marks::Dot::Gray)]);
+    q.paths = Some(vec![vec![]; 4]);
+    let r = check(&grid(2, 2), q);
+    assert_eq!(r.checks["fillChainTone"].elements, Some(vec![3]));
+}
+
+#[test]
+fn three_way_junctions_cannot_be_shaded_or_moved() {
+    // The divider between two empty centers meets the rim at two junctions.
+    let g = grid(3, 5);
+    let run = |labels: Labels| {
+        check(
+            &g,
+            input(
+                vec![6, 8],
+                labels,
+                &["fillRoadJoin", "fillRoadDegree", "fillLightSquare"],
+            ),
+        )
+    };
+    assert!(run(vec![(2, 3), (12, 3)]).checks.values().all(|c| c.ok));
+    for labels in [
+        vec![],
+        vec![(2, 3)],
+        vec![(2, 3), (6, 3), (12, 3)],
+        vec![(3, 3), (12, 3)],
+    ] {
+        assert!(!run(labels).checks["fillRoadDegree"].ok);
+    }
+    let plain = |black: Cells| {
+        check(
+            &g,
+            input(
+                black,
+                vec![],
+                &["fillRoadJoin", "fillRoadDegree", "fillLightSquare"],
+            ),
+        )
+    };
+    assert!(plain(vec![6, 7, 8]).checks.values().all(|c| c.ok));
+    assert!(!plain(vec![2, 7, 12]).checks["fillRoadJoin"].ok);
+    assert!(!plain(vec![]).checks["fillLightSquare"].ok);
+    assert!(plain((0..15).collect()).checks.values().all(|c| c.ok));
+}
+
+#[test]
+fn incomplete_routes_and_unexpected_neighborhood_labels_fail_closed() {
+    let g = grid(2, 2);
+    let mut q = input(vec![], vec![], &["fillLoopDegree"]);
+    assert!(evaluate(&g, &mut Report::default(), q).is_none());
+    q = input(vec![], vec![], &["fillLoopDegree"]);
+    q.paths = Some(vec![vec![(1, 1)], vec![], vec![], vec![]]);
+    assert!(evaluate(&g, &mut Report::default(), q).is_none());
+    q = input(vec![], vec![(1, 2)], &["fillRoadDegree"]);
+    assert!(evaluate(&g, &mut Report::default(), q).is_none());
 }
