@@ -1,4 +1,4 @@
-import { shipParts } from '../helpers/fleet';
+import { shipParts } from '../helpers/fleet.js';
 import type { ConstraintRule, ConstraintSchema, FillClue, InputMode } from '../types';
 
 export interface Coloring {

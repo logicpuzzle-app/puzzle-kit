@@ -2,7 +2,7 @@ import { pencilTips } from './helpers/pencilMarks.js';
 import { grayClueColor } from './helpers/cellBackground';
 import { terrainColors, type TerrainBrush } from './helpers/terrainClues';
 import { dotSymbol, guideSymbol, mazeSymbol } from './helpers/fillMarks';
-import { shipParts, type ShipMode } from './helpers/fleet';
+import { shipParts, type ShipMode } from './helpers/fleet.js';
 import { joints, type JointMode, vertexSymbol } from '../utils/vertexClueSymbols';
 /**
  * InputMode Mapping - Maps pzprjs inputModes to puzzle-kit tools
