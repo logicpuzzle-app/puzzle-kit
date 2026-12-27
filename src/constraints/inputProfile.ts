@@ -61,7 +61,7 @@ export const roomLoopProfile = (s: Selection) => schema(s)?.problem.find(rule =>
 export const divisionProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.division)?.input?.division;
 export const fillProfile = (s: Selection) => schema(s)?.problem.find(rule => rule.input?.fill)?.input?.fill;
 /** These presets store surfaces on cells only. Keep the free Paint tools independent. */
-export const cellSurfacesOnly = (s: Selection) => !!(tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s) ||
+export const cellSurfacesOnly = (s: Selection) => !!(numberedLineProfile(s) === 'balloon' || tileProfile(s) || fillProfile(s) || terrainProfile(s) || roomLoopProfile(s) ||
   divisionProfile(s) === 'domino' || divisionProfile(s) === 'chocolate');
 export function clueKeypad(s: Selection) {
   if (tileProfile(s)) return tileProfile(s) !== 'slant';
@@ -75,6 +75,7 @@ export function clueNumbers(s: Selection): NumberSpec | undefined {
   if (pid === 'yajisoko') return { min: 0, max: 4095, marks: ['?', 'box', 'wall', '∞'] };
   if (isArrowPuzzle(pid)) return { min: 0, max: pid === 'hebiichigo' ? 5 : 255, marks: ['?'] };
   const line = numberedLineProfile(s);
+  if (line === 'balloon') return { min: 1, max: 4095, marks: ['?'] };
   if (line === 'pencils') return { min: 0, max: 4095, marks: ['?'] };
   if (line === 'slalom') return { min: 1, max: 4095, marks: [], clueFrame: 'gate' };
   if (line === 'bdwalk') return { min: 1, max: 4094, marks: [...stops, ...lifts], clueFrame: 'floor' };

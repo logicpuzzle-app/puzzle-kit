@@ -1,4 +1,5 @@
 import { slalomCourse } from '../helpers/slalom';
+import { balloonClues } from '../helpers/balloonClues';
 import { pencilClues } from '../helpers/pencilClues';
 import { borders } from '../helpers/lattice';
 import { buildingClues, golfClues } from '../helpers/routeClues';
@@ -98,23 +99,40 @@ function circlePaths(pid: CirclePath): Checklist {
   });
 }
 
-export const pencils = checklist(view => {
-  const { b, ctx, pairs, indices } = view;
+function pathsAndOutlines(view: View) {
+  const { b, ctx, indices } = view;
   const { problem, answer } = ctx.puzzle;
-  if (!onlyLoopFields(answer, ['lines', 'symbols'])) return null;
   for (const [id, l] of Object.entries(answer.lines)) {
-    if (l.id !== id || l.layer !== 'answer' || l.isFree || l.directed || l.boundaryClue ||
-        l.style !== 'solid' || (l.lineTarget !== 'cell' && l.lineTarget !== 'edge' && l.lineTarget !== 'wall')) return null;
+    if (l.id !== id || l.layer !== 'answer' || l.isFree || l.directed !== undefined || l.boundaryClue ||
+        l.arrowDirection !== undefined || l.strokeId !== undefined || l.fromX !== undefined || l.fromY !== undefined ||
+        l.toX !== undefined || l.toY !== undefined || l.style !== 'solid' ||
+        (l.lineTarget !== 'cell' && l.lineTarget !== 'edge' && l.lineTarget !== 'wall')) return null;
   }
-  const clues = pencilClues(b, problem, answer);
   const paths = segments(view);
   const walls = Object.values(answer.lines).filter(l => l.lineTarget !== 'cell');
   const sides = borders(ctx, b, problem)?.resolveLines(walls);
-  if (!clues || !paths || !sides || sides.some(s => !s.length)) return null;
+  if (!paths || !sides || sides.some(s => !s.length)) return null;
   const outline = sides.flat();
   if (outline.some(edge => edge.cells.length !== 2)) return null;
-  return { pencils: { paths, tips: pairs(clues.tips), labels: pairs(clues.labels),
-    borders: outline.map(edge => indices(edge.cells)) } };
+  return { paths, borders: outline.map(edge => indices(edge.cells)) };
+}
+
+export const balloon = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines'])) return null;
+  const clues = balloonClues(view.b, problem);
+  const strokes = pathsAndOutlines(view);
+  if (!clues || !strokes) return null;
+  return { balloon: { ...strokes, gray: view.indices(clues.gray), labels: view.pairs(clues.labels), separate: clues.separate } };
+});
+
+export const pencils = checklist(view => {
+  const { problem, answer } = view.ctx.puzzle;
+  if (!onlyLoopFields(answer, ['lines', 'symbols'])) return null;
+  const clues = pencilClues(view.b, problem, answer);
+  const strokes = pathsAndOutlines(view);
+  if (!clues || !strokes) return null;
+  return { pencils: { ...strokes, tips: view.pairs(clues.tips), labels: view.pairs(clues.labels) } };
 });
 
 export const slalom = checklist(view => {

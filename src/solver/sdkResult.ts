@@ -74,7 +74,7 @@ const placementMarks = new Map([
   ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
-const pathPids = new Set(['yajisoko', 'slalom', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
+const pathPids = new Set(['yajisoko', 'slalom', 'balloon', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
 
 // The SDK explicitly marks each interior side between playable cells as a
 // wall or a cross. Keep this set local to the request, including its margins.
@@ -320,7 +320,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     answer.symbols[id] = { id, cellId, pointType: 'cell', layer: 'answer', symbolType,
       size: 'large', rotation: 0, color: '#008000' };
   }
-  function pencilWall(r: number, c: number, horizontal: boolean) {
+  function outline(r: number, c: number, horizontal: boolean) {
     const axis = horizontal ? 'h' : 'v';
     const id = record('wall/' + axis + '/' + r + '/' + c);
     answer.lines[id] = { id, layer: 'answer', lineTarget: 'edge', fromType: 'vertex', toType: 'vertex',
@@ -348,7 +348,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
     if (clue !== 'bareRooms' && !placementMarks.has(pid)) return;
     requireAnswer(seen.size + omitted.size === grid.rows * grid.cols);
   }
-  return { answer, mark, line, pencilTip, pencilWall, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
+  return { answer, mark, line, pencilTip, outline, terrain, tiles, givenCount: givens.size, divider: dividers && divider, targets, checkCoverage, hasMarks: () =>
     [answer.numbers, answer.symbols, answer.surfaces, answer.lines].some(records => Object.keys(records).length > 0) };
 }
 type Writer = ReturnType<typeof writer>;
@@ -693,27 +693,31 @@ function drawJoints(board: Board, grid: GridConfig, problem: PuzzleElements, { a
   }
 }
 
-function drawPencils({ data, width, height }: Board, { line, pencilTip, pencilWall }: Writer, full: boolean) {
-  const sides = new Set<number>();
+// Pencils reports one state per side. In Balloon Box a string may
+// pass through the outline at its knot, so the SDK emits two records.
+function drawOutlines({ data, width, height }: Board, { line, pencilTip, outline }: Writer, full: boolean, balloon: boolean) {
+  const sides = new Map<number, string>();
   for (const { x, y, item, color } of data) {
     if (color !== 'green') continue;
     requireAnswer(Number.isInteger(x) && Number.isInteger(y) && x > 0 && y > 0 &&
       x < 2 * width && y < 2 * height && typeof item === 'string');
-    const r = Math.floor(y/2), c = Math.floor(x/2);
+    const r = Math.floor(y / 2), c = Math.floor(x / 2);
     if (x % 2 && y % 2) {
       const tip = pencilTips.find(t => t.item === item);
-      requireAnswer(tip);
+      requireAnswer(!balloon && tip);
       pencilTip(r, c, tip.symbol);
       continue;
     }
-    const site = y * (2*width + 1) + x;
-    requireAnswer(x % 2 !== y % 2 && !sides.has(site));
-    sides.add(site);
-    if (item === 'boldWall') pencilWall(r, c, y % 2 === 0);
+    const site = y * (2 * width + 1) + x;
+    const previous = sides.get(site);
+    requireAnswer(x % 2 !== y % 2 && (previous === undefined || balloon &&
+      (previous === 'line' && item === 'boldWall' || previous === 'boldWall' && item === 'line')));
+    sides.set(site, previous === undefined ? item : 'both');
+    if (item === 'boldWall') outline(r, c, y % 2 === 0);
     else if (item === 'line') line(r - Number(y % 2 === 0), c - Number(x % 2 === 0), x % 2 === 0);
-    else requireAnswer(item === 'cross'); // Includes the implicit boundary at a tip's base.
+    else requireAnswer(item === 'cross');
   }
-  if (full) requireAnswer(sides.size === 2*width*height - width - height);
+  if (full) requireAnswer(sides.size === 2 * width * height - width - height);
 }
 
 // The SDK marks pillows with a square, feet with a dot, and the one
@@ -801,7 +805,7 @@ function draw(result: KitResult, pid: string, grid: GridConfig, problem: PuzzleE
   if (numberedLineById.has(pid)) {
     requireAnswer(board && board.width === grid.cols && board.height === grid.rows && Array.isArray(board.data));
     const full = result.answerKind === 'full' && result.solutions === '1';
-    if (pid === 'pencils') return drawPencils(board, out, full);
+    if (pid === 'pencils' || pid === 'balloon') return drawOutlines(board, out, full, pid === 'balloon');
     if (pid === 'timebomb') return drawCountdown(board, grid, problem, out, full);
     return drawNumberedLines(board, pid, out, full);
   }

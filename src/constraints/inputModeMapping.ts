@@ -112,6 +112,10 @@ export const inputModeToTool: Record<InputMode, ToolMapping | null> = {
   'triangle-white': entryMark('triangle-white', 'cell'),
   'entry-circle': entryMark('circle', 'cell'),
   'entry-cross': entryMark('cross', 'cell'),
+  'balloon-gray': {
+    tool: 'surface-fill', category: 'surface', target: 'cell',
+    settings: { color: grayClueColor },
+  },
   'division-gray': {
     tool: 'surface-fill', category: 'surface', target: 'cell',
     settings: { color: grayClueColor },

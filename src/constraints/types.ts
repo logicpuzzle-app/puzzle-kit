@@ -4,7 +4,7 @@
  * Based on pzpr-puzzlink constraint design document
  */
 
-export type NumberedLine = 'slalom' | 'pencils' | 'bdwalk' | 'herugolf' | 'loopsp' | 'litherslink' | 'nuriloop' | 'keywest' | 'mintonette' | 'timebomb' | 'armyants';
+export type NumberedLine = 'balloon' | 'slalom' | 'pencils' | 'bdwalk' | 'herugolf' | 'loopsp' | 'litherslink' | 'nuriloop' | 'keywest' | 'mintonette' | 'timebomb' | 'armyants';
 export type TerrainKind = 'barns' | 'energywalk' | 'firewalk' | 'forestwalk' | 'geradeweg' | 'icewalk' |
   'koburin' | 'morningwalk' | 'reflect' | 'ringring' | 'waterwalk';
 export type RoomLoopClue = 'rail' | 'diagonal' | 'pass' | 'turns' | 'unused' | 'symbols' | 'rectangles' | 'all' | 'shaded';
@@ -122,7 +122,7 @@ export interface HighlightRule {
  */
 export type InputMode =
   | 'diagonal-backslash' | 'diagonal-slash' | 'triangle-nw' | 'triangle-ne' | 'triangle-se' | 'triangle-sw' | 'triangle-white'
-  | 'division-hole' | 'division-gray'
+  | 'division-hole' | 'division-gray' | 'balloon-gray'
   | 'auto'
   | 'number'
   | 'number-'  // number with left-right inversion

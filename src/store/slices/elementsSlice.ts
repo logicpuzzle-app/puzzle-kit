@@ -323,7 +323,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const layer = getEditableDataLayer(state.activeLayer, state.isPlayerMode);
     if (!layer) return;
     const before = state.puzzle[layer].symbols[id];
-    if (!before || before.id !== id || state.currentSchemaId === 'pencils' || tilePuzzle() || geometry() || entryProfile(state.currentSchemaId)) return;
+    if (!before || before.id !== id || state.currentSchemaId === 'pencils' || state.currentSchemaId === 'balloon' || tilePuzzle() || geometry() || entryProfile(state.currentSchemaId)) return;
     if ('rotation' in change) {
       if (!Number.isFinite(change.rotation) || before.rotation === change.rotation) return;
       const target = resolveBoardPoint(before.cellId, before.pointType, state);
@@ -380,12 +380,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
   addSurface: (element) => {
     if (get().currentSchemaId === 'railpool' || isArrowPuzzle(get().currentSchemaId) || plainPath(get().currentSchemaId) || get().currentSchemaId === 'pencils') return '';
     const division = divisionProfile(get().currentSchemaId);
-    if (division === 'chocolate') {
+    if (division === 'chocolate' || get().currentSchemaId === 'balloon') {
       if (element.layer !== 'problem' || !canEditLayer(element.layer) || !liveCell(element.cellId) ||
           typeof element.color !== 'string' || element.color.toLowerCase() !== grayClueColor ||
           element.displayMode !== undefined && element.displayMode !== 'fill') return '';
       const id = generateSurfaceId();
-      placeClue(element.cellId, createAddSurfaceAction({ ...element, id }), false, 'background');
+      placeClue(element.cellId, createAddSurfaceAction({ ...element, id }), false,
+        division === 'chocolate' ? 'background' : undefined);
       return id;
     }
     if (tilePuzzle() || division && division !== 'domino') return '';
@@ -535,14 +536,17 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     }
     const state = get();
     const lines = state.puzzle[element.layer].lines;
-    if (state.currentSchemaId === 'pencils') {
+    const balloon = state.currentSchemaId === 'balloon';
+    if (balloon || state.currentSchemaId === 'pencils') {
       const ctx = { ...state, referenceMode: state.useTopology ? 'topology' as const : 'grid' as const };
       const board = lattice(ctx);
       const sides = board && getLitsBorders(ctx, board);
       if (!sides) return '';
       const sideOf = (line: LineElement) => {
         const center = line.lineTarget === 'cell';
-        if (line.layer !== 'answer' || line.isFree || line.directed || line.boundaryClue || line.style !== 'solid' ||
+        if (line.layer !== 'answer' || line.isFree || line.directed !== undefined || line.boundaryClue || line.style !== 'solid' ||
+            line.arrowDirection !== undefined || line.strokeId !== undefined || line.fromX !== undefined ||
+            line.fromY !== undefined || line.toX !== undefined || line.toY !== undefined ||
             (!center && line.lineTarget !== 'edge' && line.lineTarget !== 'wall')) return null;
         const ends = resolveLinePoints(line, state);
         if (!ends || ends.some(p => p.type !== (center ? 'cell' : 'vertex'))) return null;
@@ -553,12 +557,13 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       do { id = generateLineIdCompact(); } while (Object.hasOwn(lines, id));
       const side = sideOf({ ...element, id });
       if (!side) return '';
-      // The two tools share a side. Switching between them is one undoable edit.
+      // A knot lies on an outline. Only Pencils replaces the opposite
+      // stroke when switching between these two tools on the same side.
       let old: LineElement | undefined;
       for (const [key, line] of Object.entries(lines)) {
         const previous = sideOf(line);
         if (!previous || key !== line.id) return '';
-        if (previous.id !== side.id) continue;
+        if (previous.id !== side.id || balloon && (line.lineTarget === 'cell') !== (element.lineTarget === 'cell')) continue;
         if (old) return '';
         old = line;
       }
@@ -766,6 +771,14 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     return updateParameters({ sheets: copySheets(sheets) });
   },
 
+  setSeparateString: separate => {
+    const state = get();
+    if (state.currentSchemaId !== 'balloon' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+        typeof separate !== 'boolean' || getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem') return false;
+    return (state.puzzle.problem.ruleParameters?.separateString ?? false) === separate ||
+      updateParameters({ separateString: separate });
+  },
+
   setUnlimitedFloors: unlimited => {
     const state = get();
     if (state.currentSchemaId !== 'bdwalk' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
@@ -968,7 +981,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         element.candidates || (element.layer === 'answer' ? sightPuzzle !== 'hebiichigo' || element.direction !== undefined :
         element.direction !== undefined && ![0,1,2,3,4].includes(element.direction)))) return '';
     const numbered = numberedLineProfile(get().currentSchemaId);
-    if ((sightPuzzle === 'castle' || numbered === 'pencils' || plainPath(numbered)) &&
+    if ((sightPuzzle === 'castle' || numbered === 'pencils' || numbered === 'balloon' || plainPath(numbered)) &&
         (element.layer !== 'problem' || element.position !== 'center' || element.sightOrder !== undefined)) return '';
     if (numbered && (!domain || !liveCell(element.cellId) || element.direction !== undefined ||
         element.angle !== undefined || element.candidates)) return '';
@@ -1026,7 +1039,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
       else entryAnswer(element.cellId, action);
       return id;
     }
-    if (sightPuzzle === 'railpool' || numbered === 'pencils' || plainPath(numbered)) {
+    if (sightPuzzle === 'railpool' || numbered === 'pencils' || numbered === 'balloon' || plainPath(numbered)) {
       placeClue(element.cellId, createAddNumberAction(fullElement), false, 'pathNumber');
       return id;
     }
@@ -1257,6 +1270,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     const target = resolveBoardPoint(element.cellId, element.pointType, get());
     if (ruleWorkspace() && !target) return '';
     const tile = tilePuzzle();
+    if (get().currentSchemaId === 'balloon') return '';
     if (get().currentSchemaId === 'pencils') {
       const { cellId, layer, symbolType } = element;
       if (element.pointType !== 'cell' || target?.type !== 'cell' || !liveCell(cellId) ||

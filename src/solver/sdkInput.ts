@@ -1,3 +1,4 @@
+import { balloonClues } from '../constraints/helpers/balloonClues';
 import { pencilClues } from '../constraints/helpers/pencilClues';
 import { pencilTips } from '../constraints/helpers/pencilMarks';
 import { algorithm } from '../algorithms/runtime';
@@ -585,6 +586,19 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
       return String(direction + (n < 16 ? 0 : 5)) + n.toString(16);
     }));
     return 'https://puzz.link/p?slalom/d/' + (b.w + 2) + '/' + (b.h + 2) + '/' + cells + posts + '/' + plan.start;
+  }
+  if (pid === 'balloon') {
+    const clues = balloonClues(b, input);
+    requireInput(clues);
+    const cells = b.rows.flat();
+    const gray = multiDigit(cells.map(id => Number(clues.gray.has(id))), 2);
+    const numbers = sequence(cells.map(id => {
+      const n = clues.labels.get(id);
+      return n === undefined ? undefined : n === -1 ? '.' : encodeNumber16(n);
+    }));
+    // The regular SDK format forbids self-contact. The catalog's default
+    // is the relaxed version, identified by the extra 'a/' section.
+    return 'https://puzz.link/p?balloon/' + (clues.separate ? '' : 'a/') + b.w + '/' + b.h + '/' + gray + numbers;
   }
   if (pid === 'pencils') {
     const clues = pencilClues(b, problem);

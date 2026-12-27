@@ -49,6 +49,16 @@ const samples = new Map<string, Sample>([
     cells: ['goal', null, null, null, 'start', null, null, null, null, 'triangle', null, null, null, null, null, null, 'circle', null, null, null, 'triangle', null, 'triangle', null, 'triangle'],
     borders: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0],
   }],
+  ['balloon', { h: 5, w: 5,
+    cells: [
+      null, 4, 'gray', 'gray', 6,
+      'gray', 'gray', 'gray', 'gray', null,
+      'gray', 'gray', 'gray', 'gray', null,
+      'gray', 2, 4, 'gray', 'gray',
+      'gray', null, null, 'gray', 'gray',
+    ],
+  }],
+
   ['pencils', { h: 5, w: 5,
     cells: [
       'length:2', 'length:2', 'right', null, null,
@@ -781,6 +791,11 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'balloon' && value === 'gray') {
+      if (!state.addSurface({ layer: 'problem', cellId: common.cellId, color: grayClueColor }))
+        throw Error('Unavailable balloon cell');
+      continue;
+    }
     if (provider === 'pencils') {
       const clue = pencilExample(value);
       const id = clue.symbol ? state.addSymbol({ ...common, pointType: 'cell', rotation: 0, symbolType: clue.symbol })

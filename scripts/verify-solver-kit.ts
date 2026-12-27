@@ -81,7 +81,9 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'pencils') {
+    if (genre === 'balloon-box' && value === 'gray') {
+      problem.surfaces[common.id] = { ...common, color: grayClueColor };
+    } else if (genre === 'pencils') {
       const clue = pencilExample(value);
       if (clue.symbol) problem.symbols[common.id] = { ...common, pointType: 'cell', rotation: 0,
         size: 'large', symbolType: clue.symbol };
