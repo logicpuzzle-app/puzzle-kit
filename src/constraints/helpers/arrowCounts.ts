@@ -19,16 +19,3 @@ export function arrowCounts(b: Lattice, layer: PuzzleElements) {
   }
   return arrows;
 }
-
-// Unknown or undirected clues impose no count and cannot be marked satisfied.
-export function arrowSatisfied(b: Lattice, id: string, { ray, value }: Arrow, shaded: ReadonlySet<string>) {
-  const cell = b.cells.get(id);
-  if (!cell || !ray.name || value === '?') return undefined;
-  let count = 0;
-  for (let r = cell.row + ray.dr, c = cell.col + ray.dc;
-    r >= b.top && r < b.top + b.h && c >= b.left && c < b.left + b.w; r += ray.dr, c += ray.dc) {
-    const next = b.at(r, c);
-    if (next && shaded.has(next.id)) count++;
-  }
-  return count === value;
-}
