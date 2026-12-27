@@ -624,6 +624,15 @@ The editor trims blank margins on save. Rust rejects malformed, empty
 or disconnected figures and packs each drawing in its supplied orientation
 for solver-kit. The SDK dimensions use one base-36 digit per axis.
 
+For Battleship, the same multiset includes each printed ship part.
+Rust checks the four neighbors of each part, rejects diagonal contact
+between different ships and counts the occupied cells on every marked
+row and column. A middle needs a pair of opposite neighbors, even if
+the ship branches. An unspecified hull can have any neighbors. Printed
+water and ship cells stay in the problem. The SDK takes top counts
+before left counts, returns a board with a top and left margin and
+reports only cells without a printed symbol.
+
 For Statue Park, Rust compares the multiset of shapes with the connected
 components of black cells, including printed black circles. It uses the
 same eight orientations for both sets. Touching at a corner is allowed
