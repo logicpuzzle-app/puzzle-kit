@@ -1,3 +1,5 @@
+import { draftFields } from '../../store/puzzleSession';
+import type { EditorStart } from '../EditorStartGate';
 import { useInitialPuzzleLoad } from '../../hooks/useInitialPuzzleLoad';
 import { captureConstraintSettings } from '../../utils/constraintPersistence';
 import React, { useState, useRef, useEffect } from 'react';
@@ -17,7 +19,7 @@ import {
 } from './menu';
 import type { MenuDefinition } from './menu';
 
-export const MenuBar: React.FC = () => {
+export const MenuBar: React.FC<{ start?: EditorStart }> = ({ start = 'normal' }) => {
   const { t } = useTranslation();
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [isNewPuzzleOpen, setIsNewPuzzleOpen] = useState(false);
@@ -42,10 +44,6 @@ export const MenuBar: React.FC = () => {
     showConstraintLayer,
     toggleConstraintLayer,
     currentSchemaId,
-    currentInputMode,
-    validationOverrides,
-    highlightOverrides,
-    savedInputModes,
     setCurrentSchemaId,
     showAdjacency,
     setShowAdjacency,
@@ -62,26 +60,47 @@ export const MenuBar: React.FC = () => {
 
   const { showShortcuts } = useModalStore();
 
-  const saveCurrent = React.useCallback(() => {
+  const saving = useRef({ revision: 0 });
+  const saveCurrent = React.useCallback(async () => {
+    const guard = saving.current;
+    const revision = ++guard.revision;
+    const state = store.getState();
+    const current = () => guard.revision === revision && state.documentToken === store.getState().documentToken;
     try {
-      const state = store.getState();
-      autoSave(state.grid, state.puzzle, undefined, captureTopologySettings(state), captureConstraintSettings(state));
-      setAutoSaveFailed(false);
+      await autoSave(state.grid, state.puzzle, undefined, captureTopologySettings(state), captureConstraintSettings(state), current);
+      if (current()) setAutoSaveFailed(false);
     } catch {
       // Quota and unavailable storage must not escape the background timer.
       // Keep the editor usable and let the user export or retry the latest state.
-      setAutoSaveFailed(true);
+      if (current()) setAutoSaveFailed(true);
     }
   }, [store]);
 
   // Auto-save on changes
   useEffect(() => {
-    const timer = setTimeout(saveCurrent, 2000);
-    return () => clearTimeout(timer);
-  }, [grid, puzzle, topology, useTopology, topologyPreset, topologyIntensity, currentSchemaId, currentInputMode, validationOverrides, highlightOverrides, showConstraintLayer, savedInputModes, saveCurrent]);
+    if (start === 'manual') return;
+    const guard = saving.current;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      guard.revision++;
+      clearTimeout(timer);
+      timer = setTimeout(saveCurrent, 2000);
+    };
+    // Opening an existing large draft must not start another write or race a
+    // second tab. Invalidate stale pending commits synchronously on each edit.
+    if (start === 'normal') schedule();
+    const unsubscribe = store.subscribe((next, previous) => {
+      if (draftFields.some(field => next[field] !== previous[field])) schedule();
+    });
+    return () => {
+      unsubscribe();
+      clearTimeout(timer);
+      guard.revision++;
+    };
+  }, [start, store, saveCurrent]);
 
   // Load from URL or auto-save on mount
-  useInitialPuzzleLoad(store);
+  useInitialPuzzleLoad(store, true, start === 'normal' || start === 'link');
 
   // Create export handlers
   const exportHandlers = createExportHandlers({
@@ -193,6 +212,9 @@ export const MenuBar: React.FC = () => {
 
   return (
     <>
+    {start === 'manual' && <div role="alert" className="border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+      {t('file.manualSaveOnly')}
+    </div>}
     {autoSaveFailed && <div role="alert" className="flex flex-wrap items-center gap-2 border-b border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950 shrink-0">
       <span>{t('file.autoSaveFailed')}</span>
       <button className="rounded border border-amber-500 px-2 py-1 font-medium" onClick={saveCurrent}>{t('file.retryAutoSave')}</button>

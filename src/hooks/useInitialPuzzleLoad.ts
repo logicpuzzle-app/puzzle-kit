@@ -4,11 +4,11 @@ import type { usePuzzleStoreApi } from '../store/puzzleStoreContext';
 
 /** URL loading removes its query parameter. Replaying the mount effect must
  * not then replace that document with an older autosave. */
-export function useInitialPuzzleLoad(store: ReturnType<typeof usePuzzleStoreApi>, layerVisibility = true) {
+export function useInitialPuzzleLoad(store: ReturnType<typeof usePuzzleStoreApi>, layerVisibility = true, enabled = true) {
   const loadedStore = useRef<typeof store | null>(null);
   useEffect(() => {
-    if (loadedStore.current === store) return;
+    if (!enabled || loadedStore.current === store) return;
     loadedStore.current = store;
     void loadFromUrlOrAutoSave(store, layerVisibility).catch(error => console.warn('Unable to restore saved puzzle', error));
-  }, [store, layerVisibility]);
+  }, [store, layerVisibility, enabled]);
 }

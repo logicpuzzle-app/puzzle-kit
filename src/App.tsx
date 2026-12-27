@@ -1,3 +1,4 @@
+import { EditorStartGate, type EditorStart } from './components/EditorStartGate';
 import { useViewportZoom } from './hooks/useViewportZoom';
 import React, { useEffect } from 'react';
 import './i18n';
@@ -12,7 +13,7 @@ import { useStorageErrorHandler } from './hooks/useStorageErrorHandler';
 import { useStoragePersistence } from './hooks/useStoragePersistence';
 import { useTextSymbolDialog } from './hooks/useTextSymbolDialog';
 
-function App() {
+function Editor({ start }: { start: EditorStart }) {
   const canvasRef = React.useRef<SVGSVGElement | null>(null);
   const zoom = useViewportZoom(canvasRef);
   const { addSymbol, removeSymbol, activeLayer, toolSettings, setPlayerMode, grid, topology, useTopology } = usePuzzleStore();
@@ -21,7 +22,7 @@ function App() {
   useKeyboardShortcuts();
 
   // Storage persistence (auto-save/load settings to localStorage)
-  useStoragePersistence();
+  useStoragePersistence({ documentReady: start !== 'normal', disabled: start === 'manual' });
 
   useEffect(() => {
     setPlayerMode(false);
@@ -35,7 +36,7 @@ function App() {
   return (
     <div className="flex flex-col h-screen bg-office-bg font-segoe">
       {/* Menu Bar */}
-      <MenuBar />
+      <MenuBar start={start} />
 
       {/* Icon Toolbar */}
       <IconToolbar zoom={zoom} />
@@ -81,4 +82,6 @@ function App() {
   );
 }
 
-export default App;
+export default function App() {
+  return <EditorStartGate editor={Editor} />;
+}
