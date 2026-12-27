@@ -322,6 +322,19 @@ export function compareModules(embedded, rebuilt) {
   }
   check({ reading: { powers: [2, -1, 3] } }, false);
   check({ reading: { sums: { values: [3] } } }, false);
+  for (const rows of [4, 6, 9, 16, 25]) {
+    const grid = { rows, cols: rows };
+    for (let i = 0; i < rows * rows; ++i) {
+      const values = Array(rows * rows).fill(0);
+      values[i] = i % rows + 1;
+      const data = check({ sudokuUrl: { encode: { ...grid, values } } });
+      assert.deepEqual(check({ sudokuUrl: { decode: { ...grid, data } } }), values);
+    }
+  }
+  for (const data of ['-0f', 'w', '5', '2v', '3 ', 'v1', '-10']) {
+    check({ sudokuUrl: { decode: { rows: 4, cols: 4, data } } }, false);
+  }
+  check({ sudokuUrl: { encode: { rows: 2, cols: 2, values: [1, 2, 2] } } }, false);
   check({ expressions: 3 });
   check({ expressions: 14 });
   check({ expressions: 51 }, false);

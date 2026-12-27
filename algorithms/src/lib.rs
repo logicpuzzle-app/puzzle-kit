@@ -21,6 +21,7 @@ mod sections;
 mod sectors;
 mod segments;
 mod strokes;
+mod sudoku;
 mod triangles;
 
 use serde::Deserialize;
@@ -29,6 +30,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 enum Request {
     Runs(clues::Runs),
+    SudokuUrl(sudoku::Url),
     Stream(usize, Vec<i64>),
     Print(print::Request),
     Reading(readings::Reading),
@@ -84,6 +86,7 @@ enum Request {
 pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
     let request = serde_json::from_slice(bytes).ok()?;
     match request {
+        Request::SudokuUrl(query) => return query.evaluate(),
         Request::Print(job) => return job.evaluate(),
         Request::Stream(length, values) => serde_json::to_vec(&clues::stream_fits(length, &values)),
         Request::Runs(runs) => serde_json::to_vec(&clues::fits(runs)),

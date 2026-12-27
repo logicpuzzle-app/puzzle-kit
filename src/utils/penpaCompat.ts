@@ -10,7 +10,8 @@ import { penroseP3FromPenpa, penpaIndexToCellId } from './topology/special/penro
 import { COMPRESS_SUBSTITUTIONS } from './penpaCompression';
 import { resolveLinePoints } from './lineReferences';
 import { getCellIndexById, getVertexIndexById } from './gridUtils';
-import { generateSurfaceId } from './idGenerator';
+import { decodeSudokuData, encodeSudokuData } from '../algorithms/sudoku.js';
+import { generateNumberId, generateSurfaceId } from './idGenerator';
 import { getDirectionalCluesFromElements, isDirectionalNumber } from './numberEntries';
 import {
   mergeDirectionalCluesIntoNumbers,
@@ -1009,7 +1010,11 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
 
     const width = parseInt(parts[partIndex]);
     const height = parseInt(parts[partIndex + 1]);
-    const data = parts.slice(partIndex + 2).join('/');
+    let data = parts.slice(partIndex + 2).join('/');
+    if (puzzleType === 'sudoku') {
+      if (partIndex !== 1 || ![parts[1], parts[2]].every(x => /^[1-9]\d{0,2}$/.test(x))) return null;
+      if (data.endsWith('./')) data = data.slice(0, -1);
+    }
 
     if (isNaN(width) || isNaN(height) || width <= 0 || height <= 0) {
       console.error('Invalid dimensions in puzz.link URL');
@@ -1081,7 +1086,7 @@ export function parsePuzzlinkUrl(url: string): PuzzlinkData | null {
     };
 
     // Parse puzzle-type specific data
-    if (data) {
+    if (data || puzzleType === 'sudoku') {
       parsePuzzlinkData(puzzleType, data, grid, state);
     }
 
@@ -1297,43 +1302,17 @@ function parseYajilinData(
  * Parse sudoku data from puzz.link
  */
 function parseSudokuData(data: string, grid: GridConfig, state: PuzzleStateWithDirectionalClues): void {
+  const values = decodeSudokuData(grid.rows, grid.cols, data);
+  if (!values) throw new Error('Invalid Sudoku URL data');
   const slots = gridSlots(grid);
-  // Sudoku uses a simple character-based encoding
-  // '.' or '0' = empty, '1'-'9' = given numbers
-  // Some variants use 'a'-'i' for 10-18 in larger puzzles
-
-  let col = 0;
-  let row = 0;
-
-  for (const char of data) {
-    if (char >= '1' && char <= '9') {
-      const cellId = slots.cell(row, col);
-      const id = `number-${row}-${col}`;
-      state.problem.numbers[id] = {
-        id,
-        cellId,
-        value: char,
-        size: 'medium',
-        position: 'center',
-        color: '#000000',
-        layer: 'problem',
-      };
-      col++;
-    } else if (char === '.' || char === '0') {
-      col++;
-    } else if (char >= 'a' && char <= 'z') {
-      // Skip cells (run-length encoding)
-      col += char.charCodeAt(0) - 'a'.charCodeAt(0) + 1;
-    } else if (char >= 'g' && char <= 'z') {
-      // Alternative: skip cells
-      col += char.charCodeAt(0) - 'f'.charCodeAt(0);
-    }
-
-    // Handle row overflow
-    while (col >= grid.cols) {
-      col -= grid.cols;
-      row++;
-    }
+  for (const [slot, value] of values.entries()) {
+    if (!value) continue;
+    const cellId = slots.cell(Math.floor(slot / grid.cols), slot % grid.cols);
+    const id = generateNumberId();
+    state.problem.numbers[id] = {
+      id, cellId, value: String(value), size: 'medium',
+      position: 'center', color: '#000000', layer: 'problem',
+    };
   }
 }
 
@@ -2107,6 +2086,27 @@ export function generatePuzzlinkUrl(
   puzzleType: string = 'edit'
 ): string {
   const { cols, rows } = grid;
+
+  if (puzzleType === 'sudoku') {
+    if ((grid.gridType ?? 'square') !== 'square' || grid.disabledCells?.length ||
+      ![rows, cols].every(n => Number.isInteger(n) && n > 0 && n <= 255)) {
+      throw new Error('Invalid Sudoku grid');
+    }
+    const values = new Array<number>(rows * cols).fill(0);
+    for (const n of Object.values(state.problem.numbers)) {
+      const cell = getCellIndexById(n.cellId, grid);
+      if (!cell || n.position !== 'center' || n.direction || !/^[1-9]\d*$/.test(n.value) ||
+        cell.row < 0 || cell.row >= rows || cell.col < 0 || cell.col >= cols) {
+        throw new Error('Invalid Sudoku clue');
+      }
+      const at = cell.row * cols + cell.col;
+      if (values[at]) throw new Error('Duplicate Sudoku clue');
+      values[at] = Number(n.value);
+    }
+    const data = encodeSudokuData(rows, cols, values);
+    if (!data) throw new Error('Invalid Sudoku data');
+    return `https://puzz.link/p?sudoku/${cols}/${rows}/${data}`;
+  }
 
   const slots = gridSlots(grid);
   // Encode numbers

@@ -23,26 +23,21 @@ suite('exchange', '/master', async ({ page, title, button, record, input, save, 
     '5×5のぬりかべとしてヒントを復元する。', 'ぬりかべを選択し、ヒント' + example.problem.numbers + '個を復元した。',
     [save('nurikabe-url.txt', example.url), save('nurikabe.json', wall)]);
   await fromUrl(entry.url);
-  const fail = text('パズルのインポートに失敗しました');
-  const success = text('パズルをインポートしました！');
-  await fail.or(success).first().waitFor();
-  const source = '標準例題の数独を、SDKに渡したものと同じpuzz.link形式のURLから読み込む。';
-  const expected = '9×9の数独にヒント' + entry.problem.numbers + '個を正しい位置で表示する。';
-  const puzzle = Buffer.from(JSON.stringify(JSON.parse(input('sudoku')).board));
-  const original = save('sudoku.json', puzzle);
-  if (await fail.isVisible()) {
-    await record('IO-09', '数独URLの空きマス', source, expected,
-      '「パズルのインポートに失敗しました」と表示。JSONからは同じ問題を読み込める。', [urlFile, original], '要修正');
-    await text('閉じる').click();
-    await upload(title('開く (Ctrl+O)'), 'sudoku.json', puzzle);
-  } else {
-    await text('閉じる').click();
-    await record('IO-09', '数独URLの空きマス', source, expected,
-      '9×9の数独を読み込み、' + entry.problem.numbers + '個のヒントを復元した。', [urlFile, original]);
-  }
-  await expect.poll(async () => elements(await master(), 'problem', 'numbers').length).toBe(entry.problem.numbers);
+  await text('パズルをインポートしました！').waitFor();
+  await text('閉じる').click();
+  const original = save('sudoku.json', Buffer.from(JSON.stringify(JSON.parse(input('sudoku')).board)));
   const raw = await master();
-  assert.equal(JSON.parse(raw).constraintSettings.currentSchemaId, 'sudoku');
+  const imported = JSON.parse(raw);
+  assert.equal(imported.constraintSettings.currentSchemaId, 'sudoku');
+  assert.deepEqual([imported.grid.rows, imported.grid.cols], [9, 9]);
+  const numbers = elements(raw, 'problem', 'numbers');
+  assert.equal(numbers.length, entry.problem.numbers);
+  assert.equal(new Set(numbers.map(n => n.cellId)).size, numbers.length);
+  await record('IO-09', '数独URLの空きマス',
+    '標準例題の数独を、SDKに渡したものと同じpuzz.link形式のURLから読み込む。',
+    '9×9の数独にヒント' + entry.problem.numbers + '個を正しい位置で表示する。',
+    '9×9の数独を読み込み、' + numbers.length + 'マスのヒントを復元。空きは9マス。',
+    [urlFile, original, save('sudoku-imported.json', raw)]);
   const png = await download(title('PNG形式でエクスポート'));
   assert.equal(png.subarray(1, 4).toString(), 'PNG');
   const w = png.readUInt32BE(16), h = png.readUInt32BE(20);

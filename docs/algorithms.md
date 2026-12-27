@@ -5,6 +5,20 @@ Normal builds consume a checked-in byte string. They require neither Rust nor a
 network request for this module. Allow WebAssembly in the host's content
 security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
 
+## Sudoku URL data
+
+Rust reads and writes row-major Sudoku payloads. The standard format
+uses g–z for 1–20 blanks, a–f for 10–15 and a hyphen followed by two hex
+digits for larger values. Runs, digits and dimensions are bounds checked.
+On boards smaller than 10 in both directions, a–f indicates the early
+Kit skip alphabet. A complete legacy payload also takes precedence over
+a shortened modern one. Short links can omit trailing blanks. The legacy
+rectangular small-grid export keeps its original alphabet.
+
+Kit resolves the offsets against the current grid and allocates fresh
+annotations. IDs never enter the codec. The solver-kit adapter still
+checks regular blocks and supported sizes before encoding the givens.
+
 ## Responsibilities
 
 - Rust evaluates the built-in checklists, highlights, board connectivity,

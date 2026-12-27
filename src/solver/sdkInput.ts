@@ -2,6 +2,7 @@ import { curveClues } from '../constraints/helpers/curves';
 import { balloonClues } from '../constraints/helpers/balloonClues';
 import { pencilClues } from '../constraints/helpers/pencilClues';
 import { pencilTips } from '../constraints/helpers/pencilMarks';
+import { encodeSudokuData } from '../algorithms/sudoku';
 import { algorithm } from '../algorithms/runtime';
 import { slalomCourse } from '../constraints/helpers/slalom';
 import { countdown } from '../algorithms/countdown';
@@ -843,6 +844,11 @@ export function solverKitUrl(pid: string, grid: GridConfig, input: PuzzleElement
   if (pid === 'kakuro') return prefix + kakuro(b, problem);
   if (pid === 'nonogram') return prefix + nonogram(b, problem);
   const cells = b.rows.flat();
+  if (pid === 'sudoku') {
+    const data = encodeSudokuData(b.h, b.w, cells.map(id => Number(labels.get(id) ?? 0)));
+    requireInput(data);
+    return prefix + data;
+  }
   if (pid === 'tapa') {
     const clues = ringClues(b, labels, problem);
     requireInput(clues);

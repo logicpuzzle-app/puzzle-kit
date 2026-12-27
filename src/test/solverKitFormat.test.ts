@@ -6,7 +6,8 @@ import { solverBoard } from '../rule-kit/solverBoard';
 import { solverSlots } from '../solver/gridSlots';
 import { sdkProviders, solverKitUrl, UnsupportedSolverInput } from '../solver/sdkInput';
 import { solverKitResult, InvalidSolverOutput, type KitResult } from '../solver/sdkResult';
-import { parsePuzzlinkUrl } from '../utils/penpaCompat';
+import { gridSlots } from '../utils/gridReferences';
+import { generatePuzzlinkUrl, parsePuzzlinkUrl } from '../utils/penpaCompat';
 import { createEmptyElements } from '../store/slices/elements/state';
 import { createPuzzleStore } from '../store/puzzleStore';
 import fixture from '../../e2e/fixtures/slitherlink-opaque-board.json';
@@ -73,6 +74,23 @@ it('distinguishes inside Kakuro triangles from external sums and rejects overlap
   sums.colClues = { a: { col: 0, values: [4] }, b: { col: 1, values: [6] } };
   expect(solverKitUrl('kakuro', { ...grid, rows: 2, cols: 2 }, sums)).toMatch(/\/n4637$/);
   expect(() => solverKitUrl('kakuro', grid, { ...problem, rowClues: sums.rowClues })).toThrow();
+});
+
+it('round trips the regular Sudoku sample with the same row-major givens and blanks', () => {
+  const { grid, problem } = example('sudoku');
+  const url = 'https://puzz.link/p?sudoku/9/9/g234567894g678912378g123456234g678915678g123489123g567345678g126789123g591234567g';
+  expect(solverKitUrl('sudoku', grid, problem)).toBe(url);
+  const restored = parsePuzzlinkUrl(url)!;
+  const clues = Object.values(restored.state.problem.numbers);
+  expect(clues).toHaveLength(72);
+  const before = gridSlots(grid), after = gridSlots(restored.grid);
+  for (let r = 0; r < 9; ++r) for (let c = 0; c < 9; ++c) {
+    const given = Object.values(problem.numbers).find(n => n.cellId === before.cell(r, c));
+    expect(given === undefined).toBe(r === c);
+    expect(clues.find(n => n.cellId === after.cell(r, c))?.value).toBe(given?.value);
+  }
+  expect(solverKitUrl('sudoku', restored.grid, restored.state.problem)).toBe(url);
+  expect(generatePuzzlinkUrl(restored.grid, restored.state, 'sudoku')).toBe(url);
 });
 
 it('refuses lost clues, unknown references, holes and non-standard sudoku blocks', () => {
