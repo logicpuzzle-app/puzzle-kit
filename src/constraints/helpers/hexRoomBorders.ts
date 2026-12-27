@@ -1,21 +1,9 @@
 import type { LineElement } from '../../types/index.js';
-import { faceMesh, faceTargets } from './faceMesh.js';
+import { hexagons, faceTargets } from './faceMesh.js';
 import type { Lattice } from './lattice.js';
 
-// In provider order, each row-major site connects to the right, then
-// down-left, then down-right. The last field selects a side of the polygon.
-const forward = [[0, 1, 1], [1, -1, 3], [1, 0, 2]] as const;
-
 export function hexRoomEdges(h: number, w: number) {
-  const { faces, slots } = faceMesh('hex-rooms', h, w);
-  const bySlot = new Map(slots.map((slot, index) => [slot, index]));
-  return faces.flatMap(({ row, col, points }, first) => forward.flatMap(([dr, dc, side]) => {
-    const r = row + dr, c = col + dc;
-    if (r >= h || c < 0 || c >= w) return [];
-    const second = bySlot.get(r * w + c);
-    if (second === undefined) return [];
-    return [{ first, second, points: [points[side], points[side + 1]] as const }];
-  }));
+  return hexagons('hex-rooms', h, w).edges;
 }
 
 type Divider = Omit<LineElement, 'id'>;
