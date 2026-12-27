@@ -38,10 +38,11 @@ fn contains([x, y]: Point, mut ring: &[u8]) -> Option<bool> {
 }
 
 /// 0: repeated positions. 1: centers followed by the number of corners and
-/// their positions. 2: one standalone polygon. The return value is a local
+/// their positions. 2: one standalone polygon. 3: require exactly one
+/// position in the closed release disk. The return value is a local
 /// zero-based slot, -1 for no unique hit, or None on malformed input.
 pub fn hit_test(kind: u32, at: Point, radius: f64, mut data: &[u8]) -> Option<i32> {
-    if kind > 2 || !at.iter().all(|v| v.is_finite()) || radius.is_nan() || radius < 0.0 {
+    if kind > 3 || !at.iter().all(|v| v.is_finite()) || radius.is_nan() || radius < 0.0 {
         return None;
     }
     if kind == 2 {
@@ -65,14 +66,18 @@ pub fn hit_test(kind: u32, at: Point, radius: f64, mut data: &[u8]) -> Option<i3
                 inside = Some(if inside.is_some() { -1 } else { index });
             }
         }
-        if inside.is_none() {
+        if kind == 3 || inside.is_none() {
             let dx = at[0] - x;
             let dy = at[1] - y;
             let distance = (dx * dx + dy * dy).sqrt();
             if !distance.is_finite() {
                 return None;
             }
-            if distance < limit {
+            if kind == 3 {
+                if distance <= radius {
+                    inside = Some(if inside.is_some() { -1 } else { index });
+                }
+            } else if distance < limit {
                 limit = distance;
                 best = index;
             } else if distance == limit {
@@ -92,6 +97,17 @@ mod tests {
         values.iter().flat_map(|v| v.to_le_bytes()).collect()
     }
     const SQUARE: &[f64] = &[0., 0., 2., 0., 2., 2., 0., 2.];
+
+    #[test]
+    fn closed_disk_requires_one_mark_even_if_the_closest_is_unique() {
+        let at = [0., 0.];
+        let pick = |xs: &[f64]| hit_test(3, at, 5., &pack(xs));
+        assert_eq!(pick(&[]), Some(-1));
+        assert_eq!(pick(&[7., 0., 3., 4.]), Some(1));
+        assert_eq!(pick(&[3., 4., 0., 0.]), Some(-1));
+        assert_eq!(pick(&[0., 0., 1., 0., 3., 4.]), Some(-1));
+        assert_eq!(pick(&[0., 0., 1., 0., f64::INFINITY, 3.]), None);
+    }
 
     #[test]
     fn ray_is_half_open_and_handles_concave_boundaries() {
@@ -151,7 +167,7 @@ mod tests {
             None
         );
         assert_eq!(hit_test(2, [0., 0.], 1., &bytes), None);
-        assert_eq!(hit_test(3, [0., 0.], 1., &[]), None);
+        assert_eq!(hit_test(4, [0., 0.], 1., &[]), None);
         assert_eq!(hit_test(0, [f64::INFINITY, 0.], 1., &[]), None);
     }
 }

@@ -54,6 +54,9 @@ export function compareModules(embedded, rebuilt) {
     pick(0, 1, k/2, k/2, 0, cell);
     pick(-1, 1, k/2, k/2, Infinity, [...cell, ...cell]);
     pick(-2, 1, k/2, k/2, Infinity, [...cell, 0, 0, 3.5, ...ring]);
+    pick(1, 3, 0, 0, k, [p,0,k,0]);
+    pick(-1, 3, 0, 0, k, [0,0,k,0]);
+    pick(-2, 3, 0, 0, k, [0,0,k,0,k,NaN]);
     pick(1, 0, p, k, Infinity, [0,0,p,k]);
     pick(-1, 0, k, 0, k, [0,0]);
     pick(-1, 0, 0, 0, Infinity, [p,0,-p,0]);
@@ -442,6 +445,13 @@ export function compareModules(embedded, rebuilt) {
   tile({ slant: { vertices: Array(9).fill(null), marks: [[4,1]] } }, false);
   tile({ shakashaka: { given: [[2,0]], marks: [[2,1]] } }, false);
   tile({ slashPack: { given: [], marks: [[0,3]] } }, false);
+  const marks = [1,-1,0,-1,-1,-1,1,-1,0];
+  const strokes = [[0,2],[0,6],[0,8],[2,6],[2,8],[6,8]];
+  for (let mask = 0; mask < 64; mask++) {
+    const segments = strokes.filter((_, i) => mask >> i & 1);
+    for (const letters of [marks, marks.map(v => v < 0 ? -1 : 0)])
+      check({ validate: { board: two, rules: { kouchoku: { marks: letters, segments } } } });
+  }
   const signs = {
     checks: ['valueSignGroup', 'valueSignPair', 'valueSignSize', 'valueComplete'], signs: true,
     given: [], blocked: [], rooms: [[0, 1], [2, 3]],

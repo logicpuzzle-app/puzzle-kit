@@ -40,6 +40,16 @@ export function pickPosition<T extends TopologyVertex | TopologyEdge>(
   return slot === null || slot < 0 ? null : candidates[slot] ?? null;
 }
 
+/** A release on overlapping marked targets must not choose either one. */
+export function singleTarget<T extends Point>(candidates: readonly T[], at: Point, radius: number) {
+  if (!candidates.length || candidates.length * 2 > maxDoubles) return null;
+  const bytes = new ArrayBuffer(16 * candidates.length);
+  const view = new DataView(bytes);
+  for (let i = 0; i < candidates.length; i++) if (!write(view, i * 16, candidates[i])) return null;
+  const slot = hit('single', at.x, at.y, radius, bytes);
+  return slot === null || slot < 0 ? null : candidates[slot] ?? null;
+}
+
 export function pickCell({ cells, vertices }: GridTopology, at: Point, radius: number) {
   if (!cells.size || cells.size * 9 > maxDoubles) return null;
   const candidates = new Array<TopologyCell>(cells.size);

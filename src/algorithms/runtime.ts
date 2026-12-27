@@ -44,14 +44,14 @@ export function algorithm<T>(request: object): T | null {
 
 /** Copy a complete little-endian sample in one call. Building the view
  * outside of WASM keeps even a nested query from reusing a live buffer. */
-export function hit(kind: 'points' | 'cells' | 'polygon', x: number, y: number, radius: number, sample: ArrayBuffer) {
+export function hit(kind: 'points' | 'cells' | 'polygon' | 'single', x: number, y: number, radius: number, sample: ArrayBuffer) {
   if (!Number.isFinite(x) || !Number.isFinite(y) || typeof radius !== 'number') return null;
   try {
     const wasm = kernel ??= instantiate();
     const start = wasm.reserve(sample.byteLength);
     if (!start) return null;
     new Uint8Array(wasm.memory.buffer, start, sample.byteLength).set(new Uint8Array(sample));
-    const slot = wasm.hit(kind === 'points' ? 0 : kind === 'cells' ? 1 : 2, x, y, radius);
+    const slot = wasm.hit(kind === 'points' ? 0 : kind === 'cells' ? 1 : kind === 'polygon' ? 2 : 3, x, y, radius);
     return Number.isInteger(slot) && slot >= -1 ? slot : null;
   } catch {
     kernel = undefined;

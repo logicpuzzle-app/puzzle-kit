@@ -5,6 +5,7 @@ mod coloring;
 mod digits;
 mod divisions;
 mod entries;
+mod kouchoku;
 pub(crate) mod paths;
 mod school;
 mod shade;
@@ -289,6 +290,7 @@ enum Family {
     Slalom(paths::slalom::Input),
     Pencils(paths::pencils::Input),
     Shugaku(school::Input),
+    Kouchoku(kouchoku::Input),
     Coloring(coloring::Input),
     Entries(entries::Input),
     Tiles(tiles::Input),
@@ -465,6 +467,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
         Slalom(input) => paths::slalom::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
         Shugaku(input) => school::evaluate(g, r, input)?,
+        Kouchoku(input) => kouchoku::evaluate(g, r, input)?,
         Coloring(input) => coloring::evaluate(g, r, input)?,
         Entries(input) => entries::evaluate(g, r, input)?,
         Tiles(input) => tiles::evaluate(g, r, input)?,

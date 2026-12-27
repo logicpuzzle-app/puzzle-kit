@@ -264,7 +264,9 @@ then report an unavailable check. A missing explanation preserves the verdict.
 Frequent pointer queries use `hit(kind, x, y, radius)` after `reserve`
 to avoid encoding the whole board as JSON on every movement. The same
 buffer holds little-endian float64 pairs (kind 0), groups of a center pair,
-a corner count and the corner pairs (1), or one ring of corner pairs (2).
+a corner count and the corner pairs (1), one ring of corner pairs (2),
+or a list of marked positions (3). Mode 3 requires exactly one mark
+within or on the release circle, even when one mark is closer.
 The call clears the buffer and returns a zero-based candidate slot,
 −1 for no unique hit or −2 for invalid data. A polygon has one slot.
 
@@ -611,6 +613,18 @@ counts have the same meaning. A forbidden square cannot be represented
 in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
+
+## Kouchoku
+
+The checker receives the grid dimensions, the printed marks in row-major
+vertex order, and only the submitted pairs. Each pair must join two distinct
+marks exactly once. A segment steps through its interior lattice points by
+the greatest common divisor of its offsets. Orientation tests use exact
+integer cross products even when the intersection is between grid points.
+Two segments crossing strictly inside both must have zero dot product.
+Once degree two is known, traversing the submitted edges checks for one loop.
+On that loop a group of a letter must have exactly two links to plain dots.
+No list of candidate segments is built.
 
 ## Rail Pool
 
