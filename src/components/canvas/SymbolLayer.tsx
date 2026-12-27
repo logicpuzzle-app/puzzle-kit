@@ -115,6 +115,16 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
           symbol={symbol.symbolType} shared={!!shared && goal?.cellId === symbol.cellId} />);
         return;
       }
+      if (shading === 'park' && target.type === 'cell' && circleClue(symbol.symbolType)) {
+        const dark = circleClue(symbol.symbolType) === 'black';
+        elements.push(<g key={symbol.id} data-statue-given={dark ? 'black' : 'white'}>
+          {dark && <rect x={center.x - cellSize * .48} y={center.y - cellSize * .48}
+            width={cellSize * .96} height={cellSize * .96} fill="#444444" />}
+          <circle cx={center.x} cy={center.y} r={cellSize * .27} fill={dark ? '#111' : 'white'}
+            stroke={dark ? 'white' : '#171717'} strokeWidth={cellSize * .04} />
+        </g>);
+        return;
+      }
       if (shading === 'snake' && target.type === 'cell' && circleClue(symbol.symbolType)) {
         const end = circleClue(symbol.symbolType) === 'black';
         elements.push(<g key={symbol.id} data-snake-clue={end ? 'end' : 'middle'}>

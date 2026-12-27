@@ -14,7 +14,7 @@ type Preset = {
       problem: {
         surfaces: Record<string, { cellId: string }>;
         lines: Record<string, { edgeId: string; from?: string; to?: string }>;
-        ruleParameters?: { clusterSize?: number; unlimitedFloors?: boolean };
+        ruleParameters?: { shapeBank?: string[]; clusterSize?: number; unlimitedFloors?: boolean };
         symbols: Record<string, { cellId: string; pointType: string; symbolType: string }>;
         numbers: Record<string, { cellId: string; value: string; direction?: number; clueShade?: 'black' | 'white' }>;
       };
@@ -768,6 +768,60 @@ test('add a tree, save the clue, undo and check the tent overlay', async ({ page
   expect((await save(page)).data.board.state.problem.symbols).toEqual(before.state.problem.symbols);
   await button(page, 'Solve').click();
   await expect(page.locator('.solver-layer [data-placement="camps"]')).toHaveCount(5);
+});
+
+test('Statue Park keeps each copy and cancels an invalid edit without changing the givens', async ({ page, isMobile }) => {
+  await presetEditor(page, 'rule-0121');
+  const list = page.getByRole('group', { name: 'Pieces', exact: true });
+  const dlg = page.getByRole('dialog');
+  const { board } = (await save(page)).data;
+  const first = board.state.problem.ruleParameters!.shapeBank!;
+  expect(first).toEqual(['###/.#.','#./##/.#','##/##','#']);
+  await expect(list.locator('svg')).toHaveCount(4);
+  await expect(page.locator('[data-statue-given="black"]')).toHaveCount(4);
+  await button(page,'Edit piece 1').click();
+  await button(page,'Duplicate').click();
+  const second = (await save(page)).data.board.state.problem;
+  expect(second.ruleParameters!.shapeBank).toEqual([first[0],...first]);
+  expect(second.symbols).toEqual(board.state.problem.symbols);
+  await page.getByTitle('Undo', { exact:true }).first().click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page,'Add piece').click();
+  await expect(dlg).toBeVisible();
+  const draw = async (row: number, col: number) => {
+    const cell = button(page, 'Row ' + row + ', column ' + col);
+    if (isMobile) await cell.tap(); else await cell.click();
+  };
+  const add = dlg.getByRole('button', { name: 'Add piece', exact:true });
+  await expect(add).toBeDisabled();
+  await draw(2,2);
+  await draw(2,4);
+  await expect(add).toBeDisabled();
+  await expect(dlg.getByRole('status')).toContainText('Join the cells');
+  await draw(2,3);
+  await button(page,'Expand grid').click();
+  await expect(dlg.locator('button[aria-pressed=true]')).toHaveCount(3);
+  await add.click();
+  const { data, buffer } = await save(page);
+  expect(data.board.state.problem.ruleParameters!.shapeBank).toEqual([...first,'###']);
+  await open(page, buffer);
+  await button(page,'Edit piece 5').click();
+  await button(page,'Clear drawing').click();
+  await draw(1,1);
+  await button(page,'Save changes').click();
+  await button(page,'Edit piece 5').click();
+  await button(page,'Cancel').click();
+  expect((await save(page)).data.board.state.problem.ruleParameters!.shapeBank).toEqual([...first,'#']);
+  await button(page,'Edit piece 5').click();
+  await button(page,'Delete').click();
+  expect((await save(page)).data.board.state).toEqual(board.state);
+  await button(page,'Player').click();
+  await expect(list.locator('svg')).toHaveCount(4);
+  await expect(list.getByRole('button')).toHaveCount(0);
+  const black = Object.values(board.state.problem.symbols).find(s => s.symbolType === 'circle-filled')!;
+  await button(page, 'Shade').click();
+  await tap(page, isMobile, board.topologySettings.topology.cells.find(([id]) => id === black.cellId)![1].center);
+  expect((await save(page)).data.board.state).toEqual(board.state);
 });
 
 test('Evolmino keeps each segment of a bend through blocking, redrawing and reloading', async ({ page, isMobile }) => {

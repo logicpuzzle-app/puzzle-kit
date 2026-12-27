@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { PieceList } from './PieceList';
 import { jointMark, joints } from '../../utils/vertexClueSymbols';
 import { tileLabels } from '../../constraints/helpers/answerTiles';
 import { tileGlyph } from '../canvas/symbols/GeometrySymbols';
@@ -224,6 +225,7 @@ export const ToolModeSelector: React.FC<ToolModeSelectorProps> = ({
       {outside === 'line-count' && <LineHint store={store} reading={outside} countLabel={t('fill.' + clue)} />}
       {outside === 'stream-runs' && <LineHint store={store} reading={outside} countLabel={t('fill.runs')} />}
       {outside === 'outside-runs' && <LineHint store={store} runs />}
+      {clue === 'park' && <PieceList edit={edit} />}
       {balloon && <SeparateString edit={edit} />}
       {floors && <FloorLimit edit={edit} />}
       {fillQuota(clue) && <Quota stars={clue === 'stars'} edit={edit} />}
