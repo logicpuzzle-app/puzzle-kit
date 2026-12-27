@@ -1,0 +1,418 @@
+# Puzzle Kit algorithms
+
+The app and library include a WebAssembly module built from `algorithms/`.
+Normal builds consume a checked-in byte string. They require neither Rust nor a
+network request for this module. Allow WebAssembly in the host's content
+security policy, e.g. with `'wasm-unsafe-eval'` in `script-src`.
+
+## Responsibilities
+
+- Rust evaluates the built-in checklists, highlights, board connectivity,
+  room and section membership and supplementary conflict explanations.
+  The shading checks use a supplied answer to count visible cells, compare
+  room shapes, check clues at grid intersections, test island connectivity
+  and compute where the existing stones land in Stostone. In Chained
+  Block and Inverse LITSO they compare shapes by their cell offsets across
+  all rotations and reflections. Tile City checks room sizes within each
+  white component. Colored clues in Light and Shadow have separate
+  background and area fields. No Three and Tetrochain K receive a lattice
+  of cell, edge and intersection clues. Rust checks the incident cells
+  and the spacing of consecutive shaded triples in No Three. Tetrochain Y
+  and Yajisan Kazusan use the same row and column counts, with different
+  rules for shading an arrow cell. Guide Arrow checks the given directions
+  along the submitted white tree towards its star. These checks
+  never choose a value for a free cell or enumerate possible answers.
+  The partition checks receive active cell pairs from the submitted
+  walls. Rust uses the existing region splitter with an exclusion mask,
+  rejects stray walls within a room and evaluates area, perimeter counts,
+  shapes, bends, letters and compass totals. Heteromino compares translated
+  offsets. NIKOJI matches those offsets and the anchor for equal letters,
+  and checks all eight rotations and reflections for distinct letters.
+  Tetrominous and Pentominous compare those normalized shapes with their
+  printed letters and neighboring rooms. For Lohkous, the start of each
+  horizontal or vertical run contributes its length to a set. The set
+  must account for all explicit lengths once and exactly one additional
+  length per unknown. No run is inferred across a gap.
+  Printed borders have to appear as givens in solver-kit's output. Kit
+  projects only the player marks back onto the board.
+  Double Choco uses one traversal to count the components of each
+  color in every room, then compares the halves under all eight
+  rotations and reflections. Background and number are independent.
+  Sendai-Miyagi counts cities inside the printed provinces and compares
+  translated outlines across shared edges, including province borders.
+  SDK 1.15.0 prints province borders twice. Both black strokes are
+  consumed as givens. Neither is copied into the player layer.
+  The SDK adapter requires a wall or a cross for every playable interior
+  edge of a unique solution. Omitted, repeated and out-of-scope edges
+  invalidate that result.
+  For Litherslink, inspect every incident vertex including untouched
+  dots and test the edge count of each connected component for cycles.
+  Nurikabe Loop checks the connected regions outside the submitted loop.
+  In Key West, both printed and written counts must match the submitted
+  bridges. Connectivity ignores isolated islands with zero bridges.
+  Disconnection counts side-connected black groups within each room and
+  checks global connectivity independently. The two local groups may
+  differ in size, unlike the matching groups in Nuritwin.
+  For room loops, every submitted edge crossing a printed side counts
+  once at each endpoint. The Rust checker keeps cuts inside rooms,
+  skips blocked cells during room traversal and distinguishes missed
+  turns, repeated visits and omitted symbols. At a Nagenawa crossing it
+  continues straight and checks each closed strand for repeated cells
+  and exactly four bends. It only follows the supplied edges.
+  The solver-kit adapter requires a line or cross on every interior side
+  of a unique room-loop answer. Yajilin (Regions) also reports a block or
+  dot per cell and omits precisely the sides touching a black cell.
+  Terrain checks use the same strand traversal to distinguish a single
+  loop crossing itself on ice from two rectangular loops. Energy cells
+  are junctions. The other connections form white sections. Two ends of
+  a white section cannot return to the same energy cell. A row and column
+  sweep measures straight spans through each Geradeweg circle in edges.
+  Reflect Link reuses the spans, following each strand straight through a
+  crossing. At each triangle the path must connect the two open sides.
+  The two spans in edges plus one give the number of cells, counting the
+  reflection once. Optional crosses on unused edges are notes in the
+  answer layer. They do not serve as printed crossing clues.
+  In Firewalk, sweep each row just above the centers. Every vertical
+  segment going up toggles the parity. Just before a four-way cell this
+  gives the inside of its upper-left quadrant. If inside, join up to right
+  and down to left. Otherwise join up to left and down to right.
+  The same bends drive strand traversal, display and comparison with
+  solver-kit. Leave double turns open while endpoints remain unmatched.
+  A partial SDK answer cannot contribute strokes via an unknown bend.
+  Forest Walk requires degree three at every visited forest cell. Count
+  connected sections along the submitted lines, keeping a separate size
+  for each color run. Water Walk limits water runs to two cells. Morning
+  Walk compares the sizes on opposite ends of each used color change.
+  For full terrain answers the SDK adapter also checks the expected
+  locations of omitted reports at printed walls, blocked cells and Koburin
+  clues or black cells. A Koburin zero remains an exact count.
+  Coffee Milk follows each submitted straight stroke out of a white circle
+  up to the next circle and checks color totals per connected component.
+  An isolated gray circle is valid. Mintonette checks the degree of every
+  cell, requires two circles in each component, and counts changes of
+  direction between the ends. Zero is an exact count. An unnumbered
+  circle imposes no turn count. Both use solver-kit's explicit line and
+  cross reports for each neighboring pair on a fully solved board.
+  Firefly checks the submitted edges from each dot to the next firefly,
+  including returns to the source. Every beam edge must be used once.
+  The SDK places these edges at even/odd or odd/even wall coordinates.
+  Hebi-Ichigo uses connected groups of written digits and scans straight
+  lines from numbered arrows and snake heads. Only a complete arrow and
+  digit form a sight clue. Full SDK results need one digit or dot per
+  white cell. Both validate the proposed answer with the same WASM checks
+  used in manual play. Set `RULE_KIT_EXTENDED=1` for 120-second attempts
+  on Firefly and enabled large walk samples in `verify-solver-kit.ts`.
+  Army Ants validates every stroke component as a simple path from
+  exactly one start, with no shared squares or crossed borders. Rust
+  projects the printed rank to the destination for display. An untouched
+  ant stays at its start. Final groups use cell adjacency across borders.
+  Check the submitted ranks as a permutation in each group and check
+  adjacency of consecutive ranks. Every unnumbered ant needs an explicit
+  rank. Full solver-kit results must cover all internal edges and report
+  the rank of each moved ant. A missing stationary rank remains manual.
+  Time Bomb uses an explicit countdown at each occupied cell returned by
+  solver-kit. The SDK omits starts and rocks. On full boards each other
+  cell must have one distance or a dot. Adjacent consecutive distances
+  determine one edge because different paths cannot touch. On partial
+  boards only explicit pairs are drawn. No search fills a missing step.
+  Rust independently checks paths drawn by the player, allowing adjacent
+  starts and positive moves of unspecified length. These last two cases
+  are manual because the SDK and this rule differ on them.
+  The perimeter checks take counts or run lengths in row order followed
+  by column order. Aquarium carries the individual blocked edges so that
+  a short wall can prevent equalization even within a single room.
+  Cross the Streams has ordered lengths, a single unknown run (`?`) and
+  zero or more unknown runs (`*`). The checker tracks which prefixes of
+  the observed lengths match each clue prefix. An omitted clue leaves
+  the line unrestricted. Only solver-kit fills an unsolved board.
+  For Tents the marked positions are fixed. Since tents cannot touch, at
+  most two of them can neighbor any tree. Counting trees and tents in
+  each connected incidence component suffices to check that every tree
+  can be paired.
+  The number-entry checks receive given digits, player digits, inactive
+  cells and optional rooms, perimeter values or edge dots. They check a
+  submitted position for counts, spacing, district areas, visibility and
+  local relations. The surrounding code maps a dot to an internal edge
+  through the two incident cells and keeps the sides of a line distinct.
+  For Doppelblock the two explicit black blocks partition a line. The
+  interior sum excludes both endpoints and may be zero. For Easy as ABC
+  the projection uses the chosen one-based alphabet for both givens and
+  answers. Rust counts entries, checks uniqueness and reads the first
+  visible letter from each specified side. A dot marks an intentional
+  blank. Blank marks never count as a letter or a Doppelblock block.
+  In solver-kit 1.15.0 a Sukoro question cell has a printed question
+  mark in the returned full board. For a unique answer the adapter
+  requires an explicit record at every free or required position. Rust
+  counts occupied neighbors on that complete mask to label the question
+  cells. This projection is disabled on partial and multiple answers.
+  Rust also checks runs on lines and rings, numbered block sizes, district
+  ranks, step arrows, crossings of guide paths and the minimum lengths of
+  arithmetic hints. The same module supplies the editor and sample readers
+  with dimension-dependent numeric limits, including line quotas, position sums, sandwich
+  clues and the distinction between a blocked writing site and a cell
+  removed from its room. It checks whether a printed group fits its
+  line or ring, including weighted groups, white digit sums and Roman
+  numeral readings. Subdivided-square clues arrive as hundredths and
+  are checked against exact multiples of 1/36. These operations return
+  ranges or a yes/no answer about the input vocabulary.
+  The editor caches the resulting arithmetic vocabulary
+  by line length. It contains no board references.
+- Rust interpolates pointer samples, including half steps on the
+  doubled square lattice. For a diagonal-only drag between legacy grid
+  vertices, each step preserves parity and reduces the remaining maximum
+  coordinate distance by one. The tie order matches the original shortest
+  path. The algorithm uses space proportional to the stroke.
+  Topology mode uses actual cell, edge and vertex incidence. To fill in
+  missed samples, the kernel projects positions along the pointer segment,
+  rejects tied points and checks the whole chain against live connections.
+  Grid snapping is never applied to a topology stroke. The connected-region
+  query takes a seed and a mask from a pure cell predicate. Its traversal
+  shares the Rust component visitor and preserves discovery order.
+- For submitted diagonals and triangles, Rust checks complete Slant cells,
+  vertex degrees and loops. For Shakashaka it counts adjacent triangles
+  and tests the white sectors around each lattice vertex. The allowed
+  turns include rotated right angles and separate regions touching at
+  a point. For Slash Pack it splits each diagonal cell in two, connects
+  pieces across shared sides and checks the numbered and wildcard cells
+  in each component. All three use solver-kit for automatic solving.
+- Pointer queries pass the centers and complete outlines of current
+  Topology cells, or the current positions of vertices or edge midpoints.
+  Rust tests polygon containment with a half-open horizontal ray before
+  comparing center distances. The fallback radius excludes its boundary.
+  Tied nearest positions, overlapping interiors and invalid geometry
+  yield no selection. A local list maps one result back to the original
+  entity. No board or identifiers are cached. Split and merge operations
+  also use this containment test and stop on an unavailable result.
+- The `segments` request measures point-to-segment distances, finds the
+  first nearest stroke strictly within the hit radius and merges ordinary
+  snapped strokes with positive overlap. Appearance and typed endpoints
+  are projected by the host. Rust projects candidates onto the incoming
+  axis once and expands both ends in drawing order. For legacy imports it
+  partitions separated coordinate ranges before replaying insertions.
+  Distinct typed anchors at coincident endpoints make a union ambiguous,
+  so it keeps the original records. A contained redraw reuses the existing
+  record, including its edge. A longer replacement drops its obsolete
+  edge reference. The host owns annotation identity and undo/redo.
+  At most 262,144 segments are accepted per batch. Invalid projections and
+  unavailable geometry never cause a guessed merge or selection.
+- The `arrows` request groups existing strokes by incidence or by
+  collinearity at a shared endpoint. The host resolves each reference on
+  the active layer and supplies temporary slots for typed anchors and
+  separate slots for annotations. Even coincident positions do not join
+  different board points. Only coordinate-only strokes use a spatial
+  tolerance. Rust returns connected components in input order, directed
+  traversals, and validated splits. The host retains styles, original
+  midpoints, history and SVG rendering. Dense custom predicates are passed
+  in batches. Built-in grouping only visits incident strokes. JSON numbers
+  round-trip at full double precision to preserve subpixel coordinates.
+- Rust also computes the editable paths shared by SVG and PDF. The
+  importer assigns local slots by endpoint and segment identity. Coincident
+  points remain separate, parallel strokes remain independent, and only
+  degree-two endpoints join. The print grid uses its own Penpa+ cell slots.
+  Erased sides open to the exterior or to existing cutouts remove cells
+  unless a problem border restores the side. Rust traces inner and outer
+  frames, clips strokes on the rim and computes offset directions and
+  compass gaps. The renderer places them on the page, expanding grid runs
+  into individual editable strokes. An unavailable calculation blocks both
+  downloads.
+- Rust splits straight cell paths and long vertex strokes into their
+  constituent edges in drawing order. The input carries explicit positions,
+  actual edge endpoints and, for rectangular walls, the incident cells.
+  Reversing a stroke reverses its edge order. Missing or ambiguous positions
+  on the stroke invalidate the request. The module reports directions and
+  turns for cell paths and rejects overlapping center strokes. A double
+  bridge is one weighted line. Each request can expand up to 1,048,576
+  segments, including repeated walls. The caller resolves a single declared
+  vertex edge by incidence alone, including on non-square boards.
+- Rust builds the outlines, label centers, shared sides, bridges, cube
+  contacts and stable storage positions of all nine polygon collections.
+  It splits long sides at exact corners for adjacency and preserves the
+  original vertices for export. Two axial hexagon layouts use distinct
+  storage orders. The fixed room layout includes all 42 divider positions.
+  Only immutable geometry is cached. The adapter looks up a face on the
+  current Kit board before each edit.
+- TypeScript selects the applicable constraints and provider, projects the
+  editor state, performs format checks and restores the result for display.
+  It handles plugin registration, editing, history, persistence, cancellation
+  and rendering. The solver-kit adapters delegate search to the
+  [solver-kit](https://github.com/logicpuzzle-app/solver-kit) distribution
+  documented in the [SDK integration guide](../README.md#solver-backend). Puzzle Kit has no local search engine.
+- An installed rule program remains authoritative for a verdict. Optional
+  Rust explanations may identify a conflict on that same input. Other
+  standard presets use the public solver-kit SDK with its own workers and
+  WebAssembly providers, including cspuz. The archived files under `solver/`
+  do not participate in the build.
+
+## Boundary and failures
+
+A JSON request contains a single operation. All positions come from an explicit
+lookup for one board, kind and call. A projected index has no meaning on
+another board or after an edit. Puzzle Kit resolves Grid and Topology IDs
+through their own lookups. It uses the original projection to restore results
+and drops stale Worker results. It never stores solver indices as board IDs.
+
+The module has no host imports. It exports `memory`, `reserve`, `run`, `hit`, `grid` and
+`result_len`. Allocation and ownership stay with Rust. The host copies UTF-8
+bytes in and decodes the response before the next synchronous request. A
+malformed request, a blocked module or a trap returns no result. Validators
+then report an unavailable check. A missing explanation preserves the verdict.
+
+Frequent pointer queries use `hit(kind, x, y, radius)` after `reserve`
+to avoid encoding the whole board as JSON on every movement. The same
+buffer holds little-endian float64 pairs (kind 0), groups of a center pair,
+a corner count and the corner pairs (1), or one ring of corner pairs (2).
+The call clears the buffer and returns a zero-based candidate slot,
+−1 for no unique hit or −2 for invalid data. A polygon has one slot.
+
+For regular lattice kinds 0–18, `grid(kind, x, y, radius)` reads eight little-endian
+doubles from the reserved buffer, in the order rows, columns, cell size,
+outer padding, top, right, bottom and left margins. It returns a pointer
+to up to eight doubles. Read `result_len()` bytes before the next call.
+A null pointer means invalid input or no unique target.
+
+- Kinds 0 and 1 return the logical row and column of a half-open cell,
+  excluding or including the margins. Margin cells can have negative indices.
+- Kind 2 returns a vertex row and column. Kind 3 appends the edge axis
+  (0 horizontal, 1 vertical). Both include the frame and accept points at
+  exactly the specified radius. An equal-distance tie has no target.
+- Kind 4 returns 1 anywhere inside or on the frame, including margins.
+- Kinds 5–8 snap a free coordinate to a cell, vertex, horizontal or vertical
+  edge. These positions may be outside the board. A half step rounds in the
+  positive direction. The freehand tool never calls these operations.
+- Kinds 9 and 10 take the logical column as x and row as y. They return
+  row and column pairs for orthogonal and diagonal neighbours respectively.
+- Kinds 11–15 pick a hexagonal cell (row offsets 0 or 1), triangle (phases
+  0 or 1) or pyramid cell. Pass the actual number of triangle columns,
+  expanding the legacy pair unit at the adapter. Pyramids use one more
+  cell on each row and no margins. Up to nine centres are compared within
+  half a cell size. A tie, including rounding error at a bisector, has no hit.
+- Kinds 16–18 return the rendered width and height with padding, followed
+  by 1 if the point lies within the hexagon, triangle or pyramid grid frame
+  excluding outer padding, otherwise 0. The SVG uses the same dimensions.
+  A frame hit alone does not imply that a cell exists.
+- Kind 19 compares up to three already resolved candidates on any board.
+  Its eight fields are a count, a policy and three coordinate pairs
+  (unused pairs are zero). The result is the winning slot and its pixel
+  distance. Policy 0 includes the radius and 1 excludes it. Policies
+  2–4 use a strict radius of 0.70, 0.55 or 0.40 times the supplied cell
+  size for single cell or vertex input, half lines and ordinary lines.
+  The first candidate wins an exact tie across kinds. Tools supply
+  their target order and lines supply cells, vertices and then edges.
+  The host keeps the kind with each ID and discards the slots after
+  that one pointer event. No candidate can resolve an ambiguous hit
+  within its own kind.
+
+### Roma
+
+In a room the submitted arrows and fixed arrows must use distinct
+directions. The Rust checker follows those arrows, stopping at a goal or
+an unfilled cell. Each visited route is marked once. A cycle or an arrow
+off the board fails, and a separate completeness check requires all
+non-goal cells to be filled. A printed question mark stays in the
+problem layer and accepts an answer. The solver-kit request encodes it
+as a blank, with the same four possible directions. Only the SDK may
+supply arrows, and only on the current board's writable cells.
+
+### Nurimaze
+
+The submitted coloring already defines the white graph. Require uniform
+rooms, no monochrome 2×2 square and one connected acyclic white component.
+Check the printed start and goal, then orient the existing tree toward G
+and follow the parent links from S. Every circle must lie on this chain
+and every triangle must lie outside it. A shared S/G is a chain of length
+zero. The SDK URL can only encode distinct endpoints. Its white reports
+cover the printed cells too, so count them but keep the answer layer clear
+at those positions.
+
+### Public triangles and packed pyramids
+
+The public point helpers retain their original layout and coordinate
+order. A pyramid row r has 2r + 1 cells and starts at offset r². Offsets
+refer to a newly generated point list. The editor's kind 15 uses a
+different grid. It has r + 1 cells on row r.
+
+For operations 20–32 the radius argument carries a positive side length
+(use 1 for dimensionless queries). The eight fields are the pyramid flag,
+rectangular width, height, border, an operation-specific flag, a second
+x and y, and a reserved zero. Coordinates are x/y or column/row.
+
+- 20 returns the column within one row. Pass row parity as the flag.
+  A shared diagonal belongs to the strip on its right, allowing a
+  dimensionless tolerance of 1e-10.
+- 21 returns column, row and upward flag. Only the packed pyramid clips
+  the result to the board. 22 returns the corresponding center. 23 takes
+  a center and an upward flag and returns the tip and two base corners
+  in left-to-right order.
+- 24 gives neighboring coordinate pairs in left, right, vertical order.
+  25 preserves the public distance estimate. 26 returns the orientation.
+  27 gives the row length and the linear offset of the requested column.
+  28 inverts that offset within a pyramid of the given height.
+- 29 returns width, height, padded width and height, generated row count,
+  then cell, vertex and edge counts. 30–32 take the row in y and emit
+  records for one row per call, bounded by 16 MiB. Cell records have
+  center x/y, downward flag, logical row and column, three adjacent slots
+  and three surrounding vertex slots. Use −1 for unused neighbor slots
+  or a missing logical index. Vertex and edge records have x/y, an inside
+  flag and either degree or edge type.
+
+The adapter copies and validates the records before returning a point
+list. A failed cell lookup that allows a miss returns null. A failed
+list or required geometry operation raises RangeError. No row is
+reused across calls.
+
+### Public hex points
+
+Operations 33–39 use the circumradius, equal to half the editor's
+hexagonal cell size. Use 1 for dimensionless queries. The eight fields
+are width, height, border, a second column and row, and three zeros.
+
+- 33 selects a column and row in rectangular strips with odd rows shifted
+  half a width. The public helper does not clip to a board. Kinds 11 and
+  12 serve the editor's nearest-cell operation. 34 gives the center.
+- 35 returns six pixel pairs clockwise from the top of a hexagon.
+  36 returns the in-bounds neighbors in NW, NE, W, E, SW, SE order.
+  37 gives the distance between two offset positions in hex steps.
+- 38 gives the padded width and height, cell count, first edge slot and
+  total point count. 39 takes the padded row in y. It emits one row per
+  call with a maximum of 16 MiB. The 22 values for each cell are its
+  center x/y, logical row/column, six adjacent slots, six corner slots and
+  three edge x/y pairs. Use −1 for missing indices or neighbors. The
+  remaining records contain each new vertex slot, x/y and inside flag.
+  A vertex is inside if any incident cell is inside. Integer half-width
+  and half-radius steps identify shared corners, even at fractional sizes.
+
+All slots belong to the returned point list. The legacy edge block
+retains its offset. On a nonempty grid the last padded width minus one
+vertices follow the edges. Invalid dimensions, excessive rows and
+nonfinite coordinates raise RangeError before a point list is returned.
+
+## Rebuild and test
+
+The release compiler runs on Apple Silicon macOS (aarch64-apple-darwin).
+Use Rust 1.99.0, its standard library sources and the locked dependency graph.
+Run these commands from the repository root with Node 24.
+
+```sh
+rustup toolchain install 1.99.0 --profile minimal --component rust-src,rustfmt,clippy --target wasm32-unknown-unknown
+export RUSTUP_TOOLCHAIN=1.99.0
+cargo fmt --manifest-path algorithms/Cargo.toml --check
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --all-targets -- -D warnings
+cargo clippy --manifest-path algorithms/Cargo.toml --locked --target wasm32-unknown-unknown -- -D warnings
+cargo test --manifest-path algorithms/Cargo.toml --locked
+# On both Linux and macOS, compare execution with the shipped module
+node scripts/build-algorithms.mjs --compare
+# Regenerate the embedded file on the release host after a Rust change
+npm run build:algorithms
+npm run check:algorithms
+npm run test:unit
+npm run build:lib
+npm run check:rule-kit
+npm run check:package
+```
+
+Commit the regenerated `src/algorithms/bytes.ts` with each Rust change.
+The build script remaps local paths, checks the ABI and embeds a SHA-256
+digest. CI compares the complete generated file on the release host. Linux
+and macOS also compare computed results with the shipped module, as LLVM
+can produce different instruction streams by host. A mismatch requires reviewing
+the compiler revision, lockfile and source before updating the artifact.
