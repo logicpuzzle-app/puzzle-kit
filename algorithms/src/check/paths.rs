@@ -2,6 +2,7 @@ pub(super) mod ants;
 pub(super) mod balloon;
 pub(crate) mod bombs;
 pub(super) mod boxes;
+pub(crate) mod curves;
 pub(super) mod loops;
 pub(super) mod numbered;
 pub(super) mod pairs;

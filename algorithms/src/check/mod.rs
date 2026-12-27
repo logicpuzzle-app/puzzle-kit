@@ -309,6 +309,7 @@ fn duplicates(groups: impl IntoIterator<Item = Cells>, values: &[Option<i64>]) -
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 enum Family {
     Slalom(paths::slalom::Input),
+    Curvedata(paths::curves::Input),
     Balloon(paths::balloon::Input),
     Pencils(paths::pencils::Input),
     Battleship(bank::Fleet),
@@ -490,6 +491,7 @@ pub(crate) fn validate(input: Request) -> Option<Report> {
     let r = &mut out;
     match input.rules {
         Slalom(input) => paths::slalom::evaluate(g, r, input)?,
+        Curvedata(input) => paths::curves::evaluate(g, r, input)?,
         Balloon(input) => paths::balloon::evaluate(g, r, input)?,
         Pencils(input) => paths::pencils::evaluate(g, r, input)?,
         Battleship(input) => bank::fleet(g, r, input)?,

@@ -393,6 +393,12 @@ export function compareModules(embedded, rebuilt) {
     check({ validate: { board, rules: { pencils: {
       paths, tips: [[1,mask % 4 + 1],[4,4]], labels: [[0,mask % 3 - 1]], borders: [[0,3]],
     } } } });
+    const figures = [{ h: 2, w: 3, edges: [0,1,4,6] }, { h: 3, w: 1, edges:[0,1] }];
+    check({ curveFrame: { figure:figures[mask%2], size: 4 + mask % 8 } });
+    check({ curveModels: [...figures,{ h:3, w:3, edges:[mask % 12] }] });
+    check({ validate: { board, rules: { curvedata: {
+      paths, labels:[[0,mask%3===2?-1:mask%3+1]], figures, unused:mask&64?[5]:[], borders:mask&16?[[2,5]]:[],
+    } } } });
     const bank = mask & 64 ? ['##', '#'] : ['##/#.'];
     check({ pieceBank: [...bank, '.../.#./.##'] });
     check({ validate: { board, rules: { battleship: {

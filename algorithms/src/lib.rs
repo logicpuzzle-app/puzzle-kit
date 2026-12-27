@@ -50,6 +50,8 @@ enum Request {
     DigitLimits(bounds::Digits),
     Block([usize; 4]),
     Inspect(diagnostic::Input),
+    CurveFrame(check::paths::curves::Canvas),
+    CurveModels(Vec<check::paths::curves::Figure>),
     PieceBank(Vec<String>),
     Validate(check::Request),
     SlalomPosts(check::paths::slalom::Course),
@@ -118,6 +120,8 @@ pub fn evaluate(bytes: &[u8]) -> Option<Vec<u8>> {
         Request::Slitherlink(request) => serde_json::to_vec(&check::paths::slitherlink(request)?),
         Request::SlalomPosts(request) => serde_json::to_vec(&request.posts()?),
         Request::Countdown(request) => serde_json::to_vec(&request.edges()?),
+        Request::CurveFrame(canvas) => serde_json::to_vec(&check::paths::curves::frame(canvas)?),
+        Request::CurveModels(shapes) => serde_json::to_vec(&check::paths::curves::preview(shapes)?),
         Request::PieceBank(bank) => serde_json::to_vec(&check::bank::describe(bank)?),
         Request::Validate(request) => serde_json::to_vec(&check::validate(request)?),
         Request::NeighborCounts { adj, occupied } => {
