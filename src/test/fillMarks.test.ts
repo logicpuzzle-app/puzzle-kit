@@ -18,7 +18,7 @@ it('resolves points by incidence, keeping equal cell and vertex names distinct',
   s.other = { ...symbol('a'), id: 'other', pointType: 'vertex' };
   s.mid = { ...symbol('border / 1'), id: 'mid', pointType: 'edge' };
   const dots = () => contactPoints('contact', ctx, b);
-  expect(dots()).toEqual([[2, 2, 'one'], [1, 1, 'one'], [0, 1, 'one']]);
+  expect(dots()).toEqual({ dots: [[2, 2, 'one'], [1, 1, 'one'], [0, 1, 'one']], triangles: [] });
   s.other.cellId = 'a|b';
   expect(dots()).toBeNull();
   s.other.cellId = 'a';
@@ -39,19 +39,31 @@ it('resolves points by incidence, keeping equal cell and vertex names distinct',
   expect(dots()).toBeNull();
 });
 
-it('allows a tie on an edge or intersection, never on a single cell', () => {
+it('allows a tie in Tetrochain K only at an edge or intersection', () => {
   const { ctx, problem } = validationFixture();
   const b = lattice(ctx)!;
   problem.symbols.symbol = { ...symbol('a', 'circle-gray'), pointType: 'vertex' };
   const marks = () => contactPoints('majority', ctx, b);
-  expect(marks()).toEqual([[1, 1, 'gray']]);
+  expect(marks()).toEqual({ dots: [[1, 1, 'gray']], triangles: [] });
   expect(contactPoints('contact', ctx, b)).toBeNull();
   problem.symbols.symbol.pointType = 'cell';
   expect(marks()).toBeNull();
   problem.symbols.symbol.symbolType = 'circle-filled';
-  expect(marks()).toEqual([[2, 2, 'black']]);
+  expect(marks()).toEqual({ dots: [[2, 2, 'black']], triangles: [] });
   problem.symbols.symbol.rotation = 90;
   expect(marks()).toBeNull();
+});
+
+it('distinguishes a Kurarin tie from a Sansa Road triangle at the same cell', () => {
+  const { ctx, problem } = validationFixture();
+  const b = lattice(ctx)!;
+  problem.symbols.symbol = { ...symbol('a', 'circle-gray'), pointType: 'cell' };
+  expect(contactPoints('loopMajority', ctx, b)).toEqual({ dots: [[2, 2, 'gray']], triangles: [] });
+  expect(contactPoints('roadMajority', ctx, b)).toBeNull();
+  problem.symbols.symbol.symbolType = 'triangle';
+  expect(contactPoints('loopMajority', ctx, b)).toBeNull();
+  problem.symbols.other = { ...symbol('a', 'circle-gray'), pointType: 'vertex', id: 'other' };
+  expect(contactPoints('roadMajority', ctx, b)).toEqual({ dots: [[1, 1, 'gray']], triangles: ['a'] });
 });
 
 it('separates a star from a direction on that cell, rejecting competing records', () => {
