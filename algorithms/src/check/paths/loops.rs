@@ -4,6 +4,7 @@ use super::*;
 use crate::regions::Pair;
 
 mod diagonal;
+mod rails;
 
 #[cfg(test)]
 mod tests;
@@ -17,6 +18,8 @@ pub(in crate::check) struct Input {
     labels: Labels,
     #[serde(default)]
     unused: Cells,
+    #[serde(default)]
+    lengths: Vec<(usize, Vec<i64>)>,
     #[serde(default)]
     black: Cells,
     checks: BTreeSet<String>,
@@ -72,6 +75,18 @@ pub(in crate::check) fn evaluate(g: &Grid, report: &mut Report, input: Input) ->
             p.groups.get(1).cloned()
         }
     });
+    if c.selected.contains("railLengths") {
+        if !input.labels.is_empty() || !input.black.is_empty() {
+            return None;
+        }
+        c.check("roomLoopCover", || p.first(|i, n| (n == 0) != skip[i]));
+        let error = rails::lengths(g, &p, &input.lengths, &skip, &walls)?;
+        c.check("railLengths", || error);
+        return c.selected.is_empty().then_some(());
+    }
+    if !input.lengths.is_empty() {
+        return None;
+    }
     if c.selected.contains("diagonalTurn") || c.selected.contains("diagonalRooms") {
         if !input.black.is_empty() || !input.unused.is_empty() {
             return None;

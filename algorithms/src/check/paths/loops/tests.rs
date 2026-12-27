@@ -281,3 +281,85 @@ fn invalid_split_requests_are_not_answers() {
     input.checks.insert("diagonalRooms".into());
     assert!(evaluate(&g, &mut Report::default(), input).is_none());
 }
+
+#[test]
+fn rail_sections_span_borders_and_include_turns() {
+    let g = grid(2, 4);
+    let ring = &[&[0, 1, 2, 3, 7, 6, 5, 4, 0][..]];
+    let walls = [[0, 1], [4, 5], [2, 3], [6, 7]];
+    let ok = |middle| {
+        check(
+            &g,
+            Input {
+                lengths: vec![(0, vec![1, 3]), (1, vec![middle]), (3, vec![1, UNKNOWN])],
+                ..board(&g, ring, &walls)
+            },
+            &[
+                "roomLoopDegree",
+                "roomLoopSingle",
+                "roomLoopCover",
+                "railLengths",
+            ],
+        )
+    };
+    assert!(ok(3));
+    assert!(ok(UNKNOWN));
+    assert!(!ok(1));
+    assert!(!ok(2));
+}
+
+#[test]
+fn rail_lists_merge_and_unknowns_consume_distinct_lengths() {
+    let g = grid(2, 4);
+    let ok = |list| {
+        check(
+            &g,
+            Input {
+                lengths: vec![(0, vec![1]), (5, list)],
+                ..board(&g, &[&[0, 1, 2, 3, 7, 6, 5, 4, 0]], &[])
+            },
+            &["railLengths"],
+        )
+    };
+    assert!(ok(vec![1, 3]));
+    assert!(ok(vec![UNKNOWN]));
+    assert!(!ok(vec![1]));
+    assert!(!ok(vec![UNKNOWN, UNKNOWN]));
+    assert!(!ok(vec![2]));
+}
+
+#[test]
+fn unused_squares_are_skipped_without_splitting_a_rail_room() {
+    let g = grid(3, 4);
+    // The labeled room consists of slots 1, 4 and 5. Its two tracks
+    // are joined in the room map via the unused square at 5.
+    let walls = [[0, 1], [1, 2], [0, 4], [4, 8], [5, 6], [5, 9]];
+    assert!(check(
+        &g,
+        Input {
+            lengths: vec![(1, vec![2]), (4, vec![3])],
+            unused: vec![5, 6],
+            ..board(&g, &[&[0, 1, 2, 3, 7, 11, 10, 9, 8, 4, 0]], &walls)
+        },
+        &["roomLoopCover", "railLengths"]
+    ));
+}
+
+#[test]
+fn unknown_illegal_and_duplicate_rail_positions_fail_closed() {
+    let g = grid(2, 3);
+    for lengths in [
+        vec![(1, vec![])],
+        vec![(1, vec![0])],
+        vec![(1, vec![10])],
+        vec![(0, vec![2])],
+        vec![(6, vec![1])],
+        vec![(1, vec![2]), (1, vec![2])],
+    ] {
+        let mut input = board(&g, &[], &[]);
+        input.checks.insert("railLengths".to_owned());
+        input.unused = vec![0];
+        input.lengths = lengths;
+        assert!(evaluate(&g, &mut Report::default(), input).is_none());
+    }
+}

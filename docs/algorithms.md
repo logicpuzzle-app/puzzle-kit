@@ -595,3 +595,18 @@ counts have the same meaning. A forbidden square cannot be represented
 in this SDK, so the adapter stops before sending a query in that case.
 The adapter checks every returned interior side before revalidating
 the answer on the original board.
+
+## Rail Pool
+
+Rust scans the cells in each row and column in geometric order. For
+every maximal straight section of the drawn loop it records the number
+of edges against every clued room the section touches, including at
+the two ends. A room border does not interrupt a straight section.
+Walls define rooms independently of the holes that limit the path.
+
+Lists from different cells in one room are combined. The actual set
+must contain every printed length and one further distinct length per
+question mark. The room projection and solver-kit adapter both resolve
+the current cell, border and path references before reading the lists.
+A question mark is zero only in the public SDK format. Each reported
+non-hole side needs an explicit line or cross in a full answer.
