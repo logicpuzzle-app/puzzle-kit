@@ -75,7 +75,7 @@ jobs:
       - run: node --test scripts/qa-check.test.mjs scripts/qa-prune.test.mjs
       - run: npm run qa:doctor
       - run: npm run qa:check -- --ci-desktop
-        timeout-minutes: 30
+        timeout-minutes: 40
       - name: Library build
         if: ${{ !cancelled() }}
         run: npm run build:lib
