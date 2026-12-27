@@ -1,3 +1,4 @@
+import { PencilTip } from './PencilTip';
 import { contactClue } from '../../constraints/schemas/coloring';
 import { coffeeTone } from '../../constraints/helpers/circlePaths';
 import { dotTone, guideSymbol } from '../../constraints/helpers/fillMarks';
@@ -74,6 +75,11 @@ export const SymbolLayer: React.FC<SymbolLayerProps> = ({ layer }) => {
 
       if (!center) return;
 
+      if (currentSchemaId === 'pencils' && target.type === 'cell') {
+        elements.push(<PencilTip key={symbol.id} shape={symbol.symbolType} center={center}
+          cellSize={cellSize} color={layer === 'problem' ? '#171717' : '#008000'} />);
+        return;
+      }
       if (layer === 'problem' && currentSchemaId === 'coffeemilk' && target.type === 'cell') {
         const tone = coffeeTone(symbol.symbolType);
         if (tone) elements.push(<circle key={symbol.id} data-coffee-circle={tone}
