@@ -3,6 +3,7 @@
  * Extracted from useLineToolHandler for reusability and testability
  */
 
+import { orderedTarget } from '../algorithms/grid.js';
 import { algorithm } from '../algorithms/runtime.js';
 import { getEdgeBetweenVertices } from './gridTopology';
 import { gridEdgeAt, gridEndpoints } from './gridReferences';
@@ -201,9 +202,7 @@ export function pointDistance(
   p1: { x: number; y: number },
   p2: { x: number; y: number }
 ): number {
-  const dx = p2.x - p1.x;
-  const dy = p2.y - p1.y;
-  return Math.sqrt(dx * dx + dy * dy);
+  return orderedTarget(p1, [{ position: p2 }], Infinity, 'inclusive')?.distance ?? Number.NaN;
 }
 
 /**

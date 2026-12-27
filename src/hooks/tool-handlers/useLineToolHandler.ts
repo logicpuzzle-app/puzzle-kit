@@ -64,7 +64,7 @@ export function useLineToolHandler({
 
   const store = usePuzzleStoreApi();
   const startReference = useRef<BoardPointRef | null>(null);
-  const freehand = useRef<{ id: string; position: Point } | null>(null);
+  const freehand = useRef<{ id: string; position: Point; drawn: boolean } | null>(null);
   useEffect(() => { if (drawStartPoint === null) startReference.current = null; }, [drawStartPoint]);
   useEffect(() => { if (currentStrokeId === null) freehand.current = null; }, [currentStrokeId]);
 
@@ -229,7 +229,7 @@ export function useLineToolHandler({
   }, [editableLayer, store, grid, useTopology, topology, findExistingLine, addLine, removeLine, toolSettings, addDrawingLineId, interior]);
 
   const handleLineTool = useCallback(
-    (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false) => {
+    (point: Point, isStart: boolean, isRightClick: boolean = false, isShiftKey: boolean = false, ending = false) => {
       if (!editableLayer) return;
       const allowedGridPoints = toolSettings.lineGridPoints || ['cell'];
       const allowedDirections = toolSettings.lineDirections || ['orthogonal'];
@@ -246,18 +246,21 @@ export function useLineToolHandler({
         if (isStart) {
           // Generate a new stroke ID for this drawing session
           const newStrokeId = 'stroke-' + Date.now() + '-' + generateId('x');
-          freehand.current = { id: newStrokeId, position: point };
+          freehand.current = { id: newStrokeId, position: point, drawn: false };
           setCurrentStrokeId(newStrokeId);
           setDrawStartPoint(null);
           setDrawStartPosition(point);
         } else if (freehand.current) {
-          const { id, position } = freehand.current;
-          // Don't draw if start and end are too close
-          if (pointDistance(point, position) < FREEHAND_MIN_DISTANCE) return;
+          const { id, position, drawn } = freehand.current;
+          // Sample during movement but retain the end of a real stroke.
+          // A tap or a repeat of the final position adds no extra segment.
+          const distance = pointDistance(point, position);
+          if (!Number.isFinite(distance) || distance === 0 ||
+            (!(ending && drawn) && distance < FREEHAND_MIN_DISTANCE)) return;
 
           if (!isShiftKey) {
             // Add freehand line segment with stroke ID
-            addLine({
+            const added = addLine({
               from: 'freehand',
               to: 'freehand',
               style: toolSettings.lineStyle,
@@ -273,9 +276,10 @@ export function useLineToolHandler({
               toY: point.y,
               strokeId: id,
             });
+            if (!added) return;
           }
 
-          freehand.current = { id, position: point };
+          freehand.current = { id, position: point, drawn: drawn || !isShiftKey };
           setDrawStartPosition(point);
         }
         return;
