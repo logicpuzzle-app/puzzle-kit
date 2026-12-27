@@ -30,7 +30,7 @@ function client(bytes) {
     values.forEach((v, i) => view.setFloat64(8 * i, v, true));
     const out = grid(kind, x, y, radius);
     if (!out) { assert.equal(length(), 0); return null; }
-    assert(length() % 8 === 0 && length() <= 64);
+    assert(length() % 8 === 0 && length() <= (kind >= 30 && kind <= 32 ? 16*1024*1024 : 64));
     const data = new DataView(memory.buffer, out, length());
     return Array.from({ length: length() / 8 }, (_, i) => data.getFloat64(i * 8, true));
   };
@@ -91,6 +91,27 @@ export function compareModules(embedded, rebuilt) {
     sample(null, 3, mid, pad, size, rect.slice(1));
     sample(null, 3, NaN, pad, size);
     const alt = size * Math.sqrt(3) / 2;
+    const tri = [0,4,3,1,0,0,0,0], pyr = [1,0,4,2,0,0,0,0];
+    sample([0], 20, size/4, alt/2, size, tri);
+    sample([-1,0,0], 21, 0, alt/2, size, tri);
+    sample([0,0,1], 21, size/4, alt/2, size, tri);
+    sample(null, 21, 0, 0, size, pyr);
+    sample([size/2,alt*(2/3)], 22, 0, 0, size, tri);
+    sample([0,alt*(2/3),-size/2,-alt/3,size/2,-alt/3], 23, 0, 0, size, tri);
+    sample([0,1,2,1,1,2], 24, 1, 1, size, tri);
+    sample([0,1,2,1,0,0], 24, 1, 1, size, pyr);
+    sample([5], 25, 3, 3, size, tri);
+    sample([0], 26, 2, 3, size, tri);
+    sample([1], 26, 2, 3, size, pyr);
+    sample([7,15], 27, 6, 3, size, pyr);
+    sample([6,3], 28, 15, 0, size, pyr);
+    sample(null, 28, 16, 0, size, pyr);
+    sample([7,4,11,8,4,16,15,20], 29, 0, 0, size, pyr);
+    sample([3*size,2*alt+alt*(2/3),0,0,0,2,-1,-1,16,17,18],30,0,0,size,pyr);
+    sample([3*size,2*alt,1,2],31,0,0,size,pyr);
+    sample([2.75*size,2*alt+alt*(2/3)-alt/6,1,2,3*size,2*alt+alt*(2/3)+alt/3,1,3],32,0,0,size,pyr);
+    sample(null,30,0,4,size,pyr);
+    sample(null,29,0,0,size,[0,1e8,1,0,0,0,0,0]);
     sample([0,0], 11, pad + 4*alt, pad + 1.25*size);
     sample(null, 12, pad + 4*alt, pad + 1.25*size);
     sample([0,1], 12, pad + 4.5*alt, pad + 1.25*size);
