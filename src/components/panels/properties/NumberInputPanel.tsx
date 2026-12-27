@@ -7,7 +7,7 @@ import { isArrowPuzzle } from '../../../constraints/schemas/arrowClues';
 import { hasArrowPad, writeCountArrow } from '../../../hooks/countArrowInput';
 import { isPiece } from '../../../constraints/schemas/divisions';
 import { DivisionInput } from './DivisionInput';
-import { elbowArrows } from '../../../constraints/helpers/divisionClues';
+import { elbowArrows, unusedSquare } from '../../../constraints/helpers/divisionClues';
 import { divisionProfile, numberedLineProfile, answerKeypad, entryProfile, clueKeypad, answerDigits, freeDrawing, usesRingClues, outsideKind } from '../../../constraints/inputProfile';
 import { KakuroCluePanel } from './KakuroCluePanel';
 import { isKakuroClueInput } from '../../../utils/kakuro';
@@ -416,6 +416,9 @@ const NumericInputPanel: React.FC<NumberInputPanelProps> = ({ onLayoutChange, in
   if (inline && entry === 'signs') {
     return <DivisionInput kind={isEditMode ? 'signClue' : 'signAnswer'} disabled={isDisabled || !domain?.marks.length}
       current={currentValue} write={updateNumberValue} />;
+  }
+  if (inline && currentSchemaId === 'railpool') {
+    return <DivisionInput kind="lengths" disabled={isDisabled} current={currentValue === unusedSquare ? null : currentValue} write={updateNumberValue} />;
   }
   if (inline && (division === 'sign' || division === 'compass' || division === 'letter' || division === 'lengths' || isPiece(division))) {
     return <DivisionInput kind={division} disabled={isDisabled} current={currentValue} write={updateNumberValue} />;

@@ -1855,6 +1855,7 @@ export const en = {
     terrainAdjacent: ['Black neighbors', 'Check the number of black cells directly above, below and beside the clue.'],
     terrainBoxes: ['Rectangles', 'Make each loop a rectangle and continue straight at each crossing.'],
   }),
+  'puzzle.railpool': 'Rail Pool',
   'puzzle.nanameguri': 'Nanameguri',
   'solver.manualRegions': 'For automatic solving, add a diagonal or divide the board into regions. Otherwise draw a loop in Player and use Check Answer.',
   'puzzle.country': 'Country Road',
@@ -1867,6 +1868,8 @@ export const en = {
   ...roomLoopMessages({
     boundaries: ['Region borders', 'Draw thick borders along cell edges. Use a diagonal to split a cell.'],
     diagonal: ['Diagonal borders', 'Choose a diagonal and place it in a cell.'],
+    rail: ['Rooms and track lengths', 'Draw the room borders, mark holes and list lengths one digit at a time. Each question mark stands for one additional distinct length.'],
+    railLengths: ['Distinct lengths', 'Count edges from turn to turn, including the part beyond a room boundary. The different lengths touching each clued room must match its list.'],
     diagonalTurn: ['Turn beside each diagonal', 'Visit every cell with a diagonal and turn without crossing it.'],
     diagonalRooms: ['Visit each region once', 'Visit each region in a single continuous section of the loop. In a split cell only the side of the turn counts.'],
     rooms: ['Room borders', 'Draw borders along cell edges. A border may end inside a room.'],

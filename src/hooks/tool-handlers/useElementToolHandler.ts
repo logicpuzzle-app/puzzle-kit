@@ -139,7 +139,8 @@ export function useElementToolHandler({
       const existingNumber = existingResult?.number;
       const existingId = existingResult?.id;
 
-      if (currentInputMode === 'division-hole' && dataLayer === 'problem' && hasHoles(divisionProfile(currentSchemaId))) {
+      if (currentInputMode === 'division-hole' && dataLayer === 'problem' &&
+          (currentSchemaId === 'railpool' || hasHoles(divisionProfile(currentSchemaId)))) {
         const live = store.getState();
         if (live.currentSchemaId !== currentSchemaId || live.puzzle.problem !== layerData || live.activeLayer !== activeLayer) return null;
         if (isRightClick || existingNumber?.value === unusedSquare) {

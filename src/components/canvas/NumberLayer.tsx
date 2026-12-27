@@ -365,7 +365,21 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.52, 0.86 / num.value.length)}>{num.value}</text>);
         return;
       }
-      if (spec && roomLoopProfile(currentSchemaId)) {
+      if (spec?.lengths && currentSchemaId === 'railpool' && num.value !== unusedSquare) {
+        // Keep the horizontal and vertical center tracks visible.
+        const dense = num.value.length > 4;
+        elements.push(<g key={num.id} data-track-lengths={num.value} textAnchor="middle"
+          fill={textColor(num.cellId,num.color)} fontWeight="bold"
+          fontSize={cellSize * (dense ? .21 : .36)}>
+          {[...num.value].map((digit, i) => {
+            const x = dense ? [-.36,-.16,.16,.36][i%4] : i%2 ? .25 : -.25;
+            const y = dense ? [-.27,.15,.35][Math.floor(i/4)] : i < 2 ? -.25 : .25;
+            return <text key={i} dy=".35em" x={center.x + x*cellSize} y={center.y + y*cellSize}>{digit}</text>;
+          })}
+        </g>);
+        return;
+      }
+      if (spec && !spec.lengths && roomLoopProfile(currentSchemaId)) {
         // Leave the center clear for the player's line, including a turn.
         elements.push(<text key={num.id} x={center.x - 0.405 * cellSize} y={center.y - 0.255 * cellSize}
           textAnchor="start" dominantBaseline="central" fill={textColor(num.cellId, num.color)}
@@ -381,7 +395,7 @@ export const NumberLayer: React.FC<NumberLayerProps> = ({ layer }) => {
           fontSize={cellSize * Math.min(0.55, 1.32 / num.value.length)}>{num.value}</text>);
         return;
       }
-      if (division && num.position === 'center' && num.value === unusedSquare) {
+      if ((division || currentSchemaId === 'railpool') && num.position === 'center' && num.value === unusedSquare) {
         elements.push(<rect key={num.id} x={center.x - cellSize / 2} y={center.y - cellSize / 2}
           width={cellSize} height={cellSize} fill="#374151" stroke="#171717" strokeWidth={cellSize * 0.025} />);
         return;

@@ -6,7 +6,7 @@ Open `/rules` in the app. Pick a preset or search for a name, record ID, clue to
 
 | Installation | Editor, player and validation | Solver |
 | --- | --- | --- |
-| Standard puzzles | 132 presets with a built-in example, editing, answer checks and board files | All 132 use the bundled solver-kit SDK |
+| Standard puzzles | 133 presets with a built-in example, editing, answer checks and board files | All 133 use the bundled solver-kit SDK |
 | Full catalog with Engine and Tapa programs | Matching presets and compatible sets of constraints use the Kit board. Other programs use their own tools and answer layers in an embedded workspace. | Each installed program uses its provider for its precise constraint set. The standard puzzles remain available separately. |
 | Text with no executable mapping | Open a drawing board and check off individual sentences by hand. | No automatic result |
 
@@ -199,6 +199,7 @@ a room counts as leaving it and returning.
 
 | Puzzle | What to draw |
 | --- | --- |
+| [Rail Pool](/rules/?source=presets&rule=rail-pool) | Draw one loop through every non-hole cell. Count edges from turn to turn across room boundaries. The set of lengths touching a clued room must match its list. |
 | [Nanameguri](/rules/?source=presets&rule=rule-0507) | Visit each region once. Turn in every cell with a diagonal without crossing it. |
 | [Country Road](/rules/?source=presets&rule=rule-0052) | Visit each room once. Visit at least one cell of every pair separated by a border. Match the number of visited cells in each room. Zero leaves that count open. |
 | [Detour](/rules/?source=presets&rule=rule-0219) | Visit every cell. Count the turns in each room, including those next to a border. Zero means no turns. |
@@ -207,6 +208,12 @@ a room counts as leaving it and returning.
 | [Nagenawa](/rules/?source=presets&rule=rule-0092) | Draw one or more rectangular loops. Separate rectangles may cross on straight sections. Match the number of visited cells in each room, counting crossings once. |
 | [All or Nothing](/rules/?source=presets&rule=rule-0646) | In each room visit every cell in one pass or skip the entire room. Two skipped rooms cannot share an edge. |
 | [Yajilin (Regions)](/rules/?source=presets&rule=rule-0064) | **Shade** the specified number of cells in each room. Numbered cells can also be shaded. Keep black cells apart and visit all white cells. |
+
+To edit Rail Pool, draw room borders, mark unused squares with **Hole**
+and enter track lengths with **Number**. Each digit from 1 to 9 is one
+length. Type up to nine hints per square. Lists in one room combine.
+Each question mark stands for one extra distinct length. A corner belongs
+to both tracks that meet there. A hole does not split the room.
 
 To edit Nanameguri, draw borders between cells and choose the upward
 or downward diagonal to split a cell. With no diagonals and only one
