@@ -445,6 +445,14 @@ function encodeTrees(occupied: boolean[]) {
   return body;
 }
 
+function outsideTotals(totals: (number | null)[], height: number) {
+  return sequence([...totals.slice(height), ...totals.slice(0, height)].map(n => {
+    if (n === null) return;
+    requireInput(n <= 4095);
+    return encodeNumber16(n);
+  }));
+}
+
 function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: PuzzleElements) {
   const ctx = { grid, puzzle: { problem, answer: createEmptyElements() }, topology: null, referenceMode: 'grid' as const };
   const hints = coloringClues(profile, ctx, b);
@@ -454,7 +462,11 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
   const prefix = 'https://puzz.link/p?' + name + '/' + b.w + '/' + b.h + '/';
   if (hints.pieces) {
     if (!hints.pieces.length) throw new UnsupportedSolverInput('missingBank');
-    const body = multiDigit(b.rows.flat().map(id => (hints.labels.get(id) ?? -1) + 1), 3);
+    const cells = b.rows.flat();
+    const body = clue === 'fleet' ? outsideTotals(hints.boundary.totals!, b.h) + sequence(cells.map(id => {
+      const part = hints.labels.get(id);
+      return part === undefined ? undefined : part === -1 ? '.' : encodeNumber16(part);
+    })) : multiDigit(cells.map(id => (hints.labels.get(id) ?? -1) + 1), 3);
     return prefix + body + '/' + hints.pieces.length + '/' + hints.pieces.map(p => p.code).join('/');
   }
   if (hints.growth) {
@@ -546,11 +558,7 @@ function coloringUrl(profile: Coloring, b: Lattice, grid: GridConfig, problem: P
     return prefix + nonogram(b, problem);
   }
   if (totals) {
-    const exterior = sequence([...totals.slice(b.h), ...totals.slice(0, b.h)].map(n => {
-      if (n === null) return;
-      requireInput(n <= 4095);
-      return encodeNumber16(n);
-    }));
+    const exterior = outsideTotals(totals,b.h);
     if (clue === 'snake') return prefix + encodeCircleClues(grid, problem) + exterior;
     if (clue === 'camps') return prefix + exterior + encodeTrees(b.rows.flat().map(id => hints.labels.has(id)));
     requireInput(clue === 'water');

@@ -110,3 +110,64 @@ it('omits both circle colors from the SDK grid and checks every remaining cell o
   problem.ruleParameters = { shapeBank:['#'], separateString:true };
   expect(query).toThrow(UnsupportedSolverInput);
 });
+
+it('keeps each ship clue fixed and decodes only the current slot, even across kinds', () => {
+  const fleet = 'battleship';
+  expect(url(open(fleet,true))).toMatch(/battleship\/5\/5\/0331413214g00h0g8h09g00h0g1h55g\/3\/22u\/423s\/12o$/);
+  const { s, session, store, check } = board(fleet);
+  expect(s.setShapeBank(['#'])).toBe(true);
+  expect(s.addSymbol({ ...mark('a','ship_left'), pointType:'vertex' })).toBe('');
+  expect(s.addSymbol(mark('cell-0-1','water'))).toBe('');
+  expect(s.addSymbol({ ...mark('a','ship_left'), rotation:90 })).toBe('');
+  expect(s.addSymbol(mark('a','ship_dot'))).toBe('');
+  expect(s.addSymbol(mark('a','circle'))).toBe('');
+  const id = s.addSymbol(mark('a|b','ship_hull'));
+  expect(id).toBeTruthy();
+  expect(check().complete,JSON.stringify(check())).toBe(true);
+  expect(url(session)).toMatch(/\/j\.i\/1\/11g$/);
+  const pending = solverBoard(store.getState());
+  store.setState({ topology:rotateFixture(s.topology!) });
+  expect(url(session)).toMatch(/\/ji\.\/1\/11g$/);
+  expect(pending.matches(store.getState())).toBe(false);
+  s.setActiveLayer('answer');
+  expect(s.addSurface(shade('a|b'))).toBe('');
+  s.setActiveLayer('problem');
+  const before = store.getState().puzzle;
+  expect(s.addSymbol(mark('a|b','ship_tl'))).toBeTruthy();
+  expect(check().errors.map(e => e.failcode)).toContain('shipPart');
+  expect(url(session)).toMatch(/\/ji7\/1\/11g$/);
+  s.undo();
+  expect(store.getState().puzzle).toEqual(before);
+  expect(store.getState().puzzle.problem.symbols[id].cellId).toBe('a|b');
+  s.redo();
+  const file = JSON.parse(writePresetFile(session,'edit'));
+  const loaded = readPresetFile(file).session;
+  expect(loaded.store.getState().puzzle).toEqual(store.getState().puzzle);
+  const broken = Object.keys(file.board.state.problem.symbols)[0];
+  file.board.state.problem.symbols[broken].cellId = 'cell-1-1';
+  expect(() => readPresetFile(file)).toThrow();
+});
+
+it('offsets the SDK perimeter once and rejects reports over ship and water givens', () => {
+  const problem = createEmptyElements();
+  problem.symbols.a = { id:'a',...mark(slots.cell(0,0),'ship_top') };
+  problem.symbols.b = { id:'b',...mark(slots.cell(0,1),'water') };
+  problem.ruleParameters = { shapeBank:['#/#'] };
+  expect(solverKitUrl('battleship',grid,problem)).toMatch(/battleship\/3\/2\/k10j\/1\/12o$/);
+  const marks = [green(3,5,'block'),green(7,3,'dot'),green(5,5,'dot'),green(7,5,'dot')];
+  const fleet = (items = marks): KitResult => ({
+    ...reply(), kind:'battleship', raw:{ board:{ height:3, width:4, data:items } },
+  });
+  const read = (result: KitResult) => solverKitResult('battleship',grid,problem,result);
+  expect(Object.values(read(fleet()).answer!.surfaces).map(s => s.cellId)).toEqual([slots.cell(1,0)]);
+  for (const bad of [fleet(marks.slice(0,-1)),fleet([...marks,marks[0]]),fleet([...marks,green(3,3,'block')]),
+    fleet([...marks,green(5,3,'dot')]),fleet([...marks,green(1,3,'dot')]),fleet([green(3,5,'fill'),...marks.slice(1)]),
+    { ...fleet(),kind:'statue_park' },reply()]) {
+    expect(() => read(bad)).toThrow(InvalidSolverOutput);
+  }
+  const part = read({ ...fleet(marks.slice(0,1)), answerKind:'common', solutions:'2+' });
+  expect(part.answer).toBeUndefined();
+  expect(Object.values(part.partialAnswer!.surfaces)).toHaveLength(1);
+  problem.symbols.a.symbolType = 'ship_left';
+  expect(() => read(fleet())).toThrow(InvalidSolverOutput);
+});

@@ -71,7 +71,7 @@ const digitPids = new Set(['sudoku', 'simplegako', 'nanro', 'fillomino', 'kakuro
 const placementMarks = new Map([
   ['starbattle', 'filledCircle'], ['isowatari', 'block'], ['aquarium', 'fill'],
   ['snake', 'block'], ['coral', 'block'], ['cts', 'block'], ['tents', 'triangle'],
-  ['statuepark', 'block'], ['evolmino', 'square'], ['sansaroad', 'fill'], ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
+  ['battleship', 'block'], ['statuepark', 'block'], ['evolmino', 'square'], ['sansaroad', 'fill'], ['nothree', 'block'], ['tetrochaink', 'fill'], ['tetrochain', 'block'],
   ['yajikazu', 'block'], ['guidearrow', 'fill'], ['nurimaze', 'fill'],
 ]);
 const pathPids = new Set(['kurarin', 'yajisoko', 'slalom', 'balloon', 'pencils', 'shugaku', 'bdwalk', 'herugolf', 'castle', 'loopsp', 'firefly', 'armyants', 'timebomb', 'coffeemilk', 'mintonette', 'keywest', 'nuriloop', 'mashu', 'yajilin', 'simpleloop', 'numlin', 'hashikake', ...roomLoopById.keys(), ...terrainById.keys()]);
@@ -195,7 +195,7 @@ function writer(pid: string, grid: GridConfig, problem: PuzzleElements) {
   const omitted = new Set<string>();
   if (clue === 'arrowWhite') for (const id of givens.keys()) omitted.add(id);
   for (const s of Object.values(problem.symbols)) {
-    if (clue === 'park' || clue === 'growth' || clue === 'camps' || clue === 'shoals' || clue === 'guide' ||
+    if (clue === 'fleet' || clue === 'park' || clue === 'growth' || clue === 'camps' || clue === 'shoals' || clue === 'guide' ||
         (clue === 'roadMajority' && s.pointType === 'cell') ||
         (clue === 'majority' && s.pointType === 'cell' && s.symbolType === 'circle')) omitted.add(s.cellId);
   }
@@ -417,7 +417,7 @@ function drawCellLoop(board: Board, shaded: boolean | 'fill', { mark, line, terr
 
 function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, divider, hasMarks, targets, tiles, checkCoverage }: Writer, complete: boolean) {
   // The SDK includes perimeter clues on two or four sides for these formats.
-  const rim = pid === 'skyscrapers' || pid === 'easyasabc' ? 2 : ['doppelblock', 'kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
+  const rim = pid === 'skyscrapers' || pid === 'easyasabc' ? 2 : ['battleship', 'doppelblock', 'kakuro', 'snake', 'aquarium', 'tents'].includes(pid) ? 1 : 0;
   const offset = Number(rim > 0);
   requireAnswer(board.height === grid.rows + rim && board.width === grid.cols + rim && Array.isArray(board.data));
   const whites: XY[] = [];
@@ -437,7 +437,7 @@ function drawBoard(board: Board, pid: string, grid: GridConfig, { mark, line, di
       x <= 2 * board.width && y <= 2 * board.height);
     const r = Math.floor(y / 2) - offset, c = Math.floor(x / 2) - offset;
     const kind = typeof item === 'string' ? item : item.kind;
-    if (pid === 'statuepark') requireAnswer(item === 'block' || item === 'dot');
+    if (pid === 'battleship' || pid === 'statuepark') requireAnswer(item === 'block' || item === 'dot');
     if (pid === 'evolmino') requireAnswer(item === 'square' || item === 'dot');
     if (pid === 'nurimaze' || pid === 'sansaroad') requireAnswer(item === 'fill' || item === 'dot');
     if (bareRooms || pid === 'cts') requireAnswer(item === 'block' || item === 'dot');
@@ -854,6 +854,7 @@ export function solverKitResult(pid: string, grid: GridConfig, problem: PuzzleEl
   const loop = roomLoopById.get(pid);
   if (loop) requireAnswer(result.kind === loop.sdkKind);
   if (pid === 'evolmino' || pid === 'kurarin' || pid === 'sansaroad') requireAnswer(result.kind === pid);
+  if (pid === 'battleship') requireAnswer(result.kind === pid);
   if (pid === 'statuepark') requireAnswer(result.kind === 'statue_park');
   if (pid === 'shugaku') requireAnswer(result.kind === 'school_trip');
   if (pid === 'kouchoku') requireAnswer(result.kind === pid);

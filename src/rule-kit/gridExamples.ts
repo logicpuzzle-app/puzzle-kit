@@ -8,6 +8,7 @@ import { chocolateClue, divisionMark } from '../constraints/helpers/divisionClue
 import { dotSymbol, guideSymbol, mazeSymbol } from '../constraints/helpers/fillMarks';
 import { dotTargets } from '../constraints/helpers/entryClues';
 import { readOutsideSlot, sideAxis } from '../constraints/helpers/perimeter';
+import { shipExample } from '../constraints/helpers/fleet';
 import { growthMark, growthArrow } from '../constraints/helpers/growth';
 import type { createPuzzleStore } from '../store/puzzleStore';
 import { borders, lattice } from '../constraints/helpers/lattice';
@@ -532,6 +533,18 @@ const samples = new Map<string, Sample>([
     edgeClues: [null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null, null, null, null, null, 'circle', null, null, 'circle', null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, 'circle', null],
     vertices: [null, null, null, null, null, null, null, 'circle', 'circle', 'circle', 'circle', null, null, 'circle', null, 'circle', 'circle', null, null, 'circle', null, null, null, null, null, null, null, 'circle', 'circle', null, null, null, null, null, null, null],
   }],
+  ['battleship', { h: 5, w: 5,
+    shapeBank: ['##/##', '...#/####', '#/#'],
+    outside: [0,3,3,1,4, null,null,null,null,null, null,null,null,null,null, 1,3,2,1,4],
+    cells: [
+      null, 'water', 'water', null, null,
+      'water', null, 'pipe-dl', null, null,
+      'water', 'pipe-ur', null, 'water', 'water',
+      null, null, 'water', null, 'pipe-d',
+      null, null, 'center-hull', 'center-hull', null,
+    ],
+  }],
+
   ['statuepark', { h: 5, w: 5,
     shapeBank: ['###/.#.', '#./##/.#', '##/##', '#'],
     cells: [
@@ -841,6 +854,12 @@ export function gridExample(store: ReturnType<typeof createPuzzleStore>['useStor
   for (const [slot, value] of cells.entries()) {
     if (value === null) continue;
     const common = { layer: 'problem' as const, cellId: keys[slot], size: 'large' as const, color: '#000000' };
+    if (provider === 'battleship') {
+      const part = shipExample(value);
+      if (!part || !state.addSymbol({ ...common, symbolType: part.symbol, rotation: 0, pointType: 'cell' }))
+        throw Error('Unavailable ship part');
+      continue;
+    }
     if (provider === 'evolmino') {
       if ((value !== 'black' && value !== 'unused') ||
           !state.addSymbol({ ...common, symbolType: growthMark[value], rotation: 0, pointType: 'cell' }))

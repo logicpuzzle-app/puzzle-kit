@@ -1,3 +1,4 @@
+import { shipPart } from './fleet';
 import { shapeBank, type Piece } from './shapeBank';
 import { growthClues, type Growth } from './growth';
 import { contactPoints, fillDirections, mazeCode, type Dot, type ClueDirections } from './fillMarks';
@@ -77,7 +78,7 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
       printedBlack: growth.given, boundary: {} };
   }
   if (numberFill(clue)) fields.add('numbers');
-  if (clue === 'park' || fillQuota(clue)) fields.add('ruleParameters');
+  if (clue === 'park' || clue === 'fleet' || fillQuota(clue)) fields.add('ruleParameters');
   if (fillOutside(clue)) {
     fields.add('rowClues');
     fields.add('colClues');
@@ -131,7 +132,14 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
         labels.set(cellId, code);
         continue;
       }
-      if (clue === 'park' && (symbol.pointType !== 'cell' || symbol.rotation !== 0 || symbol.directions || symbol.directionAngles)) return null;
+      if ((clue === 'park' || clue === 'fleet') && (symbol.pointType !== 'cell' || symbol.rotation !== 0 || symbol.directions || symbol.directionAngles)) return null;
+      if (clue === 'fleet') {
+        const part = shipPart(symbolType);
+        if (!part) return null;
+        labels.set(cellId,part.code);
+        if (part.code !== 0) printedBlack.add(cellId);
+        continue;
+      }
       if (clue === 'camps' ? symbolType !== 'treePine' : !circleClue(symbolType)) return null;
       const black = circleClue(symbolType) === 'black';
       labels.set(cellId, Number(black));
@@ -162,7 +170,7 @@ export function coloringClues(profile: Profile, ctx: LitsContext, b: Lattice): C
       }
     }
   }
-  if (clue === 'park') {
+  if (clue === 'park' || clue === 'fleet') {
     const pieces = shapeBank(problem.ruleParameters);
     return pieces && { labels, printedBlack, boundary, pieces };
   }

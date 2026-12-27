@@ -14,7 +14,7 @@ export type TilePuzzle = 'slant' | 'shakashaka' | 'slashPack';
 export type EntryClue = 'degree' | 'permutation' | 'district' | 'spot' | 'skyline' | 'circles' | 'dots' | 'blocks' | 'sums' | 'abc' | 'signs' | 'directions';
 export type FillClue = 'white' | 'circle' | 'total' | 'sides' | 'vertex' | 'free' | 'island' | 'dots' |
   'positive' | 'tiles' | 'bareRooms' | 'letters' | 'dual' |
-  'park' | 'growth' | 'contact' | 'majority' | 'loopMajority' | 'roadMajority' | 'arrowWhite' | 'guide' | 'maze' | 'pillars' | 'arrowShade' |
+  'fleet' | 'park' | 'growth' | 'contact' | 'majority' | 'loopMajority' | 'roadMajority' | 'arrowWhite' | 'guide' | 'maze' | 'pillars' | 'arrowShade' |
   'stars' | 'shoals' | 'water' | 'snake' | 'coral' | 'streams' | 'camps';
 
 /** Constraint scope within the editor. */
@@ -127,6 +127,7 @@ export type InputMode =
   | 'number'
   | 'number-'  // number with left-right inversion
   | 'white-edge-dot' | 'black-edge-dot' | 'entry-circle' | 'entry-cross' | 'entry-question'
+  | import('./helpers/fleet.js').ShipMode
   | import('../utils/vertexClueSymbols.js').JointMode
   | 'intersection-0' | 'intersection-1' | 'intersection-2' | 'intersection-3' | 'intersection-4'
   | 'numexist'

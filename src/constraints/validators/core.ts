@@ -298,7 +298,7 @@ export function runDataDrivenValidation(
   // A file of ants or boxes can be correct without any movement.
   // A piece list can already be satisfied by printed squares. An
   // Evolmino board with no arrows must still start out undecided.
-  const fixedPieces = (schema.pid === 'statuepark' ||
+  const fixedPieces = (schema.pid === 'statuepark' || schema.pid === 'battleship' ||
     schema.pid === 'evolmino' && hasElements(normalizedPuzzle.problem.lines)) &&
     hasElements(normalizedPuzzle.problem.symbols);
   const emptyAllowed = (fixedPieces || schema.problem.some(rule => rule.input?.division) ||

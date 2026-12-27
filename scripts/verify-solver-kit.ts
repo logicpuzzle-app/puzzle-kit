@@ -28,6 +28,7 @@ import { coloringById } from '../src/constraints/schemas/coloring';
 import { constraintCatalog } from '../src/constraints/ConstraintCatalog';
 import { readOutsideSlot, sideAxis } from '../src/constraints/helpers/perimeter';
 import { getLitsBorders } from '../src/constraints/helpers/litsBorders';
+import { shipExample } from '../src/constraints/helpers/fleet';
 import { growthMark, growthArrow } from '../src/constraints/helpers/growth';
 import { lattice, pair } from '../src/constraints/helpers/lattice';
 import { runDataDrivenValidation } from '../src/constraints/validators';
@@ -89,7 +90,11 @@ function fixture(sample: Sample, pid: string) {
     if (value === null) continue;
     const fill = genre === 'herugolf' ? undefined : terrainFill(value);
     const common = { cellId: ids[slot], id: 'fixture-' + slot, layer: 'problem' as const, color: '#000000' };
-    if (genre === 'evolmino') {
+    if (genre === 'battleship') {
+      const part = shipExample(value);
+      assert(part);
+      problem.symbols[common.id] = { ...common, symbolType: part.symbol, rotation:0, pointType:'cell', size:'large' };
+    } else if (genre === 'evolmino') {
       assert(value === 'black' || value === 'unused');
       problem.symbols[common.id] = { ...common, symbolType: growthMark[value], rotation: 0, pointType: 'cell', size: 'large' };
     } else if (genre === 'balloon-box' && value === 'gray') {

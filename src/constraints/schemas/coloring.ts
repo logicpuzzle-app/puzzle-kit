@@ -1,3 +1,4 @@
+import { shipParts } from '../helpers/fleet';
 import type { ConstraintRule, ConstraintSchema, FillClue, InputMode } from '../types';
 
 export interface Coloring {
@@ -14,6 +15,8 @@ export interface Coloring {
 // key and genre label the local menu. They do not authorize binding an
 // imported rule document or replacing an installed constraint set.
 export const colorings: readonly Coloring[] = [
+  { pid: 'battleship', name: 'Battleship', genre: 'battleship', key: 'rule-0165', clue: 'fleet', min: 0,
+    checks: ['bankSet', 'shipPart', 'shipCorner', 'bankMatch', 'fillLineCount'] },
   { pid: 'statuepark', name: 'Statue Park', genre: 'statue-park', key: 'rule-0121', clue: 'park', min: 0,
     checks: ['bankSet', 'bankMatch', 'parkWhite'] },
   { pid: 'evolmino', name: 'Evolmino', genre: 'evolmino', key: 'evolmino', clue: 'growth', min: 0,
@@ -120,10 +123,10 @@ export const fillPlacement = (clue?: FillClue) =>
   clue === 'growth' ? 'growth-square' : clue === 'stars' ? 'star' : clue === 'camps' ? 'tent' : clue === 'water' ? 'water' : undefined;
 export const fillQuota = (clue?: FillClue) => clue === 'stars' || clue === 'shoals';
 export const circleFill = (clue?: FillClue) => clue === 'park' || clue === 'dots' || clue === 'shoals' || clue === 'snake';
-export const symbolFill = (clue?: FillClue) => circleFill(clue) || clue === 'camps' || clue === 'maze';
+export const symbolFill = (clue?: FillClue) => clue === 'fleet' || circleFill(clue) || clue === 'camps' || clue === 'maze';
 export const fillOutside = (clue?: FillClue) => clue === 'streams' ? 'stream-runs' as const :
   clue === 'coral' ? 'outside-runs' as const :
-  clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
+  clue === 'fleet' || clue === 'snake' || clue === 'water' || clue === 'camps' ? 'line-count' as const : undefined;
 export const contactClue = (clue?: FillClue) => clue === 'contact' || clue === 'majority' ||
   clue === 'loopMajority' || clue === 'roadMajority';
 export const countedArrow = (clue?: FillClue) => clue === 'arrowWhite' || clue === 'arrowShade';
@@ -140,7 +143,8 @@ function schema({ pid, name, clue, min, max, checks }: Coloring): ConstraintSche
   const outside = fillOutside(clue);
   const dots = circleFill(clue);
   const vertex = clue === 'vertex';
-  const edit: InputMode[] = clue === 'growth' ? ['growth-arrow', 'growth-square', 'growth-block', 'clear'] :
+  const edit: InputMode[] = clue === 'fleet' ? [...shipParts.map(p => p.mode), 'clear'] :
+    clue === 'growth' ? ['growth-arrow', 'growth-square', 'growth-block', 'clear'] :
     clue === 'contact' ? ['point-circle', 'clear'] :
     clue === 'roadMajority' ? ['road-triangle', 'point-black', 'point-gray', 'point-white', 'clear'] :
     clue === 'majority' || clue === 'loopMajority' ? ['point-black', 'point-gray', 'point-white', 'clear'] :

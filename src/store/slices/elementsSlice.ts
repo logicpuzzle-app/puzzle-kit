@@ -1,6 +1,7 @@
 import { pencilTips } from '../../constraints/helpers/pencilMarks';
 import { boxMark } from '../../constraints/helpers/boxMarks';
 import { isArrowPuzzle } from '../../constraints/schemas/arrowClues';
+import { shipPart } from '../../constraints/helpers/fleet';
 import { shapeBank } from '../../constraints/helpers/shapeBank';
 import { growthMark, validGrowth } from '../../constraints/helpers/growth';
 import { contactValue, guideDirection, guideSymbol, mazeCode, mazeSymbol, pointSites, validCountDirection } from '../../constraints/helpers/fillMarks';
@@ -217,7 +218,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
     if ((tilePuzzle() || fixedFillNumber(currentSchemaId)) && Object.values(puzzle.problem.numbers)
       .some(n => n.position === 'center' && n.cellId === id)) return true;
     const clue = fillProfile(currentSchemaId)?.clue;
-    if ((clue === 'growth' || clue === 'guide' || clue === 'maze' || clue === 'roadMajority') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
+    if ((clue === 'fleet' || clue === 'growth' || clue === 'guide' || clue === 'maze' || clue === 'roadMajority') && Object.values(puzzle.problem.symbols).some(s => atCell(s, id))) return true;
     if (symbolFill(clue) && Object.values(puzzle.problem.symbols)
       .some(s => atCell(s, id) && (clue === 'camps' ? s.symbolType === 'treePine' : circleClue(s.symbolType)))) return true;
     // On a circle the shading is fixed, while the digit is a player entry.
@@ -793,7 +794,7 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
 
   setShapeBank: bank => {
     const state = get();
-    if (state.currentSchemaId !== 'statuepark' || state.isSolverMode || state.isSolving || state.isPlayerMode ||
+    if ((state.currentSchemaId !== 'statuepark' && state.currentSchemaId !== 'battleship') || state.isSolverMode || state.isSolving || state.isPlayerMode ||
         getEditableDataLayer(state.activeLayer, state.isPlayerMode) !== 'problem' ||
         !shapeBank({ ...state.puzzle.problem.ruleParameters, shapeBank: bank })) return false;
     const previous = state.puzzle.problem.ruleParameters?.shapeBank ?? [];
@@ -1449,8 +1450,9 @@ export const createElementsSlice: SliceCreator<ElementsSlice> = (set, get) => {
         return id;
       }
       if (symbolFill(fill.clue)) {
-        if (fill.clue === 'park' && (element.rotation !== 0 || element.directions || element.directionAngles)) return '';
-        const valid = fill.clue === 'camps' ? element.symbolType === 'treePine' : !!circleClue(element.symbolType);
+        if ((fill.clue === 'park' || fill.clue === 'fleet') && (element.rotation !== 0 || element.directions || element.directionAngles)) return '';
+        const valid = fill.clue === 'fleet' ? !!shipPart(element.symbolType) :
+          fill.clue === 'camps' ? element.symbolType === 'treePine' : !!circleClue(element.symbolType);
         if (pointType !== 'cell' || !valid || !liveCell(element.cellId)) return '';
         const id = generateSymbolId();
         placeClue(element.cellId, createAddSymbolAction({ ...element, pointType, id }), true);
