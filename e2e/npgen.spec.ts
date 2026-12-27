@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import type { Locator, Page } from '@playwright/test';
+import { savePuzzleFile } from './puzzle-file';
 import { resolve } from 'node:path';
 
 async function openNPGenerator(page: Page) {
@@ -163,4 +164,31 @@ test('solves an imported XML puzzle with multiple constraint groups', { tag: '@d
   await expect(page.getByText(/Result: Unique solution/)).toBeVisible({
     timeout: 30_000,
   });
+});
+
+test('previews, evaluates and applies the implicit 6x6 XML as 3-wide blocks', { tag: '@production' }, async ({ page }) => {
+  await openNPGenerator(page);
+  await page.locator('input[type="file"][accept*="xml"]').setInputFiles(resolve('e2e/fixtures/xml-six.xml'));
+  await expect(page.getByRole('combobox', { name: 'Blocks', exact: true })).toHaveValue('rectangle');
+  await expect(page.getByRole('spinbutton', { name: 'Block width' })).toHaveValue('3');
+  await expect(page.getByRole('spinbutton', { name: 'Block height' })).toHaveValue('2');
+  const regions = page.getByRole('grid', { name: 'Generated problem' }).getByRole('gridcell');
+  await expect(regions).toHaveCount(36);
+  const borders = await regions.evaluateAll(cells => cells.map(node =>
+    [(node as HTMLElement).style.borderRightWidth, (node as HTMLElement).style.borderBottomWidth]));
+  for (let i = 0; i < 36; i++) {
+    expect(borders[i]).toEqual([i % 3 === 2 ? '2px' : '1px', i % 12 >= 6 ? '2px' : '1px']);
+  }
+  await expect(page.getByRole('button', { name: 'Copy SudokuPad URL' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Solve / evaluate', exact: true }).click();
+  await expect(page.getByText(/Result: Unique solution/)).toBeVisible();
+  await page.getByRole('button', { name: 'Apply problem + solution' }).click();
+  await expect(page.getByRole('heading', { name: 'NPGenerator 2007' })).toBeHidden();
+  const saved = await savePuzzleFile(page);
+  expect(saved.grid).toMatchObject({ rows: 6, cols: 6, blockRows: 2, blockCols: 3, gridStyle: 'sudoku' });
+  const labels = Object.values(saved.state.problem.roomMap ?? {});
+  expect(labels).toHaveLength(36);
+  for (let n = 1; n <= 6; n++) expect(labels.filter(label => label === n)).toHaveLength(6);
+  expect(Object.keys(saved.state.problem.numbers)).toHaveLength(30);
+  expect(Object.keys(saved.state.answer.numbers)).toHaveLength(6);
 });

@@ -118,9 +118,30 @@ export const usePaintModes = ({
     [selectedSwatchId, setInputMode, setToolSettings]
   );
 
+  const selectStroke = useCallback(
+    (anchor: 'cell' | 'vertex', freehand: boolean) => {
+      // Reactivate drawing after the X mark. A vertex-anchored grid line
+      // uses the edge tool. Freehand always uses the raw line handler.
+      if (currentInputMode !== 'line') handleInputModeSelect('line');
+      const edge = anchor === 'vertex' && !freehand;
+      const directions = (toolSettings.lineDirections ?? []).filter(dir => dir !== 'freehand');
+      setToolSettings({
+        currentTool: edge ? 'edge-normal' : 'line-normal',
+        currentCategory: edge ? 'edge' : 'line',
+        lineGridPoints: [anchor],
+        lineDirections: freehand ? ['freehand'] : directions.length ? directions : ['orthogonal'],
+      });
+    },
+    [currentInputMode, handleInputModeSelect, setToolSettings, toolSettings.lineDirections]
+  );
+
   const handleCategorySelect = useCallback(
     (category: PaintCategory) => {
-      const resolvedCategory = category === 'word' ? 'number' : category === 'freehand' ? 'line' : category;
+      if (category === 'line' || category === 'freehand') {
+        selectStroke(lineAnchor, category === 'freehand');
+        return;
+      }
+      const resolvedCategory = category === 'word' ? 'number' : category;
       const modes = categoryModes[resolvedCategory] ?? [];
       if (!modes.includes(currentInputMode as InputMode) && modes.length > 0) {
         handleInputModeSelect(modes[0]);
@@ -131,15 +152,8 @@ export const usePaintModes = ({
       } else if (category === 'number') {
         setToolSettings({ numberInputMode: 'number' });
       }
-
-      if (category === 'freehand') {
-        setToolSettings({ lineDirections: ['freehand'] });
-      } else if (category === 'line') {
-        const filtered = (toolSettings.lineDirections ?? ['orthogonal']).filter((dir) => dir !== 'freehand');
-        setToolSettings({ lineDirections: filtered.length > 0 ? filtered : ['orthogonal'] });
-      }
     },
-    [categoryModes, currentInputMode, handleInputModeSelect, setToolSettings, toolSettings.lineDirections]
+    [categoryModes, currentInputMode, handleInputModeSelect, setToolSettings, selectStroke, lineAnchor]
   );
 
   const handleSwatchSelect = useCallback(
@@ -152,9 +166,9 @@ export const usePaintModes = ({
 
   const handleLineAnchorChange = useCallback(
     (next: 'cell' | 'vertex') => {
-      setToolSettings({ lineGridPoints: [next] });
+      selectStroke(next, activeCategory === 'freehand');
     },
-    [setToolSettings]
+    [selectStroke, activeCategory]
   );
 
   const handleWordDirectionChange = useCallback(

@@ -1,10 +1,12 @@
 import { compressToBase64 } from 'lz-string';
+import { inspectSudokuLayout } from '../algorithms/sudoku';
 import type { NpgenEngineResult } from './types';
 
 export const SUDOKUPAD_URL_PREFIX = 'https://sudokupad.app/fpuzzles';
 
 export type SudokuPadExportDisabledReason =
   | 'size'
+  | 'regions'
   | 'groups'
   | 'row-column-constraints';
 
@@ -24,63 +26,22 @@ export interface FpuzzlesPuzzle {
   solution?: number[];
 }
 
-function resultSize(result: NpgenEngineResult): number {
-  return Math.sqrt(result.problem.length);
-}
-
-function hasStandardSquareRegions(
-  blockLabels: number[],
-  size: number,
-): boolean {
-  const root = Math.sqrt(size);
-  if (
-    !Number.isInteger(root) ||
-    blockLabels.length !== size * size
-  ) {
-    return false;
+function exportInfo(result: NpgenEngineResult) {
+  const reasons: SudokuPadExportDisabledReason[] = [];
+  const layout = inspectSudokuLayout(result.problem.length, result.blockLabels);
+  if (result.problem.length > 16 * 16 || result.problem.length < 4) reasons.push('size');
+  else if (!layout) reasons.push('regions');
+  if (result.groupLabels.length > 0) reasons.push('groups');
+  if (!result.vertical || !result.horizontal) {
+    reasons.push('row-column-constraints');
   }
-
-  const labelsByRegion = new Map<number, number>();
-  const regionsByLabel = new Map<number, number>();
-  return blockLabels.every((label, index) => {
-    const row = Math.floor(index / size);
-    const col = index % size;
-    const region = Math.floor(row / root) * root + Math.floor(col / root);
-    const expectedLabel = labelsByRegion.get(region);
-    const expectedRegion = regionsByLabel.get(label);
-
-    if (expectedLabel !== undefined || expectedRegion !== undefined) {
-      return expectedLabel === label && expectedRegion === region;
-    }
-    labelsByRegion.set(region, label);
-    regionsByLabel.set(label, region);
-    return true;
-  });
-}
-
-function zeroBasedRegions(blockLabels: number[]): number[] {
-  const regions = new Map<number, number>();
-  return blockLabels.map((label) => {
-    let region = regions.get(label);
-    if (region === undefined) {
-      region = regions.size;
-      regions.set(label, region);
-    }
-    return region;
-  });
+  return { layout, reasons };
 }
 
 export function getSudokuPadExportDisabledReasons(
   result: NpgenEngineResult,
 ): SudokuPadExportDisabledReason[] {
-  const reasons: SudokuPadExportDisabledReason[] = [];
-  const size = resultSize(result);
-  if (!Number.isInteger(size) || size > 16) reasons.push('size');
-  if (result.groupLabels.length > 0) reasons.push('groups');
-  if (!result.vertical || !result.horizontal) {
-    reasons.push('row-column-constraints');
-  }
-  return reasons;
+  return exportInfo(result).reasons;
 }
 
 export function getSudokuPadExportDisabledReason(
@@ -97,26 +58,19 @@ export function npgenResultToFpuzzles(
   result: NpgenEngineResult,
   includeSolution = false,
 ): FpuzzlesPuzzle {
-  const reasons = getSudokuPadExportDisabledReasons(result);
-  if (reasons.length > 0) {
+  const { layout, reasons } = exportInfo(result);
+  if (!layout || reasons.length > 0) {
     throw new Error(`NPGenerator result cannot be exported to SudokuPad: ${reasons.join(', ')}`);
   }
 
-  const size = resultSize(result);
-  if (result.blockLabels.length !== size * size) {
-    throw new Error('NPGenerator result has an invalid block label grid');
-  }
-
-  const regions = hasStandardSquareRegions(result.blockLabels, size)
-    ? null
-    : zeroBasedRegions(result.blockLabels);
+  const { size, regions, implicit } = layout;
   const grid = Array.from({ length: size }, (_, row) =>
     Array.from({ length: size }, (_, col) => {
       const index = row * size + col;
       const value = result.problem[index];
       const cell: FpuzzlesCell =
         value > 0 ? { value, given: true } : {};
-      if (regions) cell.region = regions[index];
+      if (!implicit) cell.region = regions[index];
       return cell;
     }),
   );
